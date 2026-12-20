@@ -188,7 +188,8 @@ def _claim(sql, args):
     for i in range(20):
         try:
             with db._lock:
-                c = sqlite3.connect(db.path(), timeout=10, isolation_level=None)
+                from . import storage
+                c = storage.connect(db.path(), autocommit=True)
                 try:
                     c.execute("BEGIN IMMEDIATE"); n = c.execute(sql, args).rowcount; c.execute("COMMIT"); return n
                 except Exception:

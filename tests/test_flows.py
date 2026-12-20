@@ -627,3 +627,43 @@ def test_http_dry_run_pause_resume_and_no_message_ever_executed(w):
             assert all(m["status"] == "pending" and m["decided"] is None for m in msgs)                 # waiting for a person, never executed by a flow
             if db.q("SELECT 1 FROM sqlite_master WHERE name='channel_messages'", one=True):
                 assert db.q("SELECT * FROM channel_messages WHERE status LIKE 'delivered%'") == []
+
+
+def test_flow_worker_only_starts_for_leader_and_stops_on_shutdown(monkeypatch):
+    from operator_ai import api_flows as worker, leader, shutdown
+    import threading
+    role = ["follower"]
+    monkeypatch.setattr(leader, "role", lambda: role[0])
+    monkeypatch.setattr(shutdown, "requested", lambda: False)
+    hooks = set()
+    monkeypatch.setattr(shutdown, "on_stop", hooks.add)
+    monkeypatch.setattr(worker, "_WORKER", None)
+    monkeypatch.setattr(worker, "_STOP", None)
+    called = threading.Event()
+    monkeypatch.setattr(F, "tick_all", called.set)
+    monkeypatch.setenv("OPERATOR_FLOWS_WORKER", "1")
+    monkeypatch.setenv("OPERATOR_FLOWS_WORKER_S", "0.02")
+    worker._start_worker()
+    assert worker._WORKER is None
+    role[0] = "leader"
+    monkeypatch.setenv("OPERATOR_FLOWS_WORKER", "0")
+    worker._start_worker()
+    assert worker._WORKER is None
+    monkeypatch.setenv("OPERATOR_FLOWS_WORKER", "1")
+    worker._start_worker()
+    first = worker._WORKER
+    try:
+        worker._start_worker()
+        assert worker._WORKER is first and called.wait(3)
+        assert hooks == {worker._stop_worker}
+    finally:
+        worker._stop_worker()
+        first.join(3)
+    assert not first.is_alive()
+    called.clear()
+    monkeypatch.setenv("OPERATOR_FLOWS_WORKER_S", "nan")
+    worker._start_worker()
+    second = worker._WORKER
+    worker._stop_worker()
+    second.join(3)
+    assert second is not first and not second.is_alive() and not called.is_set()

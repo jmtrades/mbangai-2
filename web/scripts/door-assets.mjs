@@ -1,7 +1,7 @@
 // ux1: after `vite build`, list every file the public door entry (door.html) needs: its JS chunk, the chunks it imports
 // (transitively, static imports only) and their CSS / fonts / images. The public proxy serves ONLY these asset files to visitors
 // without a session, so the app's own screens, feature lists and route names never reach a non-member.
-import { readFileSync, writeFileSync, rmSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, rmSync, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));   // not .pathname: that yields "/C:/..." on Windows
@@ -20,6 +20,25 @@ for (const f of [...files].filter((x) => x.endsWith(".css"))) {   // fonts/image
   for (const m of readFileSync(join(dist, "assets", f), "utf8").matchAll(/url\(["']?\/preview\/assets\/([^"')?#]+)/g)) files.add(m[1]);
 }
 const appEntry = Object.keys(mf).find((k) => k.endsWith("index.html"));
+// Verify both entry points and all referenced chunks before publishing the public list.
+// Dynamic imports must exist, but must never be added to the anonymous allowlist.
+function requireFile(path) {
+  const details = statSync(join(dist, path), { throwIfNoEntry: false });
+  if (!details?.isFile() || details.size === 0) throw new Error(`Incomplete web build. Missing or empty file ${path}`);
+}
+if (!files.size || !mf[entry].file) throw new Error("Incomplete public page build");
+requireFile("door.html");
+if (process.env.DOOR_ONLY !== "1") {
+  if (!mf[appEntry]?.file) throw new Error("Missing workspace entry");
+  requireFile("index.html");
+}
+for (const m of Object.values(mf)) {
+  for (const ref of [...(m.imports || []), ...(m.dynamicImports || [])]) {
+    if (!mf[ref]?.file) throw new Error(`Unresolved web import ${ref}`);
+  }
+  for (const file of [m.file, ...(m.css || []), ...(m.assets || [])]) requireFile(file);
+}
+for (const file of files) requireFile(join("assets", file));
 const appOnly = mf[appEntry]?.file?.slice(7);
 if (appOnly && files.has(appOnly)) { console.error("door-assets: the app entry leaked into the door closure"); process.exit(1); }
 // the public door is neutral until the proxy says otherwise (/api/door): no owner name may be baked into a public file

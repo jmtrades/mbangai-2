@@ -386,30 +386,32 @@ def forget_fact(user, fact):
 RULES = ("ask", "always_ask", "block")
 def rules():
     from . import settings
-    v = _safe(lambda: settings.get("office_tool_rules", {}), {}) or {}
-    return {k: v for k, v in v.items() if v in RULES}
+    v = settings.get("office_tool_rules", {})
+    if not isinstance(v, dict) or any(value not in RULES for value in v.values()):
+        raise ValueError("Your saved tool rules need review.")
+    return v
 
-def rule(aid): return rules().get(aid, "ask")
+def rule(aid):
+    return _safe(lambda: rules().get(aid, "ask"), "block")
 
 def set_rule(aid, value, by):
     from . import settings, exec_hub
     exec_hub.load_areas()
     if aid not in exec_hub.AREAS: raise KeyError(aid)
     if value not in RULES: raise ValueError("Rule must be ask, always_ask or block.")
-    cur = rules(); cur[aid] = value
-    if value == "ask": cur.pop(aid, None)
-    settings.put("office_tool_rules", cur, by=by)
-    if value in ("always_ask", "block") and exec_hub.standing(aid):
-        _safe(lambda: exec_hub.set_standing(aid, False, by))
-    db.audit(by, "tool_rule_set", aid, value)
+    settings.change_choice("office_tool_rules", aid, value, RULES, by, "tool_rule_set", omit="ask")
     return {"area": aid, "rule": value}
 
 def rules_view():
-    from . import exec_hub
+    from . import autonomy, exec_hub
     exec_hub.load_areas(); r = rules(); out = []
+    modes = _safe(exec_hub.display_modes, {})
+    cfg = _safe(autonomy.get)
     for aid, a in sorted(exec_hub.AREAS.items()):
+        current = modes.get(aid, "setup")
+        standing = current == "practice" and r.get(aid, "ask") == "ask" and bool(cfg) and _safe(lambda aid=aid: autonomy._allows(cfg, aid), False)
         out.append({"id": aid, "label": a.get("label") or aid, "gated_ops": sorted(k for k, o in (a.get("ops") or {}).items() if o.get("gate") and not exec_hub.setup_op(aid, k, o)), "rule": r.get(aid, "ask"),
-                    "standing": bool((_safe(lambda aid=aid: exec_hub.standing(aid), {}) or {}).get("on")), "mode": _safe(lambda aid=aid: exec_hub.mode(aid), "setup")})
+                    "standing": standing, "mode": current})
     return {"rules": out, "choices": [{"id": "ask", "label": "Ask before sends, spend and posts (default)"},
                                       {"id": "always_ask", "label": "Ask before every action, even reads"},
                                       {"id": "block", "label": "Never use this tool"}]}
@@ -1070,15 +1072,17 @@ def chat_turn(turn, text, user, tid=None, _depth=0):
         except ValueError as e:
             turn.step("tool", status="blocked"); turn.say(str(e)); return True
         turn.step("tool", status="done")
-        turn.emit({"t": "card", "kind": "site", "site": s, "label": "A working mini-app on its own link. It runs sandboxed; any entries are stored in your workspace and nothing is emailed or sent."})
+        _calculator = k in ("roi", "ads", "calc", "calories")
+        _notice = "Your numbers stay on this device." if _calculator else "Entries are stored in your workspace. Nothing is emailed or sent."
+        turn.emit({"t": "card", "kind": "site", "site": s, "label": _notice})
         try:
             from . import growth_systems as _G; _link = _G._abs(s.get("url") or "")
         except Exception: _link = s.get("url") or ""
-        turn.say(f"Built: **{s['title']}**. It's live on its own link" + (f": {_link}\n\n" if _link else " above. ") + "It works on mobile, and anyone you share it with can use it. "
-                 + ("Change any number and it updates instantly." if k in ("roi", "ads", "calc", "calories") else "") + (" Entries land in your workspace (Sites, then Entries)." if k in ("quiz", "intake") else "")
+        _action = "Preview calculator" if _calculator else "Preview app"
+        _target = f"[{_action}]({_link})" if _link else "Open the card above"
+        turn.say(f"**{s['title']}**\n\n{_target}\n\nCreated as a private draft. To share it, select **Publish** on the card and confirm. Wait for the live link before sharing. "
+                 + ("Change a number to recalculate." if _calculator else "") + (" Entries land in your workspace (Sites, then Entries)." if k in ("quiz", "intake") else "")
                  + (" Columns: " + ", ".join(c["label"] for c in ((s.get("spec") or {}).get("columns") or [])) + "." if k == "custom" and s.get("spec") else "")
-                 + (" Add a row whenever something changes; it's built to your own columns, so tell me any column to add or rule to change and I'll update it on the same link." if k == "custom" else "")
-                 + ("" if k == "custom" else " Want a different version? Tell me what to change and I'll rebuild it.")
-                 + (" You can also download a copy from the card (optional)." if s.get("kit") else ""))
+                 + (" Add a row whenever something changes; it's built to your own columns, so tell me any column to add or rule to change and I'll update it on the same link." if k == "custom" else ""))
         return True
     return None

@@ -261,7 +261,8 @@ def test_bylines_disclosures_and_pdf_label_every_workspace(monkeypatch):
         d = pdfout.Doc("Report", "sub", "MBang AI · Acme Sourdough School (DEMO)")
         assert d.label.startswith(BRAND) and not STALE.search(d.label)
         pdf = d.bytes(); assert b"/Producer (MBang AI)" in pdf and b"Operator" not in pdf
-    assert mbang.BYLINE == "built by MBang AI on the programme's method"
+    assert mbang.BYLINE == "built by MBang AI for your business"
+    assert "programme's method" not in mbang.BYLINE
     monkeypatch.setattr(tenancy, "is_client", lambda: True); monkeypatch.setattr(tenancy, "is_programme", lambda: False)
     assert pdfout.Doc("Report", "", "MBang's method notes").label == BRAND   # a person-name label never reaches a buyer PDF
 

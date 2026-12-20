@@ -23,6 +23,8 @@ _CUR = contextvars.ContextVar("opai_tenant", default=None)
 _lock = threading.Lock()
 
 class TenantError(Exception): pass
+class TenantIdTaken(TenantError):
+    """No registry row was claimed and no workspace files were touched."""
 class LicenceError(TenantError): pass
 
 _MADE = set()
@@ -37,19 +39,74 @@ def private_dir(d) -> Path:
 def root() -> Path:
     return private_dir(Path(config.DATA_DIR) / "tenants")
 def _reg():
-    c = sqlite3.connect(root() / "registry.db", timeout=10); c.row_factory = sqlite3.Row
-    c.execute("PRAGMA journal_mode=WAL"); c.execute("PRAGMA busy_timeout=10000")   # signup bursts: readers never wait on a writer
+    from . import storage
+    c = storage.connect(root() / "registry.db")
     c.execute("CREATE TABLE IF NOT EXISTS tenants(id TEXT PRIMARY KEY, name TEXT, kind TEXT, kb_scope TEXT, status TEXT, legacy INTEGER DEFAULT 0, created REAL)")
     return c
 def tenant_dir(tid) -> Path:
     if not ID_RX.match(tid or ""): raise TenantError("bad tenant id")
     return private_dir(root() / tid)
 
+_registry_reader = None
+
+
+def _registry_key(path):
+    try:
+        st = path.stat()
+    except FileNotFoundError:
+        return None
+    return os.getpid(), path, st.st_dev, st.st_ino
+
+
+def registry_read(sql, args=(), *, one=False):
+    """Run a fresh lookup, reusing only a read-only registry connection.
+
+    The existing registry lock serializes access across worker threads. Every
+    cursor closes before unlocking so no transaction can pin an old snapshot.
+    Writes and migrations still use their own connections. Windows must also
+    release the file handle between requests for restores and cleanup.
+    """
+    global _registry_reader
+    if not sql.lstrip().upper().startswith("SELECT "):
+        raise ValueError("Registry reads require a SELECT")
+    if os.name != "posix":
+        return reg_exec(sql, args, one=one)
+    from . import storage
+    with _lock:
+        path = root() / "registry.db"
+        for _ in range(2):
+            key = _registry_key(path)
+            if _registry_reader is not None and _registry_reader[0] != key:
+                _registry_reader[1].close()
+                _registry_reader = None
+            if _registry_reader is None:
+                with contextlib.closing(_reg()) as setup:
+                    _reg_buyers(setup)
+                key = _registry_key(path)
+                if key is None:
+                    continue
+                reader = storage.connect(path, readonly=True, shared=True, autocommit=True)
+                _registry_reader = key, reader
+            conn = _registry_reader[1]
+            try:
+                with contextlib.closing(conn.execute(sql, args)) as cur:
+                    if one:
+                        row = cur.fetchone()
+                        result = dict(row) if row else None
+                    else:
+                        result = [dict(r) for r in cur.fetchall()]
+                if key == _registry_key(path):
+                    return result
+            except sqlite3.Error:
+                conn.close()
+                _registry_reader = None
+                raise
+        raise TenantError("Workspace directory changed during lookup")
+
+
 def get(tid):
     if not ID_RX.match(tid or ""): return None
-    with _lock, contextlib.closing(_reg()) as c:
-        r = c.execute("SELECT * FROM tenants WHERE id=?", (tid,)).fetchone()
-    return dict(r) if r else None
+    return registry_read("SELECT * FROM tenants WHERE id=?", (tid,), one=True)
 def all_tenants():
     with _lock, contextlib.closing(_reg()) as c: return [dict(r) for r in c.execute("SELECT * FROM tenants ORDER BY created")]
 
@@ -61,7 +118,7 @@ def current(): return _CUR.get()
 def is_client():
     """True while a client (buyer) tenant is bound: owner-only files, the course KB and the owner's live data are out of reach."""
     t = _CUR.get(); return bool(t) and t.get("kind") != "owner"
-_PROG = set()
+_PROG = set()  # Legacy invalidators still discard ids here. Never trust a cached entitlement.
 def is_programme():
     """t216u/t217u: True when the bound workspace speaks as MBang AI, the official AI of MBang's programme: the owner tenant, or a
     member who joined with the programme's community code (signups.via='community'). Members can't change this themselves. Buyer / white-label tenants (single invites) stay neutral and never name MBang."""
@@ -69,12 +126,17 @@ def is_programme():
     if not t: return False
     if t.get("kind") == "owner": return True
     tid = t.get("id")
-    mark = programme_mark(tid)   # launch v2: the owner's switch wins either way (scripts/tenant_programme.py, POST /api/owner/workspaces/{tid}/programme)
-    if mark is not None: return mark
-    if tid in _PROG: return True
-    try: v = bool(reg_exec("SELECT 1 AS x FROM signups WHERE tid=? AND via='community' LIMIT 1", (tid,), one=True))
-    except Exception: v = False
-    if v: _PROG.add(tid); return v
+    # Both facts come from the same database snapshot. A cached positive
+    # used to survive revocation or a new registry with the same tenant id.
+    try:
+        state = registry_read(
+            "SELECT (SELECT on_ FROM programme_marks WHERE tid=?) AS mark, "
+            "EXISTS(SELECT 1 FROM signups WHERE tid=? AND via='community') AS joined",
+            (tid, tid), one=True)
+    except (OSError, sqlite3.Error, TenantError):
+        return False
+    if state["mark"] is not None: return bool(state["mark"])
+    if state["joined"]: return True
     return _paid_member(t)
 
 _IN_PAID = contextvars.ContextVar("opai_prog_paid", default=False)
@@ -212,14 +274,22 @@ def provision(tid, name, kind="client", kb_scope=None, owner_username=None, owne
     if kb_scope not in KB_SCOPES: raise TenantError("kb_scope must be course, own or empty")
     if kb_scope == "course" and kind != "owner":
         raise LicenceError("course-derived KB is 'not for resale': only the owner tenant may use kb_scope=course")
-    if get(tid): raise TenantError(f"tenant {tid} already exists")
+    if get(tid): raise TenantIdTaken(f"tenant {tid} already exists")
     if kind == "owner" and any(t["kind"] == "owner" for t in all_tenants()): raise TenantError("there is already an owner tenant")
     # ref b525e7e6 (16 Nov): checked BEFORE the registry row is written. The door and /api/signup/verify accept 10+ characters for a
     # member workspace (buyer.PW_MIN); a 12 minimum here turned a 10-11 character password into a 500 and left an orphan tenant row.
     pw_min = 12 if kind == "owner" else 10
     if owner_username and (not owner_password or len(owner_password) < pw_min): raise TenantError(f"owner password must be {pw_min}+ characters")
     with _lock, contextlib.closing(_reg()) as c:
-        c.execute("INSERT INTO tenants VALUES(?,?,?,?,?,?,?)", (tid, name, kind, kb_scope, "active", int(bool(legacy)), time.time())); c.commit()
+        # Another worker may have claimed the same ID since the first read.
+        # Only that specific conflict is safe to retry before any tenant setup.
+        row = c.execute(
+            "INSERT INTO tenants VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING",
+            (tid, name, kind, kb_scope, "active", int(bool(legacy)), time.time()),
+        )
+        if row.rowcount != 1:
+            raise TenantIdTaken(f"tenant {tid} already exists")
+        c.commit()
     t = get(tid); tenant_dir(tid); (tenant_dir(tid) / "kb").mkdir(exist_ok=True)
     with use(t):
         _init_schema()
@@ -308,6 +378,7 @@ def _reg_buyers(c):
     # password recovery without email: a personal recovery code shown once at sign-up (kind='personal') and owner-issued one-time reset codes (kind='owner')
     c.execute("CREATE TABLE IF NOT EXISTS recovery(username TEXT, kind TEXT, code_hash TEXT, created REAL, expires REAL, PRIMARY KEY(username, kind))")
     c.execute("CREATE TABLE IF NOT EXISTS signups(username TEXT PRIMARY KEY, tid TEXT, via TEXT, code_hint TEXT, created REAL)")
+    c.execute("CREATE INDEX IF NOT EXISTS signups_tid_via ON signups(tid, via)")
     c.execute("CREATE TABLE IF NOT EXISTS programme_marks(tid TEXT PRIMARY KEY, on_ INTEGER, by TEXT, at REAL)")   # owner's programme-member switch
     c.execute("CREATE TABLE IF NOT EXISTS test_marks(tid TEXT PRIMARY KEY, on_ INTEGER, by TEXT, at REAL)")   # P9 addendum O5: owner's test-workspace switch
     # P18: invitation-free sign-up and password reset by email. One row per (email, kind); kind 'signup' or 'reset'. Only the sha256 of

@@ -504,7 +504,12 @@ def test_compose_and_unit_use_env_store_and_hydration_gate():
     compose = (ROOT / "deploy" / "docker-compose.yml").read_text(encoding="utf-8")
     assert "OPERATOR_KNOWLEDGE_STORE: /knowledge_store" in compose and "${OPERATOR_KS_HOST_DIR:-" in compose and ":/knowledge_store:ro" in compose
     docker = (ROOT / "deploy" / "Dockerfile").read_text(encoding="utf-8")
-    assert "scripts/ks_hydration_check.py && exec" in docker and "COPY .gitattributes" in docker
+    # Only liveness can precede hydration. The service and its schedulers must still wait.
+    boot = (ROOT / "operator_ai/container_app.py").read_text(encoding="utf-8")
+    assert 'CMD ["--serve"' in docker and "operator_ai.container_app:app" in docker
+    assert '"ks_hydration_check.py"' in boot and 'if not await hydrate()' in boot
+    assert boot.index("if not await hydrate()") < boot.index("self.inner.router.lifespan_context") < boot.index('self.state = "ready"')
+    assert "COPY .gitattributes" in docker
     unit = (ROOT / "deploy" / "systemd" / "operator-ai.service").read_text(encoding="utf-8")
     assert "scripts/ks_hydration_check.py" in unit.split("ExecStart=")[0]
     tmpl = (ROOT / "deploy" / ".env.template").read_text(encoding="utf-8")

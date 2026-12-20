@@ -84,17 +84,17 @@ def my_credits(u=Depends(R("support"))):   # c87 U-04: every signed-in role read
             # (Webinar ops, Webinars, the chat intake card) can show "You need N more" against this same balance
             "actions": credits.action_costs(), "estimates": estimates(),
             "launch_grant": lg.get("view"), "build_needs": _build_needs(b),
-            "whop_credit_packs": _whop_packs(), "studio_video": _studio_video()}
+            "whop_credit_packs": _whop_packs(), "studio_video": _studio_video(b.get("plan"))}
 
 
 
-def _studio_video():
+def _studio_video(plan=None):
     try:
         from . import studio_video as SV, whop_billing
         t = tenancy.current()
         if not t or not tenancy.is_client(): return None
         offer = whop_billing.video_offer(t["id"])
-        view = SV.public_view(t["id"], offer.get("checkout_url"))
+        view = SV.public_view(t["id"], offer.get("checkout_url"), plan=plan)
         view["packs"] = offer.get("packs") or []
         return view
     except Exception:
@@ -153,7 +153,7 @@ def _build_needs(b):
     out = {}
     for k in ("funnel_build", "webinar_build"):
         try:
-            line = G.needs_line(k, price_book.action_credits(k), bal)
+            line = G.needs_line(k, price_book.action_credits(k), bal, plan=b.get("plan"))
             if line: out[k] = line
         except Exception: pass
     return out
@@ -580,3 +580,15 @@ def owner_launch_readiness(u=Depends(R("usage_admin"))):
     _owner_only()
     from . import launch_readiness
     return launch_readiness.report()
+
+
+@router.get("/api/owner/launch/checks")
+def owner_service_results(u=Depends(R("usage_admin"))):
+    from . import owner_checks
+    return owner_checks.results(u)
+
+
+@router.post("/api/owner/launch/checks")
+def owner_service_check(p: dict = Body(...), u=Depends(R("usage_admin"))):
+    from . import owner_checks
+    return owner_checks.run(u, p)

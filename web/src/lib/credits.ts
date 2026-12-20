@@ -1,6 +1,6 @@
 /* Credits (W6): shapes of /api/credits and /api/owner/credits*, plus the shared hook the header chip and banner use. */
 import * as React from "react";
-import { api, creditSignal, type CreditState } from "@/lib/api";
+import { api, creditSignal, sessionSignal, type CreditState } from "@/lib/api";
 import { createCreditStore, type CreditEvent } from "@/lib/creditStore";
 
 export interface Pack { label: string; credits: number; price_minor: number | null; currency: string; free_ok?: boolean; price_pending?: boolean }
@@ -35,6 +35,7 @@ export const day = (t?: number | null) => (t ? new Date(t * 1000).toLocaleDateSt
 /** P1-7: the one balance store every credits display reads (lib/creditStore.ts). P2-8: closed until setCreditsAllowed(true). */
 export const creditStore = createCreditStore<Credits>(() => api<Credits>("/api/credits"));
 if (typeof window !== "undefined") {   // installed once: whatever may have moved the balance refetches it for every display at the same time
+  sessionSignal.sub(() => creditStore.setAllowed(false));
   addEventListener("credits-changed", () => { void creditStore.refresh(); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void creditStore.refresh(); });   // item 6
   creditSignal.sub(() => { void creditStore.refresh(); });
@@ -63,3 +64,8 @@ export const creditsChanged = () => dispatchEvent(new Event("credits-changed"));
 
 /** 3 Dec 2026: the Whop embedded checkout links for the membership (whop_billing.view). Null urls while it isn't open. */
 export interface WhopCheckout { pending?: { credits?: string; video?: string }; provider: string; open: boolean; monthly_url: string | null; yearly_url: string | null; yearly_open: boolean }
+
+/** Follow the header balance without triggering a request for each saved card. */
+export function useCreditSnapshot() {
+  return React.useSyncExternalStore(creditStore.subscribe, creditStore.get, () => null);
+}

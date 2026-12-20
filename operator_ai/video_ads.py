@@ -466,7 +466,16 @@ def _template_copy(hook, offer):
 def copy_for(hook, profile, n, cache=None):
     """Ad copy for one hook. AI-written when the AI is on; every AI line passes the claims guard or the template is used (and the reason kept)."""
     from .creative_cut import _clean
-    offer = (profile or {}).get("offer") or "the free training"
+    offer = str((profile or {}).get("offer") or "").strip()
+    if hook.get("music"):
+        from .vslfunnel import public_name
+        from . import verifier
+        safe = public_name(offer or str((profile or {}).get("business_name") or ""))
+        if (not safe or copy_flags(safe) or verifier.LEAK.search(safe) or verifier.WRAPPER.search(safe)
+                or verifier.INTERNAL.search(safe)):
+            return {"headline": "", "text": "", "cta": CTA, "source": "needs_brief"}
+        return {"headline": _headline(safe, 40), "text": _clean(safe, 200), "cta": CTA, "source": "brief"}
+    offer = offer or "the details"
     key = (hook.get("text"), offer)
     if cache is not None and key in cache: return dict(cache[key])
     base = _template_copy(hook, offer)
@@ -563,7 +572,7 @@ def public(pkg):
     vs = [{**{k: v[k] for k in ("key", "hook", "aspect", "length", "duration", "status", "copy", "reason", "hook_text", "verified", "modalities_accessed",
                                 "parts", "parts_summary", "final_duration") if k in v},
            "url": base + v["file"] if v.get("status") == "done" else None, "thumb": base + v["thumb"] if v.get("thumb") and v.get("status") == "done" else None,
-           "error": v.get("error")} for v in pkg.get("variants", [])]
+           "error": v.get("error")} for v in pkg.get("variants", []) if v.get("status") != "not_selected"]
     return {k: pkg.get(k) for k in ("id", "status", "stage", "name", "source", "kind", "hooks", "skipped", "warnings", "error", "fix", "created", "words", "speech_secs", "launch",
                                     "modalities_accessed", "evidence", "review_limits", "rights", "tenant", "finish", "quote", "limits")} | {
         "variants": vs, "done": sum(1 for v in vs if v["status"] == "done"), "total": len(vs), "demo": pkg.get("demo", False)}
@@ -599,7 +608,6 @@ def analyse(pkg, profile=None, words_cache=None):
         for k in ("modalities_accessed", "evidence", "review_limits"): pkg.setdefault(k, [])
         _accessed(pkg, "probe", tool="ffprobe", duration=info["duration"], size=[info["width"], info["height"]], has_audio=info["has_audio"])
         if info["trimmed"]: pkg["warnings"].append(f"The video is {round(info['duration'] / 60)} minutes long; I used the first 15 minutes.")
-        if not info["has_audio"]: pkg["warnings"].append("The video has no sound, so there are no captions; the hook is on-screen text.")
         pkg["stage"] = "Transcribing with word timings"; _save(pkg)
         try: tr = transcribe(src, info, words_cache)
         except VideoError as e:
@@ -631,19 +639,21 @@ def analyse(pkg, profile=None, words_cache=None):
             speech_secs = sum(b - a for a, b in segs)
             pkg["review_limits"].append("Cuts were placed on natural pauses in the sound; no words were transcribed, so there are no captions.")
         else:
-            pkg["warnings"].append("No speech found (it sounds like music)." if kind == "music" else "No usable sound found.")
-            pkg["warnings"].append("I cut on the visual changes and put the hook on screen as text instead of captions.")
+            pkg["warnings"].append("No speech detected. Your original soundtrack is kept without captions." if kind == "music"
+                                   else "This clip has no sound. The picture opens without added text unless you supply a line.")
             sc = [t for t in scene_changes(src, info["used"]) if t < info["used"] - 3][:8]
             _accessed(pkg, "visual", tool="ffmpeg scene-change detection", cuts=sc)
             pkg["review_limits"].append("Visual inspection here is scene-change detection only; nobody judged what is in the frame.")
             starts = sorted({0.0, *sc})[:4]
             hooks = [{"n": n, "i": -1, "s": s, "e": s + 2.5, "text": "", "score": 0, "why": [], "music": True,
-                      "overlay": None, "reason": "Opens on the first frame." if s == 0 else f"Opens on a visual change at {s:.1f}s, which grabs attention in the feed.",
+                      "overlay": None, "reason": "Opens on the first frame." if s == 0 else f"Starts at a scene change {s:.1f}s into your clip.",
                       "evidence": {"modality": "visual", "t": [round(s, 2), round(s + 2.5, 2)]}}
                      for n, s in enumerate(starts, 1)]
-            from .creative_cut import _clean
-            ovl = ["Watch this before you scroll", "Here's what most people miss", "This changed how I work", "Save this for later"]
-            for h, o in zip(hooks, ovl): h["overlay"] = _clean(o, 60); h["text"] = h["overlay"]
+            # Never put invented first-person claims or recycled hooks on silent footage.
+            # For a music-only short the suggested cue can be removed before approval.
+            for h in hooks:
+                h["overlay"] = "Sound on" if kind == "music" else None
+                h["text"] = ""
             sents, speech_secs = [], info["used"]
         pkg["speech_secs"] = round(speech_secs, 1)
         pkg["hooks"] = [{k: h.get(k) for k in ("n", "s", "e", "text", "overlay", "reason", "score", "music", "evidence")} for h in hooks]
@@ -664,12 +674,25 @@ def analyse(pkg, profile=None, words_cache=None):
 
 def render_all(user, pid, only=None):
     """Background: render each queued variant (one at a time on the box) and save progress after each so the card fills in."""
-    pkg = get(user, pid)
-    if not pkg: return None
-    info = pkg["source"]; d = _pdir(user, pid)
     with RENDER_LOCK:
+        # Read after acquiring the slot. A previous worker may already have
+        # finished or refunded this package while we were waiting.
+        pkg = get(user, pid)
+        if not pkg or pkg.get("status") != "rendering" or (only is not None and not only):
+            return pkg
+        info = pkg["source"]; d = _pdir(user, pid)
+        # A paid retry must be explicitly requeued on a fresh hold. Older holds
+        # and the other suggestions in this package are not permission to edit.
+        approved = {key for h in pkg.get("holds", []) if not h.get("settled") for key in h["ads"]}
+        confirmed_flow = pkg.get("finish") is not None or bool(pkg.get("holds"))
         for v in pkg["variants"]:
-            if v["status"] == "done" or (only and v["key"] not in only): continue
+            if v["status"] != "queued":
+                continue
+            if confirmed_flow and v["key"] not in approved:
+                v["status"] = "not_selected"
+                continue
+            if only is not None and v["key"] not in only:
+                continue
             v["status"] = "rendering"; pkg["stage"] = f"Editing {v['key']}"; _save(pkg)
             for attempt in (1, 2):   # one quiet retry: a busy box can kill a single ffmpeg run
                 try:
@@ -693,18 +716,21 @@ def render_all(user, pid, only=None):
                     log.warning("video_ads render %s/%s attempt %d failed: %s", pid, v["key"], attempt, str(cause)[-300:])
                     v["status"] = "failed"; v["error"] = getattr(e, "msg", None) or "That cut failed to render."
             _save(pkg)
-    ok = sum(1 for v in pkg["variants"] if v["status"] == "done")
-    if ok:
-        for k in ("modalities_accessed", "evidence", "review_limits"): pkg.setdefault(k, [])
-        _accessed(pkg, "edit", tool="ffmpeg", variants=ok, captions="burned from the input word timings" if pkg.get("kind") == "speech" else "none (no speech)")
-    pkg["status"] = "done" if ok == len(pkg["variants"]) else ("partial" if ok else "failed")
-    if not ok: pkg.update(error="None of the cuts rendered.", fix="Try exporting the video again as an H.264 MP4.")
-    pkg["stage"] = f"{ok} of {len(pkg['variants'])} variants ready"
-    if pkg.get("holds"):   # Phase 1B: charge only the ads that really rendered, refund the rest
-        from . import footage_ads as FA
-        FA.settle(pkg)
-    _save(pkg)
-    return pkg
+        total = sum(v["status"] != "not_selected" for v in pkg["variants"])
+        ok = sum(1 for v in pkg["variants"] if v["status"] == "done")
+        if ok:
+            pkg.pop("error", None)
+            pkg.pop("fix", None)
+            for k in ("modalities_accessed", "evidence", "review_limits"): pkg.setdefault(k, [])
+            _accessed(pkg, "edit", tool="ffmpeg", variants=ok, captions="burned from the input word timings" if pkg.get("kind") == "speech" else "none (no speech)")
+        pkg["status"] = "done" if ok and ok == total else ("partial" if ok else "failed")
+        if not ok: pkg.update(error="None of the cuts rendered.", fix="Try exporting the video again as an H.264 MP4.")
+        pkg["stage"] = f"{ok} of {total} variants ready"
+        if pkg.get("holds"):   # Phase 1B: charge only the ads that really rendered, refund the rest
+            from . import footage_ads as FA
+            FA.settle(pkg)
+        _save(pkg)
+        return pkg
 
 def start_render(user, pid):
     ctx = contextvars.copy_context()

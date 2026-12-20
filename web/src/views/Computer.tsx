@@ -57,7 +57,7 @@ export default function Computer({ me, go }: { me: Me; go: (k: string) => void }
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4">
       <PageHeader eyebrow="Your computer" title={`${brandFor(me.tenant)}'s computer for you`}
-        subtitle="Your own private machine: your files, real code, a read-only web browser and every programme tool. Ask for the job; I plan it, run each step and hand back the files and links." />
+        subtitle="Describe a task to run in your private workspace. I can work with your files, run code and read public web pages. You can review the steps and download the results." />
       {err && <ErrorBox error={err} />}
       {st && !st.enabled && <div className="rounded-xl border border-border bg-card p-3 text-[13px]">Member computers are switched off right now.</div>}
       <section className="rounded-xl border border-border bg-card p-4">

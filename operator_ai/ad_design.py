@@ -331,6 +331,7 @@ def tpl(layout, c, k, w, h):
     a, ink = k["accent"], k["ink"]; tall, square = h / w > 1.6, abs(h - w) < 10
     off = E(brand_name(k, c) or c.get('eyebrow') or '')
     sm = E(c.get('eyebrow') if brand_name(k, c) else _short(c.get('sub'), 60))   # no repeated line when the eyebrow stands in for the name   # CTA bar names the real business/offer, never a placeholder like 'the programme'
+    if c.get("outline_brand") and sm == off: sm = ""
     disc = "<div class='disc'>Illustrative mockup of the programme</div>"
     href = _cta_href(c)
     cta = (f"<a class='cta' href='{E(href)}' style='background:rgba(255,255,255,.08);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.14);text-decoration:none'>"
@@ -431,7 +432,7 @@ def client_layouts(order, note):
 def lead_layout(copy, kit, order, note="", previous=()):
     """Market evidence leads. Otherwise prefer the client's own visual material.
     Only rotate for a repeat of the same offer in the same client workspace."""
-    if not kit.get("client"):
+    if not kit.get("client") and not copy.get("outline_brand"):
         return order[len(previous) % len(order)]
     photos = kit.get("images") or {}
     choices = client_layouts(order, note)
@@ -528,7 +529,8 @@ def feature(c, k, w, h):
     title = _hl(c, mn=26, mx=164)
     frame = f"<div class='visual'>{art}</div>"
     action = f"<a class='btn' href='{E(_cta_href(c))}'>{E(c['cta'])}</a>" if c.get("cta") else ""
-    body = (f"<div class='safe feature'><div class='top'>{_mark(k, c, bold)}<div class='aud'>{E(c['eyebrow'])}</div></div>"
+    audience = "" if c.get("outline_brand") and c["eyebrow"] == brand_name(k,c) else E(c["eyebrow"])
+    body = (f"<div class='safe feature'><div class='top'>{_mark(k, c, bold)}<div class='aud'>{audience}</div></div>"
             + (title + frame if bold or photo else frame + title)
             + f"<footer><div class='sub'>{E(c['sub'])}</div>{action}</footer></div>")
     return _wrap(k, w, h, body + _grain(.05), extra)

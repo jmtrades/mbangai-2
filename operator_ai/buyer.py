@@ -140,7 +140,7 @@ def _slug(name):
     if not s or not s[0].isalpha(): s = "ws-" + s
     s = s if len(s) >= 3 else s + "-ws"
     if s.startswith("sample"): s = "ws-" + s
-    return f"{s[:22].rstrip('-')}-{secrets.token_hex(2)}"
+    return f"{s[:19].rstrip('-')}-{secrets.token_hex(6)}"
 
 def _session_in(t, u_row):
     with tenancy.use(t): return auth._session(u_row, prefix=f"T.{t['id']}.")
@@ -309,8 +309,20 @@ def _provision_member(username, password, display, business, via, hint="", after
     return out
 
 def _provision_claimed(username, password, display, business, via, hint="", after=None):
-    tid = _slug(business)
-    t = tenancy.provision(tid, business, kind="client", kb_scope="own", owner_username=username, owner_password=password, brand=business, by="signup")
+    # Keep the same login and invitation claim. Retry only an unused ID,
+    # never a failure after a workspace has been created.
+    for _ in range(5):
+        tid = _slug(business)
+        try:
+            t = tenancy.provision(
+                tid, business, kind="client", kb_scope="own", owner_username=username,
+                owner_password=password, brand=business, by="signup",
+            )
+        except tenancy.TenantIdTaken:
+            continue
+        break
+    else:
+        raise HTTPException(503, "We couldn't create your workspace. Please try again shortly.")
     with tenancy.use(t):
         from . import schema
         schema.init_bound(); init_team_tables()

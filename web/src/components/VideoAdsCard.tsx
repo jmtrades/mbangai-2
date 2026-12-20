@@ -10,7 +10,7 @@ interface Hook { n: number; s: number; e: number; text: string; overlay?: string
 interface Part { from: number; to: number; source: "yours" | "ai" | "yours+ai"; what: string }
 interface Variant { key: string; hook: number; aspect: string; length: number; duration: number; status: string; url?: string | null; thumb?: string | null; error?: string | null;
   copy?: { headline: string; text: string; cta: string; source?: string }; reason?: string; hook_text?: string; parts?: Part[]; parts_summary?: string; final_duration?: number }
-interface Finish { logo: boolean; end_card: boolean; cta: string | null; website?: string; music: "none" | "generated" | "library"; music_id?: string | null;
+interface Finish { opening?: string; logo: boolean; end_card: boolean; cta: string | null; website?: string; music: "none" | "generated" | "library"; music_id?: string | null;
   broll: "none" | "library"; broll_ids?: string[]; intro: "none" | "frame" }
 interface Quote { ads: number; per_ad: number; credits: number; list_credits: number; charged: boolean; balance: number | null; balance_after: number | null; note: string }
 interface Limits { max_bytes: number; max_minutes: number; min_seconds: number; formats: string[]; note: string }
@@ -47,6 +47,7 @@ function ConfirmPanel({ p, onDone }: { p: Pkg; onDone: (x: Pkg) => void }) {
   React.useEffect(() => { api<Lib>(`${ASK_API}/agent/video_ads/${p.id}/library`).then(setLib).catch(() => setLib({ video: [], audio: [], logo: false })); }, [p.id]);
   const q = p.quote;
   const set = <K extends keyof Finish>(k: K, v: Finish[K]) => setF((x) => ({ ...x, [k]: v }));
+  const missingMedia = (f.broll === "library" && !f.broll_ids?.length) || (f.music === "library" && !f.music_id);
   const go = async () => {
     setErr(""); setGoing(true);
     try { onDone(await api<Pkg>(`${ASK_API}/agent/video_ads/${p.id}/render`, { options: f })); }
@@ -54,30 +55,48 @@ function ConfirmPanel({ p, onDone }: { p: Pkg; onDone: (x: Pkg) => void }) {
     finally { setGoing(false); }
   };
   const cancel = async () => { try { onDone(await api<Pkg>(`${ASK_API}/agent/video_ads/${p.id}/cancel`, {})); } catch (e) { setErr(errMsg(e, "Couldn't cancel.")); } };
-  const sel = "rounded-[8px] border border-border bg-background px-2 py-1 text-[12.5px]";
+  const sel = "min-w-0 w-full rounded-[8px] border border-border bg-background px-2 py-1 text-[12.5px]";
   return (
     <div className="mt-4 rounded-[12px] border border-border/70 bg-background px-3.5 py-3" data-testid="footage-confirm">
       <p className="text-[12px] font-medium text-muted-foreground">Around your footage</p>
+      <label className="mt-2 grid gap-1 text-[12.5px]">
+        <span className="font-medium">Opening line · optional</span>
+        <input className={sel} maxLength={60} value={f.opening ?? ""} onChange={e => set("opening", e.target.value)}
+          placeholder={p.kind === "speech" ? "Keep the spoken hook" : "Leave blank to keep your opening frame"} />
+        <span className="text-[11.5px] text-muted-foreground">Applies to the cuts in this clip only.</span>
+      </label>
       <div className="mt-2 grid gap-2.5 sm:grid-cols-2">
         <label className="grid gap-1 text-[12.5px]"><span className="font-medium">Intro</span>
           <select className={sel} value={f.intro} onChange={(e) => set("intro", e.target.value as Finish["intro"])}>
-            <option value="frame">A still from your video + the hook as text (AI-added)</option><option value="none">None: start on your hook</option>
+            <option value="frame">Opening line on a still frame</option><option value="none">Start on the footage</option>
           </select></label>
         <label className="grid gap-1 text-[12.5px]"><span className="font-medium">Music</span>
           <select className={sel} value={f.music} onChange={(e) => set("music", e.target.value as Finish["music"])}>
             <option value="none">None</option><option value="generated">Soft generated bed (AI-made, quiet under your voice)</option>
             {(lib?.audio.length ?? 0) > 0 && <option value="library">A track from your uploads</option>}
           </select>
-          {f.music === "library" && lib && lib.audio.length > 0 && <select className={sel} aria-label="Your track" value={f.music_id ?? lib.audio[0].id} onChange={(e) => set("music_id", e.target.value)}>
+          {f.music === "library" && lib && lib.audio.length > 0 && <select className={sel} aria-label="Your track" value={f.music_id ?? ""} onChange={(e) => set("music_id", e.target.value)}>
+            <option value="">Choose a track</option>
             {lib.audio.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}
         </label>
-        <label className="grid gap-1 text-[12.5px]"><span className="font-medium">B-roll</span>
-          <select className={sel} value={f.broll} onChange={(e) => set("broll", e.target.value as Finish["broll"])}>
-            <option value="none">None</option>
-            {(lib?.video.length ?? 0) > 0 && <option value="library">Clips from your own uploads ({lib!.video.length})</option>}
-          </select>
-          {lib && lib.video.length === 0 && <span className="text-[11px] text-muted-foreground">Upload other clips of yours (product, place, screen) to use them as b-roll.</span>}
-        </label>
+        <div className="grid min-w-0 content-start gap-1 text-[12.5px]">
+          <label className="grid gap-1"><span className="font-medium">B-roll</span>
+            <select className={sel} value={f.broll} onChange={e => set("broll", e.target.value as Finish["broll"])}>
+              <option value="none">Use only this clip</option>
+              {!!lib?.video.length && <option value="library">Choose up to two cutaways</option>}
+            </select>
+          </label>
+          {f.broll === "library" && lib?.video.map(clip => {
+            const ids = f.broll_ids ?? [];
+            const checked = ids.includes(clip.id);
+            return <label key={clip.id} className="flex min-h-9 min-w-0 items-center gap-2">
+              <input type="checkbox" checked={checked} disabled={!checked && ids.length >= 2}
+                onChange={() => set("broll_ids", checked ? ids.filter(id => id !== clip.id) : [...ids, clip.id])}/>
+              <span className="min-w-0 break-all">{clip.name}</span>
+            </label>;
+          })}
+          {lib && !lib.video.length && <span className="text-[11px] text-muted-foreground">Attach product or screen footage in this chat to add a cutaway.</span>}
+        </div>
         <label className="grid gap-1 text-[12.5px]"><span className="font-medium">End-card button text</span>
           <input className={sel} maxLength={40} placeholder="e.g. Book a free call" value={f.cta ?? ""} onChange={(e) => set("cta", e.target.value || null)} /></label>
         <Toggle on={f.end_card} set={(v) => set("end_card", v)} label="End card" hint={f.website ? `With ${f.website}` : "Your call to action at the end"} />
@@ -85,7 +104,7 @@ function ConfirmPanel({ p, onDone }: { p: Pkg; onDone: (x: Pkg) => void }) {
       </div>
       <p className="mt-3 text-[11.5px] text-muted-foreground">Your voice and face stay exactly as filmed. I only cut (hook first, fillers and pauses out) and add labelled extras around it; nothing is re-voiced or re-generated.</p>
       <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-border/70 pt-3">
-        <button type="button" onClick={go} disabled={going} data-testid="footage-go"
+        <button type="button" onClick={go} disabled={going || missingMedia} data-testid="footage-go"
           className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3.5 py-1.5 text-[12.5px] font-medium text-background hover:opacity-90 disabled:opacity-60">
           {going ? <Loader2 size={12} className="animate-spin" /> : <Play size={12} />} Go ahead{q ? ` · ${q.ads} ads` : ""}{q?.charged ? ` · ${q.credits.toLocaleString()} credits` : ""}</button>
         <button type="button" onClick={cancel} className="inline-flex items-center gap-1 text-[12.5px] text-muted-foreground hover:text-foreground"><X size={12} /> Cancel</button>
@@ -159,7 +178,7 @@ export function VideoAdsCard({ c, onReply }: { c: Any; onReply?: (t: string) => 
           <li key={h.n}><button type="button" onClick={() => setHook(hook === h.n ? "all" : h.n)}
             className={cn("grid w-full grid-cols-[28px_minmax(0,1fr)_auto] items-start gap-3 rounded-[12px] px-3 py-2.5 text-left", hook === h.n ? "bg-signal/[0.08] ring-1 ring-signal/30" : "bg-background hover:bg-muted/60")}>
             <span className="font-display text-[18px] leading-none text-signal">{h.n}</span>
-            <span className="min-w-0"><span className="block text-[13.5px] font-medium">“{h.text}”</span><span className="mt-0.5 block text-[12px] text-muted-foreground">{h.reason}</span></span>
+            <span className="min-w-0"><span className="block text-[13.5px] font-medium">{h.text ? `“${h.text}”` : `Original footage · ${h.s.toFixed(1)}s`}</span><span className="mt-0.5 block text-[12px] text-muted-foreground">{h.reason}</span></span>
             <span className="font-mono text-[11px] text-muted-foreground tabular-nums">{h.s.toFixed(1)}s</span>
           </button></li>))}</ol>
         {(p.skipped ?? []).length > 0 && <p className="mt-1.5 text-[11.5px] text-muted-foreground">Left out {p.skipped!.length} line{p.skipped!.length === 1 ? "" : "s"} that read like income or results claims.</p>}
@@ -183,9 +202,10 @@ export function VideoAdsCard({ c, onReply }: { c: Any; onReply?: (t: string) => 
             </div>
             {v.parts_summary && <p className="text-[11px] text-muted-foreground">{v.parts_summary}</p>}
             <Parts v={v} />
-            {v.copy && <><p className="text-[12.5px] font-medium leading-snug">{v.copy.headline}</p><p className="line-clamp-3 text-[11.5px] leading-snug text-muted-foreground">{v.copy.text}</p></>}
+            {v.copy?.source === "needs_brief" && <p className="text-xs text-muted-foreground">Add the offer to your business profile before generating ad copy.</p>}
+            {v.copy?.headline && <><p className="text-[12.5px] font-medium leading-snug">{v.copy.headline}</p><p className="line-clamp-3 text-[11.5px] leading-snug text-muted-foreground">{v.copy.text}</p></>}
             <div className="mt-auto flex items-center gap-3 pt-1">
-              {v.copy && <CopyBtn text={`${v.copy.headline}\n\n${v.copy.text}\n\nCTA: ${v.copy.cta}`} label="Copy text" />}
+              {v.copy?.headline && <CopyBtn text={`${v.copy.headline}\n\n${v.copy.text}\n\nCTA: ${v.copy.cta}`} label="Copy text" />}
               {v.status === "done" && v.url && <a href={v.url} download={`${v.key}.mp4`} className="inline-flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground"><Download size={12} /> MP4</a>}
             </div>
           </figcaption>

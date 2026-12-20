@@ -6,7 +6,7 @@ plus an HMAC-SHA256 tag. Directory 700, files 600, both gitignored (data/). Valu
 never printed: the API only says which fields are set. Nothing here sends a message, posts, buys or writes to any account:
 every test is a read (who-am-I / account lookup). Demo accounts cannot read or write the vault."""
 import contextlib
-import base64, hashlib, hmac, json, logging, os, re, secrets, time
+import base64, hashlib, hmac, json, logging, os, re, secrets, time, threading
 from pathlib import Path
 from . import config, db
 
@@ -183,9 +183,25 @@ def get(cid, field=None):
     if cid == "ghl": c = _alias_out(c)   # S9: the one GoHighLevel card answers to `token` as well as `private_token`
     if field: return _resolve(c.get(field))
     return {k: _resolve(v) for k, v in c.items()}
+# Area mode checks call has() repeatedly while building a single response.
+# Share only booleans and test status during the synchronous read, never credentials, and
+# never propagate them to a background task or another tenant.
+_CARD_READ = threading.local()
+
+
+def _ready_in(v, cid):
+    if _flag(cid, v) == "revoked": return False
+    fields = v.get(cid, {})
+    if cid == "ghl": fields = _alias_out(fields)
+    return all(_resolve(fields.get(f["id"])) for f in CONN[cid]["fields"] if f.get("required", True))
+
+
 def has(cid):
     """Every required field is set AND the grant is not marked revoked (a revoked grant never counts as connected)."""
     cid = canon(cid)
+    snapshot = getattr(_CARD_READ, "ready", None)
+    if snapshot is not None and snapshot[0] == _scope() and cid in snapshot[1]:
+        return snapshot[1][cid]
     if _flag(cid) == "revoked": return False
     return all(get(cid, f["id"]) for f in CONN[cid]["fields"] if f.get("required", True))
 
@@ -392,9 +408,30 @@ def status(cid=None, *, for_member=False):
     K-5 field 'display_label' says "(optional)" once; K-7 'title' tells look-alike cards apart, 'group' sorts them, and a client
     workspace (for_member, default: the current tenant is a client) doesn't list platform-only cards; K-6 'areas' carries each
     executor area's live / practice state for the switch on the page."""
-    v = _load(); out = []; cid = canon(cid) if cid else cid
+    v = _load()
+    with card_read(v):
+        return _status_cards(cid, for_member, v, key_blocked())
+
+
+@contextlib.contextmanager
+def card_read(v=None):
+    """Read-only, synchronous display pass. Never cache credentials or authorize actions here."""
+    if v is None:
+        v = _load()
+    previous = getattr(_CARD_READ, "ready", None)
+    try:
+        _CARD_READ.ready = (_scope(), {k: _ready_in(v, k) for k in CONN},
+                            {"_tests": v.get("_tests"), GEN_KEY: v.get(GEN_KEY)})
+        yield
+    finally:
+        _CARD_READ.ready = previous
+
+
+def _status_cards(cid, for_member, v, blocked):
+    out = []; cid = canon(cid) if cid else cid
     member = _member_scope() if for_member is None else bool(for_member)   # None: decide from the current tenant
     wiring = _wiring_map()
+    areas = _card_areas(cid, member)
     from .private_connections import HELP
     for k, c in CONN.items():
         if cid and k != cid: continue
@@ -408,7 +445,7 @@ def status(cid=None, *, for_member=False):
                     "fields": [{**{x: f[x] for x in ("id", "label", "secret", "required")}, "display_label": display_label(f), "set": bool(have.get(f["id"])),
                                 "hidden": bool(f.get("hidden"))} for f in c["fields"]],   # t947u: hidden = a fallback the card tucks away (Whop business id)
                     **_pending(k),
-                    "ready": has(k), "last_test": tested, "badge": badge(k, have, tested), "health": _health(k, v), "vault_blocked": key_blocked(), "areas": _areas_for(k),
+                    "ready": has(k), "last_test": tested, "badge": badge(k, have, tested), "health": _health(k, v), "vault_blocked": blocked, "areas": areas.get(k, []),
                     "connect": connect_info(k, wiring.get(k), member, v)})
     return out
 
@@ -442,22 +479,29 @@ def connect_info(cid, wiring, member, v=None):
     """How this card connects. kind 'oauth': one 'Connect with <Provider>' button (no key fields); when the platform's app credentials
     are missing (or the provider is still review-gated) a member sees the connector_states.COMING_SOON label and the owner 'Setup needed: <env names>'.
     kind 'key': a guided key form (providers with no OAuth for this, e.g. Twilio, Telegram, ActiveCampaign, SMTP)."""
+    if member and not has(cid):
+        from .api_oauth import _registered
+        if not _registered(cid):
+            return {"kind": "key", "available": False, "status_text": "Coming soon",
+                    "reason": "This channel needs provider approval before you can connect it."}
     if not wiring:
         return {"kind": "key", "guided": True}
     p, aid = wiring
     from . import oauth_connect as oc, connector_states as cs
     miss = oc.missing(p) if p in oc.PROV else []
     rolling = bool(aid) and oc.google_rolling_out(aid)   # ui-search-fixes: Gmail/Calendar/Sheets/Ads need Google's verification first (start would 409)
-    blocked = bool(miss) or rolling or (p != "meta" and cs.start_blocked(p))
+    # Owners can retry CRM consent after a rejected location. Member start blocks still apply.
+    owner_crm = not member and cid == "ghl" and p == "leadconnector" and aid == "ghl_full"
+    blocked = bool(miss) or rolling or (not owner_crm and p != "meta" and cs.start_blocked(p))
     if member and p == "meta":
         from . import meta_ads
-        blocked = blocked or not meta_ads.app_config()["ready"]
+        blocked = blocked or not meta_ads.app_config()["ready"] or cs.start_blocked(p)
     hidden = False
     if member and not blocked:   # t939u: start answers 404 not_offered for a member_features-hidden connector, so never show a dead Connect
         try:
             from . import member_features as _mf
             hidden = _mf.connector_hidden(cid, p) or _mf.connector_hidden(aid or "", "")
-        except Exception: hidden = False
+        except Exception: hidden = True
         blocked = hidden
     label = "CRM" if cid == "ghl" else provider_label(p)
     out = {"kind": "oauth", "provider": p, "provider_label": label, "area": aid, "available": not blocked,
@@ -611,13 +655,24 @@ def badge(cid, have=None, tested=None):
     if tested.get("ok"):
         return {"state": "connected", "tone": "ok", "text": f"Connected · tested {_hhmm(tested)}".strip()}
     return {"state": "error", "tone": "warn", "text": f"Error: {tested.get('message') or 'the test failed'} · {_hhmm(tested)}".strip(" ·")}
-def _areas_for(cid):
-    """K-6: the executor areas that act through this connection, with the state chat will use (live / practice / setup)."""
+def _card_areas(cid, member):
+    """Display modes once within the current card_read. Never retain a vault or settings map."""
+    from . import exec_hub as hub
+    visible = {aid: a for aid, a in hub.AREAS.items()
+               if a.get("conn") in CONN and not a.get("hidden")
+               and (not cid or a["conn"] == cid)
+               and not (member and not cid and a["conn"] in PLATFORM_ONLY)}
     try:
-        from . import exec_hub as hub
-        return [{"id": aid, "label": a["label"], "mode": hub.mode(aid), "live_on": hub.live_on(aid), "practice_on": hub.practice_on(aid)}
-                for aid, a in hub.AREAS.items() if a.get("conn") == cid and not a.get("hidden")]
-    except Exception: return []
+        states = hub.display_switches(visible)
+    except Exception:
+        return {}
+    grouped = {}
+    for aid, area in visible.items():
+        if aid in states:
+            grouped.setdefault(area["conn"], []).append(
+                {"id": aid, "label": area["label"], **states[aid]})
+    return grouped
+
 
 TEST_DEADLINE_S = float(os.environ.get("OPERATOR_CONNECTION_TEST_DEADLINE_S", "20"))   # K-4: every test answers within this
 _BARE = __import__("re").compile(r"^\s*[A-Za-z_][\w.]*(?:Error|Exception|Refused|Timeout)\s*$")
@@ -681,7 +736,7 @@ def _ghl_location_gate(cid, values, by):
         raise ConnValueError(TA.SANDBOX_ONLY_MSG)
 
 def save_verified(cid, values, by, generation_before, *, provider, account, oauth=None,
-                  requested=(), granted=(), started=None):
+                  requested=(), granted=(), started=None, page_revision=None):
     """Commit the verified identity, values, test and optional refresh grant in one vault replacement.
     Verification happens before acquiring this lock. A concurrent disconnect/replacement always wins.
     """
@@ -697,6 +752,11 @@ def save_verified(cid, values, by, generation_before, *, provider, account, oaut
     with writing():
         v = _load()
         old = v.get(cid) or {}
+        if page_revision is not None:
+            pending = v.get("_pending_social_page") or {}
+            if (cid != "social_meta" or pending.get("started") != page_revision
+                    or pending.get("by") != by or pending.get("until", 0) <= time.time()):
+                raise ConnValueError("This selection changed. Reopen Connections.")
         state = (v.get(STATE_KEY) or {}).get(cid) or {}
         identity_before = (v.get(IDENT_KEY) or {}).get(cid) or {}
         if (int((v.get(GEN_KEY) or {}).get(cid, 0)) != generation_before
@@ -757,10 +817,13 @@ def clear(cid, by):
     if cid in _LG.PROTECTED_CONNECTIONS: _LG.check(_path(), f"connection {cid}"); _LG.check_db(f"connection {cid}")   # Meta config: never from tests against live
     with writing():
         v = _load(); had = bool(v.get(cid)) or bool((v.get("_oauth") or {}).get(cid))
+        local_only = cid == "airtable" and (v.get("_oauth", {}).get(cid) or {}).get("provider") == "airtable"
         v.pop(cid, None); v.setdefault("_tests", {}).pop(cid, None); v.setdefault("_oauth", {}).pop(cid, None); v.setdefault(IDENT_KEY, {}).pop(cid, None)
         _bump(v, cid)
         if had: v.setdefault(STATE_KEY, {})[cid] = {"state": "revoked", "at": time.time(), "by": by, "reason": "disconnected"}
         _save(v)
+    if local_only:
+        db.audit(by, "oauth_local_disconnect", "connection:airtable", "revoke not supported by provider · https://airtable.com/developers/web/api/oauth-reference")
     db.audit(by, "connection_cleared", f"connection:{cid}", f"generation {v[GEN_KEY][cid]}")
     return status(cid)[0]
 
@@ -832,7 +895,9 @@ def test(cid, by):
 
 def last_test(cid):
     """The stored result of the last test of this connection at its CURRENT generation, or None."""
-    v = _load(); cid = canon(cid); t = (v.get("_tests") or {}).get(cid)
+    snapshot = getattr(_CARD_READ, "ready", None)
+    v = snapshot[2] if snapshot is not None and snapshot[0] == _scope() else _load()
+    cid = canon(cid); t = (v.get("_tests") or {}).get(cid)
     if not t or int(t.get("gen") or 0) != int((v.get(GEN_KEY) or {}).get(cid) or 0): return None
     return dict(t)
 
@@ -851,6 +916,7 @@ CAPABILITIES = ("available", "unsupported", "access_blocked", "unverified")
 UNKNOWN = "unknown"
 
 def _bump(v, cid):
+    if cid == "social_meta": v.pop("_pending_social_page", None)
     g = v.setdefault(GEN_KEY, {}); g[cid] = int(g.get(cid) or 0) + 1; return g[cid]
 def generation(cid):
     """Integer that moves on every save()/clear() of this connection in THIS tenant's vault (0 = never saved)."""

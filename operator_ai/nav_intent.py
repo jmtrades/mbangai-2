@@ -63,6 +63,8 @@ _BARE_CC = re.compile(r"^\s*(?:the\s+)?" + CLIENT_CREDITS + r"(?:\s+(?:screen|pa
 def match(text):
     t = (text or "").strip()
     if not t or len(t) > 90 or len(t.split()) > 12 or _BUILDY.search(t): return None
+    # Limit the "show my" shorthand to explicit, existing destinations.
+    t = re.sub(r"^show my (?:saved )?(approvals|deliverables)(?=[.?!]*$)", r"show me my \1", t, flags=re.I)
     if _BARE_CC.match(t): return {"href": "#/client-credits", "feature": "usage_admin", "label": "Client credits"}
     for h, f, l, rx in _RX:
         if rx.search(t): return {"href": "#/" + h, "feature": f, "label": l}
@@ -122,6 +124,9 @@ def turn(turn_obj, text, user):
         from . import tenancy
         if tenancy.is_client(): m = {"href": "#/credits", "feature": "usage", "label": "Credits"}
     if not auth.allowed(user, m["feature"]) and m["href"] == "#/students": return False   # t214: a member's "my clients" is their client memory (chat card)
+    if not auth.allowed(user, m["feature"]) and m["href"] == "#/queue":
+        turn_obj.say("Your role cannot open Approvals. Ask the workspace owner to review pending items. Nothing was sent or approved.")
+        return True
     if not auth.allowed(user, m["feature"]):
         return do_instead(re.sub(r"\s*\(.*\)$", "", m["label"]))
     turn_obj.emit({"t": "plan", "how": "rules", "tools": []})

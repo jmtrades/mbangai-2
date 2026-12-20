@@ -11,6 +11,7 @@ credits a person, a lesson or a model. Applied to a member's assistant text on t
 
 Quoted lines (the member's own copy, in "..." or curly quotes) are left alone. URLs are never touched."""
 import re
+from functools import lru_cache
 
 _Q = r"(?:“[^”\n]*”|\"[^\"\n]*\")"
 _SPLIT_Q = re.compile(r"(" + _Q + r")")
@@ -77,7 +78,7 @@ _HARD = re.compile(
     re.I)
 _MODEL_SELF = re.compile(r"\b(powered by|built (?:on|with|using)|run(?:s|ning)? on|based on|trained (?:by|on)|made (?:by|with)|rendered (?:on|with|via)|written with|backed by|under the hood[:,]?|"
                          r"my (?:underlying )?model is|the (?:model|llm) (?:behind|powering) (?:me|this|us) is|(?:I|we)(?:'m| am| are)? (?:actually )?(?:use|using))\s+(?:the\s+)?"
-                         + _MODELS + r"(?:\s+(?:model|llm|api))?\b", re.I)
+                         + r"(?:" + _HARD.pattern + "|" + _MODELS + r")(?:\s+(?:model|llm|api))?\b", re.I)
 _MODEL_Q = re.compile(r"\b(?:which|what)\s+(?:ai\s+)?(?:model|llm|provider)\b[^?\n]*\?", re.I)
 
 _HINT = re.compile(r"the method|jo[eë]l|jeremy|haynes|mbang|lesson|module|episode|\bsop\b|\d:\d\d|course|programme|program|playbook|gpt|chatgpt|openai|claude|anthropic|gemini|llama|grok|x\.?ai|mistral|deepseek|qwen|" + _SORA + r"|veo|seedance|banana|flux|runway|midjourney|higgsfield|kling|dall", re.I)
@@ -115,10 +116,16 @@ def clean(text):
 
 def clean_obj(o, _key=None):
     """Same, over a JSON value: the member's own words (role user) and URL fields are left alone."""
+    if not isinstance(o, (dict, list)):
+        return _clean_value(o, _key, clean)
+    return _clean_value(o, _key, lru_cache(maxsize=512)(clean))
+
+
+def _clean_value(o, _key, clean_text):
     if isinstance(o, str):
-        return o if _key in ("url", "href", "link", "user_text", "prompt", "query", "title", "thread_title") else clean(o)
+        return o if _key in ("url", "href", "link", "user_text", "prompt", "query", "title", "thread_title") else clean_text(o)
     if isinstance(o, dict):
         mine = str(o.get("role", "")).lower() in ("user", "student", "caller", "member")
-        return {k: (v if mine and k in ("text", "content") else clean_obj(v, k)) for k, v in o.items()}
-    if isinstance(o, list): return [clean_obj(v, _key) for v in o]
+        return {k: (v if mine and k in ("text", "content") else _clean_value(v, k, clean_text)) for k, v in o.items()}
+    if isinstance(o, list): return [_clean_value(v, _key, clean_text) for v in o]
     return o

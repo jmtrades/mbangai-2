@@ -58,6 +58,9 @@ jobs:
           print("\n".join(files[${{ matrix.shard }}::8]))
           EOF
           wc -l shard.txt
+      - name: Mandatory member copy and leak gate
+        if: matrix.shard == 0
+        run: python -m pytest -q tests/test_perf1216_member_words.py
       - name: Run Python tests with isolated reports
         env:
           # The watchdog test clones this checkout. Only the container workflow needs the LFS payloads.
@@ -68,13 +71,16 @@ jobs:
           : > "$report"
           fail=0
           run_case() {
-            local file="$1" name="$2" rc=0
+            local file="$1" name="$2" rc=0 deadline=300
             shift 2
+            # The complete input audit took 272 s on the baseline runner.
+            # Keep every case and report a stack dump at 240 s on slow hosts.
+            if [ "$name" = test_audit_596_inputs ]; then deadline=480; fi
             # Capture pytest's exit code before Actions' bash -e can stop the rest of the shard.
-            timeout 300 python -m pytest -q -rfEs -p no:cacheprovider -o faulthandler_timeout=240 \
+            timeout "$deadline" python -m pytest -q -rfEs -p no:cacheprovider -o faulthandler_timeout=240 \
               --junitxml="junit/$name.xml" "$file" "$@" > one.txt 2>&1 || rc=$?
             if [ "$rc" -eq 124 ]; then
-              echo "== $file $* :: TIMEOUT300" | tee -a "$report"
+              echo "== $file $* :: TIMEOUT$deadline" | tee -a "$report"
               fail=1
             elif [ "$rc" -eq 0 ] || { [ "$rc" -eq 5 ] && grep -Eq '[0-9]+ skipped' one.txt; }; then
               echo "== $file $* :: $(tail -1 one.txt)" >> "$report"
@@ -96,7 +102,7 @@ jobs:
             fi
           done < shard.txt
           grep -c "::" "$report"
-          grep -E "TIMEOUT300|rc=" "$report" || true
+          grep -E "TIMEOUT[0-9]+|rc=" "$report" || true
           exit "$fail"
       - name: Upload results
         if: always()
@@ -119,6 +125,8 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - name: Web verify (type-check, build, prerender, content checks)
         run: cd web && npm ci && npm run verify
+      - name: Check creative status retries, cancellation and duplicate reads
+        run: node --test web/scripts/creative-poll.test.mjs
       # 27 Nov: Render could not build 15f58089 because `npm run build` read a file the Docker web stage never copied. This replays
       # that stage's COPY / RUN lines in a folder holding only what the stage copies, so the gap fails here and not on Render.
       - name: Web build from the Docker web stage's own context

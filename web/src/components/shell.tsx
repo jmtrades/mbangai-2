@@ -143,7 +143,7 @@ export function Sidebar({
         </div>
         {onFind && <div className="px-3 pb-2"><button type="button" onClick={onFind} data-testid="sidebar-search" aria-label="Search screens, settings and connectors"
           className="flex w-full items-center gap-2.5 rounded-[8px] border border-sidebar-border px-3 py-2 text-left text-[13px] text-sidebar-muted hover:bg-[var(--sidebar-hover)] hover:text-sidebar-foreground">
-          <Search size={14} aria-hidden /><span className="min-w-0 flex-1 truncate">Search screens, settings and connectors</span></button></div>}
+          <Search size={14} aria-hidden /><span className="min-w-0 flex-1 truncate">Search workspace</span></button></div>}
         <nav id="app-screens" aria-label="Screens" className={cn("gap-px px-3 pb-3 lg:grid lg:flex-1 lg:content-start lg:overflow-y-auto lg:px-3 lg:pb-6", menu ? "grid max-h-[70vh] overflow-y-auto" : "hidden")}>
           {items.filter((s) => more || PRIMARY.includes(s.group) || PINNED.includes(s.key) || s.key === cur).map((s, i, items) => {
             const I = ICONS[s.key] ?? LayoutDashboard;
@@ -358,6 +358,7 @@ export function Finder({
             const I = ICONS[s.key] ?? LayoutDashboard;
             return (
               <li key={s.key} role="option" aria-selected={j === i}>
+                {(j === 0 || hits[j-1].group !== s.group) && <div className="px-3 pb-1 pt-3 text-xs font-semibold text-muted-foreground">{s.group}</div>}
                 <button
                   type="button"
                   onMouseEnter={() => setI(j)}
@@ -369,7 +370,7 @@ export function Finder({
                 >
                   <I size={16} strokeWidth={1.7} aria-hidden />
                   <span className="flex-1 font-medium tracking-[-0.01em]">{s.label}</span>
-                  <span className="text-[12px] text-muted-foreground">{s.group}</span>
+
                 </button>
               </li>
             );

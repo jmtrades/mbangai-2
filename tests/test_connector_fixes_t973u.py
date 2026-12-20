@@ -120,7 +120,8 @@ def test_a_stale_canonical_secret_beats_a_fresh_alias_and_is_flagged(monkeypatch
 def test_figma_doctor_checks_every_pair_and_prints_no_secret(monkeypatch, net, creds):
     monkeypatch.setattr(oc, "_secret_file", lambda: {})
     monkeypatch.setenv("FIGMA_CLIENT_SECRET", "newer-secret-xyz"); monkeypatch.setenv("FIGMA_CLIENT_ID", "fgid")
-    def fake(method, url, headers=None, json=None, data=None, params=None, auth=None, timeout=None):
+    def fake(method, url, headers=None, json=None, data=None, params=None, auth=None, timeout=None, allow_redirects=True):
+        assert allow_redirects is False
         return Resp(400, {"error": "invalid_grant"}) if auth == ("fgid", "newer-secret-xyz") else Resp(401, {"error": "invalid_client"})
     import requests; monkeypatch.setattr(requests, "request", fake)
     out = oc.figma_doctor()

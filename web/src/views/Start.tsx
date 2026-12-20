@@ -33,7 +33,7 @@ export default function Start({ go }: { me: Me; go: (k: string) => void }) {
     <div className="mx-auto max-w-[980px]">
       <p className="eyebrow flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-signal" />{brand}</p>
       <h1 className="mt-4 font-display text-[44px] leading-[1.02] text-balance sm:text-[60px]">What are we <em className="text-signal">building</em> today?</h1>
-      <p className="mt-4 max-w-[56ch] text-[15px] leading-[1.55] text-muted-foreground">Pick a job. It plans the work with a proven coaching playbook and builds the whole thing while you watch.</p>
+      <p className="mt-4 max-w-[56ch] text-[15px] leading-[1.55] text-muted-foreground">Choose a task to see the plan, follow each step and review the result.</p>
       <div className="mt-6 flex flex-col gap-3 rounded-[18px] bg-card p-5 ring-1 ring-signal/25 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-[11px] font-medium tracking-[0.12em] text-signal uppercase">First win in 10 minutes</p>

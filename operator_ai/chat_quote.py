@@ -237,17 +237,22 @@ WEB_SHORT = ("This answer searches the live web, which can use up to {q:,.0f} cr
 def confirm_web(text):
     """Called by the send routes before anything is saved. Raises cost_confirm.ConfirmCost for a live-web message in a charged workspace
     unless the request already carries X-Confirm-Credits >= the quote. Returns the quote (or None when no confirmation is needed)."""
-    from . import cost_confirm, credits
+    from . import control_intent, cost_confirm, credits, identity_q
+    # A lost quote must never start an unconfirmed paid turn. Stop and
+    # other free control messages still work while pricing is unavailable.
+    if control_intent.is_control(text) or identity_q.is_free_text(text):
+        return None
     try:
         if not (credits._charged() and credits._v2()): return None
         q = quote(text)
-    except Exception:
-        return None
+    except Exception as exc:
+        raise cost_confirm.PriceUnavailable() from exc
+    if not isinstance(q, dict):
+        raise cost_confirm.PriceUnavailable()
     if not (q.get("web") or q.get("web_task")): return None
-    n = float(q.get("credits_max") or 0)
+    n = cost_confirm.checked_amount(q.get("credits_max"))
     if n < cost_confirm.THRESHOLD: return None
-    try: bal = float((lambda b: b.get("available", b.get("balance")))(credits.balance() or {}) or 0)
-    except Exception: bal = 0.0
+    bal = cost_confirm.spendable()
     ok = cost_confirm._CONFIRMED.get()
     if bal + 1e-9 < n:
         raise cost_confirm.ConfirmCost("web_research", n, bal, "This answer searches the live web for current information.", upto=False, short_text=WEB_SHORT.format(q=n, b=bal, c=_cap()))

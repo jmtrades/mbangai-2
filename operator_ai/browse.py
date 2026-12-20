@@ -6,6 +6,8 @@ refuses a non-public answer and connects to the address it checked, so a name ca
 for the connect (DNS rebinding). The per-request route check stays as the first line; its verdicts now expire after HOST_OK_TTL.
 Also: plain web research (DuckDuckGo HTML results), read-only."""
 import hashlib, html, os, re, threading, time, urllib.parse
+from contextlib import contextmanager
+from contextvars import ContextVar
 from . import settings, workspace
 
 from . import browser_pool as _pool
@@ -143,8 +145,33 @@ def read(url, shots=True, timeout_s=25, charge=True):
 _SCACHE, _SCACHE_TTL = {}, 1800   # many members asking the same thing in one hour = one engine hit (and less rate-limiting at launch)
 _STRIP = lambda s: html.unescape(re.sub(r"<[^>]+>", "", s or "")).strip()
 
+_SEARCH_DEADLINE = ContextVar("search_deadline", default=None)
+
+
+@contextmanager
+def search_deadline(deadline):
+    """Share one fallback time budget across engines in this request only."""
+    old = _SEARCH_DEADLINE.get()
+    token = _SEARCH_DEADLINE.set(min(deadline, old) if old is not None else deadline)
+    try:
+        yield
+    finally:
+        _SEARCH_DEADLINE.reset(token)
+
+
+def _engine_options():
+    end = _SEARCH_DEADLINE.get()
+    if end is None:
+        return {"timeout": 15, "follow_redirects": True}
+    left = end - time.monotonic()
+    if left < 0.5:
+        raise BrowseError("The search time limit was reached.")
+    # The HTTP client uses separate connect and read timeouts.
+    return {"timeout": min(left / 2, 4), "follow_redirects": False}
+
+
 def _ddg_html(q, n, hx):
-    r = hx.post("https://html.duckduckgo.com/html/", data={"q": q}, headers={"User-Agent": UA.split(" MBangAI")[0]}, timeout=15, follow_redirects=True)
+    r = hx.post("https://html.duckduckgo.com/html/", data={"q": q}, headers={"User-Agent": UA.split(" MBangAI")[0]}, **_engine_options())
     out = []
     for blk in re.split(r'<div class="result results_links', r.text)[1:]:
         m = re.search(r'class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', blk, re.S) or re.search(r'href="([^"]+)"[^>]*class="result__a"[^>]*>(.*?)</a>', blk, re.S)
@@ -158,7 +185,7 @@ def _ddg_html(q, n, hx):
     return out
 
 def _ddg_lite(q, n, hx):
-    r = hx.post("https://lite.duckduckgo.com/lite/", data={"q": q}, headers={"User-Agent": UA.split(" MBangAI")[0]}, timeout=15, follow_redirects=True)
+    r = hx.post("https://lite.duckduckgo.com/lite/", data={"q": q}, headers={"User-Agent": UA.split(" MBangAI")[0]}, **_engine_options())
     links = re.findall(r"<a[^>]+href=\"([^\"]+)\"[^>]*class=['\"]result-link['\"][^>]*>(.*?)</a>", r.text, re.S)
     snips = re.findall(r"class=['\"]result-snippet['\"][^>]*>(.*?)</td>", r.text, re.S)
     out = []
@@ -173,7 +200,7 @@ def _ddg_lite(q, n, hx):
 
 def _bing(q, n, hx):
     import base64
-    r = hx.get("https://www.bing.com/search", params={"q": q, "setlang": "en"}, headers={"User-Agent": UA.split(" MBangAI")[0], "Accept-Language": "en-GB,en;q=0.8"}, timeout=15, follow_redirects=True)
+    r = hx.get("https://www.bing.com/search", params={"q": q, "setlang": "en"}, headers={"User-Agent": UA.split(" MBangAI")[0], "Accept-Language": "en-GB,en;q=0.8"}, **_engine_options())
     out = []
     for blk in re.split(r'<li class="b_algo"', r.text)[1:]:
         m = re.search(r'<h2[^>]*>\s*<a[^>]*href="([^"]+)"[^>]*>(.*?)</a>', blk, re.S)

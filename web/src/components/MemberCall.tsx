@@ -68,7 +68,7 @@ class HandsFree {
   stop() { this.node?.disconnect(); this.src?.disconnect(); this.ctx?.close().catch(() => undefined); }
 }
 
-export default function MemberCall({ modes }: { modes: Record<string, string> }) {
+export default function MemberCall({ modes, inRoom = false }: { modes: Record<string, string>; inRoom?: boolean }) {
   const caps = useAsync(() => api<Caps>(`${CALLS}/capabilities`), []);
   const audioCaps = useAsync(() => api<AudioCaps>(`${AUDIO}/capabilities`), []);
   const [mode] = React.useState(Object.keys(modes)[0] ?? "coach");
@@ -78,6 +78,11 @@ export default function MemberCall({ modes }: { modes: Record<string, string> })
   const stream = React.useRef<MediaStream>(); const ears = React.useRef<HandsFree>(); const player = React.useRef<HTMLAudioElement | null>(null);
   const video = React.useRef<HTMLVideoElement | null>(null); const played = React.useRef<Set<string>>(new Set()); const latest = React.useRef<Call>();
   const playingRef = React.useRef(false);
+  const epoch = React.useRef(0);
+  const opening = React.useRef(false);
+  const [starting, setStarting] = React.useState(false);
+  const [changing, setChanging] = React.useState(false);
+  const transition = React.useRef(0);
   latest.current = call;
   const c = caps.data; const live = !!call && LIVE.includes(call.state); const sid = call?.session_id;
 
@@ -88,31 +93,57 @@ export default function MemberCall({ modes }: { modes: Record<string, string> })
     if (video.current) video.current.srcObject = null;
     stopPlayback(); setHearing(false);
   }, []);
-  React.useEffect(() => () => {
-    const open = latest.current;
-    if (open && LIVE.includes(open.state)) api(`${CALLS}/${open.id}/leave`, {}).catch(() => undefined);   // leaving the screen hangs up: no hidden live microphone
-    release();
+  React.useEffect(() => {
+    const close = () => {
+      epoch.current++;
+      const open = latest.current;
+      if (open && LIVE.includes(open.state)) {
+        fetch(`${CALLS}/${open.id}/leave`, { method: "POST", credentials: "same-origin", keepalive: true }).catch(() => undefined);
+      }
+      release();
+    };
+    const restored = (e: PageTransitionEvent) => { if (e.persisted) window.location.reload(); };
+    window.addEventListener("pagehide", close);
+    window.addEventListener("pageshow", restored);
+    return () => {
+      window.removeEventListener("pagehide", close);
+      window.removeEventListener("pageshow", restored);
+      close();
+    };
   }, [release]);
 
   // device tracks follow the call: paused or camera off stops the camera for real, it doesn't just hide the picture
   React.useEffect(() => {
     if (!call) return;
     if (!LIVE.includes(call.state)) { release(); return; }
-    stream.current?.getVideoTracks().forEach((t) => { t.enabled = call.camera_on && !call.capture_paused; });
+    const active = call.state === "answered" && !call.capture_paused;
+    stream.current?.getVideoTracks().forEach((t) => { t.enabled = active && call.camera_on; });
+    stream.current?.getAudioTracks().forEach((t) => { t.enabled = active && !call.muted; });
+    if (!active) stopPlayback();
+    if (!active || call.muted) setHearing(false);
   }, [call, release]);
 
   // heartbeat, and reconnect when the server marked the call as gone
   React.useEffect(() => {
     if (!call || !["answered", "reconnecting"].includes(call.state)) return;
+    const session = epoch.current;
+    let stopped = false;
+    let running = false;
     const beat = async () => {
+      if (running || changing || epoch.current !== session) return;
+      const revision = transition.current;
+      running = true;
+      const same = () => !stopped && session === epoch.current && revision === transition.current;
       try {
         const r = await api<Call>(`${CALLS}/${call.id}/${call.state === "reconnecting" ? "reconnect" : "heartbeat"}`, {});
-        setCall(r);
-      } catch { setCall((x) => (x && LIVE.includes(x.state) ? { ...x, state: "reconnecting" } : x)); }
+        if (same()) setCall(r);
+      } catch {
+        if (same()) setCall((x) => (x && LIVE.includes(x.state) ? { ...x, state: "reconnecting" } : x));
+      } finally { running = false; }
     };
     const t = window.setInterval(beat, call.state === "reconnecting" ? 2000 : 5000);
-    return () => window.clearInterval(t);
-  }, [call?.id, call?.state]);
+    return () => { stopped = true; window.clearInterval(t); };
+  }, [call?.id, call?.state, changing]);
 
   // turn status
   React.useEffect(() => {
@@ -127,7 +158,7 @@ export default function MemberCall({ modes }: { modes: Record<string, string> })
 
   // play a reply when it is ready
   React.useEffect(() => {
-    if (!sid || !s) return;
+    if (!sid || !s || call?.state !== "answered" || call.capture_paused) return;
     const t = s.turns.find((x) => x.id === s.current_turn);
     if (!t || t.state !== "ready" || !t.has_audio || played.current.has(t.id)) return;
     played.current.add(t.id);
@@ -136,10 +167,11 @@ export default function MemberCall({ modes }: { modes: Record<string, string> })
     a.onended = () => { playingRef.current = false; setPlaying(false); api<Session>(`${AUDIO}/sessions/${sid}/turns/${t.id}/played`, {}).then(setS).catch(() => undefined); };
     a.onerror = () => { playingRef.current = false; setPlaying(false); setErr(new Error("Couldn't play the reply. The text is shown instead.")); };
     a.play().catch(() => { playingRef.current = false; setPlaying(false); setErr(new Error("The browser blocked playback. The text is shown instead.")); });
-  }, [sid, s]);
+  }, [sid, s, call?.state, call?.capture_paused]);
 
   const send = async (pcm: Int16Array) => {
-    const open = latest.current; if (!open?.session_id) return;
+    const open = latest.current;
+    if (!open?.session_id || open.state !== "answered" || open.muted || open.capture_paused) return;
     setHearing(false);
     if (pcm.length < 16000 * MIN_S) return;             // a cough or a door: not a turn, and any reply already stopped stays stopped
     setUploading(true);
@@ -153,38 +185,109 @@ export default function MemberCall({ modes }: { modes: Record<string, string> })
   const begin = async (kind: "voice" | "video") => {
     setErr(undefined); setS(undefined); played.current = new Set();
     if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext) { setErr(new Error("This browser can't run a call. Type instead.")); return; }
+    if (opening.current) return;
+    opening.current = true;
+    setStarting(true);
+    const session = ++epoch.current;
+    const stale = () => session !== epoch.current;
     let open: Call | undefined;
     try {
       const k = await api<{ id: number }>(`${AUDIO}/consent`, { statement: audioCaps.data?.consent_statement ?? "" });
+      if (stale()) return;
       open = await api<Call>(CALLS, { kind, mode, consent_id: k.id, ...(kind === "video" ? { video_statement: c?.video_consent_statement } : {}) });
+      if (stale()) {
+        if (open.state === "ringing") await api(`${CALLS}/${open.id}/leave`, {}).catch(() => undefined);
+        return;
+      }
       setCall(open);
       if (open.state !== "ringing") return;
       let media: MediaStream;
       try {
         media = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }, video: kind === "video" });
       } catch (e) {
+        if (stale()) return;
         const name = e instanceof DOMException ? e.name : "";
         const reason = name === "NotAllowedError" ? (kind === "video" ? "camera_denied" : "microphone_denied") : name === "NotFoundError" ? "no_device" : "device_error";
-        setCall(await api<Call>(`${CALLS}/${open.id}/fail`, { reason })); return;
+        const failed = await api<Call>(`${CALLS}/${open.id}/fail`, { reason });
+        if (!stale()) setCall(failed);
+        return;
       }
+      if (stale()) {
+        media.getTracks().forEach(track => track.stop());
+        return;
+      }
+      if (!media.getAudioTracks().some(t => t.readyState === "live") ||
+          (kind === "video" && !media.getVideoTracks().some(t => t.readyState === "live"))) {
+        media.getTracks().forEach(track => track.stop());
+        const failed = await api<Call>(`${CALLS}/${open.id}/fail`, { reason: "no_device" });
+        if (!stale()) setCall(failed);
+        return;
+      }
+      media.getTracks().forEach(track => { track.enabled = false; });
       stream.current = media;
-      media.getTracks().forEach((t) => { t.onended = () => { const x = latest.current; if (x && LIVE.includes(x.state)) api<Call>(`${CALLS}/${x.id}/fail`, { reason: "device_error" }).then(setCall).catch(() => undefined); }; });
+      media.getTracks().forEach((t) => { t.onended = () => { const x = latest.current; if (!stale() && x && LIVE.includes(x.state)) {
+        // Invalidate a pending answer/heartbeat even if the connection to the server was also lost.
+        const lost = ++epoch.current;
+        opening.current = false;
+        release(); setStarting(false); setChanging(false); setCall(undefined);
+        setErr(new Error("A call device disconnected. Check your microphone and camera before calling again."));
+        api<Call>(`${CALLS}/${x.id}/fail`, { reason: "device_error" }).then(v => { if (lost === epoch.current) setCall(v); }).catch(() => undefined);
+      } }; });
       if (kind === "video" && video.current) { video.current.srcObject = media; video.current.play().catch(() => undefined); }
       const answered = await api<Call>(`${CALLS}/${open.id}/answer`, {});
+      if (stale()) return;
       setCall(answered);
+      if (answered.state !== "answered" || !answered.session_id) { release(); return; }
       const h = new HandsFree(media, () => { const x = latest.current; return !x || x.muted || x.capture_paused || x.state !== "answered"; }, () => playingRef.current,
         () => { stopPlayback(); setHearing(true); }, send);
-      h.start(); ears.current = h;
+      ears.current = h; h.start();
     } catch (e) {
+      if (stale()) return;
       setErr(e); release();
-      if (open) api<Call>(`${CALLS}/${open.id}`).then(setCall).catch(() => undefined);
+      if (open) {
+        const failed = await api<Call>(`${CALLS}/${open.id}/fail`, { reason: "device_error" }).catch(() => undefined);
+        if (!stale()) setCall(failed);
+      }
+    } finally {
+      if (!stale()) { opening.current = false; setStarting(false); }
     }
   };
-  const act = async (path: string, body: object = {}) => {
-    if (!call) return;
-    try { setCall(await api<Call>(`${CALLS}/${call.id}/${path}`, body)); } catch (e) { setErr(e); }
+  const act = async (path: string, body: { on?: boolean; reason?: string } = {}) => {
+    if (!call || changing) return;
+    const session = epoch.current;
+    transition.current++;
+    setChanging(true);
+    // A slow or failed request must not leave a track transmitting.
+    if (path === "pause" || (path === "mute" && body.on))
+      stream.current?.getAudioTracks().forEach(t => { t.enabled = false; });
+    if (path === "pause" || (path === "camera" && !body.on))
+      stream.current?.getVideoTracks().forEach(t => { t.enabled = false; });
+    if (path === "pause") stopPlayback();
+    try {
+      const next = await api<Call>(`${CALLS}/${call.id}/${path}`, body);
+      if (session === epoch.current) { setCall(next); setErr(undefined); }
+    } catch (e) {
+      if (session === epoch.current) {
+        release();
+        epoch.current++;
+        setChanging(false);
+        setErr(e);
+        setCall(undefined);
+        api(`${CALLS}/${call.id}/leave`, {}).catch(() => undefined);
+      }
+    } finally { if (session === epoch.current) setChanging(false); }
   };
-  const hangUp = async () => { release(); await act(call?.state === "ringing" ? "decline" : "leave"); };
+  const hangUp = async () => {
+    if (!call) return;
+    const session = ++epoch.current;
+    opening.current = false;
+    setChanging(false); setStarting(false); release();
+    setCall({ ...call, state: "ended", session_id: null, camera_on: false });
+    try {
+      const closed = await api<Call>(`${CALLS}/${call.id}/leave`, {});
+      if (session === epoch.current) setCall(closed);
+    } catch { if (session === epoch.current) setErr(new Error("Your devices are off. We couldn't confirm the call ended on the server.")); }
+  };
 
   const last = call?.latency?.[call.latency.length - 1];
   const turns = (s?.turns ?? []).slice(-6);
@@ -195,18 +298,23 @@ export default function MemberCall({ modes }: { modes: Record<string, string> })
         {c && <p className="text-[12.5px] text-muted-foreground">{c.text.mode} {c.text.tools} {c.text.no_phone}</p>}
         {c?.engine?.controlled && <Badge tone="warn">Test engine: the voice is a tone, not speech</Badge>}
         {c && !c.voice_call && <p data-testid="call-coming-soon" className="rounded-[10px] border border-dashed border-rule px-3 py-2 text-[13px] text-muted-foreground">Live calls inside this screen aren't switched on yet. For a video call or a voice-only call with the AI avatar, open <a className="underline" href="/video-call">Voice and video calls</a>. Or type to the agent under “Talk to it”.</p>}
+        {!!(caps.error || audioCaps.error) && <>
+          <ErrorBox error={caps.error || audioCaps.error} />
+          <Button size="sm" onClick={() => { caps.reload(); audioCaps.reload(); }}>Check call availability again</Button>
+        </>}
         {!!err && <ErrorBox error={err} />}
 
         {!live && (
           <div className="space-y-2.5">
             {call && <p role="status" className="text-[13px]">{LABEL[call.state] ?? call.state}{call.end_reason ? `: ${call.end_reason}` : ""}</p>}
-            <Field label="Before you call">
+            {audioCaps.data?.consent_statement && (!inRoom || c?.video_consent_statement) ? <Field label="Before you call">
               <label className="flex items-start gap-2 text-[13px]"><input type="checkbox" className="mt-1" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span>{audioCaps.data?.consent_statement}</span></label>
-              <label className="mt-2 flex items-start gap-2 text-[13px]"><input type="checkbox" className="mt-1" checked={agreeCam} onChange={(e) => setAgreeCam(e.target.checked)} /><span>{c?.video_consent_statement} <span className="text-muted-foreground">(video calls only)</span></span></label>
-            </Field>
+              {inRoom && <label className="mt-2 flex items-start gap-2 text-[13px]"><input type="checkbox" className="mt-1" checked={agreeCam} onChange={(e) => setAgreeCam(e.target.checked)} /><span>{c?.video_consent_statement} <span className="text-muted-foreground">(video calls only)</span></span></label>}
+            </Field> : !caps.error && !audioCaps.error && <p role="status">Checking call availability…</p>}
             <div className="flex flex-wrap gap-2">
-              <Button type="button" disabled={!agree || !c?.voice_call} onClick={() => begin("voice")}><Phone size={15} />Voice call</Button>
-              <Button type="button" variant="ghost" disabled={!agree || !agreeCam || !c?.video_call} onClick={() => begin("video")}><Video size={15} />Video call</Button>
+              <Button type="button" disabled={starting || !audioCaps.data?.consent_statement || !agree || !c?.voice_call} onClick={() => begin("voice")}><Phone size={15} />Voice call</Button>
+              {inRoom ? <Button type="button" variant="ghost" disabled={starting || !audioCaps.data?.consent_statement || !agree || !agreeCam || !c?.video_consent_statement || !c.video_call} onClick={() => begin("video")}><Video size={15} />Video call</Button>
+                : c?.video_call && !starting && <a className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-medium underline" href="/video-call?mode=local"><Video size={15} />Open video call</a>}
             </div>
           </div>
         )}
@@ -227,17 +335,17 @@ export default function MemberCall({ modes }: { modes: Record<string, string> })
             <div role="status" className="flex flex-wrap items-center gap-2 text-[13px]">
               <Badge tone={call.state === "reconnecting" ? "warn" : "ok"}>{LABEL[call.state] ?? call.state}</Badge>
               {call.state === "answered" && !call.muted && !call.capture_paused && <Badge tone="ok">Microphone on</Badge>}
-              {call.kind === "video" && call.camera_on && !call.capture_paused && <Badge tone="ok">Camera on</Badge>}
+              {call.state === "answered" && call.kind === "video" && call.camera_on && !call.capture_paused && <Badge tone="ok">Camera on</Badge>}
               {call.muted && <Badge tone="neutral">Muted</Badge>}
               {call.capture_paused && <Badge tone="warn">Listening paused{call.pause_reason ? `: ${call.pause_reason}` : ""}</Badge>}
               <span className="text-muted-foreground">{hearing ? "Hearing you…" : uploading ? "Sending…" : playing ? "Speak to interrupt" : s?.state === "thinking" || s?.state === "recognising" ? "Thinking…" : "Your turn"}</span>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button type="button" size="sm" variant="ghost" onClick={() => act("mute", { on: !call.muted })}>{call.muted ? <MicOff size={14} /> : <Mic size={14} />}{call.muted ? "Unmute" : "Mute"}</Button>
-              {call.kind === "video" && <Button type="button" size="sm" variant="ghost" disabled={call.capture_paused} onClick={() => act("camera", { on: !call.camera_on })}>{call.camera_on ? <Camera size={14} /> : <CameraOff size={14} />}{call.camera_on ? "Turn camera off" : "Turn camera on"}</Button>}
-              <Button type="button" size="sm" variant="ghost" onClick={() => act(call.capture_paused ? "resume" : "pause", { reason: "paused by you" })}>{call.capture_paused ? <PlayCircle size={14} /> : <PauseCircle size={14} />}{call.capture_paused ? "Resume listening" : "Pause listening"}</Button>
+              <Button type="button" size="sm" variant="ghost" disabled={changing || call.state !== "answered"} onClick={() => act("mute", { on: !call.muted })}>{call.muted ? <MicOff size={14} /> : <Mic size={14} />}{call.muted ? "Unmute" : "Mute"}</Button>
+              {call.kind === "video" && <Button type="button" size="sm" variant="ghost" disabled={changing || call.state !== "answered" || call.capture_paused} onClick={() => act("camera", { on: !call.camera_on })}>{call.camera_on ? <Camera size={14} /> : <CameraOff size={14} />}{call.camera_on ? "Turn camera off" : "Turn camera on"}</Button>}
+              <Button type="button" size="sm" variant="ghost" disabled={changing || call.state !== "answered"} onClick={() => act(call.capture_paused ? "resume" : "pause", { reason: "paused by you" })}>{call.capture_paused ? <PlayCircle size={14} /> : <PauseCircle size={14} />}{call.capture_paused ? "Resume listening" : "Pause listening"}</Button>
               <Button type="button" size="sm" onClick={hangUp}><PhoneOff size={14} />Hang up</Button>
-              <AskAgent callId={call.id} disabled={call.capture_paused} note={c?.text?.tools} />
+              <AskAgent callId={call.id} disabled={call.state !== "answered" || call.capture_paused} note={c?.text?.tools} />
             </div>
             <p className="text-[11.5px] text-muted-foreground">Your words are transcribed and the transcript is saved. Audio isn't kept after it's transcribed, and video never leaves this screen. Pause listening before you say or show a password, code or card number.</p>
             {last && <p className="text-[11.5px] text-muted-foreground">Last turn: {last.total_ms} ms (speech to text {last.stt_ms} ms, answer {last.model_ms} ms, text to speech {last.tts_ms} ms)</p>}

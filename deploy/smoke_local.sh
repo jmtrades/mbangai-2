@@ -26,6 +26,39 @@ mkdir -p "$TMP/data" "$TMP/backups" "$TMP/ks/views/current/sops"
 # store instead of leaning on whatever the checkout happens to hold: same result on a bare clone and on a hydrated one.
 printf 'Smoke test SOP\n\nThis file exists only so the deploy smoke has a one-document index.\nStep 1: open the checklist. Step 2: confirm the booking. Step 3: log the call outcome.\n' > "$TMP/ks/views/current/sops/smoke_sop.txt"
 export OPERATOR_KNOWLEDGE_STORE="$TMP/ks"
+# The isolated one-document fixture has its own payloads, just like the
+# hydrated_store fixture in test_release_prep. Never point the test instance
+# at a production data directory. Verify missing-file detection before boot.
+export OPERATOR_KS_LFS_LIST="$TMP/fixture.gitattributes"
+"${VENV:-.venv}"/bin/python - <<'PYFIXTURE' || exit 1
+import hashlib
+import os
+from pathlib import Path
+
+from operator_ai import lfs_check
+from scripts.ks_hydration_check import DEFAULT_EXPECT_LFS
+
+root = Path(os.environ["OPERATOR_KNOWLEDGE_STORE"])
+manifest = Path(os.environ["OPERATOR_KS_LFS_LIST"])
+payloads = {}
+for i in range(DEFAULT_EXPECT_LFS):
+    blob = (f"DEMO local smoke payload {i}".encode() + b"\n") * 64
+    digest = hashlib.sha256(blob).hexdigest()
+    payloads[Path("blobs") / digest[:2] / digest] = blob
+manifest.write_text("".join(f"data/knowledge_store/{rel.as_posix()} filter=lfs diff=lfs merge=lfs -text\n"
+                            for rel in payloads), encoding="utf-8")
+before = lfs_check.state(root, fresh=True)
+if before["ok"] or before["missing"] != DEFAULT_EXPECT_LFS:
+    raise SystemExit("Incomplete smoke store was not detected")
+for rel, blob in payloads.items():
+    (root / rel).parent.mkdir(parents=True, exist_ok=True)
+    (root / rel).write_bytes(blob)
+    if hashlib.sha256((root / rel).read_bytes()).hexdigest() != rel.name:
+        raise SystemExit("Invalid smoke payload")
+after = lfs_check.state(root, fresh=True)
+if not after["ok"] or after["required"] != DEFAULT_EXPECT_LFS:
+    raise SystemExit("Could not hydrate the smoke fixture")
+PYFIXTURE
 SMOKE_USER="smoke-owner-$$"; SMOKE_PW=$(python3 -c 'import secrets;print(secrets.token_urlsafe(24))')
 ( export OPERATOR_DATA_DIR="$TMP/data" OPERATOR_BACKUP_DIR="$TMP/backups" OPERATOR_PORT="$APORT" OPERATOR_COOKIE_SECURE=1 \
          OPERATOR_SESSION_DAYS=30 OPERATOR_DISABLE_LLM=1 OPERATOR_LOG_DIR="$TMP/data/logs"
@@ -47,12 +80,21 @@ H=$(curl -sS -m 10 -D - -o /dev/null "$C/")
 check "security headers (nosniff, HSTS, referrer, frame)" bash -c "grep -qi 'x-content-type-options: nosniff' <<<'$H' && grep -qi 'strict-transport-security' <<<'$H' && grep -qi 'referrer-policy' <<<'$H' && grep -qi 'x-frame-options' <<<'$H'"
 check "Server header removed" bash -c "! grep -qi '^server:' <<<'$H'"
 check "gzip/zstd encoding" bash -c "curl -sS -m 10 -H 'Accept-Encoding: gzip' -D - -o /dev/null $C/ | grep -qi 'content-encoding: gzip'"
-CK=$(curl -sS -m 20 -D - -o /dev/null -H 'Content-Type: application/json' -d "{\"username\":\"$SMOKE_USER\",\"password\":\"$SMOKE_PW\"}" "$C/api/auth/login")
-check "password sign-in answers 200" bash -c "head -1 <<<'$CK' | grep -q ' 200'"
+CK=$(printf '{"username":"%s","password":"%s"}' "$SMOKE_USER" "$SMOKE_PW" | curl -sS -m 20 -D - -o /dev/null -H 'Content-Type: application/json' --data-binary @- "$C/api/auth/login")
+check "password sign-in answers 200" bash -c 'head -1 | grep -q " 200"' <<<"$CK"
 check "/api/auth/demo is not a sign-in (no session cookie)" bash -c "! curl -sS -m 20 -D - -o /dev/null -H 'Content-Type: application/json' -d '{\"role\":\"owner\"}' $C/api/auth/demo | grep -qi 'set-cookie: opai_session'"
-check "session cookie is Secure + HttpOnly + has Max-Age" bash -c "grep -i 'set-cookie: opai_session' <<<'$CK' | grep -qi secure && grep -i 'set-cookie: opai_session' <<<'$CK' | grep -qi httponly && grep -i 'set-cookie: opai_session' <<<'$CK' | grep -qi max-age"
+cookie_flags() {
+  local line
+  line=$(grep -i 'set-cookie: opai_session=' <<<"$CK") || return 1
+  grep -qi secure <<<"$line" && grep -qi httponly <<<"$line" && grep -qi max-age <<<"$line"
+}
+check "session cookie is Secure + HttpOnly + has Max-Age" cookie_flags
 TOK=$(grep -i 'set-cookie: opai_session=' <<<"$CK" | sed 's/.*opai_session=\([^;]*\).*/\1/I' | tr -d '\r')
-check "signed-in request works through the proxy" bash -c "[ -n '$TOK' ] && curl -fsS -m 20 -H 'Cookie: opai_session=$TOK' $C/api/me | grep -q '\"role\":\"owner\"'"
+authenticated() {
+  [ -n "$TOK" ] && printf 'Cookie: opai_session=%s\n' "$TOK" | curl -fsS -m 20 -H @- "$C/api/me" | grep -q '"role":"owner"'
+}
+check "signed-in request works through the proxy" authenticated
+unset CK SMOKE_PW TOK
 check "access log written" test -s "$TMP/caddy_access.log"
 
 echo "3. healthcheck.sh"
@@ -71,7 +113,7 @@ ARC=$(ls -1t "$TMP"/backups/data_*.tgz 2>/dev/null | head -1)
 check "restore.sh --check (integrity ok, nothing changed)" env OPERATOR_DATA_DIR="$TMP/data" scripts/restore.sh "$ARC" --check --allow-no-ks
 
 echo "5. config files"
-check "Caddyfile valid for a real domain" env OPERATOR_DOMAIN=ops.example.com ACME_EMAIL=a@example.com XDG_DATA_HOME="$TMP/caddy" XDG_CONFIG_HOME="$TMP/caddy" "$CADDY" validate --config deploy/Caddyfile --adapter caddyfile
+check "Caddyfile valid for a real domain" env OPERATOR_DOMAIN=ops.example.com ACME_EMAIL=a@example.com OPERATOR_CADDY_LOG="$TMP/caddy_validate.log" XDG_DATA_HOME="$TMP/caddy" XDG_CONFIG_HOME="$TMP/caddy" "$CADDY" validate --config deploy/Caddyfile --adapter caddyfile
 if command -v systemd-analyze >/dev/null; then
   # --user mode needs no root; only "binary not installed here" lines (paths under /srv) are expected and filtered
   mkdir -p "$TMP/rt" && chmod 700 "$TMP/rt"
@@ -82,5 +124,5 @@ check "docker-compose.yml parses with app + caddy + backup" "${VENV:-.venv}"/bin
 check ".env.template has every key preflight needs" bash -c "for k in OPERATOR_DOMAIN ACME_EMAIL OPERATOR_COOKIE_SECURE XAI_API_KEY OPERATOR_SECRETS_FILE OPERATOR_OFFSITE_BACKUP; do grep -q \"^\$k=\" deploy/.env.template || exit 1; done"
 check "deploy/.env is gitignored" git check-ignore -q deploy/.env
 
-echo; [ $fails = 0 ] && echo "deploy smoke: ALL PASSED" || { echo "deploy smoke: $fails FAILED"; tail -20 "$TMP/app.log"; tail -5 "$TMP/caddy.log"; }
+echo; [ $fails = 0 ] && echo "deploy smoke: ALL PASSED" || { echo "deploy smoke: $fails FAILED"; echo "See failed check names above. Server and proxy logs stay private."; }
 exit $(( fails > 0 ))

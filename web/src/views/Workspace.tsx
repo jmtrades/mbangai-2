@@ -2,7 +2,7 @@ import * as React from "react";
 import { CheckCircle2, CircleAlert, Download, FileText, Play, Upload } from "lucide-react";
 import { api, type Me } from "@/lib/api";
 import { clipWords } from "@/lib/format";
-import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, useAsync, useStaffSources } from "@/components/ui";
 import { Field, GoLive, TextArea } from "@/components/form";
 
 interface WsFile { id: number; owner: string; name: string; kind: string; size: number; demo: number; run_id?: number }
@@ -10,7 +10,7 @@ interface Step { n: number; tool: string; why: string; status: "ok" | "error" | 
 interface Run { id: number; goal: string; planner: string; status: string; ms: number; answer: string; steps: Step[]; plan: { tool: string; why: string }[] }
 interface Home { tools: Record<string, string>; files: WsFile[]; runs: { id: number; goal: string; status: string; planner: string }[]; demo_url: string; web_read_live: boolean }
 
-const TOOL_LABEL: Record<string, string> = { kb_search: "Course search", read_doc: "Read document", analyse_table: "Analyse sheet", web_read: "Read web page", write_sheet: "Write sheet", draft_message: "Draft message" };
+const TOOL_LABEL: Record<string, string> = { kb_search: "Research", read_doc: "Read document", analyse_table: "Analyse sheet", web_read: "Read web page", write_sheet: "Write sheet", draft_message: "Draft message" };
 
 export default function Workspace({ go }: { me: Me; go: (k: string) => void }) {
   const h = useAsync(() => api<Home>("/api/workspace"), []);
@@ -19,9 +19,9 @@ export default function Workspace({ go }: { me: Me; go: (k: string) => void }) {
   const d = h.data;
   const leads = d?.files.find((f) => f.name.includes("leads")); const onb = d?.files.find((f) => f.name.includes("onboarding"));
   const presets = d ? [
-    { label: "Leads → sheet → follow-up", goal: "Find the top 3 warm leads by budget, check what the course says about following up with warm leads, save them to a sheet and draft a follow-up email to the top lead.", files: leads ? [leads.id] : [] },
+    { label: "Leads → sheet → follow-up", goal: "Find the top 3 warm leads by budget, review follow-up guidance for warm leads, save them to a sheet and draft a follow-up email to the top lead.", files: leads ? [leads.id] : [] },
     { label: "Doc → checklist → Slack", goal: "Turn the onboarding doc into a checklist sheet and draft a Slack note to the team.", files: onb ? [onb.id] : [] },
-    { label: "Web page vs the course", goal: `Read ${d.demo_url} and compare it with the course guidance on pricing your offer.`, files: [] },
+    { label: "Review page pricing", goal: `Read ${d.demo_url} and compare it with the pricing guidance for my offer.`, files: [] },
   ] : [];
   const go_ = async () => {
     setErr(undefined); setBusy(true); setRun(undefined);
@@ -34,7 +34,7 @@ export default function Workspace({ go }: { me: Me; go: (k: string) => void }) {
   };
   return (
     <>
-      <PageHeader title="Agent workspace" subtitle={<>Give the agent a multi-step job. It plans the steps, runs them with its tools (course search, documents, sheets, web pages, drafting) and shows every step. Anything that would leave the building is a draft in the approval queue. <Demo className="ml-1 align-middle" /></>}
+      <PageHeader title="Agent workspace" subtitle={<>Give the agent a task and choose which files it can use. Follow each step here. Outgoing messages stay in the approval queue until you approve them. <Demo className="ml-1 align-middle" /></>}
         actions={<Button size="sm" onClick={() => go("queue")}>Open the approval queue</Button>} />
       {h.error !== undefined && <ErrorBox error={h.error} />}
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
@@ -55,7 +55,7 @@ export default function Workspace({ go }: { me: Me; go: (k: string) => void }) {
           {err !== undefined && <div className="mt-3"><ErrorBox error={err} /></div>}
         </Card>
         <Card>
-          <CardHeader title="Tools" subtitle="The only things the agent can do. Outward = approval first." />
+          <CardHeader title="Tools" subtitle="These tools are available for this task." />
           <ul className="grid gap-1.5 text-[13px]">{d && Object.entries(d.tools).map(([k, v]) => <li key={k}><Badge tone={k === "draft_message" ? "warn" : "neutral"}>{TOOL_LABEL[k] ?? k}</Badge> <span className="text-muted-foreground">{v}</span></li>)}</ul>
           <h3 className="mb-1.5 mt-5 text-[13px] font-semibold">Recent runs</h3>
           {(d?.runs ?? []).length === 0 ? <p className="text-[13px] text-muted-foreground">No runs yet.</p> :
@@ -86,7 +86,9 @@ function RunView({ run, go }: { run: Run; go: (k: string) => void }) {
 }
 
 function StepDetail({ s, go }: { s: Step; go: (k: string) => void }) {
+  const showSources = useStaffSources();
   const o = s.output!;
+  if (s.tool === "kb_search" && !showSources) return null;
   if (s.tool === "kb_search") return <ul className="mt-2 grid gap-1 text-[12.5px]">{(o.passages ?? []).map((p: any) => <li key={p.ref}><Badge>{p.ref}</Badge> <b>{p.title}</b> <span className="text-muted-foreground">lines {p.lines}</span><div className="text-muted-foreground">{p.quote.slice(0, 220)}…</div></li>)}</ul>;
   if (s.tool === "analyse_table") return <Table rows={o.top ?? []} />;
   if (s.tool === "read_doc") return <ul className="mt-2 list-disc pl-5 text-[12.5px]">{(o.items ?? []).slice(0, 6).map((it: any, i: number) => <li key={i}><span className="text-muted-foreground">{it.section}:</span> {it.item}</li>)}</ul>;

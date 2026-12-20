@@ -19,11 +19,39 @@ from .agents import coach, reviewer, sales, onboarding, accountability, fulfilme
 from .adapters import ads as ads_mod
 from .rubrics import RUBRICS
 
-app = FastAPI(title=config.BRAND)
+from contextlib import asynccontextmanager
+
+
+async def _boot_io(work):
+    # Keep the container's liveness socket responsive during schema, index and disk work.
+    # A thread cannot be cancelled halfway through migration. Join it before shutdown.
+    task = asyncio.create_task(asyncio.to_thread(work))
+    try:
+        return await asyncio.shield(task)
+    except asyncio.CancelledError:
+        await task
+        raise
+
+
+@asynccontextmanager
+async def lifespan(application):
+    from . import request_log
+    try:
+        await _boot_io(_start)
+        _browser_api.start_internal_listener(application)
+        await _threads()
+        request_log.start_buffer()
+        yield
+    finally:
+        _stop_background()
+        await asyncio.to_thread(request_log.stop_buffer)
+
+
+from . import workspace_limits
+app = FastAPI(title=config.BRAND, lifespan=lifespan, dependencies=[Depends(workspace_limits.guard)])
 STATIC = Path(__file__).parent / "static"
 STATE = {"started": time.time(), "embeddings": "loading"}
 
-@app.on_event("shutdown")
 def _stop_background():
     """Linux review of b789e869, item 8: when the app goes down, its background work goes down with it. The timer loops end at their
     next wake (operator_ai/shutdown.py), live chat turns halt at their next step (what they wrote is kept; marked stopped) and the job
@@ -33,7 +61,6 @@ def _stop_background():
     try: jobs.stop()
     except Exception: pass
 
-@app.on_event("startup")
 def _start():
     from . import shutdown as _sd0; _sd0.reset()   # a start after a stop in the same process: the loops below may run again
     # The demo seed (fictional students, leads, staff, ads, calls) only ever writes to the demo database; the real owner's
@@ -74,6 +101,7 @@ def _start():
         api_v3.start_scheduler()   # §12 parity build: channels, chat, workers/triggers, connectors, MCP, owner console
         from . import upkeep as _upkeep; _upkeep.start()   # P9 addendum O3: daily backup, weekly archive restore drill, daily store verify (no cron on Render)
         from . import ops_alerts as _ops_alerts; _ops_alerts.start(_sys_metrics)   # G4: push alerts (off until OPERATOR_ALERT_WEBHOOK / _EMAIL)
+        _flows_api._start_worker()   # automation approvals use the same leader as schedules
         _leader.start_heartbeat(jobs.alive)   # audit fix: followers read the leader's job-worker count (metrics.system alert)
         try:
             from . import deploy_checks
@@ -393,11 +421,33 @@ async def _ai_writing_off(request, exc): return JSONResponse({"detail": str(exc)
 from . import cost_confirm as _CC
 @app.exception_handler(_CC.ConfirmCost)   # Phase 2: 100+ credit actions wait for the member's "Go ahead" (CostPreview in the web app)
 async def _confirm_cost(request, exc): return JSONResponse(exc.body(), status_code=409)
-@app.middleware("http")
-async def _confirm_mw(request: Request, call_next):
-    tok = _CC.set_header(request.headers.get(_CC.HEADER))
-    try: return await call_next(request)
-    finally: _CC.reset(tok)
+@app.exception_handler(_CC.PriceUnavailable)
+async def _price_unavailable(request, exc):
+    return JSONResponse(
+        {"detail": "We couldn't check the credit cost right now. Please try again shortly.",
+         "code": "price_unavailable"},
+        status_code=503, headers={"Cache-Control": "no-store"})
+
+
+class _CostHeader:
+    """Keep confirmation local to one HTTP request, including streaming responses."""
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        from starlette.datastructures import Headers
+        values = Headers(scope=scope).getlist(_CC.HEADER)
+        token = _CC.set_header(values[0] if len(values) == 1 else None)
+        try:
+            return await self.app(scope, receive, send)
+        finally:
+            _CC.reset(token)
+
+
+app.add_middleware(_CostHeader)
+
 @app.exception_handler(_UsageLimit)
 async def _usage_limit(request, exc): return JSONResponse({"detail": str(exc), "limit": exc.kind}, status_code=429)
 @app.exception_handler(OverflowError)   # launch48: an id too big for SQLite ("/api/uploads/9999…9") is simply not found, not a 500
@@ -491,14 +541,33 @@ async def _security_mw(request: Request, call_next):
             if k not in r.headers: r.headers[k] = v
     return r
 
-@app.middleware("http")
-async def _metrics_mw(request: Request, call_next):   # ent-v1: error rate + p95 for the owner command centre (cheap, in-memory)
-    from . import metrics as _mx
-    t0 = time.perf_counter(); status = 500
-    try:
-        r = await call_next(request); status = r.status_code; return r
-    finally:
-        if not request.url.path.startswith(("/assets/", "/static/")): _mx.record(status, int((time.perf_counter() - t0) * 1000))
+class _FirstResponseMetrics:
+    """Measure until the response starts, including for long-running chat streams."""
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope.get("path", "").startswith(("/assets/", "/static/")):
+            return await self.app(scope, receive, send)
+        from . import metrics
+        start = time.perf_counter()
+        recorded = False
+
+        async def forward(message):
+            nonlocal recorded
+            if message["type"] == "http.response.start" and not recorded:
+                recorded = True
+                metrics.record(message["status"], int((time.perf_counter() - start) * 1000))
+            await send(message)
+
+        try:
+            return await self.app(scope, receive, forward)
+        finally:
+            if not recorded:
+                metrics.record(500, int((time.perf_counter() - start) * 1000))
+
+
+app.add_middleware(_FirstResponseMetrics)
 
 from . import source_names as _srcnames   # J7/D12: owner setting show_source_names (neutral labels on owner-only source pages when false)
 app.middleware("http")(_srcnames.middleware)   # registered before _bind_db, so it runs inside the bound database
@@ -613,16 +682,11 @@ async def _bind_db(request: Request, call_next):
             resp = await call_next(request)
             if "application/json" in (resp.headers.get("content-type") or ""):   # safety net: no owner or outside-author names reach a buyer
                 body = b"".join([c async for c in resp.body_iterator])
-                raw = body.decode("utf-8", "ignore")
-                _pg = tenancy.is_programme()
-                raw, _keep = _msurface.mask(raw)   # C-06: the member's own stored values pass every scrub layer untouched
-                from . import attribution as _at   # attribution-v1: citation dicts rebuilt (whitelist), slugs/paths/outside names out
-                if len(raw) < 20000: raw = _at.member_text(raw) if _at.needs_pass(raw) else raw
-                else: raw = await asyncio.to_thread(lambda: _at.member_text(raw) if _at.needs_pass(raw) else raw)
-                raw = _at.no_lessons_json_text(raw) if len(raw) < 20000 else await asyncio.to_thread(_at.no_lessons_json_text, raw)   # live-fixes-4: members are never told which lesson advice comes from
-                txt = member_json_text(raw, _pg) if len(raw) < 20000 else await asyncio.to_thread(member_json_text, raw, _pg)
-                txt = _msurface.unmask(txt, _keep)
-                return _rebuilt(resp, txt.encode(), "application/json")
+                # The registry lookup and protected-value reads are blocking
+                # SQLite work. One offload preserves the tenant context and
+                # the ordering of every pass without blocking other sockets.
+                txt = await asyncio.to_thread(_member_body, body)
+                return _rebuilt(resp, txt, "application/json")
             return resp
         finally: _ss.SV.reset(_svt)
     tok = db.bind(_db_for(request))
@@ -634,6 +698,18 @@ async def _bind_db(request: Request, call_next):
             return await _public_page_brand(resp)   # audit 596 item 12: a public page never names the course platform or an outside author
         return resp
     finally: db.unbind(tok)
+
+def _member_body(body):
+    from . import attribution, tenancy
+    raw = body.decode("utf-8", "ignore")
+    programme = tenancy.is_programme()
+    raw, keep = _msurface.mask(raw)
+    if attribution.needs_pass(raw):
+        raw = attribution.member_text(raw)
+    raw = attribution.no_lessons_json_text(raw)
+    txt = member_json_text(raw, programme)
+    return _msurface.unmask(txt, keep).encode()
+
 
 _ROLE_CACHE = {}   # token -> (role, expires); 30 s, so a sign-out or role change lands quickly
 def _student_session(t):
@@ -671,6 +747,67 @@ async def _student_json(resp):
         return member_json_text(x, True)   # programme member: MBang stays, outside authors / paths / owner name / vendors go
     txt = _clean(raw) if len(raw) < 20000 else await asyncio.to_thread(_clean, raw)
     return _rebuilt(resp, txt.encode(), "application/json")
+
+# Register these exact, frequently requested paths before the large feature
+# routers. They still use the application dependencies and every middleware.
+@app.get("/api/me")
+def me(request: Request):
+    u = auth.current(request)
+    if not u: return {"user": None, "features": []}   # stress test 12 Nov: a signed-out visitor learns nothing (no role list, no demo flag)
+    feats = sorted(f for f in auth.ACCESS if auth.allowed(u, f))   # Live: real owner only; pitch-demo features: demo accounts only
+    feats = ["assistant" if f == "mbang" else f for f in feats]   # v5 G1.12: the neutral id on the wire (the app maps it back: App.tsx load)
+    pub = {k: v for k, v in u.items() if k not in ("session", "token", "sid", "csrf")}   # launch FINAL A-5: the session token never goes into JSON
+    out = {"user": pub, "features": feats, "roles": auth.ROLES, "demo_mode": False}   # launch v2 CP-01: no demo sign-in exists
+    from . import view_as as _va
+    _vi = _va.info((request.cookies.get("opai_session") or request.headers.get("x-session")) if request is not None else None)
+    if _vi: out["view_as"] = _vi   # master P1-11: the app shows "Viewing as <workspace> (read-only)"
+    from . import tenancy
+    if tenancy.is_client():
+        ten = tenancy.current()
+        out["tenant"] = {"id": ten["id"], "name": ten["name"], "sample": bool(settings.get("sample_workspace", False)), "programme": tenancy.is_programme()}
+        try:
+            from . import paywall as _pw
+            out["membership"] = _pw.status(ten)   # t909u: the app shows the paywall when this is not active
+        except Exception: out["membership"] = {"required": True, "active": False}
+    try:   # addendum c87a9f85 P1-3: the member app shows money in the member's own currency (ISO code; "" when not set, never guessed)
+        from . import member_context, workers
+        cur = str((member_context.profile(u.get("username")) or {}).get("currency") or "").upper()
+        if cur not in workers.SYMBOL:   # C-14: not set on the profile -> the workspace currency (the one Credits shows), never ""
+            from . import credits as _cr
+            cur = str(_cr.currency() or "").upper()
+        out["currency"] = cur if cur in workers.SYMBOL else ""
+    except Exception: out["currency"] = ""
+    return out
+
+
+@app.api_route("/health", methods=["GET", "HEAD"])   # F-110: uptime monitors probe with HEAD (was 405)
+async def health():
+    from . import readiness as _rd
+    c = _rd.candidate()   # cached after the first call: no git/db work on the hot path
+    # audit 596 item 22: the marker's file path is the absolute data directory of this server; an anonymous probe never gets it
+    persist = {k: v for k, v in _rd.persistence_marker().items() if k != "path"}
+    return {"ok": True, "uptime_s": int(time.time() - STATE["started"]), "sha": c.get("sha"), "sha_source": c.get("source"),
+            "persist": persist}   # async: answers even when the threadpool is busy (watchdog liveness)
+
+
+@app.api_route("/healthz", methods=["GET", "HEAD"])   # F-110: uptime monitors probe with HEAD (was 405)
+async def healthz():   # liveness: async, no db, answers even when the threadpool is saturated; names the running candidate
+    from . import leader as _ld, readiness as _rd
+    return _rd.health_report(time.time() - STATE["started"], _ld.role())
+
+
+@app.api_route("/ready", methods=["GET", "HEAD"])   # bot-fix: uptime monitors probe with HEAD (was 405)
+async def ready_route():   # P0-07: answers on the event loop from the last "ready"; only a miss computes in the threadpool
+    bl = _ready_blockers()
+    if bl:
+        _READY.update(at=0.0, body=None)   # a cached "ready" from before the gate closed is never served after it opens again
+        return JSONResponse(_blocked_answer(bl), status_code=503)
+    r = _ready_cached()
+    if r is not None: return r
+    from starlette.concurrency import run_in_threadpool
+    code, body = await run_in_threadpool(_ready_compute)
+    return JSONResponse(body, status_code=code)
+
 
 from . import api_v3 as _v3
 app.include_router(_v3.router)
@@ -837,19 +974,46 @@ def _mail_link(request):
     """True for /?token=SU-... or /?token=PR-... (the link in the sign-up and password-reset emails)."""
     try: return bool(request is not None and request.url.path == "/" and _MAIL_TOKEN.match(request.query_params.get("token") or ""))
     except Exception: return False
+def _workspace_updating():
+    """A partial release must never open the classic demo or expose build details."""
+    return HTMLResponse(
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        '<title>Workspace temporarily unavailable</title></head><body><main>'
+        '<h1>Your workspace is temporarily unavailable</h1>'
+        '<p>Wait a few seconds and reload this page.</p><p><a href="/">Try again</a></p>'
+        '</main></body></html>',
+        status_code=503,
+        headers={"Cache-Control": "private, no-store", "Vary": "Cookie", "Retry-After": "5",
+                 "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer",
+                 "Content-Security-Policy": "default-src 'none'; base-uri 'none'; frame-ancestors 'none'"},
+    )
+
+
 @app.get("/", include_in_schema=False)
 def home(request: Request = None):
-    """The new interface (web/dist) is the default since 21 Oct 12:53 BST; the classic UI stays reachable at /classic/.
-    If the new UI isn't built, / falls back to the classic UI so the app never shows a blank page.
-    Phase 4: a visitor without a session gets the public landing page (door.html) only; members get the app."""
-    if not (WEB_DIST / "index.html").exists(): return HTMLResponse(_classic(), headers={"Content-Security-Policy": _CLASSIC_CSP})
-    from . import door_gate as _dg
-    page = "door.html" if (_dg.built(WEB_DIST) and (_anon(request) or _mail_link(request))) else "index.html"   # sweep: an emailed sign-up / reset link opens its form even in a browser that is already signed in
-    from . import public_site as _ps_home
-    if _ps_home.public_index(request):   # launch D (13 Nov: also on the real public host mbangai.com): the home page is indexable only in production (robots.txt agrees); dev/staging stay noindex
-        h = (WEB_DIST / page).read_text(encoding="utf-8").replace('<meta name="robots" content="noindex" />', '<meta name="robots" content="index,follow" />')
-        return HTMLResponse(h, headers={k: v for k, v in _PREVIEW_HEADERS.items() if k != "X-Robots-Tag"})
-    return preview(page if page == "door.html" else "", request)
+    """Only the explicit, access-controlled /classic/ route can serve the old interface."""
+    from . import door_gate as _dg, public_site as _ps_home
+    try:
+        if not (WEB_DIST / "index.html").is_file() or not _dg.built(WEB_DIST):
+            return _workspace_updating()
+        mail = _mail_link(request)
+        visitor = _anon(request)
+        if visitor and not mail and _ps_home.public_index(request):
+            # Only index the public landing page. Do not cache it across sessions.
+            root = WEB_DIST.resolve(strict=True)
+            page = (root / "door.html").resolve(strict=True)
+            if not page.is_relative_to(root):
+                return _workspace_updating()
+            h = page.read_text(encoding="utf-8").replace('<meta name="robots" content="noindex" />', '<meta name="robots" content="index,follow" />')
+            headers = {k: v for k, v in _PREVIEW_HEADERS.items() if k != "X-Robots-Tag"}
+            headers["Vary"] = "Cookie"
+            return HTMLResponse(h, headers=headers)
+        return preview("door.html" if visitor or mail else "", request)
+    except (OSError, RuntimeError, UnicodeError):
+        return _workspace_updating()
+
+
 def _classic_ok(request):
     """C2 (248be6d9 retest): the legacy UI (demo roles, DEMO DATA banner) is for the platform owner only: a signed-in, non-demo owner
     of the platform workspace. Everyone else (logged out, members, member workspaces) gets a plain 404. Local/dev runs are unchanged."""
@@ -869,14 +1033,6 @@ def classic(request: Request):
     return HTMLResponse(_classic(), headers={"Content-Security-Policy": _CLASSIC_CSP})
 
 # ---- health ----
-@app.api_route("/health", methods=["GET", "HEAD"])   # F-110: uptime monitors probe with HEAD (was 405)
-async def health():
-    from . import readiness as _rd
-    c = _rd.candidate()   # cached after the first call: no git/db work on the hot path
-    # audit 596 item 22: the marker's file path is the absolute data directory of this server; an anonymous probe never gets it
-    persist = {k: v for k, v in _rd.persistence_marker().items() if k != "path"}
-    return {"ok": True, "uptime_s": int(time.time() - STATE["started"]), "sha": c.get("sha"), "sha_source": c.get("source"),
-            "persist": persist}   # async: answers even when the threadpool is busy (watchdog liveness)
 def _live_status():
     """Live switches for /ready (owner database). Meta stays 'mock' until every gate is open; all OFF by default."""
     from .live import meta as _meta, gcal as _gcal
@@ -1002,17 +1158,6 @@ def _blocked_answer(bl):
     except Exception: pass
     return {"ready": False, "status": bl[0][0], "reason": " | ".join(r for _, r in bl), "reasons": [r for _, r in bl],
             "blocked_by": [c for c, _ in bl], "index_build": index_build_state()["state"], **st}
-@app.api_route("/ready", methods=["GET", "HEAD"])   # bot-fix: uptime monitors probe with HEAD (was 405)
-async def ready_route():   # P0-07: answers on the event loop from the last "ready"; only a miss computes in the threadpool
-    bl = _ready_blockers()
-    if bl:
-        _READY.update(at=0.0, body=None)   # a cached "ready" from before the gate closed is never served after it opens again
-        return JSONResponse(_blocked_answer(bl), status_code=503)
-    r = _ready_cached()
-    if r is not None: return r
-    from starlette.concurrency import run_in_threadpool
-    code, body = await run_in_threadpool(_ready_compute)
-    return JSONResponse(body, status_code=code)
 def _ready_code(hit):
     """Status follows the cached body. A later file or test may replace the body without the code field; the body's ready flag is the answer."""
     return 200 if (hit or {}).get("ready", True) else 503
@@ -1115,10 +1260,6 @@ def _sys_metrics():
     return out
 READY_MIN_DISK_MB = int(os.environ.get("OPERATOR_READY_MIN_DISK_MB", "500"))
 READY_MIN_MEM_MB = int(os.environ.get("OPERATOR_READY_MIN_MEM_MB", "300"))
-@app.api_route("/healthz", methods=["GET", "HEAD"])   # F-110: uptime monitors probe with HEAD (was 405)
-async def healthz():   # liveness: async, no db, answers even when the threadpool is saturated; names the running candidate
-    from . import leader as _ld, readiness as _rd
-    return _rd.health_report(time.time() - STATE["started"], _ld.role())
 _READYZ = {"at": 0.0, "body": None}   # C-24: a 200 is cached for 5 s; a 503 is never cached
 def _readyz_compute():
     from . import readiness as _rd
@@ -1214,35 +1355,6 @@ def revoke_other_sessions(request: Request):
     n = auth.end_other_sessions(u["id"], request.cookies.get("opai_session") or request.headers.get("x-session"))
     db.audit(u["username"], "signed_out_other_devices", u["username"], f"{_pl.n(n, 'session')} ended")
     return {"ok": True, "ended": n}
-@app.get("/api/me")
-def me(request: Request):
-    u = auth.current(request)
-    if not u: return {"user": None, "features": []}   # stress test 12 Nov: a signed-out visitor learns nothing (no role list, no demo flag)
-    feats = sorted(f for f in auth.ACCESS if auth.allowed(u, f))   # Live: real owner only; pitch-demo features: demo accounts only
-    feats = ["assistant" if f == "mbang" else f for f in feats]   # v5 G1.12: the neutral id on the wire (the app maps it back: App.tsx load)
-    pub = {k: v for k, v in u.items() if k not in ("session", "token", "sid", "csrf")}   # launch FINAL A-5: the session token never goes into JSON
-    out = {"user": pub, "features": feats, "roles": auth.ROLES, "demo_mode": False}   # launch v2 CP-01: no demo sign-in exists
-    from . import view_as as _va
-    _vi = _va.info((request.cookies.get("opai_session") or request.headers.get("x-session")) if request is not None else None)
-    if _vi: out["view_as"] = _vi   # master P1-11: the app shows "Viewing as <workspace> (read-only)"
-    from . import tenancy
-    if tenancy.is_client():
-        ten = tenancy.current()
-        out["tenant"] = {"id": ten["id"], "name": ten["name"], "sample": bool(settings.get("sample_workspace", False)), "programme": tenancy.is_programme()}
-        try:
-            from . import paywall as _pw
-            out["membership"] = _pw.status(ten)   # t909u: the app shows the paywall when this is not active
-        except Exception: out["membership"] = {"required": True, "active": False}
-    try:   # addendum c87a9f85 P1-3: the member app shows money in the member's own currency (ISO code; "" when not set, never guessed)
-        from . import member_context, workers
-        cur = str((member_context.profile(u.get("username")) or {}).get("currency") or "").upper()
-        if cur not in workers.SYMBOL:   # C-14: not set on the profile -> the workspace currency (the one Credits shows), never ""
-            from . import credits as _cr
-            cur = str(_cr.currency() or "").upper()
-        out["currency"] = cur if cur in workers.SYMBOL else ""
-    except Exception: out["currency"] = ""
-    return out
-
 @app.get("/api/config")
 def cfg():
     out = {"brand": settings.get("brand"), "rubrics": {k: v["label"] for k, v in RUBRICS.items()}, "lead_questions": sales.QUESTIONS}
@@ -1355,7 +1467,7 @@ def api_coach(p: dict = Body(...), u=Depends(R("coach"))):
     else: ai = "on" if _coach_ai_state()["on"] else "off (AI spending not approved)"
     return {"run_id": rid, "ai": ai}
 
-COACH_AI_OFF = "AI answers are paused right now, so answers come from the saved course notes and may be shorter."
+COACH_AI_OFF = "AI answers are paused right now. You can still ask a question, but the guidance may be shorter."
 def _coach_ai_state():
     """P6: on only when a real member call could actually go out now (budget set AND the spend ledger would let it through).
     The member never sees the ledger's reason (it names the provider); the owner reads it on the spend page."""
@@ -1744,6 +1856,8 @@ def queue_revise(qid: int, p: dict = Body(...), u=Depends(_queue_user)):
     item = db.q("SELECT * FROM queue WHERE id=?", (qid,), one=True)
     if not item: raise HTTPException(404)
     if item["status"] not in ("pending", "blocked_guardrail"): raise HTTPException(400, "Only drafts that are still waiting can be changed.")
+    if item["kind"] in ("ex-setter-call", "ex-social_meta"):
+        raise HTTPException(409, "This approval is for the original request. Reject it to start over.")
     if item["kind"].endswith("-change") or item["kind"] == "calendar-invite": raise HTTPException(400, "This is a system change, not a message, so it can't be rewritten.")
     if llm.budget_zero() or not (llm.available() or llm._proxied()): raise HTTPException(503, "AI is unavailable right now, so nothing was changed. Your draft is untouched; try again in a minute.")
     try:
@@ -1788,6 +1902,17 @@ def _delivery_fn(r):
 
 def _run_delivery(r, by):
     from . import action_safety as _AS
+    if r.get("agent") == "setter_review" and r["kind"] == "internal-review":
+        r["delivery"] = "Review acknowledged. No contact was made and no appointment was booked."
+        r["delivery_ok"] = True
+        return r
+    if r["kind"] == "ex-setter-call":
+        # The winning tap is the only dispatcher. A status read or retry never calls again.
+        result = (r.get("meta") or {}).get("call_result") or {}
+        r["delivery"] = result.get("detail") or "Call unconfirmed. Check your CRM log."
+        r["delivery_ok"] = bool(result.get("ok"))
+        r["delivery_retry"] = False
+        return r
     label, fn = _delivery_fn(r)
     if r["kind"] == "calendar-book":   # one calendar port: db.decide already booked it (or re-proposed a taken slot); say exactly what happened
         from . import calendar_port as _CP
@@ -1979,10 +2104,11 @@ def journey_targets(p: dict = Body(...), u=Depends(R("checkin"))):
     from . import member_journey as _mj
     return _mj.set_targets(u["username"], p)
 @app.get("/api/settings")
-def get_settings(u=Depends(R("settings"))): return settings.all_settings()
+def get_settings(u=Depends(R("settings"))): return settings.form_values(u)
 @app.post("/api/settings")
 def put_settings(p: dict = Body(...), u=Depends(R("settings"))):
     allowed = set(settings.DEFAULTS) - settings.BOX_ONLY
+    changes = {}
     for k, v in p.items():
         if k in settings.BOX_ONLY: raise HTTPException(403, f"{k} is a live switch: it is changed only on the box after Junior's direct yes")
         if k not in allowed: raise HTTPException(400, f"unknown setting {k}")
@@ -1992,8 +2118,8 @@ def put_settings(p: dict = Body(...), u=Depends(R("settings"))):
             from . import followup_cadence as _FC
             if not _FC.clean(v): raise HTTPException(400, "Follow-up days must be 1 to 6 whole days, each 1-90, in increasing order (e.g. [3, 7, 14])")
             v = list(_FC.clean(v))
-        settings.put(k, v, u["username"])
-    return settings.all_settings()
+        changes[k] = v
+    return settings.save_form(u, changes)
 @app.get("/api/evalset")
 def evalset(u=Depends(R("evals"))):
     g = evaluation.load_gold()
@@ -2170,7 +2296,12 @@ def clients(u=Depends(R("fulfilment"))):
         except Exception: pass
     return out
 @app.get("/api/audit")
-def audit(limit: int = 200, u=Depends(R("audit"))): return db.q("SELECT * FROM audit ORDER BY id DESC LIMIT ?", (_page(limit, top=1000, default=200)[0],))
+def audit(limit: int = 200, u=Depends(R("audit"))):
+    rows = db.q("SELECT * FROM audit ORDER BY id DESC LIMIT ?", (_page(limit, top=1000, default=200)[0],))
+    for row in rows:
+        if row["action"] == "setting_changed" and row["target"] not in settings._FORM | settings._OWNER:
+            row["detail"] = ""
+    return rows
 @app.get("/api/search")
 def search(q: str, u=Depends(R("coach"))):
     from . import retrieval
@@ -2210,43 +2341,72 @@ def preview(path: str = "", request: Request = None):
     if path and _dg.DOOR_STATIC.match(path):
         if not pub: raise HTTPException(404, "Not Found")
         return FileResponse(pub, headers=dict(_PREVIEW_HEADERS))
-    if not (WEB_DIST / "index.html").exists(): raise HTTPException(404, "Preview not built: run `npm run build` in web/")
-    try: f = (WEB_DIST / path).resolve() if path else WEB_DIST / "index.html"
-    except (OSError, ValueError): raise HTTPException(404, "Not Found")
-    if not str(f).startswith(str(WEB_DIST.resolve())) or not f.is_file(): f = WEB_DIST / "index.html"   # SPA fallback, no traversal
-    # Phase 4 (door_gate): without a session only the landing page and its own files; the app bundle needs a sign-in
-    if request is not None and _dg.built(WEB_DIST):
-        rel = Path(f).resolve().relative_to(WEB_DIST.resolve()).as_posix()
+    gate = request is not None
+    if not (WEB_DIST / "index.html").is_file() or (gate and not _dg.built(WEB_DIST)):
+        if not path or path in ("index.html", "door.html"):
+            return _workspace_updating()
+        raise HTTPException(404, "Not Found")
+    try:
+        root = WEB_DIST.resolve()
+        f = (root / (path or "index.html")).resolve()
+        if not f.is_relative_to(root):
+            # Unknown SPA routes can fall back only when we can choose the
+            # correct public/member entry. Never serve the resolved target.
+            if not gate: raise HTTPException(404, "Not Found")
+            f = root / "index.html"
+        if not f.is_file(): f = root / "index.html"
+        rel = f.relative_to(root).as_posix()
+    except (OSError, RuntimeError, ValueError):
+        raise HTTPException(404, "Not Found") from None
+    if gate:
         anon = _anon(request) or _mail_link(request)
-        if rel in ("index.html", "door.html"): f = WEB_DIST / ("door.html" if anon else "index.html")
+        if rel in ("index.html", "door.html"): f = root / ("door.html" if anon else "index.html")
         elif anon and not _dg.anon_may_load(rel):
             if "text/html" in (request.headers.get("accept") or "") and not rel.startswith(("assets/", "media/")):
                 from fastapi.responses import RedirectResponse
                 return RedirectResponse("/", 302)
             raise HTTPException(404, "Not Found")
+    # Recheck the selected entry too. A symlink must not escape the build.
+    try:
+        f = f.resolve(strict=True)
+        if not f.is_relative_to(root) or not f.is_file(): raise HTTPException(404, "Not Found")
+    except (OSError, RuntimeError, ValueError):
+        raise HTTPException(404, "Not Found") from None
     h = dict(_PREVIEW_HEADERS)
-    if "/assets/" in Path(f).as_posix(): h["Cache-Control"] = "public, max-age=31536000, immutable"
-    elif "/media/" in Path(f).as_posix(): h["Cache-Control"] = "public, max-age=604800"   # Higgsfield stills/loops (docs/MEDIA.md)
+    public = _dg.anon_may_load(rel)
+    if not public:
+        h.update({"Cache-Control": "private, no-cache", "Vary": "Cookie"})
+    visibility = "public" if public else "private"
+    if rel.startswith("assets/"): h["Cache-Control"] = f"{visibility}, max-age=31536000, immutable"
+    elif rel.startswith("media/"): h["Cache-Control"] = f"{visibility}, max-age=604800"
     return FileResponse(f, headers=h)
 
 # Neutral alias: the web UI calls /api/assistant/... so no buyer ever sees the owner's name in a URL (network tab, image links).
 # Registered last, so it runs first: the path is rewritten before the tenant/allow-list checks, which keep working on /api/mbang.
 ASSIST_ROOT = "/api/assistant"
-@app.middleware("http")
-async def _assist_alias(request: Request, call_next):
-    p = request.scope.get("path", "")
-    if p == ASSIST_ROOT or p.startswith(ASSIST_ROOT + "/"):
-        np_ = "/api/mbang" + p[len(ASSIST_ROOT):]
-        request.scope["path"] = np_; request.scope["raw_path"] = np_.encode()
-    elif p == "/api/goals" or p.startswith("/api/goals/"):
-        # The goal card and a paid member's Goals screen call this short path. It is the same router as /api/mbang/goals.
-        np_ = "/api/mbang/goals" + p[len("/api/goals"):]
-        request.scope["path"] = np_; request.scope["raw_path"] = np_.encode()
-    elif "//" in p:
-        import re as _sl
-        np_ = _sl.sub(r"/{2,}", "/", p) or "/"
-        request.scope["path"] = np_; request.scope["raw_path"] = np_.encode()
-    return await call_next(request)
+class _AssistAlias:
+    """Rewrite only the ASGI path. Forward streaming and disconnect messages unchanged."""
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            p = scope.get("path", "")
+            target = None
+            if p == ASSIST_ROOT or p.startswith(ASSIST_ROOT + "/"):
+                target = "/api/mbang" + p[len(ASSIST_ROOT):]
+            elif p == "/api/goals" or p.startswith("/api/goals/"):
+                target = "/api/mbang/goals" + p[len("/api/goals"):]
+            elif "//" in p:
+                import re
+                target = re.sub(r"/{2,}", "/", p) or "/"
+            if target is not None:
+                scope["path"] = target
+                scope["raw_path"] = target.encode()
+        return await self.app(scope, receive, send)
+
+
+app.add_middleware(_AssistAlias)
 
 # ---- launch capacity (1 Nov 2026): compress JSON/HTML/JS/CSS (SSE, images and video are skipped by Starlette), and give sync
 # endpoints more worker threads than anyio's default 40 so 100+ members don't queue behind a few slow AI calls (those are capped
@@ -2282,8 +2442,7 @@ def _boot_warm():
         _thw.Thread(target=_warm_owner, daemon=True, name="owner-insights-warm").start()
     except Exception: pass
     return True
-@app.on_event("startup")
-async def _threads():
+def _boot_workers():
     try:
         from . import console as _con
         _con.thaw_frozen_voice()
@@ -2335,7 +2494,10 @@ async def _threads():
         except Exception as e: __import__("logging").getLogger("operator_ai.connectors").warning("connector probe failed: %s", e)
     if __import__("os").environ.get("RENDER") and not __import__("os").environ.get("PYTEST_CURRENT_TEST"):
         __import__("threading").Thread(target=_connector_probe, name="connector-probe", daemon=True).start()
+
+async def _threads():
     import anyio.to_thread
+    await _boot_io(_boot_workers)
     anyio.to_thread.current_default_thread_limiter().total_tokens = int(__import__("os").environ.get("OPERATOR_THREADS", "120"))
 @app.get("/api/capacity")
 def capacity(u=Depends(auth.require("console"))):

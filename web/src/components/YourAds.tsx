@@ -1,3 +1,6 @@
+import { useCreditSnapshot } from "@/lib/credits";
+import { mergeCreativeQueue, renderMessage, renderWallet } from "@/lib/creativePoll";
+import { watchCreatives } from "@/lib/watchCreatives";
 /* Fix 13 Nov v2 (I-2, I-4, AD-09): "Your ads". Every finished ad this workspace made (newest first) with a preview, a download and
    "Make another"; plus a format picker. The cost is shown before you press, and credits are only taken when a file is delivered. */
 import { AdDirection, type Direction } from "./AdDirection";
@@ -8,7 +11,7 @@ import * as React from "react";
 import { api } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, ErrorBox } from "@/components/ui";
 
-interface Job { direction?: Direction; for_client?: string; preview?: boolean; id: string; kind: string; aspect: string; status: string; stage?: string; progress?: number; message?: string; url?: string; brief?: string;
+interface Job { need_credits?: number; credit_estimate?: number; direction?: Direction; for_client?: string; preview?: boolean; id: string; kind: string; aspect: string; status: string; stage?: string; progress?: number; message?: string; url?: string; brief?: string;
   renderer?: string; spec?: string; variants?: { label: string; url: string }[]; charged?: number; error?: { type?: string; text?: string };
   label?: string; ai_generated?: boolean; script?: string; consent_text?: string; cta_url?: string; cta_label?: string; copy?: { cta?: string } }
 interface Limits { image_available?: boolean; video_available?: boolean; on?: boolean; used?: number; limit?: number; left?: number; global_left?: number; credits_per_render?: number; video_credits_per_second?: number; image_credits?: number; resets?: string;
@@ -21,6 +24,7 @@ const KINDS: [string, string, string[]][] = [["photo", "AI photo ad", ["1:1", "9
 const VIDEO = ["video", "presenter"];
 
 export default function YourAds({ client, initialBrief }: { client: string; initialBrief: string }) {
+  const credits = useCreditSnapshot();
   const [list, setList] = React.useState<List | null>(null);
   const [live, setLive] = React.useState<Job[]>([]);
   const [selection, setKind] = React.useState<string | null>(null);
@@ -50,11 +54,7 @@ export default function YourAds({ client, initialBrief }: { client: string; init
     api<List>(`${ASK_API}/creatives?for_client=${encodeURIComponent(client)}`).then((data) => {
       if (!active) return;
       setList(data);
-      setLive((cur) => {
-        const queued = data.queued ?? [];
-        const known = new Set([...queued, ...(data.done ?? [])].map((j) => j.id));
-        return [...queued, ...cur.filter((j) => !known.has(j.id) && j.status !== "done")];
-      });
+      setLive(cur => mergeCreativeQueue(cur, data.queued ?? [], data.done ?? []));
     }, (e) => { if (active) setErr(e); });
     api<Limits>(`${ASK_API}/creatives/limits`).then(
       (limits) => {
@@ -67,18 +67,10 @@ export default function YourAds({ client, initialBrief }: { client: string; init
     );
     return () => { active = false; };
   }, [client, revision]);
-  React.useEffect(() => {
-    const run = live.filter((j) => LIVE.includes(j.status));
-    if (!run.length) return;
-    let active = true;
-    const t = window.setTimeout(async () => {
-      const next = await Promise.all(run.map((j) => api<Job>(`${ASK_API}/creatives/jobs/${j.id}`).catch(() => j)));
-      if (!active) return;
-      setLive((cur) => cur.map((j) => next.find((n) => n.id === j.id) ?? j));
-      if (next.some((n) => !LIVE.includes(n.status))) load();
-    }, 3000);
-    return () => { active = false; window.clearTimeout(t); };
-  }, [live, load]);
+  React.useEffect(() => watchCreatives(live, updates => {
+    setLive(cur => cur.map(job => updates.get(job) ?? job));
+    if (Array.from(updates.values()).some(job => job.status !== "unconfirmed" && !LIVE.includes(job.status))) load();
+  }), [live, load]);
   const aspects = KINDS.find((k) => k[0] === kind)?.[2] ?? [];
   const cost = list?.render_credits;
   const make = async (body: Record<string, unknown>) => {
@@ -87,13 +79,15 @@ export default function YourAds({ client, initialBrief }: { client: string; init
     try {
       const j = await api<Job>(`${ASK_API}/creatives/generate`, body);
       if (!j.id) {
-        setNote(j.message ?? "That format isn't offered yet. Nothing was charged."); load(); return;
+        setNote(renderWallet(j, credits)?.text ?? renderMessage(j)); load(); return;
       }
       setLive((cur) => [j, ...cur.filter((prev) => prev.id !== j.id)]); load();
     } catch (e) { setErr(e); } finally { setPending(false); }
   };
   const matches = (j: Job) => (j.for_client ?? "") === client;
-  const done = (list?.done ?? []).filter((j) => j.url && matches(j));
+  const delivered = list?.done ?? [];
+  const justFinished = live.filter(job => job.status === "done" && !delivered.some(item => item.id === job.id));
+  const done = [...justFinished, ...delivered].filter((j) => j.url && matches(j));
   const visible = live.filter((j) => j.status !== "done" && matches(j));
   const pres = lim?.presenter;
   const consent = async () => {
@@ -180,7 +174,7 @@ export default function YourAds({ client, initialBrief }: { client: string; init
         {visible.map((j) => (
           <div key={j.id} className="rounded-md border p-2 text-[13px]">
             <Badge tone={LIVE.includes(j.status) ? "neutral" : "warn"}>{j.kind} · {j.aspect}</Badge>
-            <p className="mt-1">{LIVE.includes(j.status) ? (j.stage ?? "Working…") : (j.message ?? j.error?.text ?? "Stopped.")}</p>
+            <p className="mt-1">{renderWallet(j, credits)?.text ?? renderMessage(j, LIVE.includes(j.status))}</p>
           </div>
         ))}
         {done.map((j) => (

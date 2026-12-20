@@ -1,6 +1,6 @@
 """Instagram + Facebook Page: publish posts (FB /feed or /photos; IG /media container -> status FINISHED -> /media_publish),
 read the DM inbox (/conversations, Messenger + Instagram) and reply (/messages, messaging_type RESPONSE, only inside Meta's 24-hour window).
-Posts and DM replies are one-tap approved (or covered by standing permission). DM replies carry a short AI-assistance note.
+Live posts and DM replies are one-tap approved. DM replies carry a short AI-assistance note.
 Needs a Page access token (pages_manage_posts, pages_read_engagement, pages_messaging; instagram_basic, instagram_content_publish,
 instagram_manage_messages) and the Page id; the IG professional account id is read from the Page."""
 from .. import plurals as _pl
@@ -32,9 +32,10 @@ connections.CONN.setdefault("social_meta", dict(
 
 def g(h, c, method, path, params=None, body=None):
     live = h.mode == "live"; p = dict(params or {})
-    if live: p["access_token"] = c.get("page_access_token") or ""
     get = method == "GET"
-    try: return h.req(method, f"{G}/{path}", params=p if get else None, data=None if get else {**(body or {}), **({"access_token": p["access_token"]} if live else {})}) or {}
+    token = c.get("page_access_token") or ""
+    headers = {"Authorization": f"Bearer {token}"} if live and get else None
+    try: return h.req(method, f"{G}/{path}", headers=headers, params=p if get else None, data=None if get else {**(body or {}), **({"access_token": token} if live else {})}) or {}
     except hub.ExError as e:
         if e.code == 400 and re.search(r"access token|session has expired|OAuth", str(e), re.I):
             raise hub.ExError("Meta rejected the Page token (expired or revoked).", "Generate a new long-lived Page token and paste it on the Instagram + Facebook card.", "auth", 190)
@@ -93,7 +94,29 @@ def verify_post(h, p, res, ctx):
         raise hub.ExError(f"{'Instagram' if ig else 'Facebook'} doesn't show that post.", "Check the account before posting it again.", "not_found")
     return {"link": j.get("permalink") or j.get("permalink_url")}
 
+def check_inbox(h, ctx):
+    """Check both inbox permissions without collecting messages or sending a test DM."""
+    c = ctx["conn"]
+    page = g(h, c, "GET", _page(ctx), params={"fields": "id,instagram_business_account"})
+    linked = str((page.get("instagram_business_account") or {}).get("id") or "")
+    if str(page.get("id") or "") != str(_page(ctx)) or (c.get("ig_user_id") and str(c["ig_user_id"]) != linked):
+        raise ValueError("Page link changed")
+    result = {}
+    for platform in ("messenger", "instagram"):
+        if platform == "instagram" and not linked:
+            result[platform] = "unlinked"
+            continue
+        try:
+            data = g(h, c, "GET", f"{_page(ctx)}/conversations",
+                     params={"platform": platform, "fields": "id", "limit": 1})
+            result[platform] = "readable" if isinstance(data.get("data"), list) else "unverified"
+        except hub.ExError as exc:
+            result[platform] = "reconnect" if exc.kind == "auth" else "unverified"
+    return result
+
+
 def run_inbox(h, p, ctx, *, context=False):
+    from .. import dm_setter
     out = []
     own = {str(_page(ctx))}
     if ctx.get("conn",{}).get("ig_user_id"): own.add(str(ctx["conn"]["ig_user_id"]))
@@ -104,7 +127,9 @@ def run_inbox(h, p, ctx, *, context=False):
             if not linked: continue
             own.add(str(linked))
         j = g(h, ctx["conn"], "GET", f"{_page(ctx)}/conversations", params={"platform": plat, "fields": "participants,updated_time,messages.limit(5){id,message,from,created_time}", "limit": 25})
-        for cv in j.get("data", []):
+        if not isinstance(j.get("data"), list):
+            raise hub.ExError("The inbox could not be checked.", "Check your Page permissions and reconnect.", "provider")
+        for cv in j["data"]:
             m = ((cv.get("messages") or {}).get("data") or [{}])[0]; frm = m.get("from") or {}
             if str(frm.get("id")) in own or not frm.get("id"): continue           # we spoke last: nothing to answer
             if any(o["recipient_id"] == frm.get("id") and
@@ -112,6 +137,22 @@ def run_inbox(h, p, ctx, *, context=False):
             ts = _ts(m.get("created_time"))
             out.append({"platform": plat, "recipient_id": frm.get("id"), "name": frm.get("name") or frm.get("username") or "?", "last_message": (m.get("message") or "")[:300],
                         "last_user_at": ts, "message_id": m.get("id"), "can_reply": 0 <= time.time() - ts < WINDOW})
+            # Inspect complete visitor messages before clipping the model context.
+            # A later short follow-up must not erase a request for a person.
+            handoff_at = 0
+            stopped = False
+            for item in reversed(cv["messages"]["data"][:5]):
+                speaker = str((item.get("from") or {}).get("id") or "")
+                if speaker in own:
+                    handoff_at = 0
+                elif speaker == str(frm["id"]):
+                    raw = str(item.get("message") or "")
+                    if dm_setter.STOP.search(raw):
+                        stopped = True
+                    if dm_setter.HUMAN.search(raw):
+                        handoff_at = _ts(item.get("created_time")) or ts
+            if stopped: out[-1]["_opted_out"] = True
+            if handoff_at: out[-1]["_handoff_at"] = handoff_at
             if context:
                 history=[]
                 for item in reversed((cv["messages"].get("data") or [])[:5]):
@@ -136,12 +177,16 @@ def run_reply(h, p, ctx):
             verified[(row["platform"],str(row["recipient_id"]))]=row
     for r in p.get("replies") or []:
         name=r.get("name")
-        if not 0 <= time.time() - float(r.get("last_user_at") or 0) < WINDOW:
+        try: last = float(r.get("last_user_at") or 0)
+        except (TypeError, ValueError, OverflowError): last = 0
+        if not 0 <= time.time() - last < WINDOW:
             skipped.append({"name":name,"why":"outside Meta's 24-hour reply window"}); continue
         text=str(r.get("text") or "").strip()
         if not text: skipped.append({"name":name,"why":"empty reply"}); continue
         if r.get("platform")=="instagram" and (len(text+DM_NOTE)>=1000 or len((text+DM_NOTE).encode())>1000):
             skipped.append({"name":name,"why":"Shorten the reply to fit Instagram’s 1,000 byte limit including the disclosure."}); continue
+        if r.get("platform") == "messenger" and len(text + DM_NOTE) > 2000:
+            skipped.append({"name": name, "why": "Shorten the Messenger reply to fit 2,000 characters including the disclosure."}); continue
         recipient=str(r.get("recipient_id") or "")
         current=verified.get((r.get("platform"),recipient))
         if live:
@@ -239,13 +284,18 @@ def chat(X):
 
     def t_reply(turn, sid, c, user):
         if not X._owner_or_coach(turn, sid, user, "Replying to DMs"): return {"tool": "social_reply", "final": True}
-        rows = [r for r in (_inbox(turn, sid, user) or []) if r["can_reply"]]
+        from .. import dm_setter
+        inbox = _inbox(turn, sid, user)
+        if inbox is None: return {"tool": "social_reply", "final": True}
+        ctx = hub.ctx_for("social_meta", hub.mode("social_meta"))
+        rows = [r for r in inbox if dm_setter.can_reply(r, r, ctx)]
         if not rows: turn.say("Nothing I can reply to right now (none unanswered inside Meta's 24-hour window)."); return {"tool": "social_reply", "final": True}
         biz = X._profile(user).get("business_name") or "us"
         dr = _llm("For each DM write a short, friendly, honest reply as JSON {replies:[{id,text}]}. Never invent prices, times or facts you weren't given: offer to confirm instead.",
                   json.dumps({"business": biz, "dms": [{"id": r["recipient_id"], "message": r["last_message"]} for r in rows]}), {}).get("replies") or []
         by = {str(d.get("id")): d.get("text") for d in dr if isinstance(d, dict)}
         reps = [{**{k: r[k] for k in ("platform", "recipient_id", "name", "last_user_at", "message_id")},
+                 **({"last_message":r["last_message"]} if not r.get("message_id") else {}),
                  "text": by.get(str(r["recipient_id"])) or f"Thanks for your message! I'll check and get back to you shortly. – {biz}"} for r in rows]
         a = X.propose_and_report(turn, sid, user, "social_meta", "reply", {"replies": reps}, "DM replies", lambda a: f"Replied under your standing permission. {X.mode_line('social_meta')}")
         return {"tool": "social_reply", "status": a["status"], "final": True}

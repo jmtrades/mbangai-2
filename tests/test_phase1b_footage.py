@@ -91,6 +91,11 @@ def test_go_ahead_confirms_holds_and_charges_only_rendered_ads(env, monkeypatch)
     out = VA.render_all("boss", pid)
     st = {v["key"]: v["status"] for v in out["variants"]}
     assert st[keys[0]] == st[keys[1]] == "done" and st[keys[2]] == "failed"
+    # A correct refund alone cannot detect a worker that also encoded unapproved cuts.
+    skipped = [v for v in out["variants"] if v["key"] not in keys]
+    assert skipped and all(v["status"] == "not_selected" for v in skipped)
+    assert all(VA.file("boss", pid, v["file"]) is None for v in skipped)
+    assert VA.public(out)["total"] == len(keys)
     assert _bal() == before - 80 and out["holds"][0]["charged_ads"] == 2                         # the failed ad was refunded
     assert db.q("SELECT COUNT(*) n FROM credit_holds WHERE action='footage_ad' AND status='committed'", one=True)["n"] == 1
     v = next(x for x in out["variants"] if x["key"] == keys[0]); parts = v["parts"]; src = {x["source"] for x in parts}

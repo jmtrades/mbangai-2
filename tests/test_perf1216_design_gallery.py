@@ -185,13 +185,13 @@ def test_no_hero_sets_grid_columns_outside_a_laptop_rule_except_single_column():
 @browser
 def test_the_built_gallery_passes_every_check(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)
-    res = G.build()
+    res = G.build(profiles=DV.DEMO_PROFILES)
     assert res["pictures"] is True and len(res["profiles"]) == 5 and all(p["aa"] for p in res["profiles"])
     for pg in res["pages"]:
         assert pg["ok"], (pg["page"], pg["worst"])
         for u, m in pg["members"].items():
             assert m["problems"] == [], (pg["page"], u, m["problems"])
-            assert set(m["widths"]) == {"1440", "768", "390"} and len(m["shots"]) == 2
+            assert set(m["widths"]) == {"1440", "768", "390", "320"} and len(m["shots"]) == 2
             assert all((G.root() / s).stat().st_size > 5000 for s in m["shots"])
     assert res["ok"] is True
     assert (G.root() / "index.html").exists() and G.load()["ok"] is True
@@ -205,3 +205,81 @@ def test_every_hero_gives_the_headline_the_width_of_a_phone(hero, tmp_path):
     m = G.measure({f"h-{hero}": FD.apply(raw, t)}, tmp_path)[f"h-{hero}"]
     assert m["widths"]["390"]["h1_share"] >= 0.7, (hero, m["widths"]["390"])
     assert G.problems(m, "register") == [], (hero, G.problems(m, "register"))
+
+
+def test_gallery_does_not_hide_a_repeated_look_behind_a_weighted_average():
+    parts = dict(picture=0.25, layout=0.25, copy=0.25)
+    assert G.pair_ok(dict(score=0.3, parts=parts))
+    for name in parts:
+        for value in (0.5, 0.91, None):
+            assert not G.pair_ok(dict(score=0.3, parts={**parts, name: value}))
+
+
+@browser
+def test_owner_gallery_measures_six_distinct_offers(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    result = G.build()
+    assert {("vsl", "watch"), ("vsl", "apply"), ("webinar", "register"), ("webinar", "confirm")} <= {
+        (page["kind"], page["page"]) for page in result["pages"]
+    }
+    assert result["pictures"] and len(result["profiles"]) == 6
+    assert all(p["aa"] and p["business"].startswith("DEMO ") for p in result["profiles"])
+    assert len({p["niche"] for p in result["profiles"]}) == 6
+    for page in result["pages"]:
+        assert len(page["members"]) == 6 and len(page["pairs"]) == 15
+        for pair in page["pairs"]:
+            assert pair["score"] < .5, pair
+            for part in ("picture", "layout", "copy"):
+                assert pair["parts"][part] is not None and pair["parts"][part] < .5, pair
+        for member in page["members"].values():
+            assert set(member["widths"]) == {"1440", "768", "390", "320"}
+            assert member["problems"] == []
+            for metrics in member["widths"].values():
+                assert not metrics["small_taps"], (page["page"], metrics)
+                assert metrics["min_body_px"] >= 15.5, (page["page"], metrics)
+        assert page["ok"]
+    assert result["ok"]
+
+
+def test_application_questions_follow_public_offer_and_do_not_replace_saved_copy():
+    from operator_ai import sites
+    from operator_ai.application_brief import application
+
+    def build(p):
+        return sites._rules_copy("vsl", "", p, None, p["headline"])
+
+    profiles = G.PROFILES
+    briefs = [build(p) for p in profiles]
+    assert len({tuple(b["questions"]) for b in briefs}) == len(profiles)
+    assert all(len(b["questions"]) == 4 and len(set(b["questions"])) == 4 for b in briefs)
+    assert "equipment" in " ".join(briefs[0]["questions"])
+    assert "time" in " ".join(briefs[0]["questions"])
+    custom = application("ceramics", "DEMO Winter Kiln", "potters", "improve glazing", "a firing log")
+    assert "Winter Kiln" in custom["questions"][0] and "firing log" in custom["questions"][2]
+    assert "DEMO" not in str(custom)
+    private = application("fitness", "Private name $500", "", "earn 200%", "name@example.test")
+    assert not any(x in str(private) for x in ("Private name", "200%", "example.test"))
+    saved = {**briefs[0], "questions": ["When can you attend in person?"], "apply_head": "Pick your workshop"}
+    h = sites.render("vsl", "apply", saved, lambda x: "/" + x)
+    assert "When can you attend in person?" in h and "Pick your workshop" in h
+    assert "equipment" not in h
+    watches = DV.demo_pages("vsl", "watch", profiles=profiles)
+    assert all("plays here" not in h and "Paste the video link" not in h for h in watches.values())
+
+
+def test_touch_target_checks_and_saved_design_compatibility():
+    assert G.problems(_m(small_taps=["Apply"]), "watch") == [
+        "1 control below 44px at 390px"
+    ]
+    assert G.problems(_m(small_taps=["FAQ", "Apply"]), "register") == [
+        "2 controls below 44px at 390px"
+    ]
+    raw, tokens = _page(DV.DEMO_PROFILES[0])
+    saved = {k: v for k, v in tokens.items() if k != "touch_targets"}
+    old_html = FD.apply(raw, saved)
+    new_html = FD.apply(raw, tokens)
+    for selector in ("details>summary{min-height:44px", ".workshop .work-label{font-size:16px"):
+        assert selector in new_html
+        assert selector not in old_html
+    assert "touch_targets" not in saved
+    assert FD.apply(raw, saved) == old_html

@@ -69,9 +69,10 @@ CREATE TABLE IF NOT EXISTS clients(id INTEGER PRIMARY KEY, student_id INTEGER, n
 """
 
 def conn():
-    c = sqlite3.connect(path(), check_same_thread=False, timeout=10); c.row_factory = sqlite3.Row
-    c.execute("PRAGMA synchronous=NORMAL")   # WAL + NORMAL: no fsync per commit (safe against app crashes; launch-day signups were fsync-bound)
-    return c
+    from . import storage
+    # init() establishes WAL once for each application DB. Do not turn a
+    # replacement file into a WAL database while its old sidecars may exist.
+    return storage.connect(path(), shared=True, initialize_wal=False)
 
 def init():
     with _lock, conn() as c:
@@ -97,7 +98,7 @@ def _exec(c, sql, args):
 # q()/x() reuse a few connections per thread instead of opening one per statement. Opening a connection (file + WAL index + parsing a
 # ~100-table schema) cost far more than the query itself: at 50 concurrent members ~75% of server time was spent in conn().
 # A cached connection is dropped when its file is replaced or deleted (inode/mtime change: tenant purge, restore, tests).
-# Only q()/x() use it; code that needs its own transaction still calls conn() and gets a fresh connection.
+# q(), x() and locked_statements() share this. Custom transactions still get a fresh connection with conn().
 _TL = threading.local(); _KEEP = 3
 def _key(p):
     try: st = os.stat(p); return (st.st_ino, st.st_dev, st.st_mtime_ns)
@@ -137,6 +138,19 @@ def _rekey(c):
     if hit and hit[1] is c:
         k = _key(p)
         if k and k[:2] == hit[0][:2]: _TL.c[p] = (k, c)   # same file, only its mtime moved
+
+@contextlib.contextmanager
+def locked_statements():
+    """Run short, non-nested statements on this thread's workspace handle.
+
+    Commit or roll back on exit, just like q/x. Callers must not retain a
+    cursor or change connection settings. Use conn() for bespoke transactions.
+    """
+    with _lock:
+        c = _cached()
+        with c:
+            yield c
+
 
 def q(sql, args=(), one=False):
     with _lock:
@@ -285,13 +299,15 @@ def decide(qid, decision, by="owner", note="", body=None):
     if not item: return None
     if item.get("status") not in OPEN: return _already(item, decision, by)
     from .guardrails import check_item
+    if item["kind"] == "ex-setter-call" and body is not None and body != item["body"]:
+        raise PermissionError("Call details cannot be edited. Dismiss this request and check the lead.")
     if body is not None:
         if xn("UPDATE queue SET body=? WHERE id=? AND status IN ('pending','blocked_guardrail')", (body, qid)) == 0:
             return _already(q("SELECT * FROM queue WHERE id=?", (qid,), one=True), decision, by)
         item["body"] = body
     meta = json.loads(item.get("meta") or "{}")
     g = check_item(meta, item.get("subject") or "", item["body"] or ""); meta["guardrail"] = g
-    x("UPDATE queue SET meta=? WHERE id=?", (json.dumps(meta), qid))
+    x("UPDATE queue SET meta=? WHERE id=? AND status IN ('pending','blocked_guardrail')", (json.dumps(meta), qid))
     if decision == "approved" and g["blocked"]:
         x("UPDATE queue SET status='blocked_guardrail' WHERE id=? AND status IN ('pending','blocked_guardrail')", (qid,))
         from .guardrails import plain_flags   # c87 P2-1: JSON + plain words, never a Python list repr
@@ -322,7 +338,10 @@ def decide(qid, decision, by="owner", note="", body=None):
     if (item.get("kind") or "").startswith("meta-"):   # Meta ads spend: approving here is the same owner tap as the chat card
         from . import meta_ads
         meta_ads.on_queue_decision({**item, "meta": json.dumps(meta)}, decision, by=by)
-    if (item.get("kind") or "").startswith("ex-"):   # executor hub (Google/TikTok ads, email, social, GHL, Stripe...): same owner tap as the chat card
+    if item["kind"] == "ex-setter-call" and decision == "approved":
+        from . import call_approval
+        call_approval.on_approval(qid)
+    elif (item.get("kind") or "").startswith("ex-"):   # executor hub (Google/TikTok ads, email, social, GHL, Stripe...): same owner tap as the chat card
         from . import exec_hub
         exec_hub.on_queue_decision({**item, "meta": json.dumps(meta)}, decision, by=by)
     if meta.get("pipeline_job"):

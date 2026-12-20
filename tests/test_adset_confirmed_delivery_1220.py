@@ -211,3 +211,33 @@ def test_image_renderer_on_follows_what_is_really_available(monkeypatch):
     assert showwork.image_renderer_on() is True
     monkeypatch.setattr(media_providers, "configured", lambda: False); monkeypatch.setattr(inhouse_ad, "chrome_ok", lambda: True)
     assert showwork.image_renderer_on() is True
+
+
+def test_paid_orders_only_dispatch_after_their_card_is_saved(env, monkeypatch):
+    pid, mid = _ask(env)
+    create, persist = creative_jobs.start, agent._late_event
+    dispatched, held = [], []
+
+    def pending(*args, **kwargs):
+        held.append(kwargs.get("wait_for_card"))
+        return {**create(*args, **kwargs), "status": "queued"}
+
+    def dispatch(jid):
+        assert jid in {e["job"]["id"] for e in _events(mid) if e.get("kind") == "creative"}
+        dispatched.append(jid)
+
+    def save(m, ev):
+        if (ev.get("job") or {}).get("id") == "ad-2":
+            return None
+        return persist(m, ev)
+
+    monkeypatch.setattr(creative_jobs, "start", pending)
+    monkeypatch.setattr(creative_jobs, "card_saved", dispatch)
+    monkeypatch.setattr(creative_jobs, "undeliverable", lambda *_: True)
+    monkeypatch.setattr(agent, "_late_event", save)
+    paused_builds.confirm(pid, USER, background=False)
+    _settle()
+    # Each order has two events, its initial card and the watcher update.
+    assert len(env["jobs"]) == len(PKG) == 4 and held == [True] * len(PKG)
+    assert dispatched == ["ad-1", "ad-3", "ad-4"]
+    assert len([e for e in _events(mid) if e.get("kind") == "creative"]) == 2 * len(dispatched)

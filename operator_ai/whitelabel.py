@@ -5,6 +5,9 @@ events shown to members (agent.Turn._emit) and to member-facing messages. The pl
 Old job ids ("hf<digits>") are shown as "ad-<digits>"; creative_jobs.get and creatives.path accept both, so links keep working."""
 import json
 import re
+from functools import lru_cache
+
+from . import media_visibility as _media
 
 _SENT = re.compile(r"(?:^|[.!?]\s+|\n\s*|\"\s*|:\s+)$")
 
@@ -70,7 +73,7 @@ RULES = [
     (re.compile(r"stored-only path: drafts are kept, nothing can be delivered until a provider is wired"), "Drafts are kept; nothing is sent until this is connected."),
 ]
 _CH_LABEL = {"telegram": "Telegram", "slack": "Slack", "email": "Email", "sms": "SMS", "whatsapp": "WhatsApp", "email_send": "Email"}
-_HINT = re.compile(r"owner switch|tenant's vault|tenant vault|mock transport|stored-only path|higgsfield|sendgrid|openai|elevenlabs|deepgram|livekit|gpt[_-]?image|gpt image|kling|xai|\bhf\d|hf_api|programme material|ai spend blocked|pricing not verified|\bgrok|ai budget|template fallback|highlevel|go high level|leadconnector|lead connector|\bghl\b", re.I)
+_HINT = re.compile(r"owner switch|tenant's vault|tenant vault|mock transport|stored-only path|claude|anthropic|higgsfield|sendgrid|openai|elevenlabs|deepgram|livekit|gpt[_-]?image|gpt image|kling|xai|\bhf\d|hf_api|programme material|ai spend blocked|pricing not verified|\bgrok|ai budget|template fallback|highlevel|go high level|leadconnector|lead connector|\bghl\b", re.I)
 
 
 # live-fixes-2 (live check on 46129fd5): the vendor-name rules rewrote the member's OWN prompt, the chat title and the header ("What's the latest
@@ -126,31 +129,45 @@ def text(s):
     sentence is about the product itself. URLs (bare and markdown targets) are never touched."""
     if not s or not isinstance(s, str): return s
     if WJ in s: s = s.replace(WJ, "")
+    s = _media.display_text(s)
     if not _HINT.search(s): return s
     keep = []
     def _k(m): keep.append(m.group(0)); return f"\x00wl{len(keep) - 1}\x00"
     s = _URLS.sub(_k, s)
     for rx, rep in _ALWAYS: s = rx.sub(rep, s)
+    # Stream events may be delivered without the final JSON voice pass.
+    # Match explicit self-identification only, not a member discussing a tool.
+    if re.search(r"\b(?:claude|anthropic)\b", s, re.I):
+        from . import voice_net
+        if voice_net._MODEL_SELF.search(s):
+            s = voice_net.clean(s)
     s = _self_scrub(s)
     return re.sub(r"\x00wl(\d+)\x00", lambda m: keep[int(m.group(1))], s) if keep else s
 
 
 def obj(o, _key=None):
     """Same, for a JSON-able value (dict keys are left alone; member-authored values and URLs pass through)."""
+    if not isinstance(o, (dict, list)):
+        return _clean_value(o, _key, text)
+    return _clean_value(o, _key, lru_cache(maxsize=512)(text))
+
+
+def _clean_value(o, _key, clean_text):
     if isinstance(o, str):
         if _key in _URL_KEYS or _key in _KEEP_KEYS: return o.replace(WJ, "")
         if _key in _MODEL_KEYS and _NAME_RX.search(o): return "the AI model"
-        return text(o)
+        return clean_text(o)
     if isinstance(o, dict):
+        o = _media.member_event(o)
         mine = o.get("role") == "user"
-        return {k: (v.replace(WJ, "") if mine and k in ("text", "content") and isinstance(v, str) else obj(v, k)) for k, v in o.items()}
-    if isinstance(o, list): return [obj(v, _key) for v in o]
+        return {k: (v.replace(WJ, "") if mine and k in ("text", "content") and isinstance(v, str) else _clean_value(v, k, clean_text)) for k, v in o.items()}
+    if isinstance(o, list): return [_clean_value(v, _key, clean_text) for v in o]
     return o
 
 
 def json_text(raw):
     """A JSON body: values only (keys and structure untouched); falls back to plain text rules if it isn't JSON."""
-    if not raw or (not _HINT.search(raw) and WJ not in raw and "\\u2060" not in raw): return raw
+    if not raw or (not _HINT.search(raw) and not _media._HINT.search(raw) and WJ not in raw and "\\u2060" not in raw): return raw
     try: return json.dumps(obj(json.loads(raw)), ensure_ascii=False)
     except ValueError: return text(raw)
 

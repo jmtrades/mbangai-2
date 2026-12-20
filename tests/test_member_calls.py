@@ -463,3 +463,43 @@ def test_the_agent_can_see_the_member_on_a_video_call():
 @pytest.mark.xfail(strict=True, reason="BLOCKED: the session rules are built and controlled-tested (tests/test_call_media.py); a real media path needs the LiveKit host, keys and SDK")
 def test_full_duplex_audio():
     assert MC.capabilities()["full_duplex"] is True
+
+
+def test_handback_preserves_camera_off_and_member_pause(fx):
+    user = member()
+    call = live(user, "video")
+    cid = call["id"]
+    MC.set_camera(cid, user, False)
+    MC.pause_capture(cid, user, "paused by you")
+    MC.pause_for_member(user, "sensitive screen")
+    MC.resume_for_member(user, "sensitive screen")
+    assert MC.get(cid, user)["capture_paused"]
+    assert not MC.resume_capture(cid, user)["camera_on"]
+    assert not MC.resume_capture(cid, user)["camera_on"]
+    MC.leave(cid, user)
+
+
+def test_hangup_while_opening_audio_cancels_reservation(fx, monkeypatch):
+    user = member()
+    cid = ring(user)["id"]
+    create = VA.create_session
+    sessions = []
+
+    def delayed(*args, **kw):
+        s = create(*args, **kw)
+        sessions.append(s["session_id"])
+        MC.leave(cid, user)
+        return s
+
+    monkeypatch.setattr(VA, "create_session", delayed)
+    result = MC.answer(cid, user)
+    assert result["state"] == "ended" and result["session_id"] is None
+    assert VA.status(sessions[0], user)["state"] == "canceled"
+
+
+def test_stale_heartbeat_never_reopens_a_closed_call(fx):
+    user = member()
+    cid = live(user)["id"]
+    stale = MC._row(cid, user)
+    MC.leave(cid, user)
+    assert MC._sweep(stale, user, stale["last_seen"] + MC.RECONNECT_AFTER_S + 1)["state"] == "ended"

@@ -42,9 +42,13 @@ MODES = ("auto", "ask")
 
 def _settings():
     from . import settings
-    try: v = settings.get(KEY, {}) or {}
-    except Exception: v = {}
-    return {k: m for k, m in v.items() if k in INTERNAL and m in MODES}
+    try:
+        v = settings.get(KEY, {})
+        if isinstance(v, dict) and all(m in MODES for m in v.values()):
+            return {k: m for k, m in v.items() if k in INTERNAL}
+    except Exception:
+        pass
+    return dict.fromkeys(INTERNAL, "ask")
 
 def mode(kind):
     if kind in LOCKED: return "approval"
@@ -55,8 +59,7 @@ def set_mode(kind, value, by):
     if kind not in INTERNAL: raise KeyError(kind)
     if value not in MODES: raise ValueError("Choose auto or ask.")
     from . import settings
-    cur = _settings(); cur[kind] = value
-    settings.put(KEY, cur, by=by); db.audit(by, "automation_set", kind, value)
+    settings.change_choice(KEY, kind, value, MODES, by, "automation_set")
     return {"kind": kind, "mode": value}
 
 def view():

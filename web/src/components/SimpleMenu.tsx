@@ -73,10 +73,10 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onSch
       {place === "down" && <SearchButton onClick={() => setFind(true)} />}
       <Finder open={find} onClose={() => setFind(false)} items={searchScreens().filter((x) => can(x.key))} go={(k) => { location.hash = `#/${k}`; }} />
       <button type="button" data-testid="simple-menu" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
-        className={cn("flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[13.5px] transition", "text-foreground hover:bg-muted", open && "bg-muted")}>
+        className={cn("flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[13.5px] transition", "text-foreground hover:bg-muted", place === "down" && "max-sm:size-11 max-sm:justify-center max-sm:gap-0 max-sm:p-0", open && "bg-muted")}>
         <span className={cn("grid size-7 shrink-0 place-items-center rounded-full text-[12px] font-medium", "bg-foreground/[0.08]")}>{(name || "?").slice(0, 1).toUpperCase()}</span>
-        <span className="min-w-0 flex-1 truncate">{place === "up" ? name : <span className="sr-only">{name}</span>}{place === "up" && <span className="block text-[11px] text-muted-foreground">Menu · settings · connections</span>}</span>
-        {place === "up" ? <ChevronRight size={15} className={cn("shrink-0 text-muted-foreground transition", open && "-rotate-90")} aria-hidden /> : <span className="hidden text-[13px] sm:inline">Menu</span>}
+        <span className={cn("min-w-0 flex-1 truncate", place === "down" && "max-sm:sr-only")}>{place === "up" ? name : <span className="sr-only">{name}</span>}{place === "up" && <span className="block text-[11px] text-muted-foreground">Menu · settings · connections</span>}</span>
+        {place === "up" ? <ChevronRight size={15} className={cn("shrink-0 text-muted-foreground transition", open && "-rotate-90")} aria-hidden /> : <span className="text-[13px] max-sm:sr-only">Menu</span>}
       </button>
       {open && (
         <div role="menu" aria-label="Menu" className={cn("absolute z-50 max-h-[min(78vh,640px)] w-[300px] overflow-y-auto rounded-[14px] border border-border bg-card p-1.5 text-foreground shadow-[0_18px_48px_rgba(23,22,15,0.18)]",
@@ -96,7 +96,8 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onSch
             </button>
           )}
           <div className="my-1.5 h-px bg-border" />
-          <p className="px-3 pt-1 pb-1 text-[10.5px] font-medium tracking-[0.12em] text-muted-foreground uppercase">Coming soon</p>
+          <details>
+            <summary className="cursor-pointer rounded-lg px-3 py-2 text-xs text-muted-foreground hover:bg-muted">Roadmap</summary>
           {COMING_SOON.map((c) => (
             <div key={c.label} role="menuitem" aria-disabled="true" data-testid="coming-soon" className="flex items-center gap-3 rounded-[8px] px-3 py-2 text-[13.5px] text-muted-foreground">
               <c.icon size={15} className="shrink-0" aria-hidden />
@@ -104,6 +105,7 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onSch
               <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[10.5px]">Coming soon</span>
             </div>
           ))}
+          </details>
           <div className="my-1.5 h-px bg-border" />
           {onLogout && <button type="button" role="menuitem" onClick={() => { setOpen(false); onLogout(); }} className="flex w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
             <LogOut size={15} aria-hidden /> {language.t("Sign out")}
@@ -123,7 +125,7 @@ export function SearchButton({ onClick, wide = false }: { onClick: () => void; w
     </button>
   ) : (
     <button type="button" onClick={onClick} data-testid="screen-search" aria-label="Search screens, settings and connectors" title="Search screens, settings and connectors"
-      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border px-3 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground">
+      className="inline-flex h-8 max-sm:size-11 max-sm:justify-center max-sm:px-0 shrink-0 items-center gap-1.5 rounded-full border border-border px-3 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground">
       <Search size={14} aria-hidden /><span className="hidden sm:inline">Search</span>
     </button>
   );

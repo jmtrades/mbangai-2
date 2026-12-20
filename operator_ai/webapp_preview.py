@@ -63,8 +63,8 @@ class Preview:
         finally: c.close()
 
     def _c(self):
-        c = sqlite3.connect(str(self.db), timeout=5, isolation_level=None)
-        c.row_factory = sqlite3.Row
+        from . import storage
+        c = storage.connect(self.db, autocommit=True, query_seconds=4)
         c.execute("PRAGMA foreign_keys=ON"); c.execute("PRAGMA trusted_schema=OFF"); c.execute(f"PRAGMA max_page_count={MAX_PAGES}")
         return c
 

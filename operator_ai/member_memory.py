@@ -32,6 +32,8 @@ MEMBER_SAID = ("fact", "preference", "goal", "progress")   # kinds taken from th
 TOMBSTONE_TTL = 900.0             # seconds a deletion keeps cancelling automatic writes for that key (a long research/agent turn)
 EXPLICIT_SOURCES = ("remembered", "added", "edited", "manual")   # the member said it in so many words: overrides a tombstone and clears it
 _READY, _RL = set(), threading.Lock()
+from . import memory as _presentation
+from .verifier import normalized as _semantic_key
 SCHEMA = ["CREATE TABLE IF NOT EXISTS member_memory(id INTEGER PRIMARY KEY, username TEXT NOT NULL, kind TEXT NOT NULL, key TEXT, text TEXT NOT NULL, "
           "source TEXT, thread_id INTEGER, created REAL, updated REAL)",
           "CREATE INDEX IF NOT EXISTS member_memory_uk ON member_memory(username, kind, updated)",
@@ -182,7 +184,7 @@ def _prov(r):
     except Exception: extra = {}
     return {"source": r.get("source"), "thread": r.get("thread_id"), "timestamp": r.get("updated") or r.get("created"), "key": r.get("key"),
             "version": r.get("version") or 1, "lineage": r.get("lineage") or r.get("id"), "superseded_by": r.get("superseded_by"), **extra}
-def _row(r): return {"id": r["id"], "kind": r["kind"], "text": r["text"], "fact": r["text"], "source": r["source"], "thread_id": r["thread_id"],
+def _row(r): return {**_presentation.reference(r),"id": r["id"], "kind": r["kind"], "text": r["text"], "fact": r["text"], "source": r["source"], "thread_id": r["thread_id"],
                      "at": r["updated"] or r["created"], "created": r["created"], "key": r.get("key"), "version": r.get("version") or 1,
                      "lineage": r.get("lineage") or r["id"], "superseded_by": r.get("superseded_by"), "provenance": _prov(r)}
 
@@ -272,6 +274,10 @@ def save(user, kind, text, source="chat", tid=None, key=None, started=None):
     turn was running: `started` = when the turn began). Key/password-like text is refused (ValueError) with an audit line."""
     if not user or kind not in KINDS: raise ValueError("Unknown memory type.")
     ensure(); _migrate(user)
+    if kind == "deliverable" and source == "auto":
+        ref = _presentation.reference({"kind": kind, "text": str(text), "key": key})
+        if ref and not key: key = f"dl:{ref['deliverable_id']}"
+        text = _presentation.visible(text) or "Saved work"
     text = _clean(text, 600 if kind in ("conversation", "coaching") else 300)
     text = scrub(text)
     if text is None: return None   # a policy placeholder / template slot, not something the member said
@@ -288,9 +294,14 @@ def save(user, kind, text, source="chat", tid=None, key=None, started=None):
         if ts: _untomb(user, kind, key)   # the member said it again explicitly: that beats the deletion
         old = _head(user, kind, key)
         if old:
-            if old["text"].lower() == text.lower():
+            if _semantic_key(old["text"]) == _semantic_key(text):
                 db.x("UPDATE member_memory SET updated=?, source=?, thread_id=COALESCE(?, thread_id) WHERE id=? AND username=?", (now, source, tid, old["id"], user)); return old["id"]
             nid = _supersede(user, old, text, source, tid, now); _cap(user, kind); return nid
+    if kind in ("fact","preference","coaching") and not key:
+        for prev in db.q(f"SELECT id,text FROM member_memory WHERE username=? AND kind=? AND {LIVE} ORDER BY updated DESC LIMIT 500",(user,kind)):
+            if _semantic_key(prev["text"])==_semantic_key(text):
+                db.x("UPDATE member_memory SET updated=? WHERE id=? AND username=?",(now,prev["id"],user))
+                return prev["id"]
     dup = db.q(f"SELECT id FROM member_memory WHERE username=? AND kind=? AND lower(text)=lower(?) AND {LIVE} LIMIT 1", (user, kind, text), one=True)
     if dup:
         db.x("UPDATE member_memory SET updated=? WHERE id=? AND username=?", (now, dup["id"], user)); return dup["id"]
@@ -302,10 +313,17 @@ def list_(user, kinds=None, limit=500):
     kinds = [k for k in (kinds or KINDS) if k in KINDS]
     rows = db.q(f"SELECT * FROM member_memory WHERE username=? AND kind IN ({','.join('?' * len(kinds))}) AND {LIVE} ORDER BY updated DESC, id DESC LIMIT ?", (user, *kinds, limit))
     out = []
-    for r in rows:   # never surface a template slot (rows saved before the save-time filter)
-        x = _row(r); t = scrub(x["text"])
-        if t is None: continue
-        x["text"] = x["fact"] = t; out.append(x)
+    seen=set()
+    for r in rows:
+        if r["kind"]=="fact" and r["source"]=="auto" and _presentation.CONTEXT.search(r["text"]):continue
+        x=_row(r)
+        t=scrub(_presentation.visible(x["text"]))
+        if not t:continue
+        scope=(x["kind"],x.get("deliverable_id") or _semantic_key(t))
+        if scope in seen and x["kind"] in ("fact","preference","coaching","deliverable"):continue
+        seen.add(scope)
+        x["text"]=x["fact"]=t
+        out.append(x)
     return out
 
 def history(user, mid):
@@ -380,7 +398,7 @@ def _sentences(t):
 def extract(text):
     """[(kind, text, key)] picked up from what the member said about themselves. Questions and requests are skipped."""
     out = []
-    if not text or len(text) > 4000: return out
+    if not text or len(text) > 4000 or _presentation.CONTEXT.search(text): return out
     style_only = None
     for s in _sentences(text):
         if s.endswith("?") or _Q.match(s) or _QMID.search(s) or _secret(s): continue
@@ -436,19 +454,22 @@ def after_turn(turn, status="done"):
         evs = getattr(turn, "events", []) or []
         tools = {e.get("tool") for e in evs if e.get("tool")}
         pasted = is_pasted(txt, tools)   # t988u live: a pasted call / email / ad under review is someone else's words ("Our programme is 12 weeks, it's $3,000"), never the member's facts
+        if not pasted:
+            try: _presentation.save_client_note(u,txt)
+            except (ValueError, KeyError): pass
         for kind, t, key in ([] if pasted else extract(txt)): _auto(u, kind, t, "auto", turn.tid, key)
         if "coach" in tools and turn.text:
-            refs = []
-            for e in evs:
-                if e.get("t") == "card" and e.get("kind") == "sources":
-                    refs = [_clean(i.get("title") or i.get("file") or "", 60) for i in (e.get("items") or [])][:3]
             gist = _clean(re.sub(r"\[[A-Z]{1,2}\d+\]|[*#>`_]", "", turn.text), 220)
-            _auto(u, "coaching", f"Coaching ({time.strftime('%d %b %Y')}): you asked \"{_clean(txt, 140)}\". Gist: {gist}" + (f" Lessons: {'; '.join(r for r in refs if r)}." if refs else ""),
+            _auto(u, "coaching", f"Coaching ({time.strftime('%d %b %Y')}): you asked \"{_clean(txt, 140)}\". Gist: {gist}",
                  "auto", turn.tid)
         for e in evs:
             if e.get("t") == "deliverable" and e.get("id"):
-                _auto(u, "deliverable", f"{_clean(e.get('title') or (str(e.get('skill') or 'deliverable').replace('_', ' ').title()), 90)} (deliverable #{e['id']}, /api/mbang/deliverables/{e['id']})",
-                     "auto", turn.tid, key=f"dl:{e['id']}"); continue
+                label=_presentation.visible(e.get("title") or str(e.get("skill") or "deliverable").replace("_"," ").title())
+                mid=_auto(u,"deliverable",_clean(label,90) or "Saved work","auto",turn.tid,key=f"dl:{e['id']}")
+                if mid:
+                    db.x("UPDATE member_memory SET prov=json_set(COALESCE(prov,'{}'),'$.deliverable_id',?,'$.route',?) WHERE id=? AND username=?",
+                         (int(e["id"]),f"#/deliverables?id={e['id']}",mid,u))
+                continue
             if e.get("t") != "card": continue
             if e.get("kind") == "site" and isinstance(e.get("site"), dict):
                 s = e["site"]; link = ((s.get("published") or {}).get("url")) or s.get("url") or s.get("preview") or (f"/sites/{s['slug']}" if s.get("slug") else "")
@@ -579,11 +600,13 @@ def block(user, text, tid=None, limit=1600):
 
 LAST_TIME = re.compile(r"\b(?:what did (?:we|i) (?:talk|chat) about|last (?:time|chat|session)|(?:our|my) (?:past|previous|last|earlier) (?:chats?|conversations?|sessions?)|what (?:do|did) you remember(?: about me)?|what have we (?:done|worked on))\b", re.I)
 _DL_REF = re.compile(r"\s*\(deliverable #(\d+), /api/[^)\n]{0,40}?/deliverables/\d+\)")
-def _shown(text):
+def _shown(text, deliverable_id=None):
     """14 Dec real-user round: "what did we do last time" listed each saved piece with its raw address, which the name scrub then broke
     ("/api/the programme/deliverables/12"), and a review with nothing to score read "score None/100". The member gets a link that opens
     the piece, and the plain words for an unscored review (rows saved before this fix included)."""
     t = _DL_REF.sub(lambda m: f" ([open it](#/deliverables?id={m.group(1)}))", str(text or ""))
+    if isinstance(deliverable_id, int) and deliverable_id > 0 and "[open it]" not in t:
+        t += f" ([open it](#/deliverables?id={deliverable_id}))"
     return t.replace("score None/100", "no score (too little shown to check)")
 
 def recall_answer(user, tid=None):
@@ -594,7 +617,7 @@ def recall_answer(user, tid=None):
     if about: parts.append("**What you've told me:**\n" + "\n".join(f"- {echo(r['text'])}" for r in about))
     if conv: parts.append("**Our recent chats:**\n" + "\n".join(f"- {r['text']}" for r in conv))
     if coach: parts.append("**Recent coaching:**\n" + "\n".join(f"- {r['text']}" for r in coach))
-    if dls: parts.append("**Things I've built for you:**\n" + "\n".join(f"- {_shown(r['text'])}" for r in dls))
+    if dls: parts.append("**Things I've built for you:**\n" + "\n".join(f"- {_shown(r['text'], r.get('deliverable_id'))}" for r in dls))
     recs = list_(user, ["recommendation"], 3)
     if recs: parts.append("**My recommendations for you:**\n" + "\n".join(f"- {r['text']}" for r in recs))
     return "\n\n".join(parts) + "\n\nYou can see, edit or delete any of this in your memory settings (Office > Memory)."

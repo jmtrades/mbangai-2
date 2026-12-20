@@ -64,7 +64,7 @@ export default function Coaching({ me }: { me: Me; go: (k: string) => void }) {
   return (
     <>
       <PageHeader title="Coaching"
-        subtitle="Paste one DM, follow-up, video pitch script, profile bio, caption or reminder. Each fix quotes your line, says what's wrong and how to fix it, based on the programme's training. Rules only: nothing is rewritten by AI, sent or posted." />
+        subtitle="Paste a message, pitch script, bio, caption or reminder. Each suggestion quotes the line, explains the issue and tells you what to change. Your original stays intact and nothing is sent or posted." />
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <Card className="xl:sticky xl:top-6">
           <form onSubmit={(e) => { e.preventDefault(); check(text, kind, isDemo); }} className="grid gap-3">

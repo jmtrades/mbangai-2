@@ -18,7 +18,7 @@ export const OWNER_DOOR = {
   lead: "Ask it what you'd ask",
   accent: "your coach.",
   tail: "Get a straight answer.",
-  foot: "Answers from the programme's material in a direct coaching style. It's an AI assistant, not a person. Drafts, never sends.",
+  foot: "Direct coaching tailored to your business. It's an AI assistant, not a person. Drafts, never sends.",
 };
 // Ask-anything orchestrator (operator_ai/api_mbang.py): API root and feature key live here so screens never spell internal ids.
 export const ASK_API = "/api/assistant";   // neutral alias of /api/mbang (operator_ai/app.py _assist_alias)
@@ -30,7 +30,7 @@ let ownerVoice = true;
 export const setOwnerVoice = (b: boolean) => { ownerVoice = b; };
 export const ov = (owner: string, neutral: string) => (ownerVoice ? owner : neutral);
 /** Method labels for the customise/ask controls (visible citations are no longer promised, so none of these say "cited"). */
-export const METHOD_LABEL = { ownerShort: "The programme's method", ownerRebuild: "Rebuild on the programme's method", ownerAsk: " Build it on the programme's method, step by step." };
+export const METHOD_LABEL = { ownerShort: "Guided build", ownerRebuild: "Rebuild step by step", ownerAsk: " Build it step by step using my brief." };
 
 /** 4 Dec 2026, the one named exception to "no line may imply a named teacher speaks through the product": the founder approved these
  * first-person landing lines and both numbers word for word (Junior t913s5736, copy brief t914ua0). They appear ONLY in the public

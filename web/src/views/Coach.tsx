@@ -10,7 +10,7 @@ interface Cite { ref: string; title: string; kind: string; file?: string; lines?
 interface Answer { fallback?: boolean; stills?: string[]; answer: string; mode?: "rules"; best_practice?: boolean; covered: "yes" | "partial" | "no" | string; citations: Cite[]; related?: Cite[]; excluded?: { note: string }[]; budget_note?: string; replayed?: { label: string }; language?: { detected: string; note: string; searched_as: string } }
 interface RunRow { id: number; agent: string; title: string; status: string; started: number; asked_by?: string | null; replayed_from?: number | null }
 
-const KIND: Record<string, string> = { sop: "SOP", transcript: "Course lesson", lesson: "Course lesson", note: "Programme notes", reference: "Programme library" };
+const KIND: Record<string, string> = { sop: "Guide", transcript: "Reference", lesson: "Reference", note: "Notes", reference: "Reference" };
 const EXAMPLES = ["How do I cut no-shows on booked calls?", "What are the parts of a VSL script?", "Should I run webinars weekly or monthly?"];
 
 /** Course-relative label for a citation; never shows file paths or names from outside the programme. */

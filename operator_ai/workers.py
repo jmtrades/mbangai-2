@@ -428,7 +428,7 @@ SKILLS = {
  "offer_check": dict(name="Offer check", fn=sk_offer_check, roles={"owner", "coach", "student"}, group="Build", inputs=["offer_text"],
                     blurb="The offer against the programme's offer rules; reads the business profile if nothing is pasted."),
  "objection_library": dict(name="Objection library", fn=sk_objections, roles={"owner", "coach", "closer", "setter", "student"}, group="Sell", inputs=[],
-                          blurb="Common objections, the approach, and the course passages behind it."),
+                          blurb="Common objections and ways to address them."),
  "coaching_review": dict(name="Line-by-line coaching", fn=sk_coaching, roles={"owner", "coach", "student"}, group="Build", inputs=["text", "kind"],
                         blurb="A DM, follow-up, pitch, bio, caption or reminder, fixed line by line."),
  "cohort_report": dict(name="Cohort report", fn=sk_cohort_report, roles={"owner", "coach"}, group="Report", inputs=[],
@@ -445,13 +445,16 @@ def seed_shared():
                  (v["name"], k, "Shared worker: follows the programme's material; locked.", json.dumps(None), "manual", 1, "system", json.dumps({}), "general", time.time()))
 
 def list_workers(user):
+    # A customer can be the owner of a tenant without being the platform owner.
+    # Apply this on read so existing shared rows stay private without changing custom workers.
+    show_shared = user["role"] == "owner" and not db.is_tenant_db() and not db.is_demo_db()
     rows = db.q("SELECT * FROM workers WHERE enabled=1 AND (shared=1 OR owner=?) ORDER BY shared DESC, id", (user["username"],))
     out = []
     for r in rows:
         sk = SKILLS.get(r["skill"])
         if not sk or user["role"] not in sk["roles"]: continue
         out.append({**r, "corpora": json.loads(r["corpora"] or "null"), "input": json.loads(r["input"] or "{}"), "skill_name": sk["name"], "group": sk["group"],
-                    "locked": bool(r["shared"]), "instructions": r["instructions"] if not r["shared"] or user["role"] == "owner" else "Shared worker (locked)."})
+                    "locked": bool(r["shared"]), "instructions": r["instructions"] if not r["shared"] or show_shared else "Shared worker (locked)."})
     return out
 
 TRIGGERS = {"manual": 0, "daily": 86400, "weekly": 7 * 86400, "on_live_change": 0}

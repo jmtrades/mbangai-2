@@ -1,7 +1,4 @@
-"""t991u (Junior): the outbound AI appointment setters are FULLY AUTONOMOUS. No per-call tap.
-
-A member or the owner turns on "Auto-dial" ONCE in Settings. It is a standing approval: it records a clear consent statement and the time it
-was turned on. Default OFF. While it is on, the setter would call opted-in leads, qualify them, follow up and book on its own.
+"""The AI setter prepares opted-in calls. A live CRM enrolment requires one owner tap per call.
 
 Calls go out through the member's OWN connected CRM telephony (call_bridge.py: HighLevel first). Until the readiness checklist is
 complete (CRM connected, a phone number on it, consent capture on, Auto-dial on; A2P only if the setter also texts) and MBang AI's box-only
@@ -46,8 +43,8 @@ CALL_CONSENT_TEXT = ("Yes, you can call me about this. The call may be from an A
                      "(Optional. Say stop any time.)")
 RETRYABLE = ("no_answer", "busy", "voicemail", "failed")
 
-STATEMENT = ("I turn on Auto-dial for the AI appointment setter. From now on it may call, qualify, follow up with and book my leads on its own, "
-             "without asking me before each call. It only calls leads who opted in to be called (a form, a booking or a message they sent), only "
+STATEMENT = ("I turn on Auto-dial for the AI appointment setter. It prepares calls to qualify leads and book appointments. "
+             "I approve each call in Approvals. It only calls leads who opted in to be called (a form, a booking or a message they sent), only "
              "during calling hours in the lead's own time zone (08:00-21:00), and it never calls anyone on the do-not-call list or who opted out. "
              "It says it is an AI at the start of every call. I can turn Auto-dial off here at any time.")
 
@@ -357,8 +354,8 @@ def plan_call(phone, now=None, kind="call"):
     return {"allowed": not reasons, "reasons": reasons, "next_allowed": nxt, "connected": conn["connected"], "connection": conn["status_text"]}
 
 
-def attempt(phone, now=None, kind="call", p=None, *, before_call=None):
-    """One autonomous attempt: every guardrail, then the call bridge (a no-op that returns not_connected until the CRM is ready).
+def attempt(phone, now=None, kind="call", p=None, *, before_call=None, approval=None):
+    """Prepare a single call request or execute its approved, rechecked handoff.
     Logged with its outcome either way."""
     from . import call_bridge
     now = now or time.time()
@@ -367,7 +364,14 @@ def attempt(phone, now=None, kind="call", p=None, *, before_call=None):
         L = lead(phone) or {}
         res = {"placed": False, "outcome": "blocked", "missing": [], "ref": None, "contact_id": None}
         if g["allowed"]:
-            res = call_bridge.place({"phone": norm_phone(phone), "name": L.get("name")}, f"{L.get('consent_source')}: {L.get('consent_detail') or ''}"[:200], p=p, **({"before_call": before_call} if before_call else {}))
+            p = p if p is not None else call_bridge.provider()
+            if (p and not call_bridge.simulated(p) and approval is None
+                    and call_bridge.readiness(p=p)["ready"]):
+                from . import call_approval
+                qid = call_approval.propose(L, kind, now)
+                return {**g, "outcome": "awaiting" if qid else "held", "dialled": False,
+                        "queue_id": qid, "log_id": None}
+            res = call_bridge.place({"phone": norm_phone(phone), "name": L.get("name")}, f"{L.get('consent_source')}: {L.get('consent_detail') or ''}"[:200], p=p, before_call=before_call, approval=approval)
             if res.get("crm_dnd"): add_dnc(phone, "do-not-disturb set in the CRM", "crm")
         reasons = g["reasons"] + list(res.get("missing") or [])
         lid = db.x("INSERT INTO autodial_log(lead_id,phone,name,kind,outcome,reasons,dialled,disclosure,created,crm_contact,ref) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
@@ -421,7 +425,7 @@ def tick(now=None, p=None, max_calls=5):
         if out["queued"] >= max_calls: break
         a = attempt(L["phone"], now, "call", p=p)
         db.x("UPDATE autodial_leads SET next_check=? WHERE id=?", (now + 3 * 3600, L["id"]))
-        out["queued"] += int(a["dialled"])
+        out["queued"] += int(a["dialled"] or bool(a.get("queue_id")))
     return out
 
 
@@ -432,10 +436,15 @@ def collect_results(now=None, p=None):
     for r in db.q("SELECT * FROM autodial_log WHERE outcome='dialling' AND created<=? ORDER BY created LIMIT 50", (now - 180,)):
         res = call_bridge.collect(r, p=p)
         if res is None:
-            if now - float(r["created"]) > 86400: db.x("UPDATE autodial_log SET outcome='failed', summary=? WHERE id=?", ("no result from the CRM within a day", r["id"]))
+            if now - float(r["created"]) > 86400: db.x("UPDATE autodial_log SET outcome='failed', summary=? WHERE id=? AND outcome='dialling'", ("no result from the CRM within a day", r["id"]))
             continue
-        outcome = res["outcome"] if res["outcome"] in OUTCOMES else "connected"
-        db.x("UPDATE autodial_log SET outcome=?, summary=? WHERE id=?", (outcome, res.get("summary") or "", r["id"]))
+        outcome = res.get("outcome")
+        if outcome not in OUTCOMES or outcome in NOT_ATTEMPTS or outcome == "dialling":
+            continue
+        if not db.xn("UPDATE autodial_log SET outcome=?, summary=? WHERE id=? AND outcome='dialling'",
+                     (outcome, res.get("summary") or "", r["id"])):
+            continue
+        if outcome == "opted_out": add_dnc(r["phone"], "opted out on a call", "call_outcome")
         if res.get("transcript"): lead_said(r["phone"], res["transcript"], "call")
         call_bridge.write_back(r, outcome, res.get("summary") or "", p=p); n += 1
     return n

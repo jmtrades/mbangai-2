@@ -117,8 +117,8 @@ def test_identity_is_always_disclosed(monkeypatch):
     _no_ai(monkeypatch); o = client("owner")
     tid, m = turn(o, "are you MBang? am I talking to a real person?")
     # addendum s.1 (replaces t217u's "full confidence, no 'not a person' line"): asked directly, it answers honestly as MBang AI, an AI
-    # assistant built on the programme's method, not a person; it never claims to BE MBang or to speak for him
-    assert m["text"].startswith("I'm MBang AI, an AI assistant built on the programme's method.") and "not a person" in m["text"], m["text"]
+    # assistant for your business, not a person; it never claims to BE MBang or to speak for him
+    assert m["text"].startswith("I'm MBang AI, an AI assistant for your business.") and "not a person" in m["text"], m["text"]
     assert not re.search(r"\bI am MBang\b(?! AI)|\bI'm MBang\b(?! AI)|\[course author\]|exactly how he would|in his voice|official AI of", m["text"])
     assert "don't speak for anyone" in m["text"] and "Operator" not in m["text"]
 

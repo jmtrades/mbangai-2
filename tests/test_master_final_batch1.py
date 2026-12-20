@@ -112,7 +112,10 @@ def test_a6_activation_line_when_active(ledger, monkeypatch):
     monkeypatch.setattr(L, "activation", lambda: {"state": "ACTIVE", "reasons": [], "record": {"candidate_commit": "abcdef1234"}, "approvals": []})
     monkeypatch.setattr(L, "current_candidate", lambda: "abcdef1234")
     a = L.owner_panel()["activation"]
-    assert a["message"] == "Activation: commit abcdef12, this deploy abcdef12: OK"
+    # The owner can still compare both identifiers. Status copy is also safe for members.
+    assert a["activated_commit"] == a["deploy_commit"] == "abcdef12"
+    assert a["message"] == "AI engine active and verified on the current release."
+    assert "abcdef12" not in a["message"]
 
 
 def test_a1_no_hardcoded_ai_off_copy_in_the_web_ui():

@@ -4,7 +4,7 @@ or another workspace's session id answers 404. Logic lives in voice_audio.py; se
 import asyncio
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
-from . import auth, voice as V, voice_audio as VA
+from . import auth, voice_provider, voice as V, voice_audio as VA
 
 router = APIRouter()
 R = auth.require
@@ -34,10 +34,12 @@ def caps(u=Depends(R(FEATURE))): return VA.capabilities()
 
 @router.post(P + "/consent")
 def consent(p: dict = Body(default={}), u=Depends(R(FEATURE))):
+    voice_provider.require_member_access()
     return _do(V.record_call_consent, u, str(p.get("statement") or ""))
 
 @router.post(P + "/sessions")
 def create(p: dict = Body(default={}), u=Depends(R(FEATURE))):
+    voice_provider.require_member_access()
     try: cid = int(p.get("consent_id"))
     except (TypeError, ValueError): raise HTTPException(400, "consent_id is required: record the call consent first")
     mode = str(p.get("mode") or "coach")[:10]
@@ -48,6 +50,7 @@ def get(sid: str, u=Depends(R(FEATURE))): return _do(VA.status, sid, u)
 
 @router.post(P + "/sessions/{sid}/segments")
 async def segment(sid: str, request: Request, final: int = 1, seq: int | None = None, u=Depends(R(FEATURE))):
+    voice_provider.require_member_access()
     cl = request.headers.get("content-length")
     if cl and cl.isdigit() and int(cl) > VA.MAX_SEGMENT_BYTES: raise HTTPException(413, "Audio segment too large.")
     data = await request.body()

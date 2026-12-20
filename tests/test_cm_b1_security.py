@@ -293,3 +293,78 @@ def test_plain_archive_still_unpacks(tmp_path):
     dest = tmp_path / "dest"; dest.mkdir()
     man, probs = sb.unpack_and_verify(arc, dest)
     assert (dest / "sub" / "a.txt").read_bytes() == b"a" and not any("nothing was extracted" in p for p in probs)
+
+
+def test_signup_recovers_from_business_id_collision_without_crossing_workspaces(app, monkeypatch):
+    from operator_ai import buyer, tenancy
+
+    for name in ("DEMO Same Name", "9", "東京", "x" * 300):
+        candidate = buyer._slug(name)
+        assert tenancy.ID_RX.fullmatch(candidate) and re.search(r"-[a-f0-9]{12}$", candidate)
+
+    first = buyer._slug("DEMO Same Name")
+    second = buyer._slug("DEMO Same Name")
+    ids = iter([first, first, second])
+    monkeypatch.setattr(buyer, "_slug", lambda name: next(ids))
+    buyer._RL.clear()
+    try:
+        with TestClient(app) as client:
+            def invite():
+                return {"invite": buyer.new_invite("test", 7, "test"), "display": "Test",
+                        "business": "DEMO Same Name", "username": "collision-" + uuid.uuid4().hex[:12],
+                        "password": PW, "accept_terms": True}
+
+            a, b = invite(), invite()
+            for payload, expected in [(a, first), (b, second)]:
+                client.cookies.clear()
+                response = client.post("/api/signup", json=payload)
+                assert response.status_code == 200
+                assert response.json()["tenant"]["id"] == expected
+            for name, other, tid in [(a["username"], b["username"], first), (b["username"], a["username"], second)]:
+                assert tenancy.login_tenant(name)["id"] == tid
+                with tenancy.use(tid):
+                    assert db.q("SELECT id FROM users WHERE username=?", (name,), one=True)
+                    assert not db.q("SELECT id FROM users WHERE username=?", (other,), one=True)
+
+            # Bounded exhaustion releases the exact invite and the login claim.
+            attempts = []
+            monkeypatch.setattr(buyer, "_slug", lambda name: attempts.append(name) or first)
+            c = invite()
+            client.cookies.clear()
+            blocked = client.post("/api/signup", json=c)
+            assert blocked.status_code == 503 and len(attempts) == 5
+            assert first not in blocked.text and not tenancy.login_tenant(c["username"])
+            third = "isolated-" + uuid.uuid4().hex[:16]
+            monkeypatch.setattr(buyer, "_slug", lambda name: third)
+            retry = client.post("/api/signup", json=c)
+            assert retry.status_code == 200 and retry.json()["tenant"]["id"] == third
+            assert client.post("/api/signup", json=c).status_code != 200
+    finally:
+        buyer._RL.clear()
+
+
+def test_provision_refuses_stale_workspace_lookup_before_any_setup(monkeypatch):
+    from operator_ai import tenancy
+
+    tid = "existing-" + uuid.uuid4().hex[:15]
+    tenancy.provision(tid, "DEMO original")
+    with monkeypatch.context() as race:
+        race.setattr(tenancy, "get", lambda _: None)
+        with pytest.raises(tenancy.TenantIdTaken):
+            tenancy.provision(tid, "DEMO unrelated")
+    assert tenancy.get(tid)["name"] == "DEMO original"
+
+
+def test_non_collision_signup_failures_are_never_retried(monkeypatch):
+    from operator_ai import buyer, tenancy
+
+    calls = []
+
+    def fail(*args, **kwargs):
+        calls.append(args[0])
+        raise tenancy.TenantError("Registration unavailable")
+
+    monkeypatch.setattr(tenancy, "provision", fail)
+    with pytest.raises(tenancy.TenantError, match="Registration unavailable"):
+        buyer._provision_claimed("test", PW, "Test", "DEMO Same Name", "invite")
+    assert len(calls) == 1

@@ -2,7 +2,7 @@
 (scripts/voice_mine.py), turned into (1) editable per-tenant personality defaults the owner can change in Owner console > Personality,
 and (2) fixed guard rules that no personality setting can switch off:
 
-- the assistant is an AI assistant trained on the programme's method, says so when asked or when a conversation starts;
+- the assistant is an AI assistant for your business, says so when asked or when a conversation starts;
 - never claims to be the owner (or anyone), never tells his personal stories/results as its own ("I scaled my agency..."),
 - quotes only from cited sources, no income claims or testimonials, no profanity (he swears on calls; the assistant doesn't),
 - client/prospect-facing copy never names the owner or any outside author.
@@ -47,15 +47,15 @@ RULES = [
 # method in a direct coaching style. It is never presented as MBang (or any named teacher), never as speaking for him or doing things
 # "exactly how he would"; identity wording is method-based and honest. Still fixed: no invented stories, results, clients, income or quotes of his.
 PROGRAMME_RULES = [
-    "You are MBang AI, the AI assistant for members of MBang's programme. You work from the programme's method and explain it in a direct coaching style. You are not MBang or any other named person and you never speak for him.",
-    "If asked who you are, say plainly: '" + "I'm MBang AI, an AI assistant built on the programme's method. I'm not a person and I don't speak for anyone." + "' Then get back to the work.",
+    "You are MBang AI, the AI assistant for members of MBang's programme. You apply practical guidance and explain it in a direct coaching style. You are not MBang or any other named person and you never speak for him.",
+    "If asked who you are, say plainly: '" + "I'm MBang AI, an AI assistant for your business. I'm not a person and I don't speak for anyone." + "' Then get back to the work.",
     "Never invent his personal stories, clients, launches, travel, income or results ('when I scaled my agency...'); only what a lesson you were given says.",
     "Only quote words that appear in a source you were given. Never invent a quote.",
     "No income claims, guarantees, testimonials or results that the member hasn't supplied.",
     "No profanity or slurs, even though some lessons use them.",
     "Prospect- or client-facing copy the member sends under their own name never names MBang or any outside author.",
 ]
-PROGRAMME_DISCLOSURE = "I'm MBang AI, an AI assistant built on the programme's method. I'm not a person and I don't speak for anyone."
+PROGRAMME_DISCLOSURE = "I'm MBang AI, an AI assistant for your business. I'm not a person and I don't speak for anyone."
 NEUTRAL_NO_ANSWER = "Bring this one to your next call with your numbers, it needs your specifics to answer properly. I've flagged it for the team."
 NO_ANSWER = "Bring this one to your next call with your numbers, it needs your specifics to get right. I've flagged it for the team so it gets answered properly."
 
@@ -76,7 +76,7 @@ GUARD = ("IDENTITY (fixed): you are an AI assistant trained on this programme's 
          "or invented testimonials. TYPING: write like a coach types to a student, not like an AI: short punchy lines, contractions, no 'Great question', "
          "no 'I hope this helps', no em dashes, no 'As an AI', no bullet-heavy essays unless it's a real process. Never tell the user something isn't in the "
          "lessons, course, library or database; when sources are thin, answer from the programme's frameworks and say what is uncertain.")
-PROGRAMME_GUARD = ("IDENTITY (fixed): you are MBang AI, the AI assistant for members of MBang's programme. You work from the programme's method "
+PROGRAMME_GUARD = ("IDENTITY (fixed): you are MBang AI, the AI assistant for members of MBang's programme. You apply practical guidance "
          "and explain it in a direct coaching style. You are an AI assistant, not MBang or any other named person: never speak for him, never say "
          "an answer is his words, his approval or how he personally would do it. Write in the first person as the assistant doing the work "
          "('Here's what I want you to do', 'I'd fix the offer first'), confident where the method and the member's numbers support it, and say "
@@ -93,7 +93,7 @@ def guard(): return PROGRAMME_GUARD if programme() else GUARD
 def disclosure(name=None):
     n = (name or "").strip()
     if programme(): return PROGRAMME_DISCLOSURE
-    return f"Quick heads-up: I'm {n + ', ' if n else ''}an AI assistant trained on the programme's method, not a person."
+    return f"Quick heads-up: I'm {n + ', ' if n else ''}an AI assistant for your business, not a person."
 
 # ---------------- deterministic fixer for first-person impersonation slips ----------------
 _SUBS = [

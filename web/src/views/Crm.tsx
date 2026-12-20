@@ -22,10 +22,10 @@ export default function Crm({ go }: { me: Me; go: (k: string) => void }) {
   };
   return (
     <>
-      <PageHeader title="CRM" subtitle={<>Contacts, pipeline and calendar booking. The agents read freely; every change (new contact, stage move, note, booking) is proposed and applied only after you approve it. {d?.mode !== "live" && <Demo className="ml-1 align-middle" />}</>}
+      <PageHeader title="CRM" subtitle={<>Contacts, pipeline and calendar booking. Review contacts and upcoming bookings. Adding a contact, moving a deal, saving a note or booking a call requires your approval. {d?.mode !== "live" && <Demo className="ml-1 align-middle" />}</>}
         actions={<Button size="sm" onClick={() => go("queue")}>Open the approval queue</Button>} />
       {h.error !== undefined && <ErrorBox error={h.error} />}
-      {d && <div className="mb-4 flex flex-wrap items-center gap-2 text-[12.5px]"><Badge tone={d.mode === "live" ? "ok" : "neutral"}>{d.mode === "live" ? "LIVE adapter" : "Practice mode"}</Badge><span className="text-muted-foreground">{d.verify.location}</span>
+      {d && <div className="mb-4 flex flex-wrap items-center gap-2 text-[12.5px]"><Badge tone={d.mode === "live" ? "ok" : "neutral"}>{d.mode === "live" ? "Live connection" : "Practice mode"}</Badge><span className="text-muted-foreground">{d.verify.location}</span>
         {d.mode !== "live" && <GoLive>Live: {d.gates.join("; ")}</GoLive>}</div>}
       {msg && <p className="mb-4 rounded-[12px] bg-[var(--color-bg-secondary)] p-3 text-[13px]">{msg}</p>}
       {err !== undefined && <div className="mb-4"><ErrorBox error={err} /></div>}
@@ -45,9 +45,9 @@ export default function Crm({ go }: { me: Me; go: (k: string) => void }) {
           <NewContact propose={propose} />
           <Card><CardHeader title="Calendar" subtitle={d.calendars.map((c) => c.name).join(", ")} />
             <p className="text-[12px] font-medium">Next free slots</p>
-            <ul className="mb-2 grid gap-1 text-[12.5px] text-muted-foreground">{d.slots.map((s) => <li key={s.start}>{s.label}</li>)}</ul>
+            <ul className="mb-2 grid gap-1 text-[12.5px] text-muted-foreground">{d.slots.length ? d.slots.map((s) => <li key={s.start}>{s.label}</li>) : <li>No available times shown.</li>}</ul>
             <p className="text-[12px] font-medium">Booked</p>
-            <ul className="grid gap-1 text-[12.5px] text-muted-foreground">{d.appointments.length ? d.appointments.map((a) => <li key={a.id}>{a.title} · {a.start.slice(0, 16).replace("T", " ")}</li>) : <li>None yet</li>}</ul>
+            <ul className="grid gap-1 text-[12.5px] text-muted-foreground">{d.appointments.length ? d.appointments.map((a) => <li key={a.id}>{a.title} · {a.start.slice(0, 16).replace("T", " ")}</li>) : <li>No appointments booked yet.</li>}</ul>
           </Card>
         </div>
       </div>}

@@ -1,8 +1,6 @@
-# Render web service. A service created from this file uses /ready as the health check, so a deploy
-# keeps the previous instance serving until the new one has finished starting (the index build leaves
-# /ready at 503 and /health at 200). An existing service that was not created from this file needs the
-# same Health Check Path set in the dashboard: /ready. That setting is not changed by pushing this file
-# on its own.
+# /ready gates traffic on diskless rolling deployments. A persistent disk
+# prevents overlap, even with this health check. Existing services must be
+# checked separately. See docs/DEPLOY_DOWNTIME.md before releasing.
 services:
   - type: web
     name: mbangai

@@ -3,6 +3,7 @@
 import hashlib
 import html
 import threading
+import time
 
 import httpx
 
@@ -63,6 +64,7 @@ def status():
     info = settings.get(KEY) or {}
     return {
         "url": URL,
+        "current": current(time.time()),
         "checked": info.get("checked"),
         "changed": bool(info.get("pending")),
         "pending": info.get("pending"),
@@ -72,11 +74,13 @@ def status():
 
 def current(now):
     info = settings.get(KEY) or {}
+    checked = info.get("checked")
     return bool(
-        info.get("approved")
+        type(checked) in (float, int)
+        and info.get("approved")
         and not info.get("pending")
         and not info.get("unavailable")
-        and 0 <= now - info.get("checked", 0) < INTERVAL
+        and 0 <= now - checked < INTERVAL
     )
 
 
@@ -89,7 +93,7 @@ def check(now):
         info.update(unavailable=True, checked=now)
     else:
         info.update(unavailable=False, checked=now)
-        if info.get("approved") != version:
+        if info.get("approved") != version or info.get("pending"):
             info["pending"] = version
     settings.put(KEY, info, "system")
     return current(now)
@@ -97,7 +101,12 @@ def check(now):
 
 def accept(revision, actor, now):
     info = settings.get(KEY) or {}
-    if not revision or revision != info.get("pending") or revision != latest(now):
+    if (
+        not isinstance(revision, str)
+        or not revision
+        or revision != info.get("pending")
+        or revision != latest(now)
+    ):
         return False
     settings.put(KEY, {"approved": revision, "checked": now}, actor)
     return True

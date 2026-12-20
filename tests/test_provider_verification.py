@@ -35,6 +35,28 @@ def test_higgsfield_usage_only(keys, monkeypatch, code, body, want):
 
 
 def test_progress_and_download_retry(keys, monkeypatch):
+    import httpx
+    from operator_ai import workspace
+    from operator_ai.live import net
+
+    reads, cleanups = [], []
+
+    def cleanup(method, url, **kw):
+        cleanups.append((method, url))
+        return R(200)
+
+    monkeypatch.setattr(H, "_http", cleanup)
+
+    def download(request):
+        assert request.method == "GET" and request.url.host == "1.1.1.1"
+        assert request.headers["host"] == request.extensions["sni_hostname"] == "example.org"
+        assert "authorization" not in request.headers and "cookie" not in request.headers
+        reads.append(request.url.path)
+        return httpx.Response(503) if len(reads) <= 3 else httpx.Response(200, content=b"output")
+
+    monkeypatch.setattr(workspace, "check_pinned", lambda _: (None, "1.1.1.1"))
+    monkeypatch.setattr(net, "_TRANSPORT", httpx.MockTransport(download))
+    monkeypatch.setattr(net, "_SLEEP", lambda _: None)
     raw = b"webhook-test-fixture"
     monkeypatch.setenv("OPERATOR_HIGGSFIELD_WEBHOOK_SECRET", "whsec_" + base64.b64encode(raw).decode())
     H._save_job({"id": "one", "request_id": "r1", "status": "queued", "card": "card", "member": "m", "model": "image_flare"})
@@ -43,15 +65,17 @@ def test_progress_and_download_retry(keys, monkeypatch):
         return H.webhook(_sign(raw, "evt_" + status, int(time.time()), body), body)
     assert send("in_progress") == (200, "pending")
     assert H.job("one")["status"] == "queued"
-    monkeypatch.setattr(H, "_http", lambda *a, **kw: R(503))
     with pytest.raises(H.HFError):
         send("completed")
     assert H.job("one")["status"] == "queued"
-    monkeypatch.setattr(H, "_http", lambda *a, **kw: R(200, content=b"output"))
+    assert reads == ["/sample"] * 3
+    assert cleanups == []
     monkeypatch.setattr(H, "store_asset", lambda *a, **kw: {"id": "a1"})
     assert send("completed") == (200, "ok")
     assert send("completed") == (200, "duplicate")
     assert H.job("one")["assets"] == ["a1"]
+    assert reads == ["/sample"] * 4
+    assert cleanups == [("DELETE", H.API + "/requests/r1")]
 
 
 def test_poller_and_webhook_race(keys, monkeypatch):

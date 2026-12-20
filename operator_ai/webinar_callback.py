@@ -121,4 +121,32 @@ def attempt(event, person, now):
     outcome = dial.attempt(
         phone, now, "webinar_rejoin", before_call=lambda: check(time.time())
     )
-    return bool(outcome.get("dialled"))
+    return bool(outcome.get("dialled") or outcome.get("queue_id"))
+
+
+def still_away(lead, now):
+    """Re-resolve a single attendee from consent. Never put a private room token in the queue."""
+    from . import webinar_system as W, webinar_ops
+
+    detail = lead.get("consent_detail") or ""
+    if "(webinar:" not in detail or not detail.endswith(")"):
+        return False
+    eid = detail.rsplit("(webinar:", 1)[1][:-1]
+    ev = W.load(eid)
+    people = [
+        r
+        for r in W.people(eid).values()
+        if dial._uk_local(dial.norm_phone(r.get("phone"))) == lead["phone"]
+    ]
+    if len(people) != 1 or not _eligible(ev, people[0], now):
+        return False
+    person = people[0]
+    opt = person.get("callback_request") or {}
+    last = float(person.get("last_seen") or 0)
+    return bool(
+        opt.get("statement") == STATEMENT
+        and opt.get("binding") == ev["callback_binding"]
+        and person.get("attended")
+        and float(ev["when"]["starts"]) <= float(opt.get("at") or 0) <= last
+        and webinar_ops.LEFT_AFTER_S < now - last < 600
+    )

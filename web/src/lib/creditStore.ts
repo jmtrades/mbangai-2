@@ -22,16 +22,24 @@ export interface CreditStore<T> {
 
 export function createCreditStore<T>(fetcher: () => Promise<T>): CreditStore<T> {
   let value: T | null = null, fetchedAt = 0, ok = false, again = false;
+  let session = 0;
   let inflight: Promise<void> | null = null;
   const subs = new Set<Listener<T>>();
   const emit = () => subs.forEach((f) => f(value));
   const refresh = (): Promise<void> => {
     if (!ok || !subs.size) return Promise.resolve();
     if (inflight) { again = true; return inflight; }
-    const p: Promise<void> = fetcher().then((v) => { value = v; }, () => { value = null; }).then(() => {
+    const started = session;
+    const p: Promise<void> = fetcher().then((v) => v, () => null).then((result) => {
+      // A slow previous account must not update this account's balance,
+      // cancel its read, or schedule another refresh after sign-out.
+      if (started !== session || !ok) return;
+      value = result;
       fetchedAt = Date.now(); inflight = null;
-      if (ok) emit();
-      if (again) { again = false; return refresh(); }
+      const followUp = again;
+      again = false;
+      emit();
+      if (followUp && started === session) return refresh();
     });
     inflight = p;
     return p;
@@ -40,7 +48,14 @@ export function createCreditStore<T>(fetcher: () => Promise<T>): CreditStore<T> 
     get: () => (ok ? value : null),
     subscribe(f) { subs.add(f); return () => { subs.delete(f); }; },
     refresh,
-    ensure(ms = 10_000) { return value === null || Date.now() - fetchedAt > ms ? refresh() : Promise.resolve(); },
+    ensure(ms = 10_000) {
+      // A second display mounting needs the existing read. Only an
+      // explicit change (purchase, completed job, etc.) queues another.
+      if (inflight) return inflight;
+      // A fast failure is a settled read too. A lazy page mounting after the
+      // header must not immediately reissue it. A user retry passes zero.
+      return !fetchedAt || Date.now() - fetchedAt >= ms ? refresh() : Promise.resolve();
+    },
     noteEvent(e) {
       if (!e || e.t !== "done" || e.credits === undefined || e.credits === null) return false;
       void refresh(); return true;
@@ -48,7 +63,11 @@ export function createCreditStore<T>(fetcher: () => Promise<T>): CreditStore<T> 
     setAllowed(on) {
       if (on === ok) return;
       ok = on;
-      if (!on) { value = null; fetchedAt = 0; emit(); } else void refresh();
+      if (!on) {
+        session++;
+        inflight = null; again = false;
+        value = null; fetchedAt = 0; emit();
+      } else void refresh();
     },
     allowed: () => ok,
   };

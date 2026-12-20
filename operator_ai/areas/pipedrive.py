@@ -15,13 +15,15 @@ def domain_ok(u):
     try: x = urllib.parse.urlparse(str(u or ""))
     except ValueError: return False
     h = (x.hostname or "").lower()
-    return x.scheme == "https" and not x.path.strip("/") and h.endswith(".pipedrive.com")
+    return x.scheme == "https" and not x.path.strip("/") and h.endswith(".pipedrive.com") and x.netloc.lower() == h and not (x.params or x.query or x.fragment)
 
-def _base(ctx):
-    if ctx["mode"] != "live": return "https://practice.pipedrive.com/api/v1"
+def _base(ctx, kind=None):
+    # https://developers.pipedrive.com/docs/api/v1/Notes and /Users still specify v1.
+    version = "v1" if kind == "note" else "v2"
+    if ctx["mode"] != "live": return f"https://practice.pipedrive.com/api/{version}"
     u = str(ctx["conn"].get("api_domain") or "").rstrip("/")
     if not domain_ok(u): raise hub.ExError("This Pipedrive connection has no valid company domain.", "Disconnect and connect Pipedrive again.", "setup")
-    return f"{u}/api/v1"
+    return f"{u}/api/{version}"
 
 def _H(ctx): return {"Authorization": f"Bearer {ctx['conn'].get('token')}"} if ctx["mode"] == "live" else {}
 
@@ -44,9 +46,13 @@ def _kind(p):
 def _body(k, p):
     f = dict(p.get("fields") or {}) if isinstance(p.get("fields"), dict) else {}
     if k == "person":
+        for old in ("email", "phone"):
+            if old in f:
+                value = f.pop(old)
+                f[old+"s"] = value if isinstance(value, list) else [{"value": str(value), "primary": True, "label": "work"}]
         if p.get("name"): f["name"] = str(p["name"])
-        if p.get("email"): f["email"] = [{"value": str(p["email"]), "primary": True, "label": "work"}]
-        if p.get("phone"): f["phone"] = [{"value": str(p["phone"]), "primary": True, "label": "work"}]
+        if p.get("email"): f["emails"] = [{"value": str(p["email"]), "primary": True, "label": "work"}]
+        if p.get("phone"): f["phones"] = [{"value": str(p["phone"]), "primary": True, "label": "work"}]
     elif k == "organization" and p.get("name"): f["name"] = str(p["name"])
     elif k == "deal":
         if p.get("title"): f["title"] = str(p["title"])
@@ -54,10 +60,12 @@ def _body(k, p):
     elif k == "activity":
         for x in ("subject", "type", "due_date", "due_time", "note"):
             if p.get(x): f[x] = str(p[x])
-        if p.get("done") is not None: f["done"] = 1 if p.get("done") else 0
+        if p.get("done") is not None: f["done"] = str(p["done"]).lower() in ("1", "yes", "true")
     elif k == "note" and (p.get("content") or p.get("text")): f["content"] = str(p.get("content") or p.get("text"))
     for x in ("person_id", "org_id", "deal_id", "stage_id"):
         if p.get(x) is not None: f[x] = int(p[x])
+    if k == "activity" and "person_id" in f:
+        f.setdefault("participants", [{"person_id": f.pop("person_id"), "primary": True}])
     return f
 
 NEED = {"person": "name", "organization": "name", "deal": "title", "activity": "subject", "note": "content"}
@@ -72,7 +80,7 @@ def run_find(h, p, ctx):
 def run_create(h, p, ctx):
     k = _kind(p); body = _body(k, p)
     if not body.get(NEED[k]): raise hub.ExError(f"A {k} needs a {NEED[k]}.", f"Give the {k}'s {NEED[k]}.", "invalid")
-    d = (h.req("POST", f"{_base(ctx)}/{KINDS[k]}", headers=_H(ctx), json_body=body) or {}).get("data") or {}
+    d = (h.req("POST", f"{_base(ctx, k)}/{KINDS[k]}", headers=_H(ctx), json_body=body) or {}).get("data") or {}
     return {"kind": k, "id": d.get("id")}
 
 def run_update(h, p, ctx):
@@ -80,12 +88,12 @@ def run_update(h, p, ctx):
     rid = str(p.get("id") or "").strip()
     if not rid.isdigit(): raise hub.ExError(f"Missing or invalid Pipedrive {k} id.", "Pipedrive ids are numbers.", "invalid")
     if not body: raise hub.ExError("Nothing to change.", "Give the fields to update.", "invalid")
-    d = (h.req("PUT", f"{_base(ctx)}/{KINDS[k]}/{rid}", headers=_H(ctx), json_body=body) or {}).get("data") or {}
+    d = (h.req("PUT" if k == "note" else "PATCH", f"{_base(ctx, k)}/{KINDS[k]}/{rid}", headers=_H(ctx), json_body=body) or {}).get("data") or {}
     return {"kind": k, "id": d.get("id") or int(rid)}
 
 def run_deals(h, p, ctx):
     """K-8 weekly report / chat: open deals (read only), newest first."""
-    j = h.req("GET", f"{_base(ctx)}/deals", headers=_H(ctx), params={"status": "open", "limit": 100, "sort": "update_time DESC"}) or {}
+    j = h.req("GET", f"{_base(ctx)}/deals", headers=_H(ctx), params={"status": "open", "limit": 100, "sort_by": "update_time", "sort_direction": "desc"}) or {}
     return {"deals": [{"id": d.get("id"), "title": d.get("title"), "value": d.get("value"), "currency": d.get("currency"),
                        "stage": d.get("stage_id"), "updated": d.get("update_time")} for d in j.get("data") or []]}
 
@@ -108,7 +116,7 @@ def verify_item(h, p, res, ctx):
     """Phase H: read the item back from Pipedrive by id (and, for a deal that was given a stage, check it is in that stage)."""
     k, rid = str(res.get("kind") or ""), str(res.get("id") or "")
     what = "task" if k == "activity" else (k or "item")
-    d = ((h.req("GET", f"{_base(ctx)}/{KINDS[k]}/{rid}", headers=_H(ctx)) or {}).get("data") or {}) if k in KINDS and rid else {}
+    d = ((h.req("GET", f"{_base(ctx, k)}/{KINDS[k]}/{rid}", headers=_H(ctx)) or {}).get("data") or {}) if k in KINDS and rid else {}
     if not isinstance(d, dict) or not rid or str(d.get("id") or "") != rid: raise hub.ExError(f"Pipedrive doesn't show that {what}.", "Check it in Pipedrive.", "not_found")
     if k == "deal" and p.get("stage_id") is not None and str(d.get("stage_id")) != str(int(p["stage_id"])):
         raise hub.ExError("Pipedrive doesn't show that deal in the new stage.", "Check the deal's stage in Pipedrive.", "not_found")

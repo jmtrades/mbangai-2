@@ -489,9 +489,14 @@ def inspect_generated(path, seconds, previous=()):
     trim. These low-resolution samples are only for near-identical frames and
     freezes. Motion, composition and brand fidelity still need human review.
     """
+    check(path, seconds)
+    return check_motion(path, seconds, previous)
+
+
+def check_motion(path, seconds, previous=()):
+    """Sample decoded frames. The caller checks file format and duration."""
     import base64
 
-    check(path, seconds)
     sample = _run(
         [
             "ffmpeg",

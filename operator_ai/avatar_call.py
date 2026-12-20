@@ -280,18 +280,23 @@ h1{font-size:22px;margin:0}p{margin:0 0 10px}.muted{color:#a8a8a2;font-size:13.5
 <div id="msg" class="note" role="status" aria-live="polite" hidden></div>
 <div id="stage" class="stage" hidden></div>
 </main>
-<script nonce="__NONCE__" src="__EMBED__"></script>
 <script nonce="__NONCE__">
 (function(){
 var API="__API__", DEP="__DEP__", $=function(i){return document.getElementById(i)};
 function say(t){var m=$("msg");m.textContent=t;m.hidden=false}
 function csrf(){var m=document.cookie.match(/(?:^|; )opai_csrf=([^;]+)/);return m?decodeURIComponent(m[1]):""}
-function post(p,b,keep){return fetch(API+p,{method:"POST",credentials:"same-origin",keepalive:!!keep,headers:{"Content-Type":"application/json","X-CSRF-Token":csrf()},body:JSON.stringify(b||{})}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{ok:r.ok,status:r.status,j:j}})})}
+function post(p,b,keep){
+  var ctrl=new AbortController(),limit=setTimeout(function(){ctrl.abort()},12000);
+  return fetch(API+p,{method:"POST",credentials:"same-origin",keepalive:!!keep,signal:ctrl.signal,
+    headers:{"Content-Type":"application/json","X-CSRF-Token":csrf()},body:JSON.stringify(b||{})})
+    .then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{ok:r.ok,status:r.status,j:j}})})
+    .finally(function(){clearTimeout(limit)});
+}
 var MODE=(new URLSearchParams(location.search).get("mode")||"").toLowerCase()==="voice"?"voice":"video", VOICE=MODE==="voice";
 var KIND=VOICE?"voice call":"video call";
 $("m-"+(VOICE?"voice":"video")).setAttribute("aria-current","true");
 if(VOICE){document.title="Voice call with your AI coach";document.querySelector("h1").textContent="Voice call with your AI coach"}
-var el=null, callId=null, timer=null, finished=false, startedAt=0;
+var el=null, callId=null, timer=null, finished=false, starting=false, closed=false, startedAt=0;
 function mins(s){return Math.max(1,Math.round(s/60))}
 function done(reason,text){
   if(timer){clearTimeout(timer);timer=null}
@@ -303,31 +308,62 @@ function mount(ctx,maxS){
   $("rules").textContent="A short practice call: one a day (video and voice share it), up to "+mins(maxS)+" minutes. "+(VOICE?"Voice only: no video, and your camera stays off. Allow your microphone when your browser asks.":"Allow your camera and microphone when your browser asks.");
   el=document.createElement("tavus-embed");el.setAttribute("deployment-id",DEP);if(ctx)el.setAttribute("conversational-context",ctx);
   if(VOICE){el.setAttribute("camera-on-start","off");el.setAttribute("override-config",JSON.stringify(__VOICE_OVERRIDE__));}
-  $("stage").hidden=false;$("stage").appendChild(el);
   document.addEventListener("tavus:conversation-started",function(e){
+    if(starting || closed || !el)return;
     if(callId){if(finished){try{el.endConversation()}catch(x){}drop("You've had today's "+KIND+". A new one opens up tomorrow.")}return}
     var cid=(e.detail&&e.detail.conversationId)||"";
+    starting=true;
     post("/start",{conversation_id:cid,mode:MODE}).then(function(r){
+      starting=false;
       if(!r.ok||!r.j.allowed){try{el.endConversation()}catch(x){}drop(r.j&&r.j.message||"The "+KIND+" can't start right now. Please try again later.");return}
       callId=r.j.call_id;startedAt=Date.now();
+      if(closed){done("left_page");drop();return}
       timer=setTimeout(function(){try{el.endConversation()}catch(x){}done("time_limit","Time's up for today's call. Thanks for talking.")},(r.j.max_seconds||maxS)*1000);
     }).catch(function(){try{el.endConversation()}catch(x){}drop("The "+KIND+" can't start right now. Please try again later.")});
   });
-  document.addEventListener("tavus:conversation-ended",function(){if(!callId||finished)return;done("ended","The call has ended. A new one opens up tomorrow.")});
+  document.addEventListener("tavus:conversation-ended",function(){
+    if(finished||closed||(!starting&&!callId))return;
+    closed=true;done("ended","The call has ended.");drop();
+  });
   document.addEventListener("tavus:mode-change",function(e){
     var m=e.detail&&e.detail.mode;
-    if(m==="unavailable"){done("unavailable");say("The "+KIND+" is unavailable right now. Please try again later.")}
+    if(m==="unavailable"){closed=true;done("unavailable");drop();say("The "+KIND+" is unavailable right now. Please try again later.")}
   });
   document.addEventListener("tavus:error",function(e){
     var c=e.detail&&e.detail.code;
     if(c==="MICROPHONE_BLOCKED_BY_PAGE"||c==="MICROPHONE_BLOCKED"||c==="PERMISSION_DENIED")say(VOICE?"Your browser blocked the microphone. Allow it for this site and refresh the page.":"Your browser blocked the camera or microphone. Allow them for this site and refresh the page.");
   });
+  $("stage").hidden=false;$("stage").appendChild(el);
 }
-window.addEventListener("pagehide",function(){if(callId&&!finished){finished=true;post("/end",{call_id:callId,reason:"left_page"},true).catch(function(){})}});
+window.addEventListener("pagehide",function(){closed=true;done("left_page");drop()});
+window.addEventListener("pageshow",function(e){if(e.persisted&&closed)location.reload()});
+function loadRoom(ctx,maxS){
+  // Loading an external player is unnecessary until the member passes the gate.
+  if(closed)return;
+  say("Opening your "+KIND+"…");
+  var script=document.createElement("script"),settled=false;
+  function fail(){
+    if(settled||closed)return;
+    settled=true;clearTimeout(limit);
+    say("The call player could not load. Check your connection and refresh the page.");
+  }
+  var limit=setTimeout(fail,12000);
+  script.nonce="__NONCE__";script.src="__EMBED__";
+  script.onerror=fail;
+  script.onload=function(){
+    if(!window.customElements){fail();return}
+    window.customElements.whenDefined("tavus-embed").then(function(){
+      if(settled||closed)return;
+      clearTimeout(limit);$("msg").hidden=true;
+      try{mount(ctx,maxS);settled=true}catch(e){drop();fail()}
+    },fail)
+  };
+  document.head.appendChild(script);
+}
 post("/permit").then(function(r){
   if(!r.ok){say(r.status===401?"Please sign in again to use the "+KIND+".":((r.j&&r.j.detail)||"The "+KIND+" isn't available right now."));return}
   if(!r.j.allowed){say(r.j.message||"The "+KIND+" isn't available right now.");return}
-  mount(r.j.context||"",r.j.max_seconds||300);
+  loadRoom(r.j.context||"",r.j.max_seconds||300);
 }).catch(function(){say("The "+KIND+" can't load right now. Please refresh the page.")});
 })();
 </script></body></html>"""
@@ -345,5 +381,22 @@ def page(request: Request):
     if not u:
         from . import public_site as _ps
         return _ps.browser_or_json(request, 401, "Sign in to open the video call.")
+    if request.query_params.get("mode") == "local":
+        # Only this document can ask for the camera. Keep the local call on
+        # first-party assets under the normal workspace CSP, with no embed.
+        auth.require("voice_agent")(request)
+        from . import voice_provider
+        voice_provider.require_member_access()
+        from .app import WEB_DIST, _PREVIEW_HEADERS, _workspace_updating
+        try:
+            page = (WEB_DIST / "index.html").read_text(encoding="utf-8")
+        except OSError:
+            return _workspace_updating()
+        if '<div id="root">' not in page:
+            return _workspace_updating()
+        return HTMLResponse(
+            page.replace('<div id="root">', '<div id="root" data-call-room="local">', 1),
+            headers={**_PREVIEW_HEADERS, **HEADERS},
+        )
     nonce = secrets.token_urlsafe(16)
     return HTMLResponse(render(nonce), headers={**HEADERS, "Content-Security-Policy": csp(nonce)})

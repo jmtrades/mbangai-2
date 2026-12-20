@@ -59,11 +59,13 @@ def enqueue(kind, payload, idem_key, batch=None, max_attempts=3):
         return db.q("SELECT id FROM jobs WHERE idem_key=?", (idem_key,), one=True)["id"]
 
 def _claim(name):
-    with db._lock, db.conn() as c:
+    # Empty queues are checked by every worker several times a second. Reuse
+    # the thread's connection, never the result of a previous queue read.
+    with db.locked_statements() as c:
         r = c.execute("SELECT id FROM jobs WHERE status='queued' AND not_before<=? ORDER BY id LIMIT 1", (time.time(),)).fetchone()
         if not r: return None
         tok = f"{PROC}:{name}:{secrets.token_hex(4)}"
-        n = c.execute("UPDATE jobs SET status='running', started=?, attempts=attempts+1, worker=?, claim=? WHERE id=? AND status='queued'", (time.time(), name, tok, r["id"])).rowcount
+        n = c.execute("UPDATE jobs SET status='running', started=?, attempts=attempts+1, worker=?, claim=? WHERE id=? AND status='queued' AND not_before<=?", (time.time(), name, tok, r["id"], time.time())).rowcount
         return dict(c.execute("SELECT * FROM jobs WHERE id=?", (r["id"],)).fetchone()) if n else None
 
 def _loop(name, _db=None):
@@ -96,7 +98,7 @@ STALE_S = float(os.environ.get("OPERATOR_JOB_STALE_S", "2700"))
 _last_reap = [0.0]
 def _xc(sql, args=()):
     """Run one write and return how many rows it changed (db.x returns lastrowid, which says nothing for an UPDATE)."""
-    with db._lock, db.conn() as c: return c.execute(sql, args).rowcount
+    with db.locked_statements() as c: return c.execute(sql, args).rowcount
 def _write(sql, args, tries=6):
     """A short retry for 'database is locked' so a finished job's result is never lost to a busy moment. Returns rows changed."""
     for i in range(tries):

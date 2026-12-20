@@ -4,6 +4,7 @@ Generation charges the member's existing credit balance. A caption, trim, or
 music re-render costs no generation credits. Copy never names a renderer.
 """
 from __future__ import annotations
+import math
 
 VIDEO_1080 = 100
 VIDEO_4K = 450
@@ -65,21 +66,29 @@ def estimate(kind="video", seconds=15, scenes=None, resolution="1080p", characte
 
 
 def balance_available():
-    try:
-        from . import credits
-        if not credits._charged():
-            return None
-        bal = credits.balance() or {}
-        return float(bal.get("available", bal.get("balance")) or 0)
-    except Exception:
+    """Only an explicitly unmetered workspace can bypass the balance check."""
+    from . import credits
+    if not credits._charged():
         return None
+    bal = credits.balance()
+    return float(bal.get("available", bal.get("balance")))
 
 
 def gate(need):
     """None when the workspace can pay. Otherwise a member-facing refusal."""
-    need = float(need or 0)
-    have = balance_available()
-    if have is None or need <= 0 or have + 1e-6 >= need:
+    try:
+        need = float(need)
+        if not math.isfinite(need) or need < 0:
+            raise ValueError("Invalid price")
+        if need == 0:
+            return None
+        have = balance_available()
+        if have is not None and not math.isfinite(have):
+            raise ValueError("Invalid balance")
+    except Exception:
+        return {"status": "failed", "reason": "wallet_unavailable", "charged": 0,
+                "message": "We couldn't check the price and your MBang AI balance. Try again shortly. Nothing was charged."}
+    if have is None or have + 1e-6 >= need:
         return None
     return {
         "status": "needs_credits",
