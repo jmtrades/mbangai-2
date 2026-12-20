@@ -353,7 +353,7 @@ def launch_state(cid, v=None):
 COMING_SOON = "Coming soon"
 _SOON = ("provider_rejected", "redirect_not_registered", "pending_provider_review", "unsupported")
 
-def member_view(cid, v=None, connected=None):
+def member_view(cid, v=None, connected=None, *, wiring_map=None):
     """Phase 4: the ONE status a member sees for a connector: connected | available | coming_soon, plus plain text.
     coming_soon = the platform side isn't finished (no app keys on the server, the provider rejects our app, the redirect isn't
     registered, waiting on provider review). Env names and redirect URIs are never part of this."""
@@ -362,19 +362,25 @@ def member_view(cid, v=None, connected=None):
         try:   # Phase H: "Connected" is only said for a connection proven working; otherwise the one thing that is missing
             from . import connector_health as _ch
             h = _ch.health(cid, v)
-            if h["state"] not in ("working", "not_connected"):
+            if h["state"] != "working":
                 return {"status": "connected", "label": h["label"], "text": h["text"], "health": h["state"], "fix": h["fix"]}
-        except Exception: pass
+        except Exception:
+            return {"status": "connected", "label": "Check connection", "text": "Try the read-only test again.",
+                    "health": "not_tested", "fix": {"action": "test", "label": "Test connection"}}
         return {"status": "connected", "label": "Connected", "text": "", "health": "working", "fix": None}
     gated = False
     try:   # sweep t981u: the chat card agrees with the Connections page and the start gate (a Connect that would answer 404 is never shown)
         from . import connections as C
         p, _aid = C._wiring(cid)
         gated = bool(p) and p != "meta" and start_blocked(p)
-        if p and C._member_scope():
-            from . import member_features
-            gated = gated or member_features.connector_hidden(cid, p) or member_features.connector_hidden(_aid or "")
-    except Exception: gated = False
+        if C._member_scope():
+            # Use the same registration, review and app configuration checks as Connections.
+            wiring = (C._wiring_map() if wiring_map is None else wiring_map).get(cid)
+            info = C.connect_info(cid, wiring, True, v)
+            gated = info.get("available") is False
+            if not wiring and info.get("guided") and s == "setup_required" and not gated:
+                return {"status": "available", "label": "Not connected", "text": ""}
+    except Exception: gated = True
     if gated or s in _SOON or (s == "setup_required" and ls["missing_env"]):
         return {"status": "coming_soon", "label": COMING_SOON, "text": "We're finishing setup with this provider. It will appear here as soon as it's ready."}
     return {"status": "available", "label": "Not connected", "text": ls.get("member_text") or ""}
@@ -383,7 +389,10 @@ def member_summary():
     """Every connector with its member status (names only): the Phase 4 status list."""
     from . import connections as C
     v = C._load()
-    return [{"id": cid, "label": c["label"], **member_view(cid, v), "launch_state": launch_state(cid, v)["state"]} for cid, c in list(C.CONN.items())]
+    with C.card_read(v):
+        wiring = C._wiring_map()
+        return [{"id": cid, "label": c["label"], **member_view(cid, v, wiring_map=wiring),
+                 "launch_state": launch_state(cid, v)["state"]} for cid, c in list(C.CONN.items())]
 
 def summary():
     """Owner view: every connector in this workspace with its launch state (no values)."""

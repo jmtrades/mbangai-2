@@ -20,6 +20,7 @@ interface ConnectT { kind: "oauth" | "key"; guided?: boolean; provider?: string;
   reason?: string; rolling_out?: boolean; alternative?: string }
 function unavailable(c: Conn, k: ConnectT) {
   if (c.ready) return false;
+  if (k.available === false && k.status_text === "Coming soon") return true;
   if (k.kind === "key") return k.available === false;
   return !k.available && !c.private && !k.alt_key;
 }
@@ -231,7 +232,7 @@ function Row({ c, onDone, sub }: { c: Conn; onDone: () => void; sub?: string }) 
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <span className="min-w-0"><span className={sub ? "text-[12.5px]" : "text-[13px] font-medium"}>{name}</span></span>
         <span className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-          {(c.areas ?? []).filter(a => c.ready || a.mode === "practice").map((a) => <ModeChip key={a.id} a={a} onDone={onDone} />)}
+          {(c.areas ?? []).filter(a => !soon && (c.ready || a.mode === "practice")).map((a) => <ModeChip key={a.id} a={a} onDone={onDone} />)}
           {!soon && <span className="min-w-0 max-w-full" title={b.text} data-testid={`conn-badge-${c.id}`}><Badge tone={b.tone} className="h-auto min-h-[22px] max-w-full whitespace-normal py-0.5 leading-snug">{oauth && !c.ready ? "Not connected" : /not set up/i.test(b.text) ? "Not connected" : b.text}</Badge></span>}
           {!soon && c.id === "ghl" && k.available && c.pick && !c.ready ? <Button size="sm" disabled={!!busy} onClick={() => connect()}>Restart sign-in</Button> : action}
         </span>

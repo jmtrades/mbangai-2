@@ -290,9 +290,11 @@ def inventory(u=Depends(R("ads"))):
     rows = connections.inventory()
     if hub._is_member():   # audit LD-07 / NR-88: members get Connect / Coming soon / Add key and plain text, never env names or setup notes
         from . import connector_states as _cs
-        for r in rows:
-            mv = _cs.member_view(r["id"])
-            r.update({"member_status": mv["status"], "member_label": mv["label"], "launch_reason": mv["text"], "state_reason": "", "missing_env": []})
+        snapshot = connections._load()
+        with connections.card_read(snapshot):
+            for r in rows:
+                mv = _cs.member_view(r["id"], snapshot)
+                r.update({"member_status": mv["status"], "member_label": mv["label"], "launch_reason": mv["text"], "state_reason": "", "missing_env": []})
         rows = [r for r in rows if _member_listed(r["id"], r.get("member_status"), r.get("provider") or "", r.get("capability"))]   # L-08: only connected / available
         for r in rows:   # L-08: the raw platform states (manual_only, access_blocked, pending_provider_review...) stay owner-side
             for k in ("launch_state", "state"):

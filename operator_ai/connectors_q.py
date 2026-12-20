@@ -57,6 +57,8 @@ def _soon(c):
     if _ready(c):
         return False
     k = c.get("connect") or {}
+    if k.get("available") is False and k.get("status_text") == "Coming soon":
+        return True
     if k.get("kind", "key") == "key":
         return k.get("available") is False
     return not (k.get("available") or c.get("private") or k.get("alt_key"))

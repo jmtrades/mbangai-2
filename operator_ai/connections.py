@@ -481,6 +481,9 @@ def connect_info(cid, wiring, member, v=None):
     kind 'key': a guided key form (providers with no OAuth for this, e.g. Twilio, Telegram, ActiveCampaign, SMTP)."""
     if member and not has(cid):
         from .api_oauth import _registered
+        if not callable(CONN.get(cid, {}).get("test")):
+            return {"kind": "key", "available": False, "status_text": "Coming soon",
+                    "reason": "Connection checks are still being set up."}
         if not _registered(cid):
             return {"kind": "key", "available": False, "status_text": "Coming soon",
                     "reason": "This channel needs provider approval before you can connect it."}
