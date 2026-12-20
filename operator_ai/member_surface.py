@@ -52,7 +52,10 @@ _RULES = [
 # member's stored values that the rules would touch are masked inside server text, so "Sam Haynes" stays "Sam Haynes" everywhere.
 USER_KEYS = frozenset(("display", "name", "business", "business_name", "username", "email", "first_name", "last_name", "full_name",
                        "company", "phone", "website"))   # identity fields only; other stored values are protected via own_values()
-TRIGGER = re.compile(r"Grok|xAI|Haynes|Kajabi|MOCK|Jeremy|High ?Level|GHL", re.I)
+# The CRM copy rules and whitelabel both require a standalone acronym.
+# Matching it inside a capability id (crm_ghl) or "highlights" caused two
+# full rounds of profile and contact lookups on the account bootstrap.
+TRIGGER = re.compile(r"Grok|xAI|Haynes|Kajabi|MOCK|Jeremy|High ?Level|\bGHL\b", re.I)
 
 
 def text(s, protect=()):

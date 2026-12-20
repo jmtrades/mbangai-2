@@ -8,10 +8,15 @@ with the header X-Confirm-Credits: <credits>. A confirmation for fewer credits t
 Under 100 credits, the owner's own workspace and billing v1 never ask. Background work (resumes, ticks) never calls require().
 """
 import contextvars
+import math
 
 THRESHOLD = 100      # same as usage.HOLD_AT: actions this big are held up front, so the member confirms them first
 HEADER = "x-confirm-credits"
 _CONFIRMED = contextvars.ContextVar("confirm_credits", default=None)
+
+
+class PriceUnavailable(Exception):
+    """A priced action must wait until its cost can be checked."""
 
 
 class ConfirmCost(Exception):
@@ -35,7 +40,9 @@ class ConfirmCost(Exception):
 def set_header(value):
     """Called by the app middleware for each request. Returns the token for reset."""
     try: v = float(value) if value not in (None, "") else None
-    except (TypeError, ValueError): v = None
+    except (TypeError, ValueError, OverflowError): v = None
+    if v is not None and (not math.isfinite(v) or v < 0):
+        v = None
     return _CONFIRMED.set(v)
 
 
@@ -50,12 +57,39 @@ def require(action, qty=1, what="", upto=False):
     credits.require(action)   # F-002: at 0 credits every confirmed build answers 402 (M-1), never a template
     try:
         if not credits._charged() or not credits._v2(): return 0.0
-        cost = float(credits.cost(action, qty))
-    except Exception:
-        return 0.0
+        price = credits.cost(action, qty)
+    except Exception as exc:
+        raise PriceUnavailable() from exc
+    cost = checked_amount(price)
     if cost < THRESHOLD: return cost
+    bal = spendable()
     ok = _CONFIRMED.get()
-    if ok is not None and ok >= cost - 1e-9: return cost
-    try: bal = float((lambda b: b.get("available", b.get("balance")))(credits.balance() or {}) or 0)   # LB-07: spendable now
-    except Exception: bal = 0.0
+    if ok is not None and min(ok, bal) >= cost - 1e-9: return cost
     raise ConfirmCost(action, cost, bal, what, upto)
+
+
+def checked_amount(value):
+    """Zero is an explicit price. Unknown amounts cannot authorise a purchase."""
+    try:
+        amount = float(value)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise PriceUnavailable() from exc
+    if isinstance(value, bool) or not math.isfinite(amount) or amount < 0:
+        raise PriceUnavailable()
+    return amount
+
+
+def spendable():
+    """A missing wallet must never turn into a message asking for a top-up."""
+    from . import credits
+    try:
+        wallet = credits.balance()
+        if "available" in wallet:
+            value = wallet["available"]
+        elif wallet.get("reserved"):
+            value = None
+        else:
+            value = wallet["balance"]
+    except Exception as exc:
+        raise PriceUnavailable() from exc
+    return checked_amount(value)

@@ -20,7 +20,24 @@ MAX_BYTES = 10 * 1024 * 1024
 OCR_PY = os.environ.get("OPERATOR_OCR_PY", "/srv/operator-ai/ocr-venv/bin/python")   # audit 596 item 29: the Shape A path (deploy/.env.template), not a dev box's home; a missing path = "OCR not available"
 ROOT = Path(__file__).resolve().parent.parent
 
+# A history refresh is usually a read. Check the bound schema in one query
+# rather than reissuing CREATE and taking a write lock for every object. A
+# path-only flag would miss a partial restore at the same workspace path.
+_SCHEMA_READY = """
+SELECT 1 AS ready
+WHERE (SELECT count(*) FROM sqlite_master WHERE type='table'
+       AND name IN ('projects','threads','messages','uploads')) = 4
+  AND (SELECT count(*) FROM sqlite_master WHERE type='index' AND
+       ((tbl_name='messages' AND name='message_thread_order') OR
+        (tbl_name='threads' AND name IN ('thread_timeline','thread_source_timeline')))) = 3
+  AND (SELECT count(*) FROM pragma_table_info('threads')
+       WHERE name IN ('test','pending_url','awaiting_consent')) = 3
+"""
+
+
 def init():
+    if db.q(_SCHEMA_READY, one=True):
+        return
     for s in SCHEMA.strip().split(";"):
         if s.strip(): db.x(s)
     # Inspect the bound database each time, including immediately after a restore.
@@ -43,7 +60,9 @@ def init():
 
 def ensure_consent_columns():
     """Idempotent. The pending recording URL lives on the thread, not in the last few messages."""
+    cols = {row["name"] for row in db.q("PRAGMA table_info(threads)")}
     for col, typ in (("pending_url", "TEXT"), ("awaiting_consent", "INTEGER DEFAULT 0")):
+        if col in cols: continue
         try: db.x(f"ALTER TABLE threads ADD COLUMN {col} {typ}")
         except Exception: pass
 
