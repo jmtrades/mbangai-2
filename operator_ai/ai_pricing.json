@@ -326,6 +326,19 @@
         "note": "Presenter UGC uses the same std text-to-video endpoint with sound on: $0.1071/s. One clip ceiling is 15 s = $1.6065. Default presenter clip remains 5 s = $0.5355."
       }
     },
+    "higgsfield:/kling-video/v3.0/std/image-to-video#presenter": {
+      "provider": "higgsfield",
+      "unit": "job",
+      "per_unit": 1.6065,
+      "verification": {
+        "verified": true,
+        "verified_by": "Cursor agent, live Higgsfield public pricing catalog",
+        "verified_at": "2026-12-20",
+        "source": "https://dash.higgsfield.ai/api/v2/pricing/models/",
+        "checked_at": "2026-12-20",
+        "note": "Presenter image-to-video uses the same std speech price as presenter text-to-video: $0.1071/s. One clip ceiling is 15 s = $1.6065."
+      }
+    },
     "higgsfield:/kling-video/v3.0/pro/text-to-video": {
       "provider": "higgsfield",
       "unit": "job",
@@ -337,6 +350,32 @@
         "source": "https://dash.higgsfield.ai/api/v2/pricing/models/",
         "checked_at": "2026-12-20",
         "note": "Kling 3.0 pro text-to-video available. Sound on $0.1443/s x 5 s = $0.7215; sound off $0.0962/s."
+      }
+    },
+    "higgsfield:/kling-video/v3.0/pro/image-to-video": {
+      "provider": "higgsfield",
+      "unit": "job",
+      "per_unit": 0.7215,
+      "verification": {
+        "verified": true,
+        "verified_by": "Cursor agent, live Higgsfield public pricing catalog",
+        "verified_at": "2026-12-20",
+        "source": "https://dash.higgsfield.ai/api/v2/pricing/models/",
+        "checked_at": "2026-12-20",
+        "note": "Kling 3.0 pro image-to-video available at the same pro list price as text-to-video: sound on $0.1443/s, sound off $0.0962/s."
+      }
+    },
+    "higgsfield:/kling-video/v3.0/4k/image-to-video": {
+      "provider": "higgsfield",
+      "unit": "job",
+      "per_unit": 1.5755,
+      "verification": {
+        "verified": true,
+        "verified_by": "Cursor agent, live Higgsfield public pricing catalog",
+        "verified_at": "2026-12-20",
+        "source": "https://dash.higgsfield.ai/api/v2/pricing/models/",
+        "checked_at": "2026-12-20",
+        "note": "Kling 3.0 4K image-to-video available at the same 4K list price as text-to-video: $0.3151/s x the locked 5 s job."
       }
     },
     "livekit-agent-session": {

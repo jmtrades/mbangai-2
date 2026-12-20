@@ -5,6 +5,8 @@ Audit (29 Oct 2026, grow-v1): the app had no other image/video generation path. 
 which refuse any known non-Higgsfield image/video generation endpoint or model (xAI grok-imagine / grok image, OpenAI
 images/videos/DALL-E/Sora, Stability, Replicate, fal, Runway, Midjourney, Ideogram, Leonardo, Luma, Pika, Google Imagen/Veo).
 Higgsfield itself is reached only through the box-side runner (MCP connector), see creatives.py."""
+import json
+import logging
 import re
 import os as _os
 
@@ -263,7 +265,9 @@ def body_for(kind, locked, prompt):
     if kind == "image":
         return ENDPOINTS[("image", locked.get("variant", "flare"))], {"prompt": prompt, "resolution": locked["resolution"],
                "aspect_ratio": locked["aspect_ratio"], "quality": locked["quality"], "enhance_prompt": False}
-    body = {"prompt": prompt, "duration": int(locked["duration"]),
+    # Kling 3.0 duration is an integer number of seconds, 3-15 inclusive (Higgsfield schema).
+    duration = max(3, min(15, int(locked["duration"])))
+    body = {"prompt": prompt, "duration": duration,
             "aspect_ratio": locked["aspect_ratio"], "sound": locked.get("sound") or "on"}
     # Kling 3.0: multi_shots without multi_prompt keeps the top-level duration for generation and billing.
     # A multi_prompt list would sum those shot lengths and bill the sum, so this path never sends one.
@@ -273,8 +277,35 @@ def body_for(kind, locked, prompt):
     mode = locked["mode"]
     if image_url.startswith("https://"):
         body["image_url"] = image_url
+        # Image-to-video has no aspect_ratio field: the output ratio follows the input image.
+        body.pop("aspect_ratio", None)
         mode = {"std": "std_i2v", "pro": "pro_i2v", "4k": "4k_i2v"}.get(mode, mode)
     return ENDPOINTS[("video", mode)], body
+
+
+_UPSTREAM_KEYS = ("status", "error", "message", "detail", "failure_reason", "code")
+_UPSTREAM_SECRET = re.compile(
+    r"(?i)\b(?:authorization|api[_ -]?key|api[_ -]?secret|bearer|token)\b\s*[:=]?\s*\S+"
+    r"|\bKey\s+\S+"
+    r"|\b[A-Za-z0-9_\-]{6,}:[A-Za-z0-9_\-]{6,}\b")
+
+
+def upstream_failure(payload, limit=240):
+    """Sanitized upstream reason for server logs. Never includes keys, auth headers, or secrets."""
+    bits = []
+    if isinstance(payload, dict):
+        for key in _UPSTREAM_KEYS:
+            if key not in payload or payload[key] in (None, ""):
+                continue
+            value = payload[key]
+            if isinstance(value, (dict, list)):
+                value = json.dumps(value, ensure_ascii=True)[:120]
+            bits.append(f"{key}={value}")
+        text = "; ".join(bits) or "status=unknown"
+    else:
+        text = str(payload or "unknown")
+    text = re.sub(r"\s+", " ", text).strip()[: max(40, int(limit or 240))]
+    return _UPSTREAM_SECRET.sub("(redacted)", text) or "-"
 
 def job_action(kind, locked):
     """Billing v2 action and quantity for one Higgsfield job: image x 1, or video_{1080p|4k} x seconds."""
@@ -306,8 +337,16 @@ def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, l
     try:
         with ai_ledger.charge("higgsfield", model, "job", 1, purpose=purpose or kind, member=member, meta={"idem": idem, "seconds": int(locked.get("duration") or 5) if kind == "video" else None}) as ch:
             ch.sent()
-            r = net.request("POST", API + path, json=body, headers=hdr, timeout=60, idempotent=True, rate=1.0)
+            try:
+                r = net.request("POST", API + path, json=body, headers=hdr, timeout=60, idempotent=True, rate=1.0)
+            except Exception as exc:
+                logging.getLogger("operator_ai.media_providers").warning(
+                    "creative upstream submit failed %s", upstream_failure(getattr(exc, "args", [exc])[0] if getattr(exc, "args", None) else exc))
+                raise
             d = r.json()
+            if isinstance(d, dict) and str(d.get("status") or "") in TERMINAL and d.get("status") != "completed":
+                logging.getLogger("operator_ai.media_providers").warning(
+                    "creative upstream submit failed %s", upstream_failure(d))
             if not isinstance(d, dict) or not isinstance(d.get("request_id"), str) or not d["request_id"].strip():
                 ch.outcome_unknown("no request id returned"); raise RuntimeError("Higgsfield did not return a request id")
             ch.settle(None, {"jobs": 1, "request_id": str(d.get("request_id"))[:80]})

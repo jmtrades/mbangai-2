@@ -246,6 +246,9 @@ HIGGSFIELD_VERIFIED = {
     "higgsfield:/kling-video/v3.0/4k/text-to-video",
     "higgsfield:/kling-video/v3.0/pro/text-to-video",
     "higgsfield:/kling-video/v3.0/std/text-to-video#presenter",
+    "higgsfield:/kling-video/v3.0/std/image-to-video#presenter",
+    "higgsfield:/kling-video/v3.0/pro/image-to-video",
+    "higgsfield:/kling-video/v3.0/4k/image-to-video",
 }
 
 def test_shipped_pricing_table_is_unverified_except_the_owner_checked_rows():

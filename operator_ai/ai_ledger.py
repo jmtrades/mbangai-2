@@ -1152,11 +1152,12 @@ def _owner_higgsfield(est_usd, purpose, model, tenant, member, ad, res):
     if str(purpose or "") not in ("image", "video", "ugc"): return None
     path = str(model or "")
     if not path.startswith("higgsfield:/"): return None
+    video_ep = "text-to-video" in path or "image-to-video" in path
     if purpose == "ugc":
-        if not path.endswith("#presenter") or "text-to-video" not in path: return None
+        if not path.endswith("#presenter") or not video_ep: return None
     elif "#" in path: return None
     if purpose == "image" and "/image/" not in path: return None
-    if purpose == "video" and "text-to-video" not in path: return None
+    if purpose == "video" and not video_ep: return None
     row = _row(path)
     if not row:
         shipped = _shipped_models().get(path)
