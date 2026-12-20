@@ -121,3 +121,26 @@ test("a failed header read is shared with a page that mounts later until manual 
   await retry;
   assert.deepEqual(seen, [null, 212]);
 });
+
+for (const confirmFirst of [false, true]) {
+  test("an unavailable quote never auto-resends " + (confirmFirst ? "after confirmation" : "before confirmation"), async (t) => {
+    const sent = [];
+    let dialogs = 0, retries = 0;
+    costConfirm.set(async () => { dialogs++; return true; });
+    t.after(() => costConfirm.set(null));
+    t.mock.method(globalThis, "fetch", async (_url, options) => {
+      const headers = new Headers(options.headers);
+      sent.push(headers.get("X-Confirm-Credits"));
+      if (confirmFirst && sent.length === 1) return reply(409, {code: "confirm_cost", credits: 160});
+      return Response.json({code: "price_unavailable", detail: "We couldn't check the credit cost."}, {status: 503});
+    });
+    const request = sendOnce("/api/assistant/agent/threads", {client_id: "DEMO-quote", text: "DEMO"}, () => {
+      retries++;
+      throw new Error("Unexpected automatic retry");
+    });
+    await assert.rejects(request, (e) => e.status === 503 && e.body?.code === "price_unavailable");
+    assert.equal(retries, 0);
+    assert.equal(dialogs, Number(confirmFirst));
+    assert.deepEqual(sent, confirmFirst ? [null, "160"] : [null]);
+  });
+}

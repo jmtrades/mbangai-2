@@ -14,7 +14,7 @@ import {
   Loader2, LogOut, Megaphone, Menu, MessageSquarePlus, MonitorPlay, PackageCheck, PenLine, PhoneCall, Presentation, Printer, Search, Settings2,
   ShieldCheck, Sparkles, Target, Users, X, Globe, type LucideIcon,
 } from "lucide-react";
-import { api, ApiError, newClientId, sendOnce, type Me } from "@/lib/api";
+import { api, ApiError, isUnavailablePrice, newClientId, sendOnce, type Me } from "@/lib/api";
 import { BrandMark, ErrorBox, NeutralContext, WorkspaceContext, useStaffSources } from "@/components/ui";
 import { memberProgress } from "@/lib/scrub";
 import { Md, EvidenceList, type Evidence } from "@/components/agent";
@@ -306,6 +306,12 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
       const fid = id; setTimeout(() => { if (activeChat.current === fid) th.attach(fid, mid); }, 0);
     } catch (e) {
       if (activeChat.current !== cur) return;
+      if (isUnavailablePrice(e)) {
+        retryKey.current = null;
+        setNote("We couldn’t check the credit cost. Nothing was sent or charged. Try again in a moment.");
+        if (t) setDraft(current => current || t);
+        return;
+      }
       if (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 409) retryKey.current = null;
       const oc = outOfCreditsBody(e);
       if (oc) { setOutCr(oc); setNote(null); return; }   // F-002: the out-of-credits card replaces the answer; the message stays in the box

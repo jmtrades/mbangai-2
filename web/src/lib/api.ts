@@ -238,12 +238,19 @@ export async function sendOnce<T = unknown>(url: string, body: { client_id: stri
     requireWorkspace(started);
     try { return await api<T>(url, body, `c-${body.client_id}`.slice(0, 128)); }   // one key per logical send, reused on every retry
     catch (e) {
+      // A declined cost check is a definitive answer. Only the member can
+      // request a new quote, even if they previously confirmed an estimate.
+      if (isUnavailablePrice(e)) throw e;
       const st = e instanceof ApiError ? e.status : 0;
       if (i >= 3 || !(st === 0 || st === 502 || st === 503 || st === 504)) throw e;
       onRetry?.(i + 1);
       await new Promise((z) => setTimeout(z, 1500 * 2 ** i));
     }
   }
+}
+
+export function isUnavailablePrice(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 503 && error.body?.code === "price_unavailable";
 }
 
 export interface Me { user: { username: string; role: string; display: string; demo: number }; features: string[]; currency?: string; tenant?: { id: string; name: string; sample: boolean; programme?: boolean }; view_as?: { tenant: string; name: string; expires: number; read_only: boolean } }
