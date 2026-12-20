@@ -283,6 +283,7 @@ How to read the tables:
 | `META_SYSTEM_USER_TOKEN` | unset | **secret**. Existing system user token used for the same check when the prefixed value is absent. |
 | `OPERATOR_META_LOGIN_CONFIG_ID` | unset | Meta Login for Business configuration id (full access). |
 | `OPERATOR_META_LOGIN_CONFIG_ID_READ` | unset | The read-only Meta login configuration id. |
+| `OPERATOR_META_LOGIN_CONFIG_ID_SOCIAL` | unset | Optional Meta Login for Business configuration ID for the Facebook Page and Instagram inbox. Leave unset to request the explicit social scopes. The ads login configuration is never used for inbox connections. |
 | `OPERATOR_META_AD_LIBRARY_TOKEN` | unset | **secret**. Token for the Meta Ad Library API (competitor research). |
 | `OPERATOR_META_PRACTICE_SECS_PER_DAY` | `60` | Practice mode: real seconds that stand for one simulated day of ad delivery. |
 | `OPERATOR_GOOGLE_ADS_DEVELOPER_TOKEN` | unset | **secret**, optional. Google Ads developer token for accounts that still need one. |
