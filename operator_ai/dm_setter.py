@@ -11,6 +11,7 @@ from . import (
     action_safety,
     autonomy,
     db,
+    connections,
     exec_hub as hub,
     settings,
     setter_policy as policy,
@@ -20,11 +21,11 @@ from . import (
 KEY = "inbound_dm_setter"
 AREA = "social_meta"
 HUMAN = re.compile(
-    r"\b(?:human|real (?:person|agent)|speak to (?:someone|a person)|manager|complaint|refund|lawyer|dispute|urgent|call me|representative|persona real|humano|personne réelle)\b",
+    r"\b(?:human|real (?:person|agent)|live agent|talk to (?:someone|a person)|hablar con (?:alguien|una persona)|parler à un conseiller|speak to (?:someone|a person)|manager|complaint|refund|lawyer|dispute|urgent|call me|representative|persona real|humano|personne réelle)\b",
     re.I,
 )
 STOP = re.compile(
-    r"\b(?:stop|unsubscribe|remove me|leave me alone|not interested|do not (?:contact|message)|don['’]t (?:contact|message)|no me escribas|darse de baja|désabonner|do not (?:dm|text|email|call)|don[’']t (?:dm|text|email|call)|opt[ -]?out|no more messages|no me contactes|nicht mehr schreiben|não me envie|ne me contactez plus)\b",
+    r"\b(?:stop|unsubscribe|remove me|leave me alone|not interested|do not (?:contact|message)|don['’]t (?:contact|message)|no me escribas|darse de baja|désabonner|do not (?:dm|text|email|call)|don[’']t (?:dm|text|email|call)|opt[ -]?out|no more (?:messages|calls|texts|dms)|don[’']?t (?:write|reply|reach out|contact|message|text|call|dm)|do not (?:reply|reach out)|stop contacting|no me llames|no quiero más mensajes|no more messages|no me contactes|nicht mehr schreiben|não me envie|ne me contactez plus)\b",
     re.I,
 )
 BOOK = re.compile(
@@ -36,6 +37,13 @@ BOOK = re.compile(
 def _init():
     db.x("""CREATE TABLE IF NOT EXISTS setter_threads(
           ref TEXT PRIMARY KEY, network TEXT, name TEXT, state TEXT, updated REAL, last_event TEXT)""")
+
+    hub.add_columns("setter_threads", ("account TEXT", "resumed REAL DEFAULT 0"))
+
+
+def _account(ctx=None):
+    cid = ctx["conn"].get("page_id") if ctx else connections.get(AREA, "page_id")
+    return hashlib.sha256(str(cid).encode()).hexdigest() if cid else ""
 
 
 def _key(row, ctx):
@@ -90,7 +98,24 @@ def status(user):
     _init()
     cfg = settings.get(KEY) or {}
     mode = _mode()
+    account = _account()
+    paused = autonomy.paused()
+    reason = ""
+    if cfg.get("enabled"):
+        if mode != "live" or cfg.get("stamp") != hub.conn_stamp(AREA):
+            reason = "Your Page connection changed. Pause and check the Page before restarting."
+        elif paused:
+            reason = "Automation is paused for this workspace."
+        elif not policy.current(time.time()):
+            reason = "Waiting for a current messaging policy check."
     return {
+        "hold": reason,
+        "instagram": bool(connections.get(AREA, "ig_user_id")),
+        "handoffs": db.q(
+            "SELECT count(*) AS n FROM setter_threads WHERE account=? AND state='human'",
+            (account,),
+            one=True,
+        )["n"],
         "enabled": bool(cfg.get("enabled")),
         "ai": bool(cfg.get("ai")),
         "cost": setter_draft.price() if mode == "live" else None,
@@ -100,7 +125,9 @@ def status(user):
         "last": cfg.get("last"),
         "notice": cfg.get("notice", ""),
         "threads": db.q(
-            "SELECT ref,network,name,state FROM setter_threads WHERE state!='suppressed' ORDER BY updated DESC LIMIT 30"
+            """SELECT ref,network,name,state FROM setter_threads WHERE account=? AND state!='suppressed'
+               ORDER BY (state='human') DESC,updated DESC LIMIT 30""",
+            (account,),
         ),
     }
 
@@ -108,6 +135,22 @@ def status(user):
 def configure(user, body):
     _owner(user)
     _init()
+    if body.get("check_inbox") is True:
+        if _mode() != "live" or db.is_demo_db():
+            raise HTTPException(409, "Connect and test a live Page first.")
+        from .areas import social_meta
+
+        stamp = hub.conn_stamp(AREA)
+        ctx = hub.ctx_for(AREA, "live", stamp)
+        try:
+            result = social_meta.check_inbox(
+                hub.Http(AREA, "live", read_only=True, bound=stamp), ctx
+            )
+        except Exception:
+            raise HTTPException(
+                409, "Check the Page link and inbox permissions in Connections."
+            ) from None
+        return {**status(user), "inbox": result}
     if body.get("check_policy") is True:
         if _mode() != "live" or db.is_demo_db():
             raise HTTPException(409, "Connect a live Page first.")
@@ -121,9 +164,18 @@ def configure(user, body):
             body.get("ref"), str
         ):
             raise HTTPException(400, "Choose a conversation and its handler.")
+        now = time.time()
         if not db.xn(
-            "UPDATE setter_threads SET state=?,updated=? WHERE ref=? AND state!='suppressed'",
-            ("human" if body["human"] else "monitor", time.time(), body["ref"]),
+            """UPDATE setter_threads SET state=?,updated=?,resumed=? WHERE ref=? AND account=?
+               AND state!='suppressed' AND (state='human')=?""",
+            (
+                "human" if body["human"] else "monitor",
+                now,
+                now,
+                body["ref"],
+                _account(),
+                int(not body["human"]),
+            ),
         ):
             raise HTTPException(409, "This conversation is unavailable.")
         db.audit(
@@ -168,26 +220,32 @@ def configure(user, body):
     return status(user)
 
 
-def _intent(row):
+def _intent(row, state=None):
+    if row.get("_opted_out"):
+        return "suppressed"
     # An opt-out in a burst of messages still counts if the last message says something else.
     for h in row.get("_context") or []:
         if h["speaker"] == "visitor" and classify(h["message"]) == "suppressed":
             return "suppressed"
+    if row.get("_handoff_at", 0) > (state or {}).get("resumed", 0):
+        return "human"
     return classify(row.get("last_message") or "")
 
 
 def can_reply(before, current, ctx):
-    if (
-        not current
-        or not current["can_reply"]
-        or _intent(current) in ("suppressed", "human")
-    ):
+    if not current or not current["can_reply"]:
         return False
-    if before.get("message_id") and before["message_id"] != current.get("message_id"):
+    state = _state(_key(current, ctx))
+    if _intent(current, state) in ("suppressed", "human"):
+        return False
+    if before.get("message_id") != current.get("message_id"):
+        return False
+    if not current.get("message_id") and before.get("last_message") != current.get(
+        "last_message"
+    ):
         return False
     if before.get("last_user_at") != current.get("last_user_at"):
         return False
-    state = _state(_key(current, ctx))
     if state.get("state") in ("human", "suppressed", "monitor"):
         return False
     if before.get("setter_event"):
@@ -228,7 +286,7 @@ def process(row, user, ctx, cfg, now):
     eid = event(row)
     if state.get("state") == "suppressed" or state.get("last_event") == eid:
         return 0
-    kind = _intent(row)
+    kind = _intent(row, state)
     if kind != "suppressed" and (
         not row["can_reply"]
         or row["last_user_at"] < cfg["started"]
@@ -239,13 +297,16 @@ def process(row, user, ctx, cfg, now):
     if not action_safety.once("dmsetter:" + key + ":" + eid, "dm_setter"):
         return 0
     db.x(
-        """INSERT INTO setter_threads VALUES(?,?,?,?,?,?) ON CONFLICT(ref) DO UPDATE SET
+        """INSERT INTO setter_threads(ref,network,name,state,updated,last_event,account)
+           VALUES(?,?,?,?,?,?,?) ON CONFLICT(ref) DO UPDATE SET
            state=CASE WHEN setter_threads.state='suppressed' OR excluded.state='suppressed' THEN 'suppressed'
                       WHEN setter_threads.state='human' THEN 'human' ELSE excluded.state END,
-           updated=excluded.updated,last_event=excluded.last_event""",
-        (key, row["platform"], row["name"][:90], kind, now, eid),
+           account=excluded.account,updated=excluded.updated,last_event=excluded.last_event
+           WHERE excluded.state='suppressed' OR
+           (setter_threads.state NOT IN ('human','suppressed') AND setter_threads.updated<=excluded.updated)""",
+        (key, row["platform"], row["name"][:90], kind, now, eid, _account(ctx)),
     )
-    if kind == "suppressed":
+    if kind == "suppressed" or _state(key).get("last_event") != eid:
         return 0
 
     def handoff():
@@ -269,13 +330,26 @@ def process(row, user, ctx, cfg, now):
     }
 
     def submit(text):
-        if (settings.get(KEY) or {}).get("started") != cfg["started"] or not can_reply(
-            row, row, ctx
+        latest = settings.get(KEY) or {}
+        if (
+            not latest.get("enabled")
+            or latest.get("started") != cfg["started"]
+            or latest.get("stamp") != hub.conn_stamp(AREA)
+            or autonomy.paused()
+            or _state(key).get("last_event") != eid
+            or not can_reply(row, row, ctx)
         ):
             raise RuntimeError("Setter paused or conversation changed")
+        if not fields["message_id"]:
+            raise RuntimeError("Missing message identity")
         fields.update(text=text, setter_event=eid, started=cfg["started"])
         action = hub.propose(AREA, "reply", {"replies": [fields]}, user)
-        if action.get("status") != "awaiting":
+        if action.get("status") != "awaiting" or not db.q(
+            """SELECT 1 FROM ex_actions a JOIN queue q ON q.id=a.qid
+               WHERE a.id=? AND a.status='awaiting' AND q.status='pending'""",
+            (action["id"],),
+            one=True,
+        ):
             raise RuntimeError("No draft created")
 
     try:
@@ -338,17 +412,21 @@ def tick(now=None):
                     user["username"], notice, href="/autopilot", kind="alert"
                 )
             return 0
-        rows = social.run_inbox(hub.Http(AREA, "live"), {}, ctx, context=True)[
-            "unanswered"
-        ]
+        rows = social.run_inbox(
+            hub.Http(AREA, "live", read_only=True, bound=cfg["stamp"]),
+            {},
+            ctx,
+            context=True,
+        )["unanswered"]
         for row in rows:
             if (
-                n >= 10
-                or autonomy.paused()
+                autonomy.paused()
                 or (settings.get(KEY) or {}).get("started") != cfg["started"]
             ):
                 break
-            n += process(row, user, ctx, cfg, now)
+            # A busy inbox must never hide an opt-out behind the draft limit.
+            if n < 10 or _intent(row) in ("human", "suppressed"):
+                n += process(row, user, ctx, cfg, now)
         cfg["notice"] = (
             f"Checked {len(rows)} unanswered conversations. {n} new drafts or handoffs."
         )

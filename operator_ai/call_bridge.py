@@ -16,6 +16,7 @@ Voice-only calls don't need A2P. The sample workspace never dials. Nothing here 
 from __future__ import annotations
 
 import json
+import re
 import time
 from typing import Optional, Protocol
 
@@ -63,26 +64,31 @@ class HighLevelProvider:
 
     def find_or_create_contact(self, phone, name, consent):
         for c in self.a.contacts(query=phone, limit=5) or []:
-            if str(c.get("phone") or "").replace(" ", "") == phone: return c
+            from .auto_dial import norm_phone
+            if norm_phone(c.get("phone")) == phone: return c
         first, _, last = (name or "").partition(" ")
         c = self.a.create_contact(first or "Lead", last, "", phone, ["ai-setter opted-in"], "AI setter (opted in: " + consent + ")")
         return c.get("contact") if isinstance(c, dict) and "contact" in c else c
 
     def contact_dnd(self, contact):
-        if contact.get("dnd") is True: return True
-        call = ((contact.get("dndSettings") or {}).get("Call") or {})
-        return str(call.get("status") or "").lower() == "active"
+        if str(contact.get("dnd", False)).lower() not in ("false", "0"): return True
+        for channel, rule in (contact.get("dndSettings") or {}).items():
+            if channel.lower() in ("call", "phone", "all") and str(rule.get("status") or "").lower() not in ("inactive", "disabled", "off"):
+                return True
+        return False
 
     def agent_discloses(self, agent_id):
         # documented: locationId is required; the agent comes back at the top level; welcomeMessage is the line spoken first
         j = self.a._req("GET", f"/voice-ai/agents/{agent_id}", params={"locationId": self.a.loc}, version=VOICE_AI_VERSION)
         ag = j.get("agent") if isinstance(j.get("agent"), dict) else j
         first = str(ag.get("welcomeMessage") or "").lower()
-        return any(w in first for w in AI_WORDS)
+        if re.search(r"\b(?:not|never|isn['’]t|aren['’]t)\s+(?:an?\s+)?(?:a\.?i\.?|automated|virtual|artificial)\b", first):
+            return False
+        return any(re.search(r"(?<!\w)" + re.escape(w) + r"(?!\w)", first) for w in AI_WORDS)
 
     def place_call(self, contact_id, workflow_id):
         j = self.a._req("POST", f"/contacts/{contact_id}/workflow/{workflow_id}", json={})
-        if not (j.get("succeeded") or j.get("succeded")): raise RuntimeError("HighLevel didn't accept the workflow enrolment")
+        if not (j.get("succeeded") is True or j.get("succeded") is True): raise RuntimeError("HighLevel didn't accept the workflow enrolment")
         return f"{contact_id}:{workflow_id}"
 
     def call_result(self, contact_id, since):
@@ -93,11 +99,19 @@ class HighLevelProvider:
             from .adapters.ghl import _ts
             try: at = _ts(lg.get("createdAt") or lg.get("startedAt") or 0)
             except Exception: at = 0
-            if at < since: continue
+            if (not lg.get("id") or str(lg.get("contactId") or "") != str(contact_id)
+                    or str(lg.get("locationId", self.a.loc)) != str(self.a.loc)
+                    or str(lg.get("direction") or "outbound").lower() != "outbound"
+                    or at < since): continue
             acts = " ".join(str(x) for x in (lg.get("actionsTriggered") or lg.get("executedCallActions") or [])).lower()
             # a Voice AI call log has no status field: a log means the call was answered; a booking shows as an APPOINTMENT_BOOKING action.
             # A call nobody answered leaves no log, and auto_dial marks it failed (retryable) after a day.
-            st = "booked" if "appointment" in acts or "book" in acts else OUTCOME_MAP.get(str(lg.get("status") or lg.get("callStatus") or "").lower(), "connected")
+            status = str(lg.get("status") or lg.get("callStatus") or "").lower()
+            if status and status not in OUTCOME_MAP:
+                continue
+            st = OUTCOME_MAP.get(status, "connected")
+            if st == "connected" and re.search(r"\bappointment_booking\b", acts) and not re.search(r"failed|cancel|error|unsuccessful|['\"]?success['\"]?\s*:\s*false", acts):
+                st = "booked"
             return {"outcome": st, "summary": str(lg.get("summary") or "")[:1500], "transcript": str(lg.get("transcript") or "")[:4000], "id": lg.get("id")}
         return None
 
@@ -116,7 +130,12 @@ def _ghl_adapter():
     from .adapters import ghl
     from . import connections, tenancy, test_accounts as TA
     if not ghl.gates()["ok"]: return None
+    from . import exec_hub
+    exec_hub.load_areas()
+    if exec_hub.mode("ghl_full") != "live" or not exec_hub._test_passed("ghl_full"):
+        return None
     c = connections.get("ghl")
+    if TA.ghl_location_reason(c.get("location_id")): return None
     if c.get("location_id") in TA.GHL_NEVER: return None   # never a protected production location (c50h278b...)
     try: return ghl.LiveGHL(c, tenant=(tenancy.current() or {"id": "owner"})["id"])
     except Exception: return None
@@ -153,19 +172,19 @@ def readiness(refresh=False, p=None):
     from . import auto_dial as AD
     p = p if p is not None else provider()
     items = []
-    crm_detail = "HighLevel connected" if p else ("HubSpot is connected, but its API can't place calls; connect HighLevel to dial"
+    crm_detail = "Your CRM is connected" if p else ("This CRM can log calls but cannot place them. Connect a CRM with voice calling"
                                                    if _hubspot_connected() else "Connect your CRM sub-account in Connections")
     wf, ag = settings.get(WORKFLOW_KEY, "") or "", settings.get(AGENT_KEY, "") or ""
     crm_ok = bool(p and wf and ag)
-    if p and not (wf and ag): crm_detail = "HighLevel connected: pick the workflow with the Voice AI Outbound Call action and its voice agent"
+    if p and not (wf and ag): crm_detail = "Choose the workflow with the Voice AI Outbound Call action and its agent below"
     items.append({"key": "crm", "label": "CRM connected", "ok": crm_ok, "detail": crm_detail})
     num_ok, last4 = (_number_ok(p, refresh) if p else (False, None))
     items.append({"key": "number", "label": "A phone number on it", "ok": num_ok,
                   "detail": (f"Calls go out from your number ending {last4}" if num_ok else "Add a voice number to your CRM sub-account (we never buy one)")})
     items.append({"key": "consent", "label": "Consent capture on", "ok": settings.get(CAPTURE_KEY, False) is True,
-                  "detail": "Your forms and booking pages ask leads to opt in to calls; texts and messages saying \"call me\" count too"})
+                  "detail": "Collect an optional call opt-in on your forms and booking pages. US and Canadian numbers require written consent"})
     st = AD.standing()
-    items.append({"key": "autodial", "label": "Auto-dial on", "ok": st["on"], "detail": "Turned on " + ("" if st["on"] else "(it's off)")})
+    items.append({"key": "autodial", "label": "Auto-dial on", "ok": st["on"], "detail": "Each call waits in Approvals" if st["on"] else "Enable call requests below after reviewing the consent rules"})
     if settings.get(SMS_KEY, False) is True:
         a2p = settings.get("sms_a2p_registration") or {}
         items.append({"key": "a2p", "label": "A2P registration (the setter also texts)", "ok": isinstance(a2p, dict) and str(a2p.get("status") or "").lower() == "approved",
@@ -187,27 +206,49 @@ def readiness(refresh=False, p=None):
 
 
 # ---------------------------------------------------------------- the only entry point that could start a call
-def place(lead: dict, consent: str, p: Optional[Provider] = None, *, before_call=None):
+def simulated(p):
+    """Live providers and unknown implementations always need the owner tap."""
+    return not isinstance(p, HighLevelProvider) and getattr(p, "simulated", False) is True
+
+
+def place(lead: dict, consent: str, p: Optional[Provider] = None, *, before_call=None, approval=None):
     """{"placed", "outcome": not_connected | dialling | blocked | failed, "missing", "ref", "contact_id"}. No-op while anything is missing."""
     r = readiness(p=p)
     if not r["ready"]:
         missing = [i["label"] for i in r["items"] if not i["ok"]] + r["blockers"]
         return {"placed": False, "outcome": "not_connected", "missing": missing, "ref": None, "contact_id": None}
     p = p or provider()
+    if not simulated(p):
+        from . import spend_guard
+        if not approval or not before_call or not db.q(
+            "SELECT 1 FROM queue WHERE id=? AND kind='ex-setter-call' AND status='approved' AND recipient=?",
+            (approval, lead["phone"]), one=True
+        ):
+            return {"placed": False, "outcome": "blocked", "missing": ["Approve this call in Approvals first."], "ref": None, "contact_id": None}
+        spend_guard.check_queue_tap(approval)
     try:
         # every call starts with an AI disclosure: the agent's first line is read again right before THIS call (never the 6 h cache)
         if not p.agent_discloses(settings.get(AGENT_KEY, "")):
             settings.put(AGENT_CACHE, {"agent": settings.get(AGENT_KEY, ""), "ok": False, "at": time.time()}, "autodial")
             return {"placed": False, "outcome": "not_connected", "missing": ["your CRM voice agent's first line must say it's an AI"], "ref": None, "contact_id": None}
+        if before_call and not before_call():
+            return {"placed": False, "outcome": "blocked", "missing": ["Call no longer eligible."], "ref": None, "contact_id": None}
         c = p.find_or_create_contact(lead["phone"], lead.get("name") or "", consent)
+        if c.get("phone"):
+            from .auto_dial import norm_phone
+            if norm_phone(c["phone"]) != lead["phone"]:
+                return {"placed": False, "outcome": "blocked", "missing": ["The CRM returned a different number."], "ref": None, "contact_id": None}
         if p.contact_dnd(c): return {"placed": False, "outcome": "blocked", "missing": ["do-not-disturb is set on this contact in the CRM"], "ref": None,
                                      "contact_id": c.get("id"), "crm_dnd": True}
         workflow = settings.get(WORKFLOW_KEY)
         if before_call and not before_call():
-            return {"placed": False, "outcome": "blocked", "missing": ["webinar callback is no longer eligible"], "ref": None, "contact_id": c["id"]}
+            return {"placed": False, "outcome": "blocked", "missing": ["Call no longer eligible."], "ref": None, "contact_id": c["id"]}
+        if not simulated(p):
+            spend_guard.check_queue_tap(approval)
         ref = p.place_call(c["id"], workflow)
     except Exception as ex:
-        return {"placed": False, "outcome": "failed", "missing": [f"the CRM refused: {str(ex)[:120]}"], "ref": None, "contact_id": None}
+        db.audit("auto_dial", "call_unconfirmed", "crm", type(ex).__name__)
+        return {"placed": False, "outcome": "failed", "missing": ["The CRM did not confirm this call. Check your call log."], "ref": None, "contact_id": None}
     return {"placed": True, "outcome": "dialling", "missing": [], "ref": ref, "contact_id": c["id"]}
 
 

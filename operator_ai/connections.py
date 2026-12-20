@@ -731,7 +731,7 @@ def _ghl_location_gate(cid, values, by):
         raise ConnValueError(TA.SANDBOX_ONLY_MSG)
 
 def save_verified(cid, values, by, generation_before, *, provider, account, oauth=None,
-                  requested=(), granted=(), started=None):
+                  requested=(), granted=(), started=None, page_revision=None):
     """Commit the verified identity, values, test and optional refresh grant in one vault replacement.
     Verification happens before acquiring this lock. A concurrent disconnect/replacement always wins.
     """
@@ -747,6 +747,11 @@ def save_verified(cid, values, by, generation_before, *, provider, account, oaut
     with writing():
         v = _load()
         old = v.get(cid) or {}
+        if page_revision is not None:
+            pending = v.get("_pending_social_page") or {}
+            if (cid != "social_meta" or pending.get("started") != page_revision
+                    or pending.get("by") != by or pending.get("until", 0) <= time.time()):
+                raise ConnValueError("This selection changed. Reopen Connections.")
         state = (v.get(STATE_KEY) or {}).get(cid) or {}
         identity_before = (v.get(IDENT_KEY) or {}).get(cid) or {}
         if (int((v.get(GEN_KEY) or {}).get(cid, 0)) != generation_before
@@ -906,6 +911,7 @@ CAPABILITIES = ("available", "unsupported", "access_blocked", "unverified")
 UNKNOWN = "unknown"
 
 def _bump(v, cid):
+    if cid == "social_meta": v.pop("_pending_social_page", None)
     g = v.setdefault(GEN_KEY, {}); g[cid] = int(g.get(cid) or 0) + 1; return g[cid]
 def generation(cid):
     """Integer that moves on every save()/clear() of this connection in THIS tenant's vault (0 = never saved)."""

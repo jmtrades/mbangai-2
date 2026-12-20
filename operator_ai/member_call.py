@@ -59,7 +59,7 @@ def init():
     for s in SCHEMA.strip().split(";"):
         if s.strip(): db.x(s)
     from . import exec_hub
-    exec_hub.add_columns("member_calls", ("thread_id INTEGER",))
+    exec_hub.add_columns("member_calls", ("thread_id INTEGER", "camera_before_pause INTEGER DEFAULT 0"))
 
 def _tenant():
     from . import voice_audio as VA
@@ -96,11 +96,20 @@ def _stop_audio(r, user, how="end"):
     except (KeyError, ValueError): pass
 
 def _finish(r, user, state, reason, how="end"):
-    with _LOCK:
-        cur = _db().q("SELECT state FROM member_calls WHERE id=?", (r["id"],), one=True)
-        if not cur or cur["state"] not in LIVE: return
-        _set(r["id"], state=state, end_reason=reason, ended=time.time(), muted=0, camera_on=0, capture_paused=0)
-    _stop_audio(r, user, how)
+    # An old timer must not end a newly answered/reconnected call. Read the
+    # session after winning the transition in case it attached concurrently.
+    condition = "state IN ('ringing','answered','reconnecting')"
+    args = ()
+    if state in ("declined", "missed"):
+        condition = "state='ringing'"
+    elif reason == "connection lost":
+        condition = "state='reconnecting' AND last_seen=?"
+        args = (r["last_seen"],)
+    if not _db().xn(f"""UPDATE member_calls SET state=?,end_reason=?,ended=?,muted=0,
+                       camera_on=0,camera_before_pause=0,capture_paused=0,pause_reason=NULL
+                       WHERE id=? AND {condition}""", (state, reason, time.time(), r["id"], *args)):
+        return
+    _stop_audio(_row(r["id"], user), user, how)
     _db().audit(user["username"], "member_call_" + state, f"member_call:{r['id']}", reason)
 
 def _sweep(r, user, now=None):
@@ -110,7 +119,9 @@ def _sweep(r, user, now=None):
     if r["state"] == "ringing" and now - r["created"] > RING_TTL_S:
         _finish(r, user, "missed", "not answered in time")
     elif r["state"] == "answered" and now - (r["last_seen"] or 0) > RECONNECT_AFTER_S:
-        _set(r["id"], state="reconnecting")
+        if not _db().xn("UPDATE member_calls SET state='reconnecting' WHERE id=? AND state='answered' AND last_seen=?",
+                        (r["id"], r["last_seen"])):
+            return _row(r["id"], user)
         try: VA.interrupt(r["audio_session"], user, reason="connection lost")   # an obsolete turn can't finish and act while the member is gone
         except (KeyError, ValueError): pass
     elif r["state"] == "reconnecting" and now - (r["last_seen"] or 0) > DROP_AFTER_S:
@@ -166,17 +177,24 @@ def answer(cid, user):
     """The browser has its permissions: start the audio session (consent, quota reservation, AI disclosure). Answering twice starts one session."""
     from . import voice_audio as VA
     r = _sweep(_row(cid, user), user)
-    if r["state"] == "answered": return view(r)
-    with _LOCK:
-        cur = _db().q("SELECT state FROM member_calls WHERE id=?", (r["id"],), one=True)
-        if cur["state"] != "ringing": raise CallError(f"This call is {cur['state']} and can't be answered.")
-        now = time.time(); _set(r["id"], state="answered", answered=now, last_seen=now, camera_on=int(r["kind"] == "video"))
+    now = time.time()
+    if not _db().xn("""UPDATE member_calls SET state='answered',answered=?,last_seen=?,camera_on=?
+                      WHERE id=? AND state='ringing'""", (now, now, int(r["kind"] == "video"), r["id"])):
+        current = _row(cid, user)
+        if current["state"] == "answered" and current["audio_session"]:
+            return view(current)
+        raise CallError("The call has already been picked up or ended.")
     try:
         s = VA.create_session(user, r["consent_id"], mode=r["mode"])
-    except Exception as e:
-        _set(r["id"], state="failed", end_reason=str(e)[:200], ended=time.time(), camera_on=0)
+    except Exception:
+        _db().xn("""UPDATE member_calls SET state='failed',end_reason=?,ended=?,camera_on=0
+                    WHERE id=? AND state IN ('answered','reconnecting')""",
+                 ("Audio could not start. Check your call settings and try again.", time.time(), cid))
         raise
-    _set(r["id"], audio_session=s["session_id"])
+    if not _db().xn("""UPDATE member_calls SET audio_session=? WHERE id=? AND audio_session IS NULL
+                      AND state IN ('answered','reconnecting')""", (s["session_id"], cid)):
+        VA.cancel(s["session_id"], user)
+        return view(_row(cid, user))
     _db().audit(user["username"], "member_call_answered", f"member_call:{r['id']}", r["kind"])
     return view(_row(cid, user))
 
@@ -208,7 +226,9 @@ def reconnect(cid, user):
     r = _sweep(_row(cid, user), user)
     if r["state"] == "answered": _set(r["id"], last_seen=time.time()); return view(_row(cid, user))
     if r["state"] != "reconnecting": raise CallError(f"This call is {r['state']}: start a new one.")
-    _set(r["id"], state="answered", last_seen=time.time(), reconnects=int(r["reconnects"] or 0) + 1)
+    if not _db().xn("""UPDATE member_calls SET state='answered',last_seen=?,reconnects=coalesce(reconnects,0)+1
+                       WHERE id=? AND state='reconnecting'""", (time.time(), cid)):
+        return view(_row(cid, user))
     _db().audit(user["username"], "member_call_reconnected", f"member_call:{r['id']}", "")
     return view(_row(cid, user))
 
@@ -241,14 +261,18 @@ def set_camera(cid, user, on):
     r = _need_live(cid, user)
     if r["kind"] != "video" and on: raise CallError("This is a voice call. Start a video call to use the camera.")
     if on and r["capture_paused"]: raise CapturePaused("The camera stays off during this sensitive step.")
-    _set(r["id"], camera_on=int(bool(on)))
+    _db().xn("""UPDATE member_calls SET camera_on=? WHERE id=? AND state IN ('answered','reconnecting')
+                AND capture_paused=0""", (int(bool(on)), cid))
     return view(_row(cid, user))
 
 def pause_capture(cid, user, reason="sensitive step"):
     """Stop capture for a login, password, OTP or payment step: uploads are refused, half-sent audio and any in-flight turn are dropped."""
     from . import voice_audio as VA
     r = _need_live(cid, user)
-    _set(r["id"], capture_paused=1, pause_reason=str(reason)[:80], camera_on=0)
+    if not _db().xn("""UPDATE member_calls SET capture_paused=1,pause_reason=?,camera_before_pause=camera_on,
+                       camera_on=0 WHERE id=? AND state IN ('answered','reconnecting') AND capture_paused=0""",
+                    (str(reason)[:80], cid)):
+        return view(_row(cid, user))
     if r["audio_session"]:
         VA.discard_pending(r["audio_session"], user)
         try: VA.interrupt(r["audio_session"], user, reason="capture paused")
@@ -258,7 +282,9 @@ def pause_capture(cid, user, reason="sensitive step"):
 
 def resume_capture(cid, user):
     r = _need_live(cid, user)
-    _set(r["id"], capture_paused=0, pause_reason=None, camera_on=int(r["kind"] == "video"))
+    _db().xn("""UPDATE member_calls SET capture_paused=0,pause_reason=NULL,camera_on=camera_before_pause,
+                camera_before_pause=0 WHERE id=? AND state IN ('answered','reconnecting') AND capture_paused=1""",
+             (r["id"],))
     return view(_row(cid, user))
 
 def pause_for_member(user, reason):

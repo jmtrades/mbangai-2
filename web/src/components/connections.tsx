@@ -2,6 +2,7 @@
    Each card: one status badge from the server (K-2), grouped (K-7), the live/practice switch for the areas that act through it (K-6),
    write-only fields (saved values are never shown again) and a read-only connection test that always answers (K-4). */
 import * as React from "react";
+import { SocialPageChoice } from "@/components/SocialPageChoice";
 import { Search } from "lucide-react";
 import { rememberOAuthReturn } from "@/components/OAuthReturn";
 import { api, send, ApiError } from "@/lib/api";
@@ -105,6 +106,7 @@ export function Connections({ page = false }: { page?: boolean }) {
       <CardHeader title={page ? "Your connected tools" : "Connections"} subtitle={c.data && !c.error
         ? `${ready} of ${all.length} connected and tested. ${c.data.storage} ${c.data.tests}`
         : "Find a tool by name or category."} />
+      {byId.has("social_meta") && <SocialPageChoice onDone={c.reload} />}
       <label className="mt-1 mb-3 flex min-h-11 items-center gap-2 rounded-[10px] border border-border bg-background px-3 py-2 text-[13.5px] focus-within:border-ring" data-testid={c.data ? "conn-search" : "conn-search-loading"}>
         <Search size={15} className="shrink-0 text-muted-foreground" aria-hidden />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search connectors (CRM, Google…)" aria-label="Search connectors" autoFocus={page && !q && window.matchMedia("(min-width: 768px)").matches}

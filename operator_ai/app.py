@@ -1799,6 +1799,8 @@ def queue_revise(qid: int, p: dict = Body(...), u=Depends(_queue_user)):
     item = db.q("SELECT * FROM queue WHERE id=?", (qid,), one=True)
     if not item: raise HTTPException(404)
     if item["status"] not in ("pending", "blocked_guardrail"): raise HTTPException(400, "Only drafts that are still waiting can be changed.")
+    if item["kind"] in ("ex-setter-call", "ex-social_meta"):
+        raise HTTPException(409, "This approval is for the original request. Reject it to start over.")
     if item["kind"].endswith("-change") or item["kind"] == "calendar-invite": raise HTTPException(400, "This is a system change, not a message, so it can't be rewritten.")
     if llm.budget_zero() or not (llm.available() or llm._proxied()): raise HTTPException(503, "AI is unavailable right now, so nothing was changed. Your draft is untouched; try again in a minute.")
     try:
@@ -1843,6 +1845,13 @@ def _delivery_fn(r):
 
 def _run_delivery(r, by):
     from . import action_safety as _AS
+    if r["kind"] == "ex-setter-call":
+        # The winning tap is the only dispatcher. A status read or retry never calls again.
+        result = (r.get("meta") or {}).get("call_result") or {}
+        r["delivery"] = result.get("detail") or "Call unconfirmed. Check your CRM log."
+        r["delivery_ok"] = bool(result.get("ok"))
+        r["delivery_retry"] = False
+        return r
     label, fn = _delivery_fn(r)
     if r["kind"] == "calendar-book":   # one calendar port: db.decide already booked it (or re-proposed a taken slot); say exactly what happened
         from . import calendar_port as _CP
