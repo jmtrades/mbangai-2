@@ -874,6 +874,7 @@ type Variant = { label?: string; file?: string; url?: string; aspect?: string };
 type AdCopy = { headline?: string; sub?: string; cta?: string; offer?: string; bullets?: string[]; hook_lines?: string[]; vo?: string };
 type Job = { charged?: number; for_client?: string; preview?: boolean; id?: string; status?: string; message?: string; url?: string; kind?: string; progress?: number; stage?: string; aspect?: string; brief?: string; created?: number; updated?: number; file?: string;
   source?: string; reason?: string; spec?: string; layout?: string; variants?: Variant[]; copy?: AdCopy; queue_position?: number; wait_label?: string;
+  direction?: Record<string, string>; script?: string; look?: string; requested_seconds?: number; studio_mode?: string;
   choice?: { buy_url?: string | null; preview?: boolean };
   provenance?: { provider?: string; model?: string; request_id?: string; cost_usd?: number | null } };
 const INHOUSE_WHY: Record<string, string> = { no_credits: "The professional render was unavailable", unavailable: "The professional render was unavailable", cap: "Today's professional render limit is reached", needs_key: "Professional renders aren't switched on", failed: "The professional render didn't pass the check", timeout: "The professional render took too long" };
@@ -898,17 +899,45 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
     setJobs(cur => cur.map(job => updates.get(job) ?? job));
   }), [jobs]);
   const [busy, setBusy] = React.useState(false); const [err, setErr] = React.useState<string | null>(null);
+  const submitting = React.useRef(false);
+  const [checkOrder, setCheckOrder] = React.useState(false);
   const again = async () => {
-    const base = jobs[0]; setBusy(true); setErr(null);
+    if (submitting.current || checkOrder) return;
+    submitting.current = true;
+    const base = jobs[0];
     const last = jobs[jobs.length - 1];
-    try { const n = await api<Job>(`${ASK_API}/creatives/generate`, { kind: base.kind, for_client: base.for_client, preview: base.preview, aspect: base.aspect, prompt: base.brief ?? "", copy: last?.copy ?? base.copy }); setJobs((js) => [...js, n]); }
-    catch (e) { setErr(e instanceof ApiError && e.status === 403 ? "Professional renders are owner-only." : ov("That one didn't start. Hit it again in a moment.", "Couldn't start another one just now. Try again in a moment.")); }
-    finally { setBusy(false); }
+    const seconds = base.requested_seconds;
+    const studio = base.studio_mode === "pro" && seconds === 15 ? "extended"
+      : base.studio_mode === "pro" && seconds === 10 ? "cinema"
+      : seconds ? `${seconds} seconds` : undefined;
+    setBusy(true);
+    setErr(null);
+    try {
+      const next = await api<Job>(`${ASK_API}/creatives/generate`, {
+        kind: base.kind, for_client: base.for_client, preview: base.preview, aspect: base.aspect,
+        prompt: base.brief ?? "", copy: last?.copy ?? base.copy, direction: base.direction,
+        ...(base.kind === "video" ? { studio } : {}),
+        ...(base.kind === "presenter" ? { script: base.script, look: base.look } : {}),
+      });
+      setJobs(js => [...js, next]);
+    } catch (e) {
+      if (!(e instanceof ApiError) || !e.status || e.status >= 500) {
+        setCheckOrder(true);
+        setErr("We couldn't confirm this order. Check Your ads before trying again.");
+      } else if (e.status === 402 && e.body?.code === "out_of_credits") {
+        setErr("Check your MBang AI balance in Credits before starting another render.");
+      } else {
+        setErr(e.status === 403 ? "Only the workspace owner can start this render." : "This render didn't start. Check the details and try again.");
+      }
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
   };
   const anyLive = jobs.some((x) => LIVE_JOB.includes(String(x.status)));
-  const cur = jobs[0];
+  const cur = jobs[jobs.length - 1];
   const unconfirmed = jobs.some(job => job.status === "unconfirmed");
-  const inh = cur?.source === "inhouse" || j0?.source === "inhouse";
+  const inh = (cur?.source ?? j0?.source) === "inhouse";
   return (
     <div className="overflow-hidden rounded-[16px] border border-border bg-card">
       <div className="flex items-start gap-3.5 px-5 pt-4 pb-3">
@@ -925,13 +954,13 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
       <div className={cn("grid gap-3 border-t border-border/70 px-5 py-4", jobs.length > 1 && "sm:grid-cols-2")}>
         {jobs.map((j, i) => <CreativeJob key={`${j.id ?? "x"}-${i}`} job={j} setJob={next => setJobs(cur => cur.map(job => job === j ? next : job))} n={jobs.length > 1 ? i + 1 : 0} />)}
       </div>
-      {!unconfirmed && (jobs.some((x) => x.status === "done") || jobs.every((x) => !LIVE_JOB.includes(String(x.status)))) && j0?.id && !["needs_key", "cap"].includes(String(j0.status)) ? (
+      {!unconfirmed && (jobs.some((x) => x.status === "done") || jobs.every((x) => !LIVE_JOB.includes(String(x.status)))) && j0?.id && !["needs_key", "cap", "needs_choice", "paused_for_credits"].includes(String(cur.status)) ? (
         <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 bg-background/40 px-4 py-2.5">
-          <button onClick={again} disabled={busy || anyLive} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium text-foreground/85 transition hover:border-foreground/30 disabled:opacity-50">
-            {busy ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />} {inh ? (j0?.kind === "video" ? "Make another cut" : "Try another layout") : "Generate another"}{!inh && card?.credits ? <span className="font-normal text-muted-foreground">· ~{String(card.credits)} credits</span> : null}
+          <button onClick={again} disabled={busy || anyLive || checkOrder} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium text-foreground/85 transition hover:border-foreground/30 disabled:opacity-50">
+            {busy ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />} {inh ? (j0?.kind === "video" ? "Make another cut" : "Try another layout") : "Generate another"}{!inh && cur?.status === "done" && card?.credits ? <span className="font-normal text-muted-foreground">· ~{String(card.credits)} credits</span> : null}
           </button>
           {err && <span className="text-[12px] text-warn">{err}</span>}
-          {j0?.kind === "video" && onPreview && ["failed", "no_credits", "unavailable"].includes(String(j0.status)) ? (
+          {!checkOrder && cur?.kind === "video" && onPreview && ["failed", "no_credits", "unavailable"].includes(String(cur.status)) ? (
             <button type="button" onClick={onPreview} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium">Quick preview · workspace credits may apply</button>
           ) : null}
           {j0?.provenance && j0.kind === "video" ? (

@@ -217,7 +217,7 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
     from . import creative_jobs
     member = tenancy.is_client()
     if member and u.get("role") != "owner": raise HTTPException(403, "Only the workspace owner can make ads here (each render uses credits).")
-    if not member and u["role"] not in ("owner", "coach"): raise HTTPException(403, "Only the owner or a coach can generate ad creatives (it uses Higgsfield credits).")
+    if not member and u["role"] not in ("owner", "coach"): raise HTTPException(403, "Only the workspace owner or a coach can generate ads here.")
     kind = str(body.get("kind", "image")).lower().strip()
     if kind in ("static", "still"): kind = "image"
     if kind in ("presenter", "ai_presenter", "ugc_ai"):   # 26 Nov: AI UGC presenter ad (AI-generated person only, consent step, script rules)

@@ -196,3 +196,28 @@ def test_single_disk_service_cannot_be_promoted_with_active_users():
     assert blockers(current)
     current["serviceDetails"]["disk"] = None
     assert not blockers(current)
+
+
+def test_busy_or_capped_primary_cannot_silently_switch_renderers(order, monkeypatch):
+    from operator_ai import media_approval, studio_video
+    monkeypatch.setattr(jobs.M, "configured", lambda: True)
+    monkeypatch.setattr(media_approval, "can_start", lambda _: (True,None))
+    monkeypatch.setattr(studio_video, "is_paid", lambda _: False)
+    jobs._set("DEMO", updated=jobs.time.time())
+    result = jobs.start("video", "9:16", "DEMO cup", ai=True, pro=True, sync=True)
+    assert result["status"] == "busy" and order == []
+    jobs._set("DEMO", status="done")
+    monkeypatch.setattr(media_approval, "can_start", lambda _: (False, "member_cap"))
+    result = jobs.start("video", "9:16", "DEMO cup", ai=True, pro=True, sync=True)
+    assert result["status"] == "failed" and result["reason"] == "member_cap" and order == []
+
+
+def test_retry_card_retains_approved_creative_parameters(monkeypatch):
+    monkeypatch.setattr(jobs, "_platform_owner_view", lambda: False)
+    for data in ({"kind":"video", "requested_seconds":15, "studio_mode":"pro", "aspect":"9:16",
+                  "direction":{"hook":"DEMO fresh coffee", "cta":"See the roast"}},
+                 {"kind":"presenter", "script":"DEMO short narration", "look":"friendly"}):
+        row = jobs.public({**data,"request_id":"DEMO","status":"no_credits","cost_usd":1.25})
+        assert all(row.get(k)==v for k,v in data.items())
+        assert not {"cost_usd","request_id","provenance"}.intersection(row)
+        assert row["status"] == "failed"

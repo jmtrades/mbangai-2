@@ -91,7 +91,7 @@ def public(j):
     """What the UI sees: no prompt internals beyond the brief, never credentials."""
     keep = ("id", "kind", "aspect", "status", "stage", "progress", "message", "file", "created", "updated", "attempts_made", "brief", "settings",
             "source", "reason", "spec", "layout", "need_credits", "fail", "renderer", "charged", "duplicate_of", "secs", "slides", "label", "ai_generated", "script",
-            "queue_position", "wait_label", "for_client", "preview", "direction")
+            "queue_position", "wait_label", "for_client", "preview", "direction", "look", "requested_seconds", "studio_mode")
     out = {k: j.get(k) for k in keep if k in j}
     if not out.get("queue_position"): out.pop("queue_position", None)
     if not out.get("wait_label"): out.pop("wait_label", None)
@@ -534,7 +534,7 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
         elif ai and ck == "image" and M.xai_image_on() and (inhouse or j["status"] != "queued"):   # grokparity-v1: owner-enabled AI images
             j = {**base, "status": "queued", "source": "xai", "reason": "xai", "stage": "Queued for an AI image", "message": "Generating…", "progress": 5,
                  "updated": time.time(), "fallback": True}
-        elif ai and kind == "video" and not preview and _video_on() and (inhouse or j["status"] != "queued"):   # gp2: owner-enabled AI video (xAI), capped
+        elif ai and kind == "video" and not preview and not pro and _video_on() and (inhouse or j["status"] in ("needs_key", "no_credits")):   # gp2: owner-enabled AI video (xAI), capped
             j = {**base, "status": "queued", "source": "xai_video", "reason": "xai_video", "stage": "Queued for an AI video", "message": "Generating…", "progress": 5,
                  "updated": time.time(), "fallback": True}
         elif directed and inhouse:
