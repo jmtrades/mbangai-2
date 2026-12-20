@@ -69,9 +69,18 @@ def _view():
 def _save(d):
     C.ROOT.mkdir(parents=True, exist_ok=True)
     tmp = JOBS.with_suffix(".tmp"); tmp.write_text(json.dumps(d, indent=1)); os.replace(tmp, JOBS)
-def _set(jid, **kw):
+def _set(jid, *, _expected=None, **kw):
+    """Atomic job update. An optional claim returns False if the snapshot has changed."""
     with _LOCK:
-        d = _load(); j = d.get(jid, {}); j.update(kw, updated=time.time()); d[jid] = j; _save(d); return j
+        d = _load()
+        j = d.get(jid, {})
+        if _expected and any(j.get(k) != v for k,v in _expected.items()):
+            return False
+        j.update(kw, updated=time.time())
+        d[jid] = j
+        _save(d)
+        return j
+
 
 def _platform_owner_view():
     """Provenance (provider, model, request id, cost) is for the platform owner only. A member workspace never receives it."""
@@ -636,14 +645,11 @@ def resume_paused(now=None):
         if avail <= 0 or avail < need: continue
         # Two top-up callbacks may observe the same paused job. Claim the
         # transition under the job-store lock before starting its worker.
-        with _LOCK:
-            records = _load()
-            live = records.get(jid) or {}
-            if live.get("tenant") != tid or live.get("status") != "paused_for_credits":
-                continue
-            live.update(status="queued", worker_claimed=False, stage="Resuming after your top-up", message="Generating…",
-                        progress=5, resumed_at=time.time(), updated=time.time())
-            _save(records)
+        claimed = _set(jid, _expected={"tenant": tid, "status": "paused_for_credits", "paused_at": j.get("paused_at")},
+                       status="queued", worker_claimed=False, stage="Resuming after your top-up",
+                       message="Generating…", progress=5, resumed_at=time.time())
+        if claimed is False:
+            continue
         avail -= need
         try: _db.audit("credits", "job_resumed", f"creative:{jid}", f"{need:g} credits")
         except Exception: pass

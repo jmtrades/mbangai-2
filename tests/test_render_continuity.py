@@ -221,3 +221,16 @@ def test_retry_card_retains_approved_creative_parameters(monkeypatch):
         assert all(row.get(k)==v for k,v in data.items())
         assert not {"cost_usd","request_id","provenance"}.intersection(row)
         assert row["status"] == "failed"
+
+
+def test_same_wallet_notification_cannot_claim_a_paused_job_twice(order):
+    jobs._set("DEMO", status="paused_for_credits", paused_at=123, worker_claimed=True)
+    expected = {"tenant":"DEMO", "status":"paused_for_credits", "paused_at":123}
+    def claim(_):
+        return jobs._set("DEMO", _expected=expected, status="queued", worker_claimed=False)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(claim, [0,1]))
+    assert results.count(False) == 1 and jobs._load()["DEMO"]["status"] == "queued"
+    jobs._set("DEMO", status="paused_for_credits", paused_at=125, worker_claimed=True)
+    assert claim(None) is False
+    assert jobs._load()["DEMO"]["worker_claimed"] is True
