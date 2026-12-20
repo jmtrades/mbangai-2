@@ -153,7 +153,7 @@ def _build_needs(b):
     out = {}
     for k in ("funnel_build", "webinar_build"):
         try:
-            line = G.needs_line(k, price_book.action_credits(k), bal)
+            line = G.needs_line(k, price_book.action_credits(k), bal, plan=b.get("plan"))
             if line: out[k] = line
         except Exception: pass
     return out

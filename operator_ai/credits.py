@@ -380,10 +380,18 @@ def plan_label(plan, c=None):
             from . import ops_alerts; ops_alerts.report("credits.plan_label", e)
     return lab
 
+def _spendable(wallet, policy):
+    # Totals exclude holds already taken out of the wallet. A reserved
+    # amount belongs on the full statement, never in this header check.
+    available = round(wallet["allowance_left"] + wallet["topup_left"], 2)
+    low = available < float(policy["low_pct"]) * max(1.0, wallet["allowance"])
+    return available, low, available <= 0
+
+
 def balance():
     if not _charged(): return {"charged": False, "message": "This workspace isn't charged credits."}
     with _lock: w = _wallet()
-    c = config(); tot = round(w["allowance_left"] + w["topup_left"], 2)   # spendable now (holds already set aside)
+    c = config(); tot, low, out = _spendable(w, c)
     # MASTER_f630 LB-07 part 2 (F-08): a hold is RESERVED, not spent. The wallet takes it out up front (so two actions can't both pass on the
     # same last credits), but the member-facing figures add it back and show it as "reserved" until the work is charged or the hold is
     # released. `available` is what a new action can still take; internal gates read that, never `balance`.
@@ -392,13 +400,12 @@ def balance():
     h_a = sum(float(h["from_allow"] or 0) for h in held if v2 or h["cycle_start"] == w["cycle_start"])   # v1: an earlier cycle's allowance expired
     h_t = sum(float(h["from_topup"] or 0) for h in held)
     reserved = round(sum(float(h["amount"] or 0) for h in held), 2)
-    low = tot < float(c["low_pct"]) * max(1.0, w["allowance"]); out = tot <= 0
     per = answer_cost(); left = max(0, int(tot // per))
     msg = (f"{OUT_MSG} Your allowance refreshes on {time.strftime('%d %b %Y', time.gmtime(w['cycle_end']))}.") if out else           (f"You've used most of this month's credits: about {left:,} answer{'' if left == 1 else 's'} left." if low else "")
     out_ = {"charged": True, "plan": w["plan"], "plan_label": plan_label(w["plan"], c),
             "allowance": w["allowance"], "allowance_left": round(w["allowance_left"] + h_a, 2), "topup_left": round(w["topup_left"] + h_t, 2),
             "balance": round(tot + h_a + h_t, 2), "available": tot, "low": low, "out": out, "message": msg, "answer_cost": per, "answers_left": left,
-            "out_message": OUT_MSG, "button": out_button(), "cycle_start": w["cycle_start"], "cycle_end": w["cycle_end"],
+            "out_message": OUT_MSG, "button": out_button(plan=w["plan"]), "cycle_start": w["cycle_start"], "cycle_end": w["cycle_end"],
             "clock": "UTC", "topup": {"action": "POST /api/credits/topup", "packs": member_packs()},
             "reserved": reserved,
             "reserved_note": (f"{reserved:,.0f} credits are reserved for work in progress. They're only spent if the work runs, and "
@@ -471,9 +478,15 @@ def state():
     try:
         k = str(db.path()); now = time.time(); hit = _STATE_CACHE.get(k)
         if hit and now - hit[0] < _STATE_TTL: return hit[1]
-        if not _charged(): v = ""
+        if not _charged() or is_vip():
+            v = ""
         else:
-            b = balance(); v = "out" if b["out"] else ("low" if b["low"] else "")
+            # The common header must not rebuild billing history, pack
+            # listings, renewal messages and usage estimates on each miss.
+            with _lock:
+                w = _wallet()
+            _, low, out = _spendable(w, config())
+            v = "out" if out else ("low" if low else "")
         if len(_STATE_CACHE) > 20000: _STATE_CACHE.clear()
         _STATE_CACHE[k] = (now, v); return v
     except Exception: return ""
@@ -510,12 +523,15 @@ def paid_open():
         return legal.checkout_ready()[0]
     except Exception: return False
 
-def out_button():
+def out_button(*, plan=None):
     """The one button under every out-of-credits message: Top up once paid plans open, the paid-plan list until then."""
     if paid_open(): return {"label": "Top up", "sub": "", "page": "/credits"}
     try:   # sweep t981u: a paying member is never told to "join the paid-plan list"
         from . import whop_billing
-        if whop_billing.provider() in ("whop", "commas") and (_wallet() or {}).get("plan") == "membership":
+        membership_checkout = whop_billing.provider() in ("whop", "commas")
+        if membership_checkout and plan is None:
+            plan = (_wallet() or {}).get("plan")
+        if membership_checkout and plan == "membership":
             if whop_billing.pack_view(): return {"label": "Buy more credits", "sub": "", "page": "/credits"}
             return {"label": "See your credits", "sub": "Your allowance refreshes each month", "page": "/credits"}
     except Exception: pass

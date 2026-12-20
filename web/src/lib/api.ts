@@ -76,10 +76,27 @@ export function restartDelay(attempt: number): number | null {
 
 /** Session ended mid-use (audit fix): any /api call answering 401 (other than sign-in itself and the initial /api/me probe)
  *  tells the app to drop back to the sign-in screen instead of leaving a dead UI that errors on every click. */
+// This counter contains no credentials. A read retry, delayed charge
+// confirmation or client-id retry belongs only to the session that began it.
+let workspaceGeneration = 0;
+export function endWorkspaceRequests() {
+  workspaceGeneration++;
+  lastStatus.clear();
+  clearTimeout(creditTimer);
+  creditTimer = undefined;
+  creditSignal.set("");
+}
+function requireWorkspace(started: number) {
+  if (started !== workspaceGeneration) throw new ApiError(401, "Your session changed. Please check the current workspace.");
+}
+
 const sessionSubs = new Set<() => void>();
 export const sessionSignal = {
   sub(f: () => void) { sessionSubs.add(f); return () => { sessionSubs.delete(f); }; },
-  fire() { sessionSubs.forEach((f) => f()); },
+  fire() {
+    sessionSubs.forEach((f) => f());
+    endWorkspaceRequests();
+  },
 };
 export function isSessionLoss(status: number, url: string): boolean {
   if (status !== 401) return false;
@@ -88,6 +105,7 @@ export function isSessionLoss(status: number, url: string): boolean {
 }
 const unconfirmedWrite = "We couldn't confirm the change. Refresh to check its status before trying again.";
 async function fail(r: Response, writing = false): Promise<never> {
+  const started = workspaceGeneration;
   if (isSessionLoss(r.status, r.url)) sessionSignal.fire();
   let msg = r.statusText; let j: Record<string, unknown> | undefined;
   try { j = await r.json(); msg = typeof j?.detail === "string" ? j.detail : msg; } catch { /* not json */ }
@@ -97,6 +115,7 @@ async function fail(r: Response, writing = false): Promise<never> {
       ? "The server is busy or restarting. Try again in a few seconds."
       : "Something went wrong on our side. Nothing was lost. Try again in a moment.";
   }
+  requireWorkspace(started);
   noteCredits(r, j);
   throw new ApiError(r.status, r.status === 401 ? "Sign in first" : r.status === 429 ? (j && typeof j.detail === "string" ? j.detail : "Busy for a moment. Give it a few seconds and try again.") : r.status === 403 ? (msg && msg !== "Forbidden" ? msg : "Your role can't open this") : msg, j);
 }
@@ -140,16 +159,24 @@ function waitForRetry(ms: number, signal?: AbortSignal) {
 }
 
 export async function api<T = unknown>(url: string, body?: unknown, idemKey?: string, signal?: AbortSignal): Promise<T> {
+  const started = workspaceGeneration;
   let r: Response;
+  // Unlike component reads, the shared balance request outlives the
+  // first display. Always let it settle so Retry can start a fresh read.
+  if (!signal && body === undefined && url === "/api/credits" && typeof AbortSignal.timeout === "function") {
+    signal = AbortSignal.timeout(8000);
+  }
   const payload = body === undefined ? "" : JSON.stringify(body);
   const key = body === undefined ? "" : (idemKey || idemKeyFor(url, payload));
   let confirmed = "";
   let restarts = 0;
   for (let i = 0; ; i++) {
+    requireWorkspace(started);
     try {
       r = await fetch(url, body === undefined ? { credentials: "same-origin", signal } :
         { method: "POST", credentials: "same-origin", signal, headers: { "Content-Type": "application/json", "Idempotency-Key": key, ...(confirmed ? { "X-Confirm-Credits": confirmed } : {}) }, body: payload });
     } catch {
+      requireWorkspace(started);
       if (signal?.aborted) throw new ApiError(0, body === undefined ? "The request timed out. Please try again." : unconfirmedWrite);
       if (body !== undefined) { updatingSignal.set(true); throw new ApiError(0, unconfirmedWrite); }
       const wait = body === undefined && typeof navigator !== "undefined" && navigator.onLine !== false ? restartDelay(restarts) : null;
@@ -157,6 +184,7 @@ export async function api<T = unknown>(url: string, body?: unknown, idemKey?: st
       if (typeof navigator === "undefined" || navigator.onLine !== false) updatingSignal.set(true);
       throw new ApiError(0, "The app is updating. This usually takes about a minute; press the button again once this message clears.");
     }
+    requireWorkspace(started);
     if (isRestartStatus(r.status) && pathOf(url).startsWith("/api/") && !(r.headers.get("Content-Type") || "").includes("json")) {   // the platform proxy's page, not an app answer
       updatingSignal.set(true);
       const wait = body === undefined ? restartDelay(restarts) : null;
@@ -164,6 +192,7 @@ export async function api<T = unknown>(url: string, body?: unknown, idemKey?: st
     } else if (r.ok && pathOf(url).startsWith("/api/") && pathOf(url) !== "/api/health") updatingSignal.set(false);
     if (r.status === 409 && body !== undefined && !confirmed) {   // the cost dialog: nothing ran yet, so asking and resending is safe
       let q: unknown; try { q = await r.clone().json(); } catch { q = undefined; }
+      requireWorkspace(started);
       if (isCostQuote(q)) {
         if (!(await costConfirm.ask(q))) throw new ApiError(409, "Cancelled. Nothing was used.", { ...q, cancelled: true });
         confirmed = String(q.credits); continue;
@@ -178,9 +207,10 @@ export async function api<T = unknown>(url: string, body?: unknown, idemKey?: st
   if (!r.ok) { if (r.status === 402) pokeCredits(); return fail(r, body !== undefined); }
   noteCredits(r);
   const out = await (r.json() as Promise<T>);
+  requireWorkspace(started);
   if (chargesCredits(body === undefined ? "GET" : "POST", url, out)) {
     pokeCredits();
-    if (body !== undefined) setTimeout(() => pokeCredits(0), 5000);   // a short run can finish (and be charged) before its first poll
+    if (body !== undefined) setTimeout(() => { if (started === workspaceGeneration) pokeCredits(0); }, 5000);   // a short run can finish (and be charged) before its first poll
   }
   return out;
 }
@@ -203,7 +233,9 @@ export function newClientId(): string {
 /** hardening3: POST a send that carries a client_id. The server returns the first send for a repeated id, so when the app was
  *  restarting (network drop, 502/503, or the proxy's {retry:true}) it is safe to send it again: up to 3 more tries, 1.5s/3s/6s apart. */
 export async function sendOnce<T = unknown>(url: string, body: { client_id: string } & Record<string, unknown>, onRetry?: (n: number) => void): Promise<T> {
+  const started = workspaceGeneration;
   for (let i = 0; ; i++) {
+    requireWorkspace(started);
     try { return await api<T>(url, body, `c-${body.client_id}`.slice(0, 128)); }   // one key per logical send, reused on every retry
     catch (e) {
       const st = e instanceof ApiError ? e.status : 0;
@@ -226,8 +258,10 @@ export function greetName(me: Me): string {
 export interface RunDetail<O = unknown> { id: number; agent: string; title: string; status: string; output: O | null; started: number; finished: number | null; input?: unknown; subject?: string; llm?: string[] | null; trace?: { notes?: string[] } | null }
 /** Start a background agent run and poll it to the end (same contract as the classic UI's runAgent). */
 export async function runAgent<O>(url: string, body: unknown, onTick?: (r: RunDetail<O>) => void, signal?: AbortSignal): Promise<RunDetail<O>> {
+  const started = workspaceGeneration;
   let run_id = 0;
   for (let tries = 0; ; tries++) {   // Launch ONE A-14: a 429 (two runs already going) waits and retries by itself
+    requireWorkspace(started);
     try { ({ run_id } = await api<{ run_id: number }>(url, body)); break; }
     catch (e) { if (!(e instanceof ApiError) || e.status !== 429 || tries >= 24 || signal?.aborted) throw e; await new Promise((z) => setTimeout(z, 5000)); }
   }
@@ -235,6 +269,7 @@ export async function runAgent<O>(url: string, body: unknown, onTick?: (r: RunDe
   for (;;) {
     if (signal?.aborted) throw new Error("Stopped");
     await new Promise((z) => setTimeout(z, misses ? Math.min(5000, 700 * (misses + 1)) : 700));
+    requireWorkspace(started);
     let r: RunDetail<O>;
     try { r = await api<RunDetail<O>>(`/api/runs/${run_id}`); misses = 0; }
     catch (e) {
@@ -249,6 +284,7 @@ export async function runAgent<O>(url: string, body: unknown, onTick?: (r: RunDe
 
 /** PUT / PATCH / DELETE with the same error handling as api(). */
 export async function send<T = unknown>(method: "PUT" | "PATCH" | "DELETE", url: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const started = workspaceGeneration;
   let r: Response;
   try { r = await fetch(url, { method, credentials: "same-origin", signal, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) }); }
   catch {   // sweep t981u: a dropped connection used to surface as the browser's own "Failed to fetch"
@@ -257,9 +293,11 @@ export async function send<T = unknown>(method: "PUT" | "PATCH" | "DELETE", url:
       ? "You're offline. Reconnect and check whether your change was saved."
       : "We couldn't reach the server to confirm your change. Refresh to check whether it was saved.");
   }
+  requireWorkspace(started);
   if (!r.ok) return fail(r, true);
   noteCredits(r);
   const out = await (r.json() as Promise<T>);
+  requireWorkspace(started);
   if (chargesCredits(method, url, out)) pokeCredits();
   return out;
 }

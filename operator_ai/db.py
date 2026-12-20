@@ -98,7 +98,7 @@ def _exec(c, sql, args):
 # q()/x() reuse a few connections per thread instead of opening one per statement. Opening a connection (file + WAL index + parsing a
 # ~100-table schema) cost far more than the query itself: at 50 concurrent members ~75% of server time was spent in conn().
 # A cached connection is dropped when its file is replaced or deleted (inode/mtime change: tenant purge, restore, tests).
-# Only q()/x() use it; code that needs its own transaction still calls conn() and gets a fresh connection.
+# q(), x() and locked_statements() share this. Custom transactions still get a fresh connection with conn().
 _TL = threading.local(); _KEEP = 3
 def _key(p):
     try: st = os.stat(p); return (st.st_ino, st.st_dev, st.st_mtime_ns)
@@ -138,6 +138,19 @@ def _rekey(c):
     if hit and hit[1] is c:
         k = _key(p)
         if k and k[:2] == hit[0][:2]: _TL.c[p] = (k, c)   # same file, only its mtime moved
+
+@contextlib.contextmanager
+def locked_statements():
+    """Run short, non-nested statements on this thread's workspace handle.
+
+    Commit or roll back on exit, just like q/x. Callers must not retain a
+    cursor or change connection settings. Use conn() for bespoke transactions.
+    """
+    with _lock:
+        c = _cached()
+        with c:
+            yield c
+
 
 def q(sql, args=(), one=False):
     with _lock:

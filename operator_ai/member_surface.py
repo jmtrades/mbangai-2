@@ -9,7 +9,8 @@ keep their internal fields.
   - text rewritten in every string value: MOCK -> practice mode, uncollected -> Not charged, OPERATOR_* / live_*_enabled -> a neutral
     phrase, BM25 / RRF / SSRF / embeddings jargon -> plain words, provider names -> neutral, internal job ids (ap.j.*) removed, stack
     traces -> "Something went wrong"."""
-import json, re
+import asyncio, json, re
+from functools import lru_cache
 
 DROP_KEY = re.compile(r"^(?:llm_concurrency|live_[a-z_]+_enabled)$")
 _SWITCH = re.compile(r"^OPERATOR_[A-Z0-9_]+$")
@@ -70,7 +71,10 @@ def clean(obj, protect=None, _key=None):
     """Every string value (and key) recursively; internal keys dropped. Values under USER_KEYS and the member's own values (protect)
     are left exactly as stored."""
     prot = sorted({p for p in (protect or ()) if isinstance(p, str) and p}, key=len, reverse=True)
-    return _clean(obj, prot, _key)
+    # Connector lists repeat hundreds of labels. Only deduplicate within
+    # this one response, after identity-field and switch checks.
+    clean_text = lru_cache(maxsize=512)(lambda value: text(value, prot))
+    return _clean(obj, clean_text, _key)
 
 
 _VALUE = {"mock": "practice", "delivered_mock": "delivered_practice"}   # C-15: enum values the member web reads (both spellings)
@@ -82,17 +86,17 @@ def _rename(k):
     return re.sub(r"(?:practice_)+", "practice_", re.sub(r"mock", "practice", k, flags=re.I))
 
 
-def _clean(obj, prot, key):
+def _clean(obj, clean_text, key):
     if isinstance(obj, str):
         if key in USER_KEYS: return obj
-        return _VALUE.get(obj) or text(obj, prot)
-    if isinstance(obj, list): return [_clean(x, prot, key) for x in obj]
+        return _VALUE.get(obj) or clean_text(obj)
+    if isinstance(obj, list): return [_clean(x, clean_text, key) for x in obj]
     if isinstance(obj, dict):
         out = {}
         for k, v in obj.items():
             if isinstance(k, str) and DROP_KEY.match(k): continue
             if isinstance(v, str) and _SWITCH.match(v): continue
-            out[_rename(k) if isinstance(k, str) else k] = _clean(v, prot, k)
+            out[_rename(k) if isinstance(k, str) else k] = _clean(v, clean_text, k)
         return out
     return obj
 
@@ -185,10 +189,19 @@ async def middleware(request, call_next):
     if ct.startswith("text/csv"): return r   # C-06: CSV exports are the member's own data, never rewritten
     body = b"".join([c async for c in r.body_iterator])
     raw = body.decode("utf-8", "replace")
-    prot = own_values() if TRIGGER.search(raw) else set()
-    if ct.startswith("application/json"):
-        try: out = json.dumps(clean(json.loads(body or b"null"), protect=prot)).encode()
-        except ValueError: out = text(raw, sorted(prot, key=len, reverse=True)).encode()
+    protect = bool(TRIGGER.search(raw))
+    if protect or len(body) >= 20000:
+        out = await asyncio.to_thread(_body, body, raw, ct, protect)
     else:
-        out = text(raw, sorted(prot, key=len, reverse=True)).encode()
+        out = _body(body, raw, ct, False)
     return rebuilt(r, out)
+
+
+def _body(body, raw, ct, protect):
+    prot = own_values() if protect else set()
+    if ct.startswith("application/json"):
+        try:
+            return json.dumps(clean(json.loads(body or b"null"), protect=prot)).encode()
+        except ValueError:
+            pass
+    return text(raw, sorted(prot, key=len, reverse=True)).encode()

@@ -33,6 +33,14 @@ def _reg(sql, args=(), one=False, write=False):
 
 
 def init():
+    # Both grant application and display run on the Credits page. Check
+    # the actual registry (also after restores) before taking DDL locks.
+    if _reg("""SELECT 1 AS ready FROM pragma_table_info('credit_grants')
+               WHERE name='recurrence' AND 3=(
+                   SELECT count(*) FROM sqlite_master WHERE type='table'
+                   AND name IN ('credit_grants','credit_grant_applications','credit_grant_cycles')
+               )""", one=True):
+        return
     _reg("CREATE TABLE IF NOT EXISTS credit_grants(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, amount REAL, applies_to TEXT, "
          "members TEXT, starts_at REAL, expires_at REAL, per_member_once INTEGER DEFAULT 1, reason TEXT, created_by TEXT, "
          "created_at REAL, active INTEGER DEFAULT 1)", write=True)
@@ -237,12 +245,15 @@ def covers(amount):
     return ""
 
 
-def needs_line(kind, cost, balance):
+def needs_line(kind, cost, balance, *, plan=None):
     """No grant and not enough credits: the plain sentence, never a dead button."""
     if balance >= cost: return None
     tail = "Paid plans open soon."
     try:   # sweep t981u: a paying member is not told paid plans "open soon"
         from . import credits, whop_billing
-        if whop_billing.provider() in ("whop","commas") and (credits._wallet() or {}).get("plan") == "membership": tail = "Your allowance refreshes each month; the Credits page shows the date."
+        membership_checkout = whop_billing.provider() in ("whop", "commas")
+        if membership_checkout and plan is None:
+            plan = (credits._wallet() or {}).get("plan")
+        if membership_checkout and plan == "membership": tail = "Your allowance refreshes each month; the Credits page shows the date."
     except Exception: pass
     return f"This build needs {cost:,.0f} credits; you have {max(0, balance):,.0f}. {tail}"

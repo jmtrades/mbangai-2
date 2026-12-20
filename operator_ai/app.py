@@ -641,16 +641,11 @@ async def _bind_db(request: Request, call_next):
             resp = await call_next(request)
             if "application/json" in (resp.headers.get("content-type") or ""):   # safety net: no owner or outside-author names reach a buyer
                 body = b"".join([c async for c in resp.body_iterator])
-                raw = body.decode("utf-8", "ignore")
-                _pg = tenancy.is_programme()
-                raw, _keep = _msurface.mask(raw)   # C-06: the member's own stored values pass every scrub layer untouched
-                from . import attribution as _at   # attribution-v1: citation dicts rebuilt (whitelist), slugs/paths/outside names out
-                if len(raw) < 20000: raw = _at.member_text(raw) if _at.needs_pass(raw) else raw
-                else: raw = await asyncio.to_thread(lambda: _at.member_text(raw) if _at.needs_pass(raw) else raw)
-                raw = _at.no_lessons_json_text(raw) if len(raw) < 20000 else await asyncio.to_thread(_at.no_lessons_json_text, raw)   # live-fixes-4: members are never told which lesson advice comes from
-                txt = member_json_text(raw, _pg) if len(raw) < 20000 else await asyncio.to_thread(member_json_text, raw, _pg)
-                txt = _msurface.unmask(txt, _keep)
-                return _rebuilt(resp, txt.encode(), "application/json")
+                # The registry lookup and protected-value reads are blocking
+                # SQLite work. One offload preserves the tenant context and
+                # the ordering of every pass without blocking other sockets.
+                txt = await asyncio.to_thread(_member_body, body)
+                return _rebuilt(resp, txt, "application/json")
             return resp
         finally: _ss.SV.reset(_svt)
     tok = db.bind(_db_for(request))
@@ -662,6 +657,18 @@ async def _bind_db(request: Request, call_next):
             return await _public_page_brand(resp)   # audit 596 item 12: a public page never names the course platform or an outside author
         return resp
     finally: db.unbind(tok)
+
+def _member_body(body):
+    from . import attribution, tenancy
+    raw = body.decode("utf-8", "ignore")
+    programme = tenancy.is_programme()
+    raw, keep = _msurface.mask(raw)
+    if attribution.needs_pass(raw):
+        raw = attribution.member_text(raw)
+    raw = attribution.no_lessons_json_text(raw)
+    txt = member_json_text(raw, programme)
+    return _msurface.unmask(txt, keep).encode()
+
 
 _ROLE_CACHE = {}   # token -> (role, expires); 30 s, so a sign-out or role change lands quickly
 def _student_session(t):

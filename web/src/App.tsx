@@ -1,6 +1,6 @@
 import * as React from "react";
 import { setOwnerVoice } from "@/lib/brand";
-import { api, ApiError, sessionSignal, type Me } from "@/lib/api";
+import { api, ApiError, endWorkspaceRequests, sessionSignal, type Me } from "@/lib/api";
 import { OWNER_DOOR, ASK_FEATURE } from "@/lib/brand";
 import { clearWorkspaceQueries, Skeleton, BrandMark, Button, DemoContext, ErrorBox, NEUTRAL_BRAND, OWNER_BRAND, WorkspaceContext, NeutralContext, StaffSourcesContext } from "@/components/ui";
 import { OnboardGate, SetupReminder } from "@/components/Welcome";
@@ -363,7 +363,7 @@ export default function App() {
   const signedIn = React.useRef(false); signedIn.current = !!me;
   React.useEffect(() => sessionSignal.sub(() => { if (signedIn.current) setEnded(true); }), []);
   React.useEffect(() => sessionSignal.sub(() => setMe((m) => (m ? null : m))), []);   // audit fix: session died mid-use -> sign-in screen
-  React.useEffect(() => { setCreditsAllowed(!!me?.features?.includes("usage")); }, [me]);   // P2-8: no GET /api/credits for a role without "usage" (no 403)
+  React.useLayoutEffect(() => { setCreditsAllowed(!!me?.features?.includes("usage")); }, [me]);   // P2-8: no GET /api/credits for a role without "usage" (no 403)
   const full = useHash();
   // fix prompt v2 I-12: "#/settings/autonomy" opens Settings at its Autonomy section (a sub-path is an anchor on the screen, never a dead end)
   const [hash, sub] = full.includes("/") ? [full.split("/")[0], full.split("/").slice(1).join("/")] : [full, ""];
@@ -391,6 +391,8 @@ export default function App() {
   const cur = allowed.find((s) => s.key === hash) ?? (missing ? notHere(hash) : undefined) ?? first ?? allowed[0];
   const go = (k: string) => { location.hash = `/${k}`; };
   const logout = async () => {
+    setCreditsAllowed(false);
+    endWorkspaceRequests();
     clearWorkspaceQueries();
     await api("/api/auth/logout", {}).catch(() => null);
     try { if ("caches" in window) for (const k of await caches.keys()) await caches.delete(k); } catch { /* no cache API */ }

@@ -2,7 +2,7 @@
 import * as React from "react";
 import { api, when, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, PageLoading, Stat, useAsync } from "@/components/ui";
-import { creditsChanged, day, fmt, money, useCredits, type Credits as C } from "@/lib/credits";
+import { creditsChanged, creditStore, day, fmt, money, useCredits, type Credits as C } from "@/lib/credits";
 import { priceText } from "@/lib/billing";
 import { OutOfCredits } from "@/components/out-of-credits";
 
@@ -24,8 +24,16 @@ const SUB_STATUS: Record<string, string> = { active: "Subscription active", tria
   canceled: "Subscription cancelled", cancelled: "Subscription cancelled", incomplete: "Payment not finished", incomplete_expired: "Payment not finished", paused: "Subscription paused" };
 
 export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
-  const c = useAsync(() => api<C>("/api/credits"), []);
   const live = useCredits(true);   // P1-7: once loaded, the page shows the same shared balance as the header pill
+  const attempted = React.useRef(false);
+  const c = useAsync<C>(async () => {
+    const retry = attempted.current;
+    attempted.current = true;
+    await creditStore.ensure(retry ? 0 : undefined);
+    const snapshot = creditStore.get();
+    if (!snapshot) throw new Error("We couldn't load your credit balance. Please try again.");
+    return snapshot;
+  }, []);
   const [msg, setMsg] = React.useState<{ text: string; url?: string | null; order?: string; tone: "ok" | "warn" }>();
   const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState("");
   const params = new URLSearchParams(location.hash.split("?")[1] ?? "");
@@ -55,9 +63,9 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
     void tick();
     return () => { live = false; };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  if (c.error) return <ErrorBox error={c.error} />;
-  if (!c.data) return <PageLoading eyebrow="Workspace" title="Credits" />;   // G33: the title paints at once
+  if (c.error && !live.credits) return <ErrorBox error={c.error} onRetry={c.reload} />;
   const d = live.credits ?? c.data;
+  if (!d) return <PageLoading eyebrow="Workspace" title="Credits" />;
   if (!d.charged) return <div className="grid gap-6"><PageHeader eyebrow="Workspace" title="Credits" /><Empty title="No credits here" hint={d.message} /></div>;
   const buy = async (pack: string) => {
     if (busy) return;
