@@ -2686,15 +2686,17 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
         _detail = "0 credits (in-house design)"
     turn.step(sid, label=f"Rendering the ad set: {len(picks)} ad image{'s' if len(picks) != 1 else ''} + a video cut", status="running", tool="build",
               detail=_detail)
-    wait_for_card = bool(confirmed and getattr(turn, "card_mid", None))
+    # Preserve ordinary and legacy render callbacks. Only delayed paid
+    # delivery with a real target message uses the pre-dispatch barrier.
+    delivery = {"wait_for_card": True} if confirmed and getattr(turn, "card_mid", None) else {}
     jobs = []
     for it in picks:
         cp = it["outline"] if local_outline else _ad_copy(it, prof); asp = it.get("aspect") if it.get("aspect") in ("1:1", "4:5", "9:16") else "4:5"
         prompt = _ad_set_prompt(it, cp, {} if local_outline else prof, "image")
-        jobs.append((_start_ad_creative(user, "image", asp, prompt, cp, str(it.get("hook") or "")[:300], wait_for_card=wait_for_card), cp, it))
+        jobs.append((_start_ad_creative(user, "image", asp, prompt, cp, str(it.get("hook") or "")[:300], **delivery), cp, it))
     if vid:
         cp = vid["outline"] if local_outline else _ad_copy(vid, prof)
-        jobs.append((_start_ad_creative(user, "video", "9:16", _ad_set_prompt(vid, cp, {} if local_outline else prof, "video"), cp, str(vid.get("hook") or "")[:300], wait_for_card=wait_for_card), cp, vid))
+        jobs.append((_start_ad_creative(user, "video", "9:16", _ad_set_prompt(vid, cp, {} if local_outline else prof, "video"), cp, str(vid.get("hook") or "")[:300], **delivery), cp, vid))
     cards = []
     for j, cp, it in jobs:
         _kind = j.get("kind") if j.get("kind") in creative_jobs.C.HIGGSFIELD_QUALITY else "image"
@@ -2718,7 +2720,7 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
         if cmid is not None:   # each saved card follows its render to the finished file (in-house and professional alike)
             for card, at in cards:
                 if card["job"]["id"] in lost: continue
-                if wait_for_card and card["job"].get("status") == "queued" and card["job"].get("source") != "inhouse":
+                if delivery and card["job"].get("status") == "queued" and card["job"].get("source") != "inhouse":
                     creative_jobs.card_saved(card["job"]["id"])
                 threading.Thread(target=contextvars.copy_context().run, args=(_watch_creative, cmid, card, at), daemon=True, name=f"watch-{card['job']['id']}").start()
         for jid in queued:
