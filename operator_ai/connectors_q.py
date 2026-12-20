@@ -53,9 +53,13 @@ def _ready(c):
 
 
 def _soon(c):
-    """Same rule as the Connections page: an OAuth card with no working Connect button is Coming soon."""
+    """Mirror Connections.unavailable, including channels pending registration."""
+    if _ready(c):
+        return False
     k = c.get("connect") or {}
-    return k.get("kind") == "oauth" and not _ready(c) and k.get("available") is False and not (c.get("private") or k.get("alt_key"))
+    if k.get("kind", "key") == "key":
+        return k.get("available") is False
+    return not (k.get("available") or c.get("private") or k.get("alt_key"))
 
 
 def _name(c):
@@ -70,9 +74,9 @@ def answer(cards=None):
     for c in cards:
         st, txt = _badge(c)
         if _ready(c):
-            if st == "untested": saved.append(c)
+            if st == "connected": on.append(c)
             elif st in ("error", "reconnect"): err.append((c, txt))
-            else: on.append(c)
+            else: saved.append(c)
             continue
         (soon if _soon(c) else can).append(c)
     lines = []
@@ -89,7 +93,7 @@ def answer(cards=None):
         lines.append("\nYou can connect these accounts now.")
         for g, names in groups.items(): lines.append(f"- {g}: {', '.join(names)}")
     if soon:
-        lines.append("\nThese aren't ready to connect yet.")
+        lines.append("\nThese aren't ready to connect yet. Coming soon")
         buckets, order = {}, []
         for c in soon:
             r = str((c.get("connect") or {}).get("reason") or "We're finishing setup with this provider.")
@@ -119,16 +123,18 @@ def one(text, cards=None):
         n = _name(c); key = re.sub(r"[^a-z0-9]", "", n.lower())
         if want in key or (len(key) >= 4 and key in want):
             st, txt = _badge(c)
-            if _ready(c): return f"{n}: " + ("saved but not tested yet." if st == "untested" else f"needs attention ({txt})." if st in ("error", "reconnect") else "yes, it's connected.")
-            return f"{n}: no, it's not connected yet." + (" It isn't ready to connect yet." if _soon(c) else " You can connect it in Connections.")
+            if _ready(c):
+                if st == "connected": return f"{n}: yes, it's connected."
+                if st in ("error", "reconnect"): return f"{n}: needs attention ({txt})."
+                return f"{n}: saved but not tested yet."
+            return f"{n}: no, it's not connected yet." + (" Coming soon. It isn't ready to connect yet." if _soon(c) else " You can connect it in Connections.")
     return f"I can't see {m.group(1).strip().title()} in your Connections list, so it isn't connected."
 
 
 def route(text):
     if not asks(text): return None
     try:
-        first = ""
-        try: first = one(text)
-        except Exception: first = ""
-        return {"action": "reply", "reply": (first + "\n\n" if first else "") + answer()}
+        cards = _page_cards()
+        first = one(text, cards)
+        return {"action": "reply", "reply": (first + "\n\n" if first else "") + answer(cards)}
     except Exception: return None

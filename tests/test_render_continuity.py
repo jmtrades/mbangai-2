@@ -320,3 +320,25 @@ def test_scene_orders_settle_only_with_their_final_edit(order, monkeypatch, vali
     assert saved["status"] == ("done" if valid else "failed")
     assert saved["brief"] == row["brief"] and saved["segment"] is None
     assert "_reference_order" not in saved
+
+
+@pytest.mark.parametrize("channel", ["twilio", "voice", "whatsapp"])
+def test_chat_uses_the_same_registration_status_as_connections(monkeypatch, channel):
+    from operator_ai import connections, connectors_q, lifecycle
+    monkeypatch.setattr(lifecycle, "requirements", lambda _: {"fields":[]})
+    monkeypatch.setattr(connections, "has", lambda _:False)
+    cards = [{"id":channel, "title":channel, "ready":False,
+              "connect":connections.connect_info(channel, None, True)},
+             {"title":"Calendar", "ready":False, "connect":{"kind":"oauth","available":False,"alt_key":True}}]
+    calls = []
+    monkeypatch.setattr(connectors_q, "_page_cards", lambda: calls.append(1) or cards)
+    result = connectors_q.route(f"Is my {channel} connected?")["reply"]
+    assert len(calls) == 1
+    assert "Coming soon" in result.splitlines()[0]
+    available, unavailable = result.split("You can connect these accounts now.")[1].split("These aren't ready to connect yet.")
+    assert "Calendar" in available and channel not in available and channel in unavailable
+    assert "Calendar" not in unavailable
+    cards[0]["ready"] = True
+    assert "saved but not tested" in connectors_q.one(f"Is my {channel} connected?", cards)
+    cards[0]["badge"] = {"state": "connected"}
+    assert "yes, it's connected" in connectors_q.one(f"Is my {channel} connected?", cards)
