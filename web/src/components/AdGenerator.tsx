@@ -2,10 +2,11 @@ import { ASK_API } from "@/lib/brand";
 import * as React from "react";
 import { api } from "@/lib/api";
 import { Badge, Button, Card, CardHeader } from "@/components/ui";
+import { CtaLink } from "@/components/CtaLink";
 
 /** "Generate image ad" / "Generate video ad": every press starts a NEW Higgsfield job, polled until done.
  *  Never a blank or error page: missing key, busy, limit and failures all render a friendly message. */
-interface Job { for_client?: string; id: string; kind: "image" | "video"; aspect: string; status: string; stage?: string; progress?: number; message?: string; url?: string; brief?: string }
+interface Job { for_client?: string; id: string; kind: "image" | "video"; aspect: string; status: string; stage?: string; progress?: number; message?: string; url?: string; brief?: string; cta_url?: string; cta_label?: string }
 const FALLBACK = "Couldn't reach the generator just now. Nothing was charged for a failed request; try again in a minute.";
 const LIVE = ["queued", "generating", "checking"];
 
@@ -56,7 +57,7 @@ export default function AdGenerator({ client, initialBrief }: { client: string; 
           <div key={j.id} className="rounded-md border p-2 text-[13px]">
             <div className="mb-1 flex items-center gap-2"><Badge tone={j.status === "done" ? "ok" : LIVE.includes(j.status) ? "neutral" : "warn"}>{j.kind} · {j.aspect}</Badge><span className="text-muted-foreground">{LIVE.includes(j.status) ? "Generating…" : j.stage}</span></div>
             {LIVE.includes(j.status) && <><div className="h-1.5 w-full overflow-hidden rounded bg-muted"><div className="h-full bg-primary transition-all" style={{ width: `${Math.max(5, j.progress ?? 5)}%` }} /></div><p className="mt-1 text-muted-foreground">{j.stage ?? "Queued"}{j.kind === "video" ? " · videos take a few minutes" : ""}</p></>}
-            {j.status === "done" && j.url && (j.kind === "video" ? <video src={j.url} controls className="w-full rounded" /> : <img src={j.url} alt="Generated ad" className="w-full rounded" />)}
+            {j.status === "done" && j.url && (j.kind === "video" ? <video src={j.url} controls className="w-full rounded" /> : <><img src={j.url} alt="Generated ad" className="w-full rounded" /><CtaLink label={j.cta_label || "Open destination"} url={j.cta_url} compact /></>)}
             {!LIVE.includes(j.status) && j.status !== "done" && <p>{j.message ?? FALLBACK}</p>}
           </div>
         ))}

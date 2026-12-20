@@ -164,7 +164,13 @@ def creative_sets(u=Depends(R("mbang")), client: str = ""):
 def creative_set(sid: str, u=Depends(R("mbang"))):
     rec = _cs().get(u["username"], sid)
     if not rec: raise HTTPException(404, "not found")
-    return {k: rec[k] for k in ("id", "title", "created", "items", "docs", "zip", "counts", "review") if k in rec}
+    from . import cta_dest
+    dest = cta_dest.describe(u)
+    out = {k: rec[k] for k in ("id", "title", "created", "items", "docs", "zip", "counts", "review") if k in rec}
+    out["cta_url"] = dest.get("url") or ""
+    out["cta_label"] = "Open destination"
+    out["cta"] = dest
+    return out
 
 
 @router.get(CSP + "/{sid}/file/{name}")

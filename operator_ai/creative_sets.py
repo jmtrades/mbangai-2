@@ -83,8 +83,10 @@ def _cta(S, th, y, c, label, fill, ink, m=40.0):
     label = _one_line(label, ls, lw, True, f) if label and lw > 70 else ""
     if label: S.text(m + 18, y + (56 - ls * DD.LH) / 2, lw, label, ls, ink, fill, True, hmax=18, role="body")
     bx = m + w - bw - 8 if label else m + (w - bw) / 2
-    S.rect(bx, y + 8, bw, 40.0, P["accent"], r=10)
-    S.text(bx, y + 18.2, bw, text, 16, P["on_accent"], P["accent"], True, align="c", hmax=20, role="body")
+    from . import cta_dest
+    dest = cta_dest.pdf_uri(explicit=c.get("cta_url") or c.get("url"))
+    S.rect(bx, y + 8, bw, 40.0, P["accent"], r=10, role="cta", link=dest)
+    S.text(bx, y + 18.2, bw, text, 16, P["on_accent"], P["accent"], True, align="c", hmax=20, role="cta")
 
 def _pill(S, th, x, y, t, fill, ink, size=12.0, maxw=440.0):
     f = th["body_font"]; t = _one_line(str(t or "").upper(), size, maxw - 28, True, f)

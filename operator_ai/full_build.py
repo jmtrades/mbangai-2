@@ -257,7 +257,8 @@ def deck_files(slides, title, key, footer=None):
     out["html"] = "deck.html"; out["dir"] = d.name
     try:   # the same slides, one page each, as a PDF
         from . import pdfout
-        (d / "deck.pdf").write_bytes(pdfout.slides_pdf(slides, title, footer or "")); out["pdf"] = "deck.pdf"
+        from . import cta_dest
+        (d / "deck.pdf").write_bytes(pdfout.slides_pdf(slides, title, footer or "", cta_url=cta_dest.pdf_uri())); out["pdf"] = "deck.pdf"
     except Exception as e:
         out["pdf_error"] = f"{type(e).__name__}"
     return out

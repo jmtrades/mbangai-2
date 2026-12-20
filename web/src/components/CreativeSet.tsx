@@ -5,10 +5,11 @@ import * as React from "react";
 import { Download, Loader2 } from "lucide-react";
 import { ASK_API } from "@/lib/brand";
 import { api, send } from "@/lib/api";
+import { CtaLink } from "@/components/CtaLink";
 
 interface Item { file: string; w: number; h: number; kind: "ad" | "mockup" | "carousel" | "thumbnail"; n?: number; name: string; hook?: string; size?: string; size_name?: string; pixels?: string }
 interface Doc { base: string; label: string; pptx: string; pdf: string; pages: number }
-interface SetView { review?: string; id: string; title: string; items: Item[]; docs: Doc[]; zip: string; counts: { ads: number; sizes: number; previews: number; carousel: number; thumbnail: number } }
+interface SetView { review?: string; id: string; title: string; items: Item[]; docs: Doc[]; zip: string; counts: { ads: number; sizes: number; previews: number; carousel: number; thumbnail: number }; cta_url?: string; cta_label?: string }
 
 const SIZES: [string, string][] = [["feed", "Feed 4:5"], ["story", "Story 9:16"], ["square", "Square 1:1"]];
 const btn = "inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium text-foreground/85 transition hover:border-foreground/30 hover:text-foreground";
@@ -106,6 +107,7 @@ function SetContents({ id }: { id: string }) {
       <p className="mt-2 text-[13px] font-medium">{label}</p>
       {sub ? <p className="text-[12px] leading-[1.45] text-muted-foreground">{sub}</p> : null}
       <a href={url(i.file)} download={i.file} className={`${btn} mt-2`}><Download size={13} />PNG{i.pixels ? ` · ${i.pixels}` : ""}</a>
+      {i.kind === "ad" || i.kind === "carousel" || i.kind === "mockup" ? <CtaLink label={v.cta_label || "Open destination"} url={v.cta_url} compact /> : null}
     </li>
   );
   return (

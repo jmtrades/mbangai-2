@@ -1008,7 +1008,9 @@ def room_html(ev, token="", replay=False, now=None):
                 + (f' The next showing is <a href="/w/{e(nxt)}/room">here</a>.' if nxt else "") + f'</p><p style="color:#6b7385;font-size:12px">{e(DISCLOSE)}</p></body></html>')
     live = replay or st <= now; vid = ev.get("recording_url") or ""
     slides = [{"t": s["title"], "b": s["bullets"], "n": s["notes"]} for s in ev["plan"]["slides"]]
-    cta = (ev.get("site") or {}).get("url", "").replace("/register", "/apply") or "#"
+    from . import cta_dest
+    site_url = ((ev.get("site") or {}).get("url") or "").replace("/register", "/apply")
+    cta = cta_dest.clean(site_url) or cta_dest.html_href(explicit=site_url, fallback=f"/w/{ev['id']}/room")
     demo = '<div class="demo">DEMO webinar — test registrants are fictional</div>' if ev.get("demo") else ""
     return f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(ev['plan']['title'])}</title>
 <style>body{{margin:0;font-family:system-ui,sans-serif;background:#0b0d12;color:#eef0f4}}.top{{padding:14px 18px;border-bottom:1px solid #1f2430;display:flex;justify-content:space-between;gap:10px;align-items:center}}

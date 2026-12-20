@@ -70,7 +70,10 @@ def _fit(t, w, hmax, sizes, bold, font):
 class _Slide:
     """Shapes of one slide. Text boxes carry the colour behind them so contrast can be checked."""
     def __init__(self, theme, bg, w=W, h=H): self.t = theme; self.bg = bg; self.w = w; self.h = h; self.p = [{"k": "rect", "x": 0, "y": 0, "w": w, "h": h, "fill": bg, "role": "bg"}]
-    def rect(self, x, y, w, h, fill, r=0, line=None, role="shape"): self.p.append({"k": "rect", "x": x, "y": y, "w": w, "h": h, "fill": fill, "r": r, "line": line, "role": role})
+    def rect(self, x, y, w, h, fill, r=0, line=None, role="shape", link=None):
+        rec = {"k": "rect", "x": x, "y": y, "w": w, "h": h, "fill": fill, "r": r, "line": line, "role": role}
+        if link: rec["link"] = link
+        self.p.append(rec)
     def oval(self, x, y, w, h, fill): self.p.append({"k": "oval", "x": x, "y": y, "w": w, "h": h, "fill": fill, "role": "shape"})
     def image(self, x, y, w, h, path, bg, contain=False): self.p.append({"k": "image", "x": x, "y": y, "w": w, "h": h, "path": str(path), "bg": bg, "contain": contain, "role": "image"})
     def text(self, x, y, w, t, sizes, colour, bg, bold=False, head=False, align="l", hmax=None, role="body"):
@@ -327,6 +330,12 @@ def _draw(th, s, i, n, title, k):
         y = S.text(110, y, W - 220, s["head"], (44, 38, 33, 28, 24), P["band_ink"], P["band"], True, True, "c", hmax=180, role="title") + 22
         S.rect(W / 2 - 36, y, 72, 5, P["band_accent"]); y += 28
         for b in s["body"][:4]: y = S.text(150, y, W - 300, b, (22, 20, 18, 16, 14), P["band_muted"], P["band"], align="c", hmax=62, role="bullet") + 10
+        from . import cta_dest
+        dest = cta_dest.pdf_uri()
+        label = "Book a call"
+        bw = 200.0
+        S.rect(W / 2 - bw / 2, min(y + 8, H - 90), bw, 40, P["accent"], r=10, role="cta", link=dest)
+        S.text(W / 2 - bw / 2, min(y + 18, H - 80), bw, label, 16, P["on_accent"], P["accent"], True, align="c", hmax=22, role="cta")
         S.text(M, H - 34, 520, pdfout._fit(title, 9, 500), 9, P["band_muted"], P["band"], role="foot")
         S.text(W - M - 80, H - 34, 80, f"{i + 1} / {n}", 9, P["band_muted"], P["band"], align="r", role="foot")
         return S
@@ -578,9 +587,10 @@ def _path_round(x, y, w, h, r):
 def to_pdf(deck):
     pages, images = [], []
     for sc in _pics(deck["scenes"]):
-        ops = []; used = []; W, H = sc.get("w", globals()["W"]), sc.get("h", globals()["H"])
+        ops = []; used = []; links = []; W, H = sc.get("w", globals()["W"]), sc.get("h", globals()["H"])
         for p in sc["p"]:
             y = H - p["y"] - p["h"]   # PDF origin is bottom-left
+            if p.get("link"): links.append((p["x"], y, p["w"], p["h"], p["link"]))
             if p["k"] == "rect":
                 shape = _path_round(p["x"], y, p["w"], p["h"], p["r"]) if p.get("r") else b"%.2f %.2f %.2f %.2f re" % (p["x"], y, p["w"], p["h"])
                 if p.get("fill"): ops.append(_c(p["fill"]) + b" rg " + shape + b" f")
@@ -598,18 +608,23 @@ def to_pdf(deck):
                     x = p["x"] if p["align"] == "l" else p["x"] + (p["w"] - lw) / (2 if p["align"] == "c" else 1)
                     base = H - (p["y"] + p["size"] * 0.93 + j * p["size"] * LH)
                     ops.append(b"BT " + _c(p["colour"]) + b" rg /" + fn + b" %.1f Tf %.2f %.2f Td (" % (p["size"], x, base) + pdfout._esc(ln) + b") Tj ET")
-        pages.append((ops, sorted(set(used)), W, H))
+        pages.append((ops, sorted(set(used)), W, H, links))
     objs = [None, b"<< /Type /Catalog /Pages 2 0 R >>", None] + [b"<< /Type /Font /Subtype /Type1 /BaseFont /%s /Encoding /WinAnsiEncoding >>" % f for f in (b"Helvetica", b"Helvetica-Bold", b"Times-Roman", b"Times-Bold")]
     im_obj = []
     for data, w, h in images:
         objs.append(b"<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length %d >>\nstream\n" % (w, h, len(data)) + data + b"\nendstream")
         im_obj.append(len(objs) - 1)
     kids = []
-    for ops, used, W, H in pages:
+    for ops, used, W, H, links in pages:
         raw = zlib.compress(b"\n".join(ops))
         objs.append(b"<< /Length %d /Filter /FlateDecode >>\nstream\n" % len(raw) + raw + b"\nendstream"); content = len(objs) - 1
         xo = b" /XObject << " + b" ".join(b"/Im%d %d 0 R" % (k, im_obj[k]) for k in used) + b" >>" if used else b""
-        objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >>%s >> /Contents %d 0 R >>" % (W, H, xo, content))
+        annots = []
+        for x, y, w, h, uri in links:
+            objs.append(b"<< /Type /Annot /Subtype /Link /Rect [%.2f %.2f %.2f %.2f] /Border [0 0 0] /A << /S /URI /URI (%s) >> >>" % (x, y, x + w, y + h, pdfout._pdf_uri(uri)))
+            annots.append(len(objs) - 1)
+        extra = (b" /Annots [" + b" ".join(b"%d 0 R" % a for a in annots) + b"]") if annots else b""
+        objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >>%s >> /Contents %d 0 R%s >>" % (W, H, xo, content, extra))
         kids.append(len(objs) - 1)
     objs[2] = b"<< /Type /Pages /Kids [" + b" ".join(b"%d 0 R" % k for k in kids) + b"] /Count %d >>" % len(kids)
     out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n"); offs = [0]
@@ -710,8 +725,12 @@ def to_html(deck, footer=""):
     css = (".sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}" "body{margin:0;background:#e9e6df;font:15px/1.5 -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#16181d}.top{text-align:center;font-size:13px;color:#555;margin:18px 12px 0}"
            ".s{width:min(1100px,94vw);margin:22px auto}.f{aspect-ratio:16/9;border-radius:10px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.14);background:#fff}.f svg{display:block;width:100%;height:100%}"
            "aside{margin:8px 4px 0;font-size:13px;color:#555}@media print{@page{size:13.333in 7.5in;margin:0}body{background:#fff}.top,aside{display:none}.s{width:13.333in;margin:0;break-after:page}.f{border-radius:0;box-shadow:none}}")
-    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{t} · slides</title><style>{faces}{css}</style></head>'
-            f'<body><p class="top">{t} · {n} slides' + (f" · {_e(footer)}, check before you present" if footer else "") + f" · Print to save as PDF</p>{cards}</body></html>")
+    from . import cta_dest
+    href = cta_dest.html_href()
+    cta = (f'<p class="top"><a class="btn" href="{_e(href)}">Book a call</a></p>' if href and href != "#cta-form"
+           else cta_dest.lead_form("Book a call", heading="Next step"))
+    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{t} · slides</title><style>{faces}{css}.btn{{display:inline-block;padding:10px 16px;border-radius:8px;background:#16181d;color:#fff;text-decoration:none}}</style></head>'
+            f'<body><p class="top">{t} · {n} slides' + (f" · {_e(footer)}, check before you present" if footer else "") + f" · Print to save as PDF</p>{cards}{cta}</body></html>")
 
 
 # ------------------------------------------------------------------ files, versions, the member's recent styles

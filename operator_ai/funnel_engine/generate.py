@@ -330,7 +330,7 @@ def _doc(title, body, bp, ctx, role):
     js = _JS.replace("/*CONVERSION*/", CONVERSION) if role == "register" else _JS.replace("/*CONVERSION*/", "")
     if role == "register": body += _form(bp, ctx)
     tags = [t for t in (_pixel(ctx.get("meta_pixel_id")), _gtm(ctx.get("gtm_id"))) if t]
-    if tags: ai += '<p class="muted" style="font-size:12px"><a href="#" data-trk-change>Ad measurement choice</a></p>'
+    if tags: ai += '<p class="muted" style="font-size:12px"><button type="button" data-trk-change>Ad measurement choice</button></p>'
     body = body.replace("</footer>", ai + "</footer>", 1) if ai else body
     return (f'<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>{S.E(title)}</title><meta name="generator" content="MBang AI (AI-assisted)"><style>{S.css(bp)}</style>'

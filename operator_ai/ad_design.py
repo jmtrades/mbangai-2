@@ -15,6 +15,10 @@ LAYOUT_NAMES = {"mockup": "Hook + programme mockup", "callout": "Pain call-out �
 DEFAULT = {"ink": "#101218", "paper": "#f6f3ec", "accent": "#ff5a1f", "accent2": "#ffc94d", "source": "default"}
 E = lambda s: _h.escape(str(s or ""), quote=True)
 
+def _cta_href(c):
+    from . import cta_dest
+    return cta_dest.html_href(explicit=(c or {}).get("cta_url") or (c or {}).get("url"))
+
 # ---------------------------------------------------------------- colour
 def _rgb(hx):
     hx = hx.lstrip("#")
@@ -328,8 +332,9 @@ def tpl(layout, c, k, w, h):
     off = E(brand_name(k, c) or c.get('eyebrow') or '')
     sm = E(c.get('eyebrow') if brand_name(k, c) else _short(c.get('sub'), 60))   # no repeated line when the eyebrow stands in for the name   # CTA bar names the real business/offer, never a placeholder like 'the programme'
     disc = "<div class='disc'>Illustrative mockup of the programme</div>"
-    cta = (f"<div class='cta' style='background:rgba(255,255,255,.08);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.14)'>"
-           f"<div class='o' style='color:#fff'>{off}<small>{sm}</small></div><div class='btn' style='background:{a};color:{on(a)}'>{E(c.get('cta'))}</div></div>")
+    href = _cta_href(c)
+    cta = (f"<a class='cta' href='{E(href)}' style='background:rgba(255,255,255,.08);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.14);text-decoration:none'>"
+           f"<div class='o' style='color:#fff'>{off}<small>{sm}</small></div><div class='btn' style='background:{a};color:{on(a)}'>{E(c.get('cta'))}</div></a>")
     if layout == "mockup":
         extra = (".mk .grid{flex:1;display:grid;gap:30px;min-height:0}.mk h1{color:#fff;flex:1}.mk h1 em{color:var(--hid)}"
                  ".mk .pv{display:flex;justify-content:center;align-items:center;min-height:0;height:100%;padding:8px 0}"
@@ -355,8 +360,8 @@ def tpl(layout, c, k, w, h):
                  ".tall .co .li{font-size:40px}.tall .co .col{padding:36px}.sq .co .li{font-size:27px}.sq .co .col{padding:22px 26px;gap:14px}.sq .co .vs{margin-top:26px}.sq .co .cta{padding:18px 26px;margin-top:20px!important}.sq .co .top{margin-bottom:22px!important}.sq .co .li span{width:32px;height:32px}.co .sub{margin-top:14px}")
         cols = (f"<div class='col bad' style='background:#ece8de'><h3>The old way</h3>" + "".join(f"<div class='li'><span style='background:#d9d3c5'>✕</span>{E(x)}</div>" for x in bad) + "</div>"
                 f"<div class='col good' style='background:{ink};color:#fff'><h3 style='color:{k['accent2']}'>The new way</h3>" + "".join(f"<div class='li'><span style='background:{a};color:{on(a)}'>✓</span>{E(x)}</div>" for x in good) + "</div>")
-        ctab = (f"<div class='cta' style='background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.08);margin-top:28px'><div class='o'>{off}<small>{E(_short(c.get('sub'), 70))}</small></div>"
-                f"<div class='btn' style='background:{ink};color:#fff'>{E(c.get('cta'))}</div></div>")
+        ctab = (f"<a class='cta' href='{E(_cta_href(c))}' style='background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.08);margin-top:28px;text-decoration:none;color:inherit'><div class='o'>{off}<small>{E(_short(c.get('sub'), 70))}</small></div>"
+                f"<div class='btn' style='background:{ink};color:#fff'>{E(c.get('cta'))}</div></a>")
         body = (f"<div class='safe co' style='--on:{on(a)}'><div class='top' style='margin-bottom:34px'>{_mark(k, c, light=False)}</div>"
                 f"<div class='hook fit' data-min='60' data-max='{150 if not tall else 160}' style='height:{250 if square else 380 if not tall else 520}px;flex:none'><div class='in'><h2>{E(c.get('pain'))}</h2></div></div>"
                 f"<div class='vs'>{cols}</div>{ctab}</div>" + _grain(0.06))
@@ -372,8 +377,8 @@ def tpl(layout, c, k, w, h):
                  ".sp .blob{position:absolute;width:70%;aspect-ratio:1;border-radius:50%;right:-25%;top:-18%;background:radial-gradient(circle,var(--accent2) 0%,transparent 65%);opacity:.55}"
                  ".sp .st>div{min-width:0}.sp .st b,.sp .st i{white-space:normal;overflow:visible;overflow-wrap:break-word}.sq .sp .st{padding:18px 26px}.sq .sp .n{font-size:64px;width:70px}.sq .sp .st b{font-size:30px}.sq .sp .st i{font-size:22px}")
         steps = "".join(f"<div class='st'><div class='n'>0{i + 1}</div><div><b>{E(s.get('t'))}</b><i>{E(s.get('d'))}</i></div></div>" for i, s in enumerate(st))
-        ctab = (f"<div class='cta' style='background:{ink}'><div class='o' style='color:#fff'>{off}<small>{sm}</small></div>"
-                f"<div class='btn' style='background:{a};color:{on(a)}'>{E(c.get('cta'))}</div></div>")
+        ctab = (f"<a class='cta' href='{E(_cta_href(c))}' style='background:{ink};text-decoration:none'><div class='o' style='color:#fff'>{off}<small>{sm}</small></div>"
+                f"<div class='btn' style='background:{a};color:{on(a)}'>{E(c.get('cta'))}</div></a>")
         body = (f"<div class='bg'></div><div class='blob'></div><div class='safe sp'><div class='top'>{_mark(k, c, light=False)}"
                 f"<div class='pill' style='background:{ink};color:#fff;font-size:22px'>How it works</div></div>"
                 f"{_hl(c, mn=44, mx=150)}<div class='steps'>{steps}</div>{ctab}</div>" + _grain(0.05))
@@ -522,7 +527,7 @@ def feature(c, k, w, h):
         extra += ".feature .visual{height:21%}.feature .btn{font-size:40px}.feature footer{border-top:2px solid currentColor;padding-top:30px}"
     title = _hl(c, mn=26, mx=164)
     frame = f"<div class='visual'>{art}</div>"
-    action = f"<div class='btn'>{E(c['cta'])}</div>" if c.get("cta") else ""
+    action = f"<a class='btn' href='{E(_cta_href(c))}'>{E(c['cta'])}</a>" if c.get("cta") else ""
     body = (f"<div class='safe feature'><div class='top'>{_mark(k, c, bold)}<div class='aud'>{E(c['eyebrow'])}</div></div>"
             + (title + frame if bold or photo else frame + title)
             + f"<footer><div class='sub'>{E(c['sub'])}</div>{action}</footer></div>")

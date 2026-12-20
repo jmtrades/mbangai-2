@@ -136,7 +136,9 @@ export function ExampleCreatives({ onUse }: { onUse?: (copy: string) => void }) 
                 <p className="text-[11px] text-muted-foreground">{a.niche} · fictional</p>
                 <p className="text-[13.5px] leading-[1.3] font-semibold tracking-[-0.01em]">{a.headline}</p>
                 <p className="mt-1 text-[11.5px] leading-[1.4] text-muted-foreground">{a.sub}</p>
-                <p className="mt-2 inline-flex h-6 items-center rounded-[8px] bg-foreground px-2 text-[11px] font-medium text-background">{a.cta}</p>
+                {onUse
+                  ? <button type="button" className="mt-2 inline-flex h-6 items-center rounded-[8px] bg-foreground px-2 text-[11px] font-medium text-background" onClick={() => onUse(EXAMPLE_AD_COPY[a.img])}>{a.cta}</button>
+                  : <a href="#/agent" className="mt-2 inline-flex h-6 items-center rounded-[8px] bg-foreground px-2 text-[11px] font-medium text-background">{a.cta}</a>}
               </figcaption>
             </figure>
             {onUse && <button type="button" className="mt-2 text-[12px] text-muted-foreground underline underline-offset-2 hover:text-foreground" onClick={() => onUse(EXAMPLE_AD_COPY[a.img])}>Review this example</button>}

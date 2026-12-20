@@ -135,6 +135,29 @@ def prospects(q: str = "", u=Depends(R("mbang"))):
     rows, gen = prospect_scan.match(q, 50)
     return {"label": prospect_scan.LABEL, "generated": gen, "prospects": rows}
 
+def _cta_pack(user):
+    from . import cta_dest
+    return cta_dest.describe(user)
+
+
+def _jobs_with_cta(jobs, user):
+    dest = _cta_pack(user)
+    out = []
+    for j in jobs or []:
+        if not isinstance(j, dict):
+            out.append(j); continue
+        copy = j.get("copy") if isinstance(j.get("copy"), dict) else {}
+        out.append({**j, "cta_url": j.get("cta_url") or dest.get("url") or "",
+                    "cta_label": j.get("cta_label") or copy.get("cta") or "Open destination"})
+    return out
+
+
+@router.get("/api/mbang/cta-destination")
+def cta_destination(u=Depends(R("mbang"))):
+    """Workspace booking / funnel / checkout URL used by generated CTAs. Empty url means the page uses its own lead form."""
+    return _cta_pack(u)
+
+
 @router.get("/api/mbang/creatives")
 def creatives_list(u=Depends(R("mbang")), for_client: str | None = None):
     """Fix 13 Nov v2 (I-2): the ads this workspace made (finished creative jobs with a file) come first, newest first, each with a
@@ -157,13 +180,16 @@ def creatives_list(u=Depends(R("mbang")), for_client: str | None = None):
     done = [j for j in mine if j.get("status") == "done" and j.get("url")]
     queued = [j for j in mine if j.get("status") in ("queued", "generating", "checking", "paused")]
     if for_client or tenancy.is_client() or u.get("role") not in ("owner", "coach"):
-        return {"label": "Your ad creatives", "done": done, "queued": queued, "jobs": done, "render_credits": rc, "limits": _member_limits()}
+        done, queued = _jobs_with_cta(done, u), _jobs_with_cta(queued, u)
+        return {"label": "Your ad creatives", "done": done, "queued": queued, "jobs": done, "render_credits": rc, "limits": _member_limits(), "cta": _cta_pack(u)}
     demo = u.get("role") == "owner"
     more_done, more_queued = creatives.done(demo=demo), creatives.pending()
     if not demo:   # v5 G1.12: a non-owner's JSON never carries the render provider's name, not even as a key (the app doesn't read it)
         _strip = lambda js: [{("render" if k == "higgsfield" else k): v for k, v in j.items()} if isinstance(j, dict) else j for j in js]
         more_done, more_queued = _strip(more_done), _strip(more_queued)
-    return {"label": "Your ad creatives", "done": done + more_done, "queued": queued + more_queued, "jobs": done, "render_credits": rc}
+    done, queued = _jobs_with_cta(done, u), _jobs_with_cta(queued, u)
+    more_done, more_queued = _jobs_with_cta(more_done, u), _jobs_with_cta(more_queued, u)
+    return {"label": "Your ad creatives", "done": done + more_done, "queued": queued + more_queued, "jobs": done, "render_credits": rc, "cta": _cta_pack(u)}
 
 def _staff(u): return u.get("role") in ("owner", "coach")
 def _other_workspace(name_or_jid, u):
@@ -331,7 +357,7 @@ def creatives_job(jid: str, u=Depends(R("mbang"))):
     from . import creative_jobs
     j = None if _other_workspace(jid, u) else creative_jobs.get(jid)
     if not j: raise HTTPException(404, "not found")
-    return j
+    return _jobs_with_cta([j], u)[0]
 
 @router.get("/api/mbang/creatives/{name}")
 def creative_file(name: str, u=Depends(R("mbang"))):
