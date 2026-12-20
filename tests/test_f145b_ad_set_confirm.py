@@ -28,6 +28,11 @@ def env(monkeypatch):
     monkeypatch.setattr(agent, "_watch_creative", lambda *a, **k: None)
     bal = {"v": 1000.0}
     monkeypatch.setattr(credits, "balance", lambda: {"charged": True, "balance": bal["v"]})
+    # 20 Dec: the confirmed set is delivered to the chat that asked, so the chat (and a reply in it) has to exist
+    from operator_ai import threads
+    threads.init(); user = {"username": "mia@shop.example", "role": "student"}
+    tid = threads.create(user, "Ads", source=agent.SOURCE); threads.add_message(tid, "assistant", "Here is your ad set.", meta={"events": []})
+    monkeypatch.setattr(Turn, "tid", tid)
     return {"started": started, "ran": ran, "bal": bal, "user": {"username": "mia@shop.example", "role": "student"}}
 
 def test_card_first_nothing_rendered(env):

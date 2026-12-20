@@ -327,6 +327,27 @@ def _video_stop(jid, kind, j, why, err=None):
     return True
 
 
+UNDELIVERED = "This one couldn't be put in your chat, so it wasn't kept. Nothing was charged for it."
+
+def undeliverable(jid):
+    """The card for this render could not be saved where the member sees it (the chat and the Library read the same saved card).
+    It is never charged: a render that hasn't started stops here; one already running is dropped and its hold given back when it
+    finishes (_run_hf / _run_inhouse)."""
+    j = _load().get(jid)
+    if not j: return False
+    if j.get("status") == "queued" and j.get("source") == "inhouse":   # deferred to the caller's queue: it simply never runs
+        _set(jid, undeliverable=True, status="failed", stage="Not charged", progress=100, charged=0, fallback=False, message=UNDELIVERED)
+    else:
+        _set(jid, undeliverable=True)
+    return True
+
+def _drop_undelivered(jid, kind):
+    _release_failed_slot(jid, "undeliverable")
+    _release_studio(jid)
+    _fallback_log(jid, kind, "undeliverable", None)
+    _set(jid, status="failed", stage="Not charged", progress=100, charged=0, fallback=False, message=UNDELIVERED, error="undeliverable")
+
+
 def _give_up(jid, kind, reason, err=None):
     if kind == "image" and "direction" in (_load().get(jid) or {}):
         _release_failed_slot(jid, str(reason))
@@ -992,6 +1013,10 @@ def _run_hf(jid):
                 r["film_error"] = str(exc)
                 r["attempts"][-1].update(ok=False, reasons=[str(exc)])
                 Path(r["path"]).unlink(missing_ok=True)
+        if r.get("ok") and (_load().get(jid) or {}).get("undeliverable"):
+            # Nowhere to show it: before _finish, so the passing attempt's hold is given back like a failed one.
+            r["ok"] = False; r["undelivered"] = True
+            Path(r["path"]).unlink(missing_ok=True)
     except MemberOutOfCredits as e:
         _set(jid, status="paused_for_credits", stage="Paused: out of credits", progress=0, need_credits=e.need, paused_at=time.time(),
              message=f"Paused, nothing lost. About {e.need:g} credits to finish. Top up or upgrade and it resumes by itself.")
@@ -1034,6 +1059,7 @@ def _run_hf(jid):
         _set(jid, status="failed", stage="Stopped", message=FRIENDLY["failed"], error=f"{type(e).__name__}"[:80]); return
     finally:
         _finish(r["job_id"] if r and r.get("ok") else None)
+    if r.get("undelivered"): return _drop_undelivered(jid, kind)
     if any("NoKey" in " ".join(a.get("reasons", [])) for a in r.get("attempts", [])):
         if j.get("fallback"): return _give_up(jid, kind, "needs_key", "quality gate reported NoKey")
         _fallback_log(jid, kind, "needs_key", "quality gate reported NoKey")
@@ -1177,6 +1203,7 @@ def _run_inhouse(jid, reason=None):
     """Higgsfield couldn't render: lay the ad out in-house (designed templates + headless Chrome; ffmpeg for motion). Honest label, never 'Higgsfield'."""
     from . import inhouse_ad as I
     j = _load()[jid]; reason = reason or j.get("reason") or "no_credits"
+    if j.get("undeliverable"): return _drop_undelivered(jid, j.get("kind"))   # no card to show it on: no in-house stand-in, no charge
     why = INHOUSE_WHY.get(reason, "the professional renderer couldn't render it")
     _set(jid, status="generating", source="inhouse", reason=reason, progress=15, settings=_inhouse_settings(j.get("want_aspect") or j.get("aspect")),
          stage=("Writing the hook and captions" if j["kind"] == "video" else "Writing the copy and laying out the ad") + " in-house")

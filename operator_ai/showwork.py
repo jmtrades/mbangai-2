@@ -131,6 +131,19 @@ def context_line(w):
     return (f"RESEARCH: client {w.get('client')}; market {w.get('market')}; pains {'; '.join(w.get('pains') or [])}; "
             f"LEAD ANGLE: {angle(w)} ({w.get('why_chosen')}).")[:900]
 
+def image_renderer_on():
+    """True when this server can turn a brief into an ad image: the professional renderer, AI images, or the in-house designer."""
+    try:
+        from . import media_providers as M
+        if M.configured() or M.xai_image_on(): return True
+    except Exception: pass
+    try:
+        import importlib.util
+        from . import inhouse_ad
+        return bool(inhouse_ad.chrome_ok()) or importlib.util.find_spec("PIL") is not None   # no Chrome: the simple layout still renders
+    except Exception:
+        return False
+
 def section(skill_key, w):
     """Markdown appended to the deliverable: the work behind it, labelled."""
     md = ["## The work behind this", ""]
@@ -141,7 +154,9 @@ def section(skill_key, w):
         md += ["**Angles tested on paper:**", ""] + [f"{i+1}. {a.get('angle')}: {a.get('why')}" + ("  ← picked" if i == w.get("chosen") else "") for i, a in enumerate(w["angles"][:3])]
         md += ["", f"Why that one: {w.get('why_chosen')}", ""]
     if skill_key in ("ads", "media_buying") and w.get("image_briefs"):
-        md += ["**Image creatives (briefs, not generated):** no image model is connected, so these are the briefs your designer or image tool runs.", ""]
+        # Only say "not generated" when nothing here can render: with a renderer on, the ad set's images are made from these briefs.
+        md += ["**Image creatives (briefs):** the briefs behind each ad image.", ""] if image_renderer_on() else \
+              ["**Image creatives (briefs, not generated):** no image model is connected, so these are the briefs your designer or image tool runs.", ""]
         for b in w["image_briefs"][:3]:
             md += ["- " + " · ".join(x for x in (f"**{b.get('ad')}**", str(b.get('format') or ''), f"Visual: {b.get('visual')}" if b.get('visual') else "",
                                                   f"First 3s: {b.get('first_3s')}" if b.get('first_3s') else "", f"Overlay: \"{b.get('text_overlay')}\"" if b.get('text_overlay') else "") if x)]

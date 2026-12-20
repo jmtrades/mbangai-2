@@ -2532,19 +2532,65 @@ def _render_credits():
     except Exception:
         return 0.0
 
+class AdSetUndeliverable(RuntimeError):
+    """The confirmed ad set has no saved chat message to put its creatives on: nothing is rendered, held or charged."""
+
+_LATE_LOCK = threading.Lock()
+
+def _late_event(mid, ev):
+    """Put one card on a chat message outside its turn: on the live turn while it still runs, otherwise appended to the saved message
+    (the chat on reload and the Library both read creative cards from there). Returns the saved event, None when there is no message."""
+    lv = live(mid)
+    if lv and not lv.done: return lv.emit({k: v for k, v in ev.items() if k != "at"})
+    with _LATE_LOCK:   # several renders finish close together: one read-modify-write of the message at a time
+        row = db.q("SELECT text, meta FROM messages WHERE id=?", (mid,), one=True)
+        if not row: return None
+        out = {**ev, "at": ev["at"] if ev.get("at") is not None else len(row["text"] or ""), "ts": 0, "late": True}
+        if lv: lv.events.append(out)
+        m = json.loads(row["meta"] or "{}"); m.setdefault("events", []).append(out)
+        db.x("UPDATE messages SET meta=? WHERE id=?", (json.dumps(m, default=str)[:400000], mid))
+    return out
+
+def _adset_card_message(thread_id, user):
+    """The saved reply a confirmed ad set's creative cards go on: the one that showed its cost card, else the newest reply in that chat.
+    None when the chat (or any reply in it) is gone."""
+    try: tid = int(thread_id)
+    except (TypeError, ValueError): return None
+    if not db.q("SELECT id FROM threads WHERE id=? AND username=?", (tid, (user or {}).get("username")), one=True): return None
+    rows = db.q("SELECT id, meta FROM messages WHERE thread_id=? AND role='assistant' ORDER BY id DESC LIMIT 40", (tid,)) or []
+    for r in rows:
+        meta = r["meta"] or ""
+        if '"cost_confirm"' in meta and '"ad_set_render"' in meta: return r["id"]
+    return rows[0]["id"] if rows else None
+
 class _Headless:
     """F-145 (b): the confirmed ad set runs after the chat turn has ended (Go ahead on the cost card): no live turn to stream to.
-    The creatives land in the member's library as they finish, and the cost card follows the row to 'done'."""
+    Each creative card is saved on the chat message that asked (card_mid), which is what the chat and the Library show. A card that
+    can't be saved is listed in `unsaved`, so its render is never charged."""
     mid = None
+    def __init__(self, card_mid=None, user=None): self.card_mid, self.user, self.unsaved = card_mid, user, []
     def step(self, *a, **k): return None
-    def emit(self, ev): return {"at": time.time()}
+    def emit(self, ev):
+        if self.card_mid is None or ev.get("kind") != "creative": return {"at": time.time()}
+        try:
+            if _member_facing(self.user):
+                from . import whitelabel as _wl
+                ev = _wl.obj(ev)
+            saved = _late_event(self.card_mid, ev)
+        except Exception:
+            traceback.print_exc(); saved = None
+        if saved is None:
+            self.unsaved.append((ev.get("job") or {}).get("id")); return {"at": None}
+        return {"at": saved.get("at")}
 
 def run_confirmed_ad_set(user, answers, thread_id=None, **_):
-    """paused_builds DIRECT action 'ad_set_render': the member tapped Go ahead. Renders run here, one at a time (this is already a
-    background thread), so the row turns 'done' when every file has landed."""
+    """paused_builds DIRECT action 'ad_set_render': the member tapped Go ahead. The creatives are put on the chat message that showed
+    the cost card, so they appear in that chat and in the Library. No such message -> nothing is rendered or charged."""
+    mid = _adset_card_message(thread_id, user)
+    if mid is None: raise AdSetUndeliverable("no chat message to deliver the ad set to")
     cid = for_client(thread_id, user) if thread_id else member_context.FOR_CLIENT.get()
     with member_context.for_saved_client(user, cid):
-        n = _render_ad_set(_Headless(), "adset-confirmed", str((answers or {}).get("did") or ""), user, confirmed=True)
+        n = _render_ad_set(_Headless(mid, user), "adset-confirmed", str((answers or {}).get("did") or ""), user, confirmed=True)
     return {"slug": None, "rendered": n}
 
 def _hf_route(user):
@@ -2647,7 +2693,17 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
         ev = turn.emit(card); cards.append((card, ev["at"]))
     queued = [c["job"]["id"] for c, _ in cards if c["job"].get("source") == "inhouse" and c["job"].get("status") == "queued"]
     if turn.mid is None:   # confirmed after the turn (_Headless): render here, in this background thread, then report done
+        lost = set(getattr(turn, "unsaved", None) or [])   # a card that could not be saved: that render is never charged
+        for jid in lost:
+            try: creative_jobs.undeliverable(jid)
+            except Exception: traceback.print_exc()
+        cmid = getattr(turn, "card_mid", None)
+        if cmid is not None:   # each saved card follows its render to the finished file (in-house and professional alike)
+            for card, at in cards:
+                if card["job"]["id"] in lost: continue
+                threading.Thread(target=contextvars.copy_context().run, args=(_watch_creative, cmid, card, at), daemon=True, name=f"watch-{card['job']['id']}").start()
         for jid in queued:
+            if jid in lost: continue
             try: creative_jobs.run_inhouse(jid)
             except Exception: traceback.print_exc()
         return len(cards)
@@ -3698,14 +3754,7 @@ def _watch_creative(mid, card, at):
         time.sleep(6)
         j = creative_jobs.get(jid) or j
         if j.get("status") not in LIVE_JOB: break
-    ev = {**card, "job": j, "at": at, "ts": 0, "late": True}
-    lv = live(mid)
-    if lv and not lv.done: lv.emit({**card, "job": j}); return
-    if lv: lv.events.append(ev)
-    row = db.q("SELECT meta FROM messages WHERE id=?", (mid,), one=True)
-    if not row: return
-    m = json.loads(row["meta"] or "{}"); m.setdefault("events", []).append(ev)
-    db.x("UPDATE messages SET meta=? WHERE id=?", (json.dumps(m, default=str)[:400000], mid))
+    _late_event(mid, {**card, "job": j, "at": at})
 
 def receipt_adjust(mid, delta):
     """P0-03 / AG-26: a render this turn started finished (or failed) later: move the turn's receipt (meta.credits) by delta so it equals
