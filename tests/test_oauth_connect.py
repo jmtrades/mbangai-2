@@ -657,9 +657,13 @@ def test_clickfunnels_exchange_and_endpoint_override(app, net, creds, monkeypatc
     u, q = _go(c, "clickfunnels", "clickfunnels")
     assert u.netloc == "accounts.myclickfunnels.com" and u.path == "/oauth/authorize" and q["client_id"] == "cfid" and "scope" not in q
     assert q["redirect_uri"] == f"{BASE}/oauth/clickfunnels/callback"
+    assert q["new_installation"] == "true" and q["grant_type"] == "authorization_code"
     r = c.get("/oauth/clickfunnels/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
     assert "connected=clickfunnels" in r.headers["location"], r.headers["location"]
-    ex = [x for x in net.calls if x["url"].endswith("/oauth/token")][-1]; assert ex["data"]["client_secret"] == "cfsec" and ex["data"]["code"] == "CODE1"
+    ex = [x for x in net.calls if x["url"].endswith("/oauth/token")][-1]
+    body = ex["json"] or ex["data"]
+    assert body["client_secret"] == "cfsec" and body["code"] == "CODE1"
+    assert (ex["headers"] or {}).get("User-Agent", "").startswith("MBangAI/")
     with tenancy.use(tid): assert connections.get("clickfunnels")["token"] == "cf_a1"
     st = c.get("/api/mbang/exec/areas/clickfunnels").json(); assert not any(x in json.dumps(st) for x in ("cf_a1", "cfsec"))
     monkeypatch.setenv("OPERATOR_CLICKFUNNELS_AUTHORIZE_URL", "https://login.myclickfunnels.example/oauth/authorize")

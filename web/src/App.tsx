@@ -438,7 +438,7 @@ export function askFor(h: string) {
 function Forward({ to }: { to: string }) { React.useEffect(() => { location.replace(`#/${to}`); }, [to]); return null; }
 /** QA audit D39: the legal pages are real pages outside the app. A signed-in "#/terms" or "#/privacy" opens that page (it used to land on Help). */
 export const LEGAL_PAGES: Record<string, string> = { terms: "/terms", privacy: "/privacy", cookies: "/cookies", dpa: "/dpa", "acceptable-use": "/acceptable-use",
-  "ai-disclaimer": "/ai-disclaimer", subprocessors: "/subprocessors", "data-deletion": "/data-deletion" };
+  "ai-disclaimer": "/ai-disclaimer", subprocessors: "/subprocessors", "data-deletion": "/data-deletion", refunds: "/refunds", support: "/support" };
 function ForwardPage({ to }: { to: string }) { React.useEffect(() => { location.replace(to); }, [to]); return null; }
 function notHere(h: string): Screen {
   // C13 (248be6d9 retest): a hash that is no screen at all says so plainly; a real screen this role can't open keeps the "another place" copy

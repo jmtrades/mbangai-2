@@ -4,7 +4,7 @@ import * as React from "react";
 import { api, send, fileToB64 } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Empty, ErrorBox } from "@/components/ui";
 import { Field, Input, Select, Tabs, TextArea } from "@/components/form";
-import { AI_DISCLOSURE, PRIVACY_DRAFT, TERMS_DRAFT, HELP } from "@/lib/docs";
+import { AI_DISCLOSURE, HELP } from "@/lib/docs";
 import { when } from "@/lib/format";
 
 /* ------------------------------------------------------------ knowledge */
@@ -245,14 +245,20 @@ export function BuyerDoor({ onDone, tab, setTab }: { onDone: () => void; tab: Do
 }
 
 export function PublicDoc({ page }: { page: "help" | "terms" | "privacy" }) {
-  const title = page === "help" ? "Help" : page === "terms" ? "Terms of use (draft)" : "Privacy notice (draft)";
+  React.useEffect(() => { if (page === "terms" || page === "privacy") location.replace(`/${page}`); }, [page]);
+  if (page === "terms" || page === "privacy") {
+    return (
+      <main className="mx-auto w-full max-w-[760px] px-6 py-12">
+        <p className="text-[15px]">Opening the <a className="underline underline-offset-2" href={`/${page}`}>{page === "terms" ? "Terms of Service" : "Privacy Policy"}</a>…</p>
+      </main>
+    );
+  }
   return (
     <main className="mx-auto w-full max-w-[760px] px-6 py-12">
       <a href="#/" className="text-[13px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">← Back to sign in</a>
-      <h1 className="mt-6 font-display text-[34px] leading-[1.1] font-semibold tracking-[-0.03em]">{title}</h1>
+      <h1 className="mt-6 font-display text-[34px] leading-[1.1] font-semibold tracking-[-0.03em]">Help</h1>
       <Card className="mt-6"><CardHeader title="About the assistant" /><p className="text-[13.5px] leading-[1.55] text-muted-foreground">{AI_DISCLOSURE}</p></Card>
-      {page === "help" ? <div className="mt-4 grid gap-4">{HELP.map((a) => <Card key={a.id}><CardHeader title={a.title} />{a.body.map((p, i) => <p key={i} className="mt-2 text-[13.5px] leading-[1.55] text-muted-foreground">{p}</p>)}</Card>)}</div>
-        : <Card className="mt-4">{(page === "terms" ? TERMS_DRAFT : PRIVACY_DRAFT).map((p, i) => <p key={i} className={i === 0 ? "text-[13px] font-medium text-warn" : "mt-3 text-[13.5px] leading-[1.55] text-muted-foreground"}>{p}</p>)}</Card>}
+      <div className="mt-4 grid gap-4">{HELP.map((a) => <Card key={a.id}><CardHeader title={a.title} />{a.body.map((p, i) => <p key={i} className="mt-2 text-[13.5px] leading-[1.55] text-muted-foreground">{p}</p>)}</Card>)}</div>
     </main>
   );
 }

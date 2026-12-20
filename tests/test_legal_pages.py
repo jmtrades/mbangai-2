@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from operator_ai import app as A, db, legal
 
-PAGES = ("/terms", "/privacy", "/refunds", "/acceptable-use", "/cookies", "/ai-disclaimer", "/data-deletion")
+PAGES = ("/terms", "/privacy", "/refunds", "/acceptable-use", "/cookies", "/ai-disclaimer", "/data-deletion", "/support", "/dpa")
 KEYS = ("OPERATOR_LEGAL_ENTITY", "OPERATOR_LEGAL_ADDRESS", "OPERATOR_SUPPORT_EMAIL", "OPERATOR_PUBLIC_URL", "OPERATOR_LEGAL_COMPANY_NO", "OPERATOR_LEGAL_VAT_NO", "OPERATOR_LEGAL_TRADING_NAME", "OPERATOR_LEGAL_SHOW_DRAFT")
 
 
@@ -153,6 +153,12 @@ def test_logged_out_visitor_sees_no_tokens_and_nothing_invented_and_the_draft_ba
         t = c.get(p).text
         assert "MBang AI is operated by Junior Martin and Ramsey Elkhatib." in t and "Business details: Details on request" not in t, p
     assert not legal.readiness()["ready"] and "{COMPANY_LEGAL_NAME}" in legal.readiness()["placeholders"]   # the owner's checklist is unchanged
+    terms = c.get("/terms").text
+    refunds = c.get("/refunds").text
+    assert "Commas" in terms and "Commas" in refunds
+    assert "TBD" not in terms and "TODO" not in terms and "[Company]" not in terms
+    for p in PAGES:
+        assert c.get(p).status_code == 200, p
 
 
 def test_robots_never_says_not_production():

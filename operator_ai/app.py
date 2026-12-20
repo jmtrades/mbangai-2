@@ -30,6 +30,8 @@ def _stop_background():
     workers stop taking jobs. Nothing new calls out from this process after this."""
     from . import shutdown as _sd
     _sd.request()
+    try: jobs.stop()
+    except Exception: pass
 
 @app.on_event("startup")
 def _start():
@@ -125,9 +127,15 @@ def index_build_state():
     out = dict(_INDEX_BUILD)
     if out["state"] == "building" and out.get("since"): out["for_s"] = int(time.time() - out["since"])
     return out
+INDEX_BUILD_MAX_S = max(30, int(os.environ.get("OPERATOR_INDEX_BUILD_MAX_S", "600") or 600))
 def _build_index_now():
+    started = time.time()
     try:
-        index.get_index(); _INDEX_BUILD.update(state="ready", error=None); return True
+        index.get_index()
+        if time.time() - started > INDEX_BUILD_MAX_S:
+            _INDEX_BUILD.update(state="failed", error="Timeout")
+            print("index build failed: Timeout", flush=True); return False
+        _INDEX_BUILD.update(state="ready", error=None); return True
     except Exception as e:
         _INDEX_BUILD.update(state="failed", error=type(e).__name__)
         print("index build failed:", type(e).__name__, e, flush=True); return False
@@ -461,7 +469,7 @@ async def _security_mw(request: Request, call_next):
     """Launch FINAL A-5: the duplicate Render host redirects to mbangai.com; every HTML response carries frame (SAMEORIGIN: the app previews its own pages in frames), referrer and
     permissions headers (a page that already set its own value keeps it)."""
     host = (request.headers.get("host") or "").split(":")[0].lower()
-    if host.endswith(".onrender.com") and request.url.path != "/health":
+    if host.endswith(".onrender.com") and request.url.path not in ("/health", "/healthz", "/ready", "/readyz"):
         from fastapi.responses import RedirectResponse as _RR
         q = ("?" + request.url.query) if request.url.query else ""
         r = _RR("https://mbangai.com" + request.url.path + q, status_code=301)

@@ -359,10 +359,28 @@ def _record(c, row, kind, data, occurred):
         c.execute("UPDATE commas_orders SET closed=max(closed,?),subscription=? WHERE ref=?", (occurred, subid, ref))
         return "closed"
     if kind in ("refund.created", "dispute.created", "dispute.updated"):
-        # These deliveries have no original order ID. Never take unrelated
-        # credits from a customer, or automatically regrant a disputed order.
-        return "review"
-    if c.execute("SELECT 1 FROM commas_events WHERE ref=? AND kind IN ('refund.created','dispute.created')", (ref,)).fetchone():
+        # Commas refund payloads include data.item.id, which handle() already
+        # used to load this order. A full successful refund or a new dispute
+        # revokes the access that payment granted. Partial refunds, pending
+        # refunds, and dispute updates stay in review so we never guess.
+        if not row["paid"]:
+            return "review"
+        status = str(data.get("status") or "").lower()
+        refund_type = str(data.get("refund_type") or "").lower()
+        if kind == "dispute.updated":
+            return "review"
+        if kind == "refund.created":
+            if status and status not in ("success", "succeeded", "completed"):
+                return "review"
+            if refund_type and refund_type != "full":
+                return "review"
+            if data.get("amount") is not None and not _amount_ok(data.get("amount"), row["cents"]):
+                return "review"
+        if kind == "dispute.created" and status and status in ("won", "cancelled", "canceled"):
+            return "review"
+        c.execute("UPDATE commas_orders SET paid_until=?, applied=0 WHERE ref=?", (min(row["paid_until"] or 0, occurred or time.time()), ref))
+        return "refunded"
+    if c.execute("SELECT 1 FROM commas_events WHERE ref=? AND kind IN ('refund.created','dispute.created','dispute.updated')", (ref,)).fetchone():
         return "review"
     if kind == "subscription.past_due":
         return "past_due"
@@ -417,6 +435,8 @@ def handle(ev):
                       (eid, row["ref"], kind, str(data.get("payment_id") or ""), occurred, result))
     if result in ("paid", "duplicate", "closed"):
         apply(row["ref"])
+    elif result == "refunded":
+        revoke(row["ref"])
     return result
 
 
@@ -457,7 +477,7 @@ def _credit(row):
             days = int(price_book.current().get("topup_expiry_days", 365))
             with credit_lots.txn() as c:
                 credit_lots.grant(c, "topup", amount, now + 86400 * days, ref, kind="topup",
-                                  now=now, actor="commas", reason="Commas purchase")
+                                  now=now, actor="commas", reason="Commas purchase", order_id=ref)
                 credit_lots.settle_overdraft(c, now)
         else:
             with closing(db.conn()) as c, c:
@@ -520,6 +540,70 @@ def apply(ref):
         db.x("UPDATE commas_orders SET applied=1 WHERE ref=? AND paid_until=?", (ref, row["paid_until"]))
 
 
+def revoke(ref):
+    """A signed full refund or dispute takes back the access that this order granted. Unrelated balances stay untouched."""
+    with db.use(db.DB):
+        row = db.q("SELECT * FROM commas_orders WHERE ref=?", (ref,), one=True)
+    if not row or not row["paid"]:
+        return
+    if row["kind"] == "membership":
+        with db.use(db.DB):
+            db.x("UPDATE commas_orders SET paid_until=? WHERE ref=?", (0, ref))
+        sync(row["tenant"])
+    elif row["kind"] == "credits":
+        _claw_credits(row)
+    else:
+        _claw_video(row)
+    with db.use(db.DB):
+        db.x("UPDATE commas_orders SET applied=1, paid_until=? WHERE ref=?", (0, ref))
+
+
+def _claw_credits(row):
+    from . import credits, credit_lots
+    ref = "commas:" + row["ref"]
+    with tenancy.use(row["tenant"]):
+        credits._init()
+        credits._wallet()
+        if credits._v2():
+            now = time.time()
+            with credit_lots.txn() as c:
+                lot = c.execute("SELECT * FROM credit_lots WHERE order_id=? AND source='topup'", (ref,)).fetchone()
+                if not lot:
+                    lot = c.execute("SELECT * FROM credit_lots WHERE order_id=? AND source='topup'", (row["ref"],)).fetchone()
+                if lot and lot["remaining"] > 0:
+                    take = round(float(lot["remaining"]), 4)
+                    c.execute("UPDATE credit_lots SET remaining=0 WHERE lot_id=?", (lot["lot_id"],))
+                    credit_lots._row(c, "refund:" + ref, "refund", -take, dict(lot), ref=ref,
+                                     detail="Commas refund: unspent credits taken back", now=now, actor="commas", reason="refund")
+                    credit_lots.refresh_cache(c, now)
+        else:
+            with closing(db.conn()) as c, c:
+                c.execute("BEGIN IMMEDIATE")
+                if c.execute("SELECT 1 FROM credit_ledger WHERE ref=? AND kind='refund'", (ref,)).fetchone():
+                    return
+                granted = c.execute("SELECT amount FROM credit_ledger WHERE ref=? AND kind='topup'", (ref,)).fetchone()
+                take = float(granted["amount"] if granted else row["units"])
+                c.execute("UPDATE credit_wallet SET topup_left=max(0, topup_left-?), updated=? WHERE id=1", (take, time.time()))
+                c.execute("INSERT INTO credit_ledger(ts,kind,amount,bucket,username,ref,detail) VALUES(?,?,?,?,?,?,?)",
+                          (time.time(), "refund", -take, "topup", "commas", ref, "Commas refund"))
+
+
+def _claw_video(row):
+    from . import studio_video
+    grant_ref = "commas:" + row["ref"]
+    with db.use(db.DB):
+        studio_video._ensure()
+        with closing(db.conn()) as c, c:
+            c.execute("BEGIN IMMEDIATE")
+            got = c.execute("SELECT n FROM studio_video_grants WHERE ref=?", (grant_ref,)).fetchone()
+            if not got:
+                return
+            n = int(got["n"] if not isinstance(got, tuple) else got[0])
+            c.execute("DELETE FROM studio_video_grants WHERE ref=?", (grant_ref,))
+            c.execute("UPDATE studio_video_ledger SET purchased=max(0, purchased-?), updated=? WHERE tenant=?",
+                      (n, time.time(), row["tenant"]))
+
+
 def reconcile(tid, ref):
     """Check only the caller's order, using the provider's session-scoped transaction list."""
     with _store() as c:
@@ -527,7 +611,7 @@ def reconcile(tid, ref):
                           (tid, ref, mode())).fetchone()
         if not order:
             raise HTTPException(404, "Order not found.")
-        if c.execute("SELECT 1 FROM commas_events WHERE ref=? AND kind IN ('refund.created','dispute.created')", (ref,)).fetchone():
+        if c.execute("SELECT 1 FROM commas_events WHERE ref=? AND kind IN ('refund.created','dispute.created','dispute.updated')", (ref,)).fetchone():
             raise HTTPException(409, "This payment needs review. Please contact support.")
         lookup = not order["paid"] or (order["kind"] == "membership" and order["paid_until"] <= time.time())
         if lookup and time.time() - order["last_check"] < 12:
@@ -562,7 +646,7 @@ def reconcile(tid, ref):
             if not time.time() < end <= when + (order["units"] + 4) * 86400:
                 return {"confirmed": False}
         with _store() as c:
-            if c.execute("SELECT 1 FROM commas_events WHERE ref=? AND kind IN ('refund.created','dispute.created')", (ref,)).fetchone():
+            if c.execute("SELECT 1 FROM commas_events WHERE ref=? AND kind IN ('refund.created','dispute.created','dispute.updated')", (ref,)).fetchone():
                 return {"confirmed": False}
             c.execute("""UPDATE commas_orders SET paid=coalesce(paid,?),paid_until=max(paid_until,?),applied=0
                       WHERE ref=? AND (paid IS NULL OR paid_until<?)""",
@@ -586,7 +670,7 @@ def recover_pending(now=None):
               OR (paid IS NOT NULL AND applied=0)
               OR (kind='membership' AND closed=0 AND paid_until BETWEEN ? AND ?))
              AND NOT EXISTS (SELECT 1 FROM commas_events e WHERE e.ref=o.ref
-                  AND e.kind IN ('refund.created','dispute.created'))
+                  AND e.kind IN ('refund.created','dispute.created','dispute.updated'))
             ORDER BY last_check, created LIMIT 12""",
             (mode(),now-150,now-86400,now-60,now-2*86400,now)).fetchall()
     n = 0

@@ -67,7 +67,7 @@ RUN .venv/bin/python scripts/ks_lfs_fetch.py --store /opt/knowledge_store --dry-
 # No USER line: deploy/entrypoint.sh starts as root to make a mounted disk writable, then runs everything as `operator` (uid 10001).
 VOLUME ["/data"]
 EXPOSE 8850
-HEALTHCHECK --interval=30s --timeout=20s --start-period=600s --retries=4 CMD ["/app/deploy/healthcheck.sh"]
+HEALTHCHECK --interval=30s --timeout=20s --start-period=600s --retries=4 CMD ["/app/deploy/healthcheck.sh", "--ready"]
 # proxy headers carry the real client IP for sign-in throttling; the app refuses to start unless the store is hydrated
 ENTRYPOINT ["/app/deploy/entrypoint.sh"]
 CMD ["sh", "-c", ".venv/bin/python scripts/ks_hydration_check.py && exec .venv/bin/uvicorn operator_ai.app:app --host 0.0.0.0 --port ${PORT:-${OPERATOR_PORT}} --proxy-headers --forwarded-allow-ips \"${FORWARDED_ALLOW_IPS}\""]

@@ -169,9 +169,10 @@ PROV = {
  # Keap (Infusionsoft): single scope `full` (echoed as "full|<app>.infusionsoft.com"); access tokens last a day, refresh tokens rotate.
  "keap": dict(label="Keap", env=("OPERATOR_KEAP_CLIENT_ID", "OPERATOR_KEAP_CLIENT_SECRET"),
               auth="https://accounts.infusionsoft.com/app/oauth/authorize", token="https://api.infusionsoft.com/token", scopes=["full"]),
- # ClickFunnels 2.0: NEEDS-VERIFY endpoints (overridable by env); no scopes; the workspace is pasted by the member after Connect.
+ # ClickFunnels 2.0: documented authorize/token hosts; new_installation=true is required; token exchange is JSON. The workspace is pasted by the member after Connect.
  "clickfunnels": dict(label="ClickFunnels", env=("OPERATOR_CLICKFUNNELS_CLIENT_ID", "OPERATOR_CLICKFUNNELS_CLIENT_SECRET"),
-                      auth="https://accounts.myclickfunnels.com/oauth/authorize", token="https://accounts.myclickfunnels.com/oauth/token"),
+                      auth="https://accounts.myclickfunnels.com/oauth/authorize", token="https://accounts.myclickfunnels.com/oauth/token",
+                      extra={"new_installation": "true", "grant_type": "authorization_code"}),
  # Discord: the bot scope installs the platform bot (OPERATOR_DISCORD_BOT_TOKEN) into the member's guild; posting happens as that bot.
  "discord": dict(label="Discord", env=("OPERATOR_DISCORD_CLIENT_ID", "OPERATOR_DISCORD_CLIENT_SECRET"), sep=" ",
                  auth="https://discord.com/oauth2/authorize", token="https://discord.com/api/oauth2/token",
@@ -867,7 +868,8 @@ def _keap(code, cid, sec, ru, row, aid, by):
     _identity("keap", "keap", aid, acct, bool(who.get("sub") or who.get("email")), granted)
 
 def _clickfunnels(code, cid, sec, ru, row, aid, by):
-    j = _post(_url("clickfunnels", "token"), data={"grant_type": "authorization_code", "code": code, "redirect_uri": ru, "client_id": cid, "client_secret": sec})
+    j = _post(_url("clickfunnels", "token"), json_body={"grant_type": "authorization_code", "code": code, "redirect_uri": ru, "client_id": cid, "client_secret": sec},
+              headers={"User-Agent": "MBangAI/1.0 (+https://mbangai.com/support)", "Content-Type": "application/json"})
     if not j.get("access_token"): raise OAuthError("ClickFunnels didn't return a token.")
     keep = {k: v for k, v in (connections.get("clickfunnels") or {}).items() if k in ("team_url", "workspace_id") and v}   # a reconnect keeps the pasted workspace
     connections.save("clickfunnels", {"token": j["access_token"], **keep}, by)

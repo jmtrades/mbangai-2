@@ -8,7 +8,7 @@ import { Landing } from "./Landing";   // landing v2 (15 Nov 2026): prerendered 
 /* Phase 4: the legal pages are the server's real pages (operator_ai/legal.py), never an in-bundle draft. Opened in a new tab from a form so
    nothing typed is lost. */
 const LEGAL: [string, string][] = [["terms", "Terms"], ["privacy", "Privacy"], ["refunds", "Refunds"], ["acceptable-use", "Acceptable use"],
-  ["cookies", "Cookies"], ["ai-disclaimer", "AI disclaimer"], ["data-deletion", "Data deletion"], ["support", "Support"]];
+  ["cookies", "Cookies"], ["ai-disclaimer", "AI disclaimer"], ["dpa", "DPA"], ["data-deletion", "Data deletion"], ["support", "Support"]];
 function LegalLink({ to, children }: { to: string; children: React.ReactNode }) {
   return <a className="tap-pad underline underline-offset-4" href={`/${to}`} target="_blank" rel="noopener">{children}</a>;
 }
