@@ -2354,7 +2354,14 @@ def preview(path: str = "", request: Request = None):
             # correct public/member entry. Never serve the resolved target.
             if not gate: raise HTTPException(404, "Not Found")
             f = root / "index.html"
-        if not f.is_file(): f = root / "index.html"
+        if not f.is_file():
+            if path.startswith("assets/") and path.endswith(".css"):
+                current = _dg.current_public_style(path, WEB_DIST)
+                if not current:
+                    raise HTTPException(404, "Not Found")
+                from fastapi.responses import RedirectResponse
+                return RedirectResponse("/preview/" + current, status_code=302, headers={"Cache-Control": "no-store"})
+            f = root / "index.html"
         rel = f.relative_to(root).as_posix()
     except (OSError, RuntimeError, ValueError):
         raise HTTPException(404, "Not Found") from None

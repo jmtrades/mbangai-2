@@ -45,7 +45,7 @@ UNPAID_PREFIX = (
     # public pages members publish (shared funnels, domains, webinar rooms, widgets, share-link previews): read by the public, not the app
     "/s/", "/d/", "/w/", "/mini/", "/p/", "/a/",
 )
-UNPAID_GET_ONLY = {"/api/credits", "/api/tenant/billing"}   # read the balance / billing card (also applies a purchase made from /pricing)
+UNPAID_GET_ONLY = {"/api/credits", "/api/tenant/billing", "/api/legal/business"}   # read the balance / billing card (also applies a purchase made from /pricing)
 
 
 def enforced():
@@ -59,7 +59,7 @@ def _public_preview_shell(path):
     rel = path[len("/preview/"):]
     if not rel or rel.endswith("/"): return False
     from . import door_gate
-    return bool(door_gate.anon_may_load(rel))
+    return bool(door_gate.anon_may_load(rel) or door_gate.current_public_style(rel))
 
 
 def _dot_segments(path):

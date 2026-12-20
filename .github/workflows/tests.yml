@@ -36,6 +36,15 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - name: Install Python deps
         run: python -m pip install -r requirements.lock -r requirements-dev.txt
+      # These dependencies are Ubuntu packages. A third-party runner feed
+      # returning 403 must not prevent the media and browser suites starting.
+      - name: Use Ubuntu archives for media and browser dependencies
+        run: |
+          if test -s /etc/apt/sources.list.d/ubuntu.sources; then
+            printf '%s\n' 'Dir::Etc::sourcelist "/etc/apt/sources.list.d/ubuntu.sources";' \
+              'Dir::Etc::sourceparts "-";' 'Acquire::Retries "3";' \
+              | sudo tee /etc/apt/apt.conf.d/99-ubuntu-test-sources >/dev/null
+          fi
       - name: Ensure video and PDF checks can decode real media
         run: |
           if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null || ! command -v pdftoppm >/dev/null || ! command -v pdftotext >/dev/null; then

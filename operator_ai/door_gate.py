@@ -38,3 +38,27 @@ def anon_may_load(path):
     if DOOR_STATIC.match(path) or DOOR_MEDIA.match(path): return True
     if path.startswith("assets/"): return path[len("assets/"):] in door_assets()
     return False
+
+
+def current_public_style(path, dist=None):
+    """Follow an old hashed CSS link only to the same unique, public entry.
+    Never substitute scripts, private files or styles still on disk.
+    """
+    match = re.fullmatch(r"assets/([A-Za-z0-9_-]+)-[A-Za-z0-9_-]{8}\.css", path)
+    if not match:
+        return None
+    root = Path(dist or WEB_DIST)
+    try:
+        old = root / path
+        if old.exists() or old.is_symlink():
+            return None
+        pattern = re.compile(re.escape(match[1]) + r"-[A-Za-z0-9_-]{8}\.css")
+        choices = [name for name in door_assets(root) if isinstance(name, str) and pattern.fullmatch(name)]
+        if len(choices) != 1:
+            return None
+        target = root / "assets" / choices[0]
+        if target.is_file() and not target.is_symlink() and target.resolve().is_relative_to(root.resolve()):
+            return "assets/" + choices[0]
+    except (OSError, RuntimeError):
+        return None
+    return None

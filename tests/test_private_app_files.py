@@ -108,3 +108,38 @@ def test_only_anonymous_marketing_page_is_indexable(tmp_path, monkeypatch, visit
         assert response.headers["x-robots-tag"] == "noindex"
         assert "private" in response.headers["cache-control"]
         assert response.path == root / ("door.html" if mail else "index.html")
+
+
+def test_only_a_missing_public_stylesheet_can_follow_a_new_build(tmp_path, monkeypatch):
+    from operator_ai import door_gate, paywall
+
+    root = tmp_path / "dist"
+    assets = root / "assets"
+    assets.mkdir(parents=True)
+    monkeypatch.setattr(site, "WEB_DIST", root)
+    monkeypatch.setattr(door_gate, "WEB_DIST", root)
+    public = {"Resilience-Current1.css", "door-Current1.js"}
+    monkeypatch.setattr(door_gate, "door_assets", lambda *a: public)
+    (root / "index.html").write_text("DEMO app")
+    (assets / "Resilience-Current1.css").write_text("body { color: black }")
+    old = "assets/Resilience-Previous.css"
+    assert paywall.member_may("/preview/" + old)
+    assert not paywall.member_may("/preview/" + old, "POST")
+    response = site.preview(old)
+    assert response.status_code == 302 and response.headers["cache-control"] == "no-store"
+    assert response.headers["location"] == "/preview/assets/Resilience-Current1.css"
+    assert site.preview("assets/Resilience-Current1.css").media_type == "text/css"
+    for path in ("assets/Resilience-Previous.js", "assets/app-Previous.css", "assets/door-Previous.js"):
+        assert not paywall.member_may("/preview/" + path)
+    public.add("Resilience-Current2.css")
+    assert not paywall.member_may("/preview/" + old)
+    public.remove("Resilience-Current2.css")
+    (root / old).write_text("DEMO existing member stylesheet")
+    assert not paywall.member_may("/preview/" + old)
+    assert "private" in site.preview(old).headers["cache-control"]
+    (root / old).unlink()
+    (assets / "Resilience-Current1.css").unlink()
+    assert not paywall.member_may("/preview/" + old)
+    with pytest.raises(HTTPException) as exc:
+        site.preview(old)
+    assert exc.value.status_code == 404
