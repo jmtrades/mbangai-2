@@ -741,7 +741,7 @@ def build(user, a, thread_id=None):
     slug = secrets.token_hex(6)
     d = sites.root() / slug; d.mkdir(parents=True, exist_ok=False)
     m = {"slug": slug, "kind": KIND, "market_review": report, "title": f"{brand}: VSL funnel", "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id, "created": time.time(),
-         "pages": list(PAGES), "copy": c, "ai": bool(j), "brand": brand, "intake": {k: v for k, v in a.items() if isinstance(v, (str, bool, int, float))},
+         "pages": list(PAGES), "preview_guide": 1, "copy": c, "ai": bool(j), "brand": brand, "intake": {k: v for k, v in a.items() if isinstance(v, (str, bool, int, float))},
          "grounding": [({"title": x.get("title"), "path": x.get("path"), "lines": x.get("lines")} if owner else {"title": x.get("title")}) for x in g[:6]],
          **({"design": design} if design else {})}
     from . import site_identity
@@ -974,12 +974,39 @@ def _seo_meta(m):
     url = live_url(m); sub = _plain((m.get("copy") or {}).get("sub"), 160)
     return (f'<link rel="canonical" href="{e(url)}">' if url.startswith("https://") else "") + (f'<meta name="description" content="{e(sub)}">' if sub else "")
 
+_GUIDE_CSS = """
+aside.vsl-guide{background:#111827;color:#f8fafc;padding:0 16px;overflow-wrap:anywhere;
+  font:500 14px/1.5 system-ui,sans-serif;text-align:left}
+aside.vsl-guide>div{max-width:1080px;margin:auto;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 24px}
+.vsl-guide .status{padding:12px 0;flex:1 1 290px;color:#cbd5e1;font-size:13px}
+.vsl-guide .status b{color:#fff}.vsl-guide details{padding:0;border:0;min-width:0;max-width:100%}
+.vsl-guide summary{color:#fff;min-height:44px;align-items:center;gap:16px;font:600 14px system-ui}
+.vsl-guide summary:after{color:#a5b4fc}.vsl-guide summary:focus-visible{outline:2px solid #a5b4fc;outline-offset:2px}
+.vsl-guide details[open]{flex:1 1 100%}.vsl-guide .note{padding:16px 0;border-top:1px solid #374151}
+.vsl-guide .note b{color:#fff}.vsl-guide .note ol{margin:12px 0 0;padding-left:24px;color:#e2e8f0}
+.vsl-guide li+li{margin-top:8px}
+@media print{aside.vsl-guide{display:none}}
+"""
+
+
+def _guide(notes):
+    """Keep production tasks together, outside the design being reviewed."""
+    label = "Review permissions" if any('data-proof="unverified"' in note for note in notes) else "Editing notes"
+    return ('<aside class="vsl-guide" aria-label="Private preview"><div>'
+            '<span class="status"><b>PRIVATE PREVIEW</b> · Entries stay in your workspace. Nothing is sent.</span>'
+            f'<details><summary>{label} ({len(notes)})</summary>{"".join(notes)}</details></div></aside>')
+
+
 def _shell(m, ctx, title, body, cta=None, events=("PageView",)):
     c = m["copy"]; live = bool(m.get("published")) or ctx.get("download")
     acc = c.get("accent") or "#2f5bff"
     try: soft = sites._soft(acc)
     except Exception: soft = "#eef2ff"
     bar = "" if live else '<div class="vb">PREVIEW, not live yet · entries stay in your workspace · nothing is sent to anyone</div>'
+    guide_css = ""
+    if not live and ctx.get("_editor_notes"):
+        bar = _guide(ctx["_editor_notes"])
+        guide_css = _GUIDE_CSS
     nav = f'<a class="navcta" href="{e(cta[1])}">{e(cta[0])}</a>' if cta else ""
     sticky = f'<div class="sticky"><a class="btn" href="{e(cta[1])}">{e(cta[0])}</a></div>' if cta else ""
     earn = MONEY.search(c.get("result") or "") is not None
@@ -991,7 +1018,7 @@ def _shell(m, ctx, title, body, cta=None, events=("PageView",)):
     trk_banner, trk_footer = _tracking_controls(m, ctx)
     html_doc = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'{_seo_meta(m) if (m.get("published") and ctx.get("page") == "watch") else ""}<meta name=robots content="noindex, nofollow"><title>{e(title)} · {e(c["brand"])}</title>'
-            f'<style>{sites.CSS}{XCSS}:root{{--acc:{e(acc)};--soft:{soft}}}</style></head><body>{bar}{trk_banner}'
+            f'<style>{sites.CSS}{XCSS}{guide_css}:root{{--acc:{e(acc)};--soft:{soft}}}</style></head><body>{bar}{trk_banner}'
             f'<nav><div class="wrap"><div class="mark"><span class="dot"></span>{e(c["brand"])}</div>{nav}</div></nav>{body}{sticky}'
             f'<footer><div class="wrap"><span>© {time.strftime("%Y")} {e(c["brand"])}</span><span class="fine2">{disc} {trk_footer}</span></div></footer>'
             f'{_pixel(c, allowed, eids)}</body></html>')
@@ -1049,6 +1076,15 @@ def _results_block(m, ctx, kind="strip"):
         return f'<section><div class="wrap"><h2>{"Real results" if kind == "strip" else "Results across the range"}</h2><div class="proofs">{cards}</div>' \
                f'<p class="fine2" style="margin-top:12px">Individual results, shared with permission. Your results will vary.</p></div></section>'
     if m.get("published") or ctx.get("download"): return ""   # live page: no placeholder, nothing invented
+    if ctx.get("_editor_notes") is not None:
+        if ps:
+            note = ('<div class="note" data-proof="unverified"><b>Confirm permission to share.</b> '
+                    'Your results stay private until you confirm they are accurate and you have permission.</div>')
+        else:
+            note = ('<div class="note" data-proof="empty"><b>Client results are optional.</b> '
+                    'Add a result with permission, the time it took and what changed. Leave it blank to omit this section.</div>')
+        ctx["_editor_notes"].append(note)
+        return ""
     if ps and not c.get("proof_confirmed"):   # Package 27: member-supplied but not yet confirmed as real: shown nowhere until they tick it
         return (f'<section><div class="wrap"><div class="ph" data-proof="unverified"><b>Confirm permission to share</b> You added {_pl.n(len(ps), 'result')}. '
                 'Tick "these are real results, shared with permission" to show them. Until then nothing shows on your live page.</div></div></section>')
@@ -1065,7 +1101,7 @@ def proof_slot(m):
     st = "verified" if shown else "unverified" if ps else "empty"
     return {"state": st, "items": shown, "shown_live": bool(shown)}
 
-PRICE_NOTE = "That’s the real price. No payment is taken on this page."
+PRICE_NOTE = "You can see the real price before you apply. No payment is taken on this page."
 _LEGACY_PRICE_NOTE = "That is the real price, with no made-up 'worth' figure and nothing knocked off it for effect."
 def _offer_line(c):
     p = c.get("price")
@@ -1083,12 +1119,21 @@ def _not_recorded(m, ctx):
                 'everything it will cover is written on this page.</p></div></section>')
     sc = (c.get("script") or {}).get(c.get("length") or "short") or []
     items = "".join(f'<li><b>{e(x["section"])}</b> ({e(x["time"])}): {e(_short(_visitor_line(x["say"]), 160))}</li>' for x in sc)
+    if ctx.get("_editor_notes") is not None:
+        ctx["_editor_notes"].append(
+            '<div class="note" data-video-state="not-recorded"><b>Video not recorded yet.</b> '
+            'Your page works as text. Only your own recordings appear here, and none is generated for you. '
+            'Use the outline below to record your video, then add a file or video link in the editor.'
+            f'<ol>{items}</ol></div>')
+        return ""
     return (f'<section><div class="wrap narrow"><details class="ph" data-video-state="not-recorded"><summary>Video not recorded yet · View recording guide</summary> No video has been added and none is '
             f'generated for you. Record it on your phone from this outline, upload it or paste your own YouTube / Vimeo / Loom / Wistia link. '
             f'Until then the page runs as text.<ol class="outline">{items}</ol></details></div></section>')
 
 def render_page(m, page, ctx):
     ctx = {**ctx, "page": page}; c = m["copy"]; s = m["slug"]; utm = ctx.get("utm") or {}
+    # Notes belong to this one private render. Never persist them or take them from caller data.
+    ctx["_editor_notes"] = [] if m.get("preview_guide") == 1 and not (m.get("published") or ctx.get("download")) else None
     link = ctx.get("link") or (lambda p, **kw: f"/s/{s}/{p}" + _qs(utm, **kw))
     apply = link("apply"); cta = c.get("cta") or "Apply for a call"
     lead = ctx.get("lead") or {}
@@ -1225,7 +1270,12 @@ def _confirm_page(m, ctx):
     else: head = cf.get("headline") or "Your call is booked: 2 quick steps before we speak"
     vid = _player(m, "confirm", ctx)
     if not vid and not (m.get("published") or ctx.get("download")):
-        vid = '<div class="ph"><b>[Welcome video]</b> Record a 1–3 minute welcome video (script in your funnel card) and it plays here. Until then your welcome note shows as text on the live page.</div>'
+        if ctx.get("_editor_notes") is not None:
+            ctx["_editor_notes"].append(
+                '<div class="note"><b>Welcome video.</b> Your written welcome is ready. '
+                'To replace it, record a short introduction and add it to your confirmation page.</div>')
+        else:
+            vid = '<div class="ph"><b>[Welcome video]</b> Record a 1–3 minute welcome video (script in your funnel card) and it plays here. Until then your welcome note shows as text on the live page.</div>'
     wt = ("Thanks for applying. Nothing is booked yet: we'll confirm one of your times shortly. " if requested else
           "Your call is no longer booked. Reply to our message if you'd like a new time. " if cancelled else
           "Thanks: your call time is arranged with the team. " if truth["state"] == "owner_reported" else "Thanks for booking. ") + \
