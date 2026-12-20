@@ -4,7 +4,7 @@ Every checkout is anchored to an authenticated workspace before the network
 call. Neither a browser return nor an email supplied by a buyer grants access.
 """
 from contextlib import closing, contextmanager
-from datetime import datetime
+from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 import hashlib
 import hmac
@@ -347,6 +347,15 @@ def _matches_order(result, ref, body):
         return False
     if "amount_cents" in result and str(result["amount_cents"]) != str(body["amount_cents"]):
         return False
+    if (result.get("currency", "USD") != "USD" or result.get("is_active", True) is not True
+            or ("success_url" in result and result["success_url"] != body.get("success_url"))):
+        return False
+    if result.get("expiration_date") is not None:
+        try:
+            if date.fromisoformat(result["expiration_date"]) <= datetime.now(timezone.utc).date():
+                return False
+        except (TypeError, ValueError):
+            return False
     if "type" in result and result["type"] != body["type"]:
         return False
     if "metadata" in result:
@@ -356,6 +365,8 @@ def _matches_order(result, ref, body):
     sub = result.get("subscription")
     if sub is not None:
         if not isinstance(sub, dict):
+            return False
+        if any(sub.get(k) for k in ("free_trial_days", "initial_fee", "initial_fee_days")):
             return False
         if "frequency_days" in sub and sub["frequency_days"] != (body.get("subscription") or {}).get("frequency_days"):
             return False
@@ -370,7 +381,7 @@ def confirm_session(result, ref, body):
     if not item or session_issue(result) not in ("missing_session", "missing_link"):
         return result
     sale = _api("GET", "checkout-sessions/" + item)
-    if (not isinstance(sale, dict) or session_code(sale) != item
+    if (not _matches_order(sale, ref, body) or session_code(sale) != item
             or not isinstance(sale.get("metadata"), dict)
             or not isinstance(sale.get("subscription") or {}, dict)
             or (result.get("checkout_session_id") is not None and
@@ -394,7 +405,11 @@ def start(tid, sku):
     if not p:
         raise HTTPException(404, "This product is unavailable.")
     member = p["kind"] == "membership"
-    paid_plan = (credits._wallet() or {}).get("plan") not in ("free", "", None)
+    def has_plan():
+        # An incoming payment may be recorded before its wallet update completes.
+        return (credits._wallet() or {}).get("plan") not in ("free", "", None) or active(tid)
+
+    paid_plan = has_plan()
     if member and paid_plan:
         raise HTTPException(409, "This workspace already has a plan.")
     if not member and not paid_plan:
@@ -446,9 +461,20 @@ def start(tid, sku):
         db.audit("system", "commas_checkout_held", "order", problem)
         raise HTTPException(502, "We could not confirm the payment link. Please contact support before trying again.")
     url, item = result["payment_link"], session_code(result)
+    # If a grant or payment landed during the network call, retain the
+    # reference for reconciliation but never issue or reuse the stale link.
+    changed = paid_plan != has_plan()
     with _store() as c:
-        c.execute("UPDATE commas_orders SET item=?,session=?,link=? WHERE ref=?",
-                  (item, str(result["checkout_session_id"]), url, ref))
+        if c.execute("SELECT 1 FROM commas_orders WHERE env=? AND item=?", (mode(), item)).fetchone():
+            raise HTTPException(502, "This payment link is already assigned. Please contact support.")
+        if changed:
+            c.execute("UPDATE commas_orders SET item=?,session=?,closed=? WHERE ref=?",
+                      (item, str(result["checkout_session_id"]), time.time(), ref))
+        else:
+            c.execute("UPDATE commas_orders SET item=?,session=?,link=? WHERE ref=?",
+                      (item, str(result["checkout_session_id"]), url, ref))
+    if changed:
+        raise HTTPException(409, "Your membership changed during checkout. Check your plan before paying.")
     return {"checkout_url": url}
 
 
@@ -535,10 +561,17 @@ def _subscription_matches(c, row, subid):
 
 def _record(c, row, kind, data, occurred):
     ref = row["ref"]
+    for field in ("subscription", "api_metadata"):
+        if data.get(field) is not None and not isinstance(data[field], dict):
+            return "review"
+    if data.get("event_type", kind) != kind:
+        return "review"
     sub = data.get("subscription") or {}
     subid = _provider_id(sub.get("id"))
     payment = str(data.get("payment_id") or "")
-    metadata = (data.get("api_metadata") or {}).get("data") or {}
+    metadata = (data.get("api_metadata") or {}).get("data", {})
+    if not isinstance(metadata, dict):
+        return "review"
     if kind in PAYMENTS and payment and (not isinstance(data.get("payment_id"), str)
             or len(payment) > 200 or not payment.strip()):
         return "review"
@@ -566,6 +599,15 @@ def _record(c, row, kind, data, occurred):
         # the merchant's ledger, just as we would for a lost delivery.
         return "reconcile" if row["kind"] == "membership" and not row["closed"] else "review"
     if kind not in PAYMENTS:
+        return "review"
+    # The merchant contract describes one unit, no trial, fee or order bump.
+    # A matching top-line amount cannot override a conflicting main item.
+    expected_type = "subscription" if row["kind"] == "membership" else "onetime"
+    if (data["item"].get("type", expected_type) != expected_type
+            or data.get("order_bumps")
+            or any(k in data and not _amount_ok(data[k], row["cents"])
+                   for k in ("unit_price", "total_price"))
+            or ("frequency_days" in sub and sub["frequency_days"] != row["units"])):
         return "review"
     if (not payment or data.get("status") != "succeeded" or data.get("currency") != "USD"
             or not _amount_ok(data.get("amount"), row["cents"]) or data.get("quantity", 1) != 1
@@ -606,9 +648,10 @@ def handle(ev):
         row = c.execute("SELECT * FROM commas_orders WHERE env=? AND item=?", (mode(), item)).fetchone()
         if not row:
             return "ignored"
-        seen = c.execute("SELECT ref,kind FROM commas_events WHERE id=?", (eid,)).fetchone()
+        seen = c.execute("SELECT ref,kind,payment FROM commas_events WHERE id=?", (eid,)).fetchone()
         if seen:
-            if seen["ref"] != row["ref"] or seen["kind"] != kind:
+            if (seen["ref"] != row["ref"] or seen["kind"] != kind
+                    or seen["payment"] != str(data.get("payment_id") or "")):
                 return "review"
             result = "duplicate"
         else:

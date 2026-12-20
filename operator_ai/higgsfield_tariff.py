@@ -3,6 +3,8 @@ Never derive a quote from account balance, usage, a different tier or a discount
 """
 
 from decimal import Decimal, InvalidOperation
+import time
+
 import requests
 
 BASE = "https://dash.higgsfield.ai/api/v2/pricing/models/"
@@ -16,12 +18,13 @@ def match(page, path, body):
         type(body.get("duration")) is not int
         or body["duration"] != 5
         or body.get("sound") not in ("on", "off")
+        or body.get("aspect_ratio", "9:16") not in ("1:1", "9:16", "16:9")
     ):
         return None
     rows = [
         m
         for r in page["results"]
-        if r["model_slug"] == "kling-3-0"
+        if r["model_slug"] == "kling-3-0" and r.get("availability_state", "available") == "available"
         for m in r["modes"]
         if m.get("slug") == path[1:]
     ]
@@ -49,6 +52,8 @@ def match(page, path, body):
         or opt.get("unit") != "second"
         or opt.get("discount_percentage")
         or opt.get("original_amount")
+        or opt.get("discount_expires_at")
+        or opt.get("discount_after_expiry_percentage")
     ):
         return None
     try:
@@ -77,14 +82,18 @@ def live(path, body):
 def _read(path, body):
     if path != PATH:
         return None
+    deadline = time.monotonic() + 12
     for n in range(1, 9):
+        left = deadline - time.monotonic()
+        if left < 1:
+            return None
         # Fixed host. Never follow a pagination URL with service credentials.
         r = requests.get(
             BASE if n == 1 else BASE + "?page=" + str(n),
-            timeout=(3, 9),
+            timeout=(left / 4, left * 0.75),
             allow_redirects=False,
         )
-        if r.status_code != 200:
+        if r.status_code != 200 or time.monotonic() >= deadline:
             return None
         page = r.json()
         price = match(page, path, body)

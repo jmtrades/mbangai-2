@@ -181,6 +181,90 @@ def _parse(feed, topic, now):
     return sources[:6]
 
 
+def _studies(data, topic, today):
+    """Select recent, attributable titles. Never treat a title as a finding."""
+    from datetime import date
+
+    if not isinstance(data, dict) or data.get("status") != "ok":
+        return []
+    message = data.get("message")
+    if not isinstance(message, dict) or not isinstance(message.get("items"), list):
+        return []
+    # The index matches words anywhere in a title. "Firm performance in
+    # accounting research" need not refer to an accounting firm.
+    def phrase(label):
+        return " " + " ".join(_word(w) for w in re.findall(r"\w+", label)) + " "
+
+    sector = phrase(topic)
+    eligible = []
+    for record in message["items"][:30]:
+        if not isinstance(record, dict):
+            continue
+        try:
+            fields = record["published"]["date-parts"]
+            if not isinstance(fields, list) or not isinstance(fields[0], list):
+                continue
+            parts = fields[0]
+            if len(parts) not in (2, 3) or any(type(v) is not int for v in parts):
+                continue
+            published = date(*parts) if len(parts) == 3 else date(*parts, 1)
+            # Don't infer recency from a year, or invent a publication day.
+            stamp = published.isoformat() if len(parts) == 3 else published.strftime("%Y-%m")
+            if not 0 <= (today - published).days <= 365:
+                continue
+            if not isinstance(record["title"], list):
+                continue
+            title, publisher, doi = record["title"][0], record["publisher"], record["DOI"]
+        except (IndexError, KeyError, ValueError, TypeError, OverflowError):
+            continue
+        if not all(isinstance(v, str) and v.isprintable() and v.strip() for v in (title, publisher, doi)):
+            continue
+        title, publisher = title.strip(), publisher.strip()
+        if (not 16 <= len(title) <= 210 or len(publisher) > 76
+                or not re.fullmatch(r"10\.\d{4,9}/[a-zA-Z0-9][a-zA-Z0-9._-]{2,130}", doi)
+                or sector not in phrase(title) or not _suitable(topic, title) or verifier.inspect(publisher) or _UNSAFE.search(publisher)
+                or re.search(r"\b(?:correction|retract\w*|erratum|withdrawn)\b", title, re.I)):
+            continue
+        eligible.append((published, title, publisher, doi, stamp))
+
+    seen, sources = set(), []
+    for _, title, publisher, doi, stamp in sorted(eligible, reverse=True):
+        identity = {doi.lower(), verifier.normalized(title), publisher.casefold()}
+        if seen & identity:
+            continue
+        seen.update(identity)
+        sources.append({
+            "kind": "study_title", "title": title,
+            "snippet": publisher + " · " + stamp + " · Article title only",
+            "url": "https://doi.org/" + doi,
+        })
+    return sources[:6]
+
+
+def _journal_search(topic, deadline):
+    """Independent public index for a missed news search. No queries to the publishers."""
+    from datetime import timedelta
+    import json
+
+    today = datetime.now(timezone.utc).date()
+    start = today - timedelta(days=365)
+    params = {"query.title": topic, "select": "title,publisher,DOI,published", "rows": 30,
+              "filter": f"from-pub-date:{start},until-pub-date:{today},type:journal-article"}
+    with requests.get(
+        "https://api.crossref.org/works", params=params,
+        headers={"User-Agent": "MBangAI/1.0 (https://mbangai.com)"},
+        timeout=(2, 4), stream=True, allow_redirects=False,
+    ) as response:
+        if response.status_code != 200:
+            return []
+        body = bytearray()
+        for chunk in response.iter_content(chunk_size=16384):
+            if len(body) + len(chunk) > 160_000 or time.monotonic() > deadline:
+                return []
+            body.extend(chunk)
+        return _studies(json.loads(body), topic, today)
+
+
 # Keep only vetted public headlines for short disruptions. Always try a fresh
 # lookup first. Never store a chat message, feed, user credential or private result.
 _RECENT = OrderedDict()
@@ -229,6 +313,7 @@ def run(audience, budget_s=15):
     start = time.monotonic()
     sources = []
     interrupted = False
+    refused = False
     if provider == "keyless" and budget_s >= 8:
         # Only widen the research terms on an empty read. The original sector
         # is still mandatory and each additional request needs its own budget.
@@ -244,10 +329,12 @@ def run(audience, budget_s=15):
             try:
                 feed = _news(f'"{topic}" {suffix}')
                 if feed is None:
+                    refused = True
                     break
                 interrupted |= not feed
                 sources = _parse(feed, topic, datetime.now(timezone.utc).timestamp())
             except requests.exceptions.SSLError:
+                refused = True
                 break
             except (
                 requests.Timeout,
@@ -258,6 +345,7 @@ def run(audience, budget_s=15):
                 # The second, broader lookup still observes the original deadline.
                 interrupted = True
             except Exception:
+                refused = True
                 break
             else:
                 if not feed:
@@ -274,11 +362,22 @@ def run(audience, budget_s=15):
                     pass
         if sources:
             _remember(topic, sources)
+        elif (not refused and budget_s >= 16 and start + budget_s - time.monotonic() >= 7
+              and not (interrupted and _recent(topic))
+              and browse.enabled() and browse.search_provider() == "keyless"):
+            before = time.monotonic()
+            try:
+                sources = _journal_search(topic, min(before + 6, start + budget_s))
+                browser_service._meter(None, "search", "market_journals", round((time.monotonic() - before) * 1000))
+            except Exception:
+                # An unavailable index must not prevent the normal search fallback.
+                pass
     if not sources and budget_s - (time.monotonic() - start) >= 5:
         try:
-            results = browser_service.search(
-                topic + " survey concerns challenges", n=8, retries=0
-            )
+            with browse.search_deadline(start + budget_s):
+                results = browser_service.search(
+                    topic + " survey concerns challenges", n=8, retries=0
+                )
             from .market_patterns import _url
 
             seen = set()
@@ -310,6 +409,7 @@ def run(audience, budget_s=15):
     if (
         not sources
         and interrupted
+        and not refused
         and browse.enabled()
         and browse.search_provider() == "keyless"
     ):

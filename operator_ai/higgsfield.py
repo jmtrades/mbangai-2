@@ -129,22 +129,32 @@ def _price_usd(payload):
     if not isinstance(payload, dict):
         raise ValueError("missing_price")
     prices = []
-    def visit(obj, depth=0):
-        if depth > 3 or not isinstance(obj, dict) or obj.get("error") or obj.get("success") is False:
+    # Keep currency scoped to the estimate. Never infer it from a balance,
+    # a credits field, or a neighbouring branch in the response.
+    explicit = ("usd", "price_usd", "total_usd", "cost_in_usd", "usd_price", "estimated_price_usd",
+                "estimated_cost_usd", "cost_usd", "estimate_usd", "amount_usd", "total_price_usd",
+                "total_cost_usd")
+    money = ("price", "estimate", "cost", "amount", "total", "total_cost", "total_price",
+             "estimated_price", "estimated_cost")
+    containers = ("data", "result")
+
+    def visit(obj, depth=0, parent_currency=""):
+        if (depth > 3 or not isinstance(obj, dict) or obj.get("error") or obj.get("errors")
+                or obj.get("success", True) is not True or obj.get("ok", True) is not True
+                or str(obj.get("status", "ok")).strip().lower() not in
+                {"ok", "success", "succeeded", "completed", "estimated", "200"}):
             raise ValueError("price_response_error")
-        currency = str(obj.get("currency", "")).strip().upper()
+        currency = str(obj.get("currency", parent_currency)).strip().upper()
         if currency and currency != "USD":
             raise ValueError("currency_mismatch")
-        for key in ("usd", "price_usd", "total_usd", "cost_in_usd", "usd_price", "estimated_price_usd", "estimated_cost_usd", "cost_usd", "estimate_usd", "amount_usd",
-                    "data", "result", "price", "estimate", "cost", "amount"):
+        for key in explicit + containers + money:
             if key not in obj:
                 continue
             value = obj[key]
-            if isinstance(value, dict) and key in ("data","result","estimate","price","cost"):
-                visit(value, depth+1)
+            if key in containers or (isinstance(value, dict) and key in money):
+                visit(value, depth+1, currency)
                 continue
-            if key in ("data","result","amount","cost","price","estimate") and (
-                    key in ("data","result") or currency!="USD"):
+            if key in money and currency != "USD":
                 continue
             raw = str(value).strip()
             if len(raw)>48 or not re.fullmatch(r"(?:USD\s*|\$)?\d+(?:\.\d+)?(?:\s*USD)?", raw, re.I):
@@ -171,7 +181,8 @@ def _live_price(result, path, body):
     try:
         return _price_usd(result), "account"
     except ValueError as exc:
-        if str(exc) != "missing_price" or not isinstance(result, dict) or not result:
+        if (str(exc) != "missing_price" or not isinstance(result, dict)
+                or not set(result).difference({"_correlation_id"})):
             raise
         from . import higgsfield_tariff
         price = higgsfield_tariff.live(path, body)
@@ -304,7 +315,8 @@ def _call(method, path, body=None, idem=None, sleep=time.sleep, attempts=4):
         cid = r.headers.get("X-Correlation-ID", "") if hasattr(r, "headers") else ""
         if r.status_code < 300:
             try: d = r.json()
-            except ValueError: d = {}
+            except ValueError:
+                raise HFError("Unexpected response from the renderer.", "invalid") from None
             if not isinstance(d, dict):
                 raise HFError("Unexpected response from the renderer.", "invalid")
             d["_correlation_id"] = cid
