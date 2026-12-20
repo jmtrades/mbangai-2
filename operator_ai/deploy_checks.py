@@ -170,10 +170,11 @@ def _saved(cid):
 def _route(cid):
     """Configuration eligibility only. Never create an authorization or read a member account."""
     from . import connections
+    from .connector_states import COMING_SOON
     from .private_connections import HELP
     try:
         info = connections.connect_info(cid, connections._wiring_map().get(cid), member=True)
-        if info.get("available") is False and info.get("status_text") == "Coming soon":
+        if info.get("available") is False and info.get("status_text") == COMING_SOON:
             return "setup_blocked"
         if info.get("kind") == "key":
             return "key_setup"
