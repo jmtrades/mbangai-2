@@ -29,7 +29,7 @@ const WEIGHT: Record<string, string> = { revenue: "Monthly revenue", capital: "C
 export default function Settings(_: { me: Me; go: (k: string) => void }) {
   const limits = _.me.user.role === "owner" ? <AutonomySection /> : null;   // fix prompt v2: Spending limits / Autonomy, owner only
   const pitch = useIsDemo();
-  const st = useAsync(signal => api<S>("/api/settings", undefined, undefined, signal), [], "workspace-settings");
+  const st = useAsync(signal => api<S>("/api/settings", undefined, undefined, signal), [], "workspace-settings", { retryReadTimeout: true });
   const [draft, setForm] = React.useState<S | null>(null);
   const [saved, setSaved] = React.useState<string | null>(null);
   const [err, setErr] = React.useState<unknown>();

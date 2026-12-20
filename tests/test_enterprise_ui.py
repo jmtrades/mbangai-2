@@ -403,3 +403,47 @@ def test_settings_does_not_repeat_denied_approval_read_on_mount(student, size):
         expect(page.get_by_role("button", name="Save setup", exact=True)).to_have_count(0)
     finally:
         ctx.close()
+
+
+@pytest.mark.parametrize("size", ["desktop", "iphone"])
+@pytest.mark.parametrize("denied", [False, True], ids=["deadline", "forbidden"])
+def test_preferences_retry_only_a_read_deadline(student, size, denied):
+    from tests.test_member_momentum_ui import _member, _py, SEED
+
+    service, browser, _ = student
+    user, token = _member(service, 83 + 2 * int(denied) + int(size == "iphone"))
+    assert "SEEDED regular" in _py(service, SEED, user, "regular")
+    ctx = _ctx(browser, service, size, token)
+    try:
+        page = ctx.new_page()
+        calls = []
+        pending = []
+
+        def preferences(route):
+            calls.append(route.request.method)
+            if denied:
+                route.fulfill(status=403, json={"detail": "Access denied for this test."})
+            elif len(calls) == 1:
+                # Leave the read unanswered until the browser deadline aborts it.
+                # Returning without sleeping also lets the sibling card finish.
+                pending.append(route)
+            else:
+                route.continue_()
+
+        page.route("**/api/settings", preferences)
+        page.goto(service.base + "/#/settings", wait_until="domcontentloaded")
+        expect(page.get_by_text("Automatic actions", exact=True)).to_be_visible(timeout=60000)
+        form = page.get_by_role("textbox", name="Brand name", exact=True)
+        retry = page.get_by_text("Try again", exact=True)
+        if denied:
+            expect(retry.first).to_be_visible(timeout=30000)
+            page.wait_for_timeout(1800)
+            expect(form).to_have_count(0)
+            assert calls == ["GET"]
+        else:
+            expect(form).to_be_visible(timeout=45000)
+            expect(retry).to_have_count(0)
+            assert calls == ["GET", "GET"]
+        expect(page.get_by_text("Automatic actions", exact=True)).to_have_count(1)
+    finally:
+        ctx.close()
