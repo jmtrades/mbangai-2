@@ -65,7 +65,7 @@ def _from_link(turn, sid, user):
     except FI.ImportError_ as e:
         turn.step(sid, label="Couldn't download that link", status="blocked", detail=e.msg[:160]); turn.say(e.msg)
         return None, {"tool": "video_ads", "status": "link_failed", "final": True}
-    return rec, None
+    return {**rec, "owner": user["username"]}, None
 
 def t_video_script(turn, sid, c, user):
     """Phase 1B: a script, shot list and filming tips for the member's angle; then they upload and I edit it."""
@@ -128,6 +128,8 @@ def _prepare_clip(turn, sid, att, user, batch=False):
         turn.step(sid, label="That video has expired", status="blocked"); turn.say("That video isn't on file any more. Attach it again.")
         return {"tool": "video_ads", "status": "expired", "final": True}
     pkg = VA.create(user["username"], att, path, thread_id=turn.tid, demo=bool(re.search(r"(?<![a-z])(?:demo|test)(?![a-z])", att.get("name") or "", re.I)))
+    if att.get("owner") == user["username"]:
+        pkg["chat_media"] = True
     turn.step(sid, label=f"Reading {att.get('name') or 'the video'}", status="running", detail="Transcribing with word timings, then looking for hook moments")
     try: pkg = VA.analyse(pkg, _profile(user), words_cache=path.with_suffix(".words.json"))
     except VA.VideoError as e:
@@ -141,11 +143,16 @@ def _prepare_clip(turn, sid, att, user, batch=False):
     from . import footage_ads as FA   # Phase 1B: show the cost and the finishing options first; nothing renders until Go ahead
     pkg = FA.await_confirm(user["username"], pkg); q = pkg["quote"]
     turn.emit({"t": "card", "kind": "video_ads", "pkg": VA.public(pkg)})
-    lines = [f"{h['n']}. \"{(h['text'] or '')[:90]}\" ({h['s']:.1f}s): {h['reason']}" for h in hooks]
+    lines = [f"{h['n']}. " + (f"“{h['text'][:90]}” " if h.get("text") else "") +
+             f"({h['s']:.1f}s) {h['reason']}" for h in hooks]
     warn = (" " + " ".join(pkg["warnings"])) if pkg["warnings"] else ""
     cost = (f"That's {q['ads']} ads at {q['per_ad']:,.0f} credits each, about {q['credits']:,.0f} credits. " if q["charged"] else "Editing is included in this workspace. ")
     result = {"tool": "video_ads", "status": "awaiting_confirm", "pkg": pkg["id"], "hooks": len(hooks),
               "variants": len(pkg["variants"]), "credits": q["credits"], "final": True}
+    if pkg["kind"] in ("silent", "music", "pauses"):
+        turn.say("\n".join(lines) + f"\n{len(pkg['variants'])} cuts available. " + cost + warn +
+                 " Review the framing and opening line before you approve an edit.")
+        return result
     if batch:
         turn.say("\n".join(lines) + f"\n{len(pkg['variants'])} edit options. " + cost + warn)
         return result

@@ -124,7 +124,7 @@ def save(user, name, data: bytes, content_type=""):
             Image.open(io.BytesIO(data)).verify()
         except Exception: raise UploadError("That image looks damaged or isn't really an image. Try exporting it again as PNG or JPG.") from None
     fid = time.strftime("%Y%m%d") + secrets.token_hex(5)
-    path = _dir(user) / (f"{fid}.source.json" if ext == "json" else f"{fid}.{ext}")
+    path = _dir(user) / (f"{fid}.source" if ext == "json" else f"{fid}.{ext}")
     path.write_bytes(data)
     kind, text, note = "doc", "", ""
     try:
@@ -170,5 +170,5 @@ def load(user, fid):
 def file_path(user, fid):
     m = load(user, fid)
     if not m: return None
-    p = _dir(user) / (f"{fid}.source.json" if m["ext"] == "json" else f"{fid}.{m['ext']}")
+    p = _dir(user) / (f"{fid}.source" if m["ext"] == "json" else f"{fid}.{m['ext']}")
     return p if p.is_file() else None

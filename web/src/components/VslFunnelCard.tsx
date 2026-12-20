@@ -100,11 +100,11 @@ export function VslFunnelCard({ c }: { c: Any }) {
       setF(update);
       setRev(x => x + 1);
     };
-    window.addEventListener("mbang:funnel-updated", sync);
+    window.addEventListener("workspace:funnel-updated", sync);
     api<Funnel>(`${API}/${f.slug}`, undefined, undefined, controller.signal).then(r => {
       if (!controller.signal.aborted && Array.isArray(r?.pages)) setF(r);
     }).catch(() => null);
-    return () => { controller.abort(); window.removeEventListener("mbang:funnel-updated", sync); };
+    return () => { controller.abort(); window.removeEventListener("workspace:funnel-updated", sync); };
   }, [f.slug]);
   const run = async (k: string, p: () => Promise<Funnel>) => {
     pending.current?.abort();
@@ -112,7 +112,7 @@ export function VslFunnelCard({ c }: { c: Any }) {
     try {
       const updated = await p();
       if (Array.isArray(updated?.pages)) {
-        window.dispatchEvent(new CustomEvent("mbang:funnel-updated", { detail: updated }));
+        window.dispatchEvent(new CustomEvent("workspace:funnel-updated", { detail: updated }));
       } else {
         setF(o => ({ ...o, ...(updated as Partial<Funnel>), pages: o.pages }));
         setRev(x => x + 1);
