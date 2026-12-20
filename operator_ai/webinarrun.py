@@ -688,7 +688,7 @@ def build(user, a, thread_id=None, demo=False):
         design = None
     if design:
         from . import workshop_layout
-        c["workshop_layout"] = workshop_layout.plan(c, a.get("niche") or prof.get("niche"), design)
+        workshop_layout.prepare(c, a.get("niche") or prof.get("niche"), design)
     slug = secrets.token_hex(6)
     d = sites.root() / slug; d.mkdir(parents=True, exist_ok=False)
     m = {"slug": slug, "kind": KIND, "market_review": report, "for_client": member_context.FOR_CLIENT.get(), "title": f"{brand}: webinar", "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id, "created": time.time(),
@@ -704,6 +704,8 @@ def build(user, a, thread_id=None, demo=False):
     m["slides"] = slides_for(a, c, m["persona"], pr0)
     m["ads"] = [{**x, "headline": _cap(_plain(f"Free training: how to {_res(a.get('result'))}", 60)), "cta": "Register free", "status": "draft"}
                 for x in web["ads"]] if web.get("ads") else ads_for(a, c, pr0)
+    from . import site_identity
+    site_identity.capture(m, d)
     _save(m); _index_set(slug, m["tenant"])
     from . import sample_scope; sample_scope.own("site", slug)
     return m
@@ -1129,14 +1131,23 @@ def _tz_line(m):
     if m["event"].get("schedule_kind") == "on_demand": return "Available now: a recorded training you can watch any time"
     return label(m["event"]["starts"])
 
-def _reg_form(m, ctx):
+def _registration_action(m):
+    from . import workshop_layout
+    return workshop_layout.action((m.get("copy") or {}).get("workshop_layout"),
+                                  recorded=(m.get("event") or {}).get("schedule_kind") == "on_demand")
+
+
+def _reg_form(m, ctx, *, action=""):
+    recording = action and m.get("event", {}).get("schedule_kind") == "on_demand"
+    heading = "Watch the recording" if recording else "Save your free spot"
+    note = "Free to watch. Register to open the recording. Unsubscribe any time." if recording else "Free. We'll email your link and reminders. Unsubscribe any time."
     s = m["slug"]; err = f'<p class="err">{e(ctx["err"])}</p>' if ctx.get("err") else ""
     return (f'<form class="wr-card wr-form" id="register" method="post" action="/s/{s}/submit"><input type="hidden" name="_page" value="register">'
             f'{V._hidden(V._utm(ctx.get("utm") or {}))}'
             f'<input type="hidden" name="next" value="{e(ctx.get("next") or "")}"><input class="wr-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">'
-            f'<h3>Save your free spot</h3>{err}<label>First name<input type="text" name="name" required maxlength="80" autocomplete="given-name"></label>'
-            f'<label>Email<input type="email" name="email" required maxlength="200" autocomplete="email"></label><button class="btn" type="submit">Reserve my spot</button>'
-            f'<p class="fine">Free. We\'ll email your link and reminders. Unsubscribe any time.</p></form>')
+            f'<h3>{heading}</h3>{err}<label>First name<input type="text" name="name" required maxlength="80" autocomplete="given-name"></label>'
+            f'<label>Email<input type="email" name="email" required maxlength="200" autocomplete="email"></label><button class="btn" type="submit">{e(action or "Reserve my spot")}</button>'
+            f'<p class="fine">{note}</p></form>')
 
 def render(m, page, ctx):
     c = m["copy"]; w = c["web"]; s = m["slug"]; ev = m["event"]; r = ctx.get("reg"); tok = (r or {}).get("token", "")
@@ -1150,7 +1161,11 @@ def render(m, page, ctx):
         fy = "".join(f"<li>{e(x)}</li>" for x in w.get("for") or []); nf = "".join(f"<li>{e(x)}</li>" for x in w.get("not_for") or [])
         faq = "".join(f"<details><summary>{e(q['q'])}</summary><p>{e(q['a'])}</p></details>" for q in w.get("faq") or [])
         mode_line = e(promises(ev)["label"]) + (" with live Q&amp;A" if promises(ev)["live_qa"] else ", questions in the chat")
-        form = _reg_form(m, ctx)
+        recorded = ev.get("schedule_kind") == "on_demand"
+        action = _registration_action(m)
+        if action:
+            reg_cta = (action, "#register")
+        form = _reg_form(m, ctx, action=action)
         video = _vid_block(m, "why", ctx)
         legacy_header = (f'<header class="hero2"><div class="wrap"><div class="wr-grid"><div><span class="pill"><i></i>Free training for {e(c.get("who") or "you")}</span>'
                 f'<h1>{e(w["headline"])}</h1><p class="sub">{e(w["sub"])}</p><div class="wr-when">{e(_tz_line(m))}</div><p class="fine">{mode_line}</p>'
@@ -1168,7 +1183,7 @@ def render(m, page, ctx):
             header = workshop_layout.hero(
                 c["workshop_layout"], eyebrow=f"Free training for {c.get('who') or 'you'}",
                 headline=w["headline"], sub=w["sub"], form=form, cta=reg_cta[0], anchor="register",
-                intro=f'<div class="wr-when">{e(schedule)}</div><p class="fine">{mode_line}</p>',
+                intro=f'<div class="wr-when">{e(schedule)}</div>' + ("" if action and recorded else f'<p class="fine">{mode_line}</p>'),
             )
             if header:
                 topic = e(w.get("learn_head") or "In this training you'll learn")
@@ -1228,7 +1243,7 @@ def render_room(m, ctx):
         ctx["next"] = "room"
         body = (f'<header class="hero2"><div class="wrap center"><h1>{e(w["headline"])}</h1><div class="wr-when">{e(_tz_line(m))}</div>'
                 f'<p class="sub">Enter your name and email to join. If you already registered, use the same email.</p></div>'
-                f'<div class="wrap" style="max-width:520px">{_reg_form(m, {**ctx, "next": "room"})}</div></header>')
+                f'<div class="wrap" style="max-width:520px">{_reg_form(m, {**ctx, "next": "room"}, action=_registration_action(m))}</div></header>')
         return _shell(m, ctx, w["title"], body)
     sk = ev.get("schedule_kind") or "single"
     lab = ('<span class="badge live">LIVE</span>' if is_live_stream(m) and ph == "live" else
@@ -1872,7 +1887,7 @@ async def upload_video(slug, u, which, name, ct, request):
 def content_hash(m):
     """What the approval covered: the member-facing words and the commercial terms. Stream links and run state change during an event and are not part of it."""
     ev = m.get("event") or {}
-    return hashlib.sha256(json.dumps({"copy": m.get("copy"), "terms": {k: ev.get(k) for k in ("offer", "price", "brand", "headline", "offer_expiry", "booking_url")}}, sort_keys=True, default=str).encode()).hexdigest()
+    return hashlib.sha256(json.dumps({**({"site_logo": m["site_logo"]} if m.get("site_logo") else {}), "copy": m.get("copy"), "terms": {k: ev.get(k) for k in ("offer", "price", "brand", "headline", "offer_expiry", "booking_url")}}, sort_keys=True, default=str).encode()).hexdigest()
 
 def content_changed(m):
     want = (m.get("published") or {}).get("content_hash")

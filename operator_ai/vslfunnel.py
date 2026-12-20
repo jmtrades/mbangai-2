@@ -744,6 +744,8 @@ def build(user, a, thread_id=None):
          "pages": list(PAGES), "copy": c, "ai": bool(j), "brand": brand, "intake": {k: v for k, v in a.items() if isinstance(v, (str, bool, int, float))},
          "grounding": [({"title": x.get("title"), "path": x.get("path"), "lines": x.get("lines")} if owner else {"title": x.get("title")}) for x in g[:6]],
          **({"design": design} if design else {})}
+    from . import site_identity
+    site_identity.capture(m, d)
     _save(m)
     from . import sample_scope; sample_scope.own("site", slug)
     return m
@@ -1006,7 +1008,8 @@ def _shell(m, ctx, title, body, cta=None, events=("PageView",)):
             html_doc = FD.apply(html_doc, design, base=ctx.get("base") or "")
         except Exception:
             pass
-    return html_doc
+    from . import site_identity
+    return site_identity.render(m, html_doc)
 
 EMBED_HOSTS = tuple(x.split("//", 1)[1] for x in sites.FRAME_SRC.split())
 def video_state(m, which="watch"):

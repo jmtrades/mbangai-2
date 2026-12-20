@@ -237,7 +237,7 @@ def demo_pages(kind="webinar", page="register", tokens=None, profiles=None):
              "brand": p["business_name"].removeprefix("DEMO "), "accent": t["accent"]}
         if kind == "webinar" and p.get("outline"):
             from . import workshop_layout
-            c["workshop_layout"] = workshop_layout.plan(c, p.get("niche"), t)
+            workshop_layout.prepare(c, p.get("niche"), t)
         h = sites.render(kind, page, c, lambda x: f"/{x}")
         if kind == "vsl":
             # Exercise the visitor view, with the editor hint replaced when no recording exists.

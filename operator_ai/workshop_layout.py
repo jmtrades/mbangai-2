@@ -30,6 +30,46 @@ FAMILIES = {
 }
 
 
+# Existing saved plans do not have this key. A separate marker keeps their
+# exact HTML, including the order of the form, even when tokens are reused.
+_COMPOSITION = {"race": "poster", "column": "exhibition", "folio": "invitation"}
+_ACTIONS = {
+    "motion": "Join the session",
+    "map": "Save my workshop seat",
+    "space": "Get my invitation",
+    "lab": "Send me the link",
+    "shelf": "Join the workshop",
+    "letter": "Reserve my place",
+}
+
+
+def _composition(config):
+    if not isinstance(config, dict) or config.get("version") != 1:
+        return None
+    subject, family = config.get("subject"), config.get("family")
+    seed = config.get("seed")
+    if (not isinstance(subject, str) or family not in FAMILIES.get(subject, ())
+            or type(seed) != int or not 0 <= seed <= 255):
+        return None
+    return _COMPOSITION.get(family, "split")
+
+
+def action(config, *, recorded=False):
+    """Return only reviewed labels. An old or unknown plan keeps the old button."""
+    variant = _composition(config)
+    if not variant or variant != config.get("composition"):
+        return ""
+    return "Get the recording" if recorded else _ACTIONS.get(config["subject"], "")
+
+
+def prepare(copy, niche, design, *, preserve_action=False):
+    """Apply once at build time. Never change an editor's button at delivery."""
+    saved = plan(copy, niche, design)
+    copy["workshop_layout"] = saved
+    if not preserve_action and "web" not in copy and copy.get("cta") == "Save my free seat":
+        copy["cta"] = action(saved) or copy["cta"]
+
+
 def plan(copy, niche="", design=None):
     """Store choices only. Replaying an existing design never fetches a profile."""
     if not design:
@@ -74,6 +114,7 @@ def plan(copy, niche="", design=None):
         "version": 1,
         "subject": subject,
         "family": family[index],
+        "composition": _COMPOSITION.get(family[index], "split"),
         "seed": digest[0],
     }
 
@@ -134,20 +175,12 @@ def _drawing(subject, seed):
 
 def hero(config, *, eyebrow, headline, sub, form, cta, anchor, intro=""):
     """All text arguments are plain text. Only trusted builder fragments supply form and intro."""
-    if (
-        not isinstance(config, dict)
-        or config.get("version") != 1
-        or anchor not in ("register", "top")
-    ):
+    variant = _composition(config)
+    if not variant or anchor not in ("register", "top"):
         return ""
     subject, layout, seed = (config.get(k) for k in ("subject", "family", "seed"))
-    if (
-        not isinstance(subject, str)
-        or layout not in FAMILIES.get(subject, ())
-        or type(seed) != int
-        or not 0 <= seed <= 255
-    ):
-        return ""
+    if config.get("composition") != variant:
+        variant = None
     title = f'<div class="work-title"><p class="work-label">{escape(eyebrow)}</p><h1>{escape(headline)}</h1></div>'
     jump = f'<a class="btn work-jump" href="#{anchor}">{escape(cta)}</a>'
     desc = f'<div class="work-info"><p class="sub">{escape(sub)}</p>{jump}{intro}</div>'
@@ -160,7 +193,13 @@ def hero(config, *, eyebrow, headline, sub, form, cta, anchor, intro=""):
         + form
         + "</div>"
     )
-    if layout in ("column", "folio"):
+    if variant == "poster":
+        main = '<div class="work-cover">' + title + desc + "</div>" + art
+    elif variant == "exhibition":
+        main = title + '<div class="work-exhibit">' + art + desc + "</div>"
+    elif variant == "invitation":
+        main = '<div class="work-note">' + art + title + desc + "</div>"
+    elif layout in ("column", "folio"):
         main = title + '<div class="work-columns">' + art + desc + "</div>"
     elif layout in ("desk", "panel"):
         main = '<div class="work-mast">' + art + title + "</div>" + desc
@@ -168,13 +207,15 @@ def hero(config, *, eyebrow, headline, sub, form, cta, anchor, intro=""):
         main = title + art + desc
     else:
         main = title + desc + art
-    return f'<header class="workshop ws-{layout}" data-subject="{subject}"><div class="work-wrap"><div class="work-main">{main}</div>{box}</div></header>'
+    mark = f' data-registration="{variant}"' if variant else ""
+    return f'<header class="workshop ws-{layout}" data-subject="{subject}"{mark}><div class="work-wrap"><div class="work-main">{main}</div>{box}</div></header>'
 
 
 def finish(doc):
     if '<header class="workshop ws-' not in doc:
         return doc
-    return doc.replace("</head>", f"<style>{CSS}</style></head>", 1)
+    css = CSS + (COMPOSITION_CSS if ' data-registration="' in doc else "")
+    return doc.replace("</head>", f"<style>{css}</style></head>", 1)
 
 
 CSS = """
@@ -264,5 +305,63 @@ CSS = """
  .ws-border{padding:0}
  .ws-border .work-wrap{border:0}
  .ws-display .work-art{padding-block:4px}
+}
+"""
+
+# Layout additions only ship with a newly saved composition. All variants keep
+# the original live form and consent inputs in document order. No JS reparenting.
+COMPOSITION_CSS = """
+.workshop[data-registration] .work-info .work-jump{text-decoration:none;text-align:center;max-width:100%;white-space:normal}
+.workshop[data-registration] .work-form :is(input,button){min-width:0}
+.workshop[data-registration] .work-form button{white-space:normal}
+[data-registration=exhibition] .work-art{background:var(--ink);color:var(--bg);padding-inline:8%;padding-block:24px 12px;border-radius:50% 50% 0 0/78% 78% 0 0}
+[data-registration=invitation] .work-note{display:flex;align-items:center;flex-direction:column;text-align:center}
+[data-registration=invitation] .work-art{width:120px;margin:0 auto 12px;transform:none}
+[data-registration=invitation] .work-art svg{height:66px}
+[data-registration=invitation] .work-title{border-top:0;padding:0}
+[data-registration=invitation] .work-label{margin-bottom:16px}
+[data-registration=invitation] .work-info .sub{margin-inline:auto}
+[data-registration=invitation] .work-info .fine{text-align:center}
+[data-registration=invitation] .work-info .btn.work-jump,
+[data-registration=poster] .work-info .btn.work-jump{background:var(--bg);color:var(--ink);border:1px solid var(--ink)}
+@media(min-width:901px){
+ .workshop:is([data-registration=poster],[data-registration=exhibition],[data-registration=invitation]) .work-wrap{display:flex;flex-direction:column;align-items:stretch;gap:36px;padding-block:48px}
+ .workshop:is([data-registration=poster],[data-registration=exhibition],[data-registration=invitation]) .btn.work-jump{display:inline-block;width:auto;min-height:48px;padding:14px 23px;margin-top:24px}
+ [data-registration=poster] .work-main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);position:relative;padding:clamp(28px,3.7vw,58px);isolation:isolate}
+ [data-registration=poster] .work-cover{min-width:0}
+ [data-registration=poster] .work-art{margin:0;position:absolute;inset:0 -5% 0 64%;z-index:-1}
+ [data-registration=poster] .work-art svg{height:100%;width:100%;transform:scale(1.32);transform-origin:center}
+ [data-registration=poster] .work-form{width:100%}
+ [data-registration=poster] .work-form>div{display:grid;grid-template-columns:minmax(230px,1fr) minmax(0,2.5fr);align-items:start;gap:24px}
+ [data-registration=poster] .work-form form.card{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:20px}
+ [data-registration=poster] form.card>:is(button,.fine,.chk){grid-column:1/-1}
+ [data-registration=poster] form.card>label[for]{grid-row:1;margin-top:0}
+ [data-registration=poster] form.card>input:is(#name,#email,#phone){grid-row:2}
+ [data-registration=poster] form.card>label[for=name],[data-registration=poster] form.card>#name{grid-column:1}
+ [data-registration=poster] form.card>label[for=email],[data-registration=poster] form.card>#email{grid-column:2}
+ [data-registration=poster] form.card>label[for=phone],[data-registration=poster] form.card>#phone{grid-column:3}
+ [data-registration=poster] .work-form form.wr-form{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}
+ [data-registration=poster] form.wr-form>:not(label){grid-column:1/-1}
+ [data-registration=exhibition] .work-title{text-align:center;padding:30px 0 34px;border-bottom:1px solid var(--line)}
+ [data-registration=exhibition] .work-title h1{font-size:clamp(48px,5.6vw,86px);margin:0 auto;max-width:26ch}
+ [data-registration=exhibition] .work-exhibit{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:8%;max-width:1000px;margin:40px auto 4px}
+ [data-registration=exhibition] .work-art,[data-registration=exhibition] .work-info .sub{margin:0}
+ [data-registration=exhibition] .work-art svg{height:auto}
+ [data-registration=exhibition] .work-form{width:min(600px,100%);border-top:1px solid var(--line);padding-top:28px}
+ [data-registration=invitation] .work-main{border:0;padding:0}
+ [data-registration=invitation] .work-title h1{margin:0 auto;max-width:21ch;font-size:clamp(56px,6vw,94px)}
+ [data-registration=invitation] .work-form{width:min(550px,100%);padding:12px}
+ [data-registration=invitation] .work-label{font-size:12px;letter-spacing:.16em}
+}
+@media(max-width:900px){
+ [data-registration=poster] .work-cover,[data-registration=exhibition] .work-exhibit{display:contents}
+ [data-registration=invitation] .work-note{padding-top:12px}
+ [data-registration=invitation] .work-art{order:0;height:66px}
+ [data-registration=invitation] .work-info{width:100%}
+ [data-registration=invitation] .work-info .sub{margin-top:18px}
+ [data-registration=exhibition] .work-title{text-align:center}
+ [data-registration=exhibition] .work-info{text-align:center}
+ [data-registration=exhibition] .work-art{order:1}
+ [data-registration=exhibition] .work-art svg{height:116px}
 }
 """

@@ -131,7 +131,7 @@ def _rules_copy(kind, md, prof, lock, title):
                       f"Think about where you could {goal}." if goal else "Write down one decision you want to make."],
             "replay_head": "The replay", "replay_sub": "Missed it live? Watch the full training here.",
             **application(niche, offer, audience, goal, mech),
-            "faq": [{"q": "Is it really free?", "a": "Yes. The training is free to attend."}, {"q": "Is there a replay?", "a": "Yes, the replay page goes up after the live session."},
+            "faq": [{"q": "Is it really free?", "a": "Yes. The training is free to attend."}, ({"q": "How do I join?", "a": "Register with the email address you want to use for the workshop."} if kind == "webinar" else {"q": "Is there a replay?", "a": "Yes, the replay page goes up after the live session."}),
                     {"q": "Who is it for?", "a": f"{niche.capitalize()} who want {result}."}],
             "how": [f"Watch the short {'training' if kind == 'webinar' else 'video'}", "Apply for a call", "Get a plan for your business"],
             "optin_head": f"Free for {niche}: the step-by-step plan to get {result}", "optin_sub": "Pop your details in and the free video opens straight away.", "optin_cta": "Get free access"}
@@ -739,7 +739,8 @@ def finish(m, h):
     if c.get("language"):
         from . import funnel_language
         h = funnel_language.localize(h, c)
-    return h
+    from . import site_identity
+    return site_identity.render(m, h)
 
 TEMPLATE_NOTE = "built-in draft (AI writing was off): edit it anytime, before or after it goes live"
 TEMPLATE_PUB = "Built-in draft · the business can edit it anytime"   # visitor-facing; must not contain copy_gate HOLD_RX ("template copy") or the live page is replaced with PAGE_HELD
@@ -1212,7 +1213,7 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
         design = None
     if kind == "webinar" and design and lang == "en":
         from . import workshop_layout
-        c["workshop_layout"] = workshop_layout.plan(c, prof.get("niche"), design)
+        workshop_layout.prepare(c, prof.get("niche"), design, preserve_action=bool(_asked_cta(ask)))
     when = _agreed_when(ask, title, md) if kind == "webinar" else None
     if when and when.get("picked"): c["when_label"] = when["label"]   # master I-3: a date the member never chose is never printed on the page
     if kind == "vsl" and BOOK_ASK.search(ask or ""): c["booking"] = True   # t214: "a landing page and a booking page": the call step is a booking request page
@@ -1252,6 +1253,8 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
             meta["engine"] = eng; meta["pages"] = ["register", "confirm"]
         except Exception as ex:
             print("funnel engine failed, using the classic builder:", type(ex).__name__)
+    from . import site_identity
+    site_identity.capture(meta, d)
     _save_site(d / "site.json", meta)
     from . import sample_scope; sample_scope.own("site", slug)
     return public(meta)
