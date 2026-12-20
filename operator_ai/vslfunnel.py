@@ -39,7 +39,7 @@ R = auth.require
 KIND = "vslf"
 PAGES = ["watch", "apply", "book", "confirm", "received"]
 for _k, _v in (("book", "Booking"), ("received", "Received (not booked)"), ("watch", "VSL page")): sites.LABEL.setdefault(_k, _v)
-_LOCK = threading.Lock()
+_LOCK = threading.RLock()
 e = sites.e
 UTM_KEYS = ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "gclid")
 OWNER_TIME_STATUS = "Time arranged"   # the owner set a time themselves: "Booked" stays reserved for a provider-confirmed call
@@ -188,6 +188,9 @@ def prefill(user, text=""):
         try: d = int(float(p["timeframe_days"])); out["timeframe"] = f"{d // 7} weeks" if d % 7 == 0 and d >= 14 else f"{d} days"
         except Exception: pass
     if p.get("pain"): out["pain"] = _plain(p["pain"], 120)
+    from .market_patterns import split_references
+    text, directive = split_references(text)
+    if directive: out["_research_request"] = directive
     got = parse_free(text)   # anything said in the ask itself ("build my VSL funnel for my £2k course for new coaches")
     out.update({k: v for k, v in got.items() if v})
     return out
@@ -288,7 +291,12 @@ def ai_extract(text, pre):
 
 def merge_answers(text, pre):
     """Card answers or free text -> the build inputs. 'use defaults' keeps the prefill. Q1 (offer) is the only required answer."""
+    from .market_patterns import split_references
+    text, directive = split_references(text)
+    pre = dict(pre)
+    previous = pre.pop("_research_request", "")
     a = dict(pre)
+    if directive or previous: a["_research_request"] = directive or previous
     if ANSWERS_HDR.match(text or ""): got = parse_lines(text)
     elif DEFAULTS.match(text or ""): got = {}
     else:
@@ -686,6 +694,7 @@ def build(user, a, thread_id=None):
     from . import copy_gate; copy_gate.require_ai("VSL funnel")   # no template funnel when AI is off
     owner = _is_owner(user)
     a = dict(a)
+    research_request = a.pop("_research_request", "")
     if a.get("offer"): a["offer"] = public_name(a["offer"])
     brand = public_name(_brand(user, a)) or "Your business"
     if member_context.FOR_CLIENT.get():
@@ -698,7 +707,8 @@ def build(user, a, thread_id=None):
     notes, g = _ground_notes(owner)
     c0 = {**a, "price": a.get("price") or ""}
     from . import market_patterns
-    report = market_patterns.collect(user, brief=" ".join(str(a.get(k) or "") for k in ("niche", "offer", "who")))
+    brief = " ".join(str(a.get(k) or "") for k in ("niche", "offer", "who"))
+    report = market_patterns.collect(user, brief=(brief + "\n" + research_request).strip())
     j = ai_copy(a, brand, (market_patterns.direction(report) + "\n" + (notes or "")).strip())
     copy = _merge_ai(base, j, c0) if j else base
     if not hero_ok(copy["headline"]):
@@ -708,11 +718,11 @@ def build(user, a, thread_id=None):
     if not j:   # P9 #36: the built-in template wrote this (AI off or failed): labelled ai False and the fixed build price is not charged
         from . import fallback as _fb; _fb.void_charge()
     pn = price_num(a.get("price"))
-    c = {**copy, "brand": brand, "accent": "#2f5bff", "offer": a.get("offer") or "", "price": a.get("price") or "", "who": a.get("who") or "", "result": a.get("result") or "",
+    c = {**copy, "price_note": PRICE_NOTE, "brand": brand, "accent": "#2f5bff", "offer": a.get("offer") or "", "price": a.get("price") or "", "who": a.get("who") or "", "result": a.get("result") or "",
          "not_for_text": a.get("not_for") or "", "mechanism": a.get("mechanism") or "", "timeframe": a.get("timeframe") or "", "refund": a.get("refund") or "",
          "length": "short" if pn >= 3000 or pn == 0 else "long", "video": "", "video_file": "", "confirm_video": "", "confirm_video_file": "",
          "video_plan": a.get("video") or "text", "booking_url": a.get("booking") if is_cal(a.get("booking") or "") else "", "gap_hours": 48, "routing": "lenient",
-         "pixel": "", "proof": _proof_from(a), "proof_confirmed": bool(_proof_from(a)), "rep": _rep_name(user), "research": [], "ad_promise": "", "hours": 24, "reschedule": "",
+         "pixel": "", "proof": _proof_from(a), "proof_confirmed": False, "rep": _rep_name(user), "research": [], "ad_promise": "", "hours": 24, "reschedule": "",
          "flow": "form_first" if a.get("flow") in ("form_first", "hydra") else "vsl_first"}
     # funnelpro: per-member design (STANDARDS S-P3/S-X1) — accent/type/hero from their profile, never a shared template look
     try:
@@ -1021,6 +1031,14 @@ def has_video(c, which="watch"):   # copy-level check (older callers); pages and
     return bool(c.get("video" if which == "watch" else "confirm_video") or c.get("video_file" if which == "watch" else "confirm_video_file"))
 
 def _proof_block(m, ctx, kind="strip"):
+    from . import funnel_assets
+    stories = funnel_assets.render(m, ctx)
+    if stories and not m["copy"].get("proof"):
+        return stories
+    return stories + _results_block(m, ctx, kind)
+
+
+def _results_block(m, ctx, kind="strip"):
     c = m["copy"]; ps = c.get("proof") or []
     if ps and c.get("proof_confirmed"):
         cards = "".join(f'<div class="proof"><b>{e(p["name"])}</b>{e(p["outcome"])}{(" <span>· " + e(p["timeframe"]) + "</span>") if p.get("timeframe") else ""}'
@@ -1038,10 +1056,14 @@ def proof_slot(m):
     """'verified' (member-supplied AND confirmed as real, shared with permission) / 'unverified' (supplied, not confirmed: shown nowhere) /
     'empty' (nothing supplied: an honest empty slot the member fills). Proof is never written for them."""
     c = m.get("copy") or {}; ps = c.get("proof") or []
-    st = "verified" if ps and c.get("proof_confirmed") else "unverified" if ps else "empty"
-    return {"state": st, "items": ps if st == "verified" else [], "shown_live": st == "verified"}
+    from . import funnel_assets
+    shown = list(ps) if c.get("proof_confirmed") is True else []
+    shown.extend(funnel_assets._stories(m))
+    st = "verified" if shown else "unverified" if ps else "empty"
+    return {"state": st, "items": shown, "shown_live": bool(shown)}
 
-PRICE_NOTE = "That is the real price, with no made-up 'worth' figure and nothing knocked off it for effect."
+PRICE_NOTE = "That’s the real price. No payment is taken on this page."
+_LEGACY_PRICE_NOTE = "That is the real price, with no made-up 'worth' figure and nothing knocked off it for effect."
 def _offer_line(c):
     p = c.get("price")
     return f'{e(c.get("offer") or "The programme")} · {e(p)}' if p else ""
@@ -1095,7 +1117,7 @@ def render_page(m, page, ctx):
                 f'<section><div class="wrap"><h2>{bullets_label}</h2><div class="list">{bl}</div><div class="cta"><a class="btn" href="{e(apply)}">{e(cta)}</a></div></div></section>'
                 f'<section><div class="wrap two"><div class="tile"><h3>This is for you if</h3><div class="list">{fo}</div></div><div class="tile"><h3>This is not for you if</h3><div class="list no">{no}</div></div></div></section>'
                 + (f'<section><div class="wrap narrow"><h2>The offer</h2><p style="font-size:18px">{e(c.get("offer"))}. The investment is <b>{e(c["price"])}</b>. '
-                   f'{e(PRICE_NOTE)} '
+                   f'{e(c.get("price_note", _LEGACY_PRICE_NOTE))} '
                    + ("Pick a time below and we&#39;ll talk through whether it&#39;s the right fit." if hydra else "Apply below and we&#39;ll talk through whether it&#39;s the right fit.")
                    + '</p></div></section>' if c.get("price") else "")
                 + (f'<section><div class="wrap narrow"><h2>Questions</h2>{faq}</div></section>' if faq else "")
@@ -1604,10 +1626,13 @@ def ics(m, lead):
 def page(m, page, request):
     s = m["slug"]
     if m.get("archived"): raise HTTPException(404, "not found")
-    if MEDIA_RX.match(page):
+    from . import funnel_assets
+    if MEDIA_RX.fullmatch(page) or funnel_assets.IMAGE.fullmatch(page):
+        if not funnel_assets.attached(m, page):
+            raise HTTPException(404, "not found")
         f = sites.root() / s / page
         if not f.is_file(): raise HTTPException(404, "not found")
-        return FileResponse(f, headers={"Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff"})
+        return FileResponse(f, headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
     alias = {"thanks": "confirm", "thank-you": "confirm", "index": "watch", "index.html": "watch", "vsl": "watch", "booking": "book", "calendar": "book"}.get(page, page)
     if alias != page: return RedirectResponse(f"/s/{s}/{alias}" + (("?" + request.url.query) if request.url.query else ""))
     qp = request.query_params; tok = qp.get("t", ""); utm = _utm(qp)
@@ -1689,7 +1714,7 @@ def vsl_payload(m):
     """The watch page + the recommended-length VSL script, in page order, as one payload for sop_ledger.check."""
     c = m["copy"]; sc = (c.get("script") or {}).get(c.get("length") or "short") or []
     return {"headline": c.get("headline") or "", "sub": c.get("sub") or "",
-            "offer": (f"{c.get('offer')}. The investment is {c['price']}. {PRICE_NOTE}" if c.get("price") else (c.get("offer") or "")),
+            "offer": (f"{c.get('offer')}. The investment is {c['price']}. {c.get('price_note', _LEGACY_PRICE_NOTE)}" if c.get("price") else (c.get("offer") or "")),
             "for": c.get("for") or [], "not_for": c.get("not_for") or [], "faq": [f"{x.get('q')} {x.get('a')}" for x in c.get("faq") or [] if not re.search(r"^Tell people", x.get("a") or "")],
             "cta": c.get("cta") or "", "script": [f"{x['section']}: {x['say']}" for x in sc]}
 
@@ -1709,6 +1734,11 @@ def fidelity(m, others=None):
     sc = (c.get("script") or {}).get(c.get("length") or "short") or []
     who = (c.get("who") or "").lower(); price = c.get("price") or ""
     html_w = render_page(m, "watch", {"utm": {}})
+    # A consented client video isn't the main sales video. Exclude exactly
+    # those approved cards when checking that an unrecorded hero is empty.
+    from . import funnel_assets
+    stories_html = funnel_assets.render(m, {"utm": {}})
+    hero_page = html_w.replace(stories_html, "") if stories_html else html_w
     hook = sc[0] if sc else {}
     st = {
         "hook_first": bool(sc) and hook.get("section") == "Hook" and str(hook.get("time") or "").startswith("0:00") and bool(who) and who[:18] in (hook.get("say") or "").lower()
@@ -1716,11 +1746,11 @@ def fidelity(m, others=None):
         "order": [x.get("section") for x in sc] == SECTIONS,
         "story": len(sc) >= 3 and bool(sc[1].get("say")) and bool(sc[2].get("say")),
         "mechanism": (not c.get("mechanism")) or c["mechanism"].lower() in " ".join(x.get("say") or "" for x in sc).lower(),
-        "price_plain": bool(price) and e(price) in html_w and price in (sc[3].get("say") if len(sc) > 3 else "") and e(PRICE_NOTE) in html_w,
+        "price_plain": bool(price) and e(price) in html_w and price in (sc[3].get("say") if len(sc) > 3 else "") and e(c.get("price_note", _LEGACY_PRICE_NOTE)) in html_w,
         "no_inflated_stack": not ANCHOR.search(_all_text(m) + "\n" + sop_ledger._flatten(pay)),
         "one_cta": len(set(_HREF.findall(html_w)) - {"#"}) == 1,
         "proof_truthful": proof_slot(m)["state"] == "verified" or 'class="proof"' not in html_w,
-        "video_truthful": video_state(m)["state"] != "not_recorded" or ('data-video-state="not-recorded"' in html_w and "<video" not in html_w and "<iframe" not in html_w),
+        "video_truthful": video_state(m)["state"] != "not_recorded" or ('data-video-state="not-recorded"' in html_w and "<video" not in hero_page and "<iframe" not in hero_page),
     }
     try:
         from . import positioning as _POS
@@ -1852,7 +1882,7 @@ def todo(m):
     if (c.get("brand") or "Your business") == "Your business": t.append({"key": "brand", "label": "Add your business name (the pages say 'Your business' until you do)."})
     if video_state(m)["state"] == "not_recorded": t.append({"key": "video", "label": "Record or add your VSL video (script ready). Until then the page runs as a text page."})
     if video_state(m, "confirm")["state"] == "not_recorded": t.append({"key": "confirm_video", "label": "Record a short welcome video for the confirmation page."})
-    if not (c.get("proof") and c.get("proof_confirmed")): t.append({"key": "proof", "label": "Add real client results (proof boxes stay hidden on the live page until you do)."})
+    if not c.get("member_stories") and not (c.get("proof") and c.get("proof_confirmed")): t.append({"key": "proof", "label": "Add real client results (proof boxes stay hidden on the live page until you do)."})
     if not c.get("booking_url"): t.append({"key": "booking", "label": "Paste your calendar link, or keep the request-a-time form (you confirm each time)."})
     if not c.get("pixel"): t.append({"key": "pixel", "label": "Optional: paste your Meta pixel ID."})
     return t
@@ -1871,7 +1901,7 @@ def state(m, u=None):
     except Exception: views = {}
     off = bool(m.get("archived"))   # fix prompt v2 P0: an offline funnel never reports a stale `published` flag
     url = "" if off else live_url(m)
-    return {"slug": s, "kind": KIND, "title": m["title"], "brand": c["brand"], "created": m["created"], "ai": m.get("ai"), "demo": bool(m.get("demo")),
+    return {"slug": s, "kind": KIND, "story_count": len(c.get("member_stories", [])), "title": m["title"], "brand": c["brand"], "created": m["created"], "ai": m.get("ai"), "demo": bool(m.get("demo")),
             "preview": f"/s/{s}/watch", "pages": [{"key": p, "label": sites.LABEL.get(p, p), "url": f"/s/{s}/{p}" + ("?preview=1" if p in ("book", "confirm") else "")} for p in PAGES],
             "published": None if off else m.get("published"), "live_url": url, "qa": qa, "todo": todo(m),
             "copy": {k: c.get(k) for k in ("headline", "headlines", "sub", "cta", "offer", "price", "who", "result", "length", "booking_url", "gap_hours", "routing", "pixel",
@@ -1923,8 +1953,14 @@ SETTABLE = {"brand", "booking_url", "gap_hours", "routing", "pixel", "rep", "acc
             "video_url", "confirm_video_url", "breakout_video", "flow", "video", "confirm_video"}
 VIDEO_ALIAS = {"video": "video_url", "confirm_video": "confirm_video_url"}   # the funnel card posts these names (t1037u: they were silently ignored)
 def settings_(slug, u, p):
+    with _LOCK:
+        return _save_settings(slug, u, p)
+
+
+def _save_settings(slug, u, p):
     m = own(slug, u); c = m["copy"]; errs = []
-    for k, v in (p or {}).items():
+    # Confirm the supplied results, regardless of JSON key order.
+    for k, v in sorted((p or {}).items(), key=lambda item: item[0] == "proof_confirmed"):
         if k not in SETTABLE: continue
         k = VIDEO_ALIAS.get(k, k)
         if k == "booking_url":
@@ -1988,7 +2024,7 @@ def settings_(slug, u, p):
                 if isinstance(x, dict) and _plain(x.get("name"), 60) and _plain(x.get("outcome"), 200):
                     ps.append({"name": _plain(x["name"], 60), "outcome": _plain(x["outcome"], 200), "timeframe": _plain(x.get("timeframe"), 60), "quote": _plain(x.get("quote"), 300)})
             c["proof"] = ps; c["proof_confirmed"] = False
-        elif k == "proof_confirmed": c["proof_confirmed"] = bool(v) and bool(c.get("proof"))
+        elif k == "proof_confirmed": c["proof_confirmed"] = v is True and bool(c.get("proof"))
         elif k == "research":
             c["research"] = [{"label": _plain(x.get("label"), 60) or "Read more", "url": str(x.get("url") or "")[:400]} for x in (v or [])[:6]
                              if isinstance(x, dict) and str(x.get("url") or "").startswith("https://")]
@@ -2004,21 +2040,40 @@ async def upload_video(slug, u, which, name, ct, request):
     if ct.startswith("video/webm"): ext = "webm"
     elif ct in ("video/quicktime",): ext = "mov"
     if ext not in ("mp4", "webm", "mov") or not (ct.startswith("video/") or ct in ("application/octet-stream", "")): raise HTTPException(400, "Upload an MP4, WebM or MOV video.")
+    ext = "webm" if ext == "webm" else "mp4"
     name = f"m-{secrets.token_hex(6)}.{ext}"; dest = sites.root() / slug / name; n = 0
+    source = dest.with_suffix(".upload")
     try:
-        with dest.open("wb") as out:
+        with source.open("xb") as out:
             async for b in request.stream():
                 n += len(b)
                 if n > MAX_UPLOAD: raise HTTPException(413, "That video is over 300 MB. Upload it to YouTube (unlisted) and paste the link instead.")
                 out.write(b)
-    except HTTPException:
-        dest.unlink(missing_ok=True); raise
-    if n < 1000: dest.unlink(missing_ok=True); raise HTTPException(400, "That file looks empty.")
-    c = m["copy"]; key = "video_file" if which == "watch" else "confirm_video_file"
-    old = c.get(key)
-    c[key] = name; c["video" if which == "watch" else "confirm_video"] = ""
-    _save(m)
-    if old and MEDIA_RX.match(old): (sites.root() / slug / old).unlink(missing_ok=True)
+        if n < 1000:
+            raise HTTPException(400, "That file looks empty.")
+        import asyncio
+        from . import funnel_assets
+        await asyncio.to_thread(funnel_assets.prepare_movie, source, dest, "." + ext)
+    except BaseException:
+        dest.unlink(missing_ok=True)
+        raise
+    finally:
+        source.unlink(missing_ok=True)
+    with _LOCK:
+        try:
+            current = own(slug, u)
+            if funnel_assets.revision(current) != funnel_assets.revision(m):
+                raise HTTPException(409, "Your page changed during the upload. Refresh it and try again.")
+            m = current
+            c = m["copy"]; key = "video_file" if which == "watch" else "confirm_video_file"
+            old = c.get(key)
+            c[key] = name; c["video" if which == "watch" else "confirm_video"] = ""
+            _save(m)
+        except BaseException:
+            dest.unlink(missing_ok=True)
+            raise
+        if old and MEDIA_RX.fullmatch(old) and not funnel_assets.attached(m, old):
+            (sites.root() / slug / old).unlink(missing_ok=True)
     return state(m)
 
 def leads(slug, u):
@@ -2146,6 +2201,8 @@ def _say_built(turn, m, qa):
                      "when you want to publish. Nothing is sent to leads without separate approval.")
     else:
         next_step = "Fix the items on the card before publishing. The preview will stay private until you approve it."
+    if getattr(turn, "atts", None):
+        review += " Open Videos & testimonials on this card to choose which chat files to show. Nothing has been shared."
     turn.say(review + "\n\n" + next_step)
 
 OTHER_ASK = re.compile(r"^\s*(?:please\s+)?(?:(?:can|could|would)\s+you\s+|i\s+(?:want|need|'d\s+like)\s+(?:you\s+)?to\s+)?(?:write|draft|make|create|generate|show|list|give|undo|redo|delete|remove|send|schedule|review|research|find|summari[sz]e|explain|open|export|download|turn|rewrite|shorten|edit|change|update|add|include|swap|replace|rename|build|what|how|why|who|where|when|do\s+i|can\s+i|is\s+it|are\s+you)\b", re.I)
@@ -2165,7 +2222,12 @@ def _other_card_open(tid, slug):
 def chat_turn(turn, tid, user, text, force=False):
     """True when this module handled the turn. Never raises (the normal pipeline takes over on any error)."""
     try:
-        t = (text or "").strip()
+        # File text is context for review, never permission to publish,
+        # a testimonial, or part of the customer-facing offer brief.
+        attached = bool(getattr(turn, "atts", None))
+        t = ((getattr(turn, "raw_text", "") if attached else text) or "").strip()
+        if attached and APPROVE.match(t):
+            return False
         if not t: return False
         pend = _pending(tid)
         if APPROVE.match(t):
@@ -2349,6 +2411,18 @@ def api_build(p: dict = Body(...), u=Depends(R("mbang"))):
 def api_state(slug: str, u=Depends(R("mbang"))): return state(own(slug, u), u)
 @router.post(P + "/{slug}/settings")
 def api_settings(slug: str, p: dict = Body(...), u=Depends(R("mbang"))): return settings_(slug, u, p)
+@router.get(P + "/{slug}/chat-assets")
+def api_assets(slug: str, u=Depends(R("mbang"))):
+    from . import funnel_assets
+    return JSONResponse(funnel_assets.listing(slug, u), headers={"Cache-Control": "private, no-store"})
+
+
+@router.post(P + "/{slug}/chat-assets")
+def api_place_asset(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
+    from . import funnel_assets
+    return funnel_assets.change(slug, u, p)
+
+
 @router.post(P + "/{slug}/video")
 async def api_video(slug: str, request: Request, which: str = "watch", name: str = "video.mp4", u=Depends(R("mbang"))):
     return await upload_video(slug, u, "confirm" if which == "confirm" else "watch", name, request.headers.get("content-type", ""), request)

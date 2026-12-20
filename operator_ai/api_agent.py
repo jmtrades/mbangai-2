@@ -16,9 +16,11 @@ def _t(tid, u):
 
 @router.get("/api/mbang/agent/hello")
 def hello(u=Depends(R("mbang"))):
+    from . import footage_ads
     prof = member_context.profile(u["username"])
     keep = {k: prof.get(k) for k in ("business_name", "niche", "offer", "price", "tone") if prof.get(k) not in (None, "")}
     return {"brand": agent.brand(), "disclosure": agent.disclosure(), "client": agent.client(), "programme": agent.programme(), "user": u["username"], "role": u["role"],
+            "can_edit_footage": footage_ads.renders_enabled(),
             "profile": keep, "owner_tools": u["role"] == "owner" and not agent.client()}
 
 @router.get("/api/mbang/agent/threads")
@@ -31,6 +33,7 @@ def threads_new(request: Request, p: dict = Body(default={}), u=Depends(R("mbang
     if not isinstance(p, dict): raise HTTPException(422, "body must be a JSON object")
     if p.get("text") is not None and not isinstance(p.get("text"), str): raise HTTPException(422, "text must be a string")
     if p.get("attachments") is not None and not isinstance(p.get("attachments"), list): raise HTTPException(422, "attachments must be a list")
+    if len(p.get("attachments") or []) > 6: raise HTTPException(422, "Send up to six attachments at a time. Split these files across two messages.")
     if "text" in p and not str(p.get("text") or "").strip() and not p.get("attachments"):   # AG-16: an empty message is refused, no empty chat
         raise HTTPException(400, "Type a message first.")
     cid = agent.client_id(p.get("client_id"))
@@ -62,7 +65,7 @@ def threads_new(request: Request, p: dict = Body(default={}), u=Depends(R("mbang
         from .audience_locale import NATIVE
         if p["reply_language"] in NATIVE:
             u = {**u, "_reply_language": p["reply_language"]}
-    try: mid = agent.post(tid, u, text if isinstance(text, str) else "", [str(a)[:40] for a in atts][:6], regen=regen) if has else None
+    try: mid = agent.post(tid, u, text if isinstance(text, str) else "", [str(a)[:40] for a in atts], regen=regen) if has else None
     except ValueError as e: raise HTTPException(400, str(e))
     if cid and mid: agent.cid_done(u, cid, mid)
     return {"id": tid, "message_id": mid}
@@ -94,6 +97,7 @@ def message_post(tid: int, p: dict = Body(...), u=Depends(R("mbang"))):
     _t(tid, u)
     if not isinstance(p, dict) or (p.get("text") is not None and not isinstance(p.get("text"), str)): raise HTTPException(422, "text must be a string")
     if p.get("attachments") is not None and not isinstance(p.get("attachments"), list): raise HTTPException(422, "attachments must be a list")
+    if len(p.get("attachments") or []) > 6: raise HTTPException(422, "Send up to six attachments at a time. Split these files across two messages.")
     atts = p.get("attachments") if isinstance(p.get("attachments"), list) else []
     from . import credits as _crq, control_intent as _ci
     if not (_ci.is_control(p.get("text") if isinstance(p.get("text"), str) else "") or __import__("operator_ai.identity_q", fromlist=["x"]).is_free_text(p.get("text") if isinstance(p.get("text"), str) else "")): _crq.require("chat_quick")   # F-002: 402 at 0; A-01: controls are free
@@ -118,7 +122,7 @@ def message_post(tid: int, p: dict = Body(...), u=Depends(R("mbang"))):
         from .audience_locale import NATIVE
         if p["reply_language"] in NATIVE:
             u = {**u, "_reply_language": p["reply_language"]}
-    try: mid = agent.post(tid, u, p.get("text") if isinstance(p.get("text"), str) else "", [str(a)[:40] for a in atts][:6], regen=regen)
+    try: mid = agent.post(tid, u, p.get("text") if isinstance(p.get("text"), str) else "", [str(a)[:40] for a in atts], regen=regen)
     except ValueError as e:
         if str(e) == agent.BUSY_MSG: raise HTTPException(429, str(e), headers={"Retry-After": "5"})   # Launch FINAL A-14
         raise HTTPException(409 if "Still working" in str(e) else 400, str(e))
@@ -275,18 +279,18 @@ async def upload(request: Request, name: str = "file", u=Depends(R("mbang"))):
                     n += len(chunk)
                     if n > video_ads.MAX_BYTES: raise HTTPException(413, "That video is over 1 GB. Export a smaller version (1080p H.264 is plenty).")
                     f.write(chunk)
-            return await asyncio.to_thread(uploads.save_video, u["username"], name[:200], tmp)
+            return await asyncio.to_thread(uploads.save_video, u["username"], name, tmp)
         except uploads.UploadError as e: raise HTTPException(400, str(e))
         finally: tmp.unlink(missing_ok=True)
     data = await _body(request, uploads.MAX_BYTES + 1)
-    try: return await asyncio.to_thread(uploads.save, u["username"], name[:200], data, request.headers.get("content-type", ""))
+    try: return await asyncio.to_thread(uploads.save, u["username"], name, data, request.headers.get("content-type", ""))
     except uploads.UploadError as e: raise HTTPException(400, str(e))
 
 @router.get("/api/mbang/agent/uploads/{fid}")
 def upload_file(fid: str, u=Depends(R("mbang"))):
     p = uploads.file_path(u["username"], fid)
     if not p: raise HTTPException(404, "not found")
-    return FileResponse(p, headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox"})
+    return FileResponse(p, headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox"})
 
 @router.get("/api/mbang/agent/shots/{name}")
 def shot(name: str, u=Depends(R("mbang"))):

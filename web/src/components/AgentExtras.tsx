@@ -180,7 +180,7 @@ export function MicButton({ mic, handsFree, setHandsFree, disabled }: { mic: Ret
 }
 
 /* ---------------- attachments ---------------- */
-export interface Upload { id: string; name: string; ext: string; kind: string; bytes: number; words: number; note?: string; preview?: string | null; excerpt?: string }
+export interface Upload { id: string; name: string; ext: string; kind: string; bytes: number; words: number; note?: string; video?: boolean; secs?: number; preview?: string | null; excerpt?: string }
 type Pending = Upload & { busy?: boolean; err?: string; key: string; pct?: number; source?: string };
 /** Phase 1B: upload with a real progress bar (fetch has no upload progress). Same endpoint, same body, same cookie. */
 function postWithProgress(url: string, f: File, onPct: (n: number) => void): Promise<{ ok: boolean; j: Record<string, unknown> }> {
@@ -189,30 +189,55 @@ function postWithProgress(url: string, f: File, onPct: (n: number) => void): Pro
     x.upload.onprogress = (e) => { if (e.lengthComputable) onPct(Math.round((e.loaded / e.total) * 100)); };
     x.onload = () => { let j: Record<string, unknown> = {}; try { j = JSON.parse(x.responseText); } catch { /* not json */ } resolve({ ok: x.status >= 200 && x.status < 300, j }); };
     x.onerror = () => resolve({ ok: false, j: { detail: "The upload stopped. Check your connection and try again." } });
+    x.timeout = 15 * 60 * 1000;
+    x.ontimeout = () => resolve({ ok: false, j: { detail: "This upload took too long. Try a smaller file." } });
+    x.onabort = () => resolve({ ok: false, j: { detail: "Upload cancelled." } });
     x.send(f);
   });
 }
-export const ACCEPT = ".pdf,.docx,.txt,.md,.csv,.vtt,.srt,.html,.png,.jpg,.jpeg,.webp,.gif,.mp3,.m4a,.wav,.ogg,.webm,.mp4,.mov,.m4v,.mkv";
-export function useAttachments() {
+export const ACCEPT = ".pdf,.docx,.txt,.md,.csv,.vtt,.srt,.html,.json,.png,.jpg,.jpeg,.webp,.gif,.mp3,.m4a,.wav,.ogg,.webm,.mp4,.mov,.m4v,.mkv";
+export function useAttachments(scope: string) {
   const [items, setItems] = React.useState<Pending[]>([]);
+  const [notice, setNotice] = React.useState("");
+  const keys = React.useRef(new Set<string>());
+  const clear = React.useCallback(() => {
+    keys.current.clear(); setItems([]); setNotice("");
+  }, []);
+  React.useLayoutEffect(() => clear(), [scope, clear]);
   const add = React.useCallback(async (files: FileList | File[]) => {
-    for (const f of Array.from(files).slice(0, 6)) {
-      const key = `${f.name}-${f.size}-${Math.random()}`;
-      setItems((xs) => [...xs, { key, id: "", name: f.name, ext: "", kind: f.type.startsWith("image/") ? "image" : f.type.startsWith("audio/") || f.type.startsWith("video/") ? "recording" : "doc", bytes: f.size, words: 0, busy: true }]);
+    const batch = Array.from(files);
+    if (batch.length + keys.current.size > 6) {
+      setNotice("Choose up to six files per message. The last group wasn’t added.");
+      return;
+    }
+    setNotice("");
+    const queue = batch.map(f => {
+      const key = [f.name, f.size, Math.random()].join("-");
+      keys.current.add(key);
+      return { key, f };
+    });
+    setItems(xs => [...xs, ...queue.map(({ key, f }) => ({
+      key, id: "", name: f.name, ext: "", kind: f.type.startsWith("image/") ? "image" : f.type.startsWith("audio/") || f.type.startsWith("video/") ? "recording" : "doc",
+      bytes: f.size, words: 0, busy: true,
+    }))]);
+    for (const { key, f } of queue) {
+      if (!keys.current.has(key)) continue;
       try {
-        const isVideo = /\.(mp4|mov|m4v|mkv)$/i.test(f.name);
+        const isVideo = /\.(mp4|mov|m4v|mkv|webm)$/i.test(f.name);
         if (isVideo && f.size > 1024 * 1024 * 1024) throw new Error("Over 1 GB. Export a smaller version (1080p H.264 is plenty).");
         if (!isVideo && f.size > 40 * 1024 * 1024) throw new Error("Over 40 MB. Upload the audio or paste the transcript instead.");
         const r = await postWithProgress(`${A}/uploads?name=${encodeURIComponent(f.name)}`, f, (pct) => setItems((xs) => xs.map((x) => (x.key === key ? { ...x, pct } : x))));
         const j = r.j;
-        if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : "Couldn't attach that file.");
+        if (!r.ok || typeof j.id !== "string" || !j.id) throw new Error(typeof j.detail === "string" ? j.detail : "Couldn't attach that file.");
         setItems((xs) => xs.map((x) => (x.key === key ? { ...(j as unknown as Upload), key } : x)));
       } catch (e) { setItems((xs) => xs.map((x) => (x.key === key ? { ...x, busy: false, err: e instanceof Error ? e.message : "Couldn't attach that file." } : x))); }
     }
   }, []);
   /** Phase 1B: a Google Drive / Dropbox / Vimeo / Loom / direct video link, downloaded into this member's own uploads. */
   const addLink = React.useCallback(async (url: string) => {
+    if (keys.current.size >= 6) { setNotice("Choose up to six files per message."); return; }
     const key = `link-${Math.random()}`;
+    keys.current.add(key); setNotice("");
     setItems((xs) => [...xs, { key, id: "", name: url.replace(/^https?:\/\//, "").slice(0, 40), ext: "", kind: "recording", bytes: 0, words: 0, busy: true, source: "link" }]);
     try {
       const r = await fetch(`${A}/uploads/link`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
@@ -221,15 +246,15 @@ export function useAttachments() {
       setItems((xs) => xs.map((x) => (x.key === key ? { ...j, key } : x)));
     } catch (e) { setItems((xs) => xs.map((x) => (x.key === key ? { ...x, busy: false, err: e instanceof Error ? e.message : "Couldn't get that video." } : x))); }
   }, []);
-  const remove = (key: string) => setItems((xs) => xs.filter((x) => x.key !== key));
-  const clear = () => setItems([]);
-  return { items, add, addLink, remove, clear, ready: items.filter((x) => x.id && !x.err), busy: items.some((x) => x.busy) };
+  const remove = (key: string) => { keys.current.delete(key); setItems((xs) => xs.filter((x) => x.key !== key)); };
+  return { items, add, addLink, remove, clear, notice, dismiss: () => setNotice(""), failed: items.some(x => !!x.err), ready: items.filter((x) => x.id && !x.err), busy: items.some((x) => x.busy) };
 }
 const kindIcon = (k: string) => (k === "image" ? ImageIcon : k === "recording" ? Film : FileText);
 export function AttachChips({ att }: { att: ReturnType<typeof useAttachments> }) {
-  if (!att.items.length) return null;
+  if (!att.items.length && !att.notice) return null;
   return (
     <div className="flex flex-wrap gap-2 px-4 pt-3">
+      {att.notice && <p role="alert" className="flex w-full items-center gap-2 text-xs text-warn">{att.notice}<button className="underline" type="button" onClick={att.dismiss}>Dismiss</button></p>}
       {att.items.map((x) => { const I = kindIcon(x.kind); return (
         <span key={x.key} className={cn("inline-flex max-w-[260px] items-center gap-2 rounded-[10px] border px-2.5 py-1.5 text-[12px]", x.err ? "border-warn/40 bg-warn/5" : "border-border bg-background")}>
           {x.busy && x.pct != null && x.pct < 100 ? <span className="relative size-6 shrink-0 overflow-hidden rounded bg-muted" role="progressbar" aria-valuenow={x.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Uploading ${x.name}`}><span className="absolute inset-x-0 bottom-0 bg-signal/60" style={{ height: `${x.pct}%` }} /></span> : x.preview ? <img src={x.preview} alt="" className="size-6 rounded object-cover" /> : x.busy ? <Loader2 size={14} className="animate-spin text-muted-foreground" /> : <I size={14} className="text-muted-foreground" />}

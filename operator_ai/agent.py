@@ -4452,6 +4452,16 @@ def _run_turn(tid, mid, user, text):
                 if r and not r.get("final"): _wrap(turn, [r])
                 return turn.finish()
         from . import agent_lead, vslfunnel, webinarrun
+        if getattr(turn, "atts", None) and getattr(turn, "raw_text", "").strip() == "/funnel-files":
+            funnel = vslfunnel._latest_vslf(user, tid)
+            if (funnel and funnel.get("thread_id") == tid and not funnel.get("archived")
+                    and funnel.get("username") == user["username"]):
+                turn.emit({"t": "card", "kind": "vsl_funnel", "open_assets": True,
+                           "funnel": vslfunnel.state(funnel, user)})
+                turn.say("Choose the files to use below. Review the placement and permission before saving.")
+            else:
+                turn.say("Your files are private in this chat. Build a VSL funnel here, then open Videos & testimonials on its card to add these files.")
+            return turn.finish()
         from . import site_ask as _sa   # live-fixes-2 (#10): 'website' / 'booking page' asks are their own build, never the VSL funnel
         _pe_ask = _page_edit_ask(text, user)   # t988u live: an edit to a built page skips every new-build intake below (site, VSL funnel, webinar)
         try: _rv_ask = bool(call_route(route_norm(text)) or work_route(route_norm(text)))   # t988u live 300: "is my landing page copy any good" is a review, never a new build
@@ -5350,7 +5360,8 @@ def post(tid, user, text, attachments=None, regen=False):
         _sf = _single_flight(user, tid, text)
         if _sf: raise ValueError(_sf)
     atts = []
-    for fid in (attachments or [])[:6]:
+    if len(attachments or []) > 6: raise ValueError("Send up to six attachments at a time.")
+    for fid in attachments or []:
         a = uploads.load(user["username"], str(fid))
         if not a: raise ValueError("That attachment has expired. Attach it again.")
         atts.append({k: a.get(k) for k in ("id", "name", "ext", "kind", "bytes", "words", "note")} | {"owner": user["username"]})
@@ -5372,7 +5383,9 @@ def post(tid, user, text, attachments=None, regen=False):
         stop(busy[0]["id"]); busy = []              # the build halts at its next step; this STOP turn replies "Stopped." at 0 credits (A18)
     if busy: raise ValueError("Still working on the last one. Give it a moment.")
     if _WAIT["n"] >= QUEUE_MAX: raise ValueError(BUSY_MSG)   # A-14: global queue limit (checked before anything is saved)
-    if not regen: threads.add_message(tid, "user", text, meta={"attachments": atts} if atts else None)
+    if not regen:
+        display = "Use these files in my funnel." if atts and text == "/funnel-files" else text
+        threads.add_message(tid, "user", display, meta={"attachments": atts} if atts else None)
     if t["title"] in ("New chat", ""): threads.auto_title(tid, smart_title(text if not atts or len(text) > 14 else f"{text} {atts[0]['name']}"))
     mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running", "events": [], "w": WORKER_ID, **({"assistant": helper["name"]} if helper else {})})
     if not atts and not regen: _single_flight_mark(user, tid, text, mid)

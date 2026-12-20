@@ -4,7 +4,7 @@ import re, time
 from . import member_context   # P9 #13: the one member-context contract
 from . import agent, uploads, video_ads as VA
 
-VIDEO_INTENT = re.compile(r"\b(?:ads?|hooks?|cut|cuts|edit|edits|variants?|versions?|reels?|clips?|shorts?|tiktoks?|crops?|captions?|thumbnails?|a/?b)\b", re.I)
+VIDEO_INTENT = re.compile(r"\b(?:ugc|ads?|hooks?|cut|cuts|edit|edits|variants?|versions?|reels?|clips?|shorts?|tiktoks?|crops?|captions?|thumbnails?|a/?b)\b", re.I)
 LAUNCH = re.compile(r"(?:\b(?:launch|run|start|set up|build|queue|test)\b.{0,40}\b(?:hook test|a/?b(?: hook)? test|hooks? against each other|video (?:ads|variants|cuts))\b)"
                     r"|(?:\ba/?b test (?:the |these |my )?(?:hooks|video))|(?:\b(?:launch|run)\b.{0,20}\b(?:these|the) (?:cuts|variants)\b)", re.I)
 
@@ -19,6 +19,10 @@ def _video_att(turn, user):
     import json
     for a in getattr(turn, "atts", None) or []:
         if (a.get("ext") or "").lower() in VA.VIDEO_EXT: return a
+    # A new file or explicit link must never be silently replaced with old footage.
+    from . import footage_import
+    if getattr(turn, "atts", None) or footage_import.find_link(getattr(turn, "raw_text", "") or ""):
+        return None
     try: rows = db.q("SELECT meta FROM messages WHERE thread_id=? AND role='user' ORDER BY id DESC LIMIT 20", (turn.tid,))
     except Exception: rows = []
     for m in rows:
@@ -80,6 +84,27 @@ def t_video_ads(turn, sid, c, user):
     from . import footage_ads as _FA
     if not _FA.renders_enabled():   # launch FINAL A-1: no analysis, no hold, no render while renders are off on this server
         turn.say(_FA.RENDERS_OFF_MSG); return {"status": "renders_off", "charged": 0}
+    clips = {}
+    for file in getattr(turn, "atts", None) or []:
+        if (file.get("ext") or "").lower() in VA.VIDEO_EXT and file.get("id"):
+            clips.setdefault(file["id"], file)
+    if len(clips) > 1:
+        # One independent quote per clip. A stale or unusable file can't spend
+        # credits, discard a usable cut, or authorise a render for its neighbours.
+        results = []
+        for index, file in enumerate(clips.values(), 1):
+            if getattr(turn, "halt", False):
+                raise agent.Stopped()
+            turn.say(f"\n\nClip {index} of {len(clips)} · {file.get('name') or 'Video'}\n")
+            results.append(_prepare_clip(turn, f"{sid}-clip-{index}", file, user, batch=True))
+        ready = sum(r.get("status") == "awaiting_confirm" for r in results)
+        status = "awaiting_confirm" if ready == len(results) else "partial" if ready else "failed"
+        turn.step(sid, label=f"{ready} of {len(results)} clips ready for review",
+                  status="done" if ready else "blocked")
+        if ready:
+            turn.say("\n\nEach clip has its own edit options and price. Approve only the cuts you want. Nothing has been rendered or launched.")
+        return {"tool": "video_ads", "status": status, "clips": results,
+                "credits": sum(r.get("credits") or 0 for r in results), "final": True}
     att = _video_att(turn, user)
     if not att:
         att, stop = _from_link(turn, sid, user)
@@ -94,6 +119,10 @@ def t_video_ads(turn, sid, c, user):
             return {"tool": "video_ads", "status": "wrong_format", "final": True}
         turn.say("Attach the raw video (MP4 or MOV, up to 1 GB) and say 'cut this into ads'. I'll find the strongest hooks and edit the variants.")
         return {"tool": "video_ads", "status": "no_video", "final": True}
+    return _prepare_clip(turn, sid, att, user)
+
+
+def _prepare_clip(turn, sid, att, user, batch=False):
     path = uploads.file_path(user["username"], att["id"])
     if not path:
         turn.step(sid, label="That video has expired", status="blocked"); turn.say("That video isn't on file any more. Attach it again.")
@@ -115,11 +144,16 @@ def t_video_ads(turn, sid, c, user):
     lines = [f"{h['n']}. \"{(h['text'] or '')[:90]}\" ({h['s']:.1f}s): {h['reason']}" for h in hooks]
     warn = (" " + " ".join(pkg["warnings"])) if pkg["warnings"] else ""
     cost = (f"That's {q['ads']} ads at {q['per_ad']:,.0f} credits each, about {q['credits']:,.0f} credits. " if q["charged"] else "Editing is included in this workspace. ")
+    result = {"tool": "video_ads", "status": "awaiting_confirm", "pkg": pkg["id"], "hooks": len(hooks),
+              "variants": len(pkg["variants"]), "credits": q["credits"], "final": True}
+    if batch:
+        turn.say("\n".join(lines) + f"\n{len(pkg['variants'])} edit options. " + cost + warn)
+        return result
     turn.say(f"I found {len(hooks)} hook{'s' if len(hooks) != 1 else ''} worth testing:\n" + "\n".join(lines) +
              f"\n\nI can edit {len(pkg['variants'])} ads from it (hook first, fillers and dead air cut, your words as captions, 9:16 plus 1:1 and 4:5 for the top hook, "
              f"and the lengths your footage supports), with an intro, end card and music around your footage. {cost}"
              f"Check the options in the card and tap Go ahead.{warn} Your voice and face stay exactly as filmed, and nothing is uploaded anywhere until you approve a launch.")
-    return {"tool": "video_ads", "status": "awaiting_confirm", "pkg": pkg["id"], "hooks": len(hooks), "variants": len(pkg["variants"]), "credits": q["credits"], "final": True}
+    return result
 
 def t_video_ads_launch(turn, sid, c, user):
     from . import agent_meta as AM

@@ -55,7 +55,7 @@ const A = `${ASK_API}/agent`;
 type Ev = { t: string; ts?: number; at?: number; i?: number; [k: string]: unknown };
 interface Msg { id: number; role: "user" | "assistant"; text: string; created: number; meta: { status?: string; events?: Ev[]; ms?: number; first_ms?: number | null; sources?: number; attachments?: { id: string; name: string; kind: string; words?: number }[]; superseded?: boolean; feedback?: { rating: number } | null; assistant?: string; credits?: number } }
 interface ThreadRow { id: number; title: string; updated: number; status?: string; project?: string; shared?: number | boolean }
-interface Hello { brand: string; disclosure: string; client: boolean; user: string; role: string; profile: Record<string, string | number>; owner_tools: boolean }
+interface Hello { can_edit_footage?: boolean; brand: string; disclosure: string; client: boolean; user: string; role: string; profile: Record<string, string | number>; owner_tools: boolean }
 
 const STARTERS: { icon: LucideIcon; title: string; hint: string; text: string; owner?: boolean }[] = [
   { icon: Copy, title: "Replicate a winning ad", hint: "Paste a Meta Ad Library link or ad screenshot to replicate it for your offer", text: "Replicate a winning ad. Paste a Meta Ad Library link or ad screenshot to replicate it for your offer: " },
@@ -194,7 +194,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const [shareNote, setShareNote] = React.useState("");
   const [speakOn, setSpeakOn] = useSpeaker();
   const [handsFree, setHandsFree] = React.useState(false);
-  const att = useAttachments();
+  const att = useAttachments(cur == null ? "new:" + newClient : "thread:" + cur);
   const submitRef = React.useRef<(t: string) => void>(() => undefined);
   const mic = useMic(React.useCallback((t: string, auto: boolean) => { if (auto) submitRef.current(t); else setDraft((d) => (d.trim() ? `${d.trim()} ${t}` : t)); }, []));
   const mine = React.useRef(new Set<number>());   // turns started in this tab: only these get read aloud
@@ -265,9 +265,13 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
     const t = text.trim(); const files = att.ready;
     if (th.running && !files.length && isStop(t)) { stopRun(); }   // E-04: a typed STOP always goes through, even mid-build
     else if (loadingClient || (!t && !files.length) || sending || th.running || att.busy) return;
+    if (att.failed || att.notice) {
+      setNote(att.failed ? "Remove the failed file or attach it again before sending." : "Check the attachment limit before sending.");
+      return;
+    }
     if (submitting.current) return;
     const now = Date.now() / 1000;
-    const shown = t || (files.some((f) => f.kind === "recording" || f.kind === "transcript") ? "Review this call." : "Review this.");
+    const shown = t === "/funnel-files" ? "Use these files in my funnel." : t || (files.some((f) => f.kind === "recording" || f.kind === "transcript") ? "Review this call." : "Review this.");
     const umeta = files.length ? { attachments: files.map((f) => ({ id: f.id, name: f.name, kind: f.kind, words: f.words })) } : {};
     // hardening3: one id per send. If the server restarts mid-send, the same send goes again with the same id and the server returns
     // the first one, so a message is never posted twice and the member doesn't have to resend it.
@@ -383,8 +387,16 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
           {myClients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       )}
-      <AttachChips att={att} /></>}
-      canEmpty={att.ready.length > 0 && !att.busy} onFiles={(f) => att.add(f)} status={mic.listening ? (handsFree ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : (mic.msg || (metered && credits.credits?.chat_max ? language.code && language.code!=="en" && !(credits.credits.web_max && credits.credits.web_max>credits.credits.chat_max) ?
+      <AttachChips att={att} />
+      {att.ready.length > 0 && !att.busy && !att.failed && !att.notice && !draft.trim() && (
+        <div className="flex flex-wrap gap-2 px-4 pt-2 text-xs">
+          <button type="button" className="min-h-9 rounded-full border border-border px-3 hover:bg-muted" disabled={busyAll}
+            onClick={() => void submit("/funnel-files")}>Use in funnel</button>
+          {hello?.can_edit_footage && att.ready.some(file => file.video) && <button type="button" className="min-h-9 rounded-full border border-border px-3 hover:bg-muted" disabled={busyAll}
+            onClick={() => setDraft("Cut my footage into UGC ads. Keep my own words, find the strongest hooks and show me the cuts before publishing.")}>Edit into UGC ads</button>}
+        </div>
+      )}</>}
+      canEmpty={att.ready.length > 0 && !att.busy} onFiles={busyAll ? undefined : (f) => att.add(f)} status={mic.listening ? (handsFree ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : (mic.msg || (metered && credits.credits?.chat_max ? language.code && language.code!=="en" && !(credits.credits.web_max && credits.credits.web_max>credits.credits.chat_max) ?
         language.t("Up to % credits per reply. Clarifications, pause and stop are free.").replace("%",String(credits.credits.chat_max)) : `Up to ${credits.credits.chat_max} credits per reply${credits.credits.web_max && credits.credits.web_max > credits.credits.chat_max ? `, ${credits.credits.web_max} with web search (I ask first)` : ""}. Clarifications, pause and stop are free.` : undefined))} />
   );
   const empty = !cur || (th.msgs !== null && th.msgs.length === 0 && !th.err);

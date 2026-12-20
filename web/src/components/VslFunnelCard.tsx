@@ -1,3 +1,4 @@
+import { FunnelAssets } from "./FunnelAssets";
 import { FunnelConnections } from "./FunnelConnections";
 /* vslfn: the done-for-you VSL funnel. The intake card (one form, prefilled; only the first four answers needed) and the funnel card:
    phone preview, quality check with fixes, one "Approve & go live" tap, then the live link (Open / Copy / Share), the lead inbox and the
@@ -61,7 +62,7 @@ export function VslIntakeCard({ c, onReply }: { c: Any; onReply?: (t: string) =>
 
 interface Qa { score: number; grade: string; can_publish: boolean; hard_fails: { label: string; match: string }[]; fixes: { label: string; fix: string; lost: number }[] }
 interface Lead { token: string; name: string; email: string; phone: string; route: string; route_label: string; status: string; when: string; booked?: number; booked_at?: string; booking?: { booked?: boolean }; windows?: string[]; partial?: number; wait_mins: number; answers?: Record<string, string> }
-export interface Funnel { slug: string; title: string; brand: string; demo: boolean; preview: string; pages: { key: string; label: string; url: string }[]; published: Any | null; live_url: string;
+export interface Funnel { story_count?: number; slug: string; title: string; brand: string; demo: boolean; preview: string; pages: { key: string; label: string; url: string }[]; published: Any | null; live_url: string;
   qa: Qa; todo: { key: string; label: string }[]; copy: Any; script: { short: { n: number; section: string; say: string }[]; long: { n: number; section: string; say: string }[] } | null;
   stats: { applications: number; qualified: number; booked: number; owner_reported?: number }; embed: { button: string; link: string; iframe: string | null } | null; download: string; script_txt: string }
 
@@ -83,11 +84,42 @@ export function LiveBar({ url }: { url: string }) {
 
 export function VslFunnelCard({ c }: { c: Any }) {
   const [f, setF] = React.useState<Funnel>(c.funnel as Funnel);
-  const [busy, setBusy] = React.useState(""); const [err, setErr] = React.useState(""); const [tab, setTab] = React.useState<"setup" | "leads" | "script" | "share" | "">("");
+  const [busy, setBusy] = React.useState(""); const [err, setErr] = React.useState(""); const [tab, setTab] = React.useState<"assets" | "setup" | "leads" | "script" | "share" | "">(c.open_assets ? "assets" : "");
   const [rev, setRev] = React.useState(0);
   const [view, setView] = React.useState<"phone" | "desktop">("phone"); const [page, setPage] = React.useState("watch");
-  React.useEffect(() => { api<Funnel>(`${API}/${f.slug}`).then((r) => { if (r && Array.isArray(r.pages)) setF(r); }).catch(() => null); }, [f.slug]);
-  const run = async (k: string, p: () => Promise<Funnel>) => { setBusy(k); setErr(""); try { const r = await p(); if (r && Array.isArray(r.pages)) setF(r); else setF((o) => ({ ...o, ...(r as Partial<Funnel>), pages: o.pages })); } catch (e) { setErr((e as Error).message); } finally { setBusy(""); setRev((x) => x + 1); } };
+  // One chat can have a build card and later a file-placement card for the
+  // same page. Keep both previews current, even if the first GET returns late.
+  const pending = React.useRef<AbortController | null>(null);
+  React.useEffect(() => {
+    const controller = new AbortController();
+    pending.current = controller;
+    const sync = (event: Event) => {
+      const update = (event as CustomEvent<Funnel>).detail;
+      if (update?.slug !== f.slug) return;
+      controller.abort();
+      setF(update);
+      setRev(x => x + 1);
+    };
+    window.addEventListener("mbang:funnel-updated", sync);
+    api<Funnel>(`${API}/${f.slug}`, undefined, undefined, controller.signal).then(r => {
+      if (!controller.signal.aborted && Array.isArray(r?.pages)) setF(r);
+    }).catch(() => null);
+    return () => { controller.abort(); window.removeEventListener("mbang:funnel-updated", sync); };
+  }, [f.slug]);
+  const run = async (k: string, p: () => Promise<Funnel>) => {
+    pending.current?.abort();
+    setBusy(k); setErr("");
+    try {
+      const updated = await p();
+      if (Array.isArray(updated?.pages)) {
+        window.dispatchEvent(new CustomEvent("mbang:funnel-updated", { detail: updated }));
+      } else {
+        setF(o => ({ ...o, ...(updated as Partial<Funnel>), pages: o.pages }));
+        setRev(x => x + 1);
+      }
+    } catch (e) { setErr((e as Error).message); }
+    finally { setBusy(""); }
+  };
   const live = !!f.live_url; const qa = f.qa;
   const src = ((f.pages ?? []).find((p) => p.key === page)?.url ?? f.preview);
   return (
@@ -127,6 +159,10 @@ export function VslFunnelCard({ c }: { c: Any }) {
           {live && <p className="mt-2 text-[12px] text-muted-foreground">{f.stats.applications} applications · {f.stats.qualified} qualified · {f.stats.booked} confirmed by your calendar{f.stats.owner_reported ? ` · ${f.stats.owner_reported} time set by you` : ""}</p>}
           {!!f.todo.length && <div className="mt-3 rounded-[10px] border border-border/70 px-3 py-2"><p className="text-[12px] font-medium">To make it even better (optional)</p>
             <ul className="mt-1 grid gap-0.5 text-[12px] text-muted-foreground">{f.todo.map((t) => <li key={t.key}>• {t.label}</li>)}</ul></div>}
+          <button type="button" data-testid="vsl-chat-assets" aria-expanded={tab === "assets"} disabled={!!busy}
+            onClick={() => setTab(tab === "assets" ? "" : "assets")} className={cn(pill, "mt-3 min-h-10 w-full justify-center")}>
+            <Video size={16} /> Videos &amp; testimonials{f.story_count ? " (" + f.story_count + ")" : ""}
+          </button>
           <button data-testid="vsl-media-open" type="button" onClick={() => setTab(tab === "setup" ? "" : "setup")}
             className={cn("mt-3 flex w-full items-center gap-3 rounded-[12px] border-2 border-dashed border-signal/60 px-3 py-2.5 text-left hover:bg-muted", tab === "setup" && "bg-muted")}>
             <Video size={18} className="shrink-0" />
@@ -140,6 +176,7 @@ export function VslFunnelCard({ c }: { c: Any }) {
           {err && <p className="mt-2 text-[12px] text-red-700">{err}</p>}
         </div>
       </div>
+      {tab === "assets" && <FunnelAssets funnel={f} run={run} busy={busy} close={() => setTab("")} />}
       {!f.demo && <FunnelConnections slug={f.slug} live={live} />}
       {tab === "setup" && <Setup f={f} busy={busy} run={run} />}
       {tab === "leads" && <Leads slug={f.slug} />}
@@ -153,17 +190,18 @@ export function VslFunnelCard({ c }: { c: Any }) {
 }
 
 function vslMediaLine(f: Funnel): string {
-  const cp = (f.copy ?? {}) as Record<string, unknown>; const n = Array.isArray(cp.proof) ? cp.proof.length : 0;
+  const cp = (f.copy ?? {}) as Record<string, unknown>; const n = (Array.isArray(cp.proof) ? cp.proof.length : 0) + (f.story_count ?? 0);
   const v = [cp.video || cp.video_file ? "main video added" : "", cp.confirm_video || cp.confirm_video_file ? "confirmation video added" : ""].filter(Boolean);
-  return `${v.length ? v.join(" · ") : "No videos yet"} · ${n ? `${n} client result${n === 1 ? "" : "s"} added` : "no client results yet"}. They go straight onto your pages.`;
+  return `${v.length ? v.join(" · ") : "No videos yet"} · ${n ? `${n} client result${n === 1 ? "" : "s"} added` : "no client results yet"}. Review placement before sharing.`;
 }
 
 function Setup({ f, busy, run }: { f: Funnel; busy: string; run: (k: string, p: () => Promise<Funnel>) => Promise<void> }) {
   const cp = f.copy as Record<string, unknown>;
   const [v, setV] = React.useState<Record<string, string>>({ brand: f.brand === "Your business" ? "" : f.brand, booking_url: String(cp.booking_url ?? ""), video: String(cp.video ?? ""), confirm_video: String(cp.confirm_video ?? ""), pixel: String(cp.pixel ?? "") });
   const [proof, setProof] = React.useState(""); const [real, setReal] = React.useState(false); const [errs, setErrs] = React.useState<string[]>([]);
-  const save = (p: Record<string, unknown>) => run("set", async () => { const r = await api<Funnel & { errors?: string[] }>(`${API}/${f.slug}/settings`, p); setErrs(r.errors ?? []); return r; });
-  const upload = (which: string, file?: File | null) => file && run("up", async () => {
+  const confirmChange = () => !f.live_url || window.confirm("This changes your live page immediately. Apply the update?");
+  const save = (p: Record<string, unknown>) => confirmChange() && run("set", async () => { const r = await api<Funnel & { errors?: string[] }>(`${API}/${f.slug}/settings`, p); setErrs(r.errors ?? []); return r; });
+  const upload = (which: string, file?: File | null) => file && confirmChange() && run("up", async () => {
     const r = await fetch(`${API}/${f.slug}/video?which=${which}&name=${encodeURIComponent(file.name)}`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": file.type || "application/octet-stream" }, body: file });
     const j = await r.json(); if (!r.ok) throw new Error(String(j.detail ?? "Upload failed")); return j as Funnel; });
   const row = (k: string, label: string, ph: string, help: string) => (
@@ -178,17 +216,32 @@ function Setup({ f, busy, run }: { f: Funnel; busy: string; run: (k: string, p: 
       <div className="grid gap-1"><span className="font-medium">Main VSL video (watch page)</span>{(cp.video || cp.video_file) ? <span className="text-[11.5px] text-ok">Added: your video is on the page.</span> : null}
         <span className="flex gap-2"><input className={input} value={v.video} aria-label="Main page video link" placeholder="Paste a YouTube, Vimeo or Loom link" onChange={(e) => setV({ ...v, video: e.target.value })} />
           <button type="button" className={pill} disabled={!!busy} onClick={() => save({ video_url: v.video.trim() })}>Save video</button></span>
-        <label className={cn(pill, "w-fit cursor-pointer")}><Upload size={13} /> {busy === "up" ? "Uploading…" : "Upload or record on your phone"}
-          <input type="file" accept="video/*" capture="user" className="hidden" onChange={(e) => upload("watch", e.target.files?.[0])} /></label>
+        <label className={cn(pill, "w-fit cursor-pointer")}><Upload size={13} /> {busy === "up" ? "Uploading…" : "Choose a video"}
+          <input type="file" disabled={!!busy} accept="video/mp4,video/quicktime,video/webm" className="hidden" onChange={(e) => upload("watch", e.target.files?.[0])} /></label>
+        <label className={cn(pill, "w-fit cursor-pointer sm:hidden")}>Record a video
+          <input type="file" capture="user" disabled={!!busy} accept="video/*" className="hidden"
+            onChange={(e) => upload("watch", e.target.files?.[0])} /></label>
         <span className="text-[11px] text-muted-foreground">Until you add one, the page runs as a text page. The script is under “Video script”.</span></div>
       <div className="grid gap-1"><span className="font-medium">Confirmation / thank-you page video (optional)</span>{(cp.confirm_video || cp.confirm_video_file) ? <span className="text-[11.5px] text-ok">Added: your video is on the page.</span> : null}
         <span className="flex gap-2"><input className={input} value={v.confirm_video} aria-label="Welcome video link (optional)" placeholder="Paste a YouTube, Vimeo or Loom link" onChange={(e) => setV({ ...v, confirm_video: e.target.value })} />
           <button type="button" className={pill} disabled={!!busy} onClick={() => save({ confirm_video_url: v.confirm_video.trim() })}>Save video</button></span>
-        <label className={cn(pill, "w-fit cursor-pointer")}><Upload size={13} /> Upload or record<input type="file" accept="video/*" capture="user" className="hidden" onChange={(e) => upload("confirm", e.target.files?.[0])} /></label></div>
+        <label className={cn(pill, "w-fit cursor-pointer")}><Upload size={13} /> Choose a video<input type="file" disabled={!!busy} accept="video/mp4,video/quicktime,video/webm" className="hidden" onChange={(e) => upload("confirm", e.target.files?.[0])} /></label>
+        <label className={cn(pill, "w-fit cursor-pointer sm:hidden")}>Record a video
+          <input type="file" capture="user" disabled={!!busy} accept="video/*" className="hidden"
+            onChange={(e) => upload("confirm", e.target.files?.[0])} /></label></div>
       {row("pixel", "Meta pixel ID (optional)", "15-16 digits", "Fires a booking event only when a qualified lead books, so ads find more people like them.")}
+      {!!(Array.isArray(cp.proof) && cp.proof.length && !cp.proof_confirmed) &&
+        <div className="grid gap-2 rounded-xl border border-border p-3 sm:col-span-2">
+          <strong>Waiting for your permission</strong>
+          <p>These results are hidden from visitors. Check every line before sharing.</p>
+          {(cp.proof as {name:string;outcome:string;timeframe?:string}[]).map((item,i) =>
+            <p key={i}>{item.name} · {item.outcome} {item.timeframe}</p>)}
+          <button className={pill} type="button" disabled={!!busy} onClick={() => save({proof_confirmed: true})}>I have permission to share all these results</button>
+          <button className={pill} type="button" disabled={!!busy} onClick={() => save({proof: []})}>Discard unconfirmed results</button>
+        </div>}
       <div className="grid gap-1"><span className="font-medium">Your client testimonials / results (optional)</span>
         <span className="text-[11px] text-muted-foreground">Real clients only, with permission. Saving replaces the list on your page.{Array.isArray(cp.proof) && cp.proof.length ? ` On your page now: ${(cp.proof as { name?: string }[]).map((x) => x.name ?? "").filter(Boolean).join(", ")}.` : " None on your page yet; nothing is made up for you."}</span>
-        <textarea className={cn(input, "h-20 py-2")} value={proof} aria-label="Real client results, one per line" placeholder={"Sam R., lost 9 kg in 14 weeks\nOne client per line: name, then their result"} onChange={(e) => setProof(e.target.value)} />
+        <textarea className={cn(input, "h-20 py-2")} value={proof} aria-label="Real client results, one per line" placeholder={"One client per line. Enter the approved name, then their result."} onChange={(e) => { setProof(e.target.value); setReal(false); }} />
         <label className="flex items-center gap-2"><input type="checkbox" checked={real} onChange={(e) => setReal(e.target.checked)} /> These are real results, shared with permission</label>
         <button type="button" className={cn(pill, "w-fit")} disabled={!proof.trim() || !real || !!busy} onClick={() => save({ proof: proof, proof_confirmed: true })}>Save to my page</button></div>
       {!!errs.length && <ul className="text-red-700 sm:col-span-2">{errs.map((x) => <li key={x}>{x}</li>)}</ul>}
