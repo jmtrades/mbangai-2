@@ -461,8 +461,9 @@ def test_preferences_retry_only_a_read_deadline(student, size, denied, preferenc
         ctx.close()
 
 
-@pytest.mark.parametrize("size,denied", [("iphone", False), ("desktop", True)])
-def test_connections_recovers_only_a_slow_list_read(student, preference_member, size, denied):
+@pytest.mark.parametrize("size,status", [("iphone", None), ("desktop", 403), ("desktop", 500)],
+                         ids=["elapsed", "forbidden", "server-error"])
+def test_connections_recovers_only_a_slow_list_read(student, preference_member, size, status):
     """Keep the current search when a stalled first read is cancelled. Never retry a denied read."""
     service, browser, _ = student
     ctx = _ctx(browser, service, size, preference_member)
@@ -472,8 +473,8 @@ def test_connections_recovers_only_a_slow_list_read(student, preference_member, 
 
         def read(route):
             calls.append(route.request.method)
-            if denied:
-                route.fulfill(status=403, json={"detail": "Access denied for this test."})
+            if status is not None:
+                route.fulfill(status=status, json={"detail": "Request refused for this test."})
             elif len(calls) == 1:
                 held.append(route)
             else:
@@ -487,10 +488,23 @@ def test_connections_recovers_only_a_slow_list_read(student, preference_member, 
         page.route("**/api/owner/connections", read)
         page.goto(service.base + "/#/connections", wait_until="domcontentloaded")
         field = page.get_by_role("textbox", name="Search connectors")
-        field.fill("CRM", timeout=30000)
         retry = page.get_by_role("alert").get_by_role("button", name="Try again")
         card = page.get_by_test_id("conn-ghl")
-        if denied:
+        # A 403 deliberately removes owner controls. The initial test assumed it
+        # shared the recoverable error card. Keep that assertion for a 500 and
+        # additionally prove a denial exposes neither search nor a retry.
+        if status == 403:
+            alert = page.get_by_role("alert")
+            expect(alert).to_have_text("Connections are for the workspace owner.", timeout=30000)
+            page.wait_for_timeout(1800)
+            expect(field).to_have_count(0)
+            expect(retry).to_have_count(0)
+            expect(card).to_have_count(0)
+            expect(page.get_by_test_id("connections")).to_have_count(0)
+            assert calls == ["GET"] and writes == []
+            return
+        field.fill("CRM", timeout=30000)
+        if status == 500:
             expect(retry).to_be_visible(timeout=20000)
             page.wait_for_timeout(1800)
             expect(card).to_have_count(0)
