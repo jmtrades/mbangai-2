@@ -157,13 +157,13 @@ def lead_form(cta="Book a call", action="", heading="Leave your details"):
     act = clean(action) or ""
     e = html.escape
     return (
-        f'<section id="cta-form" class="cta-form">'
-        f"<h2>{e(heading)}</h2>"
+        f'<div id="cta-form" class="cta-form">'
+        f"<p class=\"cta-head\"><b>{e(heading)}</b></p>"
         f'<form method="post" action="{e(act)}">'
         f'<label>Name <input name="name" required maxlength="120" autocomplete="name"></label>'
         f'<label>Email <input name="email" type="email" required maxlength="200" autocomplete="email"></label>'
         f'<button class="btn" type="submit">{e(cta)}</button>'
-        f"</form></section>"
+        f"</form></div>"
     )
 
 

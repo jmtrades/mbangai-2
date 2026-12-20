@@ -252,8 +252,12 @@ def deck_files(slides, title, key, footer=None):
            ".t{background:#121418;color:#faf8f4}.b{font:700 13px sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c26a1b;margin:0}"
            "h2{font:700 clamp(26px,3.6vw,46px)/1.1 Georgia,serif;margin:.4em 0 .5em}li{margin:.3em 0}aside{position:absolute;left:6%;right:6%;bottom:4%;font-size:13px;color:#888}"
            ".n{position:absolute;right:3%;top:2%;font-size:12px;color:#999}@media print{.s{break-after:page;box-shadow:none}aside{display:none}}")
+    from . import cta_dest
+    href = cta_dest.html_href()
+    cta = (f"<p style='text-align:center'><a href='{H.escape(href)}' style='display:inline-block;padding:10px 16px;background:#16181d;color:#fff;text-decoration:none;border-radius:8px'>Book a call</a></p>"
+           if href and href != "#cta-form" else cta_dest.lead_form("Book a call", heading="Next step"))
     (d / "deck.html").write_text(f"<!doctype html><html lang=en><meta charset=utf-8><title>{H.escape(title)} · slides</title><style>{css}</style>"
-                                  f"<body><p style='text-align:center;font-size:13px;color:#666'>{H.escape(title)} · {len(slides)} slides · {H.escape(footer)}, check before you present · Print to save as PDF</p>{cards}</body></html>")
+                                  f"<body><p style='text-align:center;font-size:13px;color:#666'>{H.escape(title)} · {len(slides)} slides · {H.escape(footer)}, check before you present · Print to save as PDF</p>{cards}{cta}</body></html>")
     out["html"] = "deck.html"; out["dir"] = d.name
     try:   # the same slides, one page each, as a PDF
         from . import pdfout
