@@ -19,7 +19,9 @@ interface ConnectT { kind: "oauth" | "key"; guided?: boolean; provider?: string;
   button?: string; connected?: boolean; start?: "oauth" | "meta"; access?: string; status_text?: string; missing_env?: string[]; alt_key?: string;
   reason?: string; rolling_out?: boolean; alternative?: string }
 function unavailable(c: Conn, k: ConnectT) {
-  return !c.ready && k.kind === "oauth" && !k.available && !c.private && !k.alt_key;
+  if (c.ready) return false;
+  if (k.kind === "key") return k.available === false;
+  return !k.available && !c.private && !k.alt_key;
 }
 interface Conn { private?: { label: string; help: string } | null; id: string; label: string; title?: string; group?: string; login: string; how: string; needs: string; preview?: string; fields: CField[]; ready: boolean;
   last_test: { ok: boolean; at: string; message: string } | null; badge?: BadgeT; health?: { state: string; label: string; text: string; ok: boolean; fix?: { action: string; label: string } | null } | null; areas?: AreaT[]; connect?: ConnectT; setup_note?: string; pick?: PickT }
@@ -39,8 +41,8 @@ type Filter = keyof typeof filters;
 function groupFor(c: Conn): Filter {
   const k = c.connect ?? {kind: "key" as const};
   const state = badgeOf(c).state;
-  if (state === "connected") return "working";
   if (unavailable(c, k)) return "later";
+  if (c.ready && state === "connected") return "working";
   if (c.ready || c.pick || c.setup_note || state === "reconnect" || state === "error") return "attention";
   return c.fields.some(f => f.set) ? "attention" : "available";
 }
@@ -63,7 +65,7 @@ export function Connections({ page = false }: { page?: boolean }) {
     return () => cancelAnimationFrame(frame);
   }, [c.data]);
   if (c.error instanceof ApiError && c.error.status === 403) return <ErrorBox error="Connections are for the workspace owner." />;
-  const all = c.data?.connections ?? []; const ready = all.filter((x) => badgeOf(x).state === "connected").length;
+  const all = c.data?.connections ?? []; const ready = all.filter((x) => groupFor(x) === "working").length;
   const order = c.data?.groups?.length ? c.data.groups : Array.from(new Set(all.map((x) => x.group || "Other")));
   const byId = new Map(all.map((x) => [x.id, x] as const));
   const provs: ProviderT[] = c.data?.providers?.length ? c.data.providers
@@ -106,7 +108,7 @@ export function Connections({ page = false }: { page?: boolean }) {
       <CardHeader title={page ? "Your connected tools" : "Connections"} subtitle={c.data && !c.error
         ? `${ready} of ${all.length} connected and tested. ${c.data.storage} ${c.data.tests}`
         : "Find a tool by name or category."} />
-      {byId.has("social_meta") && <SocialPageChoice onDone={c.reload} />}
+      {all.some(x => x.id === "social_meta" && groupFor(x) !== "later") && <SocialPageChoice onDone={c.reload} />}
       <label className="mt-1 mb-3 flex min-h-11 items-center gap-2 rounded-[10px] border border-border bg-background px-3 py-2 text-[13.5px] focus-within:border-ring" data-testid={c.data ? "conn-search" : "conn-search-loading"}>
         <Search size={15} className="shrink-0 text-muted-foreground" aria-hidden />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search connectors (CRM, Google…)" aria-label="Search connectors" autoFocus={page && !q && window.matchMedia("(min-width: 768px)").matches}
@@ -231,7 +233,7 @@ function Row({ c, onDone, sub }: { c: Conn; onDone: () => void; sub?: string }) 
         <span className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           {(c.areas ?? []).filter(a => c.ready || a.mode === "practice").map((a) => <ModeChip key={a.id} a={a} onDone={onDone} />)}
           {!soon && <span className="min-w-0 max-w-full" title={b.text} data-testid={`conn-badge-${c.id}`}><Badge tone={b.tone} className="h-auto min-h-[22px] max-w-full whitespace-normal py-0.5 leading-snug">{oauth && !c.ready ? "Not connected" : /not set up/i.test(b.text) ? "Not connected" : b.text}</Badge></span>}
-          {c.id === "ghl" && k.available && c.pick && !c.ready ? <Button size="sm" disabled={!!busy} onClick={() => connect()}>Restart sign-in</Button> : action}
+          {!soon && c.id === "ghl" && k.available && c.pick && !c.ready ? <Button size="sm" disabled={!!busy} onClick={() => connect()}>Restart sign-in</Button> : action}
         </span>
       </div>
       {oauth && !k.available && !soon && !c.ready && <p className="mt-1 text-[12.5px] text-muted-foreground">One-click sign-in · Coming soon. You can still verify your own credentials.</p>}
@@ -247,7 +249,7 @@ function Row({ c, onDone, sub }: { c: Conn; onDone: () => void; sub?: string }) 
           </Button>
         </div>)}
       {oauth && !c.ready && c.private && k.available && <button type="button" className="mt-2 text-[13px] underline underline-offset-2" disabled={!!busy} aria-expanded={open} onClick={toggle} data-testid={`conn-private-${c.id}`}>{open ? "Hide details" : `Use ${/^[aeiou]/i.test(c.private.label) ? "an" : "a"} ${c.private.label.toLowerCase()} instead`}</button>}
-      {oauth && !c.ready && c.private && open && (
+      {!soon && oauth && !c.ready && c.private && open && (
         <div className="mt-3 grid min-w-0 gap-3 rounded-xl border border-border bg-muted/30 p-3" data-testid={`conn-verify-${c.id}`}>
           <p className="text-[13px] leading-relaxed">{c.private.help}</p>
           <div className="grid min-w-0 gap-2.5 sm:grid-cols-2">{c.fields.filter(f => f.required || c.id === "ghl").map(f => (

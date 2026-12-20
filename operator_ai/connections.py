@@ -479,6 +479,11 @@ def connect_info(cid, wiring, member, v=None):
     """How this card connects. kind 'oauth': one 'Connect with <Provider>' button (no key fields); when the platform's app credentials
     are missing (or the provider is still review-gated) a member sees the connector_states.COMING_SOON label and the owner 'Setup needed: <env names>'.
     kind 'key': a guided key form (providers with no OAuth for this, e.g. Twilio, Telegram, ActiveCampaign, SMTP)."""
+    if member and not has(cid):
+        from .api_oauth import _registered
+        if not _registered(cid):
+            return {"kind": "key", "available": False, "status_text": "Coming soon",
+                    "reason": "This channel needs provider approval before you can connect it."}
     if not wiring:
         return {"kind": "key", "guided": True}
     p, aid = wiring
@@ -490,13 +495,13 @@ def connect_info(cid, wiring, member, v=None):
     blocked = bool(miss) or rolling or (not owner_crm and p != "meta" and cs.start_blocked(p))
     if member and p == "meta":
         from . import meta_ads
-        blocked = blocked or not meta_ads.app_config()["ready"]
+        blocked = blocked or not meta_ads.app_config()["ready"] or cs.start_blocked(p)
     hidden = False
     if member and not blocked:   # t939u: start answers 404 not_offered for a member_features-hidden connector, so never show a dead Connect
         try:
             from . import member_features as _mf
             hidden = _mf.connector_hidden(cid, p) or _mf.connector_hidden(aid or "", "")
-        except Exception: hidden = False
+        except Exception: hidden = True
         blocked = hidden
     label = "CRM" if cid == "ghl" else provider_label(p)
     out = {"kind": "oauth", "provider": p, "provider_label": label, "area": aid, "available": not blocked,

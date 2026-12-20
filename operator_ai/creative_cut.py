@@ -255,4 +255,5 @@ def public(c):
     if not c: return None
     out = {k: c.get(k) for k in ("id", "status", "message", "plan", "jobs", "duration", "voice", "created", "estimate", "text_burned", "limits", "modalities_accessed", "capabilities")}
     if c.get("file"): out["url"] = f"/api/assistant/creatives/{c['file']}"
-    return out
+    from . import creative_jobs, media_visibility
+    return out if creative_jobs._platform_owner_view() else media_visibility.member_event(out)

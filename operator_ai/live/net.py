@@ -59,13 +59,16 @@ def request(method, url, *, tenant="-", params=None, data=None, json=None, heade
     host = httpx.URL(url).host
     bucket(f"{tenant}|{host}", rate=rate).take()
     last = None
+    uncertain = False
     for i in range(attempts):
         try:
             with httpx.Client(transport=_TRANSPORT, timeout=timeout) as c:
                 r = c.request(method, url, params=params, data=data, json=json, headers=headers)
         except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as e:
-            last = LiveError(f"{method} {host}: {type(e).__name__}", retryable=True)          # never reached the server: safe to retry
+            last = LiveError(f"{method} {host}: {type(e).__name__}", retryable=True)
+            last.definitely_refused = not uncertain          # never reached the server: safe to retry
         except httpx.TimeoutException as e:
+            uncertain = True
             last = LiveError(f"{method} {host}: {type(e).__name__}", retryable=idempotent)
             if not idempotent: raise last
         else:
@@ -73,6 +76,10 @@ def request(method, url, *, tenant="-", params=None, data=None, json=None, heade
             body = r.text[:300]
             last = LiveError(f"{method} {host}{httpx.URL(url).path} -> HTTP {r.status_code}: {body}", status=r.status_code,
                              retryable=r.status_code in RETRY_STATUS)
+            # An earlier timeout or 5xx may hide an accepted idempotent order.
+            # A later refusal never authorizes a second supplier in that case.
+            last.definitely_refused = not uncertain and r.status_code in (402, 429)
+            uncertain |= r.status_code not in (402, 429)
             if not last.retryable or not (idempotent or r.status_code == 429): raise last
             ra = _retry_after(r)
             if ra is not None and i < attempts - 1: _SLEEP(ra); continue

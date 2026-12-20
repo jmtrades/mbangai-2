@@ -6,6 +6,8 @@ Old job ids ("hf<digits>") are shown as "ad-<digits>"; creative_jobs.get and cre
 import json
 import re
 
+from . import media_visibility as _media
+
 _SENT = re.compile(r"(?:^|[.!?]\s+|\n\s*|\"\s*|:\s+)$")
 
 def _cap(rep):
@@ -126,6 +128,7 @@ def text(s):
     sentence is about the product itself. URLs (bare and markdown targets) are never touched."""
     if not s or not isinstance(s, str): return s
     if WJ in s: s = s.replace(WJ, "")
+    s = _media.display_text(s)
     if not _HINT.search(s): return s
     keep = []
     def _k(m): keep.append(m.group(0)); return f"\x00wl{len(keep) - 1}\x00"
@@ -142,6 +145,7 @@ def obj(o, _key=None):
         if _key in _MODEL_KEYS and _NAME_RX.search(o): return "the AI model"
         return text(o)
     if isinstance(o, dict):
+        o = _media.member_event(o)
         mine = o.get("role") == "user"
         return {k: (v.replace(WJ, "") if mine and k in ("text", "content") and isinstance(v, str) else obj(v, k)) for k, v in o.items()}
     if isinstance(o, list): return [obj(v, _key) for v in o]
@@ -150,7 +154,7 @@ def obj(o, _key=None):
 
 def json_text(raw):
     """A JSON body: values only (keys and structure untouched); falls back to plain text rules if it isn't JSON."""
-    if not raw or (not _HINT.search(raw) and WJ not in raw and "\\u2060" not in raw): return raw
+    if not raw or (not _HINT.search(raw) and not _media._HINT.search(raw) and WJ not in raw and "\\u2060" not in raw): return raw
     try: return json.dumps(obj(json.loads(raw)), ensure_ascii=False)
     except ValueError: return text(raw)
 

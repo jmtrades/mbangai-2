@@ -105,6 +105,12 @@ def public(j):
     if isinstance(j.get("fail"), dict): out["error"] = {"type": j["fail"].get("type"), "text": j["fail"].get("text")}   # fix 13 Nov: why it failed, plainly
     if j.get("variants"): out["variants"] = [{**v, "url": f"/api/assistant/creatives/{v['file']}"} for v in j["variants"] if v.get("file")]
     if isinstance(j.get("copy"), dict): out["copy"] = {k: j["copy"].get(k) for k in ("headline", "sub", "cta", "offer", "bullets", "hook_lines", "vo")}
+    if not _platform_owner_view():
+        from .media_visibility import member_job
+        if j.get("order_uncertain"):
+            out.update(status="unconfirmed", stage="Status unavailable",
+                       message="We couldn't confirm this order. Check Your ads before trying again.")
+        return member_job(out)
     return out
 
 def get(jid):
@@ -306,7 +312,7 @@ def _release_failed_slot(jid, why):
         for rid, r in rows:
             if str(r.get("ad") or "") != str(jid):
                 continue
-            if r.get("state") in ("reserved", "open", "unknown"):
+            if r.get("state") in ("reserved", "open"):
                 try: L.release(rid, why)
                 except Exception: pass
     except Exception:
@@ -320,7 +326,7 @@ def _video_stop(jid, kind, j, why, err=None):
     _release_failed_slot(jid, str(why))
     _release_studio(jid)
     _fallback_log(jid, kind, why, err)
-    _set(jid, status="failed", stage="Not charged", progress=100, fallback=False, message=VIDEO_HOLD, error=str(why)[:80])
+    _set(jid, status="failed", stage="Not charged", progress=100, fallback=False, charged=0, message=VIDEO_HOLD, error=str(why)[:80])
     return True
 
 
@@ -496,6 +502,8 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
             **({"route": "member_pro", "source": "pro"} if member_pro else {}),
             "attempts_made": 0, "progress": 0, "tenant": _tenant_id(), **({"profile": profile} if profile else {}),
             **({"turn_mid": turn.get("mid"), "turn_credits": float(turn.get("credits") or 0)} if isinstance(turn, dict) and turn.get("mid") else {})}
+    if member_pro and kind == "video" and ai and not (preview or film_take):
+        base["alternate_allowed"] = True
     if film_take and kind == "video":
         base["film_take"] = film_take
     if kind == "video" and want_secs and not inhouse:
@@ -626,8 +634,17 @@ def resume_paused(now=None):
         if j.get("status") != "paused_for_credits" or j.get("tenant") != tid: continue
         need = float(j.get("need_credits") or 0)
         if avail <= 0 or avail < need: continue
+        # Two top-up callbacks may observe the same paused job. Claim the
+        # transition under the job-store lock before starting its worker.
+        with _LOCK:
+            records = _load()
+            live = records.get(jid) or {}
+            if live.get("tenant") != tid or live.get("status") != "paused_for_credits":
+                continue
+            live.update(status="queued", worker_claimed=False, stage="Resuming after your top-up", message="Generating…",
+                        progress=5, resumed_at=time.time(), updated=time.time())
+            _save(records)
         avail -= need
-        _set(jid, status="queued", stage="Resuming after your top-up", message="Generating…", progress=5, resumed_at=time.time())
         try: _db.audit("credits", "job_resumed", f"creative:{jid}", f"{need:g} credits")
         except Exception: pass
         out.append(jid)
@@ -685,7 +702,13 @@ def _pro_settings(kind):
 def run(jid):
     """Submit one queued job. Several image jobs and several video jobs can render at once (bounded). A job that has to
     wait reports its queue position instead of sitting on 'Generating…'."""
-    j0 = _load().get(jid) or {}
+    with _LOCK:
+        records = _load()
+        j0 = records.get(jid) or {}
+        if j0.get("status") != "queued" or j0.get("worker_claimed"):
+            return
+        j0["worker_claimed"] = True
+        _save(records)
     slot = "video" if j0.get("kind") in ("video", "presenter") else "image"
     got = _SLOT[slot].acquire(blocking=False)
     if not got:
@@ -760,6 +783,55 @@ def _run_long_or_retries(job, gen, run_with_retries, kind, aspect, profile, base
             Path(clip).unlink(missing_ok=True)
 
 
+class _OrderRefused(Exception):
+    """Only raised before an accepted primary order. Never re-post on uncertainty."""
+    abort = True
+
+    def __init__(self, reason, prompt, params):
+        self.reason, self.prompt, self.params = reason, prompt, params
+
+
+def _alternate_video(jid, job, refused):
+    """One like-for-like alternative with its own spend approval and delivery check."""
+    from . import media_video as V, ai_ledger, creative_gate
+    p = refused.params
+    aspect = p.get("aspect_ratio")
+    seconds = int(p.get("duration") or 0)
+    if (not job.get("alternate_allowed") or job.get("kind") != "video" or job.get("route") != "member_pro"
+            or not job.get("tenant") or job.get("tenant") != _tenant_id()
+            or job.get("long_form") or job.get("film_take") or job.get("preview") or job.get("request_id")
+            or job.get("profile") != "1080p" or p.get("mode") != "std" or p.get("sound") != "off"
+            or aspect not in V.ASPECTS or aspect != job.get("want_aspect") or p.get("image_url")
+            or not V.on() or V.resolution() != "1080p" or not 1 <= seconds <= V.max_seconds()
+            or len(refused.prompt) > 3800):
+        return False
+
+    def verify(path, frame, duration):
+        if frame != aspect or duration != seconds:
+            raise ValueError("Output did not match the approved order")
+        _check_clip(path, frame, seconds)
+        if not creative_gate.check(path, "video", aspect=aspect, min_short=1080, min_dur=seconds * .95)["ok"]:
+            raise ValueError("Video did not pass the delivery check")
+
+    with _LOCK:
+        records = _load()
+        live = records[jid]
+        if (live.get("alternate_attempted") or live.get("request_id") or live.get("status") != "generating"
+                or live.get("attempts_made") != 1):
+            return False
+        live.update(alternate_attempted=True, stage="Preparing your video", updated=time.time())
+        _save(records)
+    # V.generate checks an independent authorization, daily cap and member
+    # hold. Its output validator runs before the member charge is committed.
+    dest = C.FILES / f"{jid}_alternate.mp4"
+    with ai_ledger.binding(ad=jid, tenant=job["tenant"]):
+        out = V.generate(refused.prompt, dest, seconds=seconds, aspect=aspect, member=job["tenant"],
+                         wait_s=420, check_output=verify, strict_delivery=True)
+    _set(jid, status="done", stage="Ready", progress=100, source="pro", file=Path(out["path"]).name,
+         secs=seconds, aspect=aspect, charged=1, studio_kept=True, message="Ready to download.")
+    return True
+
+
 def _run_hf(jid):
     j = _load()[jid]
     presenter = j["kind"] == "presenter"
@@ -812,7 +884,10 @@ def _run_hf(jid):
         except Exception as e:
             if _member_out(e): raise MemberOutOfCredits(getattr(e, "cost", 0)) from None
             if isinstance(e, (M.NoKey, M.SpendBlocked, NoCredits)): raise
-            if CREDIT_RX.search(str(e)): raise NoCredits("Media provider balance unavailable.") from None
+            if n["i"] == 1 and kind == "video" and pro and not presenter and getattr(e, "definitely_refused", False):
+                reason = "no_credits" if getattr(e, "status", None) == 402 else "unavailable"
+                raise _OrderRefused(reason, prompt_now, params) from None
+            if getattr(e, "status", None) == 402 or CREDIT_RX.search(str(e)): raise NoCredits("Media provider balance unavailable.") from None
             raise RenderUnconfirmed("Could not confirm the render order.") from e
         subs[sub["request_id"]] = sub
         cost = sub.get("_cost")
@@ -895,6 +970,21 @@ def _run_hf(jid):
                 r["film_error"] = str(exc)
                 r["attempts"][-1].update(ok=False, reasons=[str(exc)])
                 Path(r["path"]).unlink(missing_ok=True)
+    except _OrderRefused as refusal:
+        if refusal.reason == "no_credits":
+            _owner_alert("render_no_credits", "The primary video account needs funding. Check provider billing.")
+        try:
+            if _alternate_video(jid, j, refusal): return
+        except Exception as alternate_error:
+            if _member_out(alternate_error):
+                _set(jid, alternate_attempted=False)
+                need = float(getattr(alternate_error, "cost", 0) or 0)
+                _set(jid, status="paused_for_credits", stage="Paused", progress=0, need_credits=need,
+                     paused_at=time.time(), message="Your MBang AI balance is too low for this video. Top up to resume.")
+                return
+            _fallback_log(jid, kind, "alternate_unavailable", type(alternate_error).__name__)
+        _video_stop(jid, kind, j, refusal.reason)
+        return
     except MemberOutOfCredits as e:
         _set(jid, status="paused_for_credits", stage="Paused: out of credits", progress=0, need_credits=e.need, paused_at=time.time(),
              message=f"Paused, nothing lost. About {e.need:g} credits to finish. Top up or upgrade and it resumes by itself.")
@@ -930,6 +1020,8 @@ def _run_hf(jid):
         _release_studio(jid)
         _set(jid, status="spend_blocked", stage="Couldn't finish this one", progress=100, message=MEMBER_BLOCKED); return
     except Exception as e:                       # never a blank page: always a final, friendly state
+        if isinstance(e, RenderUnconfirmed) and kind == "video":
+            _set(jid, order_uncertain=True)
         if _video_stop(jid, kind, j, "failed", f"{type(e).__name__}: {e}"): return
         if j.get("fallback"): return _give_up(jid, kind, "failed", f"{type(e).__name__}: {e}")
         _fallback_log(jid, kind, "failed", f"{type(e).__name__}: {e}")

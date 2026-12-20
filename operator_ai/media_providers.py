@@ -337,7 +337,12 @@ def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, l
     try:
         with ai_ledger.charge("higgsfield", model, "job", 1, purpose=purpose or kind, member=member, meta={"idem": idem, "seconds": int(locked.get("duration") or 5) if kind == "video" else None}) as ch:
             ch.sent()
-            r = net.request("POST", API + path, json=body, headers=hdr, timeout=60, idempotent=True, rate=1.0)
+            try:
+                r = net.request("POST", API + path, json=body, headers=hdr, timeout=60, idempotent=True, rate=1.0)
+            except net.LiveError as exc:
+                if getattr(exc, "definitely_refused", False):
+                    ch.not_billed("The renderer did not accept the order")
+                raise
             d = r.json()
             if not isinstance(d, dict) or not isinstance(d.get("request_id"), str) or not d["request_id"].strip():
                 ch.outcome_unknown("no request id returned"); raise RuntimeError("Higgsfield did not return a request id")

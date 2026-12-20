@@ -26,7 +26,7 @@ def _registered(cid):
     try:
         from . import lifecycle
         need = "a2p_registration" if ch == "sms" else "whatsapp_template_approval"
-        return all(f["met"] for f in lifecycle.requirements(ch)["fields"] if f["id"] == need)
+        return any(f.get("met") is True for f in lifecycle.requirements(ch)["fields"] if f["id"] == need)
     except Exception: return False
 
 

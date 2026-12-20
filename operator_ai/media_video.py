@@ -109,17 +109,22 @@ def _call(method, url, body=None, timeout=60):
         except Exception: msg = ""
         raise RuntimeError(f"xAI video API returned {e.code} {str(msg)[:160]}") from None
 
-def generate(prompt, dest, seconds=6, aspect="16:9", image_data_url=None, wait_s=600, poll_s=5, member=None, check_output=None):
+def generate(prompt, dest, seconds=6, aspect="16:9", image_data_url=None, wait_s=600, poll_s=5, member=None, check_output=None, *, strict_delivery=False):
     """Charge the workspace only on delivery. A provider's billed start stays on its separate ledger."""
     if not on(): raise VideoOff(status_text())
     from . import usage
     with usage.hold("media_render", 1, "xai video"):
-        out = _generate(prompt, dest, seconds, aspect, image_data_url, wait_s, poll_s, member)
-        if check_output: check_output(out["path"], aspect, out["seconds"])
+        out = _generate(prompt, dest, seconds, aspect, image_data_url, wait_s, poll_s, member, strict_delivery)
+        if check_output:
+            try:
+                check_output(out["path"], aspect, out["seconds"])
+            except Exception:
+                Path(out["path"]).unlink(missing_ok=True)
+                raise
         return out
 
 
-def _generate(prompt, dest, seconds, aspect, image_data_url, wait_s, poll_s, member):
+def _generate(prompt, dest, seconds, aspect, image_data_url, wait_s, poll_s, member, strict_delivery=False):
     """One clip. Writes dest (.mp4) and returns {"path","model","resolution","seconds","usd","request_id"}."""
     if not on(): raise VideoOff(status_text())
     seconds = int(max(1, min(int(seconds or 6), max_seconds())))
@@ -157,7 +162,11 @@ def _generate(prompt, dest, seconds, aspect, image_data_url, wait_s, poll_s, mem
     else: raise RuntimeError("the video took too long to render")
     url = (st.get("video") or {}).get("url")
     if not url or not str(url).startswith("https://"): raise RuntimeError("xAI returned no video")
-    with urllib.request.urlopen(url, timeout=180) as r: data = r.read(200 * 1048576)
+    if strict_delivery:
+        from .render_files import retrieve
+        data = retrieve(url)
+    else:
+        with urllib.request.urlopen(url, timeout=180) as r: data = r.read(200 * 1048576)
     if len(data) < 2000: raise RuntimeError("xAI returned an empty video")
     dest = Path(dest).with_suffix(".mp4"); dest.write_bytes(data)
     return {"path": str(dest), "model": m, "resolution": res, "seconds": seconds, "usd": est, "request_id": rid,

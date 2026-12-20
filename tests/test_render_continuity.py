@@ -1,0 +1,198 @@
+"""DEMO workspaces only. No external requests, orders or sends."""
+import json
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import httpx
+import pytest
+
+from operator_ai import creative_jobs as jobs, media_visibility as view, whitelabel
+from operator_ai.live import net
+
+
+@pytest.mark.parametrize("message", [
+    "The studio has no credits right now, so no image or video was made. The copy and the creative briefs are ready; top up and press Generate on any card. Nothing was charged.",
+    "Professional renders are out of credits. Top up.",
+    "Higgsfield balance is empty.",
+    "The video studio has insufficient funds.",
+    "The renderer is low on credits. Top up now.",
+])
+def test_past_assistant_replies_hide_supplier_but_preserve_user_input(message):
+    history = [{"role": role, "text": message} for role in ("user", "assistant")]
+    a, b = json.loads(whitelabel.json_text(json.dumps(history)))
+    assert a == history[0]
+    assert b["text"] in (view.UNAVAILABLE, view.COPY_READY)
+
+
+@pytest.mark.parametrize("kind", ["video", "image", "presenter", "carousel"])
+@pytest.mark.parametrize("status", ["no_credits", "failed", "generating", "unconfirmed", "done"])
+def test_card_poll_and_history_are_neutral_across_states(kind, status, monkeypatch):
+    monkeypatch.setattr(jobs, "_platform_owner_view", lambda: False)
+    j = dict(id="DEMO", kind=kind, reason="no_credits", status=status, charged=0,
+             stage="No credits", message="Top up provider now", source="inhouse",
+             fail={"type":"empty_balance", "text":"HTTP 402 insufficient balance"},
+             copy={"headline":"Three steps to check your credit score", "sub":"DEMO", "cta":"Read", "offer":"Guide",
+                   "bullets":[], "hook_lines":[], "vo":"DEMO voice"})
+    if status == "done":
+        j.update(file="DEMO.mp4", variants=[{"file":"DEMO_square.png"}])
+    for card in (jobs.public(j), whitelabel.obj({"job":j})["job"],
+                 json.loads(whitelabel.json_text(json.dumps(j)))):
+        text = json.dumps(card).lower()
+        assert not any(x in text for x in ("no_credits", "http 402", "empty_balance", "top up", "no credits"))
+        assert card["status"] == ("failed" if status == "no_credits" else status)
+        assert card["copy"] == j["copy"] and card["charged"] == 0
+        if status == "done":
+            assert card["file"] == j["file"] and card["variants"][0]["file"] == "DEMO_square.png"
+    assert jobs.public(j).get("url", "").endswith(j.get("file", ""))
+    assert j["reason"] == "no_credits" and j["fail"]["type"] == "empty_balance"
+
+
+def test_cut_and_nested_shots_have_no_finance_codes():
+    cut = {"plan": {}, "jobs": [{"id":"DEMO","status":"no_credits"}], "status":"no_credits"}
+    clean = json.loads(whitelabel.json_text(json.dumps(cut)))
+    assert clean["status"] == clean["jobs"][0]["status"] == "failed"
+
+
+def test_wallet_pauses_and_non_media_are_not_concealed():
+    for row in ({"status":"no_credits", "tool":"research_ads"},
+                {"status":"needs_choice", "kind":"video", "choice":{"preview":True}},
+                {"status":"paused_for_credits", "kind":"video", "message":"Top up your MBang AI credits."}):
+        assert json.loads(whitelabel.json_text(json.dumps(row))) == row
+
+
+def test_real_member_shortfall_is_actionable(monkeypatch):
+    from operator_ai import agent
+    class Turn:
+        text = ""
+        def say(self, t, pace=True): self.text += t
+    turn = Turn()
+    msg = "You have 4 MBang AI credits available. Top up in Credits."
+    row = {"tool":"creative", "kind":"image", "wallet_blocked":True, "status":"no_credits", "message":msg}
+    agent._wrap(turn, [row, row])
+    assert turn.text == msg
+
+
+@pytest.mark.parametrize("failure,refused", [
+    ([402], True), ([429,429], True), (["connect",402], True), (["connect","connect"], True),
+    (["timeout",402], False), ([503,402], False), ([500,"connect"], False), ([403], False),
+])
+def test_never_switch_paid_order_when_previous_attempt_is_uncertain(monkeypatch, failure, refused):
+    sent = []
+    def fail(req):
+        sent.append(req.headers["Idempotency-Key"])
+        code = failure[len(sent)-1]
+        if code == "connect": raise httpx.ConnectError("DEMO")
+        if code == "timeout": raise httpx.ReadTimeout("DEMO")
+        return httpx.Response(code)
+    monkeypatch.setattr(net, "_TRANSPORT", httpx.MockTransport(fail))
+    monkeypatch.setattr(net, "_SLEEP", lambda _: None)
+    with pytest.raises(net.LiveError) as exc:
+        net.request("POST", "https://example.invalid/render", headers={"Idempotency-Key":"DEMO"},
+                    attempts=len(failure), idempotent=True, rate=1000)
+    assert getattr(exc.value, "definitely_refused", False) is refused
+    assert sent == ["DEMO"] * len(failure)
+
+
+@pytest.fixture
+def order(monkeypatch, tmp_path):
+    from operator_ai import media_video as alt, creative_gate, media_approval
+    monkeypatch.setattr(jobs.C, "ROOT", tmp_path)
+    monkeypatch.setattr(jobs.C, "FILES", tmp_path / "media")
+    monkeypatch.setattr(jobs, "JOBS", tmp_path / "DEMO.json")
+    monkeypatch.setattr(jobs, "_tenant_id", lambda:"DEMO")
+    monkeypatch.setattr(jobs, "_platform_owner_view", lambda:False)
+    monkeypatch.setattr(jobs, "_owner_alert", lambda *args: None)
+    monkeypatch.setattr(jobs, "_release_failed_slot", lambda *args: None)
+    monkeypatch.setattr(media_approval, "params", lambda k:dict(mode="std", duration=5, sound="off"))
+    monkeypatch.setattr(alt, "on", lambda:True)
+    monkeypatch.setattr(alt, "resolution", lambda:"1080p")
+    monkeypatch.setattr(alt, "max_seconds", lambda:8)
+    attempts = []
+    def refuse(kind, params, prompt, **kw):
+        attempts.append(("first", prompt))
+        exc = net.LiveError("DEMO refusal",status=402)
+        exc.definitely_refused = True
+        raise exc
+    def generate(prompt, dest, **kw):
+        assert kw["strict_delivery"] and kw["member"] == "DEMO"
+        assert kw["aspect"] == "9:16" and kw["seconds"] == 5
+        attempts.append(("second", prompt))
+        kw["check_output"](str(dest), kw["aspect"], kw["seconds"])
+        Path(dest).write_bytes(b"DEMO fixture")
+        return {"path":str(dest)}
+    monkeypatch.setattr(jobs.M, "submit", refuse)
+    monkeypatch.setattr(alt, "generate", generate)
+    monkeypatch.setattr(jobs, "_check_clip", lambda *args:None)
+    monkeypatch.setattr(creative_gate, "check", lambda *a, **k:dict(ok=True))
+    jobs._save({"DEMO":dict(id="DEMO", kind="video", profile="1080p", route="member_pro", source="pro",
+                           tenant="DEMO", status="queued", aspect="9:16", want_aspect="9:16",
+                           brief="DEMO ceramic cup rotating on a turntable", alternate_allowed=True)})
+    return attempts
+
+
+def test_one_matching_video_delivery_even_if_two_workers_wake(order):
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(jobs.run, ["DEMO"]*2))
+    row = jobs.get("DEMO")
+    assert [a[0] for a in order] == ["first","second"]
+    assert order[0][1] == order[1][1]
+    assert row["status"] == "done" and row["charged"] == 1 and row["url"].endswith(".mp4")
+    assert jobs._load()["DEMO"]["studio_kept"] is True
+    assert "alternate" not in row["message"]
+
+
+@pytest.mark.parametrize("change", [
+    {"profile":"4k"}, {"alternate_allowed": False}, {"request_id":"accepted"},
+    {"tenant":"OTHER"}, {"want_aspect":"4:5"}, {"studio_duration":10}, {"film_take":{"id":"scene"}},
+])
+def test_alternate_cannot_change_the_order_or_workspace(order, change):
+    jobs._set("DEMO", **change)
+    jobs.run("DEMO")
+    assert len(order) == 1
+    row = jobs.get("DEMO")
+    assert row["status"] == "failed" and row["charged"] == 0 and "url" not in row
+
+
+@pytest.mark.parametrize("fault", ["rejected","quality","timeout","off","low_resolution","speech"])
+def test_backup_unavailable_or_ineligible_does_not_charge(order, monkeypatch, fault):
+    from operator_ai import media_video as alt, creative_gate, media_approval
+    def fail(*a, **kw): raise jobs.M.SpendBlocked("DEMO authorization required")
+    if fault == "quality": monkeypatch.setattr(creative_gate, "check", lambda *a, **kw:dict(ok=False))
+    if fault == "rejected": monkeypatch.setattr(alt, "generate", fail)
+    if fault == "timeout": monkeypatch.setattr(jobs.M, "submit", lambda *a, **kw: (_ for _ in ()).throw(TimeoutError()))
+    if fault == "off": monkeypatch.setattr(alt, "on", lambda:False)
+    if fault == "low_resolution": monkeypatch.setattr(alt, "resolution", lambda:"480p")
+    if fault == "speech": monkeypatch.setattr(media_approval, "params", lambda k:dict(mode="std",duration=5,sound="on"))
+    jobs.run("DEMO")
+    row = jobs.get("DEMO")
+    if fault != "quality": assert all(a[0] != "second" for a in order)
+    assert row["status"] == ("unconfirmed" if fault == "timeout" else "failed")
+    assert row["charged"] == 0 and "url" not in row
+    assert "studio_kept" not in jobs._load()["DEMO"]
+
+
+@pytest.mark.parametrize("channel", ["twilio","voice","whatsapp"])
+def test_unapproved_messaging_setup_moves_to_roadmap_without_hiding_saved_connections(monkeypatch, channel):
+    from operator_ai import connections, lifecycle
+    monkeypatch.setattr(lifecycle, "requirements", lambda _: {"fields":[]})
+    monkeypatch.setattr(connections, "has", lambda _:False)
+    row = connections.connect_info(channel, None, True)
+    assert row["available"] is False and row["status_text"] == "Coming soon"
+    assert connections.connect_info(channel, None, False)["guided"]
+    monkeypatch.setattr(connections, "has", lambda _:True)
+    assert connections.connect_info(channel, None, True)["guided"]
+
+
+def test_single_disk_service_cannot_be_promoted_with_active_users():
+    from scripts.rolling_preflight import blockers
+    current = {"autoDeploy":"yes","serviceDetails":{"healthCheckPath":"/health","disk":{"mountPath":"/data"},
+               "numInstances":1,"maintenanceMode":{"enabled":False}}}
+    assert len(blockers(current)) == 4
+    assert blockers({})
+    current["autoDeploy"] = "no"
+    current["serviceDetails"].update(healthCheckPath="/ready", numInstances=2)
+    assert len(blockers(current)) == 1
+    del current["serviceDetails"]["disk"]
+    assert blockers(current)
+    current["serviceDetails"]["disk"] = None
+    assert not blockers(current)

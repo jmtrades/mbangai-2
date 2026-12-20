@@ -876,7 +876,7 @@ type Job = { charged?: number; for_client?: string; preview?: boolean; id?: stri
   source?: string; reason?: string; spec?: string; layout?: string; variants?: Variant[]; copy?: AdCopy; queue_position?: number; wait_label?: string;
   choice?: { buy_url?: string | null; preview?: boolean };
   provenance?: { provider?: string; model?: string; request_id?: string; cost_usd?: number | null } };
-const INHOUSE_WHY: Record<string, string> = { no_credits: "Professional renders are out of credits", cap: "Today's professional render limit is reached", needs_key: "Professional renders aren't switched on", failed: "The professional render didn't pass the check", timeout: "The professional render took too long" };
+const INHOUSE_WHY: Record<string, string> = { no_credits: "The professional render was unavailable", unavailable: "The professional render was unavailable", cap: "Today's professional render limit is reached", needs_key: "Professional renders aren't switched on", failed: "The professional render didn't pass the check", timeout: "The professional render took too long" };
 const LIVE_JOB = ["queued", "generating", "checking"];
 function Elapsed({ from }: { from?: number }) {
   const [, tick] = React.useState(0);
@@ -925,7 +925,7 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
       <div className={cn("grid gap-3 border-t border-border/70 px-5 py-4", jobs.length > 1 && "sm:grid-cols-2")}>
         {jobs.map((j, i) => <CreativeJob key={`${j.id ?? "x"}-${i}`} job={j} setJob={next => setJobs(cur => cur.map(job => job === j ? next : job))} n={jobs.length > 1 ? i + 1 : 0} />)}
       </div>
-      {!unconfirmed && (jobs.some((x) => x.status === "done") || jobs.every((x) => !LIVE_JOB.includes(String(x.status)))) && j0?.id && !["needs_key", "cap", "no_credits"].includes(String(j0.status)) ? (
+      {!unconfirmed && (jobs.some((x) => x.status === "done") || jobs.every((x) => !LIVE_JOB.includes(String(x.status)))) && j0?.id && !["needs_key", "cap"].includes(String(j0.status)) ? (
         <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 bg-background/40 px-4 py-2.5">
           <button onClick={again} disabled={busy || anyLive} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium text-foreground/85 transition hover:border-foreground/30 disabled:opacity-50">
             {busy ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />} {inh ? (j0?.kind === "video" ? "Make another cut" : "Try another layout") : "Generate another"}{!inh && card?.credits ? <span className="font-normal text-muted-foreground">· ~{String(card.credits)} credits</span> : null}
@@ -942,6 +942,15 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
     </div>
   );
 }
+// Older chat cards can predate server filtering. Only the workspace
+// wallet and monthly video allowance can request a member top-up.
+function renderMessage(j: Job) {
+  const message = j.message || "Not generated.";
+  if (j.status === "needs_choice" || j.status === "paused_for_credits") return message;
+  return j.status === "no_credits" || j.reason === "no_credits" || /no_credits|empty_balance|\b402\b|higgsfield|(?:studio|renderer|provider).{0,60}(?:credit|balance|funds)/i.test(message)
+    ? "This render couldn't finish. Try again later." : message;
+}
+
 function CreativeJob({ job: j, n, setJob }: { job: Job; n: number; setJob: (next: Job) => void }) {
   const [note, setNote] = React.useState("");
   const live = LIVE_JOB.includes(String(j?.status));
@@ -991,7 +1000,7 @@ function CreativeJob({ job: j, n, setJob }: { job: Job; n: number; setJob: (next
         </div>
       ) : (
         <div className="rounded-[10px] bg-muted/60 px-3 py-2.5 text-[13px] text-muted-foreground">
-          <p>{j.message || "Not generated."}</p>
+          <p>{renderMessage(j)}</p>
           {j.status === "needs_choice" && (
             <p className="mt-2 flex flex-wrap gap-2">
               {j.choice?.buy_url && <a className="inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href={j.choice.buy_url}>Top Up Video Ads</a>}
@@ -1232,7 +1241,7 @@ function LibraryView({ open }: { open: (id: number) => void }) {
               {x.type === "creative" ? (
                 <div className="grid aspect-[4/3] place-items-center bg-background">
                   {x.status === "done" && x.url ? (x.kind === "video" ? <video src={x.url} muted playsInline controls preload="metadata" className="max-h-full max-w-full" /> : <img src={x.url} alt={x.title} className="max-h-full max-w-full object-contain" />)
-                    : <span className="px-4 text-center text-[12.5px] text-muted-foreground">{x.status === "no_credits" ? "Not rendered: professional renders are out of credits." : x.status === "failed" ? "This render didn't finish. Ask me for another." : x.status === "blocked" ? "Held back by the quality check." : "Rendering…"}</span>}
+                    : <span className="px-4 text-center text-[12.5px] text-muted-foreground">{x.status === "no_credits" ? "This render was unavailable. Try again later." : x.status === "failed" ? "This render didn't finish. Ask me for another." : x.status === "blocked" ? "Held back by the quality check." : "Rendering…"}</span>}
                 </div>
               ) : x.type === "site" && x.url ? <a href={x.url} target="_blank" rel="noreferrer" aria-label={`Open ${x.title} (new tab)`} className="block"><PageThumb url={x.url} label={x.title} className="aspect-[4/3] rounded-none border-0 border-b" /></a>
                 : <div className="grid aspect-[4/3] place-items-center bg-primary-soft/60"><FileText size={30} className="text-foreground/50" /></div>}

@@ -56,8 +56,17 @@ export const updatingSignal = {
 };
 export const isRestartStatus = (s: number) => s === 502 || s === 503 || s === 504;
 /** One health check: clears the "updating" banner once the app answers again (called every 5 s while it shows). */
-export function probeUpdating() {
-  fetch("/api/health", { credentials: "same-origin", cache: "no-store" }).then((r) => { if (r.ok) updatingSignal.set(false); }, () => undefined);
+let probing = false;
+export async function probeUpdating() {
+  if (probing || !updating) return;
+  probing = true;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4500);
+  try {
+    const r = await fetch("/ready", { credentials: "same-origin", cache: "no-store", signal: controller.signal });
+    if (r.ok && r.headers.get("Content-Type")?.includes("application/json")) updatingSignal.set(false);
+  } catch { /* The next scheduled check can recover. */ }
+  finally { clearTimeout(timer); probing = false; }
 }
 /** Backoff for a read during a restart: 2, 4, 8, 15, 15, ... seconds; gives up after ~2 minutes (attempt index from 0). */
 export function restartDelay(attempt: number): number | null {
@@ -142,7 +151,7 @@ export async function api<T = unknown>(url: string, body?: unknown, idemKey?: st
         { method: "POST", credentials: "same-origin", signal, headers: { "Content-Type": "application/json", "Idempotency-Key": key, ...(confirmed ? { "X-Confirm-Credits": confirmed } : {}) }, body: payload });
     } catch {
       if (signal?.aborted) throw new ApiError(0, body === undefined ? "The request timed out. Please try again." : unconfirmedWrite);
-      if (body !== undefined) throw new ApiError(0, unconfirmedWrite);
+      if (body !== undefined) { updatingSignal.set(true); throw new ApiError(0, unconfirmedWrite); }
       const wait = body === undefined && typeof navigator !== "undefined" && navigator.onLine !== false ? restartDelay(restarts) : null;
       if (wait !== null) { updatingSignal.set(true); restarts++; i--; await waitForRetry(wait, signal); continue; }
       if (typeof navigator === "undefined" || navigator.onLine !== false) updatingSignal.set(true);
@@ -152,7 +161,7 @@ export async function api<T = unknown>(url: string, body?: unknown, idemKey?: st
       updatingSignal.set(true);
       const wait = body === undefined ? restartDelay(restarts) : null;
       if (wait !== null) { restarts++; i--; await waitForRetry(wait, signal); continue; }
-    } else updatingSignal.set(false);
+    } else if (r.ok && pathOf(url).startsWith("/api/") && pathOf(url) !== "/api/health") updatingSignal.set(false);
     if (r.status === 409 && body !== undefined && !confirmed) {   // the cost dialog: nothing ran yet, so asking and resending is safe
       let q: unknown; try { q = await r.clone().json(); } catch { q = undefined; }
       if (isCostQuote(q)) {
