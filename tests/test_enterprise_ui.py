@@ -376,3 +376,30 @@ def test_lost_write_response_requires_checking_saved_state(student, size, action
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     finally:
         ctx.close()
+
+
+@pytest.mark.parametrize("size", ["desktop", "iphone"])
+def test_settings_does_not_repeat_denied_approval_read_on_mount(student, size):
+    from tests.test_member_momentum_ui import _member, _py, SEED
+
+    service, browser, _ = student
+    user, token = _member(service, 81 if size == "iphone" else 82)
+    assert "SEEDED regular" in _py(service, SEED, user, "regular")
+    ctx = _ctx(browser, service, size, token)
+    try:
+        page = ctx.new_page()
+        calls = []
+
+        def denied(route):
+            calls.append(route.request.method)
+            route.fulfill(status=403, json={"detail": "Access denied for this test."})
+
+        page.route("**/api/assistant/autonomy", denied)
+        page.goto(service.base + "/#/settings", wait_until="domcontentloaded")
+        expect(page.get_by_text("Choose when a lead needs attention", exact=False).first).to_be_visible(timeout=60000)
+        expect(page.get_by_text("Try again", exact=True).first).to_be_visible(timeout=30000)
+        assert calls == ["GET"]
+        expect(page.get_by_text("Automatic actions", exact=True)).to_have_count(0)
+        expect(page.get_by_role("button", name="Save setup", exact=True)).to_have_count(0)
+    finally:
+        ctx.close()

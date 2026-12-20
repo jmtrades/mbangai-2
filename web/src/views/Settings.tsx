@@ -35,8 +35,18 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
   const [err, setErr] = React.useState<unknown>();
   const [busy, setBusy] = React.useState(false);
   const form = draft ?? st.data;
-  if (st.error && !form) return <><PageHeader title="Settings" />{limits}<ErrorBox error={st.error} onRetry={st.reload} /></>;
-  if (!form || !st.data) return <><PageHeader title="Settings" />{limits}<Skeleton className="h-96" /></>;
+  // Keep the approval controls at the same React tree position while
+  // preferences load. Remounting them restarted reads and discarded edits.
+  const layout = "grid max-w-[880px] grid-cols-[minmax(0,1fr)] gap-4";
+  if (!form || !st.data) return (
+    <>
+      <PageHeader title="Settings" />
+      <div className={layout}>
+        {limits}
+        {st.error ? <ErrorBox error={st.error} onRetry={st.reload} /> : <Skeleton className="h-96" />}
+      </div>
+    </>
+  );
 
   const orig = st.data;
   const wsum = Object.values(form.lead_weights).reduce((a, b) => a + (Number(b) || 0), 0);
@@ -64,7 +74,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
     <>
       <PageHeader title="Settings" subtitle="Choose when a lead needs attention and what you want to pay per booking. New settings apply on the next run."
         actions={canOpenSetupWizard(_.me) ? <Button data-testid="open-setup-wizard" onClick={openSetupWizard}>Open the setup wizard</Button> : undefined} />
-      <div className="grid max-w-[880px] grid-cols-[minmax(0,1fr)] gap-4">
+      <div className={layout}>
         {limits}
         <PersonaliseCard />
         {!pitch && _.me.user.role === "owner" && <SendingSection />}
