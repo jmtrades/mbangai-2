@@ -54,14 +54,27 @@ def _fit(s, size, width, bold=False):
     while s and _w(s + "…", size, bold) > width: s = s[:-1]
     return s.rstrip() + "…"
 
-def slides_pdf(slides, title, label=""):
+def _pdf_uri(url):
+    u = str(url or "").strip().replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+    return u.encode("latin-1", "replace")
+
+
+def slides_pdf(slides, title, label="", cta_url="", cta_label="Book a call"):
     """A slide deck as a PDF: one 16:9 page per slide, in the same order and with the same words as the .pptx and the browser preview
     (14 Dec: a 10-slide deck had a 2-page outline for a PDF). slides: [{headline|title, body|bullets, beat?}]."""
     PW, PH, PM = 960.0, 540.0, 64.0
     pages = []
+    page_links = []
     n = len(slides)
+    dest = ""
+    try:
+        from . import cta_dest
+        dest = cta_dest.pdf_uri(explicit=cta_url)
+    except Exception:
+        dest = str(cta_url or "").strip()
     for i, s in enumerate(slides):
         ops = []
+        links = []
         dark = i == 0
         ink = (0.98, 0.97, 0.95) if dark else INK
         ops.append(b"%.3f %.3f %.3f rg 0 0 %.2f %.2f re f" % (*((0.07, 0.08, 0.09) if dark else (0.98, 0.97, 0.95)), PW, PH))
@@ -83,19 +96,32 @@ def slides_pdf(slides, title, label=""):
                 if j == 0: text(PM, y, "\u2022", 19)
                 text(PM + 26, y, ln, 19); y -= 7
             y -= 8
+        if dest and i == n - 1:
+            bw, bh = 220.0, 36.0
+            bx, by = PM, 48.0
+            ops.append(b"%.3f %.3f %.3f rg %.2f %.2f %.2f %.2f re f" % (*ACCENT, bx, by, bw, bh))
+            text(bx + 16, by + 12, str(cta_label or "Book a call")[:40], 12, True, (1, 1, 1))
+            links.append((bx, by, bw, bh, dest))
         foot = _fit(f"{title}  |  {i + 1}/{n}" + (f"  |  {label}" if label else ""), 9, PW - 2 * PM)
         text(PM, 26, foot, 9, False, (0.55, 0.55, 0.58))
         pages.append(ops)
-    if not pages: pages = [[]]
+        page_links.append(links)
+    if not pages:
+        pages = [[]]; page_links = [[]]
     objs = [None, b"<< /Type /Catalog /Pages 2 0 R >>", None,
             b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
             b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"]
     kids = []
-    for ops in pages:
+    for ops, links in zip(pages, page_links):
         raw = zlib.compress(b"\n".join(ops))
         objs.append(b"<< /Length %d /Filter /FlateDecode >>\nstream\n" % len(raw) + raw + b"\nendstream")
         content = len(objs) - 1
-        objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %d %d] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents %d 0 R >>" % (PW, PH, content))
+        annots = []
+        for x, y, w, h, uri in links:
+            objs.append(b"<< /Type /Annot /Subtype /Link /Rect [%.2f %.2f %.2f %.2f] /Border [0 0 0] /A << /S /URI /URI (%s) >> >>" % (x, y, x + w, y + h, _pdf_uri(uri)))
+            annots.append(len(objs) - 1)
+        extra = (b" /Annots [" + b" ".join(b"%d 0 R" % a for a in annots) + b"]") if annots else b""
+        objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %d %d] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents %d 0 R%s >>" % (PW, PH, content, extra))
         kids.append(len(objs) - 1)
     objs[2] = b"<< /Type /Pages /Kids [" + b" ".join(b"%d 0 R" % k for k in kids) + b"] /Count %d >>" % len(kids)
     out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n"); offs = [0]
@@ -118,12 +144,16 @@ class Doc:
                 self.label = config.brand()
         except Exception: pass
         self.pages, self.ops, self.y = [], None, 0.0
+        self.page_links, self.links = [], []
         self._new_page(first=True)
 
     # ---- low level
     def _new_page(self, first=False):
-        if self.ops is not None: self.pages.append(self.ops)
+        if self.ops is not None:
+            self.pages.append(self.ops)
+            self.page_links.append(self.links)
         self.ops = []
+        self.links = []
         if first:
             # addendum-1 item 7: the title and the intro line wrap inside the margins (a long intro ran off the right edge)
             tl = _wrap(self.title, 22, W - 2 * M, True)[:3] or [""]
@@ -196,10 +226,30 @@ class Doc:
             for k in range(n): self._text(x + 4, self.y - 11.5, clip(r[k] if k < len(r) else "", cw[k]), size); x += cw[k]
             self.y -= 16
         self.y -= 8
+    def cta(self, label, url):
+        """Draw a CTA button and attach a clickable URI annotation over the same box."""
+        dest = str(url or "").strip()
+        try:
+            from . import cta_dest
+            dest = cta_dest.pdf_uri(explicit=dest)
+        except Exception:
+            pass
+        if not dest or dest in ("#",):
+            return
+        label = str(label or "Book a call")[:48]
+        bw, bh = min(280.0, W - 2 * M), 36.0
+        self.need(bh + 16)
+        y = self.y - bh
+        self._rect(M, y, bw, bh, ACCENT)
+        self._text(M + 16, y + 12, label, 12, True, (1, 1, 1))
+        self.links.append((M, y, bw, bh, dest))
+        self.y = y - 14
 
     # ---- output
     def bytes(self):
-        pages = self.pages + [self.ops]; n = len(pages)
+        pages = self.pages + [self.ops]
+        links = self.page_links + [self.links]
+        n = len(pages)
         stamp = time.strftime("%d %b %Y %H:%M", time.localtime())
         objs = [None, b"<< /Type /Catalog /Pages 2 0 R >>", None,
                 b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
@@ -211,7 +261,12 @@ class Doc:
             raw = zlib.compress(b"\n".join(ops + foot))
             objs.append(b"<< /Length %d /Filter /FlateDecode >>\nstream\n" % len(raw) + raw + b"\nendstream")
             content = len(objs) - 1
-            objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %d %d] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents %d 0 R >>" % (W, H, content))
+            annots = []
+            for x, y, w, h, uri in (links[i] if i < len(links) else []):
+                objs.append(b"<< /Type /Annot /Subtype /Link /Rect [%.2f %.2f %.2f %.2f] /Border [0 0 0] /A << /S /URI /URI (%s) >> >>" % (x, y, x + w, y + h, _pdf_uri(uri)))
+                annots.append(len(objs) - 1)
+            extra = (b" /Annots [" + b" ".join(b"%d 0 R" % a for a in annots) + b"]") if annots else b""
+            objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %d %d] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents %d 0 R%s >>" % (W, H, content, extra))
             kids.append(len(objs) - 1)
         objs[2] = b"<< /Type /Pages /Kids [" + b" ".join(b"%d 0 R" % k for k in kids) + b"] /Count %d >>" % n
         out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n"); offs = [0]

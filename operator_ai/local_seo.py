@@ -245,7 +245,15 @@ def duplicates(drafts, threshold=DUP_THRESHOLD):
 
 # ---------------------------------------------------------------- render
 def e(s): return html.escape(str(s or ""), quote=True)
-CSS = "body{font:16px/1.6 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:24px;color:#111}h1{font-size:34px;line-height:1.1}h2{font-size:22px;margin-top:32px}.draft{background:#fff6e0;border:1px solid #f1dfb0;padding:6px 10px;border-radius:8px;font-size:13px;display:inline-block}ul{padding-left:20px}"
+
+def _cta_block(c, dd):
+    from . import cta_dest
+    href = cta_dest.html_href(explicit=c.get("cta_url") or dd.get("cta_url") or dd.get("booking_url"))
+    label = c.get("cta") or "Ask about this"
+    if href and href != "#cta-form":
+        return f'<p><a class="btn" href="{e(href)}">{e(label)}</a></p>'
+    return cta_dest.lead_form(label, action="", heading=c.get("cta_head") or "Next step")
+CSS = "body{font:16px/1.6 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:24px;color:#111}h1{font-size:34px;line-height:1.1}h2{font-size:22px;margin-top:32px}.draft{background:#fff6e0;border:1px solid #f1dfb0;padding:6px 10px;border-radius:8px;font-size:13px;display:inline-block}ul{padding-left:20px}.btn{display:inline-block;padding:12px 18px;border-radius:10px;background:#111;color:#fff;text-decoration:none;font-weight:700;border:0;cursor:pointer}.cta-form{margin-top:16px;display:grid;gap:10px}.cta-form label{display:grid;gap:4px}.cta-form input{padding:10px;border:1px solid #ccc;border-radius:8px}"
 def render(d, production=False):
     """Preview HTML for one draft: every string escaped; links only to the existing pages recorded on the draft; noindex unless the draft
     was planned with the publishing gate approved AND production=True (then index + canonical, which agree with production_policy)."""
@@ -261,7 +269,7 @@ def render(d, production=False):
             f'<title>{e(c["title"])}</title><style>{CSS}</style></head><body>'
             + ("" if live else f'<p class="draft">Draft for approval · not live · {e(dd["business"])}</p>')
             + f'<h1>{e(c["h1"])}</h1><p>{e(c["intro"])}</p><h2>{e(c["why_head"])}</h2><ul>{why}</ul><h2>{e(c["avail_head"])}</h2><ul>{avail}</ul>{proof}'
-            f'<h2>{e(c["cta_head"])}</h2><p>{e(c["cta"])}</p>' + (f"<h2>Related pages</h2><ul>{links}</ul>" if links else "")
+            f'<h2>{e(c["cta_head"])}</h2>' + _cta_block(c, dd) + (f"<h2>Related pages</h2><ul>{links}</ul>" if links else "")
             + f'<footer><small>{e(c["disclosure"]) if not live else e("Page content from the business's own stated facts.")}</small></footer></body></html>')
 
 # ---------------------------------------------------------------- production robots / canonical / sitemap (gate-bound)

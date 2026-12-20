@@ -83,6 +83,7 @@ dialog{{border:0;border-radius:var(--r);padding:0;max-width:440px;width:calc(100
 .agenda li:before{{counter-increment:part;content:counter(part,decimal-leading-zero);color:var(--muted);font:500 13px/1 var(--bf)}}
 @media(max-width:759px){{.agenda{{margin-top:28px}}.cd{{gap:5px}}.cd span{{flex:1;min-width:0;padding-inline:2px}}}}
 .demo{{position:sticky;top:0;z-index:9;background:#b45309;color:#fff;text-align:center;font:700 13px/2.2 var(--bf);letter-spacing:.12em}}
+dialog#register:target{{display:block;position:relative;margin:24px auto}}
 """
 
 

@@ -1607,8 +1607,12 @@ def to_html(md, title):
            "h2{font:600 13px/1.4 -apple-system,Segoe UI,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#555;margin:32px 0 8px;border-top:1px solid #ddd;padding-top:18px}"
            "sup.c{font:600 10px sans-serif;color:#9a5b00}li{margin:4px 0}hr{border:0;border-top:1px solid #ddd;margin:32px 0}blockquote{border-left:3px solid #ccc;margin:0;padding-left:14px;color:#444}"
            "@media print{body{margin:0 auto}.noprint{display:none}}")
+    from . import cta_dest
+    href = cta_dest.html_href()
+    cta = (f'<p class=noprint><a href="{html.escape(href, quote=True)}" style="display:inline-block;padding:10px 16px;background:#16181d;color:#fff;text-decoration:none;border-radius:8px">Book a call</a></p>'
+           if href and href != "#cta-form" else cta_dest.lead_form("Book a call", heading="Next step"))
     return (f"<!doctype html><html lang=en><head><meta charset=utf-8><title>{html.escape(title)}</title><style>{css}</style></head><body>"
-            f"<p class=noprint style='font:13px sans-serif;color:#666'>Use your browser's Print → Save as PDF.</p>{''.join(out)}"
+            f"<p class=noprint style='font:13px sans-serif;color:#666'>Use your browser's Print → Save as PDF.</p>{''.join(out)}{cta}"
             "<script>if(location.search.indexOf('print=1')>=0)setTimeout(function(){print()},300)</script></body></html>")
 
 import contextvars as _cv

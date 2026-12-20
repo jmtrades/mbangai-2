@@ -31,4 +31,4 @@ def test_answer_with_ai(monkeypatch):
 def test_zip_forms_stay_wired():
     import ast
     src = open(__import__("pathlib").Path(__file__).resolve().parents[1] / "operator_ai" / "sites.py").read(); ast.parse(src)
-    assert 'submit_url = f"{_live_base()}/s/{slug}/submit"' in src and 'return submit_url if slug else "#"' in src
+    assert 'submit_url = f"{_live_base()}/s/{slug}/submit"' in src and 'return submit_url if slug else "confirm.html"' in src

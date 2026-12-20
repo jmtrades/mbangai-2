@@ -221,11 +221,11 @@ CSS = ("body{margin:0;font:16px/1.55 -apple-system,Segoe UI,Roboto,sans-serif;co
        "h1{font-size:30px;line-height:1.2;margin:8px 0 12px}.when{font-weight:600;color:#3451d1}.card{background:#fff;border:1px solid #e3e6eb;border-radius:12px;padding:20px;margin:16px 0}"
        ".video{aspect-ratio:16/9;background:#e9ecf2;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#5b6270;font-size:14px;padding:16px;text-align:center}"
        "ul{padding-left:20px}label{display:block;font-size:13px;color:#5b6270;margin:10px 0 4px}.in{border:1px solid #cfd4dc;border-radius:8px;padding:11px;background:#fff;color:#9aa1ad}"
-       ".btn{display:block;text-align:center;background:#3451d1;color:#fff;border-radius:10px;padding:14px;font-weight:600;margin-top:16px}.muted{color:#5b6270;font-size:14px}"
+       ".btn{display:block;width:100%;text-align:center;background:#3451d1;color:#fff;border:0;border-radius:10px;padding:14px;font-weight:600;margin-top:16px;cursor:pointer}label input{display:block;width:100%;margin-top:4px;border:1px solid #cfd4dc;border-radius:8px;padding:11px}.muted{color:#5b6270;font-size:14px}"
        ".step{display:flex;gap:12px;align-items:flex-start}.n{background:#3451d1;color:#fff;border-radius:50%;width:26px;height:26px;flex:none;display:flex;align-items:center;justify-content:center;font-size:13px}")
 
 def render_page(step, body, d):
-    """Static HTML preview (no scripts, no forms that submit, no external assets)."""
+    """HTML preview of the registration and confirmation pages. The CTA is a real submit on the form."""
     e = html.escape; lines = dict()
     for l in body.splitlines():
         if ":" in l: k, v = l.split(":", 1); lines.setdefault(k.strip(), []).append(v.strip())
@@ -237,7 +237,10 @@ def render_page(step, body, d):
                  f'<div class="card video">Registration video (60-90 s): {e(g("Registration video"))}</div>'
                  f'<div class="card"><b>What you\'ll learn</b><ul>{"".join(f"<li>{e(x)}</li>" for x in learn)}</ul></div>'
                  f'<div class="card"><b>About your host</b><p class="muted">{e(g("About your host"))}</p><p class="muted">{e(g("Proof"))}</p></div>'
-                 f'<div class="card">{"".join(f"<label>{e(x)}</label><div class=in>{e(x)}</div>" for x in lines.get("Field", []))}<div class="btn">{e(g("Button"))}</div></div>')
+                 f'<form class="card" id="register" method="get" action="#registered">'
+                 f'{"".join(f"<label>{e(x)}<input name=f{i} required></label>" for i, x in enumerate(lines.get("Field", []) or ["First name", "Email"]))}'
+                 f'<button class="btn" type="submit">{e(g("Button") or "Save my seat")}</button></form>'
+                 f'<p id="registered" class="muted">Thanks. Your seat request is ready to send once this page is published.</p>')
     else:
         steps = [(k, v[0]) for k, v in lines.items() if k.startswith("Step ")]
         inner = (f'<h1>{e(g("Headline"))}</h1>' + "".join(f'<div class="card step"><div class="n">{k[-1]}</div><div>{e(v)}</div></div>' for k, v in steps)

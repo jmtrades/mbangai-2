@@ -549,6 +549,16 @@ def _ta(name, label): return f'<label for="{e(name)}">{e(label)}</label><textare
 
 def _faq(c): return "".join(f"<details><summary>{e(x['q'])}</summary><p>{e(x['a'])}</p></details>" for x in c.get("faq") or [])
 
+def _pay_href(c, act):
+    """Checkout URL when it is real; otherwise the apply / booking page. Never '#'."""
+    from . import cta_dest
+    pay = cta_dest.clean(c.get("pay_url") or "")
+    if pay: return pay
+    nxt = ""
+    try: nxt = act("apply")
+    except Exception: nxt = ""
+    return cta_dest.clean(nxt) or cta_dest.html_href(checkout=c.get("pay_url"), fallback="#cta-form")
+
 def render(kind, page, c, act):
     """act(page) -> URL of another page / the form post target (differs between the hosted preview and the zip)."""
     if page == "optin":   # build1: the funnel's first step, a short opt-in (name + email) that opens the VSL / sales page
@@ -626,7 +636,7 @@ def render(kind, page, c, act):
         body = (f'<header class="hero"><div class="wrap grid"><div><span class="pill"><i></i>Order</span><h1>{e(c.get("order_head") or c["headline"])}</h1>'
                 f'<p class="sub">{e(c.get("order_sub") or c["sub"])}</p><div class="list" style="margin-top:28px">{"".join(f"<div>{e(b)}</div>" for b in c["bullets"][:4])}</div></div>'
                 f'<div class="card"><h3>{e(c["brand"])}</h3><p class="hint">Checkout opens on Stripe\'s secure page. You see the full price there before you pay.</p>'
-                f'<a class="btn" href="{e(c.get("pay_url") or "#")}" rel="noopener" target="_top">Pay securely with Stripe</a>'
+                f'<a class="btn" href="{e(_pay_href(c, act))}" rel="noopener" target="_top">{"Pay securely with Stripe" if c.get("pay_url") else (c.get("cta") or "Apply for a call")}</a>'
                 f'<p class="fine">Questions first? <a href="{e(act("apply"))}">Apply for a call</a> instead.</p></div></div></header>')
         return _shell(c, LABEL[page], body)
     raise KeyError(page)
@@ -1381,7 +1391,7 @@ def zip_bytes(m):
         return buf.getvalue()
     names = {p: ("index.html" if i == 0 else f"{p}.html") for i, p in enumerate(m["pages"])}
     def act(p):
-        if p == "submit": return submit_url if slug else "#"   # t1042u: the exported form stays wired to the live backend
+        if p == "submit": return submit_url if slug else "confirm.html"   # t1042u: the exported form stays wired to a real next step
         return names.get(p, "index.html")
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:

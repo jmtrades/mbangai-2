@@ -135,7 +135,7 @@ def build(user, text):
     s = spec(user, text)
     B = blocks(s)
     fn = SB._slug(s["title"])
-    files = {f"{fn}.docx": build_kit.docx_bytes(B, s["title"]), f"{fn}.pdf": build_kit.pdf_bytes(B, s["title"]), f"{fn}.html": SB.preview_html({"title": s["title"]}, B)}
+    files = {f"{fn}.docx": build_kit.docx_bytes(B, s["title"]), f"{fn}.pdf": build_kit.pdf_bytes(B, s["title"], cta=False), f"{fn}.html": SB.preview_html({"title": s["title"]}, B)}
     m = SB.save(user, "docx", s["title"], files, {"ai": False, "invoice": True})
     fills = [x for x in ("[Amount]" if s["amount"] == "[Amount]" else "", "[Client name]" if s["to"] == "[Client name]" else "", "[Your business name]" if s["from"] == "[Your business name]" else "") if x]
     txt = (f"Here's your {'receipt' if s['title'].startswith('Receipt') else 'invoice'}: **{html.unescape(s['title'])}** for {s['amount']}, dated {s['date']}"

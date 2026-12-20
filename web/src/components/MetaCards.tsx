@@ -6,6 +6,7 @@ import { ASK_API } from "@/lib/brand";
 import { api, ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { shell } from "@/components/AgentPlus";
+import { CtaLink } from "@/components/CtaLink";
 
 type Any = Record<string, unknown>;
 const M = `${ASK_API}/meta`;
@@ -180,7 +181,7 @@ export function MetaActionCard({ c }: { c: Any }) {
           {(s.creatives ?? []).map((cr, i) => (
             <div key={i} className="overflow-hidden rounded-[12px] border border-border bg-background">
               <div className="grid aspect-square place-items-center bg-muted/40">{cr.preview_url ? (cr.kind === "video" && !/\.(jpe?g|png|webp)(\?|$)/i.test(cr.preview_url) ? <video src={cr.preview_url} muted playsInline preload="metadata" className="h-full w-full object-cover" /> : <img src={cr.preview_url} alt={cr.headline} className="h-full w-full object-cover" />) : <span className="text-[11px] text-muted-foreground">{cr.kind}</span>}</div>
-              <div className="px-2.5 py-2"><p className="text-[10.5px] text-muted-foreground">Ad set {i + 1} · {sm.per_adset_txt}</p><p className="line-clamp-1 text-[12.5px] font-medium">{cr.headline}</p><p className="line-clamp-2 text-[11.5px] text-muted-foreground">{cr.text}</p><p className="mt-1 inline-block rounded-full bg-muted px-2 py-0.5 text-[10.5px]">{CTA_TXT(cr.cta)}</p></div>
+              <div className="px-2.5 py-2"><p className="text-[10.5px] text-muted-foreground">Ad set {i + 1} · {sm.per_adset_txt}</p><p className="line-clamp-1 text-[12.5px] font-medium">{cr.headline}</p><p className="line-clamp-2 text-[11.5px] text-muted-foreground">{cr.text}</p>{s.link ? <a href={s.link} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex rounded-full bg-foreground px-2 py-0.5 text-[10.5px] font-medium text-background">{CTA_TXT(cr.cta)}</a> : <CtaLink label={CTA_TXT(cr.cta)} compact />}</div>
             </div>
           ))}
         </div>

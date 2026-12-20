@@ -64,8 +64,11 @@ def test_static_previews_have_no_scripts_and_are_labelled():
     assert len(pages) == 2
     for p in pages:
         h = (W.preview_dir() / p).read_text()
-        assert "<script" not in h.lower() and "<form" not in h.lower() and "http" not in h.split("<style>")[1].split("</style>")[0]
+        assert "<script" not in h.lower() and "http" not in h.split("<style>")[1].split("</style>")[0]
         assert "PREVIEW ONLY" in h and "DEMO" in h
+        if "Save my seat" in h or "save my seat" in h.lower() or 'class="btn"' in h:
+            assert "<form" in h.lower() and 'type="submit"' in h.lower()
+            assert 'href="#"' not in h
         for n in ("haynes", "fladlien", "devin", "mbang"): assert n not in h.lower()
 
 def test_failing_step_is_flagged_for_human(monkeypatch):

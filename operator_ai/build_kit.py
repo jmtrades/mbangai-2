@@ -266,7 +266,7 @@ def docx_bytes(blocks, title):
         z.writestr("word/document.xml", doc); z.writestr("word/styles.xml", styles); z.writestr("docProps/core.xml", core)
     return buf.getvalue()
 
-def pdf_bytes(blocks, title):
+def pdf_bytes(blocks, title, cta=True):
     from . import pdfout
     # addendum-1 item 7: the first paragraph is the header line only when it is short; a long intro is a normal wrapped paragraph
     # (it used to be cut at 110 characters and still ran past the right margin)
@@ -287,6 +287,9 @@ def pdf_bytes(blocks, title):
             if first_p and t[:110] == sub: first_p = False; continue
             d.p(t)
     flush()
+    if cta:
+        from . import cta_dest
+        d.cta("Book a call", cta_dest.pdf_uri())
     return d.bytes()
 
 def doc_bytes(m, name, fmt):

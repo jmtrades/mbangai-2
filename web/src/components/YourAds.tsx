@@ -1,6 +1,7 @@
 /* Fix 13 Nov v2 (I-2, I-4, AD-09): "Your ads". Every finished ad this workspace made (newest first) with a preview, a download and
    "Make another"; plus a format picker. The cost is shown before you press, and credits are only taken when a file is delivered. */
 import { AdDirection, type Direction } from "./AdDirection";
+import { CtaLink } from "./CtaLink";
 import { VideoEditor } from "./VideoEditor";
 import { ASK_API } from "@/lib/brand";
 import * as React from "react";
@@ -9,7 +10,7 @@ import { Badge, Button, Card, CardHeader, ErrorBox } from "@/components/ui";
 
 interface Job { direction?: Direction; for_client?: string; preview?: boolean; id: string; kind: string; aspect: string; status: string; stage?: string; progress?: number; message?: string; url?: string; brief?: string;
   renderer?: string; spec?: string; variants?: { label: string; url: string }[]; charged?: number; error?: { type?: string; text?: string };
-  label?: string; ai_generated?: boolean; script?: string; consent_text?: string }
+  label?: string; ai_generated?: boolean; script?: string; consent_text?: string; cta_url?: string; cta_label?: string; copy?: { cta?: string } }
 interface Limits { image_available?: boolean; video_available?: boolean; on?: boolean; used?: number; limit?: number; left?: number; global_left?: number; credits_per_render?: number; video_credits_per_second?: number; image_credits?: number; resets?: string;
   presenter?: { consented: boolean; consent_text: string; looks: string[]; max_words: number; label: string };
   ad_styles?: { id: string; label: string; hint: string }[]; ad_aspects?: string[]; ad_seconds?: { min: number; max: number; default: number } }
@@ -186,6 +187,7 @@ export default function YourAds({ client, initialBrief }: { client: string; init
           <div key={j.id} className="rounded-md border p-2 text-[13px]">
             <div className="mb-1 flex flex-wrap items-center gap-1.5"><Badge tone="ok">{j.kind} · {j.aspect}</Badge>{j.renderer === "basic" && <Badge tone="warn">simple layout</Badge>}{j.ai_generated && <Badge tone="warn">{j.label ?? "AI-generated presenter"}</Badge>}</div>
             {VIDEO.includes(j.kind) ? <video src={j.url} controls className="w-full rounded" /> : <img src={j.url} alt={`Your ${j.kind} ad`} className="w-full rounded" />}
+            {!VIDEO.includes(j.kind) ? <CtaLink label={j.cta_label || j.copy?.cta || "Open destination"} url={j.cta_url} compact /> : null}
             {j.variants?.length ? <p className="mt-1 text-muted-foreground">{j.variants.length} more {j.kind === "carousel" ? "slides" : "files"}: {j.variants.slice(0, 6).map((v, i) => <a key={i} className="mr-2 underline" href={v.url} target="_blank" rel="noreferrer">{v.label}</a>)}</p> : null}
             <div className="mt-2 flex gap-3"><a className="underline" href={j.url} download>Download</a>
               {VIDEO.includes(j.kind) && <button type="button" className="underline" onClick={() => setEditing(j.id)}>Edit Video</button>}

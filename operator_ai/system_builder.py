@@ -456,12 +456,20 @@ def deck_preview_html(spec):
             f"<body><h1>{html.escape(spec['title'])}</h1>{''.join(out)}<p class=n>Private preview: only you can open this link.</p></body></html>").encode("utf-8")
 
 def preview_html(spec, blocks):
+    from . import cta_dest
     tag = {"h1": "h1", "h2": "h2", "p": "p", "note": "p", "li": "li", "check": "li"}
     body = "".join(f"<{tag[k]}{' class=n' if k == 'note' else ''}>{'&#9744; ' if k == 'check' else ''}{html.escape(t)}</{tag[k]}>" for k, t in blocks)
+    href = cta_dest.html_href()
+    if href and href != "#cta-form":
+        cta = f'<p><a class="btn" href="{html.escape(href, quote=True)}">Book a call</a></p>'
+    else:
+        cta = cta_dest.lead_form("Book a call", heading="Next step")
     return ("<!doctype html><html><head><meta charset=utf-8><meta name=robots content=noindex><meta name=viewport content='width=device-width'>"
             f"<title>{html.escape(spec['title'])}</title><style>body{{font:16px/1.55 system-ui;max-width:760px;margin:40px auto;padding:0 20px;color:#111}}"
-            "h1{font-size:26px}h2{font-size:19px;margin-top:28px}.n{color:#555;font-style:italic}li{margin:4px 0}</style></head>"
-            f"<body>{body}<p class=n>Private preview: only you can open this link.</p></body></html>").encode("utf-8")
+            "h1{font-size:26px}h2{font-size:19px;margin-top:28px}.n{color:#555;font-style:italic}li{margin:4px 0}"
+            ".btn{display:inline-block;margin-top:20px;padding:12px 18px;border-radius:10px;background:#111;color:#fff;text-decoration:none;font-weight:700;border:0}"
+            ".cta-form{margin-top:28px;display:grid;gap:10px}.cta-form label{display:grid;gap:4px}.cta-form input{padding:10px;border:1px solid #ccc;border-radius:8px}</style></head>"
+            f"<body>{body}{cta}<p class=n>Private preview: only you can open this link.</p></body></html>").encode("utf-8")
 
 # ------------------------------------------------------------------ storage + download routes
 def _tid(): return (tenancy.current() or {}).get("id") or "main"
@@ -550,7 +558,8 @@ def build(user, text, kind, turn=None, sid=None) -> dict:
         files = {f"{fn}.pptx": pptx_bytes(spec)}
         try:   # t976u: the deck also gets a viewable slide preview and a PDF, like every other document (was PPTX only)
             from . import pdfout   # 14 Dec: one page per slide, the same slides as the PPTX and the preview (was a 2-page outline)
-            files[f"{fn}.pdf"] = pdfout.slides_pdf(spec["slides"], spec["title"])
+            from . import cta_dest
+            files[f"{fn}.pdf"] = pdfout.slides_pdf(spec["slides"], spec["title"], cta_url=cta_dest.pdf_uri())
         except Exception: traceback.print_exc()
         files[f"{fn}.html"] = deck_preview_html(spec)
         try:   # upgrade round B: drawn by the design engine in the member's own look when the deck passes its check; else the plain files above stay
