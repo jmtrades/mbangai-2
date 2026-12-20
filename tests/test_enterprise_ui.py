@@ -459,3 +459,48 @@ def test_preferences_retry_only_a_read_deadline(student, size, denied, preferenc
         expect(page.get_by_text("Automatic actions", exact=True)).to_have_count(1)
     finally:
         ctx.close()
+
+
+@pytest.mark.parametrize("size,denied", [("iphone", False), ("desktop", True)])
+def test_connections_recovers_only_a_slow_list_read(student, preference_member, size, denied):
+    """Keep the current search when a stalled first read is cancelled. Never retry a denied read."""
+    service, browser, _ = student
+    ctx = _ctx(browser, service, size, preference_member)
+    try:
+        page = ctx.new_page()
+        calls, held, writes = [], [], []
+
+        def read(route):
+            calls.append(route.request.method)
+            if denied:
+                route.fulfill(status=403, json={"detail": "Access denied for this test."})
+            elif len(calls) == 1:
+                held.append(route)
+            else:
+                route.continue_()
+
+        def observe(req):
+            if "/api/owner/connections" in req.url and req.method != "GET":
+                writes.append(req.method)
+
+        page.on("request", observe)
+        page.route("**/api/owner/connections", read)
+        page.goto(service.base + "/#/connections", wait_until="domcontentloaded")
+        field = page.get_by_role("textbox", name="Search connectors")
+        field.fill("CRM", timeout=30000)
+        retry = page.get_by_role("alert").get_by_role("button", name="Try again")
+        card = page.get_by_test_id("conn-ghl")
+        if denied:
+            expect(retry).to_be_visible(timeout=20000)
+            page.wait_for_timeout(1800)
+            expect(card).to_have_count(0)
+            assert calls == ["GET"]
+        else:
+            expect(card).to_be_visible(timeout=45000)
+            expect(retry).to_have_count(0)
+            assert len(held) == 1 and calls == ["GET", "GET"]
+            expect(page.get_by_test_id("conn-stripe")).to_have_count(0)
+        expect(field).to_have_value("CRM")
+        assert writes == []
+    finally:
+        ctx.close()

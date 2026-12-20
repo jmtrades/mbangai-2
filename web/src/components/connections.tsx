@@ -49,7 +49,9 @@ function groupFor(c: Conn): Filter {
 }
 
 export function Connections({ page = false }: { page?: boolean }) {
-  const c = useAsync(signal => api<List>("/api/owner/connections", undefined, undefined, signal), []);
+  // Retry one elapsed inventory read. Tests, OAuth, credential saves and removals
+  // have their own explicit actions and must never be replayed by a page load.
+  const c = useAsync(signal => api<List>("/api/owner/connections", undefined, undefined, signal), [], undefined, { retryReadTimeout: true });
   const [q, setQ] = React.useState(() => new URLSearchParams(location.hash.split("?")[1] ?? "").get("q") ?? "");
   const [filter, setFilter] = React.useState<Filter>("all");
   const [report, setReport] = React.useState("");

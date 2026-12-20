@@ -173,6 +173,8 @@ def _route(cid):
     from .private_connections import HELP
     try:
         info = connections.connect_info(cid, connections._wiring_map().get(cid), member=True)
+        if info.get("available") is False and info.get("status_text") == "Coming soon":
+            return "setup_blocked"
         if info.get("kind") == "key":
             return "key_setup"
         if info.get("available"):

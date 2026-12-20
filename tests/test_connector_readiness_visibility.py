@@ -47,3 +47,12 @@ def test_health_exception_never_asserts_a_working_connection(monkeypatch):
         view = CS.member_view("discord", connected=True)
         assert view["health"] == "not_tested" and view["fix"]["action"] == "test"
         assert "unreadable" not in str(view)
+
+
+@pytest.mark.parametrize("kind", ["key", "oauth"])
+def test_release_diagnostic_cannot_override_an_explicit_registration_block(monkeypatch, kind):
+    from operator_ai import deploy_checks
+    monkeypatch.setattr(C, "connect_info", lambda *args, **kw: {
+        "kind": kind, "status_text": "Coming soon", "available": False, "alt_key": "Manual"
+    })
+    assert deploy_checks._route("figma") == "setup_blocked"
