@@ -1410,7 +1410,7 @@ def api_coach(p: dict = Body(...), u=Depends(R("coach"))):
     else: ai = "on" if _coach_ai_state()["on"] else "off (AI spending not approved)"
     return {"run_id": rid, "ai": ai}
 
-COACH_AI_OFF = "AI answers are paused right now, so answers come from the saved course notes and may be shorter."
+COACH_AI_OFF = "AI answers are paused right now. You can still ask a question, but the guidance may be shorter."
 def _coach_ai_state():
     """P6: on only when a real member call could actually go out now (budget set AND the spend ledger would let it through).
     The member never sees the ledger's reason (it names the provider); the owner reads it on the spend page."""

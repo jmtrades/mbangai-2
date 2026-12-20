@@ -24,7 +24,7 @@ export default function Onboarding({ go, me }: { me: Me; go: (k: string) => void
   const name = (run?.input as { name?: string } | undefined)?.name;
   return (
     <>
-      <PageHeader title="Onboarding" subtitle="Turns a new student's intake into a 30/60/90-day plan built from your training, a coach assignment and a welcome message for approval." />
+      <PageHeader title="Onboarding" subtitle="Use the student’s intake to plan their first 30, 60 and 90 days, assign a coach and draft a welcome message for approval." />
       <OnboardingSteps />
       {!me.user.demo && !me.tenant && me.user.role === "owner" && <SkoolOnboarding canQueue={me.features.includes("queue")} />}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">

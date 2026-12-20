@@ -32,7 +32,7 @@ export default function Calls(_: { me: Me; go: (k: string) => void }) {
   const list = useAsync(() => api<CallsList>("/api/calls"), []);
   return (
     <>
-      <PageHeader title="Call review" subtitle={<>Score a sales call against the programme's own sales rules, find the single biggest leak, track each rep over time and turn every objection into a practice drill. Consent from everyone on the call comes first. <Demo className="ml-1 align-middle" /></>}
+      <PageHeader title="Call review" subtitle={<>Get everyone’s consent before adding a call. Review where the conversation stalled, practise handling objections and track each rep’s progress. <Demo className="ml-1 align-middle" /></>}
         actions={<Tabs value={tab} onChange={setTab} items={[["review", "Review a call"], ["trends", "Rep trends"], ["drills", "Drills"]]} />} />
       {tab === "review" && <ReviewCall onDone={list.reload} />}
       {tab === "trends" && <Trends data={list.data} />}

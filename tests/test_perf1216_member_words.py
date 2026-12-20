@@ -19,8 +19,9 @@ import pytest
 from tests.test_L07_member_surface_clean import member, _gets, _fill  # noqa: F401  (the member-workspace fixture and the route list)
 
 # Case matters for the short ones: "sop" inside a key such as sop_timing is not a word a member reads, "SOP" is.
+ATTRIBUTION = re.compile(r"saved course notes|programme['’]s (?:training|material|own sales rules)|every programme tool", re.I)
 BANNED = re.compile(
-    r"(?i:Lessons:|the course['’]s|course passage|programme['’]s method|LOCKED NAMES FROM THE OFFER|Earlier in this chat the owner said|/api/mbang/deliverables/|your your CRM|Activation: commit|\bcitations?\b)|"
+    rf"(?i:{ATTRIBUTION.pattern}|Lessons:|the course['’]s|course passage|programme['’]s method|LOCKED NAMES FROM THE OFFER|Earlier in this chat the owner said|/api/mbang/deliverables/|your your CRM|Activation: commit|\bcitations?\b)|"
     r"\bClaude\b|\bChatGPT\b|\bGPT(?:-?\d[\w.]*)?\b|\bGrok\b|\bAnthropic\b|\bOpenAI\b|\bxAI\b"
     r"|\bGoHighLevel\b|\bHighLevel\b|\bGHL\b|\bHaynes\b|\bSOPs?\b"
     r"|\b[Cc]ited\b|\b[Pp]rogramme library\b|\b(?:[Ll]esson|[Mm]odule)\s+#?\d+\b")
@@ -47,7 +48,9 @@ def hits(text):
 # ------------------------------------------------------------------ the scan itself is honest
 @pytest.mark.parametrize("bad", ["Built with Claude", "GPT-4 wrote this", "ask ChatGPT", "Grok said", "by Anthropic", "OpenAI model", "xAI credits",
                                  "your GoHighLevel account", "open HighLevel", "sync to GHL", "the Haynes method", "see the SOP", "two SOPs",
-                                 "as cited above", "the programme library", "Lesson 4 covers it", "module 12"])
+                                 "as cited above", "the programme library", "Lesson 4 covers it", "module 12",
+                                 "saved course notes", "the programme's training", "your programme’s material",
+                                 "the programme's own sales rules", "every programme tool"])
 def test_the_scan_catches_each_banned_word(bad):
     assert hits(bad), bad
 
@@ -230,3 +233,19 @@ def test_workspace_run_filters_source_fields_and_export_rows_without_changing_sa
     assert exports.sheet_rows(kb, member) == [{"Recommendation": "Check attendance first."}]
     assert exports.workspace_run(run, staff)["steps"][0]["output"] == kb
     assert exports.sheet_rows(kb, staff)[0]["quote"] == "internal-material"
+
+
+def test_member_coach_pause_does_not_expose_source_material(monkeypatch):
+    import operator_ai.app as api
+    monkeypatch.setattr(api.llm, "budget_zero", lambda: True)
+    state = api._coach_ai_state()
+    assert state["on"] is False and "paused" in state["message"].lower()
+    assert "ask a question" in state["message"] and not hits(state["message"])
+
+
+def test_member_page_guidance_does_not_describe_internal_training():
+    # Keep the owner source panels and legal pages out of this member copy check.
+    views = ROOT / "web" / "src" / "views"
+    assert not ATTRIBUTION.search((views.parent / "lib" / "docs.ts").read_text(encoding="utf-8"))
+    for page in ("Home", "Calls", "Capabilities", "Coaching", "Workers", "Computer", "Onboarding", "Start"):
+        assert not ATTRIBUTION.search((views / (page + ".tsx")).read_text(encoding="utf-8")), page
