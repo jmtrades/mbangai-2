@@ -156,3 +156,67 @@ def test_login_timeout_covers_stalled_json_after_headers(visitor):
     assert page.evaluate("window.slowReads") == 1
     assert page.input_value("#si-user") == "DEMO visitor"
     assert submit.is_enabled()
+
+
+@pytest.mark.parametrize("google, height", [(True, 844), (False, 844), (False, 664)])
+def test_signup_controls_can_be_tapped_without_the_submit_covering_them(browser, server, google, height):
+    ctx = browser.new_context(viewport={"width": 390, "height": height}, is_mobile=True, has_touch=True)
+    try:
+        page = ctx.new_page()
+        page.route("**/api/signup/mail", lambda r: r.fulfill(json={"ready": google, "google": google}))
+        page.goto(server.base + "/#/signup")
+        form = page.get_by_test_id("signup-email")
+        form.wait_for()
+        if google:
+            page.get_by_test_id("google-signin").wait_for()
+        else:
+            page.get_by_test_id("auth-shell").get_by_role("status").first.wait_for()
+        page.evaluate("document.fonts.ready.then(() => true)")
+        for field in ("#su-name", "#su-email", "#su-biz", "input[type=checkbox]"):
+            control = form.locator(field)
+            overlap = control.evaluate("""el => {
+                const a = el.getBoundingClientRect();
+                const b = el.form.querySelector('button[type=submit]').getBoundingClientRect();
+                return Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top);
+            }""")
+            assert not overlap, field
+            control.evaluate("el => el.scrollIntoView({block:'end'})")
+            point = control.evaluate("""el => {
+                const a = el.getBoundingClientRect();
+                const x = a.left + a.width / 2, y = a.top + a.height / 2;
+                return {x, y, hit: document.elementFromPoint(x, y) === el};
+            }""")
+            assert point["hit"], field
+            page.touchscreen.tap(point["x"], point["y"])
+            if field.startswith("#"):
+                assert control.evaluate("el => document.activeElement === el")
+            else:
+                assert control.is_checked()
+    finally:
+        ctx.close()
+
+
+@pytest.mark.parametrize("mode", ["signup", "reset"])
+def test_unavailable_email_offers_a_direct_code_path_without_a_second_request(visitor, mode):
+    page, base = visitor
+    page.route("**/api/signup/mail", lambda r: r.fulfill(json={"ready": False, "google": False}))
+    writes = []
+    page.on("request", lambda r: writes.append(r.method) if r.method == "POST" else None)
+    page.goto(base + "/#/" + mode)
+    shell = page.get_by_test_id("auth-shell")
+    shell.get_by_text("Email links are unavailable.", exact=True).wait_for()
+    if mode == "reset":
+        page.fill("#rs-email", "visitor@example.test")
+        shell.get_by_role("button", name="Use a recovery code", exact=True).click()
+        page.get_by_test_id("reset-code").wait_for()
+        assert page.input_value("#rs-user") == "visitor@example.test"
+        assert "programme" not in shell.inner_text().lower()
+    else:
+        page.fill("#su-name", "DEMO Visitor")
+        page.fill("#su-email", "visitor@example.test")
+        shell.get_by_role("button", name="Use an invite code", exact=True).click()
+        page.get_by_test_id("signup-invite").wait_for()
+        assert page.input_value("#nu-name") == "DEMO Visitor"
+        assert page.input_value("#nu-email") == "visitor@example.test"
+    assert not writes
+    assert not shell.get_by_text("Email links are unavailable.", exact=True).count()

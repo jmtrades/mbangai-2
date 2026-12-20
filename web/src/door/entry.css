@@ -1,0 +1,40 @@
+/* Leave the form controls in flow. The number of sign-in options, font scale,
+   keyboard height and validation messages all change the position of consent. */
+.entry-alternative {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 6px;
+  padding-block: 6px;
+}
+.entry-alternative button { min-height: 44px; padding-inline: 0; }
+.entry-body > .entry-alternative { margin-bottom: 14px; }
+[data-entry] :is(input, button, a) { scroll-margin-block: 16px; }
+[data-entry="signup"] [data-testid="signup-email"] > div:has(#su-biz) {
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+}
+#su-biz-hint { grid-area: 1 / 2; }
+#su-biz { grid-column: 1 / -1; }
+
+@media (max-width: 639px) {
+  [data-entry="signup"] { padding-top: 18px; }
+  [data-entry="signup"] h1 { font-size: clamp(22px, 6.2vw, 27px); }
+  [data-entry="signup"] > p { font-size: 14px; line-height: 1.4; }
+  [data-entry="signup"] .entry-body { margin-top: 16px; }
+  [data-entry="signup"] [data-testid="signup-steps"] { gap: 5px; margin-bottom: 14px; }
+  [data-entry="signup"] [data-testid="signup-email"] { gap: 12px; }
+  .entry-alternative { font-size: 13px; }
+  .entry-alternative button { font-size: 13px; }
+}
+
+@media (max-width: 639px) and (max-height: 729px) {
+  [data-entry="signup"] { padding-top: 10px; }
+  [data-entry="signup"] > p { margin-top: 4px; }
+  [data-entry="signup"] .entry-body { margin-top: 10px; }
+  [data-entry="signup"] [data-testid="signup-steps"] { gap: 4px; margin-bottom: 8px; }
+  [data-entry="signup"] [data-testid="signup-email"] { gap: 9px; }
+  [data-entry="signup"] [data-testid="signup-email"] > .grid { gap: 3px; }
+  .entry-body > .entry-alternative { margin-bottom: 8px; padding-block: 2px; }
+}
