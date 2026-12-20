@@ -39,7 +39,7 @@ R = auth.require
 KIND = "vslf"
 PAGES = ["watch", "apply", "book", "confirm", "received"]
 for _k, _v in (("book", "Booking"), ("received", "Received (not booked)"), ("watch", "VSL page")): sites.LABEL.setdefault(_k, _v)
-_LOCK = threading.Lock()
+_LOCK = threading.RLock()
 e = sites.e
 UTM_KEYS = ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "gclid")
 OWNER_TIME_STATUS = "Time arranged"   # the owner set a time themselves: "Booked" stays reserved for a provider-confirmed call
@@ -155,6 +155,7 @@ def wants_funnel(text):
     return bool(BUILD_VERB.search(t)) or bool(re.search(r"\b(?:vsl|video sales letter)\s+(?:funnel|page|site)\b", t, re.I))
 
 FIELDS = [
+    {"key": "business_name", "q": 1, "label": "Business name", "ph": "The name visitors will see"},
     {"key": "offer", "q": 1, "label": "What do you sell?", "ph": "e.g. a 12-week 1:1 fat-loss coaching programme", "required": True},
     {"key": "price", "q": 1, "label": "What does it cost?", "ph": "e.g. £3,000", "required": True},
     {"key": "who", "q": 1, "label": "Who is it for?", "ph": "e.g. busy dads over 35", "required": True},
@@ -173,6 +174,7 @@ def _profile(user):
 
 def prefill(user, text=""):
     p = _profile(user); out = {}
+    if p.get("business_name"): out["business_name"] = public_name(p["business_name"])
     if p.get("offer"): out["offer"] = _plain(p["offer"], 160)
     if p.get("price"):   # P1-3: the offer currency (this message's symbol, else the profile's), never an assumed £
         try:
@@ -186,6 +188,9 @@ def prefill(user, text=""):
         try: d = int(float(p["timeframe_days"])); out["timeframe"] = f"{d // 7} weeks" if d % 7 == 0 and d >= 14 else f"{d} days"
         except Exception: pass
     if p.get("pain"): out["pain"] = _plain(p["pain"], 120)
+    from .market_patterns import split_references
+    text, directive = split_references(text)
+    if directive: out["_research_request"] = directive
     got = parse_free(text)   # anything said in the ask itself ("build my VSL funnel for my £2k course for new coaches")
     out.update({k: v for k, v in got.items() if v})
     return out
@@ -201,7 +206,7 @@ def is_vid(u): h = _host(u); return any(h == x or h.endswith("." + x) for x in V
 _MONEY_RX = re.compile(r"[£$€]\s?\d[\d,]*(?:\.\d+)?\s?[kK]?(?:\s?(?:/|per)\s?(?:mo|month|week|year)\w*)?|\b\d[\d,]*\s?(?:pounds|dollars|euros|gbp|usd)\b", re.I)
 _QUOTED = re.compile(r"'[^'\n]{2,80}'|\"[^\"\n]{2,80}\"|\u2018[^\u2019\n]{2,80}\u2019|\u201c[^\u201d\n]{2,80}\u201d")
 _INCOME_AFTER = re.compile(r"^\s*(?:-|\u2013)?\s*(?:months?\b|a\s+month\b|per\s+month\b|/\s?mo(?:nth)?\b|mrr\b|revenue\b|a\s+year\b|/\s?y(?:ea)?r\b)", re.I)
-_INCOME_BEFORE = re.compile(r"\b(?:stuck\s+at|stuck\s+on|making|earning|doing|hit(?:ting)?|reach(?:ing)?|scale\s+to|scaling\s+to|grow\s+to|get\s+to|from|to)\s*$", re.I)
+_INCOME_BEFORE = re.compile(r"\b(?:add(?:ing)?|generat(?:e|ing)|extra|additional|stuck\s+at|stuck\s+on|making|earning|doing|hit(?:ting)?|reach(?:ing)?|scale\s+to|scaling\s+to|grow\s+to|get\s+to|from|to)\s*$", re.I)
 def pick_price(text):
     """F-142: the offer's price, never a figure from the offer's NAME ('Scale to £20k months') or the audience's income ('coaches stuck
     at £5k/month'). Candidates inside quotes, followed by 'months'/'a month', or after 'stuck at / from / to / scale to …' plus a month
@@ -212,11 +217,29 @@ def pick_price(text):
         if any(a <= m.start() < b for a, b in quoted): continue
         after = t[m.end():m.end() + 20]; before = t[max(0, m.start() - 20):m.start()]
         month_in = bool(re.search(r"(?:/|per)\s?(?:mo|month)", m.group(0), re.I))
+        if re.search(r"\b(?:add(?:ing)?|generat(?:e|ing)|extra|additional)\s*$", before, re.I): continue
         if _INCOME_AFTER.match(after) and not month_in: continue          # '£20k months', '£5k a month'
         if (_INCOME_AFTER.match(after) or month_in) and _INCOME_BEFORE.search(before): continue   # 'stuck at £5k/month'
         if _INCOME_BEFORE.search(before) and re.match(r"^\s*(?:to|-|\u2013)\s*[£$€]", after): continue   # 'from £5k to £20k'
         return m.group(0).strip()
     return None
+
+def public_name(value):
+    return re.sub(r"^(?:\[?DEMO\]?)(?:\s*[:·-]\s*|\s+|$)", "", str(value or "").strip(), flags=re.I).strip()
+
+def _offer_facts(t):
+    facts = {}
+    name = re.search(r"\bfunnel\s+for\s+([^.,;\n]{2,74}?)\s+(?:that\s+)?(?:helping|helps)\b", t, re.I)
+    if name and not re.match(r"(?:my|our|an?|the)\s", name[1], re.I):
+        facts["business_name"] = facts["offer"] = public_name(name[1])
+    match = re.search(r"\bhelp(?:s|ing)?\s+([^,.;\n]{3,90}?)\s+(?:to\s+)?((?:add|generate|win|earn|reduce|grow|lose|attract|book|sell|increase|improve|build|land|sign)\b[^;\n]*?)(?=[.?!](?:\s|$)|$)", t, re.I)
+    if match:
+        facts.update(who=match[1].strip(), result=match[2].strip())
+        if re.search(r"[£€$]\s*\d", match[2]):
+            facts["client_outcome_revenue"] = facts["result"]
+            # A revenue objective is not a substantiated income claim for the page.
+            facts["result"] = "plan for monthly revenue growth"
+    return facts
 
 def parse_free(text):
     """Rules extraction from free text (no AI): price, booking link, video link, 'for X', 'not for X', 'not yet'."""
@@ -232,7 +255,9 @@ def parse_free(text):
     if m: out["offer"] = m.group(1).strip()   # F-142: "My offer is 'Scale to £20k months' at £3,000"
     m = re.search(r"\b(?:for|to|helps?|help) ((?:busy |new |first[- ]time |aspiring |experienced |established )?[a-z][a-z \-']{3,80}?(?: stuck (?:at|on) [£$€]?\d[\d,.]*[kK]?(?:\s?(?:/|a |per )\s?(?:mo|month|year)\w*)?)?)(?: who| that|,| to | so | get| lose| grow| build| make| land| sign|\.|$)", t, re.I)
     if m and not re.match(r"(?:my|me|you|the|a|an|it|this|people who)\b", m.group(1).strip(), re.I) and not re.search(r"\bnot for\b", t[max(0, m.start() - 4):m.start() + 4], re.I):
-        out["who"] = m.group(1).strip()
+        if m[1].strip().lower() not in {"share", "build", "launch", "create", "publish", "apply", "sell", "book"}:
+            out["who"] = m.group(1).strip()
+    out.update(_offer_facts(t))
     if re.search(r"\bproof\b[^.\n]*\bnot yet\b|\bno (?:proof|results|testimonials)(?: yet)?\b|\bnot yet\b", t, re.I): out["proof_none"] = True
     if re.search(r"\btext[- ]only\b|\bno video\b|\bwithout (?:a )?video\b", t, re.I): out["video"] = "text"
     elif re.search(r"\brecord\b", t, re.I): out["video"] = "record"
@@ -240,7 +265,7 @@ def parse_free(text):
 
 def parse_lines(text):
     """The intake card posts 'Key: value' lines under 'VSL funnel answers'."""
-    keys = {"offer": "offer", "what you sell": "offer", "price": "price", "cost": "price", "for": "who", "who": "who", "who it's for": "who", "result": "result",
+    keys = {"business name": "business_name", "brand": "business_name", "offer": "offer", "what you sell": "offer", "price": "price", "cost": "price", "for": "who", "who": "who", "who it's for": "who", "result": "result",
             "not for": "not_for", "proof": "proof", "results": "proof", "booking": "booking", "booking link": "booking", "video": "video", "video link": "video_url"}
     out = {}
     for line in (text or "").splitlines():
@@ -253,22 +278,35 @@ def parse_lines(text):
 def ai_extract(text, pre):
     if llm.budget_zero() or not (llm.available() or llm._proxied()): return {}
     try:
-        j, _ = llm.chat("Extract a coach/consultant's offer details from their message. Reply JSON with keys offer, price, who, result, not_for, mechanism, timeframe, "
+        j, _ = llm.chat("Extract a coach/consultant's offer details from their message. Reply JSON with keys business_name, offer, offer_price (cost to buy), client_outcome_revenue (a target, never a price or promise), who, result (no monetary claims), not_for, mechanism, timeframe, "
                         "proof (array of {name, outcome, timeframe} ONLY if they literally gave real client results, else []), booking (a URL or ''), video ('text','record','link' or ''), "
                         "video_url. Copy their own words. Never invent a price, result or proof. Empty string when not stated.",
                         f"Already known: {json.dumps(pre)[:1500]}\n\nTheir message:\n{text[:3000]}", json_mode=True, max_tokens=500, temperature=0)
-        return j if isinstance(j, dict) else {}
+        if not isinstance(j, dict): return {}
+        if j.get("offer_price"): j["price"] = j.pop("offer_price")
+        allowed = {f["key"] for f in FIELDS} | {"video_url", "mechanism", "timeframe", "client_outcome_revenue"}
+        return {k: v for k,v in j.items() if k in allowed and isinstance(v, (str, float, int))}
     except Exception as ex:
         print("vslfunnel ai_extract failed:", type(ex).__name__); return {}
 
 def merge_answers(text, pre):
     """Card answers or free text -> the build inputs. 'use defaults' keeps the prefill. Q1 (offer) is the only required answer."""
+    from .market_patterns import split_references
+    text, directive = split_references(text)
+    pre = dict(pre)
+    previous = pre.pop("_research_request", "")
     a = dict(pre)
+    if directive or previous: a["_research_request"] = directive or previous
     if ANSWERS_HDR.match(text or ""): got = parse_lines(text)
     elif DEFAULTS.match(text or ""): got = {}
     else:
         got = {k: v for k, v in ai_extract(text, pre).items() if v not in (None, "", [])}
-        for k, v in parse_free(text).items(): got.setdefault(k, v)
+        fallback = parse_free(text)
+        for k, v in fallback.items(): got.setdefault(k, v)
+        if fallback.get("business_name") or fallback.get("client_outcome_revenue"):
+            got.update(_offer_facts(text))
+            if fallback.get("price"): got["price"] = fallback["price"]
+            elif fallback.get("client_outcome_revenue"): got.pop("price", None)
         first = re.split(r"[.\n]", text or "")[0]
         if (not got.get("offer") and len((text or "").split()) >= 4 and not a.get("offer")
                 and not re.match(r"(?i)^\s*(?:hey|hi|ok|okay|so|please|can you|could you|i want you to|i need you to)?[,\s]*(?:build|make|create|set up|run|do|write|launch)\b", first)):
@@ -288,6 +326,8 @@ def merge_answers(text, pre):
         if k == "booking" and isinstance(v, str):
             mm = re.search(r"https?://\S+", v); a["booking"] = mm.group(0) if mm else ""; continue
         a[k] = v if not isinstance(v, str) else _plain(v, 300)
+    for key in ("business_name", "offer"):
+        if a.get(key): a[key] = public_name(a[key])
     if a.get("price"): a["price"] = _norm_price(a["price"]) or ""
     return a
 
@@ -326,7 +366,7 @@ def _clear_pending(tid):
     _ensure(); db.x("DELETE FROM vsl_intake WHERE thread_id=?", (str(tid),))
 
 # ---------------------------------------------------------------- copy (AI with a rules fallback) ---------------------------------------------
-VERBS = {"lose", "get", "build", "grow", "make", "sign", "land", "book", "fix", "scale", "find", "start", "hit", "reach", "double", "add", "win", "close", "launch",
+VERBS = {"plan", "increase", "compare", "review", "lose", "get", "build", "grow", "make", "sign", "land", "book", "fix", "scale", "find", "start", "hit", "reach", "double", "add", "win", "close", "launch",
          "earn", "save", "reduce", "stop", "become", "feel", "sleep", "run", "sell", "attract", "create", "replace", "quit", "buy", "pass", "move", "turn", "keep", "gain", "cut", "learn", "hold", "speak", "write", "deliver", "complete", "improve", "manage", "lead", "return", "use"}
 def _res(result):
     r = (result or "").strip().rstrip(".")
@@ -433,7 +473,7 @@ def rules_copy(a, brand):
         say = [
             f"If you're one of the {who} who wants to {r}, this video is for you. In the next few minutes I'll show you how it works, who it's for, and how to get started.",
             f"I'm the person behind {brand}. I work with {who} on exactly this. [Add one real, specific credibility point here: years doing it, who you've worked with, what you've done yourself.]",
-            f"Most {who} have tried to {r} before. The usual fixes fail because they treat the symptom, not the cause." + (f" That's why I built the {mech}." if mech else "") +
+            f"For {who}, the first question is what needs to change to {r}." + (f" That's why I built the {mech}." if mech else "") +
             (" Walk through the three biggest mistakes you see, and why now is the right time to fix them." if more else ""),
             f"Here's the offer: {offer}." + (f" It's {price}." if price else " [Say your price here: the page states it too.]") + " I'll walk you through exactly what you get and how it works, step by step.",
             "You might be thinking: will this work for me, do I have the time, is it worth the money? " + ("[Take each one in turn and answer it honestly, using the real questions people ask you on calls.]" if more else "[Answer each one in a sentence, honestly.]"),
@@ -443,14 +483,14 @@ def rules_copy(a, brand):
             f"So: {offer}, for {who} who want to {r}." + (f" It's {price}." if price else "") + (f" {a['refund']}" if a.get("refund") else "") + " Click below to apply, and I'll see you on the call.",
         ]
         script[L] = [{"n": i + 1, "section": s, "time": TIMES[L][i], "say": say[i]} for i, s in enumerate(SECTIONS)]
-    return {
+    draft = {
         "headlines": [h1, h2, h3], "headline": h1, "sub": sub, "eyebrow": f"For {who}",
         "chapters": [f"Why most {who} stay stuck", "How it works, step by step", "What you get and what it costs", "Who it's for (and who it isn't)"],
         "bullets": [f"A clear plan to {r}", "What to stop doing straight away", "How the programme works week by week", "Exactly what happens on the call"],
         "for": [f"{_cap(who)} who want to {r}", "You can make time each week to do the work", "You want a plan, not more information"],
         "not_for": [_cap(not_for)] + (["Anyone after a quick fix"] if "quick fix" not in not_for.lower() else []) + ["Anyone not ready to start in the next 90 days"],
         "letter": [{"h": "Is this for you?", "p": f"If you're one of the {who} who wants to {r}, this page is for you. It shows how it works, who it's for, and how to get started."},
-                   {"h": "Why the usual fixes don't stick", "p": f"Most {who} have tried to {r} before. The usual fixes fail because they treat the symptom, not the cause." + (f" That's why we built the {mech}." if mech else "")},
+                   {"h": "Where to start", "p": f"For {who}, the first question is what needs to change to {r}." + (f" That's why we built the {mech}." if mech else "")},
                    {"h": "What we do", "p": f"{_cap(offer)}." + (f" The investment is {price}." if price else "") + " On a short call we walk you through exactly what you get, how it works week by week, and whether it's the right fit."},
                    {"h": "Will it work for me?", "p": f"That's what the call is for. We'll look at where you are now and tell you straight if it isn't the right fit, and point you somewhere better."}],
         "faq": [{"q": "What happens on the call?", "a": "We look at where you are now, whether this is the right fit, the price and when you'd start. No pressure either way."},
@@ -479,6 +519,9 @@ def rules_copy(a, brand):
         "nurture": {"subject": "A quick resource for you", "body": f"Thanks for applying. I put together a short guide for {who} on the first steps to {r}. Would it help if I sent it over?"},
     }
 
+    from . import growth_brief
+    return growth_brief.apply(draft, a)
+
 COPY_SYS = """You write direct-response VSL funnel copy for a coach or consultant (the member), in their voice, for their own funnel.
 Method (follow it exactly): a 9-part VSL: 1 Hook (say exactly what you help with and who it's for, then a 30-second trailer of what the video covers),
 2 Credibility (believable, specific, no bragging; leave a [bracketed placeholder] for any real fact you don't know), 3 Opportunity (bigger picture, why now, why the
@@ -486,7 +529,7 @@ usual fixes fail), 4 Offer (what they get and how it works; state the price exac
 for me, time, money), 6 Who it's for / not for, 7 CTA ('click below to apply', short form then pick a time), 8 Proof (ONLY a [bracketed placeholder] telling the member
 to add a real client result), 9 Recap + final CTA (mention a refund policy only if one is given).
 Spoken lines, short sentences, no lead-in. One video, one action. Headlines: 3 variants: F1 "We help [who] get [result] (without [pain]) (using [mechanism]) (in [timeframe])",
-F2 "The only [category] that [outcome] even if [objection]", F3 "Not for [wrong person]. For [ICP] who are tired of [pain] and ready for [outcome]". Specific and believable,
+F2 "The only [category] that [outcome] even if [objection]", F3: frame a concrete question the audience has. Positive, complete, max 18 words and 110 characters each. Specific and believable,
 no ranges, no hype words, no guarantee.
 NEVER: invent testimonials, client results, statistics, numbers, income figures or credentials; mention any price other than the one given; fake scarcity, deadlines or
 'limited spots'; guarantees; loans/credit/borrowing; name any real person or other company; shame the reader; pretend automation is a human.
@@ -511,6 +554,13 @@ def ai_copy(a, brand, ground_notes):
         print("vslfunnel ai_copy failed:", type(ex).__name__, str(ex)[:120]); return None
     return j if isinstance(j, dict) and j.get("headlines") else None
 
+def hero_ok(h):
+    from . import verifier
+    return bool(isinstance(h, str) and h.strip() and len(h) <= 110 and len(h.split()) <= 18
+                and not re.search(r"^\W*not\s+for\b|\d+\s?(?:-|–|to)\s?\d+|\b(?:and|or|the|with|to|for|in|a|using|your)$|[,:;…-]$", h.strip(), re.I)
+                and not re.search(r"\bget (?:plan for|increase your|build a)\b", h, re.I)
+                and not verifier.inspect(h))
+
 def _merge_ai(base, j, c):
     """Take each AI field only if it survives the scrub; otherwise keep the rules version."""
     L = lambda s, n=300: clean_line(s, c, n)
@@ -519,12 +569,13 @@ def _merge_ai(base, j, c):
         xs = [x for x in xs if x]
         return xs[:n] if len(xs) >= min(n, 2) else cur
     out = dict(base)
-    hs = [h for h in (L(x, 140) for x in (j.get("headlines") or []) if isinstance(x, str)) if h and not re.search(r"\d+\s?(?:-|–|to)\s?\d+", h)]
+    hs = [h for h in (L(x, 110) for x in (j.get("headlines") or []) if hero_ok(x)) if hero_ok(h)]
     if hs: out["headlines"] = (hs + base["headlines"])[:3]; out["headline"] = out["headlines"][0]
     for k, n in (("sub", 220), ("eyebrow", 48), ("cta", 32)):
         v = L(j.get(k) or "", n)
         if v: out[k] = v
     out["chapters"] = lst("chapters", 4, base["chapters"], 80); out["bullets"] = lst("bullets", 5, base["bullets"], 140)
+    if out["bullets"] != base["bullets"]: out.pop("bullets_title", None)
     out["for"] = lst("for", 3, base["for"], 140); out["not_for"] = lst("not_for", 3, base["not_for"], 140)
     fq = [{"q": L(x.get("q"), 140), "a": L(x.get("a"), 260)} for x in (j.get("faq") or []) if isinstance(x, dict)]
     fq = [x for x in fq if x["q"] and x["a"]]
@@ -586,6 +637,8 @@ def _proof_from(a):
     return out[:6]
 
 def _brand(user, a):
+    if public_name(a.get("business_name")):
+        return _plain(public_name(a["business_name"]), 48)
     if member_context.FOR_CLIENT.get():
         return _plain(member_context.profile(user)["business_name"], 48)
     b = sites._signup_name() if hasattr(sites, "_signup_name") else ""
@@ -594,7 +647,7 @@ def _brand(user, a):
     b = b or _plain(a.get("brand") or "", 48) or _plain(p.get("brand") or "", 48)
     if not b and tenancy.is_client():   # the workspace was opened under the member's business name: still their own onboarding, never invented
         b = _plain(str((tenancy.current() or {}).get("name") or ""), 48)
-    return b or "Your business"   # placeholder: QA hard-fails (gate_brand) and the intake card asks for the name
+    return public_name(b) or "Your business"   # placeholder: QA hard-fails (gate_brand) and the intake card asks for the name
 
 def _client_copy(base, a):
     """Build the text-only pitch around the actual method and contents. Never
@@ -640,7 +693,10 @@ def _client_copy(base, a):
 def build(user, a, thread_id=None):
     from . import copy_gate; copy_gate.require_ai("VSL funnel")   # no template funnel when AI is off
     owner = _is_owner(user)
-    brand = _brand(user, a)
+    a = dict(a)
+    research_request = a.pop("_research_request", "")
+    if a.get("offer"): a["offer"] = public_name(a["offer"])
+    brand = public_name(_brand(user, a)) or "Your business"
     if member_context.FOR_CLIENT.get():
         from . import workshop_slides
         brief = workshop_slides.confirmed(user)
@@ -651,17 +707,22 @@ def build(user, a, thread_id=None):
     notes, g = _ground_notes(owner)
     c0 = {**a, "price": a.get("price") or ""}
     from . import market_patterns
-    report = market_patterns.collect(user, brief=" ".join(str(a.get(k) or "") for k in ("niche", "offer", "who")))
+    brief = " ".join(str(a.get(k) or "") for k in ("niche", "offer", "who"))
+    report = market_patterns.collect(user, brief=(brief + "\n" + research_request).strip())
     j = ai_copy(a, brand, (market_patterns.direction(report) + "\n" + (notes or "")).strip())
     copy = _merge_ai(base, j, c0) if j else base
+    if not hero_ok(copy["headline"]):
+        choices = list(copy["headlines"]) + [f"How {brand} works", "See how the offer works"]
+        copy["headline"] = next(h for h in choices if hero_ok(h))
+        copy["headlines"] = [copy["headline"]] + [h for h in choices if h != copy["headline"] and hero_ok(h)][:2]
     if not j:   # P9 #36: the built-in template wrote this (AI off or failed): labelled ai False and the fixed build price is not charged
         from . import fallback as _fb; _fb.void_charge()
     pn = price_num(a.get("price"))
-    c = {**copy, "brand": brand, "accent": "#2f5bff", "offer": a.get("offer") or "", "price": a.get("price") or "", "who": a.get("who") or "", "result": a.get("result") or "",
+    c = {**copy, "price_note": PRICE_NOTE, "brand": brand, "accent": "#2f5bff", "offer": a.get("offer") or "", "price": a.get("price") or "", "who": a.get("who") or "", "result": a.get("result") or "",
          "not_for_text": a.get("not_for") or "", "mechanism": a.get("mechanism") or "", "timeframe": a.get("timeframe") or "", "refund": a.get("refund") or "",
          "length": "short" if pn >= 3000 or pn == 0 else "long", "video": "", "video_file": "", "confirm_video": "", "confirm_video_file": "",
          "video_plan": a.get("video") or "text", "booking_url": a.get("booking") if is_cal(a.get("booking") or "") else "", "gap_hours": 48, "routing": "lenient",
-         "pixel": "", "proof": _proof_from(a), "proof_confirmed": bool(_proof_from(a)), "rep": _rep_name(user), "research": [], "ad_promise": "", "hours": 24, "reschedule": "",
+         "pixel": "", "proof": _proof_from(a), "proof_confirmed": False, "rep": _rep_name(user), "research": [], "ad_promise": "", "hours": 24, "reschedule": "",
          "flow": "form_first" if a.get("flow") in ("form_first", "hydra") else "vsl_first"}
     # funnelpro: per-member design (STANDARDS S-P3/S-X1) — accent/type/hero from their profile, never a shared template look
     try:
@@ -669,6 +730,8 @@ def build(user, a, thread_id=None):
         prof = member_context.profile(user["username"])
         design = DS.for_member(user["username"], {**prof, "niche": a.get("niche") or prof.get("niche"), "tone": a.get("tone") or prof.get("tone"),
                                 "offer": a.get("offer") or prof.get("offer"), "avatar": a.get("who") or prof.get("avatar")}, brand=brand)
+        # A new page may reuse an older member palette. Leave saved designs intact.
+        design = {**design, "touch_targets": 1}
         c["accent"] = design["accent"]
     except Exception:
         design = None
@@ -968,6 +1031,14 @@ def has_video(c, which="watch"):   # copy-level check (older callers); pages and
     return bool(c.get("video" if which == "watch" else "confirm_video") or c.get("video_file" if which == "watch" else "confirm_video_file"))
 
 def _proof_block(m, ctx, kind="strip"):
+    from . import funnel_assets
+    stories = funnel_assets.render(m, ctx)
+    if stories and not m["copy"].get("proof"):
+        return stories
+    return stories + _results_block(m, ctx, kind)
+
+
+def _results_block(m, ctx, kind="strip"):
     c = m["copy"]; ps = c.get("proof") or []
     if ps and c.get("proof_confirmed"):
         cards = "".join(f'<div class="proof"><b>{e(p["name"])}</b>{e(p["outcome"])}{(" <span>· " + e(p["timeframe"]) + "</span>") if p.get("timeframe") else ""}'
@@ -976,22 +1047,29 @@ def _proof_block(m, ctx, kind="strip"):
                f'<p class="fine2" style="margin-top:12px">Individual results, shared with permission. Your results will vary.</p></div></section>'
     if m.get("published") or ctx.get("download"): return ""   # live page: no placeholder, nothing invented
     if ps and not c.get("proof_confirmed"):   # Package 27: member-supplied but not yet confirmed as real: shown nowhere until they tick it
-        return (f'<section><div class="wrap"><div class="ph" data-proof="unverified"><b>[Proof: waiting for your confirmation]</b> You added {_pl.n(len(ps), 'result')}. '
+        return (f'<section><div class="wrap"><div class="ph" data-proof="unverified"><b>Confirm permission to share</b> You added {_pl.n(len(ps), 'result')}. '
                 'Tick "these are real results, shared with permission" to show them. Until then nothing shows on your live page.</div></div></section>')
     what ="a home-run result, an average result and a less-than-ideal one" if kind == "range" else "name, what changed and how long it took, with their permission"
-    return f'<section><div class="wrap"><div class="ph" data-proof="empty"><b>[Proof placeholder]</b> Add real client results here ({what}). Nothing has been written for you. This box is hidden on your live page until you add real proof.</div></div></section>'
+    return f'<section><div class="wrap"><div class="ph" data-proof="empty"><b>Add verified results</b> Add real client results here ({what}). Nothing has been written for you. This box is hidden on your live page until you add real proof.</div></div></section>'
 
 def proof_slot(m):
     """'verified' (member-supplied AND confirmed as real, shared with permission) / 'unverified' (supplied, not confirmed: shown nowhere) /
     'empty' (nothing supplied: an honest empty slot the member fills). Proof is never written for them."""
     c = m.get("copy") or {}; ps = c.get("proof") or []
-    st = "verified" if ps and c.get("proof_confirmed") else "unverified" if ps else "empty"
-    return {"state": st, "items": ps if st == "verified" else [], "shown_live": st == "verified"}
+    from . import funnel_assets
+    shown = list(ps) if c.get("proof_confirmed") is True else []
+    shown.extend(funnel_assets._stories(m))
+    st = "verified" if shown else "unverified" if ps else "empty"
+    return {"state": st, "items": shown, "shown_live": bool(shown)}
 
-PRICE_NOTE = "That is the real price, with no made-up 'worth' figure and nothing knocked off it for effect."
+PRICE_NOTE = "That’s the real price. No payment is taken on this page."
+_LEGACY_PRICE_NOTE = "That is the real price, with no made-up 'worth' figure and nothing knocked off it for effect."
 def _offer_line(c):
     p = c.get("price")
     return f'{e(c.get("offer") or "The programme")} · {e(p)}' if p else ""
+
+def _visitor_line(line):
+    return re.sub(r"\[[^]]+\]", "", line).strip()
 
 def _not_recorded(m, ctx):
     """No member video yet: an explicit 'video not recorded yet' state. Preview: plus the 9-part script outline to record from.
@@ -1001,10 +1079,10 @@ def _not_recorded(m, ctx):
         return ('<section><div class="wrap narrow"><p class="fine" data-video-state="not-recorded">Video not recorded yet: '
                 'everything it will cover is written on this page.</p></div></section>')
     sc = (c.get("script") or {}).get(c.get("length") or "short") or []
-    items = "".join(f'<li><b>{e(x["section"])}</b> ({e(x["time"])}): {e(_short(x["say"], 160))}</li>' for x in sc)
-    return (f'<section><div class="wrap narrow"><div class="ph" data-video-state="not-recorded"><b>[Video not recorded yet]</b> No video has been added and none is '
+    items = "".join(f'<li><b>{e(x["section"])}</b> ({e(x["time"])}): {e(_short(_visitor_line(x["say"]), 160))}</li>' for x in sc)
+    return (f'<section><div class="wrap narrow"><details class="ph" data-video-state="not-recorded"><summary>Video not recorded yet · View recording guide</summary> No video has been added and none is '
             f'generated for you. Record it on your phone from this outline, upload it or paste your own YouTube / Vimeo / Loom / Wistia link. '
-            f'Until then the page runs as text.<ol class="outline">{items}</ol></div></div></section>')
+            f'Until then the page runs as text.<ol class="outline">{items}</ol></details></div></section>')
 
 def render_page(m, page, ctx):
     ctx = {**ctx, "page": page}; c = m["copy"]; s = m["slug"]; utm = ctx.get("utm") or {}
@@ -1030,15 +1108,16 @@ def render_page(m, page, ctx):
             paras = "".join(f'<h3>{e(x["h"])}</h3><p>{e(x["p"])}</p>' for x in c.get("letter") or [] if not re.search(r"\[", x.get("p") or ""))
             body_letter = f'<section><div class="wrap letter">{paras}<div class="cta"><a class="btn" href="{e(apply)}">{e(cta)}</a></div></div></section>' if paras else ""
             body_letter = _not_recorded(m, ctx) + body_letter
+        bullets_label = e(c.get("bullets_title")) if c.get("bullets_title") else "What you&#39;ll get"
         bl = "".join(f"<div>{e(b)}</div>" for b in c.get("bullets") or [])
         fo = "".join(f"<div>{e(b)}</div>" for b in c.get("for") or []); no = "".join(f"<div>{e(b)}</div>" for b in c.get("not_for") or [])
         faq = "".join(f"<details><summary>{e(x['q'])}</summary><p>{e(x['a'])}</p></details>" for x in c.get("faq") or [] if not re.search(r"^Tell people", x.get("a") or ""))
         band = lambda h: f'<section><div class="wrap"><div class="band"><h2>{e(h)}</h2><a class="btn" href="{e(apply)}">{e(cta)}</a></div></div></section>'
         body = (hero + _proof_block(m, ctx) + body_letter +
-                f'<section><div class="wrap"><h2>What you&#39;ll get</h2><div class="list">{bl}</div><div class="cta"><a class="btn" href="{e(apply)}">{e(cta)}</a></div></div></section>'
+                f'<section><div class="wrap"><h2>{bullets_label}</h2><div class="list">{bl}</div><div class="cta"><a class="btn" href="{e(apply)}">{e(cta)}</a></div></div></section>'
                 f'<section><div class="wrap two"><div class="tile"><h3>This is for you if</h3><div class="list">{fo}</div></div><div class="tile"><h3>This is not for you if</h3><div class="list no">{no}</div></div></div></section>'
                 + (f'<section><div class="wrap narrow"><h2>The offer</h2><p style="font-size:18px">{e(c.get("offer"))}. The investment is <b>{e(c["price"])}</b>. '
-                   f'{e(PRICE_NOTE)} '
+                   f'{e(c.get("price_note", _LEGACY_PRICE_NOTE))} '
                    + ("Pick a time below and we&#39;ll talk through whether it&#39;s the right fit." if hydra else "Apply below and we&#39;ll talk through whether it&#39;s the right fit.")
                    + '</p></div></section>' if c.get("price") else "")
                 + (f'<section><div class="wrap narrow"><h2>Questions</h2>{faq}</div></section>' if faq else "")
@@ -1547,10 +1626,13 @@ def ics(m, lead):
 def page(m, page, request):
     s = m["slug"]
     if m.get("archived"): raise HTTPException(404, "not found")
-    if MEDIA_RX.match(page):
+    from . import funnel_assets
+    if MEDIA_RX.fullmatch(page) or funnel_assets.IMAGE.fullmatch(page):
+        if not funnel_assets.attached(m, page):
+            raise HTTPException(404, "not found")
         f = sites.root() / s / page
         if not f.is_file(): raise HTTPException(404, "not found")
-        return FileResponse(f, headers={"Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff"})
+        return FileResponse(f, headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
     alias = {"thanks": "confirm", "thank-you": "confirm", "index": "watch", "index.html": "watch", "vsl": "watch", "booking": "book", "calendar": "book"}.get(page, page)
     if alias != page: return RedirectResponse(f"/s/{s}/{alias}" + (("?" + request.url.query) if request.url.query else ""))
     qp = request.query_params; tok = qp.get("t", ""); utm = _utm(qp)
@@ -1632,7 +1714,7 @@ def vsl_payload(m):
     """The watch page + the recommended-length VSL script, in page order, as one payload for sop_ledger.check."""
     c = m["copy"]; sc = (c.get("script") or {}).get(c.get("length") or "short") or []
     return {"headline": c.get("headline") or "", "sub": c.get("sub") or "",
-            "offer": (f"{c.get('offer')}. The investment is {c['price']}. {PRICE_NOTE}" if c.get("price") else (c.get("offer") or "")),
+            "offer": (f"{c.get('offer')}. The investment is {c['price']}. {c.get('price_note', _LEGACY_PRICE_NOTE)}" if c.get("price") else (c.get("offer") or "")),
             "for": c.get("for") or [], "not_for": c.get("not_for") or [], "faq": [f"{x.get('q')} {x.get('a')}" for x in c.get("faq") or [] if not re.search(r"^Tell people", x.get("a") or "")],
             "cta": c.get("cta") or "", "script": [f"{x['section']}: {x['say']}" for x in sc]}
 
@@ -1652,6 +1734,11 @@ def fidelity(m, others=None):
     sc = (c.get("script") or {}).get(c.get("length") or "short") or []
     who = (c.get("who") or "").lower(); price = c.get("price") or ""
     html_w = render_page(m, "watch", {"utm": {}})
+    # A consented client video isn't the main sales video. Exclude exactly
+    # those approved cards when checking that an unrecorded hero is empty.
+    from . import funnel_assets
+    stories_html = funnel_assets.render(m, {"utm": {}})
+    hero_page = html_w.replace(stories_html, "") if stories_html else html_w
     hook = sc[0] if sc else {}
     st = {
         "hook_first": bool(sc) and hook.get("section") == "Hook" and str(hook.get("time") or "").startswith("0:00") and bool(who) and who[:18] in (hook.get("say") or "").lower()
@@ -1659,11 +1746,11 @@ def fidelity(m, others=None):
         "order": [x.get("section") for x in sc] == SECTIONS,
         "story": len(sc) >= 3 and bool(sc[1].get("say")) and bool(sc[2].get("say")),
         "mechanism": (not c.get("mechanism")) or c["mechanism"].lower() in " ".join(x.get("say") or "" for x in sc).lower(),
-        "price_plain": bool(price) and e(price) in html_w and price in (sc[3].get("say") if len(sc) > 3 else "") and e(PRICE_NOTE) in html_w,
+        "price_plain": bool(price) and e(price) in html_w and price in (sc[3].get("say") if len(sc) > 3 else "") and e(c.get("price_note", _LEGACY_PRICE_NOTE)) in html_w,
         "no_inflated_stack": not ANCHOR.search(_all_text(m) + "\n" + sop_ledger._flatten(pay)),
         "one_cta": len(set(_HREF.findall(html_w)) - {"#"}) == 1,
         "proof_truthful": proof_slot(m)["state"] == "verified" or 'class="proof"' not in html_w,
-        "video_truthful": video_state(m)["state"] != "not_recorded" or ('data-video-state="not-recorded"' in html_w and "<video" not in html_w and "<iframe" not in html_w),
+        "video_truthful": video_state(m)["state"] != "not_recorded" or ('data-video-state="not-recorded"' in html_w and "<video" not in hero_page and "<iframe" not in hero_page),
     }
     try:
         from . import positioning as _POS
@@ -1729,6 +1816,7 @@ def qa_score(m, owner=None):
     c = m["copy"]; owner = _is_owner({"role": "owner"}) if owner is None else owner
     txt = _all_text(m); h = c.get("headline") or ""; fails = []
     hard = []
+    if not hero_ok(h): hard.append({"rule":"hero","label":"Use a complete positive headline of up to 18 words and 110 characters.","match":"headline"})
     fid = fidelity(m)   # Package 27: the mastering_vsls ledger check for THIS member is part of the publish gate
     if fid["ledger"]["generic"]: hard.append({"rule": "generic", "label": "Generic page: none of your own facts", "match": "the page names none of your offer, who it's for, business name or price"})
     for v in fid["ledger"]["violations"]: hard.append({"rule": "sop_" + v["id"], "label": v["text"][:80], "match": v["id"]})
@@ -1794,7 +1882,7 @@ def todo(m):
     if (c.get("brand") or "Your business") == "Your business": t.append({"key": "brand", "label": "Add your business name (the pages say 'Your business' until you do)."})
     if video_state(m)["state"] == "not_recorded": t.append({"key": "video", "label": "Record or add your VSL video (script ready). Until then the page runs as a text page."})
     if video_state(m, "confirm")["state"] == "not_recorded": t.append({"key": "confirm_video", "label": "Record a short welcome video for the confirmation page."})
-    if not (c.get("proof") and c.get("proof_confirmed")): t.append({"key": "proof", "label": "Add real client results (proof boxes stay hidden on the live page until you do)."})
+    if not c.get("member_stories") and not (c.get("proof") and c.get("proof_confirmed")): t.append({"key": "proof", "label": "Add real client results (proof boxes stay hidden on the live page until you do)."})
     if not c.get("booking_url"): t.append({"key": "booking", "label": "Paste your calendar link, or keep the request-a-time form (you confirm each time)."})
     if not c.get("pixel"): t.append({"key": "pixel", "label": "Optional: paste your Meta pixel ID."})
     return t
@@ -1813,7 +1901,7 @@ def state(m, u=None):
     except Exception: views = {}
     off = bool(m.get("archived"))   # fix prompt v2 P0: an offline funnel never reports a stale `published` flag
     url = "" if off else live_url(m)
-    return {"slug": s, "kind": KIND, "title": m["title"], "brand": c["brand"], "created": m["created"], "ai": m.get("ai"), "demo": bool(m.get("demo")),
+    return {"slug": s, "kind": KIND, "story_count": len(c.get("member_stories", [])), "title": m["title"], "brand": c["brand"], "created": m["created"], "ai": m.get("ai"), "demo": bool(m.get("demo")),
             "preview": f"/s/{s}/watch", "pages": [{"key": p, "label": sites.LABEL.get(p, p), "url": f"/s/{s}/{p}" + ("?preview=1" if p in ("book", "confirm") else "")} for p in PAGES],
             "published": None if off else m.get("published"), "live_url": url, "qa": qa, "todo": todo(m),
             "copy": {k: c.get(k) for k in ("headline", "headlines", "sub", "cta", "offer", "price", "who", "result", "length", "booking_url", "gap_hours", "routing", "pixel",
@@ -1865,8 +1953,14 @@ SETTABLE = {"brand", "booking_url", "gap_hours", "routing", "pixel", "rep", "acc
             "video_url", "confirm_video_url", "breakout_video", "flow", "video", "confirm_video"}
 VIDEO_ALIAS = {"video": "video_url", "confirm_video": "confirm_video_url"}   # the funnel card posts these names (t1037u: they were silently ignored)
 def settings_(slug, u, p):
+    with _LOCK:
+        return _save_settings(slug, u, p)
+
+
+def _save_settings(slug, u, p):
     m = own(slug, u); c = m["copy"]; errs = []
-    for k, v in (p or {}).items():
+    # Confirm the supplied results, regardless of JSON key order.
+    for k, v in sorted((p or {}).items(), key=lambda item: item[0] == "proof_confirmed"):
         if k not in SETTABLE: continue
         k = VIDEO_ALIAS.get(k, k)
         if k == "booking_url":
@@ -1891,7 +1985,7 @@ def settings_(slug, u, p):
             bo = (c.get("confirm") or {}).get("breakouts") or []
             if 0 <= i < len(bo): bo[i]["video"] = emb or ""
         elif k == "brand":
-            v = _plain(v, 48)
+            v = _plain(public_name(v), 48)
             if not v or REAL_PERSON.search(v) or bad_text(v): errs.append("Use your own business name."); continue
             old = c.get("brand") or ""
             def sw(x, old=old, v=v):
@@ -1930,7 +2024,7 @@ def settings_(slug, u, p):
                 if isinstance(x, dict) and _plain(x.get("name"), 60) and _plain(x.get("outcome"), 200):
                     ps.append({"name": _plain(x["name"], 60), "outcome": _plain(x["outcome"], 200), "timeframe": _plain(x.get("timeframe"), 60), "quote": _plain(x.get("quote"), 300)})
             c["proof"] = ps; c["proof_confirmed"] = False
-        elif k == "proof_confirmed": c["proof_confirmed"] = bool(v) and bool(c.get("proof"))
+        elif k == "proof_confirmed": c["proof_confirmed"] = v is True and bool(c.get("proof"))
         elif k == "research":
             c["research"] = [{"label": _plain(x.get("label"), 60) or "Read more", "url": str(x.get("url") or "")[:400]} for x in (v or [])[:6]
                              if isinstance(x, dict) and str(x.get("url") or "").startswith("https://")]
@@ -1946,21 +2040,40 @@ async def upload_video(slug, u, which, name, ct, request):
     if ct.startswith("video/webm"): ext = "webm"
     elif ct in ("video/quicktime",): ext = "mov"
     if ext not in ("mp4", "webm", "mov") or not (ct.startswith("video/") or ct in ("application/octet-stream", "")): raise HTTPException(400, "Upload an MP4, WebM or MOV video.")
+    ext = "webm" if ext == "webm" else "mp4"
     name = f"m-{secrets.token_hex(6)}.{ext}"; dest = sites.root() / slug / name; n = 0
+    source = dest.with_suffix(".upload")
     try:
-        with dest.open("wb") as out:
+        with source.open("xb") as out:
             async for b in request.stream():
                 n += len(b)
                 if n > MAX_UPLOAD: raise HTTPException(413, "That video is over 300 MB. Upload it to YouTube (unlisted) and paste the link instead.")
                 out.write(b)
-    except HTTPException:
-        dest.unlink(missing_ok=True); raise
-    if n < 1000: dest.unlink(missing_ok=True); raise HTTPException(400, "That file looks empty.")
-    c = m["copy"]; key = "video_file" if which == "watch" else "confirm_video_file"
-    old = c.get(key)
-    c[key] = name; c["video" if which == "watch" else "confirm_video"] = ""
-    _save(m)
-    if old and MEDIA_RX.match(old): (sites.root() / slug / old).unlink(missing_ok=True)
+        if n < 1000:
+            raise HTTPException(400, "That file looks empty.")
+        import asyncio
+        from . import funnel_assets
+        await asyncio.to_thread(funnel_assets.prepare_movie, source, dest, "." + ext)
+    except BaseException:
+        dest.unlink(missing_ok=True)
+        raise
+    finally:
+        source.unlink(missing_ok=True)
+    with _LOCK:
+        try:
+            current = own(slug, u)
+            if funnel_assets.revision(current) != funnel_assets.revision(m):
+                raise HTTPException(409, "Your page changed during the upload. Refresh it and try again.")
+            m = current
+            c = m["copy"]; key = "video_file" if which == "watch" else "confirm_video_file"
+            old = c.get(key)
+            c[key] = name; c["video" if which == "watch" else "confirm_video"] = ""
+            _save(m)
+        except BaseException:
+            dest.unlink(missing_ok=True)
+            raise
+        if old and MEDIA_RX.fullmatch(old) and not funnel_assets.attached(m, old):
+            (sites.root() / slug / old).unlink(missing_ok=True)
     return state(m)
 
 def leads(slug, u):
@@ -2080,12 +2193,17 @@ def intake_card(pre):
             "submit_header": "VSL funnel answers", "defaults_text": "Use defaults"}
 
 def _say_built(turn, m, qa):
+    review = f"Your funnel is built as a private preview. It scored {qa['score']}/100 on the page checks."
+    if video_state(m)["state"] == "not_recorded":
+        review += " Review the script and add your recording when you have it."
     if qa["can_publish"]:
-        turn.say(f"Your funnel is built and running on your link as a private preview. Quality check: {qa['score']}/100 ({'ready' if qa['grade'] == 'ready' else 'good to go, with a short fix list'}).\n\n"
-                 "Tap **Approve & go live** on the card and it's live straight away: the video page, the application, booking, confirmation page and your lead inbox. "
-                 "Reminders and follow-ups wait in your approval queue as drafts. Nothing is sent without your OK.")
+        next_step = ("Check the application and booking steps, then tap **Approve & go live** "
+                     "when you want to publish. Nothing is sent to leads without separate approval.")
     else:
-        turn.say(f"Your funnel is built as a private preview, but it can't go live yet (quality check {qa['score']}/100). The card shows exactly what to fix.")
+        next_step = "Fix the items on the card before publishing. The preview will stay private until you approve it."
+    if getattr(turn, "atts", None):
+        review += " Open Videos & testimonials on this card to choose which chat files to show. Nothing has been shared."
+    turn.say(review + "\n\n" + next_step)
 
 OTHER_ASK = re.compile(r"^\s*(?:please\s+)?(?:(?:can|could|would)\s+you\s+|i\s+(?:want|need|'d\s+like)\s+(?:you\s+)?to\s+)?(?:write|draft|make|create|generate|show|list|give|undo|redo|delete|remove|send|schedule|review|research|find|summari[sz]e|explain|open|export|download|turn|rewrite|shorten|edit|change|update|add|include|swap|replace|rename|build|what|how|why|who|where|when|do\s+i|can\s+i|is\s+it|are\s+you)\b", re.I)
 
@@ -2104,7 +2222,12 @@ def _other_card_open(tid, slug):
 def chat_turn(turn, tid, user, text, force=False):
     """True when this module handled the turn. Never raises (the normal pipeline takes over on any error)."""
     try:
-        t = (text or "").strip()
+        # File text is context for review, never permission to publish,
+        # a testimonial, or part of the customer-facing offer brief.
+        attached = bool(getattr(turn, "atts", None))
+        t = ((getattr(turn, "raw_text", "") if attached else text) or "").strip()
+        if attached and APPROVE.match(t):
+            return False
         if not t: return False
         pend = _pending(tid)
         if APPROVE.match(t):
@@ -2124,7 +2247,7 @@ def chat_turn(turn, tid, user, text, force=False):
             pre = prefill(user, t)
             if t and len(t.split()) > 12:   # a detailed ask: pull the answers out of it too
                 pre = merge_answers(t, pre)
-            if not missing(pre) and (pre.get("not_for") or pre.get("booking") or pre.get("proof_text") or pre.get("proof_none") or pre.get("video")):
+            if not missing(pre) and (pre.get("business_name") and pre.get("business_name") in public_name(t) or pre.get("not_for") or pre.get("booking") or pre.get("proof_text") or pre.get("proof_none") or pre.get("video")):
                 return _build_turn(turn, tid, user, pre)
             _set_pending(tid, user, pre)
             turn.emit(intake_card(pre))
@@ -2288,6 +2411,18 @@ def api_build(p: dict = Body(...), u=Depends(R("mbang"))):
 def api_state(slug: str, u=Depends(R("mbang"))): return state(own(slug, u), u)
 @router.post(P + "/{slug}/settings")
 def api_settings(slug: str, p: dict = Body(...), u=Depends(R("mbang"))): return settings_(slug, u, p)
+@router.get(P + "/{slug}/chat-assets")
+def api_assets(slug: str, u=Depends(R("mbang"))):
+    from . import funnel_assets
+    return JSONResponse(funnel_assets.listing(slug, u), headers={"Cache-Control": "private, no-store"})
+
+
+@router.post(P + "/{slug}/chat-assets")
+def api_place_asset(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
+    from . import funnel_assets
+    return funnel_assets.change(slug, u, p)
+
+
 @router.post(P + "/{slug}/video")
 async def api_video(slug: str, request: Request, which: str = "watch", name: str = "video.mp4", u=Depends(R("mbang"))):
     return await upload_video(slug, u, "confirm" if which == "confirm" else "watch", name, request.headers.get("content-type", ""), request)

@@ -14,7 +14,7 @@ const th = "py-2 pr-3 font-medium";
 export default function Members({ me }: { me: Me; go: (k: string) => void }) {
   // master P1-11: a read-only, audited, 30-minute look at a member workspace as its member sees it
   const viewAs = async (tid: string) => { try { await api(`/api/owner/view-as/${tid}`, {}); location.hash = "#/agent"; location.reload(); } catch (e) { alert((e as Error).message); } };
-  const o = useAsync(() => api<O>("/api/buyers/overview?fresh=true"), []);
+  const o = useAsync(signal => api<O>("/api/buyers/overview?fresh=true", undefined, undefined, signal), [], "members");
   const [err, setErr] = React.useState<unknown>(); const [shown, setShown] = React.useState<{ code: string; link: string } | null>(null);
   const [reset, setReset] = React.useState(""); const [resetOut, setResetOut] = React.useState("");
   const [showTest, setShowTest] = useShowTest();
@@ -110,7 +110,7 @@ export default function Members({ me }: { me: Me; go: (k: string) => void }) {
                 {r.status === "active" ? <>
                   {canGrant && r.owner && r.plan_id === "free" &&
                     <Button size="sm" variant="primary" disabled={!!busy || o.loading} onClick={() => grant(r)}>Grant membership</Button>}
-                  <Button size="sm" disabled={!!busy} data-testid={`view-as-${r.id}`} onClick={() => viewAs(r.id)}>View as</Button>
+                  <Button size="sm" disabled={!!busy} data-testid={`view-as-${r.id}`} onClick={() => viewAs(r.id)}>Preview as member</Button>
                   <Button size="sm" disabled={!!busy} onClick={() => suspend(r.id, false)}>Suspend</Button>
                 </> : <Button size="sm" disabled={!!busy} onClick={() => suspend(r.id, true)}>Resume</Button>}
               </div>

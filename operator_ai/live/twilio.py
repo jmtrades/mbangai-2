@@ -58,6 +58,7 @@ def inbound_call(form, base):
     if _demo_or_live() and not gates("phone")["ok"]:
         return twiml(say("Thanks for calling. This line isn't open yet. Goodbye."), "<Hangup/>")
     sid = str(form.get("CallSid") or "")[:64]
+    if not sid: return twiml(say("I couldn't open a call. Please try again."), "<Hangup/>")
     db.x("INSERT OR IGNORE INTO twilio_calls(call_sid,caller,consent,created) VALUES(?,?,0,?)", (sid, str(form.get("From") or "")[-4:], time.time()))
     return twiml(gather(base + "/api/twilio/voice/turn", "Hi, you've reached an AI assistant. This call is transcribed so the team can follow up. "
                         "To continue, say yes or press 1."), say("I didn't hear anything, so I'll hang up. Goodbye."), "<Hangup/>")
@@ -68,21 +69,44 @@ def call_turn(form, base):
     if _demo_or_live() and not gates("phone")["ok"]: return twiml(say("This line isn't open yet. Goodbye."), "<Hangup/>")
     sid = str(form.get("CallSid") or "")[:64]
     row = db.q("SELECT * FROM twilio_calls WHERE call_sid=?", (sid,), one=True)
-    if not row: return twiml(say("Sorry, something went wrong. Goodbye."), "<Hangup/>")
+    goodbye = twiml(say("This call has ended. Goodbye."), "<Hangup/>")
+    if not sid or not row or row["consent"] not in (0, 1): return goodbye
     heard = (form.get("SpeechResult") or "").strip(); digits = (form.get("Digits") or "").strip()
-    if not row["consent"]:
-        if digits == "1" or heard.lower().strip(" .!") in ("yes", "yeah", "yep", "sure", "ok", "okay", "yes please"):
+    # Atomically claim the turn so retries can't open parallel sessions or create two drafts.
+    if not db.xn("UPDATE twilio_calls SET consent=-1 WHERE call_sid=? AND consent=?", (sid, row["consent"])):
+        return goodbye
+    voice_id = row["voice_sid"]
+    resume = False
+    try:
+        if not row["consent"]:
+            if not (digits == "1" or (not digits and heard.lower().strip(" .!") in ("yes", "yeah", "yep", "sure", "ok", "okay", "yes please"))):
+                return twiml(say("No problem. I'll end the call here. Goodbye."), "<Hangup/>")
             st = voice_agent.start(SYS, True, mode="setter")
-            db.x("UPDATE twilio_calls SET consent=1, voice_sid=? WHERE call_sid=?", (st["session_id"], sid))
+            voice_id = st["session_id"]
+            resume = True
             return twiml(gather(base + "/api/twilio/voice/turn", st["speak"]), say("Are you still there? I'll let you go. Goodbye."), "<Hangup/>")
-        return twiml(say("No problem. Nothing from this call was processed. Goodbye."), "<Hangup/>")
-    if not heard: return twiml(gather(base + "/api/twilio/voice/turn", "Sorry, I didn't catch that. Could you say it again?"), "<Hangup/>")
-    out = voice_agent.turn(row["voice_sid"], SYS, text=heard)
-    st = json.loads((db.q("SELECT state FROM voice_agent WHERE sid=?", (row["voice_sid"],), one=True) or {}).get("state") or "{}")
-    if st.get("done"):
-        voice_agent.end(row["voice_sid"], SYS)
-        return twiml(say(out["speak"]), "<Hangup/>")
-    return twiml(gather(base + "/api/twilio/voice/turn", out["speak"]), say("I'll let you go. The team will follow up. Goodbye."), "<Hangup/>")
+        if not heard and digits in ("1", "2"):
+            state = db.q("SELECT state FROM voice_agent WHERE sid=?", (voice_id,), one=True)
+            offered = json.loads((state or {}).get("state") or "{}").get("slots") or []
+            if int(digits) <= len(offered): heard = "option " + digits
+        if not heard:
+            resume = True
+            return twiml(gather(base + "/api/twilio/voice/turn", "Sorry, I didn't catch that. Could you say it again?"), "<Hangup/>")
+        out = voice_agent.turn(voice_id, SYS, text=heard)
+        st = json.loads((db.q("SELECT state FROM voice_agent WHERE sid=?", (voice_id,), one=True) or {}).get("state") or "{}")
+        if st.get("done"):
+            return twiml(say(out["speak"]), "<Hangup/>")
+        resume = True
+    except Exception as exc:
+        # Provider callbacks need valid speech XML even on quota or engine failures. Never include the caller's words.
+        db.audit("phone-line", "phone_turn_failed", "setter", type(exc).__name__)
+        return twiml(say("I couldn't continue this call. Please check with the team directly."), "<Hangup/>")
+    finally:
+        db.x("UPDATE twilio_calls SET consent=?,voice_sid=? WHERE call_sid=? AND consent=-1", (1 if resume else -2,voice_id,sid))
+        if voice_id and not resume:
+            try: voice_agent.end(voice_id, SYS)
+            except Exception as exc: db.audit("phone-line", "phone_end_failed", "setter", type(exc).__name__)
+    return twiml(gather(base + "/api/twilio/voice/turn", out["speak"]), say("I'll let you go. Goodbye."), "<Hangup/>")
 
 def send_sms(to, body):
     """Approval hook only. Raises unless the gates are open."""

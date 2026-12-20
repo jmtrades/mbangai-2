@@ -49,3 +49,11 @@ def member_blocked():
     except Exception:
         is_member = False
     return is_member and not members_on()
+
+
+
+def require_member_access():
+    """Use one member launch switch for typed, hands-free and local video calls."""
+    if member_blocked():
+        from fastapi import HTTPException
+        raise HTTPException(403, "The voice agent isn't available yet.")

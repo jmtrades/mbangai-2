@@ -64,35 +64,39 @@ def checkout(sku):
     ref = secrets.token_hex(16)
     item = billing.catalog()[sku]
     body = billing.session_body(item, ref)
-    body["product"]["title"] = "MBang AI checkout verification " + ref[:8]
+    body["product"]["title"] = "DEMO MBang AI checkout verification " + ref[:8]
     body["expiration_date"] = time.strftime(
         "%Y-%m-%d", time.gmtime(time.time() + 2 * 86400)
     )
     result = billing._api("POST", "checkout-sessions", json=body)
-    code = result.get("id")
-    if not billing.valid_session(result):
-        return "unexpected_link"
+    code = billing.session_code(result)
+    if not code:
+        return "invalid_item"
     path = "checkout-sessions/" + code
     sale = billing._api("GET", path)
-    if (sale.get("metadata") or {}).get("mbang_order") != ref:
+    # Without an exact readback, never assume a merchant record belongs to this run.
+    if (not isinstance(sale, dict) or not isinstance(sale.get("metadata"), dict)
+            or sale["metadata"].get("mbang_order") != ref
+            or ("id" in sale and billing.session_code(sale) != code)
+            or not isinstance(sale.get("product"), dict)
+            or sale["product"].get("title") != body["product"]["title"]):
         return "reference_unconfirmed"
-    verdict = "price_mismatch"
-    try:
-        if (
-            sale.get("type") == "subscription"
-            and str(sale.get("amount_cents")) == str(item["cents"])
-            and str((sale.get("subscription") or {}).get("frequency_days"))
-            == str(item["units"])
-        ):
-            tx = billing._api("GET", path + "/transactions", params={"per_page": 100})
-            subs = billing._api("GET", path + "/subscriptions")
-            verdict = (
-                "verified"
-                if tx.get("transactions") == [] and subs.get("subscriptions") == []
-                else "lists_unconfirmed"
-            )
-    finally:
-        billing._api("DELETE", path)
+    if (sale.get("type") != "subscription"
+            or str(sale.get("amount_cents")) != str(item["cents"])
+            or not isinstance(sale.get("subscription"), dict)
+            or str(sale["subscription"].get("frequency_days")) != str(item["units"])):
+        return "price_mismatch"
+    if billing.session_issue(result):
+        result = billing.confirm_session(result, ref, body)
+    verdict = billing.session_issue(result) or "verified"
+    # A lost response, an unexpected payload, or any sign of activity must stop
+    # cleanup even when the original checkout link was unusable.
+    tx = billing._api("GET", path + "/transactions", params={"per_page": 100})
+    subs = billing._api("GET", path + "/subscriptions")
+    if not (billing.empty_collection(tx, "transactions")
+            and billing.empty_collection(subs, "subscriptions")):
+        return "lists_unconfirmed"
+    billing._api("DELETE", path)
     return verdict
 
 
@@ -130,27 +134,7 @@ def webhook():
         or not billing.connection_check()["ok"]
     ):
         return "not_ready"
-    ident = billing._signer().get("id", "")
-    if not re.fullmatch(r"[0-9]{1,40}", ident):
-        return "no_subscription"
-    test = billing._api(
-        "POST",
-        "webhook-subscriptions/" + ident + "/test",
-        json={"event_type": "payment.succeeded"},
-    )
-    reply = test.get("response_body")
-    if isinstance(reply, str):
-        try:
-            reply = json.loads(reply)
-        except ValueError:
-            return "body_unverified"
-    if (
-        test.get("event_sent") is True
-        and str(test.get("response_status")) == "200"
-        and reply == {"ok": True, "result": "ignored"}
-    ):
-        return "signed_test_verified"
-    return "unconfirmed"
+    return billing.verify_delivery()
 
 
 def quote(sha, kind, path, body):
@@ -405,6 +389,7 @@ def run(sha):
             return
     else:
         return
+    delivery_verified = False
     with db.use(db.DB):
         for name, fn in (
             ("ingress", ingress),
@@ -420,7 +405,12 @@ def run(sha):
             try:
                 if not once(sha, name):
                     continue
-                state = fn()
+                if name in ("monthly", "yearly") and not delivery_verified:
+                    state = "held_until_delivery_verified"
+                else:
+                    state = fn()
+                if name == "webhook":
+                    delivery_verified = state == "signed_test_verified"
             except billing._MerchantError as exc:
                 state = exc.reason
             except voice.VoiceError as exc:

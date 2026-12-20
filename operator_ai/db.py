@@ -69,9 +69,10 @@ CREATE TABLE IF NOT EXISTS clients(id INTEGER PRIMARY KEY, student_id INTEGER, n
 """
 
 def conn():
-    c = sqlite3.connect(path(), check_same_thread=False, timeout=10); c.row_factory = sqlite3.Row
-    c.execute("PRAGMA synchronous=NORMAL")   # WAL + NORMAL: no fsync per commit (safe against app crashes; launch-day signups were fsync-bound)
-    return c
+    from . import storage
+    # init() establishes WAL once for each application DB. Do not turn a
+    # replacement file into a WAL database while its old sidecars may exist.
+    return storage.connect(path(), shared=True, initialize_wal=False)
 
 def init():
     with _lock, conn() as c:
@@ -285,13 +286,15 @@ def decide(qid, decision, by="owner", note="", body=None):
     if not item: return None
     if item.get("status") not in OPEN: return _already(item, decision, by)
     from .guardrails import check_item
+    if item["kind"] == "ex-setter-call" and body is not None and body != item["body"]:
+        raise PermissionError("Call details cannot be edited. Dismiss this request and check the lead.")
     if body is not None:
         if xn("UPDATE queue SET body=? WHERE id=? AND status IN ('pending','blocked_guardrail')", (body, qid)) == 0:
             return _already(q("SELECT * FROM queue WHERE id=?", (qid,), one=True), decision, by)
         item["body"] = body
     meta = json.loads(item.get("meta") or "{}")
     g = check_item(meta, item.get("subject") or "", item["body"] or ""); meta["guardrail"] = g
-    x("UPDATE queue SET meta=? WHERE id=?", (json.dumps(meta), qid))
+    x("UPDATE queue SET meta=? WHERE id=? AND status IN ('pending','blocked_guardrail')", (json.dumps(meta), qid))
     if decision == "approved" and g["blocked"]:
         x("UPDATE queue SET status='blocked_guardrail' WHERE id=? AND status IN ('pending','blocked_guardrail')", (qid,))
         from .guardrails import plain_flags   # c87 P2-1: JSON + plain words, never a Python list repr
@@ -322,7 +325,10 @@ def decide(qid, decision, by="owner", note="", body=None):
     if (item.get("kind") or "").startswith("meta-"):   # Meta ads spend: approving here is the same owner tap as the chat card
         from . import meta_ads
         meta_ads.on_queue_decision({**item, "meta": json.dumps(meta)}, decision, by=by)
-    if (item.get("kind") or "").startswith("ex-"):   # executor hub (Google/TikTok ads, email, social, GHL, Stripe...): same owner tap as the chat card
+    if item["kind"] == "ex-setter-call" and decision == "approved":
+        from . import call_approval
+        call_approval.on_approval(qid)
+    elif (item.get("kind") or "").startswith("ex-"):   # executor hub (Google/TikTok ads, email, social, GHL, Stripe...): same owner tap as the chat card
         from . import exec_hub
         exec_hub.on_queue_decision({**item, "meta": json.dumps(meta)}, decision, by=by)
     if meta.get("pipeline_job"):

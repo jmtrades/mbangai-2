@@ -39,8 +39,10 @@ def oauth_start(request: Request, u=Depends(R("ads"))):
 def oauth_callback(request: Request, code: str = "", state: str = "", error: str = "", u=Depends(R("ads"))):
     back = (request.scope.get("root_path", "") or "") + "/"
     if error: return RedirectResponse(back + "?oauth_error=cancelled&provider=meta&meta=cancelled", 303)
-    try: meta_ads.oauth_callback(code, state, _user(u))
+    try: result = meta_ads.oauth_callback(code, state, _user(u))
     except MetaError as e: return RedirectResponse(back + f"?oauth_error={getattr(e, 'kind', None) or 'failed'}&provider=meta&meta=failed", 303)
+    if result and result.get("choose_page"):
+        return RedirectResponse(back + "#/connections", 303)
     ready, msg = _ready_note()
     return RedirectResponse(back + "?" + urllib.parse.urlencode({"connected": "meta", "meta": "connected", "ready": "1" if ready else "0", "label": "Meta", "msg": msg[:200]}), 303)
 
@@ -127,3 +129,17 @@ def scale(body: dict = Body(default={}), u=Depends(R("ads"))):
 
 @router.get(P + "/calls")
 def calls(u=Depends(R("ads"))): return {"calls": meta_ads.calls(100)}
+
+@router.get(P + "/social-pages")
+def social_pages(u=Depends(R("ads"))):
+    from . import social_connect
+    return social_connect.choices(_user(u))
+
+
+@router.post(P + "/social-pages")
+def choose_social_page(body: dict = Body(...), u=Depends(R("ads"))):
+    from . import social_connect
+    try:
+        return social_connect.select(_user(u), str(body.get("page_id") or ""), body.get("revision"))
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from None

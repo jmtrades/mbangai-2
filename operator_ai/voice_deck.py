@@ -76,7 +76,7 @@ def to_pptx(outline):
     from pptx.util import Pt
     prs = Presentation()
     s0 = prs.slides.add_slide(prs.slide_layouts[0]); s0.shapes.title.text = outline.get("title") or "Voice note"
-    s0.placeholders[1].text = "Draft outline from a voice note (DEMO). Every bullet is cited to its line in the note."
+    s0.placeholders[1].text = "Draft slide outline • Each bullet includes its line in the original transcript."
     for sl in outline.get("slides", []):
         s = prs.slides.add_slide(prs.slide_layouts[1]); s.shapes.title.text = sl.get("title") or sl.get("segment", "")
         tf = s.placeholders[1].text_frame; tf.clear()

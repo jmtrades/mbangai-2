@@ -410,10 +410,11 @@ def apply(queue_row):
     """Runs on owner approval only."""
     meta = queue_row.get("meta") or {}
     act = meta.get("ghl_action") or {}
-    if not act and meta.get("slot"):   # voice setter booking
+    practice = not act and bool(meta.get("slot"))
+    if practice:   # legacy and new voice setter drafts have NO verified contact
         s = meta["slot"]; act = {"action": "book", "args": {"calendar_id": s.get("calendarId") or CAL["id"], "contact_id": "", "start": s["start"], "end": s["end"], "title": "Strategy call (DEMO caller)", "notify": False}}
     if act.get("action") not in ACTIONS: return "nothing to apply"
-    a = adapter()
+    a = MockGHL() if practice else adapter()
     moved = _move_names(a, act["args"].get("opp_id"), act["args"].get("stage_id")) if act["action"] == "move_stage" else None
     res = getattr(a, act["action"])(**act["args"])
     if moved:   # the delivery line names the deal and both stages, never the raw GoHighLevel JSON

@@ -173,3 +173,38 @@ def test_a_bad_stored_limit_falls_back_to_the_default():
     assert AC.limits()["max_seconds"] == 300
     with db.use(db.DB): db.x("INSERT OR REPLACE INTO settings(k,v) VALUES('avatar_call_max_seconds','99999')")
     assert AC.limits()["max_seconds"] == 900   # clamped
+
+
+def test_local_call_room_is_authenticated_camera_scoped_and_first_party(app, monkeypatch, tmp_path):
+    from operator_ai import app as application
+
+    monkeypatch.setattr(application, "WEB_DIST", tmp_path)
+    (tmp_path / "index.html").write_text('<html><body><div id="root"></div></body></html>', encoding="utf-8")
+    url = "/video-call?mode=local"
+    assert TestClient(app).get(url, headers={"accept": "text/html"}).status_code == 401
+    client, _ = _member(app)
+    # This fixture creates a client workspace. Exercise both sides of the
+    # existing launch switch before checking the enabled room's original headers.
+    monkeypatch.delenv("OPERATOR_VOICE_MEMBERS", raising=False)
+    assert client.get(url).status_code == 403
+    assert client.post("/api/voice/calls", json={"consent_id": 1}).status_code == 403
+    assert client.post("/api/voice/audio/consent", json={"statement": "DEMO"}).status_code == 403
+    monkeypatch.setenv("OPERATOR_VOICE_MEMBERS", "1")
+    page = client.get(url)
+    assert page.status_code == 200
+    assert 'data-call-room="local"' in page.text
+    assert AC.EMBED_SRC not in page.text and AC.DEPLOYMENT_ID not in page.text
+    assert page.headers["cache-control"] == "no-store"
+    assert page.headers["x-frame-options"] == "DENY"
+    assert "camera=(self)" in page.headers["permissions-policy"]
+    assert page.headers["content-security-policy"] == application._PREVIEW_HEADERS["Content-Security-Policy"]
+    assert "camera=()" in client.get("/").headers["permissions-policy"]
+
+
+def test_avatar_player_download_is_gated_and_has_bounded_failure():
+    page = AC.render("demo")
+    assert '<script nonce="demo" src=' not in page
+    assert page.index("if(!r.j.allowed)") < page.index("loadRoom(r.j.context")
+    assert 'if(starting || closed || !el)return' in page
+    assert "setTimeout(fail,12000)" in page and "script.onerror=fail" in page
+    assert 'if(closed){done("left_page")' in page

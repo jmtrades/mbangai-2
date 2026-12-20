@@ -258,7 +258,7 @@ def generate(profile=None, brand="", website_kit=None, named_colour=None, logo=N
     ad_style = lock.get("ad_style") if lock.get("ad_style") in AD_STYLES else list(AD_STYLES)[(bits(3, 6) + nonce) % 6]
     order = ARCH[arche][2]
     proof = "early" if order.index("proof") <= 1 else ("late" if order.index("proof") >= 4 else "mid")
-    return {"v": V, "family": fam, "tone": tone, "source": src, "accent_in": acc0, "mode": mode, "harmony": harmony, **pal,
+    return {"v": V, "touch_targets": 1, "family": fam, "tone": tone, "source": src, "accent_in": acc0, "mode": mode, "harmony": harmony, **pal,
             "pair": pair[0], "pair_label": pair[7], "head_font": pair[1], "head_kind": pair[2], "body_font": pair[3], "body_kind": pair[4],
             "head_weight": pair[5], "tracking": pair[6], "ratio": ratio, "base": 17, "radius": radius, "space": 7 + (seed2 >> 8) % 3,
             "archetype": arche, "order": ">".join(order), "proof": proof, "hero": hero, "backdrop": backdrop, "cta": cta, "surface": surface, "ad_style": ad_style,
@@ -271,6 +271,12 @@ def backdrop_of(t):
 def layout_sig(t): return (t.get("archetype"), t.get("hero"), t.get("cta"), t.get("surface"))
 def signature(t): return (t.get("pair"), t.get("accent"), layout_sig(t))
 
+def _first_surface(t):
+    # Pale grids, dots and washes can have different names but still look alike.
+    b = backdrop_of(t)
+    return t.get({"accent": "accent", "band": "band", "tint": "soft"}.get(b, "paper"), "#ffffff")
+
+
 def _clash(t, others):
     """Penalty for looking like someone else's system: shared pairing, shared layout, close accent."""
     pen = 0.0
@@ -281,6 +287,9 @@ def _clash(t, others):
         # the top of the page is what people see first: the same hero on the same backdrop reads as the same page
         if o.get("hero") == t["hero"]: pen += 1.5
         if backdrop_of(o) == backdrop_of(t): pen += 1.5
+        shared = sum(x == y for x, y in zip(layout_sig(t), layout_sig(o)))
+        if shared + int(backdrop_of(o) == backdrop_of(t)) >= 3: pen += 3
+        if delta(_first_surface(o), _first_surface(t)) < 20: pen += 4
         d = delta(o.get("accent", "#000000"), t["accent"])
         if d < 15: pen += 3 if t["source"] == "niche" else 0.5   # a colour the member chose is theirs even if a neighbour is close
         elif d < 28 and t["source"] == "niche": pen += 1.5       # two teals a shade apart still read as the same brand
@@ -300,9 +309,11 @@ def allocate(profile, brand="", others=(), tries=48, **kw):
         # before walking further from the best-fitting fonts and colours, see if a different top of the page alone clears the
         # clash: first another hero layout, then another backdrop behind it
         here = (pen, t)
-        for key, pool in (("hero", HEROES), ("backdrop", BACKDROPS)):
+        for key, pool in (("hero", HEROES), ("backdrop", BACKDROPS), ("cta", CTAS)):
             if key in lock: continue
-            base = {**lock, **({"hero": here[1]["hero"]} if key == "backdrop" else {})}
+            if key == "cta" and here[0] < 0.5: break
+            keep = {"backdrop": ("hero",), "cta": ("hero", "backdrop")}.get(key, ())
+            base = {**lock, **{k: here[1][k] for k in keep}}
             for i, x in enumerate(pool):
                 if x == here[1][key] or (key == "backdrop" and here[1]["hero"] in ("band", "offset")): continue
                 t2 = generate(profile, brand, nonce=n, lock={**base, key: x}, **kw)

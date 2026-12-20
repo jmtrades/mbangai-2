@@ -334,7 +334,7 @@ def _context(subject):
         from . import agent_assistants
         role = agent_assistants.brief(agent_assistants.ACTIVE.get())
     except Exception: role = ""
-    rule = ("write for exactly this business: use its real offer, client and place names, no invented statistics, counts ('thousands of adults in your town') or patient/customer stories (write [PROOF: a real, consented story] instead); never placeholders in square brackets (such as Your Offer, ICP or specific outcome) (only [First Name], [Booking Link] and [PROOF: ...] may stay)"
+    rule = ("write for exactly this business: use its real offer, client and place names, no invented statistics, counts ('thousands of adults in your town') or patient/customer stories (omit any proof you cannot verify); never placeholders in square brackets (such as Your Offer, ICP or specific outcome) (only [First Name] and [Booking Link] may stay)"
             # F-146: the message outranks the saved profile ('hooks for a fitness coaching ad' got hooks for the profile's NHS nurses)
             "; BUT if the request itself names a different niche, offer, audience or business, write for the one in the request (this saved profile is "
             "background only) and at most add one closing line offering the same for their own business") if bits else ""
@@ -965,7 +965,7 @@ def fallback(skill, request, ev):
             "sections": secs, "best_practice": "\n".join(f"- {b}" for b in skill["bp"]), "next_steps": [f"Check the {h.lower()} against your business and tell me what to change" for h in skill["sections"][:3]]}
 
 # addendum s.1: the deliverable byline names the product and the method it works from, never a named teacher's ownership or voice
-BYLINE = "built by MBang AI on the programme's method"
+BYLINE = "built by MBang AI for your business"
 def _unbranded(md):
     """The fixed stage line and footer name the product; the guardrail scans only what the model wrote."""
     return "\n".join(l for l in md.splitlines() if "an AI assistant built on" not in l and BYLINE not in l and not re.search(r"^_[^\n]* · built by MBang AI_$", l.strip()) and "built by MBang AI, on MBang's method" not in l and not l.startswith("_AI-generated draft by"))
@@ -1192,6 +1192,9 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
     try:   # audit 596beae5 items 10/11: every saved piece (builders and roles alike): stored facts only, a lead is never the business or the sender
         from . import member_facts as _mf596; title, md = _mf596.guard_deliverable(title, md, owner, request, skill)
     except Exception: pass
+    from .memory import presentation
+    view=presentation({"title":title,"request":request,"skill":skill})
+    title,request=view["title"],view["request"]
     did = db.x("INSERT INTO deliverables(owner,skill,title,request,markdown,sources,meta,run_id,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",
                (owner, skill, title[:160], request[:2000], md, json.dumps(src)[:60000], _meta_json(meta), run_id, time.time(), int(demo)))
     from . import sample_scope; sample_scope.own("deliv", did)
@@ -1522,7 +1525,8 @@ def _skill_title(skill, meta=None):
     return str(skill or "").replace("_", " ").replace("-", " ").strip().capitalize() or "Document"
 def _row(r):
     if not r: return None
-    d = dict(r); d["sources"] = json.loads(d.get("sources") or "[]"); d["meta"] = json.loads(d.get("meta") or "{}")
+    from .memory import presentation
+    d = dict(r); d.update(presentation(d)); d["sources"] = json.loads(d.get("sources") or "[]"); d["meta"] = json.loads(d.get("meta") or "{}")
     if d.get("markdown"): d["markdown"] = _LEGACY_BP.sub(f"## {BP}\n\n", d["markdown"])   # docs saved before the 03:11 order
     if d.get("markdown"):   # B6: assets saved before the seed filter never show QA seed text ("QA test ... (fake ...)"): those lines are hidden
         from . import workers as _wk
@@ -1572,7 +1576,8 @@ def deliverables(owner=None, skill=None, limit=60, *, for_client=None):
     if _hid: rows = [r for r in rows if str(r["id"]) not in _hid]
     out = []
     for r in rows:
-        d = dict(r); m = _meta_of(d.pop("meta")); sk = BY.get(d["skill"]) or EXTRA_SKILLS.get(d["skill"]) or {}
+        from .memory import presentation
+        d = dict(r); d.update(presentation(d)); m = _meta_of(d.pop("meta")); sk = BY.get(d["skill"]) or EXTRA_SKILLS.get(d["skill"]) or {}
         d.update(stage=sk.get("stage", ""), skill_title=_skill_title(d["skill"], m), ai=bool(m.get("ai")), queued=queued_count(m.get("queued")), practice=bool(m.get("practice_build")))
         out.append(d)
     return out

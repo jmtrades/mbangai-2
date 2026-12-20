@@ -23,6 +23,8 @@ How to read the tables:
 | `OPERATOR_ALLOWED_ORIGINS` | unset | Comma-separated extra origins (scheme://host) accepted by the member-computer viewer's origin check for cookie-authenticated requests (`agentpc/viewer_auth.py`), next to the app's own origin. The CSRF guard's allowed origins are fixed in code (`csrf_guard.ALLOWED_ORIGINS`: mbangai.com and www). Leave unset unless the app is served from a second origin. |
 | `OPERATOR_ALLOWED_HOSTS` | `` (empty) | Comma-separated hosts the app is served on besides `OPERATOR_PUBLIC_URL`. Used to recognise the www / bare-domain twin for Google sign-in. |
 | `OPERATOR_DRAFT_PREVIEW_OPEN` | unset | Test switch: `1` lets anyone open a draft page preview without signing in (the offline suite sets it). Must never be set in production: `/ready` answers 503 (`test_switch_on`) while it is on with `OPERATOR_ENV=production`. |
+| `OPERATOR_LIMITS_REDIS_REST_URL` | unset | Optional HTTPS origin for a shared sliding window. Requires Redis REST with EVAL. Each process keeps a local window during outages. |
+| `OPERATOR_LIMITS_REDIS_REST_TOKEN` | unset | Secret bearer credential for the shared rate limiter. Supply through the service secret store only. Leave both settings unset for local limits. |
 | `OPERATOR_LLM_STUB` | unset | Load-test switch: `1` answers every model call locally with a canned reply (staging only). Must never be set in production: `/ready` answers 503 (`test_switch_on`) while it is on with `OPERATOR_ENV=production`. |
 | `OPERATOR_LLM_STUB_MS` | `1500` | Simulated provider latency in ms for the load-test stub above. |
 | `OPERATOR_PUBLIC_URL` | `` (empty) | The public https origin of the app. Builds the Google redirect URI and mail links; an https value also makes cookies secure. |
@@ -281,6 +283,7 @@ How to read the tables:
 | `META_SYSTEM_USER_TOKEN` | unset | **secret**. Existing system user token used for the same check when the prefixed value is absent. |
 | `OPERATOR_META_LOGIN_CONFIG_ID` | unset | Meta Login for Business configuration id (full access). |
 | `OPERATOR_META_LOGIN_CONFIG_ID_READ` | unset | The read-only Meta login configuration id. |
+| `OPERATOR_META_LOGIN_CONFIG_ID_SOCIAL` | unset | Optional Meta Login for Business configuration ID for the Facebook Page and Instagram inbox. Leave unset to request the explicit social scopes. The ads login configuration is never used for inbox connections. |
 | `OPERATOR_META_AD_LIBRARY_TOKEN` | unset | **secret**. Token for the Meta Ad Library API (competitor research). |
 | `OPERATOR_META_PRACTICE_SECS_PER_DAY` | `60` | Practice mode: real seconds that stand for one simulated day of ad delivery. |
 | `OPERATOR_GOOGLE_ADS_DEVELOPER_TOKEN` | unset | **secret**, optional. Google Ads developer token for accounts that still need one. |

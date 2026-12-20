@@ -76,6 +76,8 @@ def norm_copy(c, base=None):
     # confirmed brief with generic benefits, invented problems or a second CTA.
     grounded = bool(c.get("grounded") or b.get("grounded"))
     out = {"grounded": True} if grounded else {}
+    if grounded and c.get("outline_brand"):
+        out["outline_brand"] = clean(c["outline_brand"],48)
 
     def entries(key):
         seq = c.get(key)
@@ -392,13 +394,19 @@ def _render_batch(cards, out_dir, kit):
     with sync_playwright() as pw:
         b = _browser(pw)
         try:
+            from . import print_creative
             for copy, layout, aspect, name in cards:
                 w, h = SIZES[aspect]
                 pg = b.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
                 doc = D.feature(copy, k, w, h) if layout == "feature" else (
                     D.tpl(layout, copy, k, w, h) if layout in D.LAYOUTS else _tpl(layout, copy, w, h))
-                pg.set_content(doc, wait_until="load")
-                pg.evaluate(FIT_JS)
+                matched = False
+                if layout in print_creative.STYLES and print_creative.usable(copy,k):
+                    pg.set_content(print_creative.artwork(copy,k,layout), wait_until="load")
+                    matched = print_creative.fits(pg)
+                if not matched:
+                    pg.set_content(doc, wait_until="load")
+                    pg.evaluate(FIT_JS)
                 p = out_dir / name
                 pg.screenshot(path=str(p), type="png", clip={"x": 0, "y": 0, "width": w, "height": h})
                 pg.close(); paths.append(p)
@@ -494,6 +502,9 @@ def _video_html(c, w=1080, h=1920, dur=12.0, kit=None):
         timeline = _photo_timeline(c, dur)
         if timeline:
             return _photo_film(c, k, w, h, dur, fonts, timeline)
+    from . import print_creative
+    if h/w >= 1.6 and dur >= 8 and print_creative.usable(c, k) and c.get("hook_lines")==[c["headline"],*c["bullets"],c["outline_brand"],c["cta"]]:
+        return print_creative.film(c,k,dur)
     lines = (c.get("hook_lines") or [])[:6]
     n = len(lines)
     seg = (dur - 3.4) / max(1, n - 1)          # last ~3.4 s is the end card
@@ -538,8 +549,8 @@ body{{font-family:'Text',sans-serif,sans-serif;color:{fg};-webkit-font-smoothing
 @keyframes drift{{from{{transform:translate(0,0) rotate(0)}}to{{transform:translate(-3%,2%) rotate(4deg)}}}}
 """
     css += "".join(fonts) + """
-.ln,.hl{font-weight:800;overflow-wrap:anywhere;letter-spacing:-.035em}
-.w{max-width:100%;overflow-wrap:anywhere}
+.ln,.hl{font-weight:800;min-width:0;max-width:100%;overflow-wrap:normal;word-break:normal;letter-spacing:-.035em}
+.w{white-space:nowrap;overflow-wrap:normal;word-break:normal}
 .cap{bottom:5%;color:white;overflow-wrap:anywhere;background:rgba(0,0,0,.8)}
 .sc,.end{top:18%;bottom:22%}
 .end li b{flex-shrink:0}
@@ -560,6 +571,7 @@ body{{font-family:'Text',sans-serif,sans-serif;color:{fg};-webkit-font-smoothing
         "underline": ".acc .ln{text-decoration:underline;text-underline-offset:.08em}.cta{border-radius:0}",
         "bold-type": ".ln{font-weight:900;line-height:.94}.cta{border-radius:6px}.w{transform:translateX(-60px)}",
     }.get(k.get("style"), "")
+    if c.get("outline_brand") and c.get("eyebrow")==k.get("name"): css += ".end .ey{display:none}"
     body = (f"<div class='bg'></div><div class='grain'></div><div class='prog'><i></i></div><div class='brand'>{E(k.get('name') or c['offer'])}</div>{''.join(scenes)}"
             f"<div class='end'><span class='ey'>{E(c['eyebrow'])}</span><div class='hl'>{_headline_html(c)}</div><ul>{bl}</ul><span class='cta'>{E(c['cta'])} &rarr;</span></div>{cap_html}")
     return f"<!doctype html><html><head><meta charset='utf-8'><style>{css}</style></head><body>{body}</body></html>", caps
@@ -567,6 +579,29 @@ body{{font-family:'Text',sans-serif,sans-serif;color:{fg};-webkit-font-smoothing
 def _srt(caps):
     def ts(t): ms = int(round(t * 1000)); return f"{ms//3600000:02d}:{ms//60000%60:02d}:{ms//1000%60:02d},{ms%1000:03d}"
     return "\n".join(f"{i}\n{ts(a)} --> {ts(b)}\n{t}\n" for i, (a, b, t) in enumerate(caps, 1))
+
+def _fit_motion_text(pg):
+    """Lay out intact words after fonts load, before sampling any animation frame."""
+    pg.evaluate("""async () => {
+        await document.fonts.ready;
+        document.getAnimations().forEach(a => a.pause());
+        for (const node of document.querySelectorAll('.ln,.hl')) {
+            const parent = node.parentElement;
+            let size = parseFloat(getComputedStyle(node).fontSize);
+            const limit = parent.clientHeight * (node.matches('.hl') ? .36 : .84);
+            const fits = () => node.offsetHeight <= limit && node.scrollWidth <= node.clientWidth + 1
+                && Array.from(node.querySelectorAll('.w')).every(word => word.offsetWidth <= node.clientWidth);
+            while (size > 20 && !fits()) {
+                node.style.fontSize = (size -= 4) + 'px';
+            }
+        }
+        const end = document.querySelector('.end');
+        if (!end) return;
+        const height = [...end.children].reduce((sum, el) =>
+            sum + el.offsetHeight + parseFloat(getComputedStyle(el).marginTop), 0);
+        if (height > end.clientHeight) end.style.transform = 'scale(' + end.clientHeight / height + ')';
+    }""")
+
 
 def render_video(copy, name, out_dir=None, dur=12.0, fps=24, size=(1080, 1920), kit=None):
     """Kinetic-type 9:16 MP4 (H.264, yuv420p, faststart) + .srt captions. Returns (mp4_path, srt_path)."""
@@ -581,23 +616,7 @@ def render_video(copy, name, out_dir=None, dur=12.0, fps=24, size=(1080, 1920), 
             try:
                 pg = b.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
                 pg.set_content(doc, wait_until="load")
-                pg.evaluate("""async () => {
-                    await document.fonts.ready;
-                    document.getAnimations().forEach(a => a.pause());
-                    for (const node of document.querySelectorAll('.ln,.hl')) {
-                        const parent = node.parentElement;
-                        let size = parseFloat(getComputedStyle(node).fontSize);
-                        const limit = parent.clientHeight * (node.matches('.hl') ? .36 : .84);
-                        while (size > 32 && (node.offsetHeight > limit || node.scrollWidth > node.clientWidth + 2)) {
-                            node.style.fontSize = (size -= 4) + 'px';
-                        }
-                    }
-                    const end = document.querySelector('.end');
-                    if (!end) return;
-                    const height = [...end.children].reduce((sum, el) =>
-                        sum + el.offsetHeight + parseFloat(getComputedStyle(el).marginTop), 0);
-                    if (height > end.clientHeight) end.style.transform = 'scale(' + end.clientHeight / height + ')';
-                }""")
+                _fit_motion_text(pg)
                 for f in range(int(dur * fps)):
                     t = f / fps * 1000
                     pg.evaluate("t => document.getAnimations().forEach(a => { a.currentTime = t; })", t)
@@ -650,12 +669,17 @@ def chrome_ok():
     return bool(CHROME) and os.path.isfile(CHROME)
 
 
-def make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, research=None):
+def make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, research=None, *, included=False):
     """Render the in-house ad for a job id. Image: the requested size in the lead layout, plus the other sizes and layouts as variants.
     Layouts are ranked on the structure of the market's live winning ads; imagery and colours come from the person's own uploads and site.
     Billing (fix 13 Nov): the render's credits are HELD first and spent only when a file is delivered; any failure gives them back.
     If headless Chrome is missing or fails, the plainer Pillow/ffmpeg layout (inhouse_basic) still delivers, labelled."""
     from . import usage as _um
+    if included:
+        _um._check_limit("media_render", 1)
+        out = _make(kind, aspect, copy, jid, layout, dur, user, kit, research)
+        _um.record("media_render", 1, f"included {kind} {jid}", charge=False)
+        return {**out, "charged": 0, "duplicate_of": duplicate_of(out.get("file"), jid)}
     try:
         with _um.hold("media_render", 1, f"inhouse {kind} {jid}"):
             out = _make(kind, aspect, copy, jid, layout, dur, user, kit, research)
@@ -743,12 +767,15 @@ def _make_carousel(copy, jid, aspect, k):
 def _make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, research=None):
     from . import inhouse_basic as B
     copy = norm_copy(copy)
+    if copy.get("outline_brand"):
+        from .outline_angles import artwork
+        kit = artwork(copy, kit or D.kit(user))
     if kind == "carousel": return _make_carousel(copy, jid, aspect, kit or D.kit(user))
     why = None if chrome_ok() else explain(RenderFailed("renderer_missing", "This server has no headless browser to lay the ad out."))
     if kind == "video":
         dur = float(dur or 12.0)
         motion_kit = _motion_kit(kit or D.kit(user))
-        timeline = _photo_timeline(copy, dur) if user and copy.get("grounded") else []
+        timeline = _photo_timeline(copy, dur) if user and copy.get("grounded") and not (kit or {}).get("independent_artwork") else []
         if timeline and not why:
             from . import brand_kit
             try:
@@ -782,7 +809,7 @@ def _make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, r
     others = [a for a in SIZES if a != aspect]
     w, h = SIZES[aspect]
     if not why:
-        if k.get("client"):
+        if k.get("client") or copy.get("outline_brand"):
             order = D.client_layouts(order, note)
             if lead not in order: lead = order[0]
         alts = [l for l in order if l != lead]

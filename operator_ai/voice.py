@@ -256,7 +256,7 @@ def capabilities():
     verified = settings.get("voice_audio_builder_verified", False) is True
     audio = CAP_AVAILABLE if (live and wired and verified) else (CAP_UNVERIFIED if (live and wired) else CAP_UNSUPPORTED)
     caps = {"typed_turn": CAP_AVAILABLE, "audio_in": audio, "audio_out": audio, "realtime_call": CAP_UNSUPPORTED,
-            "text": {"typed_turn": "Type a question; the assistant answers from the course material (tested).",
+            "text": {"typed_turn": "Type a question; the assistant will talk you through the next step.",
                      "audio_in": {CAP_AVAILABLE: "Speech in via the wired provider (Builder-verified).",
                                   CAP_UNVERIFIED: "A speech provider is wired but real audio in has not been verified by the Builder.",
                                   CAP_UNSUPPORTED: "Speech in is not wired in this workspace: type instead."}[audio],
@@ -468,13 +468,14 @@ def _turn(sid, user, text, source, audio_s=0.0, abort=None):
     tr = json.loads(r["transcript"] or "[]"); tr.append({"who": "caller", "text": text, "source": source, "lang": lang, "t": time.time()})
     if r["mode"] == "setter":
         state = _setter_state(tr)
+        state["review_source"] = f"Voice call {sid}"
         out = voice_agent.setter_brain(state, text, lang, user)
         tr = [t for t in tr if t.get("who") != "state"] + [{"who": "state", "state": out.pop("_state", state)}]
     else:
         out = voice_agent.coach_brain(text, lang, form="voice")
     flags = [f for f in guardrails.scan(voice_style.brand_safe(out["answer"])) if f["group"] in voice_agent.SPOKEN_GROUPS]
     if flags:
-        out["answer"] = "I'd rather not answer that one on a call. I'll pass it to the team and they'll come back to you."; out["citations"] = []; out["label"] = "held by guardrails"
+        out["answer"] = "I'd rather not answer that one on a call. Please check with the team directly."; out["citations"] = []; out["label"] = "held by guardrails"
     out["speak"] = spoken(out["answer"], text)
     if abort and abort():      # barge-in / interrupt while the brain ran: bill the caller's audio, keep their line, drop the reply
         tr[-1]["interrupted"] = True

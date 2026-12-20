@@ -8,7 +8,7 @@ A client's own X-Request-ID is ignored: it could carry anything.
 
 Rotation is by size with a bounded number of files. errors.jsonl (written by app._unhandled) is rotated from here too, so its write
 site did not have to change. Logging runs inside `try` everywhere: a full disk or read-only directory costs a line, never a request.
-Writes are synchronous single appends, the same pattern as the errors.jsonl and metrics snapshot writes on this path."""
+The running service buffers redacted events for stdout and the rotating local archive."""
 import hashlib, hmac, json, os, re, time, uuid
 from pathlib import Path
 from starlette.requests import HTTPConnection
@@ -137,10 +137,49 @@ def route_of(scope, path):
     if isinstance(tpl, str) and tpl.startswith("/"): return tpl[:200]
     return "(unmatched)" + next((p.rstrip("/") for p in API_PREFIXES if path.startswith(p)), "")
 
+_buffer = None
+_worker = None
+
+
+def start_buffer():
+    import queue, threading
+    global _buffer, _worker
+    if _buffer is not None: return
+    pending = queue.Queue(maxsize=4096)
+    def consume():
+        while True:
+            event = pending.get()
+            if event is None: break
+            try:
+                print(json.dumps(event, separators=(",", ":")), flush=True)
+                write_line(event)
+            except Exception:
+                STATS["dropped"] += 1
+    _worker = threading.Thread(target=consume, daemon=True, name="request-log")
+    _worker.start()
+    _buffer = pending
+
+
+def stop_buffer():
+    global _buffer
+    pending, _buffer = _buffer, None
+    if pending is not None:
+        try: pending.put(None, timeout=1)
+        except Exception: STATS["dropped"] += 1
+        _worker.join(timeout=3)
+
+
+def _record(rec):
+    pending = _buffer
+    if pending is None: return write_line(rec)
+    try: pending.put_nowait(rec)
+    except Exception: STATS["dropped"] += 1
+
+
 def _finish(scope, path, method, request_id, status, ms):
     route = route_of(scope, path)
     tid = _tenant_id(scope, path, status)
-    write_line({"time": round(time.time(), 3), "method": method if method in METHODS else "OTHER", "route": route, "status": status,
+    _record({"time": round(time.time(), 3), "method": method if method in METHODS else "OTHER", "route": route, "status": status,
                 "duration_ms": ms, "tenant": tenant_hash(tid) if tid else None, "request_id": request_id})
     from . import metrics
     metrics.record_route(route, ms)

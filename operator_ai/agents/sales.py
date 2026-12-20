@@ -509,7 +509,7 @@ def run(lead, _started=None, burst=None):
     if not isinstance(a, dict): a = {}   # c87 AJ-7: hosted-form leads store answers as a list
     r = Run("sales", f"Lead: {lead.get('name','?')}", lead, subject=lead.get("name", ""))
     if _started: _started(r.id)
-    r.plan(["Score the lead against qualification rules", "Work out a conservative outcome target (internal maths)", "Retrieve the course's setter / show-rate / follow-up guidance",
+    r.plan(["Score the lead against qualification rules", "Work out a conservative outcome target (internal maths)", "Apply proven setter, show-rate, and follow-up playbook",
             "Draft reply, setter script, pre-call brief and follow-ups", "Offer call times (connected calendar, your booking link, or say it isn't connected)", "Queue every outgoing item for owner approval"])
     from .. import optout as _oo
     if _oo.lead_opted_out(lead):   # P6 item 2: an opted-out lead gets no reply, no follow-ups and no setter script: stop messaging

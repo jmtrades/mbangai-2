@@ -1,3 +1,4 @@
+import { watchCreatives } from "@/lib/watchCreatives";
 import { ASK_API } from "@/lib/brand";
 import * as React from "react";
 import { api } from "@/lib/api";
@@ -20,16 +21,9 @@ export default function AdGenerator({ client, initialBrief }: { client: string; 
   React.useEffect(() => {
     api<{ configured: boolean; jobs: Job[] }>(`${ASK_API}/creatives/live`).then((r) => { setConfigured(r.configured); setJobs(r.jobs ?? []); }).catch(() => setConfigured(null));
   }, []);
-  // poll every live job
-  React.useEffect(() => {
-    const live = jobs.filter((j) => LIVE.includes(j.status));
-    if (!live.length) return;
-    const t = window.setTimeout(async () => {
-      const next = await Promise.all(live.map((j) => api<Job>(`${ASK_API}/creatives/jobs/${j.id}`).catch(() => j)));
-      setJobs((cur) => cur.map((j) => next.find((n) => n.id === j.id) ?? j));
-    }, 3000);
-    return () => window.clearTimeout(t);
-  }, [jobs]);
+  React.useEffect(() => watchCreatives(jobs, updates => {
+    setJobs(cur => cur.map(job => updates.get(job) ?? job));
+  }), [jobs]);
   const go = async (kind: "image" | "video") => {
     if (pending || !brief.trim()) return;
     setPending(true); setNote(null);

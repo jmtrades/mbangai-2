@@ -437,3 +437,12 @@ def standins(monkeypatch):
     s = Standins().install(monkeypatch)
     yield s
     if s.violations: _pytest.fail("stand-in: request(s) outside the sandbox allowlist: " + "; ".join(s.violations[:5]), pytrace=False)
+
+
+@_pytest.fixture(autouse=True)
+def _independent_request_windows(monkeypatch):
+    # Tests reuse the same TestClient address and user IDs. Their submissions aren't
+    # the same member's burst. Keep the real limits, clock and enforcement in each test.
+    from collections import OrderedDict
+    from operator_ai import workspace_limits
+    monkeypatch.setattr(workspace_limits, "_BUCKETS", OrderedDict())

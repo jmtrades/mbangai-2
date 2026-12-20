@@ -64,7 +64,8 @@ def in_scope():
         if not tenancy.is_client(): return True
         return settings.get(SCOPE_FLAG, False) is True
     except Exception:
-        return False
+        # Unknown tenant classification must never turn off sandbox checks.
+        return True
 
 
 def meta_ad_account():
@@ -79,7 +80,9 @@ def ghl_allowed():
     """The GoHighLevel locations the owner / test workspace may operate on: the sandbox one plus the optional allowlist, minus every
     production location in GHL_NEVER (even if someone put one in the env). Empty when nothing is set: the guard then fails closed."""
     ids = {ghl_location()} | {x.strip() for x in _env(GHL_ALLOWLIST).split(",")}
-    return {x for x in ids if x and x not in GHL_NEVER}
+    allowed = {x for x in ids if x and x not in GHL_NEVER}
+    # One primary sandbox and one secondary sandbox. Refuse ambiguous lists.
+    return allowed if len(allowed) <= 2 else set()
 def ghl_app_id(): return _env(GHL_APP)
 
 
@@ -144,6 +147,8 @@ def propose_block(aid, conn, mode, op, payload):
             except Exception: acct = ""
         if is_protected_meta(acct) or meta_write_ok(path=str(payload or "")): return PROTECTED_META_MSG
     except Exception:
+        if aid == "ghl_full" and mode == "live":
+            return "We could not verify the CRM workspace. Reconnect before trying again."
         return None
     return None
 

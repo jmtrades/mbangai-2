@@ -185,7 +185,22 @@ def membership_page(request: Request):
     if not ten or paid: return RedirectResponse("/#/agent", status_code=303)   # paid: straight into the chat, where Get started opens
     from . import public_style as _ps   # v5 design system
     e = html.escape; j = join_links(ten.get("id")); nonce = secrets.token_urlsafe(16)
-    if j["open"] and j["monthly_url"]:
+    from .commas_billing import PLAN_HINT
+    chosen = request.cookies.get(PLAN_HINT) if j.get("provider") == "commas" else None
+    if chosen not in ("monthly", "yearly") or not j["open"] or not j.get(str(chosen) + "_url"):
+        chosen = None
+    if chosen:
+        # An untrusted preference can only reorder two fixed choices. Never start a payment on GET.
+        buttons = []
+        for sku in (chosen, "monthly" if chosen == "yearly" else "yearly"):
+            if not j.get(sku + "_url"):
+                continue
+            selected = sku == chosen
+            label = "Review" if selected else "Choose"
+            css = "btn" if selected else "btn alt"
+            buttons.append(f"<p><a class='{css}' href='{e(j[sku + '_url'])}'>{label} {sku} · ${j[sku]:,}</a></p>")
+        btns = f"<p>You selected {chosen} billing. Review the price before continuing.</p>" + "".join(buttons)
+    elif j["open"] and j["monthly_url"]:
         btns = f"<p><a class='btn' href='{e(j['monthly_url'])}'>Join monthly: ${j['monthly']:,} a month</a></p>"
         if j["yearly_url"]: btns += f"<p><a class='btn alt' href='{e(j['yearly_url'])}'>Join yearly: ${j['yearly']:,} a year</a></p>"
     else:

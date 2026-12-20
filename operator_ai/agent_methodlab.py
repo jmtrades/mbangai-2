@@ -15,7 +15,7 @@ Every output is saved as a deliverable. Nothing is sent, posted or changed on an
 from . import plurals as _pl
 import json, re, time, traceback
 from . import member_context   # P9 #13: the one member-context contract
-from . import agent, db
+from . import db
 
 VERSION = "agent_methodlab@1"
 TOOL_DOC = ("- ad_check: check an ad or caption against ad-platform policy (income claims, guarantees, personal attributes, before/after, trademarks, hype) "
@@ -96,7 +96,7 @@ def _is_render(t):
     """NEW-58: "make a 15s video ad from this script" / "create a video ad using this script: <pasted>" names a video to make from a
     supplied script. That is the render's ask: no method tool takes it, whatever words the pasted script happens to contain."""
     try:
-        from . import chat_quote
+        from . import agent, chat_quote
         return bool(chat_quote.renders_from_script(t) and agent.creative_intent(t))
     except Exception: return False
 
@@ -173,6 +173,13 @@ def _brief(turn, c, user):
     t = turn.user_text or ""
     b = {k: v for k, v in (c or {}).items() if isinstance(v, str) and v.strip() and k not in ("tool",)}
     for k, v in _kv(t).items(): b.setdefault(k, v)
+    brief = getattr(turn, "intent_brief", None)
+    if not isinstance(brief, dict): brief = {}
+    if not brief and not (b.get("audience") and b.get("problem")):
+        from . import router
+        intent = router.extract(t, getattr(turn, "tid", None), user)
+        if intent: turn.intent_brief = brief = intent.brief
+    for k, v in brief.items(): b.setdefault(k, v)
     m = re.search(r"\bhooks?\b[^.?!\n]{0,10}\b(?:for|about)\s+(?:my\s+|our\s+)?(.+?)(?:\s+(?:for|aimed at|targeting|to)\s+([^.?!\n,]{3,60}))?(?:[.?!\n,]|$)", t, re.I) or \
         re.search(r"\bheadlines?\b[^.?!\n]{0,10}\b(?:for|about)\s+(?:my\s+|our\s+)?(.+?)(?:\s+(?:for|aimed at|targeting)\s+([^.?!\n,]{3,60}))?(?:[.?!\n,]|$)", t, re.I)
     if m:
@@ -194,6 +201,7 @@ def _body(turn, c):
     return body
 
 def _save(turn, user, title, md, meta, request=None):
+    from . import agent
     from . import mbang
     try:
         did = mbang.save(user["username"], "method_lab", title, request or (turn.user_text or "")[:2000], md, [], dict(meta, method_lab=True), None, bool(db.is_demo_db()))
@@ -223,6 +231,7 @@ def t_ad_check(turn, sid, c, user):
     r = AC.check(body)
     md = AC.markdown(r)
     did = _save(turn, user, f"Ad compliance check ({r['score']}/100)", md, {"ad_check": {k: r[k] for k in ("score", "verdict", "version")}})
+    from . import agent
     turn.emit({"t": "card", "kind": "ad_check", **agent.safe_obj({k: r[k] for k in ("score", "verdict", "summary", "passed", "of", "rewrite")}),
                "issues": agent.safe_obj([{k: i[k] for k in ("area", "severity", "fix")} for i in r["issues"]])})
     turn.step(sid, status="done", detail=f"{r['score']}/100, {r['verdict'].replace('_', ' ')}")
@@ -282,6 +291,18 @@ def t_headlines(turn, sid, c, user):
         did = _save(turn, user, f"Headline score ({s['score']}/100)", md, {"headline_score": s["score"]})
         turn.step(sid, status="done", detail=f"{s['score']}/100"); turn.say(md)
         return {"tool": "headlines", "final": True, "score": s["score"], "id": did}
+    from . import audience_locale
+    lang, _ = audience_locale.resolve(_profile(user), turn.user_text)
+    if lang != "en":
+        from .planner import short_copy
+        title, md = short_copy.make(turn.user_text, user, "headlines", b)
+        if not title:
+            return _ask(turn, sid, "headlines", md or f"I couldn’t verify the wording in {audience_locale.NATIVE[lang]}. Try again when writing is available. Your original brief is still here.")
+        count = short_copy.count_for(turn.user_text, "headlines")
+        did = _save(turn,user,title + " · " + audience_locale.NATIVE[lang], md, {"headlines": count, "language":lang})
+        turn.step(sid,status="done",detail=f"{count} headlines")
+        turn.say(md)
+        return {"tool":"headlines", "final":True, "count":count,"id":did}
     try: r = H.headlines(b, ad_promise=b.get("ad_promise", ""))
     except ValueError as e: return _ask(turn, sid, "headlines", str(e) + " Tell me who it's for and the result they want too.")
     md = "## Headlines to test\n\n" + "\n".join(f"{i}. {h['headline']}  _(score {h['score']})_" for i, h in enumerate(r["headlines"], 1)) + f"\n\n**How to use them:** {r['how_to_use']}\n"
@@ -754,6 +775,5 @@ TOOLS = {"ad_check": (t_ad_check, "Ad compliance"), "hooks": (t_hooks, "Hooks"),
          "offer_ladder": (t_offer_ladder, "Offer ladder"), "comment_dm": (t_comment_dm, "Comment-to-DM flow"), "simplify": (t_simplify, "Plain language"), "strategist": (t_strategist, "Strategist")}
 
 def register():
+    from . import agent
     for k, (f, label) in TOOLS.items(): agent.TOOLS[k] = f; agent.LABELS[k] = label
-
-if "ad_check" not in agent.TOOLS: register()

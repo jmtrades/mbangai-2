@@ -19,7 +19,6 @@ import json
 import os
 import re
 import secrets
-import sqlite3
 import threading
 import time
 
@@ -46,8 +45,8 @@ def _path():
 
 
 def _c():
-    c = sqlite3.connect(str(_path()), timeout=15, isolation_level=None); c.row_factory = sqlite3.Row
-    c.execute("PRAGMA busy_timeout=15000")
+    from . import storage
+    c = storage.connect(_path(), autocommit=True)
     c.execute("""CREATE TABLE IF NOT EXISTS webapp_domains(host TEXT PRIMARY KEY, tenant TEXT NOT NULL, app TEXT, state TEXT NOT NULL,
         token TEXT NOT NULL, detail TEXT, provider_ref TEXT, provider_records TEXT, created REAL, updated REAL, checked REAL)""")
     c.execute("CREATE INDEX IF NOT EXISTS webapp_domains_tenant ON webapp_domains(tenant)")

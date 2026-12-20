@@ -459,14 +459,16 @@ def deck(p: dict = Body(...), u=Depends(R("deck"))):
     if p.get("audio_b64"):
         import base64
         text = _e(call_review.transcribe_audio, base64.b64decode(p["audio_b64"]), p.get("audio_name") or "note.m4a")
-    o = _e(voice_deck.build, text, p.get("title") or "Voice note", times)
+    from .verifier import member_exports
+    o = member_exports.outline(_e(voice_deck.build, text, p.get("title") or "Voice note", times), u)
     db.audit(u["username"], "deck_outline_built", "voice_deck", f"{len(o['slides'])} slides")
     return {**o, "canva_brief": voice_deck.canva_brief(o, console.personality()["assistant_name"] if u["role"] == "owner" else "your brand")}
 @router.post("/api/deck/export.pptx")
 def deck_pptx(p: dict = Body(...), u=Depends(R("deck"))):
     """Download the cited outline as a .pptx built on this machine (no Canva, no upload)."""
     if not isinstance(V.d(p, "outline").get("slides"), list) or not p["outline"]["slides"]: raise HTTPException(400, "build an outline first")
-    data = voice_deck.to_pptx(p["outline"]); db.audit(u["username"], "deck_pptx_export", "voice_deck", f"{len(p['outline']['slides'])} slides")
+    from .verifier import member_exports
+    data = voice_deck.to_pptx(member_exports.outline(p["outline"], u)); db.audit(u["username"], "deck_pptx_export", "voice_deck", f"{len(p['outline']['slides'])} slides")
     name = re.sub(r"[^A-Za-z0-9_-]+", "-", p["outline"].get("title") or "deck")[:40] or "deck"
     return Response(data, media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
                     headers={"Content-Disposition": f'attachment; filename="{name}.pptx"'})

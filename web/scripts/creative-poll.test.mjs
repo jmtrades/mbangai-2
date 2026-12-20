@@ -1,0 +1,102 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { activeCreative, checkCreatives, mergeCreativeQueue } from "../src/lib/creativePoll.ts";
+
+const queued = (id = "DEMO-1") => ({ id, status: "queued", kind: "video" });
+const signal = new AbortController().signal;
+const fail = async (status = 502) => { throw Object.assign(new Error("private provider detail"), { status }); };
+
+for (const code of [401, 403, 404, 410]) {
+  test(`HTTP ${code} stops polling after one read without claiming a refund`, async () => {
+    let job = queued(), reads = 0;
+    for (let i = 0; i < 14; ++i) {
+      const batch = await checkCreatives([job], () => { reads++; return fail(code); }, signal);
+      job = batch.get(job) ?? job;
+    }
+    assert.equal(reads, 1);
+    assert.equal(job.status, "unconfirmed");
+    assert.match(job.message, /before starting another one/);
+    assert.doesNotMatch(job.message, /private|refund|charged|delivered/i);
+  });
+}
+
+test("a missing status stays isolated from another completed ad and duplicate cards share a read", async () => {
+  const a = queued(), b = queued("DEMO-2"), duplicate = { ...a };
+  const reads = [];
+  const updates = await checkCreatives([a, b, duplicate, queued(""), { ...queued(), status: "done" }], async id => {
+    reads.push(id);
+    return id === a.id ? fail(404) : { id, status: "done", url: "/demo.mp4" };
+  }, signal);
+  assert.deepEqual(reads, [a.id, b.id]);
+  assert.equal(updates.size, 3);
+  for (const job of [a, duplicate]) assert.equal(updates.get(job).status, "unconfirmed");
+  assert.equal(updates.get(b).url, "/demo.mp4");
+  assert.equal(updates.get(b).kind, "video");
+  assert.equal(updates.has(queued(a.id)), false, "a replacement job is never overwritten");
+});
+
+test("three consecutive temporary failures stop reads, a valid response resets the streak", async () => {
+  let job = queued();
+  for (const [index, status] of [502, 503, 200, 502, 503, 429].entries()) {
+    const updates = await checkCreatives([job], id => status === 200 ? { id, status: "checking" } : fail(status), signal);
+    job = updates.get(job);
+    assert.equal(activeCreative(job), index !== 5);
+  }
+  assert.equal(job.status, "unconfirmed");
+});
+
+test("a mismatched id, incomplete delivery or invalid response cannot display a file", async () => {
+  let job = queued();
+  for (const response of [{id:"other",status:"done",url:"/unrelated.mp4"}, {id:job.id,status:"done"}, null]) {
+    job = (await checkCreatives([job], async () => response, signal)).get(job);
+    assert.notEqual(job.status, "done");
+    assert.equal(job.url, undefined);
+  }
+  assert.equal(job.status, "unconfirmed");
+});
+
+test("changing screen cancels reads and discards late results", async () => {
+  const ctrl = new AbortController();
+  let notify;
+  const pending = checkCreatives([queued()], (id, s) => new Promise(resolve => {
+    notify = () => { assert.equal(s.aborted, true); resolve({id,status:"done",url:"/demo.mp4"}); };
+  }), ctrl.signal);
+  ctrl.abort();
+  notify();
+  assert.equal((await pending).size, 0);
+  assert.equal((await checkCreatives([queued()], () => assert.fail(), ctrl.signal)).size, 0);
+});
+
+test("a nonresponsive read is aborted and a permanently queued job reaches a visible stopping point", async t => {
+  t.mock.timers.enable({apis:["Date","setTimeout"], now:1});
+  let job = queued();
+  const pending = checkCreatives([job], (_, s) => new Promise((_, reject) => {
+    s.addEventListener("abort", () => reject(new Error("timeout")));
+  }), signal);
+  t.mock.timers.tick(15_000);
+  job = (await pending).get(job);
+  assert.equal(job.status, "queued");
+  t.mock.timers.tick(60 * 60_000);
+  let requests = 0;
+  job = (await checkCreatives([job], () => {requests++;}, signal)).get(job);
+  assert.equal(requests, 0);
+  assert.equal(job.status, "unconfirmed");
+});
+
+test("a stale queue cannot revive a completed job or reset a sibling’s retry counter", async () => {
+  const snapshot = [queued("DEMO-A"), queued("DEMO-B")];
+  let current = snapshot, readsA = 0, readsB = 0;
+  for (let n = 0; n < 6; n++) {
+    const updates = await checkCreatives(current, id => {
+      if (id === "DEMO-A") { readsA++; return { id, status: "done", url: "/edited.mp4" }; }
+      readsB++; return fail(503);
+    }, signal);
+    current = mergeCreativeQueue(current.map(job => updates.get(job) ?? job), structuredClone(snapshot), []);
+  }
+  assert.equal(readsA, 1);
+  assert.equal(readsB, 3);
+  assert.equal(current[0].url, "/edited.mp4");
+  assert.equal(current[1].status, "unconfirmed");
+  assert.deepEqual(mergeCreativeQueue(current, snapshot, [current[0]]), [current[1]]);
+  assert.deepEqual(mergeCreativeQueue(current, [], []), [current[1]]);
+});

@@ -94,7 +94,10 @@ def _real():
 def live_on(aid):
     """t1043u (11 Dec): a CONNECTED area is live for everyone (owner and member workspaces, demo flag or not) unless the owner switched
     it off, or its last connection test failed. Sends/spends/posts still wait for the approval tap. Never practice by default."""
-    v = settings.get(f"ex_live_{aid}", None)
+    return _live_flag(aid, settings.get(f"ex_live_{aid}", None))
+
+
+def _live_flag(aid, v):
     if v is False: return False
     if v is True: return True
     c = AREAS[aid].get("conn")
@@ -113,12 +116,49 @@ def practice_on(aid): return settings.get(f"ex_practice_{aid}", False) is True
 def mode(aid):
     """live | practice | setup. Real workspaces never fall back to the simulator silently: an unconnected area is 'setup'
     (it explains what to connect) unless the owner explicitly chose labelled practice for that area."""
+    return _mode(aid, live_on, practice_on)
+
+
+def _mode(aid, live, practice):
     fn = AREAS[aid].get("mode_fn")   # an area that decides its own mode (w2 ads analysis)
     if fn: return fn()
-    if connected(aid) and live_on(aid): return "live"
-    if practice_on(aid): return "practice"   # only when the owner explicitly chose labelled practice for this area
+    if connected(aid) and live(aid): return "live"
+    if practice(aid): return "practice"   # only when the owner explicitly chose labelled practice for this area
     if connected(aid): return "setup"        # connected but switched off / failing test: explains, never fakes
     return "setup" if _real() else "practice"   # the sample (demo) workspace with nothing connected keeps its labelled simulator
+
+
+def display_switches(area_ids):
+    """Read switches for one synchronous dashboard render. Never authorize work here."""
+    settings._init()
+    rows = db.q("SELECT k,v FROM settings WHERE k GLOB 'ex_live_*' OR k GLOB 'ex_practice_*'")
+    flags = {}
+    invalid = set()
+    for row in rows:
+        try:
+            flags[row["k"]] = json.loads(row["v"])
+        except (TypeError, ValueError):
+            invalid.add(row["k"])
+    out = {}
+    for aid in area_ids:
+        if f"ex_live_{aid}" in invalid or f"ex_practice_{aid}" in invalid:
+            continue
+        try:
+            live = _live_flag(aid, flags.get(f"ex_live_{aid}"))
+            practice = flags.get(f"ex_practice_{aid}") is True
+            state = _mode(aid, lambda _, value=live: value, lambda _, value=practice: value)
+            out[aid] = {"mode": state, "live_on": live, "practice_on": practice}
+        except Exception:
+            out[aid] = {"mode": "setup", "live_on": False, "practice_on": False}
+    return out
+
+
+def display_modes():
+    """One view of switch state for the approval table. Never used by execution."""
+    with connections.card_read():
+        return {aid: row["mode"] for aid, row in display_switches(AREAS).items()}
+
+
 MODE_LABEL = {"practice": "PRACTICE (simulated, nothing sent or spent)"}
 def mode_label(aid, m=None):
     m = m or mode(aid)
@@ -146,8 +186,8 @@ def standing(aid):
     """Launch v2 CP-03: standing approval comes ONLY from the member's autonomy setup (autonomy.py) and ONLY in PRACTICE mode
     (labelled simulator, nothing sent or spent). Live accounts stay locked to the tap until Junior OKs production (AU-20)."""
     try:
-        from . import autonomy
-        if mode(aid) == "practice" and autonomy.allows(aid):
+        from . import autonomy, office
+        if mode(aid) == "practice" and office.rule(aid) == "ask" and autonomy.allows(aid):
             return {"on": True, "locked": False, "practice_only": True, "daily_cap": round(float(autonomy.get()["ad_cap_month"] or 0) / 30.0, 2),
                     "why": "Standing approval from your autonomy setup (practice mode only: nothing is sent or spent)."}
     except Exception:
@@ -290,6 +330,17 @@ def _binding_violation(r):
     """None when the action is still exactly what was proposed, else the plain reason it may not run."""
     s = json.loads(r["summary"] or "{}")
     if s.get("tenant") is not None and s["tenant"] != _tenant_id(): return "it belongs to a different workspace"
+    # The owner can tighten a rule while a card is queued or while a worker
+    # is waiting to run. A previous approval cannot override a current block.
+    from . import office
+    current = office.rule(r["area"])
+    if current == "block":
+        return "this tool is blocked by the current approval rules"
+    if current == "always_ask" and r["status"] == "running" and not r.get("decided_by"):
+        return "the current rule requires a new approval"
+    if r.get("auto") and not r.get("decided_by") and (
+            r["mode"] != "practice" or not standing(r["area"]).get("on")):
+        return "automatic practice runs are paused or permission has changed"
     why = conn_block(AREAS[r["area"]]["conn"], s.get("conn"), r["mode"])   # revoked / expired / reconnected / different account
     if why: return why
     if not r.get("binding"): return None   # proposed before bindings existed (migrated row): the old checks still apply
@@ -602,7 +653,7 @@ def propose(aid, op, payload, user, thread_id=None):
     try:   # the owner's per-tool rule (Approval rules page). It can only tighten: block the tool, or ask before every action.
         from . import office as _office
         rule = _office.rule(aid)
-    except Exception: rule = "ask"
+    except Exception: rule = "block"
     if rule == "block":
         raise ExError(f"{a['label']} is blocked by your approval rules, so nothing ran.", "Change it on the Approval rules page if you want me to use it.", "rule", 403)
     idem = hashlib.sha256(json.dumps([aid, op, payload, m], sort_keys=True, default=str).encode()).hexdigest()[:24]

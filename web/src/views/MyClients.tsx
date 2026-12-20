@@ -46,7 +46,7 @@ const val = (s?: Sec | string | null) => (typeof s === "string" ? s : txt(s?.use
 const fromWeb = (s?: Sec | string | null) => !!s && typeof s === "object" && !!webText(s.web) && !txt(s.user);
 
 /** 15 Dec sweep: how long the list may take before the page stops waiting and shows Retry. */
-export const CLIENTS_TIMEOUT_MS = 20000;
+export const CLIENTS_TIMEOUT_MS = 8000;
 export const CLIENTS_SLOW = "Your clients took too long to load. Nothing was lost. Check your connection and try again.";
 /** An old or half-saved record (no name, a profile that is not an object, text saved as a number) still shows as a card; a row with
  *  no id cannot be opened or saved, so it is left out. Anything that is not a list is an empty list. */
@@ -73,15 +73,19 @@ export default function MyClients(_: { me: Me; go: (k: string) => void }) {
   // answers ends in an error with Retry (it used to sit on a grey block for as long as the request hung).
   const [st, setSt] = React.useState<{ clients?: Client[]; error?: unknown; loading: boolean }>({ loading: true });
   const seq = React.useRef(0);
+  const current = React.useRef<AbortController | null>(null);
   const load = React.useCallback((quiet = false) => {
     const mine = ++seq.current;
+    current.current?.abort();
+    const request = new AbortController();
+    current.current = request;
     if (!quiet) setSt((s) => ({ clients: s.clients, loading: true }));
-    timeLimit(api<unknown>(`${ASK_API}/clients`), CLIENTS_TIMEOUT_MS, CLIENTS_SLOW).then(
+    timeLimit(api<unknown>(`${ASK_API}/clients`, undefined, undefined, request.signal), CLIENTS_TIMEOUT_MS, CLIENTS_SLOW).then(
       (d) => { if (mine === seq.current) setSt({ clients: cleanClients(d), loading: false }); },
-      (error) => { if (mine === seq.current) setSt((s) => (quiet && s.clients ? { ...s, loading: false } : { clients: s.clients, error, loading: false })); },
+      (error) => { request.abort(); if (mine === seq.current) setSt((s) => (quiet && s.clients ? { ...s, loading: false } : { clients: s.clients, error, loading: false })); },
     );
   }, []);
-  React.useEffect(() => { load(); return () => { seq.current++; }; }, [load]);
+  React.useEffect(() => { load(); return () => { seq.current++; current.current?.abort(); }; }, [load]);
   const list = { data: st.clients ? { clients: st.clients } : undefined, error: st.error, reload: () => load(true) };
   const nameRef = React.useRef<HTMLInputElement>(null);
   const [name, setName] = React.useState(""); const [site, setSite] = React.useState("");

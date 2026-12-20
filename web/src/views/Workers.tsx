@@ -43,7 +43,7 @@ export default function Workers({ me }: { me: Me; go: (k: string) => void }) {
         </Card>
         {creating ? <CreateWorker skills={(skills.data ?? []).filter((s) => s.allowed)} canSchedule={canSchedule} onDone={(id) => { setCreating(false); workers.reload(); setSel(null); void id; }} /> :
           sel ? <WorkerRun key={sel.id} w={sel} owner={me.user.role === "owner"} onDeleted={() => { setSel(null); workers.reload(); }} /> :
-            <Card><Empty title="Pick a worker" hint="Shared workers (locked) follow the programme's material. Make your own with New worker." /></Card>}
+            <Card><Empty title="Pick a worker" hint="Shared workers are read-only. Choose New worker to create one you can customise." /></Card>}
       </div>
     </>
   );

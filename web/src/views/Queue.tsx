@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 interface Flag { group?: string; rule: string; match?: string; at?: number }
 interface Cite { file?: string; line?: number; quote?: string; title?: string }
 interface Meta {
+  call_result?: { ok: boolean; detail: string };
+  expires?: number;
   guardrail?: { blocked: boolean; flags: Flag[]; review?: Flag[] };
   citations?: Cite[]; critique?: { score: number; status: string; failing: string[] };
   ai_slot?: { status: string; token_budget: number; would_add?: string };
@@ -45,7 +47,10 @@ const isBooking = (i: Item) => i.kind === "calendar-book";
 const isGoalChange = (i: Item) => i.kind === "goal-external-change";   // a real connected account, never the practice adapter
 const ts = (x: number | string | null) => Number(x) || 0;
 /** "show-up email/sms sequence" -> "Show-up email/SMS sequence" (sentence case, like the rest of the UI). */
-const kindLabel = (k: string) => { const s = k.replace(/_/g, " ").replace(/\bsms\b/gi, "SMS"); return s.charAt(0).toUpperCase() + s.slice(1); };
+const kindLabel = (k: string) => {
+  if (k === "ex-setter-call") return "AI appointment call";
+  if (k === "ex-social_meta") return "Instagram and Facebook";
+  const s = k.replace(/_/g, " ").replace(/\bsms\b/gi, "SMS"); return s.charAt(0).toUpperCase() + s.slice(1); };
 /** Subjects of demo items start with "[DEMO]"; the DEMO pill already says it. */
 const subj = (s: string | null) => scrub(s).replace(/^\[DEMO\]\s*/, "");
 
@@ -204,7 +209,10 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
   const [err, setErr] = React.useState<unknown>();
   const edited = body !== (item.body ?? "");
   const g = item.meta.guardrail; const blocked = item.status === "blocked_guardrail";
-  const ownerOnly = (isChange(item) || isBooking(item)) && role !== "owner";
+  const isCall = item.kind === "ex-setter-call";
+  const fixed = isCall || item.kind === "ex-social_meta";
+  const expired = isCall && !!item.meta.expires && item.meta.expires * 1000 <= Date.now();
+  const ownerOnly = (fixed || isChange(item) || isBooking(item)) && role !== "owner";
   const open = isOpen(item);
   const [instr, setInstr] = React.useState("");
   const [revBusy, setRevBusy] = React.useState(false);
@@ -228,7 +236,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
       else if (r.delivery && !isChange(item)) setResult({ tone: r.delivery_ok === false ? "bad" : r.delivery_sent ? "ok" : "neutral", text: `Approved. ${scrub(r.delivery)}` });
       else setResult({ tone: "ok", text: isGoalChange(item) ? "Approved. Running now: the goal carries out exactly this change and reads it back; see Goals for the result." : isChange(item) ? "Approved. The change ran on the practice account and can be reverted from Actions." : "Approved. Nothing was sent: the message is ready to send by hand." });
       onDone();
-    } catch (e) { setErr(e instanceof ApiError && e.status === 403 ? new Error("Only the owner can approve changes to an ad account.") : e); }
+    } catch (e) { setErr(e instanceof ApiError && e.status === 403 ? new Error("Only the workspace owner can approve this request.") : e); }
     finally { setBusy(false); }
   };
 
@@ -279,17 +287,19 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
           </p>
         )}
 
+        {open && expired && <p role="status" className="text-sm">This call request expired. Dismiss it with Reject. No call was placed.</p>}
+        {isCall && item.meta.call_result && <p role="status" className="text-sm">{scrub(item.meta.call_result.detail)}</p>}
         <label className="grid gap-1.5">
           <span className="flex items-center justify-between text-[12px] font-medium text-muted-foreground">
-            <span>{isChange(item) ? "What will change" : "Draft"}</span>
+            <span>{isCall ? "Call details" : fixed ? "Request details" : isChange(item) ? "What will change" : "Draft"}</span>
             {edited && <span className="font-normal">Edited · <button className="underline underline-offset-2" onClick={() => setBody(item.body ?? "")}>undo</button></span>}
           </span>
-          <textarea value={scrub(body)} onChange={(e) => setBody(e.target.value)} readOnly={!open || isChange(item)} spellCheck
+          <textarea value={scrub(body)} onChange={(e) => setBody(e.target.value)} readOnly={!open || fixed || isChange(item)} spellCheck
             rows={Math.min(18, Math.max(5, Math.ceil((body.length || 1) / 80) + (body.match(/\n/g)?.length ?? 0)))}
             className={cn("w-full resize-y rounded-[12px] bg-card px-3 py-2.5 text-[13.5px] leading-[1.6] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]", (!open || isChange(item)) && "bg-[var(--color-bg-secondary)] text-foreground/90")} />
         </label>
 
-        {open && !isChange(item) && (
+        {open && !fixed && !isChange(item) && (
           <div data-testid="customise-ai" className="grid gap-2 rounded-[12px] p-3 ring-1 ring-[color-mix(in_oklab,var(--signal)_30%,var(--border))]">
             <span className="text-[12px] font-medium text-muted-foreground">Customise with AI</span>
             <div className="flex flex-wrap gap-2">
@@ -336,9 +346,9 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
             className="h-8 min-w-0 flex-1 basis-48 rounded-[10px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => decide("rejected")}>Reject</Button>
           {item.needs_recipient && <span data-testid="needs-recipient" className="rounded-[10px] px-2 py-1 text-[12.5px] text-bad ring-1 ring-[color-mix(in_oklab,var(--bad)_30%,var(--border))]">Needs a recipient</span>}
-          <Button size="sm" variant="primary" disabled={busy || (blocked && !edited) || !!item.approve_disabled}
+          <Button size="sm" variant="primary" disabled={busy || expired || (blocked && !edited) || !!item.approve_disabled}
             title={item.approve_disabled ? "This draft needs a recipient before it can be approved" : blocked && !edited ? "Edit the flagged wording first" : undefined} onClick={() => decide("approved")}>
-            {isChange(item) ? "Approve change" : edited ? "Approve with edits" : "Approve"}
+            {isCall ? "Approve one call" : isChange(item) ? "Approve change" : edited ? "Approve with edits" : "Approve"}
           </Button>
         </footer>
       )}

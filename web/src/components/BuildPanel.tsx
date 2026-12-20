@@ -1,3 +1,4 @@
+import { watchCreatives } from "@/lib/watchCreatives";
 import { ASK_API } from "@/lib/brand";
 import { SiteCard } from "@/components/SiteCard";
 /* One-click full build (Webinar / Make ads / Fulfilment): starts the ask API with a fixed skill, streams the run's notes as each part
@@ -96,13 +97,9 @@ export function AdCards({ did, client }: { did: number; client?: string }) {
   const [configured, setConfigured] = React.useState<boolean | null>(null);
   React.useEffect(() => { api<{ items: AdItem[] }>(`${ASK_API}/deliverables/${did}/ads`).then((r) => setItems(r.items)).catch(() => setItems([])); }, [did]);
   React.useEffect(() => { api<{ configured: boolean }>(`${ASK_API}/creatives/live`).then((r) => setConfigured(r.configured)).catch(() => setConfigured(null)); }, []);
-  React.useEffect(() => {
-    const live = Object.entries(jobs).filter(([, j]) => LIVE.includes(j.status)); if (!live.length) return;
-    const t = setTimeout(async () => {
-      const next = await Promise.all(live.map(([k, j]) => api<Job>(`${ASK_API}/creatives/jobs/${j.id}`).then((n) => [k, n] as const).catch(() => [k, j] as const)));
-      setJobs((c) => ({ ...c, ...Object.fromEntries(next) }));
-    }, 3000); return () => clearTimeout(t);
-  }, [jobs]);
+  React.useEffect(() => watchCreatives(Object.values(jobs), updates => {
+    setJobs(cur => Object.fromEntries(Object.entries(cur).map(([key, job]) => [key, updates.get(job) ?? job])));
+  }), [jobs]);
   const ws = React.useContext(WorkspaceContext); const [copied, setCopied] = React.useState<number | null>(null);
   if (!items?.length) return null;
   const gen = async (i: number, a: AdItem) => {
@@ -126,7 +123,7 @@ export function AdCards({ did, client }: { did: number; client?: string }) {
                 : !j ? <Button size="sm" onClick={() => gen(i, a)}>Generate {a.kind === "video" ? "video" : "image"}</Button>
                 : LIVE.includes(j.status) ? <p className="flex items-center gap-1.5 text-signal"><Loader2 size={13} className="animate-spin" />Generating… {j.stage ?? ""}{j.kind === "video" ? " (videos take a few minutes)" : ""}</p>
                 : j.status === "done" && j.url ? (j.kind === "video" ? <video src={j.url} controls className="w-full rounded" /> : <img src={j.url} alt={a.hook} className="w-full rounded" />)
-                : <><p className="text-amber-800">{j.message || SOFT}</p><button className="mt-1 underline" onClick={() => gen(i, a)}>Try again</button></>}
+                : <><p className="text-amber-800">{j.message || SOFT}</p>{j.status !== "unconfirmed" && <button className="mt-1 underline" onClick={() => gen(i, a)}>Try again</button>}</>}
             </div>
           </div>); })}
       </div>

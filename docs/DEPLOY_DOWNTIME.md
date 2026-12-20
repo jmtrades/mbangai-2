@@ -36,3 +36,34 @@ At about 17:3x UK an environment-variable change on the `mbang-ai` Render servic
 | C. Move state off the disk | SQLite → managed Postgres; `/data` uploads and stills → object storage (S3/R2); knowledge store baked into the image or on object storage | none: 2+ instances with rolling deploys | large migration (data layer, tests, backups); about $20–50/month more |
 
 The recommendation is A now, plus B for planned settings changes, with C as a scaling project. C is also part of the 700-member capacity plan (`docs/CAPACITY_700.md`).
+
+## Live traffic release procedure
+
+A push to an auto-deploy branch can restart the paying service. Keep review and
+container builds on non-production branches. Before promoting a release, pipe
+the current Render service JSON to `python scripts/rolling_preflight.py`.
+This read-only check exits nonzero on a persistent disk, fewer than two
+instances, an unverified readiness path, maintenance or auto-deploy. A passing
+result permits a rehearsal only. The command cannot block a direct Git push.
+
+1. Keep the current disk and service untouched. Establish a tested, restorable
+   backup. Prepare a separate diskless deployment using a shared database and
+   private object storage. Backfill files, verify checksums and tenant scopes,
+   and reconcile changes made during backfill. Verify approval receipts,
+   balances, pending renders, leases and webhook deduplication across replicas.
+   Never scale a copy of the existing local filesystem as a second writer.
+2. Use backward-compatible schema changes. Keep the previous build able to
+   read new records throughout the rollback window. Verify the candidate and
+   previous version against the same isolated DEMO data, with sends and
+   charges blocked. Route only after both instances return 200 on `/ready`.
+3. Rehearse a rolling restart during sign-in, an upload, an active chat, a
+   render and a duplicate webhook. Verify reconnection, a single worker claim
+   and a single receipt. Any 5xx, lost draft, stale balance, cross-workspace
+   read or repeated action blocks promotion.
+4. Promote the exact tested SHA after the live checklist is complete. Keep the
+   old service available for rollback with writes fenced to one authoritative
+   store. If checks fail, return traffic to the last verified build and drain
+   the candidate. Never restore a stale disk over new customer transactions.
+
+Render documents the persistent disk limitation in
+[Deployment limitations](https://render.com/docs/disks#disk-limitations).

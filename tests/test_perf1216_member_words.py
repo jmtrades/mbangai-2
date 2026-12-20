@@ -19,7 +19,9 @@ import pytest
 from tests.test_L07_member_surface_clean import member, _gets, _fill  # noqa: F401  (the member-workspace fixture and the route list)
 
 # Case matters for the short ones: "sop" inside a key such as sop_timing is not a word a member reads, "SOP" is.
+ATTRIBUTION = re.compile(r"saved course notes|programme['’]s (?:training|material|own sales rules)|every programme tool", re.I)
 BANNED = re.compile(
+    rf"(?i:{ATTRIBUTION.pattern}|Lessons:|the course['’]s|course passage|programme['’]s method|LOCKED NAMES FROM THE OFFER|Earlier in this chat the owner said|/api/mbang/deliverables/|your your CRM|Activation: commit|\bcitations?\b)|"
     r"\bClaude\b|\bChatGPT\b|\bGPT(?:-?\d[\w.]*)?\b|\bGrok\b|\bAnthropic\b|\bOpenAI\b|\bxAI\b"
     r"|\bGoHighLevel\b|\bHighLevel\b|\bGHL\b|\bHaynes\b|\bSOPs?\b"
     r"|\b[Cc]ited\b|\b[Pp]rogramme library\b|\b(?:[Ll]esson|[Mm]odule)\s+#?\d+\b")
@@ -46,7 +48,9 @@ def hits(text):
 # ------------------------------------------------------------------ the scan itself is honest
 @pytest.mark.parametrize("bad", ["Built with Claude", "GPT-4 wrote this", "ask ChatGPT", "Grok said", "by Anthropic", "OpenAI model", "xAI credits",
                                  "your GoHighLevel account", "open HighLevel", "sync to GHL", "the Haynes method", "see the SOP", "two SOPs",
-                                 "as cited above", "the programme library", "Lesson 4 covers it", "module 12"])
+                                 "as cited above", "the programme library", "Lesson 4 covers it", "module 12",
+                                 "saved course notes", "the programme's training", "your programme’s material",
+                                 "the programme's own sales rules", "every programme tool"])
 def test_the_scan_catches_each_banned_word(bad):
     assert hits(bad), bad
 
@@ -158,3 +162,109 @@ def test_the_growth_lab_hint_does_not_say_sop():
     f = ROOT / "web" / "src" / "views" / "Beyond.tsx"
     if not f.exists(): pytest.skip("web source not in this checkout")
     assert "webinar SOP" not in f.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("leak", [
+    "Lessons: objection handling", "the course’s setter guidance", "course passage", "programme's method",
+    "LOCKED NAMES FROM THE OFFER", "Earlier in this chat the owner said", "/api/mbang/deliverables/29",
+    "your your CRM", "Activation: commit launch-v", "Verify citations",
+])
+def test_enterprise_leak_variants_are_detected(leak):
+    assert hits(leak)
+
+
+def test_enterprise_progress_and_identity_text():
+    from operator_ai import runtime, agent, voice_style, mbang
+    for line in ("Retrieve the course's setter guidance", "Retrieve the course passage behind each rule",
+                 "Score each criterion with exact fixes + citations", "Verify citations and compute the score"):
+        for clean in (runtime.member_step, agent._member_step_text):
+            assert clean(line) and not hits(clean(line))
+    assert not hits(voice_style.PROGRAMME_DISCLOSURE + mbang.BYLINE)
+    assert "AI assistant" in voice_style.PROGRAMME_DISCLOSURE and "not a person" in voice_style.PROGRAMME_DISCLOSURE
+
+
+@pytest.mark.parametrize("name", ["Reviewer", "AdsOps", "Crm", "Workspace", "Deck", "WebinarOps", "Sales", "Accountability"])
+def test_member_tool_guidance_hides_training_and_prompt_details(name):
+    text = _visible_strings((ROOT / "web" / "src" / "views" / f"{name}.tsx").read_text(encoding="utf-8"))
+    assert not hits(text)
+    # Scan both alternatives of the voice switch, including the buyer workspace.
+    assert not re.search(r"\b(?:course|lessons?|programme['’]s training)\b", text, re.I)
+
+
+def test_member_voice_deck_brief_and_powerpoint_have_only_speaker_references(monkeypatch):
+    import io
+    from pptx import Presentation
+    from operator_ai import tenancy, voice_deck
+    from operator_ai.verifier import member_exports
+    monkeypatch.setattr(tenancy, "is_client", lambda: True)
+    source = {"title": "Workshop", "segments_missing": [], "slides": [
+        {"segment": "Close", "title": "Reserve a place", "bullets": [{"text": "Pick a time", "cite": "note L2"}],
+         "library": {"file": "internal-material", "title": "Lesson 39", "quote": "private example"}}
+    ], "canva_brief": "internal-material"}
+    buyer = {"role": "owner"}
+    d = member_exports.outline(source, buyer)
+    brief = voice_deck.canva_brief(d, "Workshop")
+    presentation = Presentation(io.BytesIO(voice_deck.to_pptx(d)))
+    notes = presentation.slides[1].notes_slide.notes_text_frame.text
+    combined = json.dumps(d) + brief + notes + presentation.slides[0].placeholders[1].text
+    assert not hits(combined)
+    assert "internal-material" not in combined and "private example" not in combined and "DEMO" not in combined
+    assert "note L2" in notes and "Pick a time" in notes and "note L2" in brief
+    monkeypatch.setattr(tenancy, "is_client", lambda: False)
+    assert member_exports.outline(source, {"role": "student"}) == d
+    assert member_exports.outline(source, buyer)["slides"][0]["library"]["file"] == "internal-material"
+
+
+def test_workspace_run_filters_source_fields_and_export_rows_without_changing_saved_steps(monkeypatch):
+    from operator_ai import tenancy
+    from operator_ai.verifier import member_exports as exports
+    monkeypatch.setattr(tenancy, "is_client", lambda: False)
+    staff = {"role": "owner"}
+    member = {"role": "student"}
+    kb = {"key_points": ["Check attendance first.", "SOP: Lesson 81"], "passages": [
+        {"ref": "S1", "title": "Lesson 81", "lines": "16–22", "quote": "internal-material"}]}
+    plan = {"tool": "kb_search", "why": "ground the answer in the course", "query": "internal-material"}
+    run = {"plan": [plan], "answer": "Check attendance first [S1].\nCourse: 1 matching passages.",
+           "steps": [dict(plan, n=1, status="ok", output=kb, input={"query": "internal-material"}),
+                     {"tool": "write_sheet", "output": {"file_id": 10}, "status": "ok"}]}
+    visible = exports.workspace_run(run, member)
+    assert not hits(json.dumps(visible)) and "internal-material" not in json.dumps(visible)
+    assert visible["answer"] == "Check attendance first." and visible["steps"][1]["output"]["file_id"] == 10
+    assert exports.sheet_rows(kb, member) == [{"Recommendation": "Check attendance first."}]
+    assert exports.workspace_run(run, staff)["steps"][0]["output"] == kb
+    assert exports.sheet_rows(kb, staff)[0]["quote"] == "internal-material"
+
+
+def test_member_coach_pause_does_not_expose_source_material(monkeypatch):
+    import operator_ai.app as api
+    monkeypatch.setattr(api.llm, "budget_zero", lambda: True)
+    state = api._coach_ai_state()
+    assert state["on"] is False and "paused" in state["message"].lower()
+    assert "ask a question" in state["message"] and not hits(state["message"])
+
+
+def test_member_page_guidance_does_not_describe_internal_training():
+    # Keep the owner source panels and legal pages out of this member copy check.
+    views = ROOT / "web" / "src" / "views"
+    assert not ATTRIBUTION.search((views.parent / "lib" / "docs.ts").read_text(encoding="utf-8"))
+    for page in ("Home", "Calls", "Capabilities", "Coaching", "Workers", "Computer", "Onboarding", "Start"):
+        assert not ATTRIBUTION.search((views / (page + ".tsx")).read_text(encoding="utf-8")), page
+
+
+def test_shared_worker_instructions_stay_internal_for_workspace_owners(member, monkeypatch):
+    from operator_ai import workers
+    result = member["c"].get("/api/workers")
+    assert result.status_code == 200
+    shared = [r for r in result.json() if r["locked"]]
+    assert shared and all(r["instructions"] == "Shared worker (locked)." for r in shared)
+    # Reproduce both legacy shared rows and member-authored instructions.
+    skill = shared[0]["skill"]
+    rows = [{"skill": skill, "shared": 1, "instructions": "internal", "corpora": None, "input": None},
+            {"skill": skill, "shared": 0, "instructions": "Keep my headline", "corpora": None, "input": None}]
+    monkeypatch.setattr(workers.db, "q", lambda *a, **kw: rows)
+    user = {"role": "owner", "username": "demo-member"}
+    for tenant, demo, expected in [(True, False, "Shared worker (locked)."), (False, True, "Shared worker (locked)."),
+                                   (False, False, "internal")]:
+        monkeypatch.setattr(workers.db, "is_tenant_db", lambda value=tenant: value)
+        monkeypatch.setattr(workers.db, "is_demo_db", lambda value=demo: value)
+        assert [r["instructions"] for r in workers.list_workers(user)] == [expected, "Keep my headline"]

@@ -56,8 +56,17 @@ export const updatingSignal = {
 };
 export const isRestartStatus = (s: number) => s === 502 || s === 503 || s === 504;
 /** One health check: clears the "updating" banner once the app answers again (called every 5 s while it shows). */
-export function probeUpdating() {
-  fetch("/api/health", { credentials: "same-origin", cache: "no-store" }).then((r) => { if (r.ok) updatingSignal.set(false); }, () => undefined);
+let probing = false;
+export async function probeUpdating() {
+  if (probing || !updating) return;
+  probing = true;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4500);
+  try {
+    const r = await fetch("/ready", { credentials: "same-origin", cache: "no-store", signal: controller.signal });
+    if (r.ok && r.headers.get("Content-Type")?.includes("application/json")) updatingSignal.set(false);
+  } catch { /* The next scheduled check can recover. */ }
+  finally { clearTimeout(timer); probing = false; }
 }
 /** Backoff for a read during a restart: 2, 4, 8, 15, 15, ... seconds; gives up after ~2 minutes (attempt index from 0). */
 export function restartDelay(attempt: number): number | null {
@@ -77,14 +86,17 @@ export function isSessionLoss(status: number, url: string): boolean {
   let p = url; try { p = new URL(url, location.href).pathname; } catch { /* keep raw */ }
   return p.startsWith("/api/") && p !== "/api/me" && !p.startsWith("/api/auth/") && !/login|signup|join|reset/i.test(p);
 }
-async function fail(r: Response): Promise<never> {
+const unconfirmedWrite = "We couldn't confirm the change. Refresh to check its status before trying again.";
+async function fail(r: Response, writing = false): Promise<never> {
   if (isSessionLoss(r.status, r.url)) sessionSignal.fire();
   let msg = r.statusText; let j: Record<string, unknown> | undefined;
   try { j = await r.json(); msg = typeof j?.detail === "string" ? j.detail : msg; } catch { /* not json */ }
   // F-099: a server error with no explanation of its own reads as plain words, never "Internal Server Error" / "Bad Gateway"
-  if (r.status >= 500 && !(typeof j?.detail === "string" && j.detail.trim())) msg = r.status === 503 || r.status === 502 || r.status === 504
-    ? "The server is busy or restarting. Nothing was lost; try again in a few seconds."
-    : "Something went wrong on our side. Nothing was lost; try again in a moment.";
+  if (r.status >= 500 && !(typeof j?.detail === "string" && j.detail.trim())) {
+    msg = writing ? unconfirmedWrite : isRestartStatus(r.status)
+      ? "The server is busy or restarting. Try again in a few seconds."
+      : "Something went wrong on our side. Nothing was lost. Try again in a moment.";
+  }
   noteCredits(r, j);
   throw new ApiError(r.status, r.status === 401 ? "Sign in first" : r.status === 429 ? (j && typeof j.detail === "string" ? j.detail : "Busy for a moment. Give it a few seconds and try again.") : r.status === 403 ? (msg && msg !== "Forbidden" ? msg : "Your role can't open this") : msg, j);
 }
@@ -111,7 +123,23 @@ export const costConfirm = {
 };
 export const isCostQuote = (b: unknown): b is CostQuote => !!b && typeof b === "object" && (b as { code?: unknown }).code === "confirm_cost";
 
-export async function api<T = unknown>(url: string, body?: unknown, idemKey?: string): Promise<T> {
+// Leave no delayed retry behind when a page is closed or its read times out.
+function waitForRetry(ms: number, signal?: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    const abort = () => {
+      clearTimeout(timer);
+      reject(new ApiError(0, "The request was cancelled."));
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", abort);
+      resolve();
+    }, ms);
+    if (signal?.aborted) abort();
+    else signal?.addEventListener("abort", abort, { once: true });
+  });
+}
+
+export async function api<T = unknown>(url: string, body?: unknown, idemKey?: string, signal?: AbortSignal): Promise<T> {
   let r: Response;
   const payload = body === undefined ? "" : JSON.stringify(body);
   const key = body === undefined ? "" : (idemKey || idemKeyFor(url, payload));
@@ -119,19 +147,21 @@ export async function api<T = unknown>(url: string, body?: unknown, idemKey?: st
   let restarts = 0;
   for (let i = 0; ; i++) {
     try {
-      r = await fetch(url, body === undefined ? { credentials: "same-origin" } :
-        { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "Idempotency-Key": key, ...(confirmed ? { "X-Confirm-Credits": confirmed } : {}) }, body: payload });
+      r = await fetch(url, body === undefined ? { credentials: "same-origin", signal } :
+        { method: "POST", credentials: "same-origin", signal, headers: { "Content-Type": "application/json", "Idempotency-Key": key, ...(confirmed ? { "X-Confirm-Credits": confirmed } : {}) }, body: payload });
     } catch {
+      if (signal?.aborted) throw new ApiError(0, body === undefined ? "The request timed out. Please try again." : unconfirmedWrite);
+      if (body !== undefined) { updatingSignal.set(true); throw new ApiError(0, unconfirmedWrite); }
       const wait = body === undefined && typeof navigator !== "undefined" && navigator.onLine !== false ? restartDelay(restarts) : null;
-      if (wait !== null) { updatingSignal.set(true); restarts++; i--; await new Promise((z) => setTimeout(z, wait)); continue; }
+      if (wait !== null) { updatingSignal.set(true); restarts++; i--; await waitForRetry(wait, signal); continue; }
       if (typeof navigator === "undefined" || navigator.onLine !== false) updatingSignal.set(true);
       throw new ApiError(0, "The app is updating. This usually takes about a minute; press the button again once this message clears.");
     }
     if (isRestartStatus(r.status) && pathOf(url).startsWith("/api/") && !(r.headers.get("Content-Type") || "").includes("json")) {   // the platform proxy's page, not an app answer
       updatingSignal.set(true);
       const wait = body === undefined ? restartDelay(restarts) : null;
-      if (wait !== null) { restarts++; i--; await new Promise((z) => setTimeout(z, wait)); continue; }
-    } else updatingSignal.set(false);
+      if (wait !== null) { restarts++; i--; await waitForRetry(wait, signal); continue; }
+    } else if (r.ok && pathOf(url).startsWith("/api/") && pathOf(url) !== "/api/health") updatingSignal.set(false);
     if (r.status === 409 && body !== undefined && !confirmed) {   // the cost dialog: nothing ran yet, so asking and resending is safe
       let q: unknown; try { q = await r.clone().json(); } catch { q = undefined; }
       if (isCostQuote(q)) {
@@ -143,9 +173,9 @@ export async function api<T = unknown>(url: string, body?: unknown, idemKey?: st
     // A23: the session/auth reads the shell waits on after sign-in get ONE quick retry (0.5 s), never the 10.5 s backoff ladder.
     const quick = /^\/api\/(me|auth\/|session|login)/.test(url);
     if (r.status !== 429 || body !== undefined || i >= (quick ? 1 : 3)) break;
-    await new Promise((z) => setTimeout(z, quick ? 500 : 1500 * 2 ** i));
+    await waitForRetry(quick ? 500 : 1500 * 2 ** i, signal);
   }
-  if (!r.ok) { if (r.status === 402) pokeCredits(); return fail(r); }
+  if (!r.ok) { if (r.status === 402) pokeCredits(); return fail(r, body !== undefined); }
   noteCredits(r);
   const out = await (r.json() as Promise<T>);
   if (chargesCredits(body === undefined ? "GET" : "POST", url, out)) {
@@ -218,15 +248,16 @@ export async function runAgent<O>(url: string, body: unknown, onTick?: (r: RunDe
 }
 
 /** PUT / PATCH / DELETE with the same error handling as api(). */
-export async function send<T = unknown>(method: "PUT" | "PATCH" | "DELETE", url: string, body?: unknown): Promise<T> {
+export async function send<T = unknown>(method: "PUT" | "PATCH" | "DELETE", url: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   let r: Response;
-  try { r = await fetch(url, { method, credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) }); }
+  try { r = await fetch(url, { method, credentials: "same-origin", signal, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) }); }
   catch {   // sweep t981u: a dropped connection used to surface as the browser's own "Failed to fetch"
+    if (signal?.aborted) throw new ApiError(0, unconfirmedWrite);
     throw new ApiError(0, typeof navigator !== "undefined" && navigator.onLine === false
-      ? "You're offline. Nothing was saved; reconnect and try again."
-      : "We couldn't reach the server, so nothing was saved. Try again in a few seconds.");
+      ? "You're offline. Reconnect and check whether your change was saved."
+      : "We couldn't reach the server to confirm your change. Refresh to check whether it was saved.");
   }
-  if (!r.ok) return fail(r);
+  if (!r.ok) return fail(r, true);
   noteCredits(r);
   const out = await (r.json() as Promise<T>);
   if (chargesCredits(method, url, out)) pokeCredits();

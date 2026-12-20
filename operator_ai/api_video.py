@@ -63,8 +63,8 @@ def footage_link(p: dict = Body(...), u=Depends(R("mbang"))):
 def pkg_library(pid: str, u=Depends(R("mbang"))):
     p = VA.get(u["username"], pid)
     if not p: raise HTTPException(404, "not found")
-    lib = FA.library(u["username"], exclude=p.get("upload"))
-    return {k: [{"id": x["id"], "name": x["name"], "secs": x["secs"]} for x in v] for k, v in lib.items()} | {"logo": bool(FA._logo(u["username"]))}
+    lib = FA.library(u["username"], exclude=p.get("upload"), pkg=p)
+    return {k: [{"id": x["id"], "name": x["name"], "secs": x["secs"]} for x in v] for k, v in lib.items()} | {"logo": bool(FA._logo(u["username"], p))}
 
 @router.post("/api/mbang/agent/video_ads/{pid}/render")
 def pkg_render(pid: str, p: dict = Body(default={}), u=Depends(R("mbang"))):

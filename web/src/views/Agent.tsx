@@ -1,3 +1,4 @@
+import { watchCreatives } from "@/lib/watchCreatives";
 import { ChatLanguage, useChatLanguage } from "@/components/ChatLanguage";
 import { QuickTheme } from "@/components/shell";
 import { FunnelConnections } from "@/components/FunnelConnections";
@@ -56,7 +57,7 @@ const A = `${ASK_API}/agent`;
 type Ev = { t: string; ts?: number; at?: number; i?: number; [k: string]: unknown };
 interface Msg { id: number; role: "user" | "assistant"; text: string; created: number; meta: { status?: string; events?: Ev[]; ms?: number; first_ms?: number | null; sources?: number; attachments?: { id: string; name: string; kind: string; words?: number }[]; superseded?: boolean; feedback?: { rating: number } | null; assistant?: string; credits?: number } }
 interface ThreadRow { id: number; title: string; updated: number; status?: string; project?: string; shared?: number | boolean }
-interface Hello { brand: string; disclosure: string; client: boolean; user: string; role: string; profile: Record<string, string | number>; owner_tools: boolean }
+interface Hello { can_edit_footage?: boolean; brand: string; disclosure: string; client: boolean; user: string; role: string; profile: Record<string, string | number>; owner_tools: boolean }
 
 const STARTERS: { icon: LucideIcon; title: string; hint: string; text: string; owner?: boolean }[] = [
   { icon: Copy, title: "Replicate a winning ad", hint: "Paste a Meta Ad Library link or ad screenshot to replicate it for your offer", text: "Replicate a winning ad. Paste a Meta Ad Library link or ad screenshot to replicate it for your offer: " },
@@ -171,6 +172,9 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   useDialog(drawerRef, () => setDrawer(false), drawer);   // mobile chat drawer: Escape closes, Tab stays inside
   const [draft, setDraft] = React.useState(() => { try { const d = sessionStorage.getItem("agent_draft"); if (d) { sessionStorage.removeItem("agent_draft"); return d; } } catch { /* ignore */ } return ""; });
   const [sending, setSending] = React.useState(false);
+  // The composer and voice controls can submit in the same render. Lock before
+  // starting the request, even before React updates the disabled state.
+  const submitting = React.useRef(false);
   const [newClient, setNewClient] = React.useState(clientFromHash);   // P9 #15: "" = building for your own business
   const [note, setNote] = React.useState<string | null>(null);
   const activeChat = React.useRef(cur);
@@ -192,7 +196,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const [shareNote, setShareNote] = React.useState("");
   const [speakOn, setSpeakOn] = useSpeaker();
   const [handsFree, setHandsFree] = React.useState(false);
-  const att = useAttachments();
+  const att = useAttachments(cur == null ? "new:" + newClient : "thread:" + cur);
   const submitRef = React.useRef<(t: string) => void>(() => undefined);
   const mic = useMic(React.useCallback((t: string, auto: boolean) => { if (auto) submitRef.current(t); else setDraft((d) => (d.trim() ? `${d.trim()} ${t}` : t)); }, []));
   const mine = React.useRef(new Set<number>());   // turns started in this tab: only these get read aloud
@@ -263,9 +267,13 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
     const t = text.trim(); const files = att.ready;
     if (th.running && !files.length && isStop(t)) { stopRun(); }   // E-04: a typed STOP always goes through, even mid-build
     else if (loadingClient || (!t && !files.length) || sending || th.running || att.busy) return;
-    setSending(true); setNote(null); pinned.current = true; stopSpeaking(); setShowLib(false);
+    if (att.failed || att.notice) {
+      setNote(att.failed ? "Remove the failed file or attach it again before sending." : "Check the attachment limit before sending.");
+      return;
+    }
+    if (submitting.current) return;
     const now = Date.now() / 1000;
-    const shown = t || (files.some((f) => f.kind === "recording" || f.kind === "transcript") ? "Review this call." : "Review this.");
+    const shown = t === "/funnel-files" ? "Use these files in my funnel." : t || (files.some((f) => f.kind === "recording" || f.kind === "transcript") ? "Review this call." : "Review this.");
     const umeta = files.length ? { attachments: files.map((f) => ({ id: f.id, name: f.name, kind: f.kind, words: f.words })) } : {};
     // hardening3: one id per send. If the server restarts mid-send, the same send goes again with the same id and the server returns
     // the first one, so a message is never posted twice and the member doesn't have to resend it.
@@ -278,7 +286,9 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
       if (activeChat.current === cur) setNote("Connection interrupted. Retrying this message…");
     };
     const body = { text: t, attachments, client_id, reply_language: language.code, for_client: forClient || null };
+    submitting.current = true;
     try {
+      setSending(true); setNote(null); pinned.current = true; stopSpeaking(); setShowLib(false);
       let id = cur, mid: number;
       if (!id) {
         const r = await sendOnce<{ id: number; message_id: number }>(`${A}/threads`, body, retryNotice); id = r.id; mid = r.message_id;
@@ -305,7 +315,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
         : e instanceof ApiError && (e.status === 0 || e.status >= 502) ? "We lost the connection. Your draft is safe. Try sending again."
         : "We couldn’t confirm delivery. Try sending again.");
       if (t) setDraft(current => current || t);
-    } finally { setSending(false); }
+    } finally { submitting.current = false; setSending(false); }
   };
   submitRef.current = (x: string) => { void submit(x); };
   // one front door: the top ask bar, Home's hero and the old #/ask route all land here with ?ask=<text>
@@ -379,8 +389,16 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
           {myClients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       )}
-      <AttachChips att={att} /></>}
-      canEmpty={att.ready.length > 0 && !att.busy} onFiles={(f) => att.add(f)} status={mic.listening ? (handsFree ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : (mic.msg || (metered && credits.credits?.chat_max ? language.code && language.code!=="en" && !(credits.credits.web_max && credits.credits.web_max>credits.credits.chat_max) ?
+      <AttachChips att={att} />
+      {att.ready.length > 0 && !att.busy && !att.failed && !att.notice && !draft.trim() && (
+        <div className="flex flex-wrap gap-2 px-4 pt-2 text-xs">
+          <button type="button" className="min-h-9 rounded-full border border-border px-3 hover:bg-muted" disabled={busyAll}
+            onClick={() => void submit("/funnel-files")}>Use in funnel</button>
+          {hello?.can_edit_footage && att.ready.some(file => file.video) && <button type="button" className="min-h-9 rounded-full border border-border px-3 hover:bg-muted" disabled={busyAll}
+            onClick={() => setDraft("Cut my footage into UGC ads. Keep my own words, find the strongest hooks and show me the cuts before publishing.")}>Edit into UGC ads</button>}
+        </div>
+      )}</>}
+      canEmpty={att.ready.length > 0 && !att.busy} onFiles={busyAll ? undefined : (f) => att.add(f)} status={mic.listening ? (handsFree ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : (mic.msg || (metered && credits.credits?.chat_max ? language.code && language.code!=="en" && !(credits.credits.web_max && credits.credits.web_max>credits.credits.chat_max) ?
         language.t("Up to % credits per reply. Clarifications, pause and stop are free.").replace("%",String(credits.credits.chat_max)) : `Up to ${credits.credits.chat_max} credits per reply${credits.credits.web_max && credits.credits.web_max > credits.credits.chat_max ? `, ${credits.credits.web_max} with web search (I ask first)` : ""}. Clarifications, pause and stop are free.` : undefined))} />
   );
   const empty = !cur || (th.msgs !== null && th.msgs.length === 0 && !th.err);
@@ -460,8 +478,8 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
 
       <main id="main" className="flex h-dvh min-h-0 min-w-0 flex-col">
         <header className={cn("relative z-30 flex h-14 shrink-0 items-center gap-1 bg-background/85 px-2 sm:gap-3 sm:px-4 backdrop-blur lg:px-8", !simple && "border-b border-border/70")}>
-          <button className="-ml-1 rounded-md p-1.5 hover:bg-muted lg:hidden" onClick={() => setDrawer(true)} aria-label="Open chats"><Menu size={19} /></button>
-          <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{share ? "Shared chat" : showLib ? language.t("Everything I've made") : panel === "sched" ? "Schedules and reports" : panel === "asst" ? "My assistants" : cur ? threads?.find((t) => t.id === cur)?.title ?? "Chat" : <span className="text-muted-foreground">{language.t("New chat")}</span>}</p>
+          <button className="-ml-1 rounded-md p-1.5 hover:bg-muted lg:hidden max-[359px]:mr-auto" onClick={() => setDrawer(true)} aria-label="Open chats"><Menu size={19} /></button>
+          <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium max-[359px]:sr-only">{share ? "Shared chat" : showLib ? language.t("Everything I've made") : panel === "sched" ? "Schedules and reports" : panel === "asst" ? "My assistants" : cur ? threads?.find((t) => t.id === cur)?.title ?? "Chat" : <span className="text-muted-foreground">{language.t("New chat")}</span>}</p>
 {!simple && <span className="hidden items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11.5px] text-muted-foreground sm:inline-flex" title={AI_LINE}><ShieldCheck size={13} className="text-ok" /> Drafts only · nothing is sent</span>}
           {shareNote && <span className="hidden max-w-[320px] truncate text-[11.5px] text-ok md:inline" role="status">{shareNote}</span>}
           {cur && !showLib && !panel && !share && <button onClick={shareCur} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground" title="Copy a read-only link for people in this workspace"><ExternalLink size={14} /> <span className="hidden sm:inline">Share</span></button>}
@@ -855,25 +873,14 @@ function QuickReplies({ options, onPick, disabled }: { options: string[]; onPick
 
 type Variant = { label?: string; file?: string; url?: string; aspect?: string };
 type AdCopy = { headline?: string; sub?: string; cta?: string; offer?: string; bullets?: string[]; hook_lines?: string[]; vo?: string };
-type Job = { for_client?: string; preview?: boolean; id?: string; status?: string; message?: string; url?: string; kind?: string; progress?: number; stage?: string; aspect?: string; brief?: string; created?: number; updated?: number; file?: string;
+type Job = { charged?: number; for_client?: string; preview?: boolean; id?: string; status?: string; message?: string; url?: string; kind?: string; progress?: number; stage?: string; aspect?: string; brief?: string; created?: number; updated?: number; file?: string;
   ad_style?: string; style_label?: string; seconds?: number; captions?: boolean; hook?: string; cta?: string; custom_style?: string;
   source?: string; reason?: string; spec?: string; layout?: string; variants?: Variant[]; copy?: AdCopy; queue_position?: number; wait_label?: string;
-  choice?: { buy_url?: string | null; preview?: boolean } };
-const INHOUSE_WHY: Record<string, string> = { no_credits: "Professional renders are out of credits", cap: "Today's professional render limit is reached", needs_key: "Professional renders aren't switched on", failed: "The professional render didn't pass the check", timeout: "The professional render took too long" };
+  direction?: Record<string, string>; script?: string; look?: string; requested_seconds?: number; studio_mode?: string;
+  choice?: { buy_url?: string | null; preview?: boolean };
+  provenance?: { provider?: string; model?: string; request_id?: string; cost_usd?: number | null } };
+const INHOUSE_WHY: Record<string, string> = { no_credits: "The professional render was unavailable", unavailable: "The professional render was unavailable", cap: "Today's professional render limit is reached", needs_key: "Professional renders aren't switched on", failed: "The professional render didn't pass the check", timeout: "The professional render took too long" };
 const LIVE_JOB = ["queued", "generating", "checking"];
-function useJob(initial: Job) {
-  const [job, setJob] = React.useState<Job>(initial);
-  React.useEffect(() => { if (initial?.status && (initial.status !== job.status || initial.url !== job.url) && !(job.status === "done")) setJob(initial); }, [initial?.status, initial?.url]);   // eslint-disable-line react-hooks/exhaustive-deps
-  React.useEffect(() => {
-    if (!job?.id || !LIVE_JOB.includes(String(job.status))) return;
-    let fails = 0;
-    const t = window.setInterval(async () => {
-      try { const n = await api<Job>(`${ASK_API}/creatives/jobs/${job.id}`); fails = 0; setJob(n); } catch { if (++fails > 20) clearInterval(t); }
-    }, 4000);
-    return () => clearInterval(t);
-  }, [job?.id, job?.status]);
-  return [job, setJob] as const;
-}
 function Elapsed({ from }: { from?: number }) {
   const [, tick] = React.useState(0);
   React.useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t); }, []);
@@ -883,25 +890,65 @@ function Elapsed({ from }: { from?: number }) {
 }
 function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPreview?: () => void }) {
   const [jobs, setJobs] = React.useState<Job[]>([j0]);
-  React.useEffect(() => { setJobs((js) => [j0, ...js.slice(1)]); }, [j0?.status, j0?.url]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    setJobs(js => {
+      if (js[0]?.id !== j0?.id) return [j0];
+      if (js[0]?.status === "done" || (js[0]?.status === "unconfirmed" && LIVE_JOB.includes(String(j0?.status)))) return js;
+      return [j0, ...js.slice(1)];
+    });
+  }, [j0?.id, j0?.status, j0?.url]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => watchCreatives(jobs, updates => {
+    setJobs(cur => cur.map(job => updates.get(job) ?? job));
+  }), [jobs]);
   const [busy, setBusy] = React.useState(false); const [err, setErr] = React.useState<string | null>(null);
+  const submitting = React.useRef(false);
+  const [checkOrder, setCheckOrder] = React.useState(false);
   const again = async () => {
-    const base = jobs[0]; setBusy(true); setErr(null);
+    if (submitting.current || checkOrder) return;
+    submitting.current = true;
+    const base = jobs[0];
     const last = jobs[jobs.length - 1];
-    try { const n = await api<Job>(`${ASK_API}/creatives/generate`, { kind: base.kind, for_client: base.for_client, preview: base.preview, aspect: base.aspect, prompt: base.brief ?? "", copy: last?.copy ?? base.copy, style: base.ad_style, custom_style: base.custom_style, seconds: base.seconds, captions: base.captions, hook: base.hook, cta: base.cta }); setJobs((js) => [...js, n]); }
-    catch (e) { setErr(e instanceof ApiError && e.status === 403 ? "Professional renders are owner-only." : ov("That one didn't start. Hit it again in a moment.", "Couldn't start another one just now. Try again in a moment.")); }
-    finally { setBusy(false); }
+    const seconds = base.requested_seconds;
+    const studio = base.studio_mode === "pro" && seconds === 15 ? "extended"
+      : base.studio_mode === "pro" && seconds === 10 ? "cinema"
+      : seconds ? `${seconds} seconds` : undefined;
+    setBusy(true);
+    setErr(null);
+    try {
+      const next = await api<Job>(`${ASK_API}/creatives/generate`, {
+        kind: base.kind, for_client: base.for_client, preview: base.preview, aspect: base.aspect,
+        prompt: base.brief ?? "", copy: last?.copy ?? base.copy, direction: base.direction,
+        style: base.ad_style, custom_style: base.custom_style, seconds: base.seconds,
+        captions: base.captions, hook: base.hook, cta: base.cta,
+        ...(base.kind === "video" ? { studio } : {}),
+        ...(base.kind === "presenter" ? { script: base.script, look: base.look } : {}),
+      });
+      setJobs(js => [...js, next]);
+    } catch (e) {
+      if (!(e instanceof ApiError) || !e.status || e.status >= 500) {
+        setCheckOrder(true);
+        setErr("We couldn't confirm this order. Check Your ads before trying again.");
+      } else if (e.status === 402 && e.body?.code === "out_of_credits") {
+        setErr("Check your MBang AI balance in Credits before starting another render.");
+      } else {
+        setErr(e.status === 403 ? "Only the workspace owner can start this render." : "This render didn't start. Check the details and try again.");
+      }
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
   };
   const anyLive = jobs.some((x) => LIVE_JOB.includes(String(x.status)));
-  const [cur] = useJob(j0);
-  const inh = cur?.source === "inhouse" || j0?.source === "inhouse";
+  const cur = jobs[jobs.length - 1];
+  const unconfirmed = jobs.some(job => job.status === "unconfirmed");
+  const inh = (cur?.source ?? j0?.source) === "inhouse";
   return (
     <div className="overflow-hidden rounded-[16px] border border-border bg-card">
       <div className="flex items-start gap-3.5 px-5 pt-4 pb-3">
         <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-[11px] bg-foreground text-background"><Clapperboard size={18} /></span>
         <div className="min-w-0 flex-1">
           <p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">
-            {inh ? <>{j0?.kind === "video" ? "Motion ad" : "Image ad"} · Made in-house{cur?.aspect ? ` · ${cur.aspect}` : ""}{Number(card?.credits ?? 0) > 0 ? ` · ${Number(card?.credits)} credits when it's delivered` : ""}</> : ["xai", "ai"].includes(String(cur?.source ?? j0?.source)) ? <>AI image{j0?.aspect ? ` · ${j0.aspect}` : ""}</> : <>Ad {j0?.kind ?? "creative"} · Professional render{card?.spec ? ` · ${String(card.spec)}` : ""}{j0?.aspect ? ` · ${j0.aspect}` : ""}</>}
+            {cur?.status === "unconfirmed" ? "Render status unavailable" : inh ? <>{j0?.kind === "video" ? "Motion ad" : "Image ad"} · {Number(cur?.charged ?? j0?.charged ?? 0) > 0 ? "Made in-house" : "0 credits (in-house design)"}{cur?.aspect ? ` · ${cur.aspect}` : ""}</> : ["xai", "ai"].includes(String(cur?.source ?? j0?.source)) ? <>AI image{j0?.aspect ? ` · ${j0.aspect}` : ""}</> : <>Ad {j0?.kind ?? "creative"} · Professional render{card?.spec ? ` · ${String(card.spec)}` : ""}{j0?.aspect ? ` · ${j0.aspect}` : ""}</>}
           </p>
           {(inh ? cur?.copy?.headline : null) || card?.headline ? <p className="font-display mt-0.5 text-[20px] leading-[1.2] text-balance">“{String((inh ? cur?.copy?.headline : null) || card?.headline)}”</p> : null}
           {inh ? <p className="mt-1 text-[12.5px] leading-snug text-muted-foreground">{String(cur?.reason ?? j0?.reason) === "inhouse" ? "Designed in-house from your copy with real type, no stock photo needed." : `${INHOUSE_WHY[String(cur?.reason ?? j0?.reason)] ?? "The professional render didn't finish"}, so this one was built in-house from your copy with real type.`}</p>
@@ -910,15 +957,15 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
         </div>
       </div>
       <div className={cn("grid gap-3 border-t border-border/70 px-5 py-4", jobs.length > 1 && "sm:grid-cols-2")}>
-        {jobs.map((j, i) => <CreativeJob key={`${j.id ?? "x"}-${i}`} job={j} n={jobs.length > 1 ? i + 1 : 0} />)}
+        {jobs.map((j, i) => <CreativeJob key={`${j.id ?? "x"}-${i}`} job={j} setJob={next => setJobs(cur => cur.map(job => job === j ? next : job))} n={jobs.length > 1 ? i + 1 : 0} />)}
       </div>
-      {(jobs.some((x) => x.status === "done") || jobs.every((x) => !LIVE_JOB.includes(String(x.status)))) && j0?.id && !["needs_key", "cap", "no_credits"].includes(String(j0.status)) ? (
+      {!unconfirmed && (jobs.some((x) => x.status === "done") || jobs.every((x) => !LIVE_JOB.includes(String(x.status)))) && j0?.id && !["needs_key", "cap", "needs_choice", "needs_credits", "paused_for_credits"].includes(String(cur.status)) ? (
         <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 bg-background/40 px-4 py-2.5">
-          <button onClick={again} disabled={busy || anyLive} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium text-foreground/85 transition hover:border-foreground/30 disabled:opacity-50">
-            {busy ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />} {inh ? (j0?.kind === "video" ? "Make another cut" : "Try another layout") : "Generate another"}{!inh && card?.credits ? <span className="font-normal text-muted-foreground">· ~{String(card.credits)} credits</span> : null}
+          <button onClick={again} disabled={busy || anyLive || checkOrder} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium text-foreground/85 transition hover:border-foreground/30 disabled:opacity-50">
+            {busy ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />} {inh ? (j0?.kind === "video" ? "Make another cut" : "Try another layout") : "Generate another"}{!inh && cur?.status === "done" && card?.credits ? <span className="font-normal text-muted-foreground">· ~{String(card.credits)} credits</span> : null}
           </button>
           {err && <span className="text-[12px] text-warn">{err}</span>}
-          {j0?.kind === "video" && onPreview && ["failed", "no_credits", "unavailable"].includes(String(j0.status)) ? (
+          {!checkOrder && cur?.kind === "video" && onPreview && ["failed", "no_credits", "unavailable"].includes(String(cur.status)) ? (
             <button type="button" onClick={onPreview} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium">Quick preview · workspace credits may apply</button>
           ) : null}
         </div>
@@ -926,8 +973,16 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
     </div>
   );
 }
-function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
-  const [j, setJob] = useJob(j0);
+// Older chat cards can predate server filtering. Only the workspace
+// wallet and monthly video allowance can request a member top-up.
+function renderMessage(j: Job) {
+  const message = j.message || "Not generated.";
+  if (j.status === "needs_choice" || j.status === "needs_credits" || j.status === "paused_for_credits") return message;
+  return j.status === "no_credits" || j.reason === "no_credits" || /no_credits|empty_balance|\b402\b|higgsfield|(?:studio|renderer|provider).{0,60}(?:credit|balance|funds)/i.test(message)
+    ? "This render couldn't finish. Try again later." : message;
+}
+
+function CreativeJob({ job: j, n, setJob }: { job: Job; n: number; setJob: (next: Job) => void }) {
   const [note, setNote] = React.useState("");
   const [editing, setEditing] = React.useState(false);
   const live = LIVE_JOB.includes(String(j?.status));
@@ -979,7 +1034,7 @@ function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
         </div>
       ) : (
         <div className="rounded-[10px] bg-muted/60 px-3 py-2.5 text-[13px] text-muted-foreground">
-          <p>{j.message || "Not generated."}</p>
+          <p>{renderMessage(j)}</p>
           {(j.status === "needs_choice" || j.status === "needs_credits") && (
             <p className="mt-2 flex flex-wrap gap-2">
               <a className="inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href="#/credits">Buy more credits</a>
@@ -1220,7 +1275,7 @@ function LibraryView({ open }: { open: (id: number) => void }) {
               {x.type === "creative" ? (
                 <div className="grid aspect-[4/3] place-items-center bg-background">
                   {x.status === "done" && x.url ? (x.kind === "video" ? <video src={x.url} muted playsInline controls preload="metadata" className="max-h-full max-w-full" /> : <img src={x.url} alt={x.title} className="max-h-full max-w-full object-contain" />)
-                    : <span className="px-4 text-center text-[12.5px] text-muted-foreground">{x.status === "no_credits" ? "Not rendered: professional renders are out of credits." : x.status === "failed" ? "This render didn't finish. Ask me for another." : x.status === "blocked" ? "Held back by the quality check." : "Rendering…"}</span>}
+                    : <span className="px-4 text-center text-[12.5px] text-muted-foreground">{x.status === "no_credits" ? "This render was unavailable. Try again later." : x.status === "failed" ? "This render didn't finish. Ask me for another." : x.status === "blocked" ? "Held back by the quality check." : "Rendering…"}</span>}
                 </div>
               ) : x.type === "site" && x.url ? <a href={x.url} target="_blank" rel="noreferrer" aria-label={`Open ${x.title} (new tab)`} className="block"><PageThumb url={x.url} label={x.title} className="aspect-[4/3] rounded-none border-0 border-b" /></a>
                 : <div className="grid aspect-[4/3] place-items-center bg-primary-soft/60"><FileText size={30} className="text-foreground/50" /></div>}

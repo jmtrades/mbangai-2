@@ -204,7 +204,7 @@ def render(cid, user, start=None, wait=None, tts=None):
     if not c or c["user"] != user: raise PermissionError("not your cut")
     pl = c["plan"]
     if not shutil.which("ffmpeg"):   # checked BEFORE any paid job starts: no credits are spent on shots this box can't stitch
-        c.update(status="blocked", message="ffmpeg: unavailable on this server, so nothing was rendered and no Higgsfield credits were spent.",
+        c.update(status="blocked", message="Video editing is unavailable right now. No shots were ordered or charged.",
                  capabilities={"ffmpeg": "unavailable"}); return _save_cut(c)
     c.update(status="rendering", message="Rendering the shots", jobs=[], estimate=cost_estimate(pl)); _save_cut(c)
     clips = []
@@ -255,4 +255,5 @@ def public(c):
     if not c: return None
     out = {k: c.get(k) for k in ("id", "status", "message", "plan", "jobs", "duration", "voice", "created", "estimate", "text_burned", "limits", "modalities_accessed", "capabilities")}
     if c.get("file"): out["url"] = f"/api/assistant/creatives/{c['file']}"
-    return out
+    from . import creative_jobs, media_visibility
+    return out if creative_jobs._platform_owner_view() else media_visibility.member_event(out)

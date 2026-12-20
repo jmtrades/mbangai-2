@@ -79,15 +79,19 @@ def answer_text(question, history="", mem="", max_tokens=1400):
 
 def t_answer(turn, sid, c, user):
     from . import llm, tools, guardrails, voice_style, agent_memory
+    from .planner.coach_context import product_help
     q = agent.scrub(turn.user_text)[:4000]
+    guidance = product_help(q)
     turn.step(sid, label="Thinking it through", tool="answer", status="running")
     if not (llm.available() or llm._proxied()):
         turn.step(sid, status="done")
-        turn.say("I need the AI switched on to answer that one properly. Ask me anything about your business and I'll work from your profile.")
+        turn.say(guidance or "I need the AI switched on to answer that one properly. Ask me anything about your business and I'll work from your profile.")
         return {"tool": "answer", "final": True, "ai": False}
     hist = _history(turn.tid)
     try: mem = agent_memory.block(user["username"], q)
     except Exception: mem = ""
+    if guidance:
+        mem += "\nWorkspace controls, for reference only if relevant to this request. " + guidance
     def _post(x):   # runs on each segment BEFORE it is shown, so nothing already on screen is ever rewritten
         x, _red = guardrails.redact_deceptive(x)
         return agent.unbacked_claims(voice_style.depersonalise(x), [{"tool": "answer"}])   # gp5: a general answer makes no file, so it never says one is ready

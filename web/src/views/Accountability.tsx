@@ -39,7 +39,7 @@ function MemberAccountability({ go }: { go: (k: string) => void }) {
   const s = d.data, a = s.actual === "no record" ? null : s.actual;
   return (
     <>
-      <PageHeader title="Accountability" subtitle="Your own week: what you logged against the targets worked out from your goal, price and capacity. Not programme benchmarks." />
+      <PageHeader title="Accountability" subtitle="Compare this week’s activity with targets based on your goal, price and available time." />
       <div className="mb-4 grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <Card>
           <CardHeader title={`Week of ${wkDate(s.week)}`} subtitle={s.targets_label} actions={<Badge tone={ST_TONE[s.status.level]}>{s.status.label}</Badge>} />
@@ -136,7 +136,7 @@ function CohortAccountability({ me, go, member }: { me: Me; go: (k: string) => v
               {me.features.includes("queue") && o.queued.length ? <button className="mt-2 text-[12.5px] underline underline-offset-2" onClick={() => go("queue")}>Open the approval queue</button> : null}
             </Card>
             <Card>
-              <CardHeader title="Course passages behind the next steps" />
+              <CardHeader title="Why these steps matter" />
               <EvidenceList items={o.evidence} max={5} />
             </Card>
           </div>

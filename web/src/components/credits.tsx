@@ -16,7 +16,7 @@ export function CreditsChip({ credits, onOpen }: { credits: Credits | null; onOp
   const tone = credits.out ? "text-bad ring-[color-mix(in_oklab,var(--bad)_35%,transparent)]" : credits.low ? "text-warn ring-[color-mix(in_oklab,var(--warn)_40%,transparent)]" : "text-muted-foreground ring-[color-mix(in_oklab,var(--foreground)_12%,transparent)]";
   return (
     <button type="button" onClick={onOpen} title={`${amount} credits${detail}`} data-testid="credits-pill"
-      className={cn("inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] tabular-nums ring-1 transition-colors hover:text-foreground", tone)}>
+      className={cn("inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2 sm:px-3 text-[13px] tabular-nums ring-1 transition-colors hover:text-foreground", tone)}>
       <Coins size={13} aria-hidden /><span>{amount}<span className="sr-only sm:not-sr-only"> credits</span><span className="sr-only">{detail}</span></span>
     </button>
   );

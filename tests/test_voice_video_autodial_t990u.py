@@ -168,6 +168,9 @@ def test_owner_kill_switch_stops_all_dialling(ad):
 
 class FakeCRM:
     """A stand-in HighLevel: records what would have been sent. Nothing leaves the test."""
+    # This existing fixture exercises only the offline transport. The approval tests
+    # also run this recorder with simulated=False through the real owner tap path.
+    simulated = True
     name, label, can_dial = "highlevel", "HighLevel", True
 
     def __init__(self, discloses=True, numbers=("+447700900999",), dnd=False, result=None):

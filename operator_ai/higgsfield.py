@@ -81,6 +81,7 @@ def _tenant():
 
 def _http(method, url, **kw):
     import requests
+    kw["allow_redirects"] = False
     return requests.request(method, url, timeout=kw.pop("timeout", 30), **kw)
 
 
@@ -128,22 +129,32 @@ def _price_usd(payload):
     if not isinstance(payload, dict):
         raise ValueError("missing_price")
     prices = []
-    def visit(obj, depth=0):
-        if depth > 3 or not isinstance(obj, dict) or obj.get("error") or obj.get("success") is False:
+    # Keep currency scoped to the estimate. Never infer it from a balance,
+    # a credits field, or a neighbouring branch in the response.
+    explicit = ("usd", "USD", "price_usd", "total_usd", "cost_in_usd", "usd_price", "estimated_price_usd",
+                "estimated_cost_usd", "cost_usd", "estimate_usd", "amount_usd", "total_price_usd",
+                "total_cost_usd")
+    money = ("price", "estimate", "cost", "amount", "total", "total_cost", "total_price",
+             "estimated_price", "estimated_cost")
+    containers = ("data", "result")
+
+    def visit(obj, depth=0, parent_currency=""):
+        if (depth > 3 or not isinstance(obj, dict) or obj.get("error") or obj.get("errors")
+                or obj.get("success", True) is not True or obj.get("ok", True) is not True
+                or str(obj.get("status", "ok")).strip().lower() not in
+                {"ok", "success", "succeeded", "completed", "estimated", "200"}):
             raise ValueError("price_response_error")
-        currency = str(obj.get("currency", "")).strip().upper()
+        currency = str(obj.get("currency", parent_currency)).strip().upper()
         if currency and currency != "USD":
             raise ValueError("currency_mismatch")
-        for key in ("usd", "USD", "price_usd", "total_usd", "cost_in_usd", "usd_price", "estimated_price_usd", "estimated_cost_usd", "cost_usd", "estimate_usd", "amount_usd",
-                    "data", "result", "price", "estimate", "cost", "amount"):
+        for key in explicit + containers + money:
             if key not in obj:
                 continue
             value = obj[key]
-            if isinstance(value, dict) and key in ("data","result","estimate","price","cost"):
-                visit(value, depth+1)
+            if key in containers or (isinstance(value, dict) and key in money):
+                visit(value, depth+1, currency)
                 continue
-            if key in ("data","result","amount","cost","price","estimate") and (
-                    key in ("data","result") or currency!="USD"):
+            if key in money and currency != "USD":
                 continue
             raw = str(value).strip()
             if len(raw)>48 or not re.fullmatch(r"(?:USD\s*|\$)?\d+(?:\.\d+)?(?:\s*USD)?", raw, re.I):
@@ -170,7 +181,8 @@ def _live_price(result, path, body):
     try:
         return _price_usd(result), "account"
     except ValueError as exc:
-        if str(exc) != "missing_price" or not isinstance(result, dict) or not result:
+        if (str(exc) != "missing_price" or not isinstance(result, dict)
+                or not set(result).difference({"_correlation_id"})):
             raise
         from . import higgsfield_tariff
         price = higgsfield_tariff.live(path, body)
@@ -182,9 +194,9 @@ def _live_price(result, path, body):
 def _sample_request(kind):
     from . import media_approval
     params = media_approval.params(kind)
-    if not params or kind not in ("image", "video"):
+    if not params or kind not in ("image", "video", "ugc"):
         return None
-    return MP.body_for(kind, {**params, "aspect_ratio":"9:16"},
+    return MP.body_for("video" if kind == "ugc" else kind, {**params, "aspect_ratio":"9:16"},
                        "A cobalt ceramic bowl turning in window light on a wooden potter's wheel. No text or people.")
 
 
@@ -233,7 +245,7 @@ def quote_check(kind):
     if not sample:
         return "disabled"
     path, body = sample
-    row = media_approval.model_row("higgsfield:" + path, kind)
+    row = media_approval.model_row("higgsfield:" + path + ("#presenter" if kind == "ugc" else ""), kind)
     if not row:
         return "missing_access"
     try:
@@ -250,7 +262,10 @@ def quote_check(kind):
         except ValueError as err:
             return str(err) if str(err) in {"price_response_error", "missing_price", "zero_estimate", "currency_mismatch",
                                           "conflicting_quotes"} else "unexpected_response"
-        if usd > Decimal(str(row["max_cost_usd"])):
+        limit = Decimal(str(row["max_cost_usd"]))
+        if kind == "ugc":
+            limit = min(limit, Decimal(str(row["est_usd"])))
+        if usd > limit:
             return "over_approved_price"
         return "catalog_verified" if source == "catalog" else "quote_verified"
     except Exception:
@@ -293,21 +308,36 @@ def _call(method, path, body=None, idem=None, sleep=time.sleep, attempts=4):
         try:
             r = _http(method, API + path, json=body, headers=hdr, timeout=60)
         except Exception:   # network error / timeout: ambiguous -> resubmit with the SAME key (no double charge)
-            last = HFError("Couldn't reach Higgsfield.", "network", None, retryable=True); sleep(min(10, 2 * 1.5 ** i)); continue
+            last = HFError("Couldn't reach Higgsfield.", "network", None, retryable=True)
+            if i + 1 < attempts:
+                sleep(min(10, 2 * 1.5 ** i))
+            continue
         cid = r.headers.get("X-Correlation-ID", "") if hasattr(r, "headers") else ""
         if r.status_code < 300:
             try: d = r.json()
-            except ValueError: d = {}
-            if isinstance(d, dict): d["_correlation_id"] = cid
+            except ValueError:
+                raise HFError("Unexpected response from the renderer.", "invalid") from None
+            if not isinstance(d, dict):
+                raise HFError("Unexpected response from the renderer.", "invalid")
+            d["_correlation_id"] = cid
             return d
         ra = None
         try: ra = float(r.headers.get("Retry-After")) if r.headers.get("Retry-After") else None
         except (TypeError, ValueError): ra = None
+        # A request that has not propagated yet says nothing about the
+        # availability of the model. Do not disable it for other workspaces.
+        if method == "GET" and path.startswith("/requests/") and r.status_code == 404:
+            raise HFError("The render is not visible yet.", "pending", 404, retryable=True)
         err = classify(r.status_code, ra)
         _log("http_error", status=r.status_code, state=err.state, path=path.split("?")[0], correlation_id=cid)
         if err.state in ("invalid_credentials", "empty_balance", "unavailable") and not err.retryable: _set_state(err.state)
         if not err.retryable: raise err
-        last = err; sleep(ra if ra else min(10, 2 * 1.5 ** i))
+        last = err
+        if ra is not None and ra > 60:
+            # A long rate limit must not tie up a worker or retry too soon.
+            raise err
+        if i + 1 < attempts:
+            sleep(ra if ra is not None and ra > 0 else min(10, 2 * 1.5 ** i))
     if last and last.state == "unavailable": _set_state("unavailable")
     raise last or HFError("Higgsfield call failed.")
 
@@ -469,7 +499,7 @@ def approve(card_id, approved_by, sleep=time.sleep):
                    "purpose": card["purpose"], "prompt_summary": b["prompt"][:120]}
             _save_job(job)                                     # the key is stored before anything is sent
             d = _call("POST", HM.path(card["model"]), b, idem=job["idem"], sleep=sleep)
-            if not isinstance(d.get("request_id"), str) or not d["request_id"].strip():
+            if not isinstance(d.get("request_id"), str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,180}", d["request_id"]):
                 raise HFError("Higgsfield returned no request identifier.", "invalid")
             job.update(request_id=d.get("request_id"), status="queued", correlation_id=d.get("_correlation_id"), status_url=d.get("status_url"))
             _save_job(job); jobs.append(job)
@@ -524,13 +554,28 @@ def backoff_schedule(n=12, rnd=random.random):
 
 def poll(jid, sleep=time.sleep, clock=time.time, rnd=random.random):
     j = job(jid)
+    if not j or not isinstance(j.get("request_id"), str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,180}", j["request_id"]):
+        raise HFError("The render reference is unavailable.", "invalid")
+    if j["status"] in TERMINAL:
+        return j
     start, waits = clock(), backoff_schedule(1000, rnd)
+    missing = 0
     for w in waits:
         try: d = _call("GET", f"/requests/{j['request_id']}/status", sleep=sleep)
         except HFError as e:
-            if e.status in (401, 404): return complete(jid, {"status": "failed", "error": str(e)})
+            if e.status == 404:
+                missing += 1
+            if e.status in (401, 403) or missing > 2:
+                return complete(jid, {"status": "failed", "error": "The renderer did not confirm this job."})
             d = {"status": "in_progress"}
-        if d.get("status") in TERMINAL: return complete(jid, d)
+        # A newly accepted job may briefly be absent from the status service,
+        # and the output file can appear a little later than the final state.
+        if d.get("request_id", j["request_id"]) != j["request_id"]:
+            raise HFError("The renderer returned a different job.", "invalid")
+        if d.get("status") == "completed" and not MP.outputs(d, HM.kind(j["model"])) and missing < 2:
+            missing += 1
+        elif d.get("status") in TERMINAL:
+            return complete(jid, d)
         if clock() - start > HM.timeout(j["model"]): return complete(jid, {"status": "failed", "error": "timed out"})
         sleep(w)
     return complete(jid, {"status": "failed", "error": "timed out"})
@@ -626,10 +671,11 @@ def _maybe_close_card(card_id):
 
 
 def _fetch(url):
-    r = _http("GET", url, timeout=180)
-    if r.status_code != 200 or not r.content:
-        raise HFError("The generated file is not available yet.", "unavailable", retryable=True)
-    return r.content
+    from .render_files import retrieve
+    try:
+        return retrieve(url)
+    except ValueError:
+        raise HFError("The generated file is not available yet.", "unavailable", retryable=True) from None
 
 
 # ---------------------------------------------------------------- asset library

@@ -1,4 +1,4 @@
-/* t991u: Settings > Auto-dial. The standing approval for the autonomous AI appointment setter (operator_ai/auto_dial.py). Default OFF.
+/* t991u: Settings > Auto-dial. The approval settings for the AI appointment setter (operator_ai/auto_dial.py). Default OFF.
    Turning it on needs the consent statement ticked; the card shows who turned it on and when. The owner kill switch stops all dialling.
    Until a phone number and calling registration are connected, the card says plainly that calling isn't connected yet. Nothing here dials. */
 import * as React from "react";
@@ -32,17 +32,27 @@ export function AutoDialCard({ platformOwner }: { platformOwner: boolean }) {
   const run = async (fn: () => Promise<unknown>) => { setBusy(true); setErr(undefined); try { await fn(); s.reload(); } catch (e) { setErr(e); } finally { setBusy(false); } };
   return (
     <Card>
-      <CardHeader title="Auto-dial (AI appointment setter)" subtitle="The setter calls opted-in leads, qualifies them, follows up and books on its own, with no tap before each call."
-        actions={<Badge tone={st.on && !d.kill_switch ? "ok" : "neutral"}>{d.kill_switch ? "Stopped by kill switch" : st.on ? "On" : "Off"}</Badge>} />
+      <CardHeader title="Auto-dial (AI appointment setter)" subtitle="The setter prepares calls for opted-in leads. You approve each call before your CRM can place it."
+        actions={<Badge tone={st.on && d.connection.connected && !d.kill_switch ? "ok" : "neutral"}>{d.kill_switch ? "Stopped by kill switch" : st.on ? d.connection.connected ? "Ready for review" : "Setup needed" : "Off"}</Badge>} />
       <div className="grid gap-4 text-[13.5px]">
         <section aria-label="What's needed to make calls" className="grid gap-1 rounded-[10px] border border-dashed border-rule px-3 py-2">
           <h3 className="text-[13px] font-medium">What's needed to make calls</h3>
-          <ul className="grid gap-1 text-[12.5px]" data-testid="autodial-checklist">
+          <ul className="divide-y divide-border text-[13px]" data-testid="autodial-checklist">
             {(d.connection.checklist || []).map((i) => (
-              <li key={i.key}><Badge tone={i.ok ? "ok" : "neutral"}>{i.ok ? "Done" : "Not yet"}</Badge> <strong>{i.label}</strong> · <span className="text-muted-foreground">{i.detail}</span></li>
+              <li key={i.key} className="py-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <strong>{i.key === "number" ? "Calling number" : i.key === "autodial" ? "Call requests" : i.key === "consent" ? "Consent capture" : i.key === "crm" ? "CRM and voice workflow" : i.label}</strong>
+                  <Badge tone={i.ok ? "ok" : "neutral"}>{i.ok ? "Done" : "Not yet"}</Badge>
+                </div>
+                <div className="mt-1 text-muted-foreground">{i.detail}</div>
+              </li>
             ))}
           </ul>
-          <p role="status" data-testid="autodial-connection" className="text-[12.5px] text-muted-foreground">{d.connection.status_text}</p>
+          <div role="status" data-testid="autodial-connection" className="text-[13px]">
+            {d.connection.connected ? <p>Ready to prepare calls for your approval.</p> :
+              d.connection.blockers.map(text => <p key={text} className="mb-2 first-letter:uppercase">{text}.</p>)}
+            {!d.connection.provider && <a className="underline" href="#/connections">Open Connections</a>}
+          </div>
         </section>
         <section aria-label="Your CRM calling setup" className="grid gap-2 text-[12.5px]">
           <h3 className="text-[13px] font-medium">Your CRM calling setup</h3>
@@ -59,7 +69,7 @@ export function AutoDialCard({ platformOwner }: { platformOwner: boolean }) {
         {st.on ? (
           <div className="grid gap-2">
             <p>Auto-dial is <strong>on</strong>. Turned on by {st.by || "the owner"} on {when(st.at)}.</p>
-            {st.statement && <p className="text-[12.5px] text-muted-foreground">Agreed statement: “{st.statement}”</p>}
+            <p className="text-[12.5px] text-muted-foreground">Review each proposed call in <a className="underline" href="#/approvals">Approvals</a>. We check consent and calling hours again when you approve.</p>
             <div><Button size="sm" disabled={busy} onClick={() => run(() => api("/api/autodial/standing", { on: false }))}>Turn Auto-dial off</Button></div>
           </div>
         ) : (

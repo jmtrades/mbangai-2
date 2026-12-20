@@ -99,6 +99,7 @@ def _clean(s, n=220):
 _INTERNAL_LINE = re.compile(r"\b(?:students?|programme|coach(?:es|ing)?|mentor\w*|reviewing|celebrate|prospects?|outreach|cold (?:dm|email|call)s?|dms?|sop|framework|checklist|rubric|in order|"
                             r"source|cited?|\[\d+\]|S\d+|transcript|module|lesson|call recording|fill (?:the|this) gap|placeholder|insert)\b", re.I)
 def _rules_copy(kind, md, prof, lock, title):
+    from .application_brief import application
     lines = [l.strip() for l in (md or "").splitlines()]
     h1 = next((re.sub(r"^#+\s*", "", l) for l in lines if l.startswith("# ")), "") or title
     bullets = [re.sub(r"^(?:[-*]|\d+[.)])\s+", "", l) for l in lines if re.match(r"^(?:[-*]|\d+[.)])\s+\S", l)]
@@ -114,15 +115,22 @@ def _rules_copy(kind, md, prof, lock, title):
         para = ""
     result = prof.get("result") or (para[:1].lower() + para[1:] if para and not _INTERNAL_LINE.search(para) else "") or "the result they're after"
     result = re.sub(r"^(?:to|and|or)\s+", "", str(result).strip(), flags=re.I).rstrip(".") or "the result they're after"   # E-01: "want to and build"
-    head = h1 if len(h1) > 20 and not re.search(r"webinar|funnel|vsl|script|deck|package", h1, re.I) else f"How {niche} get {result} without guessing"
-    learn = bullets[:3] or [f"The one shift that makes {niche} stop guessing", f"The {mech or 'step-by-step'} plan, start to finish", "The first move to make this week"]
-    return {"brand": offer, "eyebrow": ("Free live training" if kind == "webinar" else "Watch the short video") + f" for {niche}",
-            "headline": head, "highlight": "", "sub": f"{offer[:1].upper() + offer[1:]} shows {niche} exactly how to get {result}, step by step." + (f" Built around {mech}." if mech else ""),
-            "bullets": learn, "for_who": [f"{niche.capitalize()} who want {result}", "You've tried posting and hoping, and want a plan", "You'll act on a clear plan this month"],
-            "cta": "Save my free seat" if kind == "webinar" else "Book a call", "steps": ["Watch for the reminder before it starts", "Block the time in your calendar", "Bring one question about your business"],
-            "replay_head": "The replay", "replay_sub": "Missed it live? Watch the full training here.", "apply_head": f"Apply to work with {offer}",
-            "apply_sub": "A few short questions so the call is useful. If it isn't a fit, we'll say so.",
-            "questions": ["What does your business do, and who for?", "Where are you now, and where do you want to be in 90 days?", "What's the biggest thing in the way right now?", "Why now?"],
+    audience = str(prof.get("audience") or prof.get("avatar") or niche)
+    goal = result if result != "the result they're after" else ""
+    head = h1 if 20 < len(h1) <= 110 and not re.search(r"webinar|funnel|vsl|script|deck|package", h1, re.I) else (
+        f"{goal[:1].upper()}{goal[1:]}" if goal else f"{offer[:1].upper()}{offer[1:]} for {audience}")
+    learn = bullets[:3] or [f"How {offer} works for {audience}", f"Where {mech} fits" if mech else f"What to prepare for {offer}",
+                            f"A first step to {goal}" if goal else f"Deciding whether {offer} fits your needs"]
+    sub = (f"Use {mech}" if mech else f"See how {offer} works") + (f" to {goal}." if goal else f" in {niche}.")
+    return {"brand": offer, "eyebrow": ("Live workshop" if kind == "webinar" else "Short video") + f" for {audience}",
+            "headline": head, "highlight": "", "sub": sub,
+            "bullets": learn, "for_who": [f"Designed for {audience}", f"Your aim is to {goal}." if goal else f"You’re considering {offer}.",
+                                          f"You want to try {mech}." if mech else "You want to see what the work involves."],
+            "cta": "Save my free seat" if kind == "webinar" else "Book a call",
+            "steps": [f"Set aside time for {offer}.", f"Bring a question about {mech}." if mech else f"Note what you want from {offer}.",
+                      f"Think about where you could {goal}." if goal else "Write down one decision you want to make."],
+            "replay_head": "The replay", "replay_sub": "Missed it live? Watch the full training here.",
+            **application(niche, offer, audience, goal, mech),
             "faq": [{"q": "Is it really free?", "a": "Yes. The training is free to attend."}, {"q": "Is there a replay?", "a": "Yes, the replay page goes up after the live session."},
                     {"q": "Who is it for?", "a": f"{niche.capitalize()} who want {result}."}],
             "how": [f"Watch the short {'training' if kind == 'webinar' else 'video'}", "Apply for a call", "Get a plan for your business"],
@@ -131,7 +139,7 @@ def _rules_copy(kind, md, prof, lock, title):
 COPY_SYS = ("You turn a finished marketing document into the on-page copy for a built {what}. Return JSON only with keys: brand (offer/programme name), "
             "eyebrow (<=7 words), headline (<=14 words, specific, no hype), highlight (one word from the headline to emphasise), sub (<=30 words), "
             "bullets (3 or 4 'what you'll learn/get' lines, <=16 words each), for_who (3 lines), cta (2-5 words), steps (3 'what happens next' lines for the "
-            "thank-you page), replay_head, replay_sub, apply_head, apply_sub, questions (4 application questions), faq (3 objects {{q,a}}), how (3 short steps), optin_head (<=12 words, the free thing they get on the opt-in page), optin_sub (<=24 words), optin_cta (2-5 words). "
+            "thank-you page), replay_head, replay_sub, apply_head, apply_sub, questions (4 concise application questions specific to the offer, audience and decision they need help with. Ask only for details useful to that conversation. Never request medical records, private financial figures, passwords or other people’s identities), faq (3 objects {{q,a}}), how (3 short steps), optin_head (<=12 words, the free thing they get on the opt-in page), optin_sub (<=24 words), optin_cta (2-5 words). "
             "Rules: use the document's own names and wording; never invent results, income figures, testimonials, guarantees, dates or scarcity; "
             "never invent offer features or terms the document doesn't state (no 'lifetime access', bonuses, refunds, Zoom/app names, extra modules); "
             "keep the audience as wide as the document's (don't narrow 'expats in Spain' to the one town the business is based in); "
@@ -586,12 +594,21 @@ def render(kind, page, c, act):
         learn = "".join(f'<div class="tile"><div class="n">0{i}</div>{e(b)}</div>' for i, b in enumerate(c["bullets"][:3], 1))
         who = "".join(f"<div>{e(x)}</div>" for x in c["for_who"])
         cta_href = "#top" if page == "register" else (act("order") if c.get("pay_url") else act("apply"))
-        body = (f'<header class="hero" id="top"><div class="wrap grid"><div><span class="pill"><i></i>{e(c["eyebrow"])}</span><h1>{_hl(c["headline"], c.get("highlight"))}</h1>'
-                f'<p class="sub">{e(c["sub"])}</p><div class="trust">{"".join(f"<span>{e(x)}</span>" for x in (["Free", "Live, with Q&A", "Replay available"] if page == "register" else (["Short video", "Clear next step", "No pressure"] if not (c.get("landing") and not c.get("video")) else ["Free to book", "Clear next step", "No pressure"])))}</div></div>{side}</div></header>'
-                f'<section><div class="wrap"><h2>{"What you&#39;ll learn" if page == "register" else "What you&#39;ll get"}</h2><div class="cols">{learn}</div></div></section>'
+        legacy_header = (f'<header class="hero" id="top"><div class="wrap grid"><div><span class="pill"><i></i>{e(c["eyebrow"])}</span><h1>{_hl(c["headline"], c.get("highlight"))}</h1>'
+                f'<p class="sub">{e(c["sub"])}</p><div class="trust">{"".join(f"<span>{e(x)}</span>" for x in (["Free", "Live, with Q&A", "Replay available"] if page == "register" else (["Short video", "Clear next step", "No pressure"] if not (c.get("landing") and not c.get("video")) else ["Free to book", "Clear next step", "No pressure"])))}</div></div>{side}</div></header>')
+        sections = (f'<section><div class="wrap"><h2>{"What you&#39;ll learn" if page == "register" else "What you&#39;ll get"}</h2><div class="cols">{learn}</div></div></section>'
                 f'<section><div class="wrap grid"><div><h2>Who this is for</h2><div class="list">{who}</div></div><div><h2>How it works</h2><div class="list">{"".join(f"<div>{e(x)}</div>" for x in c["how"][:3])}</div></div></div></section>'
                 f'<section><div class="wrap"><h2>Questions</h2>{_faq(c)}</div></section>'
                 f'<section><div class="wrap"><div class="band"><h2>{_nw(e(c["headline"]))}</h2><a class="btn" href="{e(cta_href)}">{e(c["cta"])}</a></div></div></section>')
+        body = legacy_header + sections
+        if page == "register" and c.get("workshop_layout"):
+            from . import workshop_layout
+            header = workshop_layout.hero(
+                c["workshop_layout"], eyebrow=c["eyebrow"], headline=c["headline"],
+                sub=c["sub"], form=side, cta=c["cta"], anchor="top",
+            )
+            if header:
+                return workshop_layout.finish(_shell(c, LABEL[page], header + sections, (c["cta"], cta_href)))
         if page == "watch" and c.get("landing") and not c.get("video") and c.get("experience") in ("appointments", "service", "practice", "learning"):
             from . import funnel_studio
             from . import page_composer, page_stories
@@ -984,6 +1001,7 @@ def publish_hosted(slug, user, base):
         names = {"register": "Registration", "confirm": "Confirmation", "optin": "Opt-in", "watch": "Video", "apply": "Application"}
         raise ValueError(f"{names.get(held[0], held[0].capitalize())} isn't built, so I can't put this live: it still has template wording. "
                          "Ask me to rewrite the page copy, then publish again.")
+    m.pop("unpublished_at", None)
     m["published"] = {"at": time.time(), "by": user["username"], "where": "hosted", "url": f"{base}/s/{slug}/{page_path(m, m['pages'][0])}"}
     from . import journey
     # addendum 12: a link on a local / private host is not proof a public page exists: say so on the record, never claim public reachability
@@ -1187,9 +1205,14 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
     try:   # funnelpro: one design system per member (STANDARDS S-P3/S-P7/S-X1); two members never share the same page skeleton
         from . import design_system as DS   # design-variety: the member's persisted system, so all their pages and ads match
         design = DS.for_member(user["username"], prof, brand=c.get("brand") or "", named_colour=c.get("accent"))
+        # A new page may reuse an older member palette. Leave saved designs intact.
+        design = {**design, "touch_targets": 1}
         c["accent"] = design["accent"]
     except Exception:
         design = None
+    if kind == "webinar" and design and lang == "en":
+        from . import workshop_layout
+        c["workshop_layout"] = workshop_layout.plan(c, prof.get("niche"), design)
     when = _agreed_when(ask, title, md) if kind == "webinar" else None
     if when and when.get("picked"): c["when_label"] = when["label"]   # master I-3: a date the member never chose is never printed on the page
     if kind == "vsl" and BOOK_ASK.search(ask or ""): c["booking"] = True   # t214: "a landing page and a booking page": the call step is a booking request page
@@ -1271,6 +1294,10 @@ def engine_build(slug, d, prof, c, when, user):
 ENGINE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https:; script-src 'unsafe-inline' https://connect.facebook.net "
               "https://www.googletagmanager.com; connect-src 'self' https://www.facebook.com https://www.google-analytics.com; form-action 'self'; frame-ancestors 'self'; base-uri 'none'")
 
+def local_calculation(m):
+    return m.get("kind") == "tool" and m.get("tool") in {"calc", "roi", "ads", "calories"}
+
+
 def public(m):
     base = f"/s/{m['slug']}"
     return {"slug": m["slug"], "kind": m["kind"], "title": m["title"], "brand": m.get("brand"), "created": m["created"], "ai": m.get("ai"),
@@ -1278,7 +1305,7 @@ def public(m):
             "zip": f"/api/assistant/sites/{m['slug']}/zip", "submissions": _count(m["slug"]), "when": m.get("when"),
             "published": None if m.get("archived") else m.get("published"), "unpublished_at": m.get("unpublished_at"), "domain": m.get("domain"), "accent": (m.get("copy") or {}).get("accent"), "pay_url": (m.get("copy") or {}).get("pay_url"),
             "versions": [{"index": i, "at": v.get("at"), "instruction": v.get("instruction") or ""} for i, v in enumerate(m.get("versions") or [])], "last_instruction": m.get("last_instruction") or "",
-            **({"login": _login_state(m)} if m.get("kind") == "tool" else {}), "kit": _kit(m),
+            **({"login": _login_state(m), "local_calculation": local_calculation(m)} if m.get("kind") == "tool" else {}), "kit": _kit(m),
             **({"fields": {k: str((m.get("copy") or {}).get(k) or "") for k in ("headline", "sub", "cta", "eyebrow", "brand")}} if m.get("kind") in ("vsl", "webinar") else {})}   # t974u: the card's Edit text form
 
 def _kit(m):
@@ -1472,12 +1499,12 @@ def _site_page(slug, page, request, e=""):
     if page not in m["pages"] or m.get("archived"): raise HTTPException(404, "not found")
     if m.get("kind") == "tool":   # 'build me a tool': sandboxed mini-app (tools_builder.py), opaque origin, no cookies/API/network
         from . import tools_builder, app_logins
-        h = tools_builder.html_for(m, page)
+        h, csp = tools_builder.hosted(m, page)
         if app_logins.on(m):   # optional sign-in (app_logins.py): the owner chose who can use this app
             name = app_logins.who(m, request.cookies.get(app_logins.cookie_name(slug)))
             if not name: return RedirectResponse(f"/s/{slug}/login", status_code=303)
             h = app_logins.decorate(m, h, name)
-        return HTMLResponse(h, headers={**_HDR, "Content-Security-Policy": tools_builder.TOOL_CSP})
+        return HTMLResponse(h, headers={**_HDR, "Content-Security-Policy": csp})
     if m.get("engine") and page in ("register", "confirm"):
         f = _dir(slug) / "engine" / f"{page}.html"
         if f.is_file():
@@ -1609,7 +1636,6 @@ def site_publish(slug: str, request: Request, u=Depends(R("mbang"))):
             from . import vslfunnel; vslfunnel.request_publish(slug, u)
         elif kind == "webr":
             from . import webinarrun; webinarrun.request_publish(slug, u)
-        elif kind == "tool": raise ValueError("A tool goes live from its own card.")
         elif not (_meta(slug).get("published") or {}).get("url"):
             from . import oauth_connect
             pre_publish_check(slug, u)   # the same refusals publish_hosted gives, before a card is made

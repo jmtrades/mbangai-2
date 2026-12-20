@@ -301,6 +301,12 @@ main[data-console] .font-display.tabular-nums, main[data-console] .font-display 
 .dark .border-red-200, .dark .border-red-300 { border-color: color-mix(in oklab, var(--bad) 32%, transparent); }
 .dark .text-red-700, .dark .text-red-800, .dark .text-red-900 { color: var(--bad); }
 
+@media (min-width: 381px) and (max-width: 440px) {
+  [data-testid="simple-shell"] > header { gap: 2px; }
+  [data-testid="simple-shell"] > header [data-testid="credits-pill"] { padding-inline: 6px; gap: 0; min-width: 44px; }
+  [data-testid="simple-shell"] > header [data-testid="credits-pill"] > svg { display: none; }
+}
+
 @media (max-width: 379px) {
   [data-testid="simple-shell"] > header { gap: 0; }
   [data-testid="simple-shell"] > header > a[href="#/agent"] { justify-content:center; min-width:44px; padding-inline:0; }

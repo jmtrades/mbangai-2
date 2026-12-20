@@ -1,6 +1,8 @@
 /* MBang AI primitives (v5 precision, 3 Dec 2026). Shared by every screen: hairline panels, tight Geist display, mono labels, quiet
    precise controls (8px radius), one signal accent. Tokens live in index.css. */
 import * as React from "react";
+import { QueryClient, useQuery } from "@tanstack/react-query";
+import { sessionSignal } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 /** C10: the shared wrapper for a wide table. The table scrolls sideways inside it, so the page never gets wider than the screen. */
@@ -259,9 +261,9 @@ export function useSlow(active: boolean, ms = 12000) {
   }, [active, ms]);
   return slow;
 }
-/** t985u: the loading state for a panel: a label and a skeleton, then after 12 seconds a plain line and a "Try again" button. */
+/** t985u: the loading state for a panel: a label and a skeleton, then after 3 seconds a plain line and a "Try again" button. */
 export function LoadingOrSlow({ label = "Loading…", className = "h-40", onRetry }: { label?: string; className?: string; onRetry?: () => void }) {
-  const slow = useSlow(true);
+  const slow = useSlow(true, 3000);
   return (
     <div aria-busy="true" className="grid gap-3" data-testid="loading-or-slow">
       <p role="status" className="flex items-center gap-2 text-[13px] text-muted-foreground"><span aria-hidden className="live-dot" />{label}</p>
@@ -304,19 +306,41 @@ export function Stat({ label, value, tone }: { label: string; value: React.React
   );
 }
 
-export function useAsync<T>(fn: () => Promise<T>, deps: React.DependencyList = []) {
-  const [state, set] = React.useState<{ data?: T; error?: unknown; loading: boolean }>({ loading: true });
-  const run = React.useCallback(() => {
-    set((s) => ({ ...s, loading: true }));
-    fn().then(
-      (data) => set({ data, loading: false }),
-      (error) => set({ error, loading: false }),
-    );
-  }, deps); // eslint-disable-line
-  React.useEffect(() => {
-    run();
-  }, [run]);
-  // A22 read-after-write: a profile save (onboarding wizard, Profile page) refreshes every screen's data, so Get started shows it at once
-  React.useEffect(() => { const h = () => run(); window.addEventListener("profile-saved", h); return () => window.removeEventListener("profile-saved", h); }, [run]);
-  return { ...state, reload: run };
+// Only explicit resource keys share cached data. A closure with no key is private to its component.
+const queries = new QueryClient({defaultOptions:{queries:{
+  retry: false, staleTime: 8000, gcTime: 30000, refetchOnWindowFocus: false, networkMode: "always",
+}}});
+export function clearWorkspaceQueries() { queries.clear(); }
+if (typeof window !== "undefined") {
+  sessionSignal.sub(clearWorkspaceQueries);
+  window.addEventListener("profile-saved", () => { void queries.invalidateQueries(); });
+}
+
+export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>, deps: React.DependencyList = [], resource?: string) {
+  const instance = React.useId();
+  const query = useQuery({
+    queryKey: resource ? ["read", resource, ...deps] : ["private", instance, ...deps],
+    gcTime: resource ? 30000 : 0,
+    queryFn: async ({ signal }) => {
+      const controller = new AbortController();
+      const cancel = () => controller.abort();
+      signal.addEventListener("abort", cancel, {once:true});
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const timeout = new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            reject(new Error("This is taking longer than expected. Check your connection and try again."));
+            cancel();
+          }, 8000);
+        });
+        return { value: await Promise.race([fn(controller.signal), timeout]) };
+      } finally {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", cancel);
+      }
+    },
+  }, queries);
+  const {refetch} = query;
+  const reload = React.useCallback(() => { void refetch(); }, [refetch]);
+  return { data: query.data?.value as T | undefined, error: query.error ?? undefined, loading: query.isFetching, reload };
 }

@@ -3,6 +3,7 @@
 The render runs on the platform's managed studio key. Member-facing copy never names the renderer.
 The ledger lives in the main database (one row per workspace), separate from chat credits."""
 import re
+from contextlib import closing, contextmanager
 import time
 import threading
 
@@ -19,6 +20,8 @@ def _ensure():
             purchased INTEGER DEFAULT 0, updated REAL)""")
     db.x("""CREATE TABLE IF NOT EXISTS studio_video_grants(
             ref TEXT PRIMARY KEY, tenant TEXT, n INTEGER, created REAL)""")
+    db.x("""CREATE TABLE IF NOT EXISTS studio_video_returns(
+            tenant TEXT NOT NULL, job TEXT NOT NULL, created REAL, PRIMARY KEY(tenant,job))""")
     db.x("""CREATE TABLE IF NOT EXISTS checkout_notify(
             id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT, created REAL, ip TEXT)""")
 
@@ -43,20 +46,24 @@ def is_paid(tid):
         return False
 
 
+@contextmanager
+def _wallet(tid):
+    """Serialize rollover, draw, and purchase writes even across processes."""
+    with _LOCK, db.use(db.DB):
+        _ensure()
+        with closing(db.conn()) as c, c:
+            c.execute("BEGIN IMMEDIATE")
+            per, now = period(), time.time()
+            c.execute("""INSERT INTO studio_video_ledger(tenant,period,included_used,purchased,updated)
+                         VALUES(?,?,0,0,?) ON CONFLICT(tenant) DO UPDATE SET
+                         period=excluded.period,included_used=0,updated=excluded.updated
+                         WHERE studio_video_ledger.period IS NOT excluded.period""", (tid, per, now))
+            yield c, c.execute("SELECT * FROM studio_video_ledger WHERE tenant=?", (tid,)).fetchone()
+
+
 def _row(tid):
-    """Caller holds the main database. Resets the included counter when the UTC month changes."""
-    _ensure()
-    per = period()
-    r = db.q("SELECT * FROM studio_video_ledger WHERE tenant=?", (tid,), one=True)
-    if not r:
-        db.x("INSERT INTO studio_video_ledger(tenant,period,included_used,purchased,updated) VALUES(?,?,0,0,?)",
-             (tid, per, time.time()))
-        r = db.q("SELECT * FROM studio_video_ledger WHERE tenant=?", (tid,), one=True)
-    elif (r["period"] or "") != per:
-        db.x("UPDATE studio_video_ledger SET period=?, included_used=0, updated=? WHERE tenant=?",
-             (per, time.time(), tid))
-        r = db.q("SELECT * FROM studio_video_ledger WHERE tenant=?", (tid,), one=True)
-    return r
+    with _wallet(tid) as (_, row):
+        return dict(row)
 
 
 def balance(tid):
@@ -65,12 +72,10 @@ def balance(tid):
     if not tid:
         return empty
     paid = is_paid(tid)
-    with _LOCK:
-        with db.use(db.DB):
-            r = _row(tid)
-            used = int(r["included_used"] or 0)
-            pur = int(r["purchased"] or 0)
-            per = r["period"] or period()
+    r = _row(tid)
+    used = int(r["included_used"] or 0)
+    pur = int(r["purchased"] or 0)
+    per = r["period"]
     allow = INCLUDED if paid else 0
     rem = max(0, allow - used) if allow else 0
     return {"included_allowance": allow, "included_used": used if allow else 0, "included_remaining": rem,
@@ -91,37 +96,21 @@ def consume(tid, n=1):
     if not tid or n < 1:
         return None
     paid = is_paid(tid)
-    with _LOCK:
-        with db.use(db.DB):
-            r = _row(tid)
-            allow = INCLUDED if paid else 0
-            used = int(r["included_used"] or 0)
-            pur = int(r["purchased"] or 0)
-            included_left = max(0, allow - used) if allow else 0
-            if included_left + pur < n:
-                return None
-            take_included = min(n, included_left)
-            take_purchased = n - take_included
-            now = time.time()
-            if take_included and not db.xn(
-                "UPDATE studio_video_ledger SET included_used=included_used+?, updated=? WHERE tenant=? AND included_used+?<=?",
-                (take_included, now, tid, take_included, allow),
-            ):
-                return None
-            if take_purchased and not db.xn(
-                "UPDATE studio_video_ledger SET purchased=purchased-?, updated=? WHERE tenant=? AND purchased>=?",
-                (take_purchased, now, tid, take_purchased),
-            ):
-                if take_included:
-                    db.xn("UPDATE studio_video_ledger SET included_used=CASE WHEN included_used>=? THEN included_used-? ELSE 0 END, updated=? WHERE tenant=?",
-                          (take_included, take_included, now, tid))
-                return None
-            if take_included and take_purchased:
-                return f"mixed:{take_included}:{take_purchased}"
-            return "included" if take_included else "purchased"
+    with _wallet(tid) as (c, r):
+        left = max(0, INCLUDED - int(r["included_used"])) if paid else 0
+        take_included = min(n, left)
+        take_purchased = n - take_included
+        if take_purchased > int(r["purchased"]):
+            return None
+        c.execute("""UPDATE studio_video_ledger SET included_used=included_used+?,
+                   purchased=purchased-?, updated=? WHERE tenant=?""",
+                  (take_included, take_purchased, time.time(), tid))
+        if n > 1:
+            return f"mixed:{take_included}:{take_purchased}"
+        return "included" if take_included else "purchased"
 
 
-def refund(tid, kind):
+def refund(tid, kind, *, ref=None, draw_period=None):
     """Give a draw back when the studio render did not deliver a file."""
     if not tid or not kind:
         return False
@@ -138,16 +127,17 @@ def refund(tid, kind):
             return False
     else:
         return False
-    with _LOCK:
-        with db.use(db.DB):
-            _row(tid)
-            now = time.time()
-            if included_n:
-                db.xn("UPDATE studio_video_ledger SET included_used=CASE WHEN included_used>=? THEN included_used-? ELSE 0 END, updated=? WHERE tenant=?",
-                      (included_n, included_n, now, tid))
-            if purchased_n:
-                db.xn("UPDATE studio_video_ledger SET purchased=purchased+?, updated=? WHERE tenant=?",
-                      (purchased_n, now, tid))
+    if not (0 <= included_n <= INCLUDED and 0 <= purchased_n <= 100 and included_n + purchased_n):
+        return False
+    with _wallet(tid) as (c, r):
+        if ref and not c.execute("INSERT OR IGNORE INTO studio_video_returns VALUES (?,?,?)",
+                                 (tid, ref, time.time())).rowcount:
+            return False
+        if draw_period and r["period"] != draw_period:
+            included_n = 0
+        c.execute("""UPDATE studio_video_ledger SET included_used=max(0,included_used-?),
+                  purchased=purchased+?, updated=? WHERE tenant=?""",
+                  (included_n, purchased_n, time.time(), tid))
     return True
 
 
@@ -159,15 +149,12 @@ def grant(tid, n, ref):
         return False
     if not tid or n < 1 or n > 100 or not ref:
         return False
-    with _LOCK:
-        with db.use(db.DB):
-            _ensure()
-            if not db.xn("INSERT OR IGNORE INTO studio_video_grants(ref,tenant,n,created) VALUES(?,?,?,?)",
-                         (str(ref)[:140], tid, n, time.time())):
-                return False
-            _row(tid)
-            db.x("UPDATE studio_video_ledger SET purchased=purchased+?, updated=? WHERE tenant=?",
-                 (n, time.time(), tid))
+    with _wallet(tid) as (c, _):
+        if not c.execute("INSERT OR IGNORE INTO studio_video_grants(ref,tenant,n,created) VALUES(?,?,?,?)",
+                         (str(ref)[:140], tid, n, time.time())).rowcount:
+            return False
+        c.execute("UPDATE studio_video_ledger SET purchased=purchased+?, updated=? WHERE tenant=?",
+                  (n, time.time(), tid))
     return True
 
 

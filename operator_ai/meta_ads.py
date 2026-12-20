@@ -30,7 +30,7 @@ SCOPES = ["ads_management", "ads_read", "business_management", "pages_show_list"
 # configuration) is used for the first connect when set; with only the full config id, Meta decides the permissions from that config.
 READ_SCOPES = ["ads_read", "pages_show_list", "pages_read_engagement", "instagram_basic", "read_insights"]
 # connectors-live (2 Dec): the Instagram + Facebook Page card's Connect (access=social) asks for the read set plus Page posting + inbox,
-# never ad spend (ads_management / pages_manage_ads stay behind access=write). The same login also saves the Meta Ads read token.
+# never ad spend (ads_management / pages_manage_ads stay behind access=write). A Page login never replaces the Meta Ads grant.
 SOCIAL_SCOPES = READ_SCOPES + ["pages_manage_posts", "pages_messaging", "instagram_content_publish", "instagram_manage_messages"]
 SYNC = False                     # tests: run approved launches inline
 MAX_SCALE = 0.20
@@ -128,11 +128,17 @@ def oauth_start(redirect_uri, by, write=False, social=False):
     a = app_config()
     if not a["ready"]: raise SetupNeeded("Meta app id/secret are not set on the server")
     init(); st = secrets.token_urlsafe(24)
+    if social:
+        from . import connections
+        st = f"page.{connections.generation('social_meta')}.{st}"
     db.x("DELETE FROM meta_oauth WHERE created<?", (time.time() - 900,))
     db.x("INSERT INTO meta_oauth(state,by,redirect,created) VALUES(?,?,?,?)", (st, by, redirect_uri, time.time()))
     p = {"client_id": a["app_id"], "redirect_uri": redirect_uri, "state": st, "response_type": "code"}
-    scopes = SCOPES if write else SOCIAL_SCOPES if social else READ_SCOPES
-    cfg = a["config_id"] if (write or social) else (a.get("config_id_read") or a["config_id"])
+    scopes = SOCIAL_SCOPES if social else SCOPES if write else READ_SCOPES
+    # A Business Login configuration overrides scopes. Never use the ad-spend
+    # configuration to connect an inbox.
+    cfg = (os.environ.get("OPERATOR_META_LOGIN_CONFIG_ID_SOCIAL", "") if social
+           else a["config_id"] if write else a.get("config_id_read") or a["config_id"])
     if cfg: p["config_id"] = cfg
     else: p["scope"] = ",".join(scopes)
     db.audit(by, "meta_oauth_started", "meta", ("write" if write else "social" if social else "read-only") + ": " + ("Facebook Login for Business" if cfg else "scopes: " + ",".join(scopes)))
@@ -142,8 +148,9 @@ def oauth_callback(code, state, by, transport=None):
     init()
     row = db.q("SELECT * FROM meta_oauth WHERE state=?", (state or "",), one=True)
     if not row or time.time() - row["created"] > 900: raise MetaError("That Meta sign-in link expired or was already used.", fix="Start Connect Meta again.", kind="auth")
-    db.x("DELETE FROM meta_oauth WHERE state=?", (state,))
     if row["by"] != by: raise MetaError("This Meta sign-in was started by a different user.", fix="Start Connect Meta again from your own login.", kind="auth")
+    if not db.xn("DELETE FROM meta_oauth WHERE state=? AND by=?", (state, by)):
+        raise MetaError("That Meta sign-in has already been used.", fix="Start Connect Meta again.", kind="auth")
     if not code: raise MetaError("Meta didn't return an authorisation code (sign-in cancelled?).", fix="Start Connect Meta again.", kind="auth")
     from .oauth_connect import env
     sec = env("OPERATOR_META_APP_SECRET"); app = env("OPERATOR_META_APP_ID")
@@ -153,6 +160,10 @@ def oauth_callback(code, state, by, transport=None):
     long = g.request("GET", "oauth/access_token", op="oauth_long_lived", params={"grant_type": "fb_exchange_token", "client_id": app, "client_secret": sec, "fb_exchange_token": short.get("access_token", "")})
     tok = long.get("access_token") or short.get("access_token")
     if not tok: raise MetaError("Meta didn't return a token.", fix="Start Connect Meta again.", kind="auth")
+    if state.startswith("page."):
+        from . import social_connect
+        graph = Graph(tok, sec, mode="connect", transport=transport, tenant=_tenant())
+        return social_connect.stage(graph, by, row["created"], int(state.split(".")[1]))
     return _store_token(tok, sec, "oauth", by, transport)
 
 def save_token(token, app_secret, by, transport=None):
@@ -170,7 +181,8 @@ def _store_token(tok, sec, source, by, transport):
                                   "token_source": source}, by, platform=plat)
     db.audit(by, "meta_connected", "meta", f"{source} token for Meta user {me.get('id')}")
     if me.get("id"): settings.put("meta_user_id", str(me["id"]), by)   # app-scoped id: lets Meta's data-deletion callback find this workspace
-    if source == "oauth":   # the same login also connects Instagram + Facebook posting: first Page's token (pick another Page in the card)
+    from . import test_accounts as TA
+    if source == "oauth" and TA.in_scope():  # preserve initial sandbox setup only
         try:
             pages = Graph(tok, sec, mode="connect", transport=transport, tenant=_tenant()).request("GET", "me/accounts", op="pages",
                        params={"fields": "id,name,access_token,instagram_business_account"}).get("data") or []
@@ -183,8 +195,8 @@ def _store_token(tok, sec, source, by, transport):
                     connections.save("meta_ads", {"ad_account_id": sb, "page_id": pg["id"] if pg else ""}, by)
                     db.audit(by, "meta_sandbox_selected", sb, "sandbox ad account + test Page (owner / test workspace)")
             else:
-                pg = next((p for p in pages if p.get("access_token")), None)
-            if pg and "social_meta" in connections.CONN:
+                pg = None
+            if pg and "social_meta" in connections.CONN and not connections.get("social_meta", "page_id"):
                 connections.save("social_meta", {"page_access_token": pg["access_token"], "page_id": pg["id"],
                                                  "ig_user_id": (pg.get("instagram_business_account") or {}).get("id", "")}, by)
                 db.audit(by, "social_meta_connected", "meta", f"page {pg['id']} via Meta login")

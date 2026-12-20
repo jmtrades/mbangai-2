@@ -33,7 +33,7 @@ export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) 
   const run = latest.run, o = run?.output;
   return (
     <>
-      <PageHeader title="Ads ops" subtitle={ov("Reads your ad account against the ad rules, shows you exactly where money's leaking and builds new tests paused at zero spend. Nothing moves budget without you.", "Reads the ad account against your course's ad rules, flags what's wasting money, and builds tests that start paused at zero budget. Budget changes wait for you.")} actions={<Demo title="Practice account with fictional data" />} />
+      <PageHeader title="Ads ops" subtitle={ov("Reads your ad account against the ad rules, shows you exactly where money's leaking and builds new tests paused at zero spend. Nothing moves budget without you.", "Review spend and results by ad set. New tests start paused at zero budget. Any budget change needs your approval.")} actions={<Demo title="Practice account with fictional data" />} />
       <Card className="mb-4">
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
           {needs ? <><Badge tone="warn">{needs}</Badge><span className="text-muted-foreground">Add the Meta key in Connections, then run Diagnose (read-only). The webinar and VSL side already runs on your data.</span></> : <>

@@ -13,7 +13,7 @@ ANSWER = ("Open **Autopilot** to start monitoring new Instagram and Messenger en
           "Use Take over to handle a conversation yourself.\n\n"
           "**Daily lead recovery** prepares follow-ups for quiet workspace leads or open CRM opportunities. "
           "Add a guide or training link to your profile first.\n\n"
-          "**AI calls** need a configured voice workflow, Auto-dial permission and recorded consent. "
+          "**AI calls** need a configured voice workflow, recorded consent and your approval for each call. "
           "For webinar callbacks, enable rejoin drafts and calls in Attendance. The attendee must also request a call from the live room.\n\n"
           "Nothing was sent, scheduled or charged by this message.")
 
