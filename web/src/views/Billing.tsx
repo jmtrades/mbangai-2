@@ -177,7 +177,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
       </Card>
 
       {commas ? <Card>
-        <CardHeader title="Extra credits and Studio Video Ads" subtitle="See current prices and available packs on the Credits page." />
+        <CardHeader title="Extra credits" subtitle="Video ads use the same workspace credits. See packs on the Credits page." />
         <a className="underline" href="#/credits">Open Credits</a>
       </Card> : <Card>
         <CardHeader title="Credit packs" />

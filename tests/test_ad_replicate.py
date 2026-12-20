@@ -100,10 +100,11 @@ def test_video_script_and_generation_respect_quota(monkeypatch):
     from operator_ai import creative_jobs as cj, studio_video as SV, media_providers as M
     monkeypatch.setattr(cj, "_tenant_id", lambda: "tid-rep")
     monkeypatch.setattr(SV, "is_paid", lambda tid: True)
-    monkeypatch.setattr(SV, "can_render", lambda tid: False)
+    from operator_ai import media_credits as MC
+    monkeypatch.setattr(MC, "gate", lambda need: {"status": "needs_credits", "message": "Buy more credits to continue. Nothing was charged.", "choice": {"buy_url": "#/credits"}})
     empty = R._default_video(kind="video", prompt="a calm still", user="u")
-    assert empty["status"] == "needs_choice" and "month" in empty["message"]
-    monkeypatch.setattr(SV, "can_render", lambda tid: True)
+    assert empty["status"] == "needs_credits" and "credits" in empty["message"].lower()
+    monkeypatch.setattr(MC, "gate", lambda need: None)
     monkeypatch.setattr(M, "configured", lambda: False)
     off = R._default_video(kind="video", prompt="a calm still", user="u")
     assert off["status"] == "needs_key" and BANNED.search(off["message"]) is None

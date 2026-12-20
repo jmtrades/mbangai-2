@@ -153,7 +153,7 @@ def test_studio_order_cannot_turn_into_a_preview(workspace, monkeypatch, tmp_pat
     result = jobs.start("video", "9:16", "Film the ceramic piece", user="boss", ai=True, sync=True)
     assert result["status"] == "failed" and not result.get("url")
     assert settled == ["reserved", "returned"]
-    assert result["source"] == "xai_video" and not result["preview"]
+    assert result["source"] == "ai" and not result["preview"]
 
 
 def test_selected_client_survives_worker_restart_and_explicit_clear(workspace):

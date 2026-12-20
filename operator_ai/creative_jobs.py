@@ -91,18 +91,22 @@ def public(j):
     """What the UI sees: no prompt internals beyond the brief, never credentials."""
     keep = ("id", "kind", "aspect", "status", "stage", "progress", "message", "file", "created", "updated", "attempts_made", "brief", "settings",
             "source", "reason", "spec", "layout", "need_credits", "fail", "renderer", "charged", "duplicate_of", "secs", "slides", "label", "ai_generated", "script",
-            "queue_position", "wait_label", "for_client", "preview", "direction")
+            "queue_position", "wait_label", "for_client", "preview", "direction",
+            "ad_style", "style_label", "seconds", "captions", "hook", "cta", "custom_style")
     out = {k: j.get(k) for k in keep if k in j}
     if not out.get("queue_position"): out.pop("queue_position", None)
     if not out.get("wait_label"): out.pop("wait_label", None)
     if isinstance(j.get("choice"), dict):
         out["choice"] = {"buy_url": j["choice"].get("buy_url"), "preview": True, "label": "Video Ad"}
     if j.get("file"): out["url"] = f"/api/assistant/creatives/{j['file']}"
-    if j.get("kind") in ("video", "presenter") and j.get("request_id") and _platform_owner_view():
-        cost = j.get("cost_usd")
-        out["provenance"] = {"provider": "Higgsfield", "model": "Kling 3.0", "request_id": str(j.get("request_id"))[:80],
-                             "cost_usd": cost}
+    if isinstance(out.get("settings"), dict):
+        settings = {k: v for k, v in out["settings"].items() if k != "model"}
+        out["settings"] = settings
+    if str(out.get("source") or "") in ("xai", "xai_video", "higgsfield"):
+        out["source"] = "ai"
     if isinstance(j.get("fail"), dict): out["error"] = {"type": j["fail"].get("type"), "text": j["fail"].get("text")}   # fix 13 Nov: why it failed, plainly
+    if j.get("project_id"): out["project_id"] = j["project_id"]
+    if j.get("credit_estimate") is not None: out["credit_estimate"] = j["credit_estimate"]
     if j.get("variants"): out["variants"] = [{**v, "url": f"/api/assistant/creatives/{v['file']}"} for v in j["variants"] if v.get("file")]
     if isinstance(j.get("copy"), dict): out["copy"] = {k: j["copy"].get(k) for k in ("headline", "sub", "cta", "offer", "bullets", "hook_lines", "vo")}
     return out
@@ -240,7 +244,10 @@ def studio_video_route():
     try:
         from . import studio_video as SV
         if not SV.is_paid(tid): return None
-        return "studio" if SV.can_render(tid) else "choice"
+        from . import media_credits as MC
+        if MC.gate(MC.video_credits(15)):
+            return "choice"
+        return "studio"
     except Exception:
         return None
 
@@ -433,13 +440,12 @@ def start_presenter(line, look="friendly", user="-", sync=False, turn=None):
             return {**base, "status": "busy", "message": FRIENDLY["busy"]}
         if tid:
             try:
-                from . import studio_video as SV
-                if SV.is_paid(tid):
-                    draw = SV.consume(tid, VL.credits_for(want_secs))
-                    if not draw:
-                        return {**base, "status": "needs_choice", "message": "You've used your Video Ads for this month. Top up Video Ad credits to make another.",
-                                "choice": {"buy_url": _video_buy(tid), "preview": False}}
-                    j["studio_draw"] = draw
+                from . import media_credits as MC
+                need = MC.video_credits(want_secs)
+                blocked = MC.gate(need)
+                if blocked:
+                    return {**base, **blocked}
+                j["credit_estimate"] = need
             except Exception:
                 return {**base, "status": "failed", "message": "Could not check your Video Ads. Please try again. Nothing was charged."}
         d[jid] = j; _save(d)
@@ -449,7 +455,8 @@ def start_presenter(line, look="friendly", user="-", sync=False, turn=None):
 
 
 def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallback=False, ask=None, inhouse=False, defer=False, ai=False,
-          quality=None, turn=None, pro=False, batch=False, because=None, studio=None, preview=False, direction=None, film_take=None):
+          quality=None, turn=None, pro=False, batch=False, because=None, studio=None, preview=False, direction=None, film_take=None,
+          style=None, custom_style=None, seconds=None, captions=None, hook=None, cta=None, music=None, reference_image=None):
     """ai=True (a picture the member asked for in chat / the Generate button): when the owner has switched on xAI images
     (media_providers.xai_image_on) and Higgsfield can't render it, it's made as a real AI image on xAI; otherwise unchanged.
     fallback=True: if Higgsfield can't render (no credits, cap, no key, failed), make the ad in-house instead (operator_ai/inhouse_ad.py)."""
@@ -492,6 +499,44 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
             **({"turn_mid": turn.get("mid"), "turn_credits": float(turn.get("credits") or 0)} if isinstance(turn, dict) and turn.get("mid") else {})}
     if film_take and kind == "video":
         base["film_take"] = film_take
+        if film_take.get("seconds"):
+            try:
+                take_secs = max(3, min(15, int(film_take["seconds"])))
+            except (TypeError, ValueError):
+                take_secs = None
+            if take_secs and take_secs > 5:
+                settings = dict(base.get("settings") or {})
+                settings["duration"] = take_secs
+                base["settings"] = settings
+                base["studio_duration"] = take_secs
+    if reference_image and str(reference_image).startswith("https://"):
+        base["reference_image"] = str(reference_image)[:500]
+    styled = None
+    if kind == "video" and not preview and not inhouse and not film_take:
+        from . import ad_styles as AS
+        styled = AS.resolve(style, custom_style, " ".join(str(x or "") for x in (ask, prompt, style, custom_style)))
+        if styled:
+            board = AS.storyboard(styled, brief, seconds or want_secs or AS.MIN_SECONDS, aspect,
+                                  custom_style, hook=hook, cta=cta)
+            want_secs = board["seconds"]
+            aspect = board["aspect"]
+            base["aspect"] = aspect
+            base["ad_style"] = styled
+            base["style_label"] = board["label"]
+            base["custom_style"] = board.get("custom") or str(custom_style or "")[:240]
+            if styled == "custom" and not base["custom_style"] and style and str(style) not in ("custom",):
+                base["custom_style"] = str(style)[:240]
+                board = AS.storyboard(styled, brief, seconds or want_secs or AS.MIN_SECONDS, aspect,
+                                      base["custom_style"], hook=hook, cta=cta)
+                base["storyboard"] = board
+                base["style_label"] = board["label"]
+            base["seconds"] = want_secs
+            base["captions"] = board["captions"] if captions is None else bool(captions)
+            base["hook"] = board["hook"]
+            base["cta"] = board["cta"]
+            base["music"] = True if music is None else bool(music)
+            base["storyboard"] = board
+            base["requested_seconds"] = want_secs
     if kind == "video" and want_secs and not inhouse:
         settings = dict(base.get("settings") or {})
         settings["duration"] = min(want_secs, VL.SEGMENT_SECONDS) if want_secs > VL.SEGMENT_SECONDS else want_secs
@@ -545,23 +590,23 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
         if (kind == "video" and tid_sv and not inhouse and j.get("status") == "queued"
                 and j.get("source") not in ("inhouse", "xai", "xai_video")):
             try:
-                from . import studio_video as SV
+                from . import media_credits as MC
                 from . import video_long as VL
-                if SV.is_paid(tid_sv):
-                    opts = _studio_opts(studio)
-                    asked = VL.parse_seconds(j.get("ask"), j.get("brief"), studio, default=opts["duration"])
-                    opts = {**opts, "duration": asked or opts["duration"]}
-                    need = VL.credits_for(opts["duration"])
-                    draw = SV.consume(tid_sv, need)
-                    if not draw:
-                        j = {**j, "status": "needs_choice", "source": "choice", "stage": "Choose a Video Ad",
-                             "message": "You've used your Video Ads for this month. Top up Video Ad credits, or use a motion preview with workspace credits.",
-                             "choice": {"buy_url": _video_buy(tid_sv), "preview": True}, "progress": 0}
-                    else:
-                        settings = dict(j.get("settings") or {})
-                        settings.update({"duration": opts["duration"], "creative": opts["label"]})
-                        j = {**j, "studio_draw": draw, "studio_duration": opts["duration"], "studio_mode": opts["mode"],
-                             "studio_label": opts["label"], "studio_credits": need, "settings": settings}
+                opts = _studio_opts(studio)
+                asked = VL.parse_seconds(j.get("ask"), j.get("brief"), studio, default=opts["duration"])
+                opts = {**opts, "duration": j.get("seconds") or asked or opts["duration"]}
+                scenes = (j.get("storyboard") or {}).get("scenes")
+                need = MC.estimate("video", opts["duration"], scenes=scenes, character=bool((j.get("storyboard") or {}).get("character")))["credits"]
+                blocked = MC.gate(need)
+                if blocked:
+                    j = {**j, "status": "needs_credits", "source": "choice", "stage": "Buy more credits",
+                         "message": blocked["message"], "choice": blocked["choice"], "progress": 0,
+                         "need_credits": blocked["need_credits"], "credit_estimate": need}
+                else:
+                    settings = dict(j.get("settings") or {})
+                    settings.update({"duration": min(int(opts["duration"]), VL.SEGMENT_SECONDS), "creative": opts["label"]})
+                    j = {**j, "studio_duration": settings["duration"], "studio_mode": opts["mode"],
+                         "studio_label": opts["label"], "credit_estimate": need, "settings": settings}
             except Exception:
                 # Never submit an order if the studio entitlement could not be checked.
                 j = {**j, "status": "failed", "stage": "Stopped", "message": "Could not check your Video Ads. Please try again.", "progress": 100}
@@ -664,7 +709,10 @@ def _poll(jid, kind, request_id, n):
             _SLEEP(2 ** missing)
             continue
         if st in M.TERMINAL: return s
-        if el > TIMEOUT[kind]: return {"status": "timeout"}
+        limit = TIMEOUT[kind]
+        if (_load().get(jid) or {}).get("ad_style"):
+            limit = max(limit, 3600)
+        if el > limit: return {"status": "timeout"}
         _SLEEP(delay + random.uniform(0, 0.5)); delay = min(delay * 1.5, 10.0)
 
 def _pro_settings(kind):
@@ -703,6 +751,9 @@ def _provider_prompt(job):
     if job.get("kind")=="video" and (job.get("film_take") or {}).get("animation") is True:
         return brief + (" Original stylized animation of fictional adult characters only. Never photoreal people, "
                         "real likenesses, existing franchise characters, logos, endorsements or written text.")
+    if job.get("kind") == "video" and job.get("ad_style") in (
+            "3d_animated_story", "ugc_presenter", "hybrid_story_to_lifestyle", "podcast_interview", "custom"):
+        return brief + (" Original fictional adults only. Never a real person's likeness, logos, endorsements or written text.")
     return brief + C.SAFE
 
 
@@ -734,12 +785,103 @@ def _run_long_or_retries(job, gen, run_with_retries, kind, aspect, profile, base
     return {"ok": True, "attempts": attempts, "path": str(dest)}
 
 
+def _anchor_character(job):
+    """Generate a character still and keep its https URL for later scene jobs. Failures fall back to prompt continuity."""
+    from . import ad_styles as AS
+    if not AS.needs_character(job.get("ad_style")):
+        return None
+    prompt = AS.character_prompt(job.get("brief"), job.get("ad_style"), job.get("custom_style"))
+    aspect = job.get("aspect") if job.get("aspect") in M.API_ASPECTS["image"] else "9:16"
+    try:
+        from . import media_approval as MA
+        params = {"variant": "flare", "resolution": "2k", "quality": "high", "aspect_ratio": aspect}
+        if job.get("route") == "member_pro":
+            params.update({k: v for k, v in (MA.params("image") or {}).items() if k in ("resolution", "quality")})
+        _set(job["id"], stage="Anchoring the character", progress=8)
+        sub = M.submit("image", params, prompt, idem=str(uuid.uuid4()), purpose="image")
+        s = _poll(job["id"], "image", sub["request_id"], 1)
+        url = M.output_url(s, "image") if s.get("status") == "completed" else None
+        M.finish_job(sub, bool(url), "character reference")
+        if url and str(url).startswith("https://"):
+            dest = C.FILES / f"{job['id']}_character.png"
+            try:
+                M.download(url, dest)
+            except Exception:
+                dest = None
+            _set(job["id"], reference_image=str(url)[:500], character_file=dest.name if dest else None)
+            return str(url)
+    except Exception as exc:
+        _fallback_log(job["id"], "image", "character_ref", f"{type(exc).__name__}: {exc}")
+    return None
+
+
+def _run_styled(job, gen, run_with_retries, kind, aspect, profile, base_extra, max_retries):
+    """Scene-by-scene styled ad: optional character still, generation clips, stitch, fast-cut, finish."""
+    from . import ad_finish, ad_styles as AS, video_long as VL
+    board = job.get("storyboard") or AS.storyboard(
+        job.get("ad_style"), job.get("brief"), job.get("seconds") or job.get("requested_seconds") or 15,
+        aspect, job.get("custom_style"), hook=job.get("hook"), cta=job.get("cta"))
+    clips_plan = list(board.get("clips") or [])
+    if not clips_plan:
+        clips_plan = [{"scene": 1, "seconds": min(15, int(board.get("seconds") or 15)), "prompt": job.get("brief")}]
+    ref = job.get("reference_image") or _anchor_character(job)
+    clips, attempts = [], []
+    for i, clip in enumerate(clips_plan):
+        extra = dict(base_extra or {}, duration=int(clip.get("seconds") or 5))
+        live_action = bool(clip.get("live_action"))
+        _set(job["id"], brief=clip.get("prompt") or job.get("brief"), segment=i,
+             studio_duration=int(clip.get("seconds") or 5),
+             reference_image=None if live_action else (ref or job.get("reference_image")),
+             stage=f"Rendering scene {clip.get('scene') or i + 1} of {len(clips_plan)}")
+        one = run_with_retries(gen, kind, aspect, profile, base_extra=extra, max_retries=max_retries)
+        attempts.extend(one.get("attempts") or [])
+        if not one.get("ok"):
+            _set(job["id"], brief=job.get("brief"), segment=None, reference_image=ref)
+            return {"ok": False, "attempts": attempts, "path": None}
+        path = one["path"]
+        planned = int(clip.get("planned") or 0)
+        if planned and planned < int(clip.get("seconds") or planned):
+            trimmed = C.FILES / f"{job['id']}_scene{i}.mp4"
+            try:
+                VL.trim_clip(path, trimmed, planned)
+                if trimmed.is_file() and trimmed.stat().st_size > 1000:
+                    path = str(trimmed)
+            except Exception:
+                path = one["path"]
+        clips.append(path)
+    _set(job["id"], scene_clips=list(clips))
+    dest = C.FILES / f"{job['id']}_styled.mp4"
+    VL.stitch(clips, dest)
+    work = dest
+    if board.get("fast_cut"):
+        cut = C.FILES / f"{job['id']}_fast.mp4"
+        try:
+            VL.assemble_fast_cut(dest, cut, board.get("seconds") or job.get("seconds") or 15)
+            if cut.is_file() and cut.stat().st_size > 1000:
+                work = cut
+        except Exception:
+            work = dest
+    finished = C.FILES / f"{job['id']}_final.mp4"
+    try:
+        ad_finish.finish(
+            work, finished, aspect=board.get("aspect") or aspect, script=board.get("script") or "",
+            hook=job.get("hook") or board.get("hook") or "", cta=job.get("cta") or board.get("cta") or "",
+            captions=bool(job.get("captions", board.get("captions", True))),
+            music=bool(job.get("music", True)), sfx=True,
+        )
+        if finished.is_file() and finished.stat().st_size > 1000:
+            work = finished
+    except Exception:
+        pass
+    _set(job["id"], brief=job.get("brief"), segment=None, reference_image=ref)
+    return {"ok": True, "attempts": attempts, "path": str(work)}
+
+
 def _run_hf(jid):
     j = _load()[jid]
     presenter = j["kind"] == "presenter"
     kind, aspect, n = ("video" if presenter else j["kind"]), j["aspect"], {"i": 0}
     pro = j.get("route") == "member_pro"
-    prompt = j["brief"] if presenter else _provider_prompt(j)
     C.FILES.mkdir(parents=True, exist_ok=True)
     from .creative_gate import run_with_retries
 
@@ -755,6 +897,9 @@ def _run_hf(jid):
             if live.get("studio_mode") in ("std", "pro", "4k"): params = {**params, "mode": live["studio_mode"]}
         elif params.get("duration"):
             params = {**params, "duration": int(params["duration"])}
+        ref = str(live.get("reference_image") or "")
+        if ref.startswith("https://") and kind == "video":
+            params = {**params, "image_url": ref}
         n["i"] += 1
         _set(jid, status="generating", stage=f"Submitting (attempt {n['i']})", attempts_made=n["i"], progress=5)
         try:
@@ -763,7 +908,9 @@ def _run_hf(jid):
                 if pro or presenter:
                     purpose = "ugc" if presenter else kind
                     lm = ("higgsfield:" + M.ENDPOINTS[("video", params.get("mode", "std"))] + "#presenter") if presenter else None
-                    sub = M.submit(kind, params, prompt_now, idem=str(uuid.uuid4()), credit=("media_render", 1) if pro else None,
+                    from . import media_credits as MC
+                    sub = M.submit(kind, params, prompt_now, idem=str(uuid.uuid4()),
+                                   credit=MC.member_charge(kind, params) if (pro or presenter) else None,
                                    purpose=purpose, ledger_model=lm)
                 else:
                     sub = M.submit(kind, params, prompt_now, idem=str(uuid.uuid4()))
@@ -811,6 +958,9 @@ def _run_hf(jid):
             if presenter:
                 r = _run_long_or_retries(j, gen, run_with_retries, "video", "9:16", "1080p",
                                          {k: v for k, v in (MA.params("ugc") or {"sound": "on"}).items() if k in ("mode", "duration", "sound")}, mr)
+            elif kind == "video" and j.get("ad_style"):
+                r = _run_styled(j, gen, run_with_retries, kind, aspect, "1080p",
+                                {k: v for k, v in MA.params("video").items() if k in ("mode", "duration", "sound")}, mr)
             elif kind == "video":
                 r = _run_long_or_retries(j, gen, run_with_retries, kind, aspect, "1080p",
                                          {k: v for k, v in MA.params("video").items() if k in ("mode", "duration", "sound")}, mr)
@@ -818,7 +968,9 @@ def _run_hf(jid):
                 r = run_with_retries(gen, kind, aspect, base_extra={k: v for k, v in MA.params("image").items() if k in ("resolution", "quality")},
                                      mins_extra={"min_long": 1900}, max_retries=mr)
         else:
-            if kind == "video" and j.get("long_form"):
+            if kind == "video" and j.get("ad_style"):
+                r = _run_styled(j, gen, run_with_retries, kind, aspect, j.get("profile"), {}, 0)
+            elif kind == "video" and j.get("long_form"):
                 r = _run_long_or_retries(j, gen, run_with_retries, kind, aspect, j.get("profile"), {}, 0)
             else:
                 r = run_with_retries(gen, kind, aspect, j.get("profile")) if kind == "video" else run_with_retries(gen, kind, aspect)
@@ -893,6 +1045,14 @@ def _run_hf(jid):
              studio_kept=True,
              message=("Ready: your AI presenter clip passed the quality check. It shows an AI-generated person, so label it as AI in your ad." if presenter
                       else "Ready. Passed the quality gate."))
+        try:
+            from . import video_projects as VP
+            saved = _load().get(jid) or {}
+            project = VP.create_from_job(saved, saved.get("scene_clips"))
+            if project:
+                _set(jid, project_id=project["id"])
+        except Exception as exc:
+            _fallback_log(jid, kind, "project", f"{type(exc).__name__}: {exc}")
     elif _video_stop(jid, kind, j, "failed", gate_why or "quality gate"):
         _set(jid, gate=gate_log)
         if r.get("film_error"): _set(jid, message=r["film_error"])
@@ -1057,7 +1217,13 @@ def reconcile_turn(jid):
     if j.get("status") == "done" and j.get("charged", 1):
         try:
             from . import credits as _cr
-            actual += float(_cr.cost("media_render", 1)) if (_cr._charged() and _cr._v2()) else 0.0
+            from . import media_credits as MC
+            if j.get("kind") in ("video", "presenter"):
+                actual += float(j.get("credit_estimate") or MC.video_credits(j.get("seconds") or j.get("requested_seconds") or 15))
+            elif j.get("kind") == "image":
+                actual += float(MC.image_credits()) if (_cr._charged() and _cr._v2()) else 0.0
+            else:
+                actual += float(_cr.cost("media_render", 1)) if (_cr._charged() and _cr._v2()) else 0.0
         except Exception: pass
     _set(jid, turn_reconciled=True)
     try:
@@ -1086,7 +1252,8 @@ def _itemise(text, copy_cr):
     t = text[:1].lower() + text[1:]
     try:
         from . import credits as _cr
-        rc = _cr.cost("media_render", 1) if _cr._charged() else 0
+        from . import media_credits as MC
+        rc = MC.image_credits() if _cr._charged() else 0
     except Exception: rc = 0
     render = f"The render was not charged ({rc:g} credits)." if rc else "The render was not charged."
     t = re.sub(r"\s*Nothing was charged(?: for it)?\.?", "", t).rstrip()

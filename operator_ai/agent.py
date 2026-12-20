@@ -806,7 +806,8 @@ def tool_doc(owner):
 - research: the built-in live web: searches the whole open web (and X), opens and reads public pages, follows links, answers with inline sources. Use it on your own whenever the answer depends on anything current, named (a person, brand, company, product, site, handle) or outside the training: news, prices, "who/what is", reviews, competitors, market numbers, "look up". args: query
 - deep_research: a full cited research brief on a client, prospect, brand or competitor (website, offer, pricing, funnel, tech stack, Instagram/TikTok/YouTube/X/LinkedIn/Facebook, ad library, podcasts, press, reviews, Reddit, registry, competitors) through the course lens. Use for "research @handle / brand.com before my call", "deep dive on <brand>". args: target
 - creative: generate one real ad image, or a vertical video ad with sound (spends credits; renders inline). A video that cannot be rendered is not replaced with a text animation: say the studio could not finish it and that nothing was charged. An image that cannot be rendered can be laid out in-house from their copy and labelled as made in-house. Use for "make me a video ad", "image ad", "generate a creative",
-  "make it a video", "another one". args: kind (image|video), prompt (what the creative should show / the angle), aspect (1:1|9:16|16:9; video default 9:16)
+  "make it a video", "another one". Any style the member describes is allowed, including a mid-video change of look. When they ask what ad formats are working, research current public formats and plan a fresh style. args: kind (image|video), prompt (what the creative should show / the angle), aspect (1:1|9:16|16:9; video default 9:16), style (optional free-form style)
+- video_edit: edit a finished video ad timeline. Use for "swap the last scene to my real face", "trim scene 2 to 2 seconds", "change the hook caption", "re-render the captions". args: instruction (the edit in the member's words), project_id (optional)
 - ads_check: read-only practice check of the DEMO ad account against the course ad rules (never a real account). args: none
 {"- find_leads: rank the saved list of verified public prospects (DEMO data, never contacted) for a niche. args: query" if owner else ""}
 - run_playbook: build any other growth-op capability the programme teaches when no build skill fits (an execution plan with dated tasks, a follow-up or email/SMS
@@ -1536,6 +1537,8 @@ def plan(text, tid, user):
     from . import film_story
     if film_story.intent(t0):
         return {"action":"tools", "say":"Planning the scenes for your review.", "calls":[{"tool":"creative","kind":"video","prompt":t0}]}, "film"
+    if re.search(r"\b(?:trim scene|real face|hook caption|re-?render|edit (?:this|the) video)\b", t0, re.I):
+        return {"action": "tools", "say": "Editing the video timeline.", "calls": [{"tool": "video_edit", "instruction": t0}]}, "video_edit"
     try:   # a pasted Ad Library link, creative-center link, or "replicate a winning ad" is that workflow, before other ad tools
         from . import ad_replicate as _adrp
         rp = _adrp.route(t0)
@@ -3721,6 +3724,28 @@ def receipt_adjust(mid, delta):
     db.x("UPDATE messages SET meta=? WHERE id=?", (json.dumps(m, default=str)[:400000], mid))
     return True
 
+def t_video_edit(turn, sid, c, user):
+    from . import video_projects
+    text = str(c.get("instruction") or turn.user_text or "")
+    pid = str(c.get("project_id") or "")
+    project = video_projects.get(pid) if pid else video_projects.latest()
+    if not project:
+        turn.step(sid, label="Open the video you want to edit", status="blocked")
+        turn.say("Make a video ad first, then tell me the edit. Nothing was changed or charged.")
+        return {"tool": "video_edit", "status": "needs_project", "credits": 0}
+    turn.step(sid, label="Editing the video timeline", status="running")
+    try:
+        updated = video_projects.apply_chat(project["id"], text)
+    except Exception:
+        turn.step(sid, label="The edit didn't finish", status="blocked")
+        turn.say("I couldn't apply that edit. The saved video is unchanged, and a caption or trim re-render uses no generation credits.")
+        return {"tool": "video_edit", "status": "failed", "credits": 0}
+    turn.step(sid, label="Video timeline updated", status="done")
+    turn.say("Updated the video timeline. Re-rendering captions, trims, or music uses no generation credits. Regenerating a scene charges only that scene.")
+    turn.emit({"t": "card", "kind": "video_project", "project": updated, "credits": 0})
+    return {"tool": "video_edit", "status": "ok", "project": updated, "credits": 0}
+
+
 def t_creative(turn, sid, c, user):
     from . import creative_jobs
     kind = "video" if c.get("kind") == "video" else "image"
@@ -3737,7 +3762,15 @@ def t_creative(turn, sid, c, user):
                 return {"tool": "creative", "kind": "video", "status": "not_allowed",
                         "message": "Ask the workspace owner to create the film. No footage was ordered."}
             return film_plan.for_chat(turn, sid, user, _aspect(turn.user_text, kind))
-    rc = _render_credits(); need = round(rc + (usage.answer_cap() if rc else 0), 2)
+    rc = _render_credits()
+    if kind == "video":
+        try:
+            from . import media_credits as _mc, video_long as _vl2, ad_styles as _ads2
+            secs = _vl2.parse_seconds(turn.user_text, c.get("prompt"), default=_ads2.MIN_SECONDS) or _ads2.MIN_SECONDS
+            rc = _mc.video_credits(secs)
+        except Exception:
+            pass
+    need = round(rc + (usage.answer_cap() if rc else 0), 2)
     # t1089u: a render the turn's quote did not name is booked on the turn when the balance covers it; one plain message when it can't (never 3 blocked rows)
     ok, why = usage.turn_reserve_or_extend(need, "render") if need else (True, "")
     if not ok:
@@ -3810,9 +3843,21 @@ def t_creative(turn, sid, c, user):
         j = creative_jobs.start_presenter(brief["prompt"], user=user["username"], turn={"mid": turn.mid, "credits": need} if need else None)
         spec = "AI-generated presenter · 9:16"
     else:
+        from . import ad_styles as _ads, ad_trends as _tr, video_long as _vl
+        style = _ads.resolve(c.get("style"), c.get("custom_style"), turn.user_text or req) if kind == "video" else None
+        custom_style = c.get("custom_style")
+        hook = None
+        if kind == "video" and _tr.wants_trends(turn.user_text or req):
+            planned = _tr.plan(prompt, seconds=_vl.parse_seconds(turn.user_text, req, default=_ads.MIN_SECONDS) or _ads.MIN_SECONDS, aspect=aspect)
+            style = "custom"
+            custom_style = planned.get("style_directive") or planned.get("custom")
+            hook = planned.get("hook")
+            prompt = f"{prompt} Style: {custom_style}"[:850]
+        seconds = _vl.parse_seconds(turn.user_text, req, default=_ads.MIN_SECONDS) if kind == "video" and style else None
         j = creative_jobs.start(kind, aspect, prompt, user=user["username"], fallback=(kind != "video") or preview, ask=req,
                                 inhouse=(member and not pro) or preview, ai=True, preview=preview,
-                                turn={"mid": turn.mid, "credits": need} if need else None, pro=pro)
+                                turn={"mid": turn.mid, "credits": need} if need else None, pro=pro,
+                                style=style, custom_style=custom_style, seconds=seconds, hook=hook)
     if not (j or {}).get("id"):
         message = (j or {}).get("message") or "Generation couldn't start. No render was charged."
         if (j or {}).get("status") == "needs_consent":
@@ -3842,10 +3887,10 @@ def t_creative(turn, sid, c, user):
     _hl = str(brief.get("headline") or "")
     if copy_gate.broken_line(_hl): _hl = ""   # F-145 (c): no half-sentence headline on the card
     card = {"t": "card", "kind": "creative", "job": j, "headline": safe(_hl), "angle": safe(brief.get("angle") or ""), "spec": spec,
-            "credits": _render_credits() if (j or {}).get("source") in ("inhouse", "xai", "xai_video", "pro") else creative_jobs.C.HIGGSFIELD_QUALITY[kind]["credits"]}
+            "credits": (j or {}).get("credit_estimate") or (_render_credits() if (j or {}).get("source") in ("inhouse", "xai", "xai_video", "pro") else creative_jobs.C.HIGGSFIELD_QUALITY[kind]["credits"])}
     ev = turn.emit(card)
     st = (j or {}).get("status")
-    if st in ("needs_key", "cap", "busy", "no_credits"):
+    if st in ("needs_key", "cap", "busy", "no_credits", "needs_credits"):
         try: creative_jobs.reconcile_turn((j or {}).get("id"))   # P0-03: nothing rendered -> off the receipt again
         except Exception: pass
         turn.step(sid, label="The studio couldn't finish this" if st == "no_credits" else "Generation not started", status="blocked", detail=(j or {}).get("message", "")[:200])
@@ -3909,9 +3954,9 @@ def t_find_leads(turn, sid, c, user):
     return {"tool": "find_leads", "count": len(items), "label": prospect_scan.LABEL}
 
 TOOLS = {"browse": t_browse, "research": t_research, "build": t_build, "coach": t_coach, "review_work": t_review_work, "review_call": t_review_call, "edit": t_edit,
-         "creative": t_creative, "ads_check": t_ads_check, "find_leads": t_find_leads, "run_playbook": t_run_playbook}
+         "creative": t_creative, "video_edit": t_video_edit, "ads_check": t_ads_check, "find_leads": t_find_leads, "run_playbook": t_run_playbook}
 LABELS = {"browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Ad studio",
-          "ads_check": "Ad account", "find_leads": "Leads", "run_playbook": "Playbook"}
+          "video_edit": "Video edit", "ads_check": "Ad account", "find_leads": "Leads", "run_playbook": "Playbook"}
 
 # ---------------------------------------------------------------- whole launch: the REAL hosted assets (t1062u) -------------------------------
 def _launch_title(c):

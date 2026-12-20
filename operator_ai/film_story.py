@@ -36,7 +36,9 @@ _STORY = re.compile(
     r"\b(?:dialogue|back[- ]and[- ]forth|animated|characters?|skit|story[- ]?driven|storytelling|multi[- ]?scene|short film|cartoon|animation|story ad)\b",
     re.I,
 )
-STYLES = ("auto", "cinematic", "animation")
+STYLES = ("auto", "cinematic", "animation", "3d_animated_story", "ugc_presenter",
+          "hybrid_story_to_lifestyle", "cinematic_product_demo", "podcast_interview",
+          "fast_cut_montage", "custom")
 VOICES = voice.STOCK_VOICES
 
 
@@ -165,8 +167,14 @@ def prepare(body):
     """Read public format hints once, keeping explicit creative choices in control."""
     text = body.get("brief")
     mode = body.get("treatment", "auto")
+    from . import ad_styles
+    style = ad_styles.resolve(body.get("style") or mode, body.get("custom_style"), text)
+    if style:
+        mode = ad_styles.spec(style)["treatment"]
+        body = dict(body, style=style, treatment=mode if mode in ("auto", "cinematic", "animation") else "auto")
+        mode = body["treatment"]
     if (
-        mode not in STYLES
+        mode not in ("auto", "cinematic", "animation")
         or not isinstance(text, str)
         or not 1 <= len(text.strip()) <= 2400
     ):
@@ -188,7 +196,7 @@ def prepare(body):
     if ref:
         result["reference"] = ref
         if ref.get("seconds") and body.get("match_timing") is True:
-            result["duration"] = max(6, min(60, ref["seconds"]))
+            result["duration"] = max(6, min(180, ref["seconds"]))
         if ref.get("aspect") and body.get("match_format") is True:
             result["aspect"] = ref["aspect"]
     else:

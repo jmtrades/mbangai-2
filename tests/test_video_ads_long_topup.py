@@ -94,7 +94,8 @@ def test_member_facing_video_copy_has_no_provider_names():
     for word in BANNED:
         assert word.lower() not in text.lower()
     assert "Video Ads" in (root / "web/src/views/Credits.tsx").read_text(encoding="utf-8")
-    assert "Top Up Video Ads" in (root / "web/src/views/Credits.tsx").read_text(encoding="utf-8")
+    assert "Buy more credits" in (root / "web/src/views/Credits.tsx").read_text(encoding="utf-8")
+    assert "workspace credits" in (root / "web/src/views/Credits.tsx").read_text(encoding="utf-8")
     assert view is None
 
 

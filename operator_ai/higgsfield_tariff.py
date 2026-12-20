@@ -15,6 +15,9 @@ VIDEO_PATHS = {
     PATH: "kling-3-0",
     "/kling-video/v3.0/4k/text-to-video": "kling-3-0",
     "/kling-video/v3.0/pro/text-to-video": "kling-3-0",
+    "/kling-video/v3.0/std/image-to-video": "kling-3-0",
+    "/kling-video/v3.0/pro/image-to-video": "kling-3-0",
+    "/kling-video/v3.0/4k/image-to-video": "kling-3-0",
 }
 
 
@@ -129,7 +132,10 @@ def match_video(page, path, body):
     model = VIDEO_PATHS.get(path)
     if not model or not isinstance(body, dict):
         return None
-    if set(body) - {"prompt", "duration", "aspect_ratio", "sound", "multi_shots"}:
+    allowed = {"prompt", "duration", "aspect_ratio", "sound", "multi_shots"}
+    if "image-to-video" in str(path):
+        allowed.update({"image_url", "last_image_url"})
+    if set(body) - allowed:
         return None
     duration = body.get("duration")
     if type(duration) is not int:

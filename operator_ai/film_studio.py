@@ -174,6 +174,8 @@ def create(user, body):
             uploads=[],
             music="",
             voice=False,
+            style=body.get("style") or body.get("treatment") or "auto",
+            custom_style=str(body.get("custom_style") or "")[:240],
         ),
     )
 
@@ -303,11 +305,10 @@ def estimate(n):
                 min(slots, usage["left"], usage["global_left"]) if usage["on"] else 0
             )
             studio = studio_video.is_paid(tid)
-            if studio:
-                slots = min(slots, studio_video.balance(tid)["total"])
             wallet = credits.balance()
             if wallet.get("charged"):
-                price = credits.cost("media_render", 1)
+                from . import media_credits
+                price = media_credits.video_credits(5)
                 if price > 0:
                     slots = min(slots, int(wallet["available"] // price))
             if slots < n:
@@ -468,6 +469,36 @@ def quote(f, one=False):
     )
 
 
+def _anchor_character(user, f):
+    """Create a character still for narrative films and keep the https URL on the order."""
+    from . import ad_styles, creative_jobs as cj
+    style = f.get("style") or ("3d_animated_story" if f["plan"].get("cast") else None)
+    if not style or not ad_styles.needs_character(style):
+        return None
+    prompt = ad_styles.character_prompt(f.get("brief"), style, f.get("custom_style"))
+    try:
+        j = cj.start("image", f["plan"].get("aspect") or "9:16", prompt, user=user["username"],
+                     fallback=False, pro=tenancy.is_client(), batch=True)
+        if j.get("status") in ACTIVE:
+            j = creative_cut._wait_job(j, limit=600)
+        raw = cj._load().get(j.get("id") or "") or {}
+        # Prefer the provider https URL stored on the completed image job when present.
+        url = None
+        if raw.get("request_id"):
+            try:
+                st = cj.M.status(raw["request_id"])
+                url = cj.M.output_url(st, "image")
+            except Exception:
+                url = None
+        if url and str(url).startswith("https://"):
+            f["reference_image"] = str(url)[:500]
+            save(user, f)
+            return f["reference_image"]
+    except Exception:
+        return None
+    return None
+
+
 def _worker(user, cid, f, batch, approved=None):
     try:
         folder(f).mkdir(exist_ok=True)
@@ -514,6 +545,10 @@ def _worker(user, cid, f, batch, approved=None):
                 with member_context.for_saved_client(user, cid):
                     f["message"] = f"Generating scene {i+1} of {len(p['shots'])}"
                     save(user, f)
+                    ref = f.get("reference_image")
+                    if not ref and (p.get("cast") or f.get("style") in (
+                            "3d_animated_story", "hybrid_story_to_lifestyle", "podcast_interview", "ugc_presenter", "custom")):
+                        ref = _anchor_character(user, f)
                     j = jobs.start(
                         "video",
                         p["aspect"],
@@ -527,6 +562,7 @@ def _worker(user, cid, f, batch, approved=None):
                             "animation": bool(p.get("cast")),
                         },
                         fallback=False,
+                        reference_image=ref,
                     )
                 f["jobs"][key(p, s)] = j["id"]
                 save(user, f)
@@ -626,6 +662,10 @@ def public(f):
     out["dialogue"] = bool(f.get("dialogue"))
     out["spoken"] = list(saved_lines(f))
     out["reference"] = f.get("reference", {})
+    if f.get("style"):
+        out["style"] = f.get("style")
+    if f.get("custom_style"):
+        out["custom_style"] = f.get("custom_style")
     available = []
     for i, s in enumerate(f["plan"]["shots"]):
         try:

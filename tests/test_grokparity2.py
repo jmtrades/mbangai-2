@@ -292,7 +292,8 @@ def test_chat_video_goes_xai_then_inhouse_at_cap(monkeypatch, tmp_path):
     monkeypatch.setattr(CJ, "_run_inhouse", lambda jid, reason=None: seen.append(reason))
     assert CJ._want_secs({"ask": "Make me a 2-second video of a boat"}) == 2 and CJ._want_secs({"ask": "a video"}) == 6
     j = CJ.start("video", "9:16", "SAMPLE paper boat", user="m", fallback=True, ask="a 1-second video of a paper boat", inhouse=True, ai=True, sync=True)
-    assert j["source"] == "xai_video" and j["status"] == "done" and j["file"].endswith(".mp4") and "AI video" in j["message"]
+    assert j["source"] == "ai" and j["status"] == "done" and j["file"].endswith(".mp4") and "AI video" in j["message"]
+    assert CJ._load()[j["id"]]["source"] == "xai_video"
     j2 = CJ.start("video", "9:16", "SAMPLE paper boat", user="m", fallback=True, ask="a 1-second video", inhouse=True, ai=True, sync=True)
     assert seen == ["xai_video_cap"] and "1 clips" in (CJ._load()[j2["id"]].get("cap_note") or "")
     monkeypatch.setenv("OPERATOR_VIDEO_PROVIDER", "off")

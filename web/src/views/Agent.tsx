@@ -22,6 +22,7 @@ import { ExActionCard, ExConnectCard, ExTableCard } from "@/components/ExecCards
 import { GoalCard, GoalEngineCard } from "@/components/GoalCard";
 import { AdsAnalysisCard, ClientsCard } from "@/components/AnalysisCards";
 import { FilmingScriptCard, VideoAdsCard } from "@/components/VideoAdsCard";
+import { VideoEditor } from "@/components/VideoEditor";
 import { ChatFilters, ChatList, MsgActions, NotificationBell, SharedView, ThreadItem, shareUrl, CutPlanCard, NumbersCard, ScheduleCard, AssistantCard, AssistantChips, Checklist, ScalingForm, ScalingPlanCard, ScalingWelcome, CrmCard, PlanCard, ApprovalsCard, TranscriptCard } from "@/components/AgentPlus";
 import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { AdResearchCard } from "@/components/AdResearchCard";
@@ -855,9 +856,9 @@ function QuickReplies({ options, onPick, disabled }: { options: string[]; onPick
 type Variant = { label?: string; file?: string; url?: string; aspect?: string };
 type AdCopy = { headline?: string; sub?: string; cta?: string; offer?: string; bullets?: string[]; hook_lines?: string[]; vo?: string };
 type Job = { for_client?: string; preview?: boolean; id?: string; status?: string; message?: string; url?: string; kind?: string; progress?: number; stage?: string; aspect?: string; brief?: string; created?: number; updated?: number; file?: string;
+  ad_style?: string; style_label?: string; seconds?: number; captions?: boolean; hook?: string; cta?: string; custom_style?: string;
   source?: string; reason?: string; spec?: string; layout?: string; variants?: Variant[]; copy?: AdCopy; queue_position?: number; wait_label?: string;
-  choice?: { buy_url?: string | null; preview?: boolean };
-  provenance?: { provider?: string; model?: string; request_id?: string; cost_usd?: number | null } };
+  choice?: { buy_url?: string | null; preview?: boolean } };
 const INHOUSE_WHY: Record<string, string> = { no_credits: "Professional renders are out of credits", cap: "Today's professional render limit is reached", needs_key: "Professional renders aren't switched on", failed: "The professional render didn't pass the check", timeout: "The professional render took too long" };
 const LIVE_JOB = ["queued", "generating", "checking"];
 function useJob(initial: Job) {
@@ -887,7 +888,7 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
   const again = async () => {
     const base = jobs[0]; setBusy(true); setErr(null);
     const last = jobs[jobs.length - 1];
-    try { const n = await api<Job>(`${ASK_API}/creatives/generate`, { kind: base.kind, for_client: base.for_client, preview: base.preview, aspect: base.aspect, prompt: base.brief ?? "", copy: last?.copy ?? base.copy }); setJobs((js) => [...js, n]); }
+    try { const n = await api<Job>(`${ASK_API}/creatives/generate`, { kind: base.kind, for_client: base.for_client, preview: base.preview, aspect: base.aspect, prompt: base.brief ?? "", copy: last?.copy ?? base.copy, style: base.ad_style, custom_style: base.custom_style, seconds: base.seconds, captions: base.captions, hook: base.hook, cta: base.cta }); setJobs((js) => [...js, n]); }
     catch (e) { setErr(e instanceof ApiError && e.status === 403 ? "Professional renders are owner-only." : ov("That one didn't start. Hit it again in a moment.", "Couldn't start another one just now. Try again in a moment.")); }
     finally { setBusy(false); }
   };
@@ -900,11 +901,12 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
         <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-[11px] bg-foreground text-background"><Clapperboard size={18} /></span>
         <div className="min-w-0 flex-1">
           <p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">
-            {inh ? <>{j0?.kind === "video" ? "Motion ad" : "Image ad"} · Made in-house{cur?.aspect ? ` · ${cur.aspect}` : ""}{Number(card?.credits ?? 0) > 0 ? ` · ${Number(card?.credits)} credits when it's delivered` : ""}</> : (cur?.source ?? j0?.source) === "xai" ? <>AI image{j0?.aspect ? ` · ${j0.aspect}` : ""}</> : <>Ad {j0?.kind ?? "creative"} · Professional render{card?.spec ? ` · ${String(card.spec)}` : ""}{j0?.aspect ? ` · ${j0.aspect}` : ""}</>}
+            {inh ? <>{j0?.kind === "video" ? "Motion ad" : "Image ad"} · Made in-house{cur?.aspect ? ` · ${cur.aspect}` : ""}{Number(card?.credits ?? 0) > 0 ? ` · ${Number(card?.credits)} credits when it's delivered` : ""}</> : ["xai", "ai"].includes(String(cur?.source ?? j0?.source)) ? <>AI image{j0?.aspect ? ` · ${j0.aspect}` : ""}</> : <>Ad {j0?.kind ?? "creative"} · Professional render{card?.spec ? ` · ${String(card.spec)}` : ""}{j0?.aspect ? ` · ${j0.aspect}` : ""}</>}
           </p>
           {(inh ? cur?.copy?.headline : null) || card?.headline ? <p className="font-display mt-0.5 text-[20px] leading-[1.2] text-balance">“{String((inh ? cur?.copy?.headline : null) || card?.headline)}”</p> : null}
           {inh ? <p className="mt-1 text-[12.5px] leading-snug text-muted-foreground">{String(cur?.reason ?? j0?.reason) === "inhouse" ? "Designed in-house from your copy with real type, no stock photo needed." : `${INHOUSE_WHY[String(cur?.reason ?? j0?.reason)] ?? "The professional render didn't finish"}, so this one was built in-house from your copy with real type.`}</p>
             : card?.angle ? <p className="mt-0.5 text-[12.5px] text-muted-foreground">Angle: {String(card.angle)}</p> : null}
+          {(cur?.style_label || j0?.style_label) ? <p className="mt-0.5 text-[12.5px] text-muted-foreground">{String(cur?.style_label || j0?.style_label)}{cur?.seconds || j0?.seconds ? ` · ${cur?.seconds || j0?.seconds}s` : ""}</p> : null}
         </div>
       </div>
       <div className={cn("grid gap-3 border-t border-border/70 px-5 py-4", jobs.length > 1 && "sm:grid-cols-2")}>
@@ -919,9 +921,6 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
           {j0?.kind === "video" && onPreview && ["failed", "no_credits", "unavailable"].includes(String(j0.status)) ? (
             <button type="button" onClick={onPreview} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium">Quick preview · workspace credits may apply</button>
           ) : null}
-          {j0?.provenance && j0.kind === "video" ? (
-            <span data-testid="owner-provenance" className="text-[11px] text-muted-foreground">{j0.provenance.provider} · {j0.provenance.model} · req {j0.provenance.request_id}{j0.provenance.cost_usd != null ? ` · $${j0.provenance.cost_usd}` : ""}</span>
-          ) : null}
         </div>
       ) : null}
     </div>
@@ -930,6 +929,7 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
 function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
   const [j, setJob] = useJob(j0);
   const [note, setNote] = React.useState("");
+  const [editing, setEditing] = React.useState(false);
   const live = LIVE_JOB.includes(String(j?.status));
   const ext = (j.file ?? j.url ?? "").split(".").pop() || (j.kind === "video" ? "mp4" : "png");
   return (
@@ -943,6 +943,8 @@ function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
           <div className="mt-2 flex flex-wrap gap-1.5">
             <a href={j.url} download={`ad-${j.kind}-${j.id}.${ext}`} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30"><Download size={13} /> Download {j.kind === "video" ? "MP4" : ext.toUpperCase()}</a>
             <a href={j.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30"><ExternalLink size={13} /> Full size</a>
+            {j.kind === "video" && j.id ? <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium">Edit Video</button> : null}
+            {editing && j.id ? <VideoEditor jobId={j.id} onClose={() => setEditing(false)} /> : null}
             {j.kind === "video" ? (j.variants ?? []).map((v) => <a key={v.file} href={v.url} download className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30"><Download size={13} /> {v.label}</a>) : null}
           </div>
           {j.kind !== "video" && (j.variants ?? []).length ? (
@@ -978,9 +980,9 @@ function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
       ) : (
         <div className="rounded-[10px] bg-muted/60 px-3 py-2.5 text-[13px] text-muted-foreground">
           <p>{j.message || "Not generated."}</p>
-          {j.status === "needs_choice" && (
+          {(j.status === "needs_choice" || j.status === "needs_credits") && (
             <p className="mt-2 flex flex-wrap gap-2">
-              {j.choice?.buy_url && <a className="inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href={j.choice.buy_url}>Top Up Video Ads</a>}
+              <a className="inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href="#/credits">Buy more credits</a>
               <button type="button" className="inline-flex h-8 items-center rounded-md px-3 text-[13px] font-medium ring-1 ring-border" onClick={() => api<Job>(`${ASK_API}/creatives/generate`, { kind: "video", aspect: j.aspect || "9:16", prompt: j.brief || "", preview: true, for_client: j.for_client, copy: j.copy }).then(setJob).catch(() => setNote("The preview didn't start. Try again in a moment."))}>Quick preview · workspace credits may apply</button>
               {note && <span className="basis-full text-[12.5px]">{note}</span>}
             </p>
@@ -1223,7 +1225,7 @@ function LibraryView({ open }: { open: (id: number) => void }) {
               ) : x.type === "site" && x.url ? <a href={x.url} target="_blank" rel="noreferrer" aria-label={`Open ${x.title} (new tab)`} className="block"><PageThumb url={x.url} label={x.title} className="aspect-[4/3] rounded-none border-0 border-b" /></a>
                 : <div className="grid aspect-[4/3] place-items-center bg-primary-soft/60"><FileText size={30} className="text-foreground/50" /></div>}
               <div className="flex flex-1 flex-col gap-1 px-4 py-3">
-                <p className="text-[10.5px] font-medium tracking-[0.12em] text-signal uppercase">{x.type === "creative" ? `${x.kind === "video" ? "Video" : "Image"} ad · ${x.source === "inhouse" ? "made in-house" : x.source === "xai" ? "AI image" : "professional render"}` : x.type === "site" ? `${x.kind === "webinar" ? "Webinar funnel" : x.kind === "tool" ? "Mini-app" : x.pages?.some(p => p.url.endsWith("/landing")) ? "Landing page" : "VSL funnel"} · ${x.pages?.length ?? 0} pages · ${x.submissions ?? 0} ${x.submissions === 1 ? "entry" : "entries"}` : x.skill_title ?? "Document"}</p>
+                <p className="text-[10.5px] font-medium tracking-[0.12em] text-signal uppercase">{x.type === "creative" ? `${x.kind === "video" ? "Video" : "Image"} ad · ${x.source === "inhouse" ? "made in-house" : ["xai", "ai"].includes(String(x.source)) ? "AI image" : "professional render"}` : x.type === "site" ? `${x.kind === "webinar" ? "Webinar funnel" : x.kind === "tool" ? "Mini-app" : x.pages?.some(p => p.url.endsWith("/landing")) ? "Landing page" : "VSL funnel"} · ${x.pages?.length ?? 0} pages · ${x.submissions ?? 0} ${x.submissions === 1 ? "entry" : "entries"}` : x.skill_title ?? "Document"}</p>
                 <p className="line-clamp-2 text-[13.5px] font-medium">{x.title}</p>
                 <p className="text-[11.5px] text-muted-foreground">{ago(x.created)} · in “{x.thread_title}”</p>
                 <div className="mt-auto flex flex-wrap gap-3 pt-2 text-[12.5px]">
