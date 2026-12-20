@@ -115,8 +115,8 @@ def t_ad_designer(turn, sid, c, user):
         core.emit_deliverable(turn, did, user)
         if j: turn.emit({"t": "card", "kind": "creative", "job": j, "headline": copy["headline"], "angle": "Storyboard cut", "spec": "In-house kinetic cut · 9:16", "credits": 0})
         if route == "choice":
-            _ok(turn, sid, "Storyboard saved", "choose a Video Ad or the free preview")
-            turn.say("Storyboard saved. You've used your Video Ads for this month. Top up Video Ad credits, or tell me to use the free quick preview.")
+            _ok(turn, sid, "Storyboard saved", "buy more credits or use the free preview")
+            turn.say("Storyboard saved. This video needs more workspace credits. Buy more credits, or tell me to use the free quick preview.")
         elif route == "studio":
             _ok(turn, sid, "Storyboard saved; Video Ad rendering", "lands in this chat when done")
             turn.say("Storyboard saved. Your Video Ad is rendering and will appear here when it's done.")

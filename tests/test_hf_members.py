@@ -47,7 +47,8 @@ def test_shipped_approval_is_junior_and_matches_his_caps():
     assert r["provider"] == "higgsfield" and r["scope"] == "member_workspaces"
     assert r["per_member_daily_ads"] == 5 and r["global_daily_ads"] == 30
     assert r["member_credit_price"] == {"action": "media_render", "qty": 1, "credits": 60}
-    assert set(r["models"]) == {FLARE, "higgsfield:/marketing-studio/image/sunburst", VIDEO, PRES}
+    assert set(r["models"]) == {FLARE, "higgsfield:/marketing-studio/image/sunburst", VIDEO,
+                                "higgsfield:/kling-video/v3.0/std/image-to-video", PRES}
     for m, row in r["models"].items():
         assert "4k" not in json.dumps(row).lower(), m        # never the 4K tier for members
         assert float(row["est_usd"]) <= float(row["max_cost_usd"]) <= 1.62
@@ -398,7 +399,7 @@ def test_run_pro_image_uses_the_member_price_and_falls_back_on_a_ledger_cap(jobs
     j = {"id": "ad-run1", "kind": "image", "aspect": "1:1", "brief": "x", "route": "member_pro", "source": "pro", "tenant": "tZ", "fallback": True}
     calls, fell, seen = _run_setup(monkeypatch, jobs, "tZ", j, code="over_member_daily")
     _REAL_RUN("ad-run1")
-    assert calls[0][2]["credit"] == ("media_render", 1) and calls[0][2]["purpose"] == "image" and calls[0][2]["ledger_model"] is None
+    assert calls[0][2]["credit"] == ("image", 1) and calls[0][2]["purpose"] == "image" and calls[0][2]["ledger_model"] is None
     assert seen["base_extra"] == {"resolution": "2k", "quality": "high"} and seen["max_retries"] == 1 and seen["mins_extra"] == {"min_long": 1900}
     assert fell == ["member_cap"]
 
@@ -409,7 +410,7 @@ def test_run_presenter_is_ugc_purpose_with_speech_and_never_falls_back(jobs, mon
     calls, fell, seen = _run_setup(monkeypatch, jobs, "tZ", j, code="over_global_daily")
     _REAL_RUN("ad-run2")
     k = calls[0]
-    assert k[0] == "video" and k[1]["sound"] == "on" and k[2]["purpose"] == "ugc" and k[2]["ledger_model"] == PRES and k[2]["credit"] == ("media_render", 1)
+    assert k[0] == "video" and k[1]["sound"] == "on" and k[2]["purpose"] == "ugc" and k[2]["ledger_model"] == PRES and k[2]["credit"][0] == "video_1080p"
     assert seen["profile"] == "1080p" and fell == []
     assert jobs["ad-run2"]["status"] == "cap" and "Nothing was charged" in jobs["ad-run2"]["message"]
 

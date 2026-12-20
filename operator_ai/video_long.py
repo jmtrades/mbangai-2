@@ -68,6 +68,69 @@ def segment_prompt(brief, index, total, presenter=False):
     )
 
 
+def fast_cut_beats(seconds, beat=2.0):
+    """Split a finished length into crisp 1.5–5s visual beats."""
+    total = float(clamp(seconds) if seconds else MIN_SECONDS)
+    try:
+        size = float(beat)
+    except (TypeError, ValueError):
+        size = 2.0
+    size = min(5.0, max(1.5, size))
+    beats, left = [], total
+    while left > 0.05:
+        take = min(size, left)
+        if left - take > 0 and left - take < 1.5:
+            take = left
+        beats.append(round(take, 2))
+        left -= take
+    return beats
+
+
+def split_beats(src, beats, dest_dir):
+    """Cut one clip into timed visual beats. Returns the written files."""
+    src = Path(src)
+    dest_dir = Path(dest_dir)
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    out, start = [], 0.0
+    for i, secs in enumerate(beats):
+        dest = dest_dir / f"beat{i:02d}.mp4"
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{start:.2f}", "-i", str(src),
+             "-t", f"{float(secs):.2f}", "-c:v", "libx264", "-c:a", "aac", "-movflags", "+faststart", str(dest)],
+            check=True, timeout=120, capture_output=True,
+        )
+        out.append(dest)
+        start += float(secs)
+    return out
+
+
+def assemble_fast_cut(src, dest, seconds, beat=2.0):
+    """Split a joined ad into fast-cut beats and stitch them back with tight cuts."""
+    dest = Path(dest)
+    beats = fast_cut_beats(seconds, beat=beat)
+    work = dest.parent / (dest.stem + "_beats")
+    try:
+        parts = split_beats(src, beats, work)
+        return stitch(parts, dest)
+    finally:
+        if work.exists():
+            for p in work.glob("*"):
+                p.unlink(missing_ok=True)
+            work.rmdir()
+
+
+def trim_clip(src, dest, seconds):
+    """Keep the first `seconds` of a generated clip for the planned story beat."""
+    src, dest = Path(src), Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-t", f"{float(seconds):.2f}",
+         "-c:v", "libx264", "-c:a", "aac", "-movflags", "+faststart", str(dest)],
+        check=True, timeout=120, capture_output=True,
+    )
+    return dest
+
+
 def stitch(paths, dest):
     files = [Path(p) for p in paths if p and Path(p).is_file()]
     if not files:

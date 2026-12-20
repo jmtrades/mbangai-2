@@ -387,11 +387,12 @@ def _default_video(**kw):
     from . import creative_jobs, media_providers as M, studio_video as SV
     kw.pop("kind", None)
     tid = creative_jobs._tenant_id()
+    from . import media_credits as MC
     if not tid or not SV.is_paid(tid):
         return {"status": "membership", "message": "Video Ads are included with membership. Your script is ready."}
-    if not SV.can_render(tid):
-        return {"status": "needs_choice", "message": "You've used your Video Ads for this month. Your script is ready.",
-                "choice": {"buy_url": creative_jobs._video_buy(tid), "preview": True}}
+    blocked = MC.gate(MC.video_credits(15))
+    if blocked:
+        return {"status": "needs_credits", "message": blocked["message"], "choice": blocked["choice"]}
     if not M.configured():
         return {"status": "needs_key", "message": "Video Ads aren't switched on for this workspace yet. Your script is saved."}
     return creative_jobs.start(kind="video", inhouse=False, fallback=False, sync=False, **kw)

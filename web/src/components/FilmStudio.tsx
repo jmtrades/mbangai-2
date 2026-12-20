@@ -49,7 +49,8 @@ function Typography({choices, titles, update}: {choices: Choices; titles?: Title
 
 export default function FilmStudio({ client, initialBrief, initialFilm }: { client: string; initialBrief: string; initialFilm?: string }) {
   const entry = initialFilm || filmLink();
-  const [treatment, setTreatment] = React.useState("auto");
+  const [treatment, setTreatment] = React.useState("cinematic_product_demo");
+  const [customStyle, setCustomStyle] = React.useState("");
   const [match, setMatch] = React.useState(true);
   const [reference, setReference] = React.useState("");
   const root = ASK_API + "/agent/films";
@@ -82,7 +83,7 @@ export default function FilmStudio({ client, initialBrief, initialFilm }: { clie
   function accept(next: Project) {
     set(next); setDirty(false); setQuote(undefined);
     setAspect(next.plan.aspect); setDuration(length(next.plan.shots)); setBrief(next.brief);
-    setTreatment(next.plan.cast ? "animation" : "cinematic"); setReference("");
+    setTreatment(next.plan.cast ? "3d_animated_story" : "cinematic_product_demo"); setReference("");
   }
   async function work(label: string, run: () => Promise<void>) {
     setBusy(label); setError(undefined); setQuote(undefined);
@@ -169,14 +170,14 @@ export default function FilmStudio({ client, initialBrief, initialFilm }: { clie
     const text = [brief.trim(), !script && reference.trim()].filter(Boolean).join("\n");
     if (text.length>2400) throw new Error("Shorten your brief and reference to 2,400 characters.");
     if (!script && reference.trim() && !/^https:\/\/(?:(?:www|vm|vt|m)\.)?tiktok\.com\//i.test(reference.trim())) throw new Error("Use a public TikTok link or describe the video in your brief.");
-    accept(await api<Project>(url(), { brief:text, script, treatment:direction, match_timing:match, match_format:match, aspect, duration, avoid: p?.shots.map(s => s.prompt).join(" ").slice(0, 900) || "" }));
+    accept(await api<Project>(url(), { brief:text, script, treatment:direction, style:direction, custom_style:customStyle, match_timing:match, match_format:match, aspect, duration, avoid: p?.shots.map(s => s.prompt).join(" ").slice(0, 900) || "" }));
     setRights(false);
   });
   return <section ref={section} className="mb-4 min-w-0 scroll-mt-20 overflow-hidden rounded-xl border border-foreground/20 text-[13px] [&_select]:border-foreground/20">
     <div className="flex flex-wrap items-center justify-between gap-3 bg-foreground/[.035] p-4">
       <div className="flex min-w-0 items-center gap-3"><Clapperboard size={24} className="shrink-0" />
         <div><h3 className="text-sm font-semibold">Full video ad</h3>
-          <p className="text-muted-foreground">2–12 scenes · AI and your footage · 1080p MP4</p></div></div>
+          <p className="text-muted-foreground">2–12 scenes · 15–180 seconds · AI and your footage · 1080p MP4</p></div></div>
       <Button onClick={() => setOpen(!open)} aria-expanded={open}>{open ? "Collapse" : "Open film studio"}</Button>
     </div>
     {open && <div className="grid min-w-0 grid-cols-1 gap-4 border-t p-4">
@@ -191,13 +192,15 @@ export default function FilmStudio({ client, initialBrief, initialFilm }: { clie
         <fieldset className="min-w-0">
           <legend className="mb-2 font-medium">Visual direction</legend>
           <div className="grid gap-2 sm:grid-cols-3">
-            {([["auto","Follow my brief","Let the subject lead."],["animation","Animated story","Two or three characters with timed dialogue."],["cinematic","Cinematic","Product, process and atmosphere."]] as const).map(([id,title,sub]) =>
+            {([["3d_animated_story","3D animated story","Cinematic animated narrative with one consistent protagonist."],["ugc_presenter","UGC presenter","A realistic presenter talking to camera."],["hybrid_story_to_lifestyle","Story to lifestyle","Animated story that turns into a lifestyle montage."],["cinematic_product_demo","Cinematic product demo","High-production B-roll and offer showcase."],["podcast_interview","Podcast interview","Podcast or street-interview dialogue clips."],["fast_cut_montage","Fast-cut montage","Rapid kinetic shots with bold captions."],["custom","Custom style","Describe any look you want."]] as const).map(([id,title,sub]) =>
               <button key={id} type="button" aria-pressed={treatment===id} onClick={()=>setTreatment(id)}
                 className={"rounded-lg border p-3 text-left leading-5 " + (treatment===id ? "border-foreground bg-foreground/[.08]" : "border-foreground/15")}>
                 <strong className="block">{title}</strong><span className="text-xs text-muted-foreground">{sub}</span>
               </button>)}
           </div>
         </fieldset>
+        {treatment === "custom" && <label className="font-medium">Describe the custom style
+          <textarea className={input} rows={2} maxLength={240} value={customStyle} onChange={e => setCustomStyle(e.target.value)} placeholder="Look, pacing, characters and setting." /></label>}
         <label className="font-medium">{script ? "One camera shot per line" : "Creative brief"}
           <textarea className={input} rows={5} maxLength={2400} value={brief} onChange={e => setBrief(e.target.value)}
             placeholder="What should the viewer notice? Describe the customer, product, look, action and final invitation." /></label>
@@ -210,9 +213,9 @@ export default function FilmStudio({ client, initialBrief, initialFilm }: { clie
         <div className={row}>
           <select aria-label="Film format" className="rounded border p-2" value={aspect} onChange={e => { setAspect(e.target.value); setMatch(false); }}>
             {formats.map(([a, label]) => <option key={a} value={a}>{label}</option>)}</select>
-          <label><input aria-label="Film duration" className="w-16 rounded border p-2" type="number" min={6} max={60} value={duration || ""}
+          <label><input aria-label="Film duration" className="w-16 rounded border p-2" type="number" min={15} max={180} value={duration || ""}
             onChange={e => { setDuration(Number(e.target.value)); setMatch(false); }} /> sec</label>
-          <Button variant="primary" disabled={!brief.trim() || duration < 6 || duration > 60} onClick={()=>draft()}>Build storyboard</Button>
+          <Button variant="primary" disabled={!brief.trim() || duration < 15 || duration > 180} onClick={()=>draft()}>Build storyboard</Button>
         </div>
         <p className="text-muted-foreground">The writer uses your selected business and brief. Planning orders no footage. Use your own clips for real people, branding and actual demonstrations.</p>
       </fieldset>}

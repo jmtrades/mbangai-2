@@ -280,10 +280,19 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
                 "message": "AI video is unavailable right now. Choose a motion preview to animate your copy."}
     try:
         with mc.for_saved_client(u, body.get("for_client") or None):
+            seconds = body.get("seconds", body.get("duration"))
+            try:
+                seconds = int(seconds) if seconds not in (None, "") else None
+            except (TypeError, ValueError):
+                seconds = None
             return creative_jobs.start(kind, body.get("aspect"), str(body.get("prompt") or "")[:900], user=u["username"], copy=cp,
                                        fallback=not directed and not ai_video and body.get("fallback", True) is not False, inhouse=graphic or (member and not pro),
                                        ask=str(body.get("prompt") or "")[:600] if member else None, ai=ai_video or directed, **options,
-                                       pro=pro, preview=preview, studio=body.get("studio"))
+                                       pro=pro, preview=preview, studio=body.get("studio"),
+                                       style=body.get("style"), custom_style=str(body.get("custom_style") or "")[:240] or None,
+                                       seconds=seconds, captions=body.get("captions") if "captions" in body else None,
+                                       hook=str(body.get("hook") or "")[:80] or None, cta=str(body.get("cta") or "")[:60] or None,
+                                       music=body.get("music") if "music" in body else None)
     except LookupError as e: raise HTTPException(400, str(e))
     except creative_jobs.NeedBrief as e: raise HTTPException(400, str(e))
 
@@ -308,6 +317,14 @@ def creatives_limits(u=Depends(R("mbang"))):
     lim = _member_limits()
     lim["image_available"] = bool(lim.get("on") or creative_jobs.M.xai_image_on() or (not tenancy.is_client() and creative_jobs.M.configured()))
     lim["video_available"] = bool(lim.get("on") or creative_jobs._video_on() or (not tenancy.is_client() and creative_jobs.M.configured()))
+    from . import ad_styles
+    lim["ad_styles"] = ad_styles.catalog()
+    lim["ad_aspects"] = list(ad_styles.ASPECTS)
+    lim["ad_seconds"] = {"min": ad_styles.MIN_SECONDS, "max": ad_styles.MAX_SECONDS, "default": 15}
+    from . import media_credits
+    lim["image_credits"] = media_credits.image_credits()
+    lim["video_credits_per_second"] = media_credits.video_credits(1)
+    lim["rerender_credits"] = 0
     if tenancy.is_client():
         lim["presenter"] = {"consented": bool(creative_jobs.presenter_consent()), "consent_text": creative_jobs.PRESENTER_CONSENT,
                             "looks": list(creative_jobs.PRESENTER_LOOKS), "max_words": creative_jobs.PRESENTER_MAX_WORDS, "label": creative_jobs.PRESENTER_LABEL}
@@ -351,6 +368,109 @@ async def higgsfield_webhook(request: __import__("fastapi").Request):
     code, note = higgsfield.webhook(dict(request.headers), raw)
     if code != 200: raise HTTPException(code, note)
     return {"ok": True, "note": note}
+
+def _project_or_404(pid):
+    from . import video_projects
+    row = video_projects.get(pid)
+    if not row:
+        raise HTTPException(404, "not found")
+    return row
+
+
+@router.get("/api/mbang/video-projects/{pid}")
+def video_project(pid: str, u=Depends(R("mbang"))):
+    return _project_or_404(pid)
+
+
+@router.get("/api/mbang/video-projects/by-job/{jid}")
+def video_project_for_job(jid: str, u=Depends(R("mbang"))):
+    from . import video_projects
+    row = video_projects.by_job(jid)
+    if not row:
+        raise HTTPException(404, "not found")
+    return row
+
+
+@router.post("/api/mbang/video-projects/{pid}/scenes/{index}")
+def video_project_scene(pid: str, index: int, body: dict = Body(default={}), u=Depends(R("mbang"))):
+    from . import video_projects
+    try:
+        return video_projects.update_scene(pid, index, body or {})
+    except KeyError:
+        raise HTTPException(404, "not found")
+    except (IndexError, ValueError) as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/api/mbang/video-projects/{pid}/scenes")
+def video_project_insert(pid: str, body: dict = Body(default={}), u=Depends(R("mbang"))):
+    from . import video_projects
+    try:
+        if body.get("append"):
+            return video_projects.append_scene(pid, body.get("scene") or body)
+        return video_projects.insert_scene(pid, int(body.get("index") or 0), body.get("scene") or body)
+    except KeyError:
+        raise HTTPException(404, "not found")
+    except (IndexError, ValueError) as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/api/mbang/video-projects/{pid}/edit")
+def video_project_edit(pid: str, body: dict = Body(default={}), u=Depends(R("mbang"))):
+    from . import video_projects
+    action = str((body or {}).get("action") or "")
+    index = int((body or {}).get("index") or 0)
+    try:
+        if action == "delete":
+            return video_projects.delete_scene(pid, index)
+        if action == "duplicate":
+            return video_projects.duplicate_scene(pid, index)
+        if action == "reorder":
+            return video_projects.reorder(pid, body.get("order") or [])
+        if action == "trim":
+            return video_projects.trim_scene(pid, index, body.get("seconds") or body.get("duration_s"))
+        if action == "post":
+            return video_projects.update_post(pid, body)
+        if action == "rerender":
+            return video_projects.rerender(pid)
+        if action == "regenerate":
+            return video_projects.regenerate_scene(pid, index)
+        if action == "estimate":
+            return video_projects.estimate_edit(pid, body.get("index"))
+        raise HTTPException(400, "Unknown edit.")
+    except KeyError:
+        raise HTTPException(404, "not found")
+    except (IndexError, ValueError) as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/api/mbang/video-projects/{pid}/scenes/{index}/attach")
+async def video_project_attach(pid: str, index: int, request: __import__("fastapi").Request, name: str = "clip.mp4",
+                               source_type: str = "uploaded_clip", u=Depends(R("mbang"))):
+    from . import uploads, video_projects
+    data = await request.body()
+    try:
+        saved = uploads.save(u["username"], name[:200], data, request.headers.get("content-type", ""))
+        path = uploads.file_path(u["username"], saved.get("id") or saved.get("fid"))
+        if not path:
+            raise HTTPException(400, "The upload didn't save.")
+        return video_projects.attach_upload(pid, index, path, source_type=source_type)
+    except KeyError:
+        raise HTTPException(404, "not found")
+    except uploads.UploadError as e:
+        raise HTTPException(400, str(e))
+    except (IndexError, ValueError) as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/api/mbang/video-projects/plan")
+def video_project_plan(body: dict = Body(default={}), u=Depends(R("mbang"))):
+    from . import ad_trends
+    board = ad_trends.plan(str(body.get("brief") or ""), seconds=body.get("seconds") or 15,
+                           aspect=body.get("aspect") or "9:16", research_live=body.get("research", True) is not False)
+    from . import ad_styles
+    return ad_styles.public_board(board) | {"trend": board.get("trend")}
+
 
 @router.get("/api/mbang/creatives/jobs/{jid}")
 def creatives_job(jid: str, u=Depends(R("mbang"))):

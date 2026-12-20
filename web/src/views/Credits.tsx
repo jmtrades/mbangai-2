@@ -128,16 +128,11 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
           <span className="text-[12px] text-muted-foreground">Secure checkout by {d.membership?.checkout?.provider === "commas" ? "Commas" : "Whop"}.</span>
         </div>}
       </Card>}
-      {d.studio_video && <Card data-testid="studio-video-ads">
-        <CardHeader title="Video Ads" subtitle={d.studio_video.line} />
-        <p className="text-[13.5px] text-muted-foreground">Every paid month includes 3 Video Ads. One Video Ad credit covers up to 15 seconds. Longer ads use more credits. A motion preview uses no Video Ad credit. Standard workspace credits may apply.</p>
-        {d.membership?.checkout?.pending?.video && <p><a className="underline" href={d.membership.checkout.pending.video}>Check your last video order</a></p>}
-        {(d.studio_video.packs?.length ?? 0) > 0 ? <div className="mt-3 flex flex-wrap gap-2">
-          {d.studio_video.packs!.map((p) => (
-            <a key={p.plan_id} className="inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href={p.checkout_url}>Top Up Video Ads · {p.label} · ${p.price.toLocaleString("en-US")}</a>
-          ))}
-        </div> : d.studio_video.buy_url ? <a className="mt-3 inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href={d.studio_video.buy_url}>Top Up Video Ads</a> : null}
-      </Card>}
+      <Card data-testid="studio-video-ads">
+        <CardHeader title="Video Ads" subtitle="Video ads use your workspace credits." />
+        <p className="text-[13.5px] text-muted-foreground">Image ads, video ads, presenter clips, and single-scene regenerations all use this credit balance. A longer video uses more credits. Caption, trim, and music re-renders use no generation credits. If the balance is too low, buy more credits below.</p>
+        <a className="mt-3 inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href="#/credits">Buy more credits</a>
+      </Card>
       <Card>
         <CardHeader title="Buy more credits" subtitle={(d.whop_credit_packs?.length ?? 0) > 0 ? "One-off packs, added to your balance once your payment clears." : d.membership?.checkout?.provider === "commas" ? "No extra packs are available right now." : !d.paid_open ? "Paid plans open soon. Join the list and we'll tell you here when you can buy." : owner ? "One-off packs, added straight to your balance." : "Only the workspace owner can buy credits."} />
         {msg && <p role="status" className={`mb-4 border-l-2 py-1 pl-4 text-[13.5px] ${msg.tone === "ok" ? "border-ok" : "border-warn"}`}>{msg.text}</p>}
