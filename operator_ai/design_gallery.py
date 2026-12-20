@@ -21,8 +21,10 @@ import re
 import threading
 import time
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse
 
 from . import auth, tenancy
@@ -203,9 +205,30 @@ def api_state(u=Depends(_owner)):
 
 
 @router.post("/api/owner/design-gallery/build")
-def api_build(u=Depends(_owner)):
+def api_build(u=Depends(_owner), options: Annotated[dict | None, Body()] = None):
+    if options:
+        raise HTTPException(422, "The gallery uses the saved examples. Start a build without extra fields.")
     if not _LOCK.acquire(blocking=False): raise HTTPException(409, "A build is already running")
-    try: res = build()
+    try:
+        target = root()
+        # Keep the last gallery readable while taking all of the screenshots.
+        # Move complete files on the same volume, publishing the summary last.
+        with TemporaryDirectory(dir=target, prefix=".gallery-") as folder:
+            stage = Path(folder)
+            try:
+                res = build(out_dir=stage)
+            except Exception as exc:
+                if not isinstance(exc, OSError) and not type(exc).__module__.startswith("playwright."):
+                    raise
+                raise HTTPException(503, "The gallery could not finish rendering. Please retry shortly.") from None
+            if not res["pictures"]:
+                raise HTTPException(503, "The gallery needs a working browser. Please retry shortly.")
+            for shot in stage.glob("*.png"):
+                shot.replace(target / shot.name)
+            (stage / "index.html").replace(target / "index.html")
+            (stage / "gallery.json").replace(target / "gallery.json")
+    except OSError:
+        raise HTTPException(503, "The gallery could not be saved. Please retry shortly.") from None
     finally: _LOCK.release()
     return {"built": True, "ok": res["ok"], "pictures": res["pictures"], "pages": [{"page": p["page"], "ok": p["ok"], "worst": (p["worst"] or {}).get("score")} for p in res["pages"]]}
 
