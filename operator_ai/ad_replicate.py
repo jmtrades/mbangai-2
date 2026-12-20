@@ -388,12 +388,12 @@ def _default_video(**kw):
     kw.pop("kind", None)
     tid = creative_jobs._tenant_id()
     if not tid or not SV.is_paid(tid):
-        return {"status": "membership", "message": "Studio Video Ads are included with membership. Your script is ready."}
+        return {"status": "membership", "message": "Video Ads are included with membership. Your script is ready."}
     if not SV.can_render(tid):
-        return {"status": "needs_choice", "message": "You've used your Studio Video Ads for this month. Your script is ready.",
+        return {"status": "needs_choice", "message": "You've used your Video Ads for this month. Your script is ready.",
                 "choice": {"buy_url": creative_jobs._video_buy(tid), "preview": True}}
     if not M.configured():
-        return {"status": "needs_key", "message": "Studio Video Ads aren't switched on for this workspace yet. Your script is saved."}
+        return {"status": "needs_key", "message": "Video Ads aren't switched on for this workspace yet. Your script is saved."}
     return creative_jobs.start(kind="video", inhouse=False, fallback=False, sync=False, **kw)
 
 
@@ -419,7 +419,7 @@ def queue(pack, user, text, *, video=False, image_start=None, video_start=None):
                 jobs.append({"kind": "video", "id": job.get("id"), "status": job.get("status"),
                              "message": job.get("message"), "choice": (job.get("choice") if isinstance(job.get("choice"), dict) else None)})
         except Exception:
-            jobs.append({"kind": "video", "status": "error", "message": "The Studio Video Ad didn't start. Your script is saved."})
+            jobs.append({"kind": "video", "status": "error", "message": "The Video Ad didn't start. Your script is saved."})
     return {"jobs": jobs}
 
 
@@ -452,7 +452,7 @@ def say(result):
         for j in gen["jobs"]:
             lines.append(f"- {j.get('kind')}: {j.get('message') or j.get('status')}")
     else:
-        lines += ["", "Say “generate these” and I'll make the static ad. A Studio Video Ad uses one of the renders included with membership."]
+        lines += ["", "Say “generate these” and I'll make the static ad. A Video Ad uses one of the renders included with membership."]
     return _safe("\n".join(lines))
 
 
@@ -487,7 +487,7 @@ def t_replicate_ad(turn, sid, c, user):
     if result.get("generation"): card["jobs"] = result["generation"].get("jobs") or []
     turn.emit(agent.safe_obj(card))
     if result.get("status") == "ok" and not result.get("generation"):
-        turn.emit({"t": "suggest", "items": ["Generate these replicated static ads", "Generate a replicated Studio Video Ad"]})
+        turn.emit({"t": "suggest", "items": ["Generate these replicated static ads", "Generate a replicated Video Ad"]})
     return {"tool": "replicate_ad", "status": result.get("status"), "final": True}
 
 

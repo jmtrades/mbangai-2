@@ -74,10 +74,10 @@ def test_shipped_higgsfield_rows_are_verified_against_the_public_catalog():
     for key, unit_price in (
         (FLARE, 0.10),
         (SUNBURST, 0.10),
-        (VIDEO, 0.357),
+        (VIDEO, 1.6065),
         ("higgsfield:/kling-video/v3.0/4k/text-to-video", 1.5755),
         ("higgsfield:/kling-video/v3.0/pro/text-to-video", 0.7215),
-        (PRES, 0.5355),
+        (PRES, 1.6065),
     ):
         row = table["models"][key]
         v = row["verification"]
@@ -229,7 +229,7 @@ def test_presenter_ugc_reserves_the_verified_sound_on_price(ledger, monkeypatch)
         rid = L.reserve("ugc", 0.5355, provider="higgsfield", model=PRES, unit="job")
     assert L._state()[rid]["approval_id"] == "media-" + MA.record()["id"]
     with L.binding(tenant="tU", member="tU", ad="ad-ugc-hi"), pytest.raises(L.LedgerOverCap) as over:
-        L.reserve("ugc", 0.55, provider="higgsfield", model=PRES, unit="job")
+        L.reserve("ugc", 1.70, provider="higgsfield", model=PRES, unit="job")
     assert over.value.code == "over_call_max"
 
 

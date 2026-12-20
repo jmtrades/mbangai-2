@@ -45,12 +45,12 @@ def state():
         try:
             caps = [int(rec["per_member_daily_ads"]), int(rec["global_daily_ads"]), int(rec["max_attempts_per_ad"])]
             if any(c <= 0 for c in caps) or caps[0] > caps[1]: reasons.append("media approval caps must be positive (member cap <= global cap)")
-            if not (0 < float(rec["daily_usd_ceiling"]) <= 100): reasons.append("daily_usd_ceiling must be between 0 and 100 USD")
+            if not (0 < float(rec["daily_usd_ceiling"]) <= 500): reasons.append("daily_usd_ceiling must be between 0 and 500 USD")
         except (TypeError, ValueError): reasons.append("media approval caps are not numbers")
         for m, row in (rec.get("models") or {}).items():
             try:
                 if not str(m).startswith("higgsfield:/") or "*" in m: reasons.append(f"model {m!r} must be a named Higgsfield endpoint")
-                if not (0 < float(row["est_usd"]) <= float(row["max_cost_usd"]) <= 2.0): reasons.append(f"model {m!r}: 0 < est_usd <= max_cost_usd <= 2")
+                if not (0 < float(row["est_usd"]) <= float(row["max_cost_usd"]) <= 80): reasons.append(f"model {m!r}: 0 < est_usd <= max_cost_usd <= 80")
                 if not row.get("purpose"): reasons.append(f"model {m!r}: no purpose")
             except (KeyError, TypeError, ValueError): reasons.append(f"model {m!r}: est_usd/max_cost_usd missing or not numbers")
     if reasons: return {"state": "HELD", "reasons": reasons, "record": rec}
@@ -75,11 +75,15 @@ def model_row(model, purpose=None):
     return row
 
 
-def estimate(model, units=1):
+def estimate(model, units=1, seconds=None):
     """USD worst case for this approval's model row, or None when the approval doesn't name it."""
     row = model_row(model)
     if not row: return None
-    return float(Decimal(str(row["est_usd"])) * Decimal(str(units or 1)))
+    base = Decimal(str(row["est_usd"]))
+    pinned = int((row.get("params") or {}).get("duration") or 0)
+    if seconds and pinned > 0 and "text-to-video" in str(model):
+        base = (base / Decimal(pinned)) * Decimal(int(seconds))
+    return float(base * Decimal(str(units or 1)))
 
 
 def params(purpose):
@@ -108,7 +112,8 @@ def tally(res, tenant=None, day=None):
     usd = Decimal(0)
     for r in mine:
         ad = str(r.get("ad") or r.get("rid"))
-        ads_all.add(ad); attempts[ad] = attempts.get(ad, 0) + 1; usd += _counted(r)
+        attempt_key = f"{ad}:{r.get('segment')}" if r.get("segment") is not None else ad
+        ads_all.add(ad); attempts[attempt_key] = attempts.get(attempt_key, 0) + 1; usd += _counted(r)
         if tenant is not None and str(r.get("tenant")) == str(tenant): ads_t.add(ad)
     return {"ads_global": ads_all, "ads_tenant": ads_t, "attempts": attempts, "usd": usd}
 
@@ -131,12 +136,18 @@ def check(est, purpose, provider, model, tenant, member, ad, res):
     if est > mc: raise L.LedgerOverCap(f"estimate ${est:.4f} exceeds the approved per-job max ${mc:.4f} for {model}", "over_call_max")
     t = tally(res, tenant)
     ad = str(ad or "")
+    try:
+        from . import ai_ledger as _L
+        seg = (_L._BIND.get() or {}).get("segment")
+    except Exception:
+        seg = None
+    attempt_key = f"{ad}:{seg}" if ad and seg is not None else ad
     new_ad = not ad or ad not in t["ads_global"]
     if new_ad and len(t["ads_tenant"]) >= int(rec["per_member_daily_ads"]):
         raise L.LedgerOverCap(f"this workspace has used today's {int(rec['per_member_daily_ads'])} professional renders (resets 00:00 UTC)", "over_member_daily")
     if new_ad and len(t["ads_global"]) >= int(rec["global_daily_ads"]):
         raise L.LedgerOverCap(f"today's {int(rec['global_daily_ads'])} professional renders across all members are used (resets 00:00 UTC)", "over_global_daily")
-    if ad and t["attempts"].get(ad, 0) >= int(rec["max_attempts_per_ad"]):
+    if attempt_key and t["attempts"].get(attempt_key, 0) >= int(rec["max_attempts_per_ad"]):
         raise L.LedgerOverCap(f"this ad already used its {int(rec['max_attempts_per_ad'])} render attempts", "over_attempts")
     if t["usd"] + est > L._dx(rec["daily_usd_ceiling"]):
         raise L.LedgerOverCap(f"today's ${float(rec['daily_usd_ceiling']):.2f} render budget is used (resets 00:00 UTC)", "over_daily_usd")

@@ -94,7 +94,7 @@ def catalog():
                 continue
             if not (1 <= units <= (100 if kind == "video" else 10_000_000) and 100 <= cents <= 10_000_000):
                 continue
-            title = f"{units:,} credits" if kind == "credits" else f"{units} Studio Video Ad" + ("s" if units > 1 else "")
+            title = f"{units:,} credits" if kind == "credits" else f"{units} Video Ad credit" + ("s" if units > 1 else "")
             items[code] = dict(title=title, cents=cents, units=units, kind=kind)
     return items
 
@@ -117,11 +117,19 @@ def packs():
 
 
 def video():
-    if ready():
-        for code, p in catalog().items():
-            if p["kind"] == "video":
-                return {"open": True, "plan_id": code, "videos": p["units"], "checkout_url": link(code)}
-    return {"open": False, "checkout_url": None, "videos": 0}
+    packs = video_packs()
+    if packs:
+        first = packs[0]
+        return {"open": True, "plan_id": first["plan_id"], "videos": first["videos"], "checkout_url": first["checkout_url"], "packs": packs}
+    return {"open": False, "checkout_url": None, "videos": 0, "packs": []}
+
+
+def video_packs():
+    if not ready():
+        return []
+    return [dict(plan_id=code, videos=p["units"], price=p["cents"] / 100, currency="usd",
+                 label=p["title"], checkout_url=link(code))
+            for code, p in catalog().items() if p["kind"] == "video"]
 
 
 @contextmanager

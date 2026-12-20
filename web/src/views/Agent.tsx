@@ -980,7 +980,7 @@ function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
           <p>{j.message || "Not generated."}</p>
           {j.status === "needs_choice" && (
             <p className="mt-2 flex flex-wrap gap-2">
-              {j.choice?.buy_url && <a className="inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href={j.choice.buy_url}>Buy extra Studio Video Ad</a>}
+              {j.choice?.buy_url && <a className="inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href={j.choice.buy_url}>Top Up Video Ads</a>}
               <button type="button" className="inline-flex h-8 items-center rounded-md px-3 text-[13px] font-medium ring-1 ring-border" onClick={() => api<Job>(`${ASK_API}/creatives/generate`, { kind: "video", aspect: j.aspect || "9:16", prompt: j.brief || "", preview: true, for_client: j.for_client, copy: j.copy }).then(setJob).catch(() => setNote("The preview didn't start. Try again in a moment."))}>Quick preview · workspace credits may apply</button>
               {note && <span className="basis-full text-[12.5px]">{note}</span>}
             </p>

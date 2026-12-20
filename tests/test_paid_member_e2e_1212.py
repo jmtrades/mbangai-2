@@ -190,10 +190,10 @@ def test_desktop_and_iphone_paid_member_flow(server):
         page.get_by_test_id("conn-search").wait_for(timeout=20000)
         assert "Coming soon" in page.inner_text("body")
         page.goto(server.base + "/#/credits", wait_until="domcontentloaded")
-        page.wait_for_selector("text=Studio Video Ads", timeout=20000)
+        page.wait_for_selector("text=Video Ads", timeout=20000)
         body = page.inner_text("body")
-        assert "Studio Video Ads" in body and "left this month" in body
-        assert page.locator("a", has_text="Buy extra Studio Video Ad").is_visible()
+        assert "Video Ads" in body and "left this month" in body
+        assert page.locator("a", has_text="Top Up Video Ads").is_visible()
         # iPhone
         phone = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1")
         # reuse the member session cookie from the desktop context

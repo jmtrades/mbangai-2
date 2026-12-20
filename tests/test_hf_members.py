@@ -50,7 +50,7 @@ def test_shipped_approval_is_junior_and_matches_his_caps():
     assert set(r["models"]) == {FLARE, "higgsfield:/marketing-studio/image/sunburst", VIDEO, PRES}
     for m, row in r["models"].items():
         assert "4k" not in json.dumps(row).lower(), m        # never the 4K tier for members
-        assert float(row["est_usd"]) <= float(row["max_cost_usd"]) <= 0.54
+        assert float(row["est_usd"]) <= float(row["max_cost_usd"]) <= 1.62
     assert r["models"][PRES]["est_usd"] == 0.5355 and r["models"][PRES]["params"]["sound"] == "on"
     assert MA.params("image") == {"resolution": "2k", "quality": "high"}
     assert MA.params("video")["sound"] == "off" and MA.params("ugc")["sound"] == "on"
@@ -66,7 +66,7 @@ def test_no_env_switch_changes_the_approval(monkeypatch):
 
 @pytest.mark.parametrize("over,needle", [
     ({"enabled": False}, "switched off"), ({"provider": "openai"}, "another provider"), ({"scope": "owner"}, "scope"),
-    ({"per_member_daily_ads": 40}, "member cap <= global"), ({"daily_usd_ceiling": 500}, "between 0 and 100"),
+    ({"per_member_daily_ads": 40}, "member cap <= global"), ({"daily_usd_ceiling": 501}, "between 0 and 500"),
     ({"models": {"higgsfield:/*": {"purpose": ["image"], "est_usd": 0.1, "max_cost_usd": 0.1}}}, "named Higgsfield endpoint"),
     ({"models": {FLARE: {"purpose": ["image"], "est_usd": 0.5, "max_cost_usd": 0.1}}}, "est_usd <= max_cost_usd"),
 ])

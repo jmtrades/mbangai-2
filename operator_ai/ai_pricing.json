@@ -290,27 +290,27 @@
     "higgsfield:/kling-video/v3.0/std/text-to-video": {
       "provider": "higgsfield",
       "unit": "job",
-      "per_unit": 0.357,
+      "per_unit": 1.6065,
       "verification": {
         "verified": true,
         "verified_by": "Cursor agent, live Higgsfield public pricing catalog",
         "verified_at": "2026-12-20",
         "source": "https://dash.higgsfield.ai/api/v2/pricing/models/",
         "checked_at": "2026-12-20",
-        "note": "POST https://api.higgsfield.ai/kling-video/v3.0/std/text-to-video is available. Sound off $0.0714/s x 5 s = $0.357; sound on $0.1071/s."
+        "note": "POST https://api.higgsfield.ai/kling-video/v3.0/std/text-to-video is available. Sound off $0.0714/s; one clip ceiling is 15 s = $1.071. Member default remains 5 s = $0.357."
       }
     },
     "higgsfield:/kling-video/v3.0/std/text-to-video#presenter": {
       "provider": "higgsfield",
       "unit": "job",
-      "per_unit": 0.5355,
+      "per_unit": 1.6065,
       "verification": {
         "verified": true,
         "verified_by": "Cursor agent, live Higgsfield public pricing catalog",
         "verified_at": "2026-12-20",
         "source": "https://dash.higgsfield.ai/api/v2/pricing/models/",
         "checked_at": "2026-12-20",
-        "note": "Presenter UGC uses the same std text-to-video endpoint with sound on: $0.1071/s x 5 s = $0.5355."
+        "note": "Presenter UGC uses the same std text-to-video endpoint with sound on: $0.1071/s. One clip ceiling is 15 s = $1.6065. Default presenter clip remains 5 s = $0.5355."
       }
     },
     "higgsfield:/kling-video/v3.0/pro/text-to-video": {

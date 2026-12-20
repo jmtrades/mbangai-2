@@ -96,7 +96,7 @@ def public(j):
     if not out.get("queue_position"): out.pop("queue_position", None)
     if not out.get("wait_label"): out.pop("wait_label", None)
     if isinstance(j.get("choice"), dict):
-        out["choice"] = {"buy_url": j["choice"].get("buy_url"), "preview": True, "label": "Studio Video Ad"}
+        out["choice"] = {"buy_url": j["choice"].get("buy_url"), "preview": True, "label": "Video Ad"}
     if j.get("file"): out["url"] = f"/api/assistant/creatives/{j['file']}"
     if j.get("kind") in ("video", "presenter") and j.get("request_id") and _platform_owner_view():
         cost = j.get("cost_usd")
@@ -245,10 +245,14 @@ def studio_video_route():
         return None
 
 def _studio_opts(studio):
+    from . import video_long as VL
     s = str(studio or "standard").strip().lower()
-    if s in ("extended", "long", "15"): return {"duration": 15, "mode": "pro", "label": "Extended Studio Video Ad"}
-    if s in ("cinema", "cinematic", "10"): return {"duration": 10, "mode": "pro", "label": "Cinema Studio Video Ad"}
-    return {"duration": 5, "mode": "std", "label": "Studio Video Ad"}
+    asked = VL.parse_seconds(s)
+    if asked and asked > 15:
+        return {"duration": asked, "mode": "std", "label": f"{asked}-second Video Ad"}
+    if s in ("extended", "long", "15"): return {"duration": 15, "mode": "pro", "label": "Extended Video Ad"}
+    if s in ("cinema", "cinematic", "10"): return {"duration": 10, "mode": "pro", "label": "Cinema Video Ad"}
+    return {"duration": 5, "mode": "std", "label": "Video Ad"}
 
 def _video_buy(tid):
     try:
@@ -412,17 +416,32 @@ def start_presenter(line, look="friendly", user="-", sync=False, turn=None):
         return {**base, "status": "cap", "message": f"{_cap1(INHOUSE_WHY.get(code, LIMIT_TEXT))}. Nothing was charged."}
     jid = f"ad-{int(time.time()*1000)}{random.randint(100, 999)}"
     prm = MA.params("ugc") or {"mode": "std", "duration": 5, "sound": "on"}
+    from . import video_long as VL
+    want_secs = VL.parse_seconds(line, default=int(prm.get("duration") or 5))
     j = {"id": jid, "for_client": member_context.FOR_CLIENT.get(), "kind": "presenter", "aspect": "9:16", "brief": presenter_prompt(line, look), "script": str(line).strip()[:PRESENTER_MAX_CHARS],
          "look": look if look in PRESENTER_LOOKS else "friendly", "user": user, "created": time.time(), "updated": time.time(), "fallback": False,
          "status": "queued", "stage": "Queued", "message": "Making your AI presenter clip…", "progress": 5, "attempts_made": 0,
          "tenant": tid, "route": "member_pro" if tid else "owner", "source": "pro", "label": PRESENTER_LABEL, "ai_generated": True,
-         "settings": {"profile": "1080p", "duration": int(prm.get("duration") or 5), "voice": "AI speech", "aspect_ratio": "9:16"},
+         "requested_seconds": want_secs, "studio_duration": min(want_secs, VL.SEGMENT_SECONDS),
+         "settings": {"profile": "1080p", "duration": min(want_secs, VL.SEGMENT_SECONDS), "voice": "AI speech", "aspect_ratio": "9:16"},
+         **({"long_form": VL.plan(want_secs)} if want_secs > VL.SEGMENT_SECONDS else {}),
          **({"turn_mid": turn.get("mid"), "turn_credits": float(turn.get("credits") or 0)} if isinstance(turn, dict) and turn.get("mid") else {})}
     with _LOCK:
         d = _load()
         if any(x.get("kind") == "presenter" and x.get("tenant") == tid and x.get("status") in ("queued", "generating", "checking")
                and time.time() - x.get("updated", 0) < TIMEOUT["video"] * 3 for x in d.values()):
             return {**base, "status": "busy", "message": FRIENDLY["busy"]}
+        if tid:
+            try:
+                from . import studio_video as SV
+                if SV.is_paid(tid):
+                    draw = SV.consume(tid, VL.credits_for(want_secs))
+                    if not draw:
+                        return {**base, "status": "needs_choice", "message": "You've used your Video Ads for this month. Top up Video Ad credits to make another.",
+                                "choice": {"buy_url": _video_buy(tid), "preview": False}}
+                    j["studio_draw"] = draw
+            except Exception:
+                return {**base, "status": "failed", "message": "Could not check your Video Ads. Please try again. Nothing was charged."}
         d[jid] = j; _save(d)
     if sync: run(jid)
     else: _ctx = contextvars.copy_context(); threading.Thread(target=lambda: _ctx.run(run, jid), daemon=True, name=f"presenter-{jid}").start()
@@ -460,6 +479,8 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
         if can: profile = "1080p" if kind == "video" else None   # the approved tier: 1080p std 5 s video, 2k image; never 4K
         else: inhouse = True
     member_pro = bool(pro and tid0 and not inhouse and ck != "carousel")
+    from . import video_long as VL
+    want_secs = VL.parse_seconds(ask, prompt, studio) if kind == "video" else None
     directed = isinstance(direction, dict) and ck in ("image", "video") and not preview
     base = {**({"direction": direction} if directed else {}), "allow_motion_fallback": allow_motion_fallback, "for_client": member_context.FOR_CLIENT.get(), "preview": bool(preview), "id": jid, "kind": ck, "aspect": want if ck == "carousel" else aspect, "brief": C._BANNED.sub("", brief)[:900], "user": user, "created": time.time(), "fallback": bool(fallback),
             "copy": copy if isinstance(copy, dict) else None, "want_aspect": want, "ask": C._BANNED.sub("", str(ask or ""))[:600],
@@ -471,6 +492,15 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
             **({"turn_mid": turn.get("mid"), "turn_credits": float(turn.get("credits") or 0)} if isinstance(turn, dict) and turn.get("mid") else {})}
     if film_take and kind == "video":
         base["film_take"] = film_take
+    if kind == "video" and want_secs and not inhouse:
+        settings = dict(base.get("settings") or {})
+        settings["duration"] = min(want_secs, VL.SEGMENT_SECONDS) if want_secs > VL.SEGMENT_SECONDS else want_secs
+        base["settings"] = settings
+        base["requested_seconds"] = want_secs
+        base["studio_duration"] = settings["duration"]
+        if want_secs > VL.SEGMENT_SECONDS:
+            base["long_form"] = VL.plan(want_secs)
+            base["studio_duration"] = VL.SEGMENT_SECONDS
     with _LOCK:
         d = _load(); today = time.strftime("%Y-%m-%d")
         same_ws = (lambda x: x.get("tenant") == base["tenant"]) if member_pro else (lambda x: x.get("route") != "member_pro")   # 26 Nov: members don't block each other
@@ -516,21 +546,25 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
                 and j.get("source") not in ("inhouse", "xai", "xai_video")):
             try:
                 from . import studio_video as SV
+                from . import video_long as VL
                 if SV.is_paid(tid_sv):
-                    draw = SV.consume(tid_sv)
                     opts = _studio_opts(studio)
+                    asked = VL.parse_seconds(j.get("ask"), j.get("brief"), studio, default=opts["duration"])
+                    opts = {**opts, "duration": asked or opts["duration"]}
+                    need = VL.credits_for(opts["duration"])
+                    draw = SV.consume(tid_sv, need)
                     if not draw:
-                        j = {**j, "status": "needs_choice", "source": "choice", "stage": "Choose a Studio Video Ad",
-                             "message": "You've used your Studio Video Ads for this month. Buy an extra Studio Video Ad, or use a motion preview with workspace credits.",
+                        j = {**j, "status": "needs_choice", "source": "choice", "stage": "Choose a Video Ad",
+                             "message": "You've used your Video Ads for this month. Top up Video Ad credits, or use a motion preview with workspace credits.",
                              "choice": {"buy_url": _video_buy(tid_sv), "preview": True}, "progress": 0}
                     else:
                         settings = dict(j.get("settings") or {})
                         settings.update({"duration": opts["duration"], "creative": opts["label"]})
                         j = {**j, "studio_draw": draw, "studio_duration": opts["duration"], "studio_mode": opts["mode"],
-                             "studio_label": opts["label"], "settings": settings}
+                             "studio_label": opts["label"], "studio_credits": need, "settings": settings}
             except Exception:
                 # Never submit an order if the studio entitlement could not be checked.
-                j = {**j, "status": "failed", "stage": "Stopped", "message": "Could not check your Studio Video Ads. Please try again.", "progress": 100}
+                j = {**j, "status": "failed", "stage": "Stopped", "message": "Could not check your Video Ads. Please try again.", "progress": 100}
         d[jid] = j; _save(d)
     if j.get("source") == "inhouse" or j.get("status") in ("needs_key", "no_credits", "cap"):
         _fallback_log(jid, j.get("kind"), because or j.get("reason") or j.get("status") or "inhouse", None)
@@ -672,6 +706,34 @@ def _provider_prompt(job):
     return brief + C.SAFE
 
 
+def _run_long_or_retries(job, gen, run_with_retries, kind, aspect, profile, base_extra, max_retries):
+    """One clip, or several <=15 s clips stitched into the requested length."""
+    from . import video_long as VL
+    parts = list(job.get("long_form") or [])
+    if len(parts) <= 1:
+        extra = dict(base_extra or {})
+        if job.get("requested_seconds"):
+            extra["duration"] = min(int(job["requested_seconds"]), VL.SEGMENT_SECONDS)
+        return run_with_retries(gen, kind, aspect, profile, base_extra=extra, max_retries=max_retries)
+    clips, attempts = [], []
+    presenter = job.get("kind") == "presenter"
+    for i, secs in enumerate(parts):
+        extra = dict(base_extra or {}, duration=int(secs))
+        prompt_job = dict(job)
+        prompt_job["brief"] = VL.segment_prompt(job.get("brief"), i, len(parts), presenter=presenter)
+        # gen() reads the live job brief; temporarily point this attempt at the segment prompt.
+        _set(job["id"], brief=prompt_job["brief"], segment=i, studio_duration=int(secs))
+        one = run_with_retries(gen, kind, aspect, profile, base_extra=extra, max_retries=max_retries)
+        attempts.extend(one.get("attempts") or [])
+        if not one.get("ok"):
+            return {"ok": False, "attempts": attempts, "path": None}
+        clips.append(one["path"])
+    dest = C.FILES / f"{job['id']}_long.mp4"
+    VL.stitch(clips, dest)
+    _set(job["id"], brief=job.get("brief"), segment=None)
+    return {"ok": True, "attempts": attempts, "path": str(dest)}
+
+
 def _run_hf(jid):
     j = _load()[jid]
     presenter = j["kind"] == "presenter"
@@ -686,21 +748,25 @@ def _run_hf(jid):
     def gen(params):
         if j.get("film_take"):
             params = {**params,"multi_shots":False}
-        if j.get("studio_duration"):
-            params = {**params, "duration": int(j["studio_duration"])}
-            if j.get("studio_mode") in ("std", "pro", "4k"): params = {**params, "mode": j["studio_mode"]}
+        live = _load().get(jid) or j
+        prompt_now = live.get("brief") if presenter else _provider_prompt(live)
+        if live.get("studio_duration"):
+            params = {**params, "duration": int(live["studio_duration"])}
+            if live.get("studio_mode") in ("std", "pro", "4k"): params = {**params, "mode": live["studio_mode"]}
+        elif params.get("duration"):
+            params = {**params, "duration": int(params["duration"])}
         n["i"] += 1
         _set(jid, status="generating", stage=f"Submitting (attempt {n['i']})", attempts_made=n["i"], progress=5)
         try:
             from . import ai_ledger as _L
-            with _L.binding(ad=jid, tenant=j.get("tenant") or "owner"):
+            with _L.binding(ad=jid, tenant=live.get("tenant") or "owner", segment=live.get("segment")):
                 if pro or presenter:
                     purpose = "ugc" if presenter else kind
                     lm = ("higgsfield:" + M.ENDPOINTS[("video", params.get("mode", "std"))] + "#presenter") if presenter else None
-                    sub = M.submit(kind, params, prompt, idem=str(uuid.uuid4()), credit=("media_render", 1) if pro else None,
+                    sub = M.submit(kind, params, prompt_now, idem=str(uuid.uuid4()), credit=("media_render", 1) if pro else None,
                                    purpose=purpose, ledger_model=lm)
                 else:
-                    sub = M.submit(kind, params, prompt, idem=str(uuid.uuid4()))
+                    sub = M.submit(kind, params, prompt_now, idem=str(uuid.uuid4()))
         except Exception as e:
             if _member_out(e): raise MemberOutOfCredits(getattr(e, "cost", 0)) from None
             if isinstance(e, (M.NoKey, M.SpendBlocked, NoCredits)): raise
@@ -743,15 +809,19 @@ def _run_hf(jid):
             rec = MA.record() or {}
             mr = max(0, int(rec.get("max_attempts_per_ad") or 1) - 1)
             if presenter:
-                r = run_with_retries(gen, "video", "9:16", "1080p", base_extra={k: v for k, v in (MA.params("ugc") or {"sound": "on"}).items() if k in ("mode", "duration", "sound")},
-                                     max_retries=mr)
+                r = _run_long_or_retries(j, gen, run_with_retries, "video", "9:16", "1080p",
+                                         {k: v for k, v in (MA.params("ugc") or {"sound": "on"}).items() if k in ("mode", "duration", "sound")}, mr)
             elif kind == "video":
-                r = run_with_retries(gen, kind, aspect, "1080p", base_extra={k: v for k, v in MA.params("video").items() if k in ("mode", "duration", "sound")}, max_retries=mr)
+                r = _run_long_or_retries(j, gen, run_with_retries, kind, aspect, "1080p",
+                                         {k: v for k, v in MA.params("video").items() if k in ("mode", "duration", "sound")}, mr)
             else:
                 r = run_with_retries(gen, kind, aspect, base_extra={k: v for k, v in MA.params("image").items() if k in ("resolution", "quality")},
                                      mins_extra={"min_long": 1900}, max_retries=mr)
         else:
-            r = run_with_retries(gen, kind, aspect, j.get("profile")) if kind == "video" else run_with_retries(gen, kind, aspect)
+            if kind == "video" and j.get("long_form"):
+                r = _run_long_or_retries(j, gen, run_with_retries, kind, aspect, j.get("profile"), {}, 0)
+            else:
+                r = run_with_retries(gen, kind, aspect, j.get("profile")) if kind == "video" else run_with_retries(gen, kind, aspect)
         if r.get("ok") and j.get("film_take"):
             # This check runs before _finish. Reject the take without
             # automatically ordering a paid replacement.

@@ -1007,7 +1007,7 @@ def _state():
             res[rid] = {"rid": rid, "purpose": e.get("purpose", ""), "est_usd": float(e.get("est_usd", 0)), "state": "open",
                         "actual_usd": None, "meta": e.get("meta") or {}, "owner": e.get("owner"), "approval_id": b.get("approval_id"),
                         "tenant": b.get("tenant"), "member": b.get("member"), "provider": b.get("provider"), "model": b.get("model"),
-                        "unit": b.get("unit"), "run": b.get("run"), "ad": b.get("ad"), "ts": e.get("ts")}
+                        "unit": b.get("unit"), "run": b.get("run"), "ad": b.get("ad"), "segment": b.get("segment"), "ts": e.get("ts")}
         elif op == "commit" and rid in res:
             res[rid].update(state="committed", actual_usd=float(e.get("actual_usd", 0)))
         elif op == "release" and rid in res:
@@ -1103,6 +1103,7 @@ def current_binding(purpose_default="chat", tenant=None, member=None, purpose=No
     out = {"tenant": str(t), "member": str(m), "purpose": str(p)}
     if b.get("run"): out["run"] = str(b["run"])   # run id for single-use approvals (eval runners set it)
     if b.get("ad"): out["ad"] = str(b["ad"])[:80]   # 26 Nov: the creative job a media render belongs to (member caps count ads, not attempts)
+    if b.get("segment") is not None: out["segment"] = str(b["segment"])[:12]
     return out
 
 
@@ -1363,7 +1364,8 @@ def reserve(purpose, est_usd, meta=None, *, provider=PROVIDER, model=None, unit=
                  **({"expected_usd": _usd(est_usd)} if _qd(held) != _qd(est_usd) else {}),
                  "binding": {"approval_id": ap["id"], "tenant": b["tenant"], "member": b["member"], "provider": provider, "model": model,
                              "unit": unit, "max_cost_usd": float(ap["max_cost_usd"]), "activation": act["record"],
-                             **({"run": b["run"]} if b.get("run") else {}), **({"ad": b["ad"]} if b.get("ad") else {})}})
+                             **({"run": b["run"]} if b.get("run") else {}), **({"ad": b["ad"]} if b.get("ad") else {}),
+                             **({"segment": b["segment"]} if b.get("segment") is not None else {})}})
         return rid
 
 
@@ -1481,7 +1483,7 @@ def charge(provider, model, unit, units=1, purpose="media", tenant=None, member=
     est = estimate_units(model, units)
     if provider == "higgsfield":   # 26 Nov: the member media approval's own worst-case price per job, when it names this model
         from . import media_approval as _ma
-        e_ma = _ma.estimate(model, units)
+        e_ma = _ma.estimate(model, units, seconds=(meta or {}).get("seconds"))
         if e_ma is not None: est = e_ma
     extra = []
     for pm, pu, pn in (parts or []):

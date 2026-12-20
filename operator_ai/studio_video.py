@@ -82,40 +82,72 @@ def can_render(tid):
     return b["included_remaining"] + b["purchased"] > 0
 
 
-def consume(tid):
-    """Use 1 included Studio Video Ad first, then 1 purchased. None when both are empty."""
-    if not tid:
+def consume(tid, n=1):
+    """Use included Video Ads first, then purchased credits. None when the balance cannot cover n."""
+    try:
+        n = int(n)
+    except (TypeError, ValueError):
+        return None
+    if not tid or n < 1:
         return None
     paid = is_paid(tid)
     with _LOCK:
         with db.use(db.DB):
-            _row(tid)
+            r = _row(tid)
             allow = INCLUDED if paid else 0
+            used = int(r["included_used"] or 0)
+            pur = int(r["purchased"] or 0)
+            included_left = max(0, allow - used) if allow else 0
+            if included_left + pur < n:
+                return None
+            take_included = min(n, included_left)
+            take_purchased = n - take_included
             now = time.time()
-            # One conditional update: two requests cannot both spend the last included ad or the last purchased credit.
-            if allow and db.xn("UPDATE studio_video_ledger SET included_used=included_used+1, updated=? WHERE tenant=? AND included_used<?",
-                               (now, tid, allow)):
-                return "included"
-            if db.xn("UPDATE studio_video_ledger SET purchased=purchased-1, updated=? WHERE tenant=? AND purchased>0",
-                     (now, tid)):
-                return "purchased"
-    return None
+            if take_included and not db.xn(
+                "UPDATE studio_video_ledger SET included_used=included_used+?, updated=? WHERE tenant=? AND included_used+?<=?",
+                (take_included, now, tid, take_included, allow),
+            ):
+                return None
+            if take_purchased and not db.xn(
+                "UPDATE studio_video_ledger SET purchased=purchased-?, updated=? WHERE tenant=? AND purchased>=?",
+                (take_purchased, now, tid, take_purchased),
+            ):
+                if take_included:
+                    db.xn("UPDATE studio_video_ledger SET included_used=CASE WHEN included_used>=? THEN included_used-? ELSE 0 END, updated=? WHERE tenant=?",
+                          (take_included, take_included, now, tid))
+                return None
+            if take_included and take_purchased:
+                return f"mixed:{take_included}:{take_purchased}"
+            return "included" if take_included else "purchased"
 
 
 def refund(tid, kind):
     """Give a draw back when the studio render did not deliver a file."""
-    if not tid or kind not in ("included", "purchased"):
+    if not tid or not kind:
+        return False
+    included_n, purchased_n = 0, 0
+    if kind == "included":
+        included_n = 1
+    elif kind == "purchased":
+        purchased_n = 1
+    elif str(kind).startswith("mixed:"):
+        try:
+            _, a, b = str(kind).split(":")
+            included_n, purchased_n = int(a), int(b)
+        except ValueError:
+            return False
+    else:
         return False
     with _LOCK:
         with db.use(db.DB):
             _row(tid)
             now = time.time()
-            if kind == "included":
-                db.xn("UPDATE studio_video_ledger SET included_used=CASE WHEN included_used>0 THEN included_used-1 ELSE 0 END, updated=? WHERE tenant=?",
-                      (now, tid))
-            else:
-                db.xn("UPDATE studio_video_ledger SET purchased=purchased+1, updated=? WHERE tenant=?",
-                      (now, tid))
+            if included_n:
+                db.xn("UPDATE studio_video_ledger SET included_used=CASE WHEN included_used>=? THEN included_used-? ELSE 0 END, updated=? WHERE tenant=?",
+                      (included_n, included_n, now, tid))
+            if purchased_n:
+                db.xn("UPDATE studio_video_ledger SET purchased=purchased+?, updated=? WHERE tenant=?",
+                      (purchased_n, now, tid))
     return True
 
 
@@ -142,10 +174,10 @@ def grant(tid, n, ref):
 def public_view(tid, buy_url=None):
     b = balance(tid)
     left, allow, extra = b["included_remaining"], b["included_allowance"] or INCLUDED, b["purchased"]
-    line = f"{left} of {allow} Studio Video Ads left this month"
+    line = f"{left} of {allow} Video Ads left this month"
     if extra:
-        line += f" · {extra} extra Studio Video Ad" + ("" if extra == 1 else "s")
-    return {**b, "line": line, "buy_url": buy_url, "label": "Studio Video Ads"}
+        line += f" · {extra} extra Video Ad credit" + ("" if extra == 1 else "s")
+    return {**b, "line": line, "buy_url": buy_url, "label": "Video Ads"}
 
 
 def notify_save(email, ip=""):

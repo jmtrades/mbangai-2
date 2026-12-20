@@ -11,16 +11,16 @@
   "per_member_daily_ads": 5,
   "global_daily_ads": 30,
   "max_attempts_per_ad": 2,
-  "daily_usd_ceiling": 17.0,
+  "daily_usd_ceiling": 200.0,
   "member_credit_price": {"action": "media_render", "qty": 1, "credits": 60},
   "models": {
     "higgsfield:/marketing-studio/image/flare": {"purpose": ["image"], "est_usd": 0.10, "max_cost_usd": 0.10,
       "params": {"resolution": "2k", "quality": "high"}, "basis": "Higgsfield default 2k tier; list price from $0.0126, $0.10 upper estimate (ai_pricing.json)"},
     "higgsfield:/marketing-studio/image/sunburst": {"purpose": ["image"], "est_usd": 0.10, "max_cost_usd": 0.10,
       "params": {"resolution": "2k", "quality": "high"}, "basis": "retry-ladder variant, same tier and estimate as flare"},
-    "higgsfield:/kling-video/v3.0/std/text-to-video": {"purpose": ["video"], "est_usd": 0.357, "max_cost_usd": 0.36,
-      "params": {"mode": "std", "duration": 5, "sound": "off"}, "basis": "Kling 3.0 std (1080p) $0.0714/s x 5 s, sound off (Higgsfield pricing page, 26 Nov)"},
-    "higgsfield:/kling-video/v3.0/std/text-to-video#presenter": {"purpose": ["ugc"], "est_usd": 0.5355, "max_cost_usd": 0.54,
-      "params": {"mode": "std", "duration": 5, "sound": "on"}, "basis": "AI presenter clip: Kling 3.0 std 5 s with native speech; public catalog 20 Dec 2026 sound on $0.1071/s x 5 s = $0.5355"}
+    "higgsfield:/kling-video/v3.0/std/text-to-video": {"purpose": ["video"], "est_usd": 0.357, "max_cost_usd": 1.08,
+      "params": {"mode": "std", "duration": 5, "sound": "off"}, "basis": "One clip up to 15 s: $0.0714/s x 15 s = $1.071. Longer ads are several clips."},
+    "higgsfield:/kling-video/v3.0/std/text-to-video#presenter": {"purpose": ["ugc"], "est_usd": 0.5355, "max_cost_usd": 1.62,
+      "params": {"mode": "std", "duration": 5, "sound": "on"}, "basis": "One presenter clip up to 15 s with speech: $0.1071/s x 15 s = $1.6065."}
   }
 }
