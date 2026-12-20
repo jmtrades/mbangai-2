@@ -10,7 +10,21 @@
     <meta name="theme-color" content="#030303" />
     <title>MBang AI: everything it takes to scale your business, with an AI on call 24/7</title>
     <!-- landing v2: a metric-matched local fallback so the page doesn't reflow when the self-hosted font arrives (it is preloaded at build) -->
-    <style>@font-face{font-family:"Geist Fallback";src:local("Arial"),local("Helvetica"),local("Liberation Sans");ascent-override:85.83%;descent-override:20.52%;line-gap-override:9.33%;size-adjust:107.19%}html body{font-family:"Geist Variable","Geist Fallback",system-ui,sans-serif}.door-app #root{visibility:hidden}</style>
+    <style>@font-face{font-family:"Geist Fallback";src:local("Arial"),local("Helvetica"),local("Liberation Sans");ascent-override:85.83%;descent-override:20.52%;line-gap-override:9.33%;size-adjust:107.19%}html body{font-family:"Geist Variable","Geist Fallback",system-ui,sans-serif}.door-app #root{display:none}
+      #door-start{display:none}
+      .door-app #door-start{display:block;max-width:440px;margin:auto;padding:clamp(56px,14vh,152px) 20px 36px;
+        font:500 15px/1.5 system-ui,sans-serif;color:#faf9f5;text-align:left;box-sizing:border-box}
+      html.door-app,html.door-app body{background:#030303;margin:0}
+      #door-start .entry-brand{display:flex;gap:10px;align-items:center;letter-spacing:-.02em;font-size:18px}
+      #door-start .entry-mark{width:22px;height:22px;border-radius:50%;box-sizing:border-box;
+        border:3px solid #3a3731;border-top-color:#ead6aa}
+      #door-start p{color:#c2c1bf;margin:20px 0;font-size:15px}
+      #door-start button{font:600 15px system-ui,sans-serif;background:#ead8b3;color:#141210;cursor:pointer;
+        border:0;border-radius:8px;min-height:46px;padding:10px 22px}
+      #door-start button:focus-visible{outline:2px solid white;outline-offset:4px}
+      @media(prefers-reduced-motion:no-preference){#door-start .entry-mark{animation:door-turn 1s linear infinite}}
+      @keyframes door-turn{to{transform:rotate(360deg)}}
+    </style>
     <!-- the landing is prerendered into #root; on any other screen (sign-in, sign-up, links with a token) hide it until that screen renders -->
     <script src="/preview/door-route.js"></script>
     <meta name="application-name" content="MBang AI" />
@@ -32,6 +46,11 @@
 
   </head>
   <body>
+    <div id="door-start">
+      <div class="entry-brand"><span class="entry-mark" aria-hidden="true"></span>MBang AI</div>
+      <p role="status">Opening your account page…</p>
+      <button type="button" hidden>Reload page</button>
+    </div>
     <div id="root"><!--prerender--><main style="max-width:720px;margin:40px auto;padding:0 16px;font-family:system-ui,sans-serif;line-height:1.6"><h1>MBang AI: an AI that builds your funnels, ads and follow-ups. You approve every move.</h1><p>For coaches, creators and course sellers. MBang AI coaches you step by step, then builds your landing pages, VSL scripts, webinars, ad campaigns, follow-up messages and a weekly report for your offer and your buyer. Nothing is sent, posted or spent until you approve it. It is an AI assistant, not a person.</p><p>Membership is $297 a month or $2,497 a year. <a href="/pricing">Pricing</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="mailto:hello@mbangai.com">hello@mbangai.com</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/#/signup">Create your account</a></p></main><!--/prerender--></div>
     <noscript><p style="max-width:720px;margin:24px auto;padding:0 16px;font-family:system-ui,sans-serif">Signing up and signing in need JavaScript. <a href="/pricing">Pricing</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="mailto:hello@mbangai.com">hello@mbangai.com</a></p></noscript>
     <script type="module" src="/src/door/main.tsx"></script>

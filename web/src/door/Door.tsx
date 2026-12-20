@@ -64,23 +64,57 @@ function go(v: View) {
 
 /* ------------------------------------------------------------------ tiny API helper (public endpoints only) */
 class DoorError extends Error {}
+const EMAIL_STEPS = new Set(["/api/signup/start", "/api/signup/resend", "/api/auth/reset/start"]);
+
+function uncertain(url: string): DoorError {
+  if (EMAIL_STEPS.has(url)) return new DoorError("We couldn’t confirm delivery. Check your inbox before requesting another link.");
+  if (url === "/api/auth/login") return new DoorError("We couldn’t confirm sign-in. Check your connection and try again.");
+  if (url === "/api/auth/link/check") return new DoorError("We couldn’t check this link. Open it again when you’re connected.");
+  if (url === "/api/signup/request") return new DoorError("We couldn't confirm your waitlist request. Please try again.");
+  return new DoorError("We couldn’t confirm that change. Try signing in before starting again.");
+}
+
 async function post<T = Record<string, unknown>>(url: string, body: unknown): Promise<T> {
-  let r: Response;
-  try { r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) }); }
-  catch { throw new DoorError("We couldn't reach the server. Check your connection and try again."); }
-  let j: any;
-  try { j = await r.json(); } catch { /* handle non-JSON responses below */ }
-  if (!j || typeof j !== "object" || Array.isArray(j) || !Object.keys(j).length) {
-    if (r.ok) throw new DoorError("We couldn't confirm that request. Please try again.");
-    j = {};
+  // Include the response body in the deadline. A server can send headers and then stall.
+  // A timed-out write may already have succeeded, so never replay it automatically.
+  const controller = new AbortController();
+  const deadline = window.setTimeout(() => controller.abort(), 20000);
+  try {
+    const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" },
+      credentials: "same-origin", signal: controller.signal, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => null);
+    if (controller.signal.aborted) throw uncertain(url);
+    if (!r.ok) {
+      const detail = typeof j?.detail === "string" ? j.detail.trim() : "";
+      if (r.status === 503 && detail.startsWith("Email isn't set up") && EMAIL_STEPS.has(url)) {
+        throw new DoorError(url === "/api/auth/reset/start"
+          ? "Email links are unavailable. Use your recovery code or try again later."
+          : "Email links are unavailable. Use an invite code or try again later.");
+      }
+      if (r.status === 503 && detail.startsWith("New sign-ups are paused for today.")) {
+        throw new DoorError("New sign-ups are paused for today. Try again tomorrow.");
+      }
+      if (r.status >= 500) throw uncertain(url);
+      if (Array.isArray(j?.detail)) throw new DoorError("Please check the highlighted fields and try again.");
+      if (detail && detail.length <= 300 && !/traceback|exception|<html|\/api\/|https?:\/\//i.test(detail)) {
+        throw new DoorError(detail);
+      }
+      if (r.status === 429) throw new DoorError("Too many attempts. Please wait a few minutes and try again.");
+      throw uncertain(url);
+    }
+    // Mail endpoints return explicit blocked, retry and delivery failure states in a 200 response.
+    if (EMAIL_STEPS.has(url)) {
+      if (typeof j?.ok !== "boolean" || typeof j.message !== "string" || !j.message.trim()) throw uncertain(url);
+    } else if (j?.ok !== true) {
+      throw uncertain(url);
+    }
+    return j as T;
+  } catch (err) {
+    if (err instanceof DoorError) throw err;
+    throw uncertain(url);
+  } finally {
+    window.clearTimeout(deadline);
   }
-  if (!r.ok) {
-    if (r.status === 429) throw new DoorError(typeof j.detail === "string" ? j.detail : "Too many attempts. Please wait a few minutes and try again.");
-    if (r.status >= 500) throw new DoorError(typeof j.detail === "string" ? j.detail : "We're busy right now. Try again in a few seconds.");
-    if (Array.isArray(j.detail)) throw new DoorError("Please check the highlighted fields and try again.");
-    throw new DoorError(typeof j.detail === "string" ? j.detail : "Something went wrong. Please try again.");
-  }
-  return j as T;
 }
 const enter = () => { location.replace("/"); };
 
@@ -297,11 +331,16 @@ function AuthShell({ view, children, cookieOpen }: { view: View; brand: string; 
   React.useEffect(() => {
     if (view !== "signup" && view !== "reset" && view !== "signin") return;
     const controller = new AbortController();
+    const deadline = window.setTimeout(() => controller.abort(), 8000);
     fetch("/api/signup/mail", { credentials: "same-origin", signal: controller.signal })
       .then((r) => r.ok ? r.json() : null)
-      .then((j) => setStatus(j && { ready: j.ready, google: j.google === true, message: j.message }))
-      .catch(() => null);
-    return () => controller.abort();
+      .then((j) => {
+        if (!controller.signal.aborted && j) setStatus({ ready: j.ready, google: j.google === true,
+          message: typeof j.message === "string" ? j.message : undefined });
+      })
+      .catch(() => null)
+      .finally(() => window.clearTimeout(deadline));
+    return () => { window.clearTimeout(deadline); controller.abort(); };
   }, [view]);
   const mailOff = view !== "signin" && status?.ready === false ? String(status.message || "Email isn't set up yet.") : null;
   return (
@@ -315,7 +354,16 @@ function AuthShell({ view, children, cookieOpen }: { view: View; brand: string; 
 }
 function useSubmit() {
   const [busy, setBusy] = React.useState(false); const [err, setErr] = React.useState("");
-  const run = async (fn: () => Promise<void>) => { setErr(""); setBusy(true); try { await fn(); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } };
+  const submitting = React.useRef(false);
+  const run = async (fn: () => Promise<void>) => {
+    if (submitting.current) return;
+    submitting.current = true;
+    setErr("");
+    setBusy(true);
+    try { await fn(); }
+    catch (e) { setErr(e instanceof DoorError ? e.message : "We couldn’t finish that step. Please try again."); }
+    finally { submitting.current = false; setBusy(false); }
+  };
   return { busy, err, setErr, run };
 }
 

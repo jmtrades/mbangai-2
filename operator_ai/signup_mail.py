@@ -32,8 +32,8 @@ def is_production():
     env = (os.environ.get("OPERATOR_ENV") or "").strip().lower()
     return env in ("production", "prod", "live") or (os.environ.get("OPERATOR_COOKIE_SECURE") or "0").strip() == "1"
 
-MAIL_OFF = ("Email isn't set up on this server yet, so I can't send you a link. Ask the programme team for an invite code, "
-            "or use your recovery code to reset a password.")
+MAIL_OFF = ("Email isn't set up to send links right now. Use an invite code to join, "
+            "or a recovery code to reset your password.")
 
 def ready():
     """Can a sign-up / reset link actually leave this server? (Stress test 12 Nov 2026: with mail off the API said "we've sent a link".)
