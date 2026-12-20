@@ -16,7 +16,12 @@ def test_credit_display_and_workspace_boundary_in_node():
     run = subprocess.run([shutil.which("node") or "node", "--test", str(script)],
                          capture_output=True, text=True, timeout=90)
     assert run.returncode == 0, run.stdout[-1800:] + run.stderr[-300:]
-    assert re.search(r"pass 10\b", run.stdout) and re.search(r"fail 0\b", run.stdout)
+    # Retain all ten session scenarios and require both new price-refusal
+    # cases to execute. A skip or a missing case must also fail this gate.
+    assert re.search(r"pass 12\b", run.stdout) and re.search(r"fail 0\b", run.stdout)
+    assert re.search(r"skipped 0\b", run.stdout)
+    for point in ("before", "after"):
+        assert f"an unavailable quote never auto-resends {point} confirmation" in run.stdout
 
 
 def test_empty_polls_use_the_thread_handle_and_never_claim_another_workspace(tmp_path, monkeypatch):

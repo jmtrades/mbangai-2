@@ -93,3 +93,20 @@ def spendable():
     except Exception as exc:
         raise PriceUnavailable() from exc
     return checked_amount(value)
+
+
+def confirmed_build(action, user, answers, *, what, thread_id=None, extra=None):
+    """Keep a confirmed hosted build resumable if other work consumed its funds."""
+    from . import paused_builds
+
+    try:
+        require(action, what=what)
+    except ConfirmCost as exc:
+        # Only the approved current price may create a paused draft. No charge,
+        # hold or build here. An expired price still needs fresh confirmation.
+        approved = _CONFIRMED.get()
+        if approved is None or approved < exc.credits or exc.balance >= exc.credits:
+            raise
+        row = paused_builds.pause(action, user, answers, thread_id, extra, need=exc.credits)
+        raise paused_builds.BuildPaused(row) from None
+    return paused_builds.billed_build(action, user, answers, thread_id=thread_id, extra=extra)

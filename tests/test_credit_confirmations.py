@@ -148,3 +148,27 @@ def test_unavailable_chat_price_stops_paid_turn_but_allows_stop(priced, monkeypa
     assert chat_quote.confirm_web("stop") is None
     assert control_intent.parse("emergency stop")["kill"]
     assert chat_quote.confirm_web("emergency stop") is None
+
+
+@pytest.mark.parametrize("action", ["funnel_build", "webinar_build"])
+@pytest.mark.parametrize("header", [None, "invalid", 249, 250, 300])
+def test_only_a_confirmed_shortfall_can_park_an_unbilled_build(priced, monkeypatch, action, header):
+    from operator_ai import paused_builds
+    parked = []
+    monkeypatch.setattr(credits, "balance", lambda: {"balance": 400, "available": 100, "reserved": 300})
+    monkeypatch.setattr(paused_builds, "billed_build", lambda *a, **k: pytest.fail("Reserved funds cannot be spent"))
+    monkeypatch.setattr(paused_builds, "pause", lambda *a, **k: parked.append((a, k)) or {"id": "demo"})
+    args = (action, {"username": "demo"}, {"offer": "DEMO workshop"})
+    token = cost_confirm.set_header(header)
+    try:
+        if header in (250, 300):
+            with pytest.raises(paused_builds.BuildPaused) as raised:
+                cost_confirm.confirmed_build(*args, what="Build a page", thread_id=12, extra={"demo": True})
+            assert raised.value.row["id"] == "demo"
+            assert parked == [((*args, 12, {"demo": True}), {"need": 250})]
+        else:
+            with pytest.raises(cost_confirm.ConfirmCost):
+                cost_confirm.confirmed_build(*args, what="Build a page")
+            assert parked == []
+    finally:
+        cost_confirm.reset(token)

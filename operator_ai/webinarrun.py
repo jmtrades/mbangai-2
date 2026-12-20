@@ -2272,8 +2272,10 @@ def api_build(p: dict = Body(...), u=Depends(R("mbang"))):
     if missing(a): raise HTTPException(400, "Tell me what people will learn and who it's for first.")
     from . import paused_builds, cost_confirm, copy_gate
     copy_gate.require_ai("webinar")
-    cost_confirm.require("webinar_build", what="Builds your webinar: every page, the slides and the run of show.")
-    try: m = paused_builds.billed_build("webinar_build", u, a, thread_id=p.get("thread_id"), extra={"demo": bool(p.get("demo"))})
+    try:
+        m = cost_confirm.confirmed_build("webinar_build", u, a,
+                                         what="Builds your webinar: every page, the slides and the run of show.",
+                                         thread_id=p.get("thread_id"), extra={"demo": bool(p.get("demo"))})
     except paused_builds.BuildPaused as e: return JSONResponse({"paused": True, **e.row}, status_code=202)
     return state(m)
 @router.get(P + "/{slug}")

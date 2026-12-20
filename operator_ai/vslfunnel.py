@@ -2402,8 +2402,10 @@ def api_build(p: dict = Body(...), u=Depends(R("mbang"))):
     if missing(a): raise HTTPException(400, "Tell me what you sell, the price, who it's for and the result first.")
     from . import paused_builds, cost_confirm, copy_gate
     copy_gate.require_ai("VSL funnel")   # before any charge or cost prompt
-    cost_confirm.require("funnel_build", what="Builds your VSL funnel: every page, the emails and the follow-ups.")
-    try: m = paused_builds.billed_build("funnel_build", u, a, thread_id=p.get("thread_id"))
+    try:
+        m = cost_confirm.confirmed_build("funnel_build", u, a,
+                                         what="Builds your VSL funnel: every page, the emails and the follow-ups.",
+                                         thread_id=p.get("thread_id"))
     except paused_builds.BuildPaused as e: return JSONResponse({"paused": True, **e.row}, status_code=202)
     if p.get("demo"): m["demo"] = True; _save(m)
     return state(m)
