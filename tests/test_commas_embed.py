@@ -12,10 +12,28 @@ from tests.test_commas_billing import app, merchant, owner, buy, event, deliver,
 
 FLAG = "OPERATOR_COMMAS_EMBED"
 LEGACY_CSP = "default-src 'self'; script-src 'nonce-{n}'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"
-# The page script as it shipped before the embed existed. A change to the hosted flow must be made on purpose.
+# Golden hosted checkout after the uncertain-payment repair. This snapshot is
+# deliberately independent of the live module and of its host configuration.
+POLICY = 'const allowed = ["api-sandbox.commas.net", "sandbox.commas.net"];'
 LEGACY_SCRIPT = """
+const timeoutMs = 35000;
+function handoff(url) { location.assign(url); }
+
 const action = document.querySelector('#go'), msg = document.querySelector('#msg');
 let retries = 0, timer;
+
+function hold(text, signin = false) {
+  action.hidden = true;
+  action.disabled = true;
+  const resume = document.querySelector('#resume');
+  if (signin) {
+    resume.href = '/#/signin';
+    resume.textContent = 'Sign in';
+  }
+  resume.hidden = false;
+  msg.textContent = text;
+  msg.focus();
+}
 
 async function go() {
   if (action.disabled) return;
@@ -23,25 +41,49 @@ async function go() {
   action.disabled = true;
   const checking = action.dataset.mode === 'status';
   msg.textContent = checking ? 'Checking your payment…' : 'Preparing your secure checkout…';
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  const uncertain = 'We couldn’t confirm checkout. Check your account or contact support before trying to pay again.';
   try {
     const token = document.cookie.split('; ').find(x=>x.startsWith('opai_csrf='))?.split('=')[1] || '';
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 35000);
     const r = await fetch('/api/billing/commas/' + action.dataset.mode, {
       signal:controller.signal,
+      redirect:'error',
       method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':decodeURIComponent(token)},
       body:JSON.stringify(checking ? {order:action.dataset.id} : {item:action.dataset.id})
     });
-    clearTimeout(timeout);
+    if (r.status === 401) return hold('Sign in again to review your payment.', true);
+    if (r.status === 403) return hold('Check that you’re signed in to the right workspace and have permission to manage billing.');
+    if (!checking && r.status === 409) return hold('Check your account before starting another checkout. If you opened checkout in another tab, finish there.');
+    if (!checking && !r.ok) return hold(uncertain);
     const data = await r.json();
-    if (!r.ok) {msg.textContent = data.detail || 'Please sign in again.'; action.disabled=false; return;}
+    if (!r.ok) {
+      msg.textContent = 'We couldn’t verify this order. Check again or contact support before paying again.';
+      action.disabled = false;
+      return;
+    }
     if (checking) {
-      if (data.confirmed) {msg.textContent='Payment confirmed. Opening your workspace…'; location.replace('/#/credits'); return;}
+      if (data.confirmed === true) {msg.textContent='Payment confirmed. Opening your workspace…'; location.replace('/#/credits'); return;}
       msg.textContent = 'We’re checking your payment. Please don’t pay twice.';
       if (retries++ < 4) timer = setTimeout(go, 15000);
       else msg.textContent = 'Confirmation is taking longer than usual. Check again or contact support before retrying payment.';
-    } else if (data.checkout_url) {location.assign(data.checkout_url); return;}
-  } catch {msg.textContent = 'Unable to check payment status. If you paid, contact support before retrying.';}
+    } else {
+      if (typeof data.checkout_url !== 'string' || !data.checkout_url.startsWith('https://')) return hold(uncertain);
+      const target = new URL(data.checkout_url);
+      const agency = /^[/]agency-checkout[/][a-zA-Z0-9_@-][a-zA-Z0-9_.@-]{0,127}[/][a-zA-Z0-9_-]{1,96}[/]?$/.test(target.pathname);
+      const token = ['commas.com', 'www.commas.com'].includes(target.host) &&
+        /^[/]checkout[/][a-zA-Z0-9]{1,96}$/.test(target.pathname) && !target.search;
+      if (!allowed.includes(target.host) || target.username || target.password || target.hash ||
+          !(agency || token)) return hold(uncertain);
+      handoff(target.href, data);
+      return;
+    }
+  } catch {
+    if (!checking) return hold(uncertain);
+    msg.textContent = 'Unable to check payment status. If you paid, contact support before retrying.';
+  } finally {
+    clearTimeout(timeout);
+  }
   action.disabled = false;
 }
 action.addEventListener('click',go);
@@ -50,16 +92,23 @@ if (action.dataset.mode === 'status') go();
 
 
 def legacy_page(title, content, script, nonce):
-    """The exact document the checkout pages produced before the flag existed."""
+    """The exact hosted-only document, including payment recovery controls."""
     return (f"<!doctype html><html lang='en'><meta charset='utf-8'><title>{title} · MBang AI</title>"
-            f"<meta name='viewport' content='width=device-width,initial-scale=1'><style>{public_style.PAYWALL_CSS}</style>"
+            f"<meta name='viewport' content='width=device-width,initial-scale=1'><style>{public_style.PAYWALL_CSS}"
+            "main{overflow-wrap:anywhere}#go{min-height:44px}#go:disabled{cursor:wait}"
+            "#go[hidden],#resume[hidden]{display:none}#resume{display:inline-flex;min-height:44px;align-items:center}"
+            "#msg:not(:empty){border-left:2px solid var(--sig);padding-left:12px}"
+            "@media(max-width:520px){#go{width:100%}}</style>"
             f"<main><p class='muted'>MBang AI · Commas</p><h1>{title}</h1>{content}"
             f"<p class='muted'>{html.escape(legal.OPERATED_BY)}</p></main><script nonce='{nonce}'>{script}</script></html>")
 
 
 def legacy_button(mode, ident, label):
+    destination = "/membership" if mode == "checkout" else "/#/credits"
+    title = "Check my membership" if mode == "checkout" else "Check my account"
     return (f"<button class='btn' type='button' id='go' data-mode='{mode}' data-id='{ident}'>{label}</button>"
-            "<p role='status' id='msg'></p><p><a href='/support'>Contact support</a></p>")
+            f"<p role='status' tabindex='-1' id='msg'></p><a id='resume' hidden href='{destination}'>{title}</a>"
+            "<p><a href='/support'>Contact support</a></p>")
 
 
 def nonce(r):
@@ -95,11 +144,12 @@ def test_flag_off_is_the_hosted_checkout_unchanged(app, merchant, monkeypatch, v
     content = (f"<p>For {name}</p><p>USD $297.00 every 30 days until canceled</p>"
                "<p>Commas processes your payment. <a href='/terms'>Terms</a> · <a href='/refunds'>Refunds</a></p>"
                + legacy_button("checkout", "monthly", "Continue to Commas"))
-    assert r.text == legacy_page("MBang AI monthly membership", content, LEGACY_SCRIPT, n)
+    assert r.text == legacy_page("MBang AI monthly membership", content, POLICY + LEGACY_SCRIPT, n)
     assert "fanbasis" not in r.text and "embed" not in r.text
     # The fixture refuses any provider call except the hosted session, so no embedded session is requested.
     started = c.post(START, json={"item": "monthly"})
     assert started.status_code == 200
+    assert "no-store" in started.headers["cache-control"]
     item, order = merchant[-1]
     assert started.json() == {"checkout_url": f"https://sandbox.commas.net/agency-checkout/shop/{item}"}
     back = c.get("/checkout/commas/return?order=" + order["metadata"]["mbang_order"])
@@ -122,7 +172,9 @@ def test_flag_on_renders_the_embed_and_keeps_fulfilment(app, merchant, monkeypat
     assert f"<script nonce='{n}' src='https://cdn.embedded.fanbasis.io/embed/index.js' async></script>" in r.text
     assert "id='embed'" in r.text and "id='hosted'" in r.text and "Continue to Commas" in r.text
     assert "USD $297.00 every 30 days until canceled" in r.text and "PaymentCheckout" in r.text
-    started = c.post(START, json={"item": "monthly"}).json()
+    response = c.post(START, json={"item": "monthly"})
+    assert response.status_code == 200 and "no-store" in response.headers["cache-control"]
+    started = response.json()
     item, order = merchant[-1]
     ref = order["metadata"]["mbang_order"]
     assert started["checkout_url"] == f"https://sandbox.commas.net/agency-checkout/shop/{item}"
@@ -184,9 +236,9 @@ def test_embed_never_replaces_a_refused_checkout(app, merchant, monkeypatch):
 
 HARNESS = r"""
 const [script, sc] = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-const el = extra => Object.assign({hidden: false, disabled: false, textContent: '', dataset: {}, listeners: {},
+const el = extra => Object.assign({hidden: false, disabled: false, textContent: '', dataset: {}, listeners: {}, focus() {this.focused = true;},
   addEventListener(t, f) { this.listeners[t] = f; }}, extra);
-const els = {'#go': el({dataset: {mode: 'checkout', id: 'monthly'}}), '#msg': el(), '#embed': el({hidden: true}), '#hosted': el({hidden: true})};
+const els = {'#go': el({dataset: {mode: 'checkout', id: 'monthly'}}), '#msg': el(), '#resume': el({hidden:true}), '#embed': el({hidden: true}), '#hosted': el({hidden: true})};
 const assigned = [], timers = [], handlers = {}, out = {};
 globalThis.document = {querySelector: s => els[s], cookie: 'opai_csrf=tok'};
 globalThis.location = {assign: u => assigned.push(u), replace: u => assigned.push(u)};
@@ -210,7 +262,7 @@ const settle = () => new Promise(r => setImmediate(r));
     else handlers[step] && handlers[step]({data: {errorMessage: 'Card declined.'}});
     await settle();
   }
-  console.log(JSON.stringify({...out, assigned, box: !els['#embed'].hidden, button: !els['#go'].hidden,
+  console.log(JSON.stringify({...out, assigned, resume:!els['#resume'].hidden, focused:!!els['#msg'].focused, box: !els['#embed'].hidden, button: !els['#go'].hidden,
                               link: els['#hosted'].hidden ? null : els['#hosted'].href, msg: els['#msg'].textContent}));
 })();
 """
@@ -219,12 +271,12 @@ BACK = "https://qa.example.com/checkout/commas/return?order=" + "a" * 32
 EMBED = {"checkout_url": HOSTED, "embed": {"creator": b"ai-mbang".hex(), "product": "abc", "secret": "s-1", "environment": "sandbox", "return_url": BACK}}
 
 
-def browser(tmp_path, response, sdk=None, steps=()):
+def browser(tmp_path, response, sdk=None, steps=(), policy=POLICY):
     node = shutil.which("node")
     if not node:
         pytest.skip("node isn't installed")
     (tmp_path / "harness.js").write_text(HARNESS, encoding="utf-8")
-    r = subprocess.run([node, str(tmp_path / "harness.js")], input=json.dumps([C._EMBED_SCRIPT, dict(response=response, sdk=sdk, steps=list(steps))]),
+    r = subprocess.run([node, str(tmp_path / "harness.js")], input=json.dumps([policy + C._EMBED_SCRIPT, dict(response=response, sdk=sdk, steps=list(steps))]),
                        capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert r.returncode == 0, r.stderr[-600:]
     return json.loads(r.stdout)
@@ -254,6 +306,7 @@ def test_page_runs_the_embed_and_returns_to_the_order_check(tmp_path):
     assert paid["assigned"] == [BACK]                 # the return page verifies the order on the server
     declined = browser(tmp_path, EMBED, "ok", ("form:ready", "form:submission_error", "checkout:error", "timers"))
     assert declined["assigned"] == [] and declined["msg"]      # never bounce a buyer who may already have paid
+
 
 
 SLUG = "OPERATOR_COMMAS_CREATOR_SLUG"
@@ -339,4 +392,40 @@ def test_agency_link_keeps_its_own_handle(app, merchant, monkeypatch, slug):
     longer = f"https://sandbox.commas.net/agency-checkout/a/b/{item}"
     with db.use(db.DB):
         db.x("UPDATE commas_orders SET link=? WHERE item=?", (longer, item))
-    assert C._valid_link(longer, item) and C.embed(tid, longer) is None and len(calls) == 1
+    assert not C._valid_link(longer, item)
+    assert not C.valid_session({"id": item, "payment_link": longer, "checkout_session_id": 198})
+    assert C.embed(tid, longer) is None and len(calls) == 1
+
+@pytest.mark.parametrize("url", ["https://unrelated.invalid/agency-checkout/shop/abc",
+                                 "https://sandbox.commas.net/wrong/shop/abc", "", None])
+def test_reject_bad_destination_before_contacting_sdk(tmp_path, url):
+    state = browser(tmp_path, {**EMBED, "checkout_url": url}, "ok", ("timers",))
+    assert state["assigned"] == [] and not state["box"] and "config" not in state
+    assert state["resume"] and state["focused"] and state["msg"] and not state["button"]
+
+
+def test_late_frame_events_cannot_override_checkout_decision(tmp_path):
+    fallback = browser(tmp_path, EMBED, "ok", ("timers", "form:ready", "checkout:success"))
+    assert fallback["assigned"] == [HOSTED]
+    paid = browser(tmp_path, EMBED, "ok", ("checkout:success", "checkout:success", "timers"))
+    assert paid["assigned"] == [BACK]
+    error = browser(tmp_path, EMBED, "ok", ("form:submission_error", "timers"))
+    assert not error["assigned"] and error["msg"] and not error["link"]
+    assert "Card declined" not in error["msg"]
+
+
+
+@pytest.mark.parametrize("sdk", [None, "ok"])
+def test_production_token_handoff_through_browser(tmp_path, sdk):
+    url = "https://commas.com/checkout/DEMOab123"
+    payload = {"checkout_url": url, "embed": {**EMBED["embed"], "product":"DEMO", "environment":"production"}}
+    policy = 'const allowed = ["commas.com","www.commas.com","www.fanbasis.com"];'
+    assert browser(tmp_path, payload, "ok", ("form:ready",))["assigned"] == []
+    state = browser(tmp_path, payload, sdk, ("form:ready",), policy)
+    if not sdk:
+        assert state["assigned"] == [url]
+    else:
+        assert state["box"] and state["link"] == url and state["config"]["creatorId"] == "ai-mbang"
+    for bad in (url+"?next=bad", url+"/extra", url+"#extra", url.replace("commas.com","www.fanbasis.com")):
+        state = browser(tmp_path, {**payload,"checkout_url":bad}, sdk, (), policy)
+        assert not state["assigned"] and "config" not in state and state["resume"]

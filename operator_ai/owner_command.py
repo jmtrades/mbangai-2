@@ -69,8 +69,9 @@ def is_demo(t):
     return i.startswith(("demo-", "sample-")) or "(sample)" in n or n.startswith("demo ")
 
 def _ro(p):
-    c = sqlite3.connect(f"file:{p}?mode=ro", uri=True, timeout=2); c.row_factory = sqlite3.Row
-    c.execute("PRAGMA busy_timeout=2000"); return c
+    from . import storage
+    from pathlib import Path
+    return storage.connect(Path(p), readonly=True)
 
 def _sig(p):
     s = []

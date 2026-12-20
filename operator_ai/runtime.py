@@ -112,7 +112,8 @@ def member_step(s):
     t = re.sub(r"\s*\((?:adapter|internal)[^)]*\)", "", t)
     t = re.sub(r"(?i)\bcourse[- ]grounded\b", "proven", t)
     t = re.sub(r"(?i)\s*(?:\+|and)\s*citations\b", "", t)
-    return t
+    from .verifier import progress
+    return progress(t)
 
 
 class Run:

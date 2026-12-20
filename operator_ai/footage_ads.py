@@ -40,16 +40,44 @@ def _uploads_dir(user):
     from . import uploads
     return uploads._dir(user)
 
-def library(user, exclude=None):
+def _chat_scope(user, pkg):
+    """New chat edits can use additional media only from the same private conversation."""
+    if not pkg or not pkg.get("chat_media"):
+        return None  # pre-existing packages and the standalone member library
+    from . import db
+    tid = pkg.get("thread_id")
+    if not tid or user != pkg.get("user"):
+        return set()
+    rows = db.q("""SELECT m.meta FROM messages m JOIN threads t ON t.id=m.thread_id
+                   WHERE t.id=? AND t.username=? AND m.role='user' AND m.meta LIKE '%"attachments"%'
+                   ORDER BY m.id DESC LIMIT 40""", (tid, user))
+    allowed = set()
+    for row in rows:
+        try:
+            files = json.loads(row["meta"]).get("attachments")
+        except (TypeError, ValueError, AttributeError):
+            continue
+        for item in files if isinstance(files, list) else []:
+            if isinstance(item, dict) and item.get("owner") == user and isinstance(item.get("id"), str):
+                allowed.add(item["id"])
+    return allowed
+
+
+def library(user, exclude=None, pkg=None):
     """Their other uploaded videos (b-roll) and audio (music), newest first. Only this member's folder in this workspace."""
+    scope = _chat_scope(user, pkg)
     vids, auds = [], []
     try: d = _uploads_dir(user)
     except Exception: return {"video": [], "audio": []}
     for meta in sorted(d.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True):
-        if meta.name.endswith(".words.json"): continue
+        if not re.fullmatch(r"[a-f0-9]{18}", meta.stem) or (scope is not None and meta.stem not in scope):
+            continue
         try: m = json.loads(meta.read_text())
         except Exception: continue
-        fid, ext = m.get("id"), (m.get("ext") or "").lower()
+        if not isinstance(m, dict) or meta.stem != m.get("id"):
+            continue
+        fid, ext = m.get("id"), str(m.get("ext") or "").lower()
+        if ext not in VA.VIDEO_EXT | VA.AUDIO_EXT: continue
         if not fid or fid == exclude: continue
         f = d / f"{fid}.{ext}"
         if not f.exists(): continue
@@ -58,12 +86,14 @@ def library(user, exclude=None):
         elif ext in VA.AUDIO_EXT or (ext in VA.VIDEO_EXT and m.get("video") is False): auds.append(row)
     return {"video": vids[:6], "audio": auds[:6]}
 
-def _logo(user):
+def _logo(user, pkg=None):
     """The newest image this member uploaded that is named or described as a logo (same rule as ad_design.assets), as a file path."""
     try:
         from . import ad_design, uploads as U
+        scope = _chat_scope(user, pkg)
         for j in sorted(_uploads_dir(user).glob("*.json"), key=lambda x: x.stat().st_mtime, reverse=True)[:40]:
-            if j.name.endswith(".words.json"): continue
+            if not re.fullmatch(r"[a-f0-9]{18}", j.stem) or (scope is not None and j.stem not in scope):
+                continue
             try: m = json.loads(j.read_text())
             except Exception: continue
             if m.get("kind") != "image": continue
@@ -99,12 +129,33 @@ def quote(pkg, only=None):
                      if charged else "Included in this workspace: no credits are used.")}
 
 def defaults(user, pkg):
-    lib = library(user, exclude=pkg.get("upload"))
+    from urllib.parse import urlsplit
+    from .vslfunnel import public_name
     prof = _profile(user)
-    return {"logo": bool(_logo(user)), "end_card": True, "cta": None, "website": str(prof.get("website") or "")[:80],
-            "music": "library" if lib["audio"] else "generated", "music_id": lib["audio"][0]["id"] if lib["audio"] else None,
-            "broll": "library" if lib["video"] else "none", "broll_ids": [x["id"] for x in lib["video"][:2]],
-            "intro": "frame" if VA.capabilities()["can_burn_text"] else "none"}
+    # Snapshot the active client in the chat. A later worker may have a different default profile.
+    try:
+        web = urlsplit("https://" + str(prof.get("website") or "").split("://")[-1])
+        site = web.hostname if not web.username and re.fullmatch(r"[a-z0-9.-]+\.[a-z]{2,24}", web.hostname or "") else ""
+    except ValueError:
+        site = ""
+    try: brand = _member_copy(public_name(prof.get("business_name")), 60)
+    except FootageError: brand = ""
+    spoken = pkg.get("kind") == "speech"
+    # Never splice in the most recent uploads by default. They may belong to a different client.
+    return {"logo": False, "end_card": spoken, "cta": None, "website": site, "brand": brand,
+            "music": "generated" if spoken else "none", "music_id": None,
+            "broll": "none", "broll_ids": [], "opening": "",
+            "intro": "frame" if spoken and VA.capabilities()["can_burn_text"] else "none"}
+
+
+def _member_copy(text, limit):
+    from . import verifier
+    line = " ".join(str(text or "").split())
+    if (len(line) > limit or VA.copy_flags(line) or verifier.LEAK.search(line) or verifier.WRAPPER.search(line)
+            or verifier.INTERNAL.search(line) or re.search(r"[<>]", line)):
+        raise FootageError(f"Use up to {limit} characters without unverified claims or internal references.", 422, "copy")
+    return line
+
 
 def await_confirm(user, pkg):
     """After analyse(): wait for the member. Nothing renders, nothing is charged."""
@@ -116,18 +167,24 @@ def clean_options(user, pkg, opts):
     f = dict(pkg.get("finish") or defaults(user, pkg)); o = opts or {}
     for k in ("logo", "end_card"):
         if k in o: f[k] = bool(o[k])
-    if "cta" in o: f["cta"] = (re.sub(r"\s+", " ", str(o["cta"] or "")).strip()[:40] or None)
-    if o.get("music") in MUSIC_CHOICES: f["music"] = o["music"]
-    if o.get("intro") in INTRO_CHOICES: f["intro"] = o["intro"]
-    if o.get("broll") in BROLL_CHOICES: f["broll"] = o["broll"]
-    lib = library(user, exclude=pkg.get("upload")); vids = {x["id"] for x in lib["video"]}; auds = {x["id"] for x in lib["audio"]}
-    if "music_id" in o: f["music_id"] = o["music_id"] if o["music_id"] in auds else None
-    if "broll_ids" in o and isinstance(o["broll_ids"], list): f["broll_ids"] = [x for x in o["broll_ids"] if x in vids][:2]
+    if "cta" in o: f["cta"] = _member_copy(o["cta"], 40) or None
+    if "opening" in o: f["opening"] = _member_copy(o["opening"], 60)
+    if isinstance(o.get("music"), str) and o["music"] in MUSIC_CHOICES: f["music"] = o["music"]
+    if isinstance(o.get("intro"), str) and o["intro"] in INTRO_CHOICES: f["intro"] = o["intro"]
+    if isinstance(o.get("broll"), str) and o["broll"] in BROLL_CHOICES: f["broll"] = o["broll"]
+    lib = library(user, exclude=pkg.get("upload"), pkg=pkg); vids = {x["id"] for x in lib["video"]}; auds = {x["id"] for x in lib["audio"]}
+    if "music_id" in o: f["music_id"] = o["music_id"] if isinstance(o["music_id"], str) and o["music_id"] in auds else None
+    if "broll_ids" in o and isinstance(o["broll_ids"], list): f["broll_ids"] = [x for x in o["broll_ids"] if isinstance(x, str) and x in vids][:2]
+    if pkg.get("chat_media"):
+        if f["music"] == "library" and f.get("music_id") not in auds:
+            raise FootageError("Choose a soundtrack attached to this chat.", 422, "music")
+        if f["broll"] == "library" and (not f.get("broll_ids") or not set(f["broll_ids"]) <= vids):
+            raise FootageError("Choose up to two cutaways attached to this chat.", 422, "broll")
     if f["music"] == "library" and f.get("music_id") not in auds: f["music_id"] = lib["audio"][0]["id"] if lib["audio"] else None
     if f["music"] == "library" and not f.get("music_id"): f["music"] = "generated"   # no track of their own: the generated pad (labelled AI)
     if f["broll"] == "library": f["broll_ids"] = [x for x in (f.get("broll_ids") or []) if x in vids] or [x["id"] for x in lib["video"][:2]]
     if f["broll"] == "library" and not f["broll_ids"]: f["broll"] = "none"
-    if f["logo"] and not _logo(user): f["logo"] = False
+    if f["logo"] and not _logo(user, pkg): f["logo"] = False
     if f["intro"] == "frame" and not VA.capabilities()["can_burn_text"]: f["intro"] = "none"
     return f
 
@@ -193,6 +250,10 @@ def _start(user, pid, opts=None, only=None):
     todo = _todo(pkg, only)
     if not todo: return pkg
     pkg["finish"] = clean_options(user, pkg, opts)
+    opening = pkg["finish"].get("opening")
+    if opening or pkg.get("kind") in ("silent", "music", "pauses"):
+        for variant in todo:
+            variant["hook_text"] = opening or None
     q = quote(pkg, only)
     cost_confirm.require(ACTION, len(todo), what=f"Edit {len(todo)} ad{'s' if len(todo) != 1 else ''} from your video. Ads that fail are refunded.")
     try: hid = credits.reserve_action(ACTION, len(todo), job_id=f"{pid}-{len(pkg.get('holds') or [])}", detail=f"footage ads {pid}")
@@ -279,9 +340,10 @@ def finish(user, pkg, v, base_mp4, out_mp4):
     Returns the parts list. Their audio track is passed through untouched apart from the music mixed underneath it."""
     f = pkg.get("finish") or {}; W, H = VA.ASPECTS[v["aspect"]]
     base_info = VA.probe(base_mp4); base_dur = float(base_info["duration"])
-    lib = library(user, exclude=pkg.get("upload")); vids = {x["id"]: x for x in lib["video"]}; auds = {x["id"]: x for x in lib["audio"]}
-    logo = _logo(user) if f.get("logo") else None
-    prof = _profile(user); cta = f.get("cta") or (v.get("copy") or {}).get("cta") or VA.CTA
+    lib = library(user, exclude=pkg.get("upload"), pkg=pkg); vids = {x["id"]: x for x in lib["video"]}; auds = {x["id"]: x for x in lib["audio"]}
+    logo = _logo(user, pkg) if f.get("logo") else None
+    prof = {} if "brand" in f else _profile(user)
+    cta = f.get("cta") or (v.get("copy") or {}).get("cta") or VA.CTA
     parts, t = [], 0.0
     with tempfile.TemporaryDirectory(prefix="fa-") as d:
         seq = []
@@ -297,7 +359,7 @@ def finish(user, pkg, v, base_mp4, out_mp4):
         body_from = t; t += base_dur
         if f.get("end_card", True):
             web = f.get("website") or str(prof.get("website") or "")
-            _card(d, W, H, END_SECS, Path(d) / "end.mp4", cta, sub=re.sub(r"^https?://", "", web)[:40] or (prof.get("business_name") or None), logo=logo)
+            _card(d, W, H, END_SECS, Path(d) / "end.mp4", cta, sub=re.sub(r"^https?://", "", web)[:40] or (f.get("brand") or prof.get("business_name") or None), logo=logo)
             seq.append(Path(d) / "end.mp4")
             parts.append({"from": round(t, 2), "to": round(t + END_SECS, 2), "source": "ai", "what": f"End card made by MBang AI: \"{cta}\"" + (" with your logo" if logo else "")})
             t += END_SECS

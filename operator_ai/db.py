@@ -69,9 +69,10 @@ CREATE TABLE IF NOT EXISTS clients(id INTEGER PRIMARY KEY, student_id INTEGER, n
 """
 
 def conn():
-    c = sqlite3.connect(path(), check_same_thread=False, timeout=10); c.row_factory = sqlite3.Row
-    c.execute("PRAGMA synchronous=NORMAL")   # WAL + NORMAL: no fsync per commit (safe against app crashes; launch-day signups were fsync-bound)
-    return c
+    from . import storage
+    # init() establishes WAL once for each application DB. Do not turn a
+    # replacement file into a WAL database while its old sidecars may exist.
+    return storage.connect(path(), shared=True, initialize_wal=False)
 
 def init():
     with _lock, conn() as c:

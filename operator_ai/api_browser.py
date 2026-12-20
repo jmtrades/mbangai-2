@@ -119,7 +119,6 @@ def start_internal_listener(app):
 
 def install(app):
     app.add_exception_handler(WorkerElsewhere, forward_to_owner)
-    app.router.on_event("startup")(lambda: start_internal_listener(app))
 
 
 def member(request: Request, u=Depends(browser_user)):

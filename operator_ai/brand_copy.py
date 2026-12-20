@@ -299,6 +299,6 @@ def identity_answer(text):
                 + "What do you want to work on?")
     return ((f"The course is the programme's own: its lessons, SOPs and call recordings are what I work from, and the programme's team runs it. " if prog else
              f"Nobody teaches inside this app. ")
-            + f"I'm {b}, an AI assistant" + (" built on the programme's method" if prog else " for coaching and course businesses")
+            + f"I'm {b}, an AI assistant" + (" for your business" if prog else " for coaching and course businesses")
             + ". I'm not a person, I'm not the teacher and I don't speak for anyone. Ask me about any topic and I'll answer from "
             + ("the lessons." if prog else "proven methods and what you've told me about your business."))

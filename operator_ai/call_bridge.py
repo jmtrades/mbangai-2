@@ -154,7 +154,7 @@ def readiness(refresh=False, p=None):
     p = p if p is not None else provider()
     items = []
     crm_detail = "HighLevel connected" if p else ("HubSpot is connected, but its API can't place calls; connect HighLevel to dial"
-                                                   if _hubspot_connected() else "Connect your HighLevel sub-account in Connections")
+                                                   if _hubspot_connected() else "Connect your CRM sub-account in Connections")
     wf, ag = settings.get(WORKFLOW_KEY, "") or "", settings.get(AGENT_KEY, "") or ""
     crm_ok = bool(p and wf and ag)
     if p and not (wf and ag): crm_detail = "HighLevel connected: pick the workflow with the Voice AI Outbound Call action and its voice agent"

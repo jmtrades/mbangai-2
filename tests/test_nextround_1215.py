@@ -510,7 +510,9 @@ def test_step_wording_for_members_is_whole_text():
     fn = next(getattr(agent, n) for n in dir(agent) if callable(getattr(agent, n)) and (getattr(agent, n).__doc__ or "").startswith("t963u: a progress label/detail a member may see"))
     assert fn("Finding the right lessons") == "Finding what applies"
     assert fn("Programme method: the answer rests on 1 method note; marked partial coverage (provenance: method), charged as a coach answer.") == ""
-    assert fn("AI off: answered from the programme framework 'Webinar funnel', 1 lesson citation checked at the cited line.") == "Answered from your programme material."
+    status = fn("AI off: answered from the programme framework 'Webinar funnel', 1 lesson citation checked at the cited line.")
+    assert status == "Answer prepared."
+    assert not any(x in status.lower() for x in ("programme", "lesson", "citation", "cited", "framework"))
 
 
 @pytest.mark.parametrize("junk", ["undefined", "null", "NaN", " [object Object] ", "****"])

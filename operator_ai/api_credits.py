@@ -580,3 +580,15 @@ def owner_launch_readiness(u=Depends(R("usage_admin"))):
     _owner_only()
     from . import launch_readiness
     return launch_readiness.report()
+
+
+@router.get("/api/owner/launch/checks")
+def owner_service_results(u=Depends(R("usage_admin"))):
+    from . import owner_checks
+    return owner_checks.results(u)
+
+
+@router.post("/api/owner/launch/checks")
+def owner_service_check(p: dict = Body(...), u=Depends(R("usage_admin"))):
+    from . import owner_checks
+    return owner_checks.run(u, p)

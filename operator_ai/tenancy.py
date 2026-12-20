@@ -23,6 +23,8 @@ _CUR = contextvars.ContextVar("opai_tenant", default=None)
 _lock = threading.Lock()
 
 class TenantError(Exception): pass
+class TenantIdTaken(TenantError):
+    """No registry row was claimed and no workspace files were touched."""
 class LicenceError(TenantError): pass
 
 _MADE = set()
@@ -37,8 +39,8 @@ def private_dir(d) -> Path:
 def root() -> Path:
     return private_dir(Path(config.DATA_DIR) / "tenants")
 def _reg():
-    c = sqlite3.connect(root() / "registry.db", timeout=10); c.row_factory = sqlite3.Row
-    c.execute("PRAGMA journal_mode=WAL"); c.execute("PRAGMA busy_timeout=10000")   # signup bursts: readers never wait on a writer
+    from . import storage
+    c = storage.connect(root() / "registry.db")
     c.execute("CREATE TABLE IF NOT EXISTS tenants(id TEXT PRIMARY KEY, name TEXT, kind TEXT, kb_scope TEXT, status TEXT, legacy INTEGER DEFAULT 0, created REAL)")
     return c
 def tenant_dir(tid) -> Path:
@@ -212,14 +214,22 @@ def provision(tid, name, kind="client", kb_scope=None, owner_username=None, owne
     if kb_scope not in KB_SCOPES: raise TenantError("kb_scope must be course, own or empty")
     if kb_scope == "course" and kind != "owner":
         raise LicenceError("course-derived KB is 'not for resale': only the owner tenant may use kb_scope=course")
-    if get(tid): raise TenantError(f"tenant {tid} already exists")
+    if get(tid): raise TenantIdTaken(f"tenant {tid} already exists")
     if kind == "owner" and any(t["kind"] == "owner" for t in all_tenants()): raise TenantError("there is already an owner tenant")
     # ref b525e7e6 (16 Nov): checked BEFORE the registry row is written. The door and /api/signup/verify accept 10+ characters for a
     # member workspace (buyer.PW_MIN); a 12 minimum here turned a 10-11 character password into a 500 and left an orphan tenant row.
     pw_min = 12 if kind == "owner" else 10
     if owner_username and (not owner_password or len(owner_password) < pw_min): raise TenantError(f"owner password must be {pw_min}+ characters")
     with _lock, contextlib.closing(_reg()) as c:
-        c.execute("INSERT INTO tenants VALUES(?,?,?,?,?,?,?)", (tid, name, kind, kb_scope, "active", int(bool(legacy)), time.time())); c.commit()
+        # Another worker may have claimed the same ID since the first read.
+        # Only that specific conflict is safe to retry before any tenant setup.
+        row = c.execute(
+            "INSERT INTO tenants VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING",
+            (tid, name, kind, kb_scope, "active", int(bool(legacy)), time.time()),
+        )
+        if row.rowcount != 1:
+            raise TenantIdTaken(f"tenant {tid} already exists")
+        c.commit()
     t = get(tid); tenant_dir(tid); (tenant_dir(tid) / "kb").mkdir(exist_ok=True)
     with use(t):
         _init_schema()

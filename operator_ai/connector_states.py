@@ -8,7 +8,6 @@ Platform-level problems (a provider that rejects our app, a redirect URI not yet
 successful sign-in through that provider clears them (record_ok), or a live rejection replaces them (record_rejected).
 Adding a missing env name flips setup_required -> ready_to_connect with no code change. Names only: never a value.
 """
-import re
 import time
 from . import db
 
@@ -239,9 +238,12 @@ def _creds_verdict(p, status, body):
     err = j.get("error")
     code = err if isinstance(err, str) else (err.get("code") if isinstance(err, dict) else "") or j.get("code") or ""
     text = " ".join(str(x) for x in (code, j.get("error_description") or "", j.get("message") or "", (body or "")[:400])).lower()
-    label = re.sub(r"[^A-Za-z0-9_ .-]", "", str(code))[:40] or f"HTTP {status}"
-    if p == "typeform" and status == 401: return "ok", label + " (401 = client accepted, code refused)"   # fake secret -> 400 INVALID_AUTHORIZATION
+    from .oauth_connect import _public_code
+    label = _public_code(code, f"HTTP {status}")
+    if status >= 500 or status == 429 or 300 <= status < 400:
+        return "unknown", label
     if any(k in text for k in _CREDS_BAD): return "rejected", label
+    if p == "typeform" and status == 401: return "ok", label + " (401 = client accepted, code refused)"   # fake secret -> 400 INVALID_AUTHORIZATION
     if any(k in text for k in _CREDS_OK): return "ok", label
     return "unknown", label
 
@@ -263,8 +265,8 @@ def creds_check(p, *, post=None, record=True):
         import requests
         def post(u, d, as_json, basic):
             hd = {"Accept": "application/json", "User-Agent": PROBE_UA}
-            if basic: return requests.post(u, data={k: v for k, v in d.items() if k not in ("client_id", "client_secret")}, auth=(cid, sec), headers=hd, timeout=15)
-            return requests.post(u, json=d, headers=hd, timeout=15) if as_json else requests.post(u, data=d, headers=hd, timeout=15)
+            if basic: return requests.post(u, data={k: v for k, v in d.items() if k not in ("client_id", "client_secret")}, auth=(cid, sec), headers=hd, timeout=15, allow_redirects=False)
+            return requests.post(u, json=d, headers=hd, timeout=15, allow_redirects=False) if as_json else requests.post(u, data=d, headers=hd, timeout=15, allow_redirects=False)
     try:
         r = post(url, data, p in ("square", "clickfunnels"), p in ("pipedrive", "figma"))
         st = int(getattr(r, "status_code", 0) or 0); body = getattr(r, "text", "") or ""

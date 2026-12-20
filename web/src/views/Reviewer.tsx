@@ -28,7 +28,7 @@ function reviewBlocker(t: string): string {
   if (/https?:|www\./i.test(t)) return "That link isn't complete. Paste the full address, starting with https://";
   return "Add a bit more: at least 20 characters of copy, or a full link starting with https://";
 }
-const SAMPLE = "(DEMO sample) Are you a business owner who wants to unlock more growth? Our agency helps businesses elevate their marketing with cutting-edge strategies. We run Facebook ads, Google ads and email. Click the link to learn more, or DM me, or book a call today!";
+const SAMPLE = "Does your bookkeeping team still chase receipts on Friday afternoons? We organise statements, match receipts and flag missing records. Visit our website, message us for a checklist or book a call to see how it works.";
 
 export default function Reviewer({ me }: { me: Me; go: (k: string) => void }) {
   const cfg = useAsync(() => api<{ rubrics: Record<string, string> }>("/api/config"));
@@ -45,7 +45,7 @@ export default function Reviewer({ me }: { me: Me; go: (k: string) => void }) {
   const why = reviewBlocker(text);
   return (
     <>
-      <PageHeader title="Work reviewer" subtitle={ov("Drop in a student's ad, VSL, funnel page, DM script or call. It scores it against the rules and tells them the fixes that actually move the needle, line by line.", "Scores a student's ad, VSL, funnel page, DM script or call transcript against the course's own rules, with the fixes that matter most and the lines they come from.")} />
+      <PageHeader title="Work reviewer" subtitle={ov("Drop in a student's ad, VSL, funnel page, DM script or call. It scores it against the rules and tells them the fixes that actually move the needle, line by line.", "Paste your ad, sales video script, funnel page, message or call transcript. See which lines could cost you a response and what to change first.")} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Card className="self-start">
           <label className="text-[12px] font-medium text-muted-foreground" htmlFor="rk">What is it?</label>

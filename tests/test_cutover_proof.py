@@ -220,3 +220,40 @@ def test_diagnostic_webhook_is_signed_and_cannot_be_a_payment(
     monkeypatch.setattr(proof.requests, "post", send)
     assert proof.ingress() == "self_signed_ignored"
     assert merchant == []
+
+
+def test_incomplete_checkout_is_recovered_only_with_matching_reference(monkeypatch):
+    monkeypatch.setattr(C, "mode", lambda: "production")
+    body = {"type":"subscription","amount_cents":29700,"subscription":{"frequency_days":30}}
+    data = {**body, "id":"demo", "payment_link":"https://www.fanbasis.com/agency-checkout/shop/demo",
+            "checkout_session_id":22, "metadata":{"mbang_order":"DEMO"}}
+    monkeypatch.setattr(C, "_api", lambda method, path: data)
+    assert C.valid_session(C.confirm_session({"id":"demo"}, "DEMO", body))
+    assert not C.valid_session(C.confirm_session({"id":"demo"}, "OTHER", body))
+    assert not C.valid_session(C.confirm_session({"id":"demo"}, "DEMO", {**body,"amount_cents":1}))
+    data["payment_link"] = "https://demo.invalid/agency-checkout/shop/demo"
+    assert not C.valid_session(C.confirm_session({"id":"demo"}, "DEMO", body))
+    assert C.session_issue(data) == "unexpected_host"
+
+
+def test_invalid_link_still_cleans_only_our_demonstration_session(monkeypatch):
+    monkeypatch.setattr(C, "mode", lambda: "production")
+    monkeypatch.setattr(C, "ready", lambda: True)
+    monkeypatch.setattr(C, "connection_check", lambda: {"ok":True})
+    issued, removed, checked = {}, [], []
+    def api(method, path, **opts):
+        if method == "POST":
+            issued.update(opts["json"], id="demo", payment_link="https://demo.invalid/", checkout_session_id=3)
+            return issued
+        if method == "DELETE":
+            assert checked == ["transactions", "subscriptions"]
+            removed.append(path)
+            return {}
+        if path.endswith(("/transactions", "/subscriptions")):
+            name = path.split("/")[-1]
+            checked.append(name)
+            return {name: []}
+        return issued
+    monkeypatch.setattr(C, "_api", api)
+    assert proof.checkout("monthly") == "unexpected_host"
+    assert removed == ["checkout-sessions/demo"]

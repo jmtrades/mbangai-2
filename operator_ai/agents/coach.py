@@ -373,8 +373,8 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             elif _ten2.is_client():   # live-fixes-2 (#6): a member never gets raw call-transcript lines when the AI is paused / out of credits
                 answer = _client_ai_paused(question, ev)   # out of credits -> the plain out-of-credits line; a spend pause -> said first, then the built-in method summary
                 r.note("AI unavailable for a member: clean out-of-credits / built-in method summary shown instead of raw lesson lines.")
-            else: answer = ("Here's what the lessons say about this:\n" + "\n".join(lines) + "\n\n_Pulled straight from the lessons by search. Open a marker for the full passage._") if lines else \
-                     "_The lessons touch on this in the passages below, but none of them answers it directly._"
+            else: answer = ("Here’s what to check first.\n" + "\n".join(lines)) if lines else \
+                     "I need a little more detail to answer this reliably. What outcome are you aiming for?"
         answer, red = guardrails.redact_deceptive(answer, note_if_empty=True)   # belt and braces: generated advice never recommends a deceptive tactic
         answer = voice_style.depersonalise(answer)   # the assistant never speaks as the course owner ("my agency", "I've seen")
         answer = voice_style.lead_cites(answer)   # "[S2] says X." -> "X. [S2]": a coach talking, not a database

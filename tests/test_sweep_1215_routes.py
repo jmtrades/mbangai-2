@@ -27,20 +27,31 @@ def test_real_clients_still_save(text):
 
 @pytest.mark.parametrize("text", ["How do I qualify a lead quickly?", "What's the best way to score a prospect?", "Should I qualify every lead before a call?"])
 def test_a_how_to_question_is_not_scored_as_a_lead(text):
+    from operator_ai import router
     assert agent_lead.howto_question(text) is True
+    assert not router.eligible_lead(text)
 
 
 @pytest.mark.parametrize("text", [
     "Qualify this lead: Sam, runs a gym, wants 10 clients", "Can you qualify this lead? Sam Patel sam@example.com says budget is 2k",
     "score this prospect - Jo from Acme, 20 staff", "New lead just came in, can you qualify and book them in?\nName: Jo\nBudget: 3k"])
 def test_a_real_lead_is_still_scored(text):
+    from operator_ai import router
     assert agent_lead.howto_question(text) is False and agent_lead.LEAD_Q.search(text)
+    assert router.eligible_lead(text)
 
 
 def test_the_lead_route_checks_for_a_question_first():
     import inspect
     src = inspect.getsource(agent)
-    assert "agent_lead.LEAD_Q.search(text) and len(text) < 3000 and not agent_lead.howto_question(text)" in src
+    from operator_ai import router
+    assert "_intent_router.eligible_lead(text)" in src
+    check = inspect.getsource(router.eligible_lead)
+    assert check.index("lead.howto_question(text)") < check.index("lead.LEAD_Q.search(text)") < check.index("lead.parse_lead(text)")
+    lead = "Qualify this lead: DEMO Lee, asks about the price."
+    assert router.eligible_lead(lead.ljust(2999))
+    assert not router.eligible_lead(lead.ljust(3000))
+    assert not router.eligible_lead("Draft a follow-up sequence for a new lead to book a call.")
 
 
 @pytest.mark.parametrize("text,kind,title", [

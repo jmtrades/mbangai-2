@@ -165,6 +165,10 @@ def css(t, base=""):
             # boxes the VSL pages draw on white: in dark mode the page ink is light, so they take the card colours like .card does
             f".chap div,.proof,.opts label,.bo,.checks div,.res a{{background:var(--card);color:var(--ink);border-color:var(--line)}}"
             + _hero_css(t, s) + _backdrop_css(t) + _cta_css(t) + _surface_css(t)
+            + ("nav .navcta{display:inline-flex;align-items:center;justify-content:center;min-height:44px}"
+               "details{padding-block:10px}details>summary{min-height:44px;align-items:center}"
+               ".workshop .work-label{font-size:16px;letter-spacing:.055em;overflow-wrap:anywhere}"
+               if t.get("touch_targets") == 1 else "")
             + ".btn.jump{display:none}form.card{scroll-margin-top:84px}@media(max-width:860px){.btn.jump{display:block;margin-top:18px}}"
             + "@media(max-width:860px){.hero,.hero2{padding:32px 0 32px}section{padding:44px 0}h1{line-height:1.08}body.v-offset .hero .grid>:nth-child(2),body.v-offset .hero2 .grid>:nth-child(2){transform:none}}")
 

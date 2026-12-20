@@ -73,9 +73,9 @@ def test_close_task_and_note_shapes(net):
 
 
 def test_pipedrive_task_note_and_stages(net):
-    net.on("POST", "acme.pipedrive.com/api/v1/activities", {"data": {"id": 7}}); net.on("POST", "acme.pipedrive.com/api/v1/notes", {"data": {"id": 8}})
-    net.on("GET", "/api/v1/pipelines", {"data": [{"id": 1, "name": "Sales"}]}); net.on("GET", "/api/v1/stages", {"data": [{"id": 11, "name": "Proposal", "pipeline_id": 1}]})
-    net.on("GET", "/api/v1/activities/7", {"data": {"id": 7, "subject": "Send proposal"}}); net.on("GET", "/api/v1/notes/8", {"data": {"id": 8}})   # Phase H: read back before "done"
+    net.on("POST", "acme.pipedrive.com/api/v2/activities", {"data": {"id": 7}}); net.on("POST", "acme.pipedrive.com/api/v1/notes", {"data": {"id": 8}})
+    net.on("GET", "/api/v2/pipelines", {"data": [{"id": 1, "name": "Sales"}]}); net.on("GET", "/api/v2/stages", {"data": [{"id": 11, "name": "Proposal", "pipeline_id": 1}]})
+    net.on("GET", "/api/v2/activities/7", {"data": {"id": 7, "subject": "Send proposal"}}); net.on("GET", "/api/v1/notes/8", {"data": {"id": 8}})   # Phase H: read back before "done"
     with tenancy.use(_pd()):
         t = hub.propose("pipedrive", "add_task", {"subject": "Send proposal", "deal_id": 42, "due_date": "2026-12-09"}, OWNER)
         n = hub.propose("pipedrive", "add_note", {"content": "Budget £5k", "deal_id": 42}, OWNER)
@@ -86,8 +86,11 @@ def test_pipedrive_task_note_and_stages(net):
     assert s["result"]["stages"] == [{"id": 11, "name": "Proposal", "pipeline": "Sales"}]
     assert t["result"] == {"kind": "activity", "id": 7, "confirmed": True} and n["result"] == {"kind": "note", "id": 8, "confirmed": True} and "confirmed" not in s["result"]
     assert t["result"]["confirmed"] is True and n["result"]["confirmed"] is True
-    assert [(c["method"], c["url"].split("/api/v1")[1]) for c in net.calls] == [("POST", "/activities"), ("GET", "/activities/7"), ("POST", "/notes"), ("GET", "/notes/8"),
-                                                                              ("GET", "/pipelines"), ("GET", "/stages")]
+    # Assert the exact API version for every request, including the note-only v1 exception.
+    assert [(c["method"], c["url"].split(".pipedrive.com")[1]) for c in net.calls] == [
+        ("POST", "/api/v2/activities"), ("GET", "/api/v2/activities/7"),
+        ("POST", "/api/v1/notes"), ("GET", "/api/v1/notes/8"),
+        ("GET", "/api/v2/pipelines"), ("GET", "/api/v2/stages")]
 
 
 def test_keap_task_and_note_shapes(net):

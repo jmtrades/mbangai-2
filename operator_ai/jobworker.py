@@ -7,17 +7,19 @@ import asyncio, os, signal, sys, threading, time
 def main():
     os.environ["OPERATOR_ROLE"] = "jobs"
     from . import app as _app_mod, leader
-    # FastAPI registers @app.on_event("startup") on app.router.on_startup (no router.startup() on this Starlette).
-    async def _boot():
-        for fn in list(_app_mod.app.router.on_startup):
-            r = fn()
-            if asyncio.iscoroutine(r):
-                await r
-    asyncio.run(_boot())
     stop = threading.Event()
-    signal.signal(signal.SIGTERM, lambda *_: stop.set()); signal.signal(signal.SIGINT, lambda *_: stop.set())
-    print(time.strftime("%F %T"), f"jobworker pid {os.getpid()} role={leader.role()} (leader={leader.is_leader()})", flush=True)
-    while not stop.wait(30): pass
-    print(time.strftime("%F %T"), "jobworker stopping", flush=True); leader.release(); return 0
+    signal.signal(signal.SIGTERM, lambda *_: stop.set())
+    signal.signal(signal.SIGINT, lambda *_: stop.set())
 
-if __name__ == "__main__": sys.exit(main())
+    async def run():
+        app = _app_mod.app
+        async with app.router.lifespan_context(app):
+            print(time.strftime("%F %T"), f"jobworker pid {os.getpid()} role={leader.role()} (leader={leader.is_leader()})", flush=True)
+            await asyncio.to_thread(stop.wait)
+        leader.release()
+    asyncio.run(run())
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

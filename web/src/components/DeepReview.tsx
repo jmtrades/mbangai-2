@@ -32,7 +32,7 @@ function CopyBtn({ text }: { text: string }) {
 const Sources = ({ items }: { items: Src[] }) => {
   const show = useStaffSources();
   if (!show || !items.length) return null;
-  return <Card><CardHeader title="Sources" subtitle="The SOPs and lessons the [S#] references point to." />
+  return <Card><CardHeader title="Sources" subtitle="Open the source behind each review note." />
   <SourceList items={items.map((s) => ({ ...s, title: `${s.ref ?? ""} ${s.title ?? ""}`.trim() }))} /></Card>;
 };
 const Bullets = ({ items }: { items: string[] }) => <ul className="grid list-disc gap-1.5 pl-5 text-[13px]">{items.filter(Boolean).map((x, i) => <li key={i}>{x}</li>)}</ul>;

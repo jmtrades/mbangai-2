@@ -508,3 +508,14 @@ def summary(days=7):
     return {"since": since, "days": days, "clock": "UTC", "totals": tot, "by_user": by_user, "by_day": by_day, "today": today,
             "limits": lim, "remaining_today": {k: max(0, v - today.get(k, 0)) for k, v in lim.items()},
             "labels": LABEL, "workspace": _tenant()[0]}
+
+
+@_cl.contextmanager
+def included_copy():
+    """Meter actual usage but isolate included design copy from any parent chat receipt."""
+    box = {"tokens": 0, "calls": 0, "credits": 0, "what": "copy", "void": True}
+    token = _ONE.set(box)
+    try:
+        yield
+    finally:
+        _ONE.reset(token)

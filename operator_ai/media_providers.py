@@ -282,7 +282,30 @@ def job_action(kind, locked):
     return ("video_4k" if str(locked.get("mode")) == "4k" else "video_1080p"), int(locked.get("duration") or 5)
 
 
-def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, ledger_model=None):
+def _check_presenter_price(path, body, model, headers):
+    """A spoken clip must fit both its approved maximum and the actual ledger reservation."""
+    from decimal import Decimal
+    from . import higgsfield, media_approval
+    row = media_approval.model_row(model, "ugc")
+    if (not row or model != "higgsfield:" + path + "#presenter"
+            or body.get("sound") != "on" or type(body.get("duration")) is not int
+            or not 3 <= body["duration"] <= 15 or body.get("multi_shots")):
+        raise SpendBlocked("The selected spoken clip is outside the approved profile.", "quote_unavailable")
+    try:
+        result = higgsfield._http("POST", API + "/estimate" + path, headers=headers, json=body,
+                                   timeout=(4, 12), allow_redirects=False)
+        if result.status_code != 200:
+            raise ValueError
+        usd, _ = higgsfield._live_price(result.json(), path, body)
+        unit = Decimal(str(row["est_usd"])) / Decimal(str(row["params"]["duration"]))
+        limit = min(unit * body["duration"], Decimal(str(row["max_cost_usd"])))
+    except Exception:
+        raise SpendBlocked("Unable to confirm the price for this spoken clip.", "quote_unavailable") from None
+    if not 0 < usd <= limit:
+        raise SpendBlocked("The spoken clip is above the reserved amount.", "quote_exceeded")
+
+
+def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, ledger_model=None, *, prior_hold=None):
     """Submit one Higgsfield job. Package 42: the job is a paid provider call, so it is reserved in the authoritative ledger
     first (verified per-job pricing for this exact endpoint, a bound approval, room under the caps) and fails closed otherwise.
     Billing v2 (B3): the member's worst-case credits are held first (credits.reserve_action, one hold per idempotency key) and the
@@ -294,7 +317,15 @@ def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, l
     hdr = _hdr({"Idempotency-Key": idem})   # NoKey before anything is reserved or sent
     action, qty = job_action(kind, locked); hid = None
     model = ledger_model or ("higgsfield:" + path)
-    if credit:   # 26 Nov member renders: the approved member price (media_render x 1 = 60 credits), held first, settled only on a passing file
+    if purpose == "ugc" or model.endswith("#presenter"):
+        _check_presenter_price(path, body, model, _hdr({"Accept":"application/json"}))
+    if prior_hold:
+        # Further segments share the first passing segment's workspace
+        # reservation. Each provider order still gets an independent USD cap.
+        if kind != "video" or credit != ("media_render", 1):
+            raise ValueError("Invalid video reservation")
+        action, qty = credit
+    elif credit:   # 26 Nov member renders: the approved member price (media_render x 1 = 60 credits), held first, settled only on a passing file
         action, qty = credit
         _um._check_limit("media_render", 1)
         hid = _cr.reserve_action(action, qty, job_id=idem, detail="professional render")
@@ -317,7 +348,7 @@ def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, l
     except BaseException:
         if hid: _cr.release(hid, "submit failed")
         raise
-    if credit or _cr._v2(): _um.record("media_render", 1, f"higgsfield {kind}", charge=False)
+    if not prior_hold and (credit or _cr._v2()): _um.record("media_render", 1, f"higgsfield {kind}", charge=False)
     est = ai_ledger.estimate_units("higgsfield:" + path, 1)
     try:
         from . import media_approval as _ma
@@ -357,6 +388,6 @@ def output_url(d, kind=None):
     return urls[0] if urls else None
 
 def download(url, dest):
-    from .live import net
-    r = net.request("GET", url, timeout=180, rate=2.0)
-    dest.write_bytes(r.content); return dest
+    from .render_files import retrieve
+    dest.write_bytes(retrieve(url))
+    return dest

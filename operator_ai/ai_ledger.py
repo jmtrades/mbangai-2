@@ -1174,9 +1174,15 @@ def _owner_higgsfield(est_usd, purpose, model, tenant, member, ad, res):
     ads, attempts, usd = set(), {}, Decimal(0)
     for r in mine:
         key = str(r.get("ad") or r.get("rid"))
-        ads.add(key); attempts[key] = attempts.get(key, 0) + 1; usd += _counted_d(r)
+        ads.add(key)
+        segment_key = (key, str(r.get("segment")))
+        attempts[segment_key] = attempts.get(segment_key, 0) + 1
+        usd += _counted_d(r)
     ad = str(ad or "")
-    if ad and attempts.get(ad, 0) >= OWNER_HF_ATTEMPTS:
+    segment = (_BIND.get() or {}).get("segment")
+    if segment is not None and (not str(segment).isdigit() or int(segment) >= 12):
+        raise LedgerOverCap("Invalid video segment", "over_attempts")
+    if ad and attempts.get((ad, str(segment)), 0) >= OWNER_HF_ATTEMPTS:
         raise LedgerOverCap(f"this ad already used its {OWNER_HF_ATTEMPTS} render attempts", "over_attempts")
     if (not ad or ad not in ads) and len(ads) >= _owner_hf_daily_jobs():
         raise LedgerOverCap(f"today's {_owner_hf_daily_jobs()} owner renders are used (resets 00:00 UTC)", "over_global_daily")
@@ -1704,7 +1710,7 @@ def owner_panel() -> dict:
         dep, was = current_candidate(), rec.get("candidate_commit")
         a = out["activation"]; a.update(state=act.get("state"), deploy_commit=(dep or "")[:8] or None, activated_commit=(str(was)[:8] if was else None))
         if act.get("state") == "ACTIVE":
-            a["message"] = f"Activation: commit {str(was)[:8] if was else 'not known'}, this deploy {(dep or '')[:8] or 'not known'}: OK"
+            a["message"] = "AI engine active and verified on the current release."
         else:
             moved = bool(was and dep and str(was) != str(dep))
             a["rerun_needed"] = moved or not was

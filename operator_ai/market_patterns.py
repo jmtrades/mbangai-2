@@ -33,6 +33,10 @@ LOCAL_SIGNALS = {
     "application": "solicita ahora|inscríbete|postuler|inscreva-se|jetzt bewerben|iscriviti|aanmelden|سجل الآن|отправить заявку|お申し込み|立即申请|신청하기",
 }
 MARKETS = {
+    "accounting practice coaching": r"accounting (?:firm|practice) owners?|accountants?.{0,18}coaching",
+    "accounting services": r"accounting firm|tax advis|bookkeeping",
+    "skincare": r"skincare|skin care|facial serum",
+    "trading education": r"trading (?:education|course|coaching|mentorship)",
     "appointment setting": r"appointment sett|booking assistant|inbound lead|sales calls|missed calls",
     "fitness coaching": r"fitness|personal trainer|gym|strength training|workout",
     "yoga classes": r"yoga|pilates", "dental clinic": r"dentist|orthodont|dental",
@@ -77,6 +81,40 @@ def _url(raw):
         return ""
 
 
+_OFF = re.compile(r"\b(?:no (?:research|web|browsing)|do not (?:browse|search|research)|don.t (?:browse|search|research)|offline only)\b", re.I)
+_REFERENCE = re.compile(r"\b(?:competitors?|references?|model (?:on|after)|similar to|like (?:this|https)|inspired by|take inspiration from|replicate)\b", re.I)
+_LINK = re.compile(r'https://[^\s<>"]+')
+_PRIVATE = re.compile(r"\b(?:booking|calendar|my (?:own |site|page|link)|our (?:own |site|page|link)|video|upload|private|webhook|pay(?:ment)?|checkout|zoom|internal)\b", re.I)
+
+
+def split_references(text):
+    """Keep research instructions separate from customer copy and from booking/media URLs."""
+    text = text or ""
+    refs = []
+    last = 0
+    marked = False
+    def extract(match):
+        nonlocal last, marked
+        before = text[last:match.start()]
+        last = match.end()
+        context = re.split(r"[.!?]\s+|[;\n]", before)[-1][-110:]
+        if _REFERENCE.search(context + "https") or _REFERENCE.search(context):
+            marked = True
+        elif not re.fullmatch(r"[\s,]*(?:and|or|&)?[\s,]*", before, re.I):
+            marked = False
+        if not marked or _PRIVATE.search(context):
+            marked = False
+            return match.group()
+        raw = match.group().rstrip(".,);'")
+        url = _url(raw)
+        if url and url not in refs and len(refs) < 2:
+            refs.append(url)
+        return ""
+    clean = _LINK.sub(extract, text)
+    directive = "no research" if _OFF.search(text) else "reference " + " ".join(refs) if refs else ""
+    return clean.strip(), directive
+
+
 def _analyse(page, market, reference=False):
     url = _url(page.get("final_url") or page.get("url"))
     text = str(page.get("text") or "")[:32000]
@@ -110,6 +148,7 @@ def _run(market, refs, own, search, read, budget, lang="en", region=""):
     # When a search service is unavailable, try a small set of public, category-specific
     # product pages. They must pass the same live read and relevance checks as every hit.
     seeds = {
+        "accounting practice coaching": ("www.theprofitablefirm.com", "www.firmofthefuture.com"),
         "appointment scheduling": ("calendly.com", "cal.com", "www.acuityscheduling.com"),
         "appointment setting": ("www.setter.ai", "www.reply.io", "www.salesroads.com"),
         "online courses": ("www.coursera.org", "www.udemy.com", "www.skillshare.com"),
@@ -157,7 +196,7 @@ def collect(user, profile=None, brief="", *, search=None, read=None, budget=12):
         lang, region = audience_locale.resolve(profile, brief)
         locale = {"language": lang, "region": region} if lang != "en" or region else {}
         if (not browse.enabled() or (isinstance(user, dict) and user.get("demo"))
-                or re.search(r"\b(?:no (?:research|web)|do not (?:browse|search|research)|don.t (?:browse|search|research)|offline only)\b", brief, re.I)
+                or _OFF.search(brief)
                 or (not (search and read) and os.environ.get("OPERATOR_DISABLE_LLM") == "1")):
             return {"status": "off", "sources": [], **locale}
         if member_context.FOR_CLIENT.get() and not (search and read):
@@ -165,9 +204,8 @@ def collect(user, profile=None, brief="", *, search=None, read=None, budget=12):
             profile = {k: v for k, v in client["facts"].items() if k not in client["unverified"]}
         lang, region = audience_locale.resolve(profile, brief)
         market = topic(profile, brief)
-        refs = []
-        if re.search(r"competitor|reference|model (?:on|after)|similar to|like (?:this|https)|inspired by", brief, re.I):
-            refs = [u for raw in re.findall(r"https://[^\s<>\"]+", brief) if (u := _url(raw.rstrip(".,)")) )][:2]
+        _, directive = split_references(brief)
+        refs = _LINK.findall(directive)
         if not market and not refs:
             return {"status": "needs_niche", "sources": [], **locale}
         own = urlsplit("//" + str(profile.get("website") or "").split("://")[-1]).hostname or ""
@@ -199,6 +237,15 @@ def direction(report):
     rule = audience_locale.guidance(lang, report.get("region", "")) if lang in audience_locale.NATIVE else ""
     if not signals:
         return rule
-    return ((rule + " " if rule else "") + "Observed features on public offer pages, in frequency order: " + ", ".join(signals) +
-            ". Use only relevant structure. Explain this client's mechanism with one concrete example and handle the "
+    flows = []
+    for source in report.get("sources", [])[:4]:
+        sequence = [k for k in source.get("signals", []) if k in SIGNALS]
+        if len(sequence) >= 2:
+            flow = " → ".join(sequence)
+            if flow not in flows:
+                flows.append(flow)
+    sequence_note = (" Observed order on individual pages: " + " / ".join(flows) +
+                     ". Adapt the best fit to the offer. Use original words and assets. Only use confirmed proof.") if flows else ""
+    return ((rule + " " if rule else "") + "Observed features on public offer pages, in frequency order: " + ", ".join(signals) + "." + sequence_note +
+            " Use only relevant structure. Explain this client's mechanism with one concrete example and handle the "
             "likely objection before the next step. Do not copy, attribute performance, invent evidence or promise unavailable features.")

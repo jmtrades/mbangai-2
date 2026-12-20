@@ -3,6 +3,8 @@ Never derive a quote from account balance, usage, a different tier or a discount
 """
 
 from decimal import Decimal, InvalidOperation
+import time
+
 import requests
 
 BASE = "https://dash.higgsfield.ai/api/v2/pricing/models/"
@@ -35,6 +37,8 @@ def _option_ok(opt, unit):
         and opt.get("unit") == unit
         and not opt.get("discount_percentage")
         and not opt.get("original_amount")
+        and not opt.get("discount_expires_at")
+        and not opt.get("discount_after_expiry_percentage")
     )
 
 
@@ -45,12 +49,13 @@ def match(page, path, body):
         type(body.get("duration")) is not int
         or body["duration"] != 5
         or body.get("sound") not in ("on", "off")
+        or body.get("aspect_ratio", "9:16") not in ("1:1", "9:16", "16:9")
     ):
         return None
     rows = [
         m
         for r in page["results"]
-        if r["model_slug"] == "kling-3-0"
+        if r["model_slug"] == "kling-3-0" and r.get("availability_state", "available") == "available"
         for m in r["modes"]
         if m.get("slug") == path[1:]
     ]
@@ -95,32 +100,28 @@ def match_image(page, path, body):
     rows = [
         m
         for r in page.get("results") or []
-        if r.get("model_slug") == "marketing-studio-image"
+        if r.get("model_slug") == "marketing-studio-image" and r.get("availability_state","available") == "available"
         for m in r.get("modes") or []
         if m.get("slug") == slug
     ]
     if len(rows) != 1 or rows[0].get("availability_state") != "available":
         return None
-    priced = []
+    # A catalog example for another quality or shape is not an estimate.
+    # Prefer the specific aspect over the generic rate, require a single price.
+    options = {}
     for opt in (rows[0].get("pricing") or {}).get("options") or []:
-        if not _option_ok(opt, "image"):
-            continue
         cfg = opt.get("configuration") or {}
-        if str(cfg.get("resolution") or "") != resolution:
+        if cfg.get("resolution") != resolution or cfg.get("quality") != quality:
             continue
-        amount = _usd(opt.get("amount"))
-        if amount is None:
+        shape = cfg.get("aspect_ratio") or "auto"
+        if shape not in (aspect, "auto") or cfg.get("batch_size") not in (None, 1):
             continue
-        priced.append((str(cfg.get("quality") or ""), str(cfg.get("aspect_ratio") or ""), amount))
-    if not priced:
+        options.setdefault(shape, []).append(opt)
+    matches = options.get(aspect, options.get("auto", []))
+    if len(matches) != 1 or not _option_ok(matches[0], "image"):
         return None
-    quality_hits = [row for row in priced if row[0] == quality]
-    pool = quality_hits or priced
-    if aspect:
-        aspect_hits = [row for row in pool if row[1] in (aspect, "auto", "")]
-        if aspect_hits:
-            pool = aspect_hits
-    return max(row[2] for row in pool)
+    return _usd(matches[0].get("amount"))
+
 
 
 def match_video(page, path, body):
@@ -180,14 +181,18 @@ def _read(path, body):
     matcher = match if path == PATH else match_image if path in IMAGE_PATHS else match_video if path in VIDEO_PATHS else None
     if matcher is None:
         return None
+    deadline = time.monotonic() + 12
     for n in range(1, 9):
+        left = deadline - time.monotonic()
+        if left < 1:
+            return None
         # Fixed host. Never follow a pagination URL with service credentials.
         r = requests.get(
             BASE if n == 1 else BASE + "?page=" + str(n),
-            timeout=(3, 9),
+            timeout=(left / 4, left * 0.75),
             allow_redirects=False,
         )
-        if r.status_code != 200:
+        if r.status_code != 200 or time.monotonic() >= deadline:
             return None
         page = r.json()
         price = matcher(page, path, body)

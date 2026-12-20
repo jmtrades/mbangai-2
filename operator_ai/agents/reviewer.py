@@ -295,7 +295,7 @@ def run(text, kind="auto", student=None, _started=None, source=None):
     if _ri.words(text) < _ri.MIN_WORDS:   # G16/G18: under 15 real words there is nothing to score: ask for the work, charge nothing
         return _not_reviewed(r, SHORT_MSG, "too little to review")
     r.plan(["Identify asset type", "Load the course rubric for that type", "Run rule checks (length, hook, CTA, AI words, compliance)",
-            "Retrieve the course passage behind each rule", "Score each criterion with exact fixes + citations", "Verify citations and compute the score"])
+            "Check each conversion criterion", "Score each area with exact fixes", "Verify recommendations and finalise score"])
     if kind == "auto" or kind not in RUBRICS:
         kind = r.tool("detect_asset_type", {"chars": len(text)}, lambda: detect(text), plan_idx=0)
     else:

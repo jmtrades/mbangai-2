@@ -22,6 +22,7 @@ def client():
 def _script(html_text):
     m = re.search(r"<script nonce='([^']+)'>(.*?)</script>", html_text, re.S)
     assert m, "no nonce script on the page"
+    assert "innerHTML" not in m.group(2)
     return m.group(1), m.group(2)
 
 
@@ -32,13 +33,27 @@ def _run(js, steps, started=1000, pack=False):
         globalThis.location={replace:(h)=>{loc=h;}};
         globalThis.Date={now:()=>vt};
         globalThis.setTimeout=(f,ms)=>{q.push({f,at:vt+ms});return q.length;};
-        globalThis.document={getElementById:(id)=>id==='pay-state'?{set innerHTML(v){html=v;},get innerHTML(){return html;}}:null};
+        class Element {
+          constructor(tag){this.tag=tag; this.style={}; this.children=[];}
+          set innerHTML(v){throw new Error('unsafe HTML write');}
+          set textContent(v){this.replaceChildren(String(v));}
+          append(...nodes){this.children.push(...nodes);}
+          replaceChildren(...nodes){this.children=nodes;}
+          toString(){
+            const children=this.children.map(x=>typeof x==='string'?x.replaceAll('&','&amp;').replaceAll('<','&lt;'):String(x)).join('');
+            const href=this.href?' href="'+this.href+'"':'';
+            return '<'+this.tag+href+'>'+children+'</'+this.tag+'>';
+          }
+        }
+        const root=new Element('main');
+        globalThis.document={getElementById:id=>id==='pay-state'?root:null, createElement:tag=>new Element(tag)};
         globalThis.fetch=(u,o)=>{ if(u!=='/api/credits'||o.credentials!=='same-origin') throw new Error('bad fetch '+u);
           const s=steps[Math.min(n++,steps.length-1)];
           return Promise.resolve({status:s[0],ok:s[0]>=200&&s[0]<300,json:()=>Promise.resolve(s[1])});};
         (async()=>{ eval(%s);
           for(let i=0;i<200;i++){ for(let k=0;k<20;k++) await new Promise(r=>setImmediate(r));
             if(!q.length) break; q.sort((a,b)=>a.at-b.at); const t=q.shift(); vt=Math.max(vt,t.at); if(vt>70000) break; t.f(); }
+          if(root.children.length) html=String(root);
           console.log(JSON.stringify({html,n,vt,loc})); })();
     """) % (json.dumps(steps), json.dumps(js))
     out = subprocess.run([NODE, "-e", harness], capture_output=True, text=True, timeout=60)

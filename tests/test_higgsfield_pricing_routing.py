@@ -50,7 +50,7 @@ def _catalog_page():
                         "availability_state": "available",
                         "pricing": {"options": [
                             {"amount": "0.0222", "currency": "USD", "unit": "image",
-                             "configuration": {"resolution": "2k", "quality": "low", "aspect_ratio": "auto"}},
+                             "configuration": {"resolution": "2k", "quality": "high", "aspect_ratio": "9:16"}},
                             {"amount": "0.7219", "currency": "USD", "unit": "image",
                              "configuration": {"resolution": "4k", "quality": "max", "aspect_ratio": "1:1"}},
                         ]},
@@ -60,7 +60,7 @@ def _catalog_page():
                         "availability_state": "available",
                         "pricing": {"options": [
                             {"amount": "0.0222", "currency": "USD", "unit": "image",
-                             "configuration": {"resolution": "2k", "quality": "low", "aspect_ratio": "auto"}},
+                             "configuration": {"resolution": "2k", "quality": "high", "aspect_ratio": "9:16"}},
                         ]},
                     },
                 ],
@@ -243,6 +243,13 @@ def test_presenter_submit_uses_std_speech_endpoint_without_vendor_leak(ledger, m
     monkeypatch.setattr(cr, "release", lambda *a, **k: None)
     monkeypatch.setattr(um, "_check_limit", lambda *a, **k: None)
     monkeypatch.setattr(um, "record", lambda *a, **k: None)
+    # Submit now verifies the account quote before spending. Keep the
+    # offline test isolated and exercise the exact speech configuration.
+    def estimate(method, url, **kwargs):
+        assert method == "POST" and url.endswith("/estimate" + tariff.PATH)
+        assert kwargs["json"]["sound"] == "on" and kwargs["json"]["duration"] == 5
+        return SimpleNamespace(status_code=200, json=lambda: {"USD": "0.5355"})
+    monkeypatch.setattr(hf, "_http", estimate)
     sent = []
     monkeypatch.setattr(net, "request", lambda m, u, **k: sent.append((m, u, k.get("json"))) or SimpleNamespace(json=lambda: {"request_id": "req-ugc"}))
     with L.binding(tenant="tU", member="tU", ad="ad-ugc-sub"):

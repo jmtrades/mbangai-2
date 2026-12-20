@@ -37,17 +37,9 @@ export function HomeMomentum({ onPick }: { onPick: (t: string) => void }) {
   const go = (a: { prompt?: string; href?: string }) => { if (a.href) location.hash = a.href.replace(/^#/, ""); else if (a.prompt) onPick(a.prompt); };
   const quiet = !d.first_win && !d.resume && d.next.length === 0 && !d.recap && !d.checkin.due && fresh.length === 0;
   if (quiet) return null;
+  const title = (s: string) => s.replace(/(?:https?:\/\/[^/ ]+)?\/s\/[^ ]+/g, "Open saved page");
   return (
     <section lang={language.code||"en"} dir={language.code==="ar"?"rtl":undefined} data-testid="home-momentum" aria-label="Your next steps and progress" className="mt-6 min-w-0 rounded-[18px] border border-border bg-card p-4 sm:p-5">
-      {fresh.length > 0 && (
-        <div data-testid="home-milestone" role="status" className="mb-4 flex items-start gap-3 rounded-[12px] border border-signal/30 bg-background px-3.5 py-3">
-          <Award size={18} className="mt-0.5 shrink-0 text-signal" aria-hidden />
-          <div className="min-w-0 flex-1">
-            {fresh.map((m) => <p key={m.id} className="break-words text-[13.5px] leading-[1.5]"><span className="font-medium">{m.title}.</span> <span className="text-muted-foreground">{m.line}</span></p>)}
-          </div>
-          <button type="button" onClick={seen} className="shrink-0 rounded-full border border-border px-3 py-1 text-[12px] font-medium hover:border-foreground/30">Nice</button>
-        </div>
-      )}
       {d.first_win && (
         <div data-testid="home-first-win" className="mb-4">
           <p className={`${label} !text-signal`}>{d.first_win.title}</p>
@@ -55,20 +47,11 @@ export function HomeMomentum({ onPick }: { onPick: (t: string) => void }) {
           <button type="button" onClick={() => onPick(d.first_win!.prompt)} className="mt-3 inline-flex items-center gap-2 rounded-full bg-foreground px-4 py-2 text-[13px] font-medium text-background hover:opacity-90">{d.first_win.button} <ArrowRight size={14} aria-hidden /></button>
         </div>
       )}
-      {d.resume && (
-        <div data-testid="home-resume" className="mb-4">
-          <p className={label}>{language.t("Pick up where you left off")}</p>
-          <div className="mt-1.5 grid gap-1 text-[13.5px]">
-            {d.resume.chat && <a href={d.resume.chat.href} className="flex min-w-0 items-center gap-2 hover:text-signal"><History size={14} className="shrink-0 text-muted-foreground" aria-hidden /><span className="min-w-0 truncate">{d.resume.chat.title}</span><span className="shrink-0 text-[12px] text-muted-foreground">{d.resume.chat.when}</span></a>}
-            {d.resume.made && <a href={d.resume.made.href} className="flex min-w-0 items-center gap-2 hover:text-signal"><Check size={14} className="shrink-0 text-muted-foreground" aria-hidden /><span className="min-w-0 truncate">{d.resume.made.title}</span><span className="shrink-0 text-[12px] text-muted-foreground">made {d.resume.made.when}</span></a>}
-          </div>
-        </div>
-      )}
-      {d.next.length > 0 && (
+      {!d.first_win && d.next.length > 0 && (
         <div data-testid="home-next" className="mb-4">
-          <p className={label}>{language.t("Next best steps for you today")}</p>
+          <p className={label}>{language.t("Your next step")}</p>
           <ul className="mt-1.5 grid gap-2">
-            {d.next.map((a) => (
+            {d.next.slice(0, 1).map((a) => (
               <li key={a.id} className="flex min-w-0 items-start gap-2 rounded-[12px] border border-border bg-background px-3 py-2.5">
                 <button type="button" onClick={() => go(a)} className="min-w-0 flex-1 text-start">
                   <span className="block break-words text-[13.5px] font-medium">{language.t(a.title)}</span>
@@ -78,6 +61,26 @@ export function HomeMomentum({ onPick }: { onPick: (t: string) => void }) {
               </li>
             ))}
           </ul>
+        </div>
+      )}
+      <details className="text-start">
+        <summary className="cursor-pointer py-2 text-[13px] text-muted-foreground hover:text-foreground">Recent work and progress</summary>
+      {fresh.length > 0 && (
+        <div data-testid="home-milestone" role="status" className="mb-4 flex items-start gap-3 rounded-[12px] border border-signal/30 bg-background px-3.5 py-3">
+          <Award size={18} className="mt-0.5 shrink-0 text-signal" aria-hidden />
+          <div className="min-w-0 flex-1">
+            {fresh.map((m) => <p key={m.id} className="break-words text-[13.5px] leading-[1.5]"><span className="font-medium">{m.title}.</span> <span className="text-muted-foreground">{m.line}</span></p>)}
+          </div>
+          <button type="button" onClick={seen} className="shrink-0 rounded-full border border-border px-3 py-1 text-[12px] font-medium hover:border-foreground/30">Nice</button>
+        </div>
+      )}
+      {d.resume && (
+        <div data-testid="home-resume" className="mb-4">
+          <p className={label}>{language.t("Pick up where you left off")}</p>
+          <div className="mt-1.5 grid gap-1 text-[13.5px]">
+            {d.resume.chat && <a href={d.resume.chat.href} className="flex min-w-0 items-center gap-2 hover:text-signal"><History size={14} className="shrink-0 text-muted-foreground" aria-hidden /><span className="min-w-0 truncate">{title(d.resume.chat.title)}</span><span className="shrink-0 text-[12px] text-muted-foreground">{d.resume.chat.when}</span></a>}
+            {d.resume.made && <a href={d.resume.made.href} className="flex min-w-0 items-center gap-2 hover:text-signal"><Check size={14} className="shrink-0 text-muted-foreground" aria-hidden /><span className="min-w-0 truncate">{title(d.resume.made.title)}</span><span className="shrink-0 text-[12px] text-muted-foreground">made {d.resume.made.when}</span></a>}
+          </div>
         </div>
       )}
       <div data-testid="home-progress" className="grid gap-3 sm:grid-cols-2">
@@ -117,6 +120,7 @@ export function HomeMomentum({ onPick }: { onPick: (t: string) => void }) {
         </div>
       )}
       <p className="mt-4 text-[11.5px] text-muted-foreground">{d.note}</p>
+      </details>
     </section>
   );
 }

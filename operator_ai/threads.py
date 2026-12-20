@@ -23,11 +23,22 @@ ROOT = Path(__file__).resolve().parent.parent
 def init():
     for s in SCHEMA.strip().split(";"):
         if s.strip(): db.x(s)
-    try: db.x("ALTER TABLE threads ADD COLUMN test INTEGER DEFAULT 0")   # 1 = created by a test/sweep script: left out of the numbers summary
-    except Exception: pass
-    for col, typ in (("pending_url", "TEXT"), ("awaiting_consent", "INTEGER DEFAULT 0")):
-        try: db.x(f"ALTER TABLE threads ADD COLUMN {col} {typ}")
-        except Exception: pass
+    # Inspect the bound database each time, including immediately after a restore.
+    # Do not try three failing ALTERs on every chat read in every worker.
+    cols = {row["name"] for row in db.q("PRAGMA table_info(threads)")}
+    for col, typ in (("test", "INTEGER DEFAULT 0"), ("pending_url", "TEXT"), ("awaiting_consent", "INTEGER DEFAULT 0")):
+        if col not in cols:
+            try:
+                db.x(f"ALTER TABLE threads ADD COLUMN {col} {typ}")
+            except Exception:
+                if not db.q(f"SELECT 1 FROM pragma_table_info('threads') WHERE name='{col}'"):
+                    raise  # only a concurrent migration is harmless
+    # Existing chats are preserved. Both list views search only messages belonging to eligible threads.
+    db.x("CREATE INDEX IF NOT EXISTS message_thread_order ON messages(thread_id, id)")
+    if {"username", "archived", "updated"} <= cols:
+        db.x("CREATE INDEX IF NOT EXISTS thread_timeline ON threads(username, archived, updated DESC)")
+        if "source" in cols:
+            db.x("CREATE INDEX IF NOT EXISTS thread_source_timeline ON threads(username, source, archived, updated DESC)")
 
 
 def ensure_consent_columns():
@@ -93,9 +104,9 @@ def get(tid, user):
 def list_threads(user, project=None, q=""):
     sql, a = "SELECT * FROM threads WHERE username=? AND archived=0", [user["username"]]
     if project: sql += " AND project=?"; a.append(project)
-    if q: sql += " AND (title LIKE ? OR id IN (SELECT thread_id FROM messages WHERE text LIKE ?))"; a += [f"%{q}%", f"%{q}%"]
+    if q: sql += " AND (title LIKE ? OR EXISTS (SELECT 1 FROM messages WHERE thread_id=threads.id AND text LIKE ?))"; a += [f"%{q}%", f"%{q}%"]
     # an empty "New chat" left behind for more than 10 minutes is clutter, not history
-    sql += " AND (id IN (SELECT thread_id FROM messages) OR updated > ?)"; a.append(time.time() - 600)
+    sql += " AND (EXISTS (SELECT 1 FROM messages WHERE thread_id=threads.id) OR updated > ?)"; a.append(time.time() - 600)
     sql += " AND COALESCE(test,0)=0"   # QA audit D15: the same rule as the main chat list (agent.list_threads): test/sweep chats are never listed
     from . import workers as _wk
     return [r for r in db.q(sql + " ORDER BY updated DESC LIMIT 200", a) if not _wk.is_test_row(r["title"])]

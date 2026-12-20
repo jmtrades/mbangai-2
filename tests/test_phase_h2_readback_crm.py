@@ -78,15 +78,15 @@ CASES = [
          other={"broadcast": {"id": 77, "send_at": None}}),   # the right broadcast, but still a draft with no send time
     # Pipedrive
     dict(area="pipedrive", op="create", conn=PD, payload={"kind": "deal", "title": "DEMO deal", "stage_id": 12}, res={"kind": "deal", "id": 42},
-         get="demo.pipedrive.com/api/v1/deals/42", found={"data": {"id": 42, "title": "DEMO deal", "stage_id": 12}}, link="https://demo.pipedrive.com/deal/42",
+         get="demo.pipedrive.com/api/v2/deals/42", found={"data": {"id": 42, "title": "DEMO deal", "stage_id": 12}}, link="https://demo.pipedrive.com/deal/42",
          other={"data": {"id": 43, "stage_id": 12}}),
     dict(area="pipedrive", op="update", conn=PD, payload={"kind": "deal", "id": "42", "stage_id": "12"}, res={"kind": "deal", "id": 42},
-         get="demo.pipedrive.com/api/v1/deals/42", found={"data": {"id": 42, "stage_id": 12}}, link="https://demo.pipedrive.com/deal/42",
+         get="demo.pipedrive.com/api/v2/deals/42", found={"data": {"id": 42, "stage_id": 12}}, link="https://demo.pipedrive.com/deal/42",
          other={"data": {"id": 42, "stage_id": 11}}),   # the right deal, but it did not move
     dict(area="pipedrive", op="add_note", conn=PD, payload={"content": "DEMO note", "deal_id": 42}, res={"kind": "note", "id": 8},
          get="demo.pipedrive.com/api/v1/notes/8", found={"data": {"id": 8, "content": "DEMO note"}}, other={"data": {"id": 9}}),
     dict(area="pipedrive", op="add_task", conn=PD, payload={"subject": "DEMO task", "deal_id": 42}, res={"kind": "activity", "id": 7},
-         get="demo.pipedrive.com/api/v1/activities/7", found={"data": {"id": 7, "subject": "DEMO task"}}, other={"data": {"id": 6}}),
+         get="demo.pipedrive.com/api/v2/activities/7", found={"data": {"id": 7, "subject": "DEMO task"}}, other={"data": {"id": 6}}),
     # Salesforce (the read answers with the 18-character id, also for a 15-character one)
     dict(area="salesforce", op="create_record", conn=SF, payload={"object": "Contact", "fields": {"LastName": "DEMO"}},
          res={"object": "Contact", "id": "003DEMO00000000AAA", "success": True}, get="demo.my.salesforce.com/services/data/", found={"Id": "003DEMO00000000AAA"},
@@ -139,7 +139,7 @@ def test_keap_batch_tag_is_never_called_checked_on_one_contact(net):  # noqa: F8
 def test_read_backs_send_the_login_and_stay_on_the_members_own_host(net):  # noqa: F811
     for area, op, host, head in (("activecampaign", "upsert_contact", "https://demo.api-us1.com/api/3/", ("Api-Token", "ac_demo")),
                                  ("clickfunnels", "upsert_contact", "https://demo.myclickfunnels.com/api/v2/", ("Authorization", "Bearer cf_demo")),
-                                 ("pipedrive", "create", "https://demo.pipedrive.com/api/v1/", ("Authorization", "Bearer pd_demo")),
+                                 ("pipedrive", "create", "https://demo.pipedrive.com/api/v2/", ("Authorization", "Bearer pd_demo")),
                                  ("kit", "upsert_subscriber", "https://api.kit.com/v4/", ("Authorization", "Bearer kit_demo")),
                                  ("keap", "upsert_contact", "https://api.infusionsoft.com/crm/rest/v1/", ("Authorization", "Bearer kp_demo")),
                                  ("close", "create_lead", "https://api.close.com/api/v1/", ("Authorization", "Bearer cl_demo"))):

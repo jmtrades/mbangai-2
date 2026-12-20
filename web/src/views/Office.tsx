@@ -7,7 +7,7 @@ import { ASK_API } from "@/lib/brand";
 import { DRAFT_FOLLOWUP } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { allowAsk } from "@/lib/ask";
-import { Badge, Button, Card, CardHeader, Empty, ErrorBox, PageHeader, Skeleton, Stat, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Empty, ErrorBox, PageHeader, Skeleton, Stat, TableScroll, useAsync } from "@/components/ui";
 import { DATA_COPY, DeletionQueue, PendingDelete, type Pending } from "@/components/DeletionRequests";
 import { FileButtons, PlanList, Tiles, eyebrow, type PlanItem, type Tile } from "@/components/OfficeCards";
 import { example, sym } from "@/lib/currency";
@@ -189,24 +189,44 @@ function BusinessNow({ data }: { data?: Record<string, unknown> }) {
 
 /* ------------------------------------------------------------------ Per-action automation (automation.py) */
 interface AutoRow { id: string; label: string; hint: string; mode: string; locked?: boolean; why?: string }
+function preferenceDeadline() {
+  return typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(8000) : undefined;
+}
+
 function Automation() {
-  const d = useAsync(() => api<{ internal: AutoRow[]; locked: AutoRow[] }>(`${O}/automation`));
+  const d = useAsync(signal => api<{ internal: AutoRow[]; locked: AutoRow[] }>(`${O}/automation`, undefined, undefined, signal));
   const [err, setErr] = React.useState("");
-  const set = async (id: string, mode: string) => { setErr(""); try { await send("PUT", `${O}/automation/${id}`, { mode }); d.reload(); } catch (e) { setErr(errText(e)); } };
-  if (d.error !== undefined) return <ErrorBox error={d.error} />;
+  const pending = React.useRef(false);
+  const [saving, setSaving] = React.useState(false);
+  const set = async (id: string, mode: string) => {
+    if (pending.current || d.loading) return;
+    pending.current = true;
+    setSaving(true);
+    setErr("");
+    try {
+      await send("PUT", `${O}/automation/${id}`, { mode }, preferenceDeadline());
+      d.reload();
+    } catch (e) {
+      setErr(errText(e));
+    } finally {
+      pending.current = false;
+      setSaving(false);
+    }
+  };
+  if (d.error !== undefined) return <ErrorBox error={d.error} onRetry={d.reload} />;
   return (
     <Card className="mb-10" data-testid="automation-settings">
-      <CardHeader title="Automation" subtitle="Choose which internal jobs I just do and which I check with you first. Anything that reaches another person, posts, books, or touches ad spend or money is locked to your approval." />
+      <CardHeader title="Automation" subtitle="Choose which internal tasks can start automatically. Messages, posts, bookings and purchases always need your approval." />
       {err && <p className="mb-3 text-[12.5px] text-bad">{err}</p>}
       {!d.data ? <Skeleton className="h-40" /> : <div className="grid gap-8 md:grid-cols-2">
         <div className="grid content-start">
-          <p className="mb-2 text-[11.5px] font-medium tracking-[0.08em] text-muted-foreground uppercase">Internal: your choice</p>
+          <p className="mb-2 text-[11.5px] font-medium tracking-[0.08em] text-muted-foreground uppercase">Your internal tasks</p>
           {d.data.internal.map((r) => (
             <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-rule/60 py-3 last:border-0">
               <div className="min-w-0 flex-1"><p className="text-[14px] font-medium">{r.label}</p><p className="text-[12.5px] text-muted-foreground">{r.hint}</p></div>
               <div role="radiogroup" aria-label={`${r.label} automation`} className="inline-flex shrink-0 gap-1 rounded-full bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)] p-1">
                 {([["auto", "Just do it"], ["ask", "Ask me first"]] as const).map(([k, l]) => (
-                  <button key={k} role="radio" aria-checked={r.mode === k} onClick={() => r.mode !== k && set(r.id, k)} className={cn("h-7 rounded-full px-3 text-[12px]", r.mode === k ? "bg-background text-foreground shadow-sm" : "text-muted-foreground")}>{l}</button>))}
+                  <button key={k} role="radio" aria-checked={r.mode === k} disabled={saving || d.loading} onClick={() => r.mode !== k && set(r.id, k)} className={cn("h-7 rounded-full px-3 text-[12px]", r.mode === k ? "bg-background text-foreground shadow-sm" : "text-muted-foreground")}>{l}</button>))}
               </div>
             </div>))}
         </div>
@@ -228,37 +248,91 @@ function Automation() {
 interface RuleRow { id: string; label: string; gated_ops: string[]; rule: string; standing: boolean; mode: string }
 interface AutonomyCfg { standing: boolean; channels: string[]; ad_cap_month: number; credits_cap: number; paused: boolean; mode: string; standing_pending?: boolean; note?: string; confirm_word?: string; limits?: { ad_cap_month: number; credits_cap: number; credits_cap_why?: string } }
 /** Launch v2 CP-03 / AU-01: one-time autonomy setup (caps, channels, standing approval) and the kill switch. Sandbox only. */
-function AutonomyCard({ tools, toolsErr }: { tools: RuleRow[] | undefined; toolsErr?: unknown }) {   // t984u: undefined = still loading (narrow showed "Connect a tool first" while the list loaded)
-  const d = useAsync(() => api<AutonomyCfg>(`${ASK_API}/autonomy`));
+// Format only generated tool labels. A member's own text and the API's action IDs stay unchanged.
+function toolLabel(label: string) {
+  return label.replace(/^your CRM\b/, "Your CRM");
+}
+
+const approvalActions: Record<string, string> = {
+  book: "booking appointments",
+  enroll: "enrolling contacts",
+  message: "sending messages",
+  tag: "tagging contacts",
+};
+
+function approvalAction(op: string) {
+  return approvalActions[op] || op.replace(/_/g, " ");
+}
+
+function AutonomyCard({ tools, toolsErr, compact = false }: { tools: RuleRow[] | undefined; toolsErr?: unknown; compact?: boolean }) {   // t984u: undefined = still loading (narrow showed "Connect a tool first" while the list loaded)
+  const d = useAsync(signal => api<AutonomyCfg>(`${ASK_API}/autonomy`, undefined, undefined, signal));
+  const [expanded, expand] = React.useState(!compact);
+  const [saving, setSaving] = React.useState(false);
+  const sending = React.useRef(false);
+  const panel = React.useId();
   const [f, setF] = React.useState<AutonomyCfg | null>(null);
   const [err, setErr] = React.useState(""); const [saved, setSaved] = React.useState(false);
   const [pw, setPw] = React.useState(""); const [word, setWord] = React.useState("");
   React.useEffect(() => { if (d.data) { setF(d.data); setPw(""); setWord(""); } }, [d.data]);
-  if (d.error !== undefined) return <ErrorBox error={d.error} />;
-  if (!f) return <Card className="mb-4"><Skeleton className="h-32" /></Card>;
-  const go = async (url: string, body?: unknown) => { setErr(""); setSaved(false); try { await api(url, body ?? {}); d.reload(); setSaved(true); } catch (e) { setErr(errText(e)); } };
+  if (d.error !== undefined) return <ErrorBox error={d.error} onRetry={d.reload} />;
+  if (!f) return <Card className="mb-4"><Skeleton className={compact ? "h-12" : "h-32"} /></Card>;
+  const go = async (url: string, body?: unknown) => {
+    if (sending.current) return;
+    sending.current = true;
+    setSaving(true);
+    setErr("");
+    setSaved(false);
+    try {
+      const next = await api<AutonomyCfg>(url, body ?? {}, undefined, preferenceDeadline());
+      setF(next);
+      setSaved(true);
+      d.reload();
+    } catch (e) {
+      setErr(errText(e));
+    } finally {
+      setPw("");
+      setWord("");
+      sending.current = false;
+      setSaving(false);
+    }
+  };
   const tick = (id: string) => setF({ ...f, channels: f.channels.includes(id) ? f.channels.filter((x) => x !== id) : [...f.channels, id] });
   // F-041: turning standing approval on, or adding an area to it, needs the password and the typed word
   const was = d.data; const cw = f.confirm_word || "ALLOW";
   const needsConfirm = f.standing && (!was?.standing || f.channels.some((x) => !(was?.channels || []).includes(x)));
-  const confirmOk = !needsConfirm || (pw.length > 0 && word.trim().toUpperCase().startsWith(cw));
+  const confirmOk = !needsConfirm || (pw.length > 0 && word.trim().toUpperCase().split(/\s+/, 1)[0] === cw);
   return (
     <Card className="mb-4">
-      <CardHeader title="Autonomy setup" subtitle="Set your limits once. Inside them I plan and act without asking each time. Practice mode: automatic actions run in practice only, so nothing is sent or spent." />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-medium">Automatic actions</span>
+          <Badge tone={f.paused ? "warn" : "neutral"}>{f.paused ? "Paused" : "Practice only"}</Badge>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {compact && <Button aria-expanded={expanded} aria-controls={panel} onClick={() => {
+            expand(!expanded); setPw(""); setWord("");
+          }}>Limits and tools</Button>}
+          {f.paused ? <Button disabled={saving || d.loading} onClick={() => go(`${ASK_API}/autonomy/resume`)}>Resume</Button>
+            : <Button disabled={saving} onClick={() => go(`${ASK_API}/autonomy/kill`)}>Stop everything now</Button>}
+        </div>
+      </div>
       {err && <ErrorBox error={err} />}
       {f.paused && <p className="mb-3 rounded-md border border-border p-3 text-[13px]"><Badge tone="warn">Paused</Badge> Everything automatic is stopped. Resume when you're ready.</p>}
+      <div id={panel}>
+      {expanded && <fieldset className="mt-4 min-w-0" disabled={saving || d.loading} onChange={() => setSaved(false)}>
+      <legend className="mb-3 text-[13px] text-muted-foreground">Choose which tasks can run in practice. Sending, posting and spending still require your approval.</legend>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-[13px]">Monthly ad-spend cap ({sym() || "your currency"}{f.limits ? `, up to ${f.limits.ad_cap_month.toLocaleString("en-GB")}` : ""})<input type="number" min={0} max={f.limits?.ad_cap_month} value={f.ad_cap_month} onChange={(e) => setF({ ...f, ad_cap_month: Number(e.target.value) })} className={cn(input, "mt-1 w-full")} /></label>
         <label className="text-[13px]">Credits cap{f.limits ? ` (up to ${f.limits.credits_cap.toLocaleString("en-GB")}${f.limits.credits_cap_why ? `: ${f.limits.credits_cap_why}` : ""})` : ""}<input type="number" min={0} max={f.limits?.credits_cap} value={f.credits_cap} onChange={(e) => setF({ ...f, credits_cap: Number(e.target.value) })} className={cn(input, "mt-1 w-full")} /></label>
       </div>
-      <p className="mt-4 text-[12.5px] font-medium text-muted-foreground">Where I may act on my own</p>
+      <p className="mt-4 text-[12.5px] font-medium text-muted-foreground">Practice tools · {f.channels.length} of 40 selected</p>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">{toolsErr !== undefined ? <span className="text-[13px] text-muted-foreground">Couldn't load your tools just now. Refresh the page to try again.</span>
         : tools === undefined ? <span role="status" className="text-[13px] text-muted-foreground">Loading your tools…</span>
         : tools.length ? tools.map((t) => (
-        <label key={t.id} className="flex min-h-[44px] cursor-pointer items-center gap-2.5 py-1 pr-2 text-[14px]"><input type="checkbox" className="h-5 w-5 shrink-0" checked={f.channels.includes(t.id)} onChange={() => tick(t.id)} />{t.label}</label>
+        <label key={t.id} className="flex min-h-[44px] cursor-pointer items-center gap-2.5 py-1 pr-2 text-[14px]"><input type="checkbox" className="h-5 w-5 shrink-0" disabled={f.channels.length >= 40 && !f.channels.includes(t.id)} checked={f.channels.includes(t.id)} onChange={() => tick(t.id)} />{toolLabel(t.label)}</label>
       )) : <span className="text-[13px] text-muted-foreground">Connect a tool first.</span>}</div>
       <label className="mt-4 flex min-h-[44px] cursor-pointer items-start gap-2.5 py-1 text-[14px]"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={f.standing} onChange={(e) => setF({ ...f, standing: e.target.checked })} />
-        <span>Standing approval: act inside these limits without asking me each time. I'll still ask for anything outside them, account warnings, policy flags or anything unusual.</span></label>
+        <span>Allow practice runs within these limits without asking each time.</span></label>
       {was?.standing_pending && <p className="mt-3 rounded-md border border-border p-3 text-[13px]">Standing approval is confirmed and starts 24 hours after you turned it on. Until then every action waits for your approval.</p>}
       {needsConfirm && (
         <div className="mt-3 rounded-md border border-border p-3">
@@ -270,9 +344,10 @@ function AutonomyCard({ tools, toolsErr }: { tools: RuleRow[] | undefined; tools
         </div>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Button disabled={!confirmOk} onClick={() => go(`${ASK_API}/autonomy`, { standing: f.standing, channels: f.channels, ad_cap_month: f.ad_cap_month, credits_cap: f.credits_cap, ...(needsConfirm ? { password: pw, confirm: word } : {}) })}>Save setup</Button>
-        {f.paused ? <Button onClick={() => go(`${ASK_API}/autonomy/resume`)}>Resume</Button> : <Button onClick={() => go(`${ASK_API}/autonomy/kill`)}>Stop everything now</Button>}
-        {saved && <span className="text-[12.5px] text-muted-foreground"><Check className="inline h-3.5 w-3.5" /> Saved</span>}
+        <Button disabled={!confirmOk || toolsErr !== undefined || !tools} onClick={() => go(`${ASK_API}/autonomy`, { standing: f.standing, channels: f.channels, ad_cap_month: f.ad_cap_month, credits_cap: f.credits_cap, ...(needsConfirm ? { password: pw, confirm: word } : {}) })}>Save setup</Button>
+        {saved && <span role="status" className="text-[12.5px] text-muted-foreground"><Check className="inline h-3.5 w-3.5" /> Saved</span>}
+      </div>
+      </fieldset>}
       </div>
     </Card>
   );
@@ -280,32 +355,111 @@ function AutonomyCard({ tools, toolsErr }: { tools: RuleRow[] | undefined; tools
 
 /** Fix prompt v2: the same autonomy setup on Settings (#/settings/autonomy), owner only, so caps are never API-only. */
 export function AutonomySection() {
-  const d = useAsync(() => api<{ rules: RuleRow[] }>(`${O}/rules`));
+  const d = useAsync(signal => api<{ rules: RuleRow[] }>(`${O}/rules`, undefined, undefined, signal));
   return <div id="autonomy" className="scroll-mt-20"><AutonomyCard tools={d.data?.rules} toolsErr={d.error} /></div>;
 }
 
+const ruleLabels: Record<string, string> = {
+  ask: "Ask before sending",
+  always_ask: "Ask every time",
+  block: "Block tool",
+};
+
 export function Rules({ go }: P) {
-  const d = useAsync(() => api<{ rules: RuleRow[]; choices: { id: string; label: string }[] }>(`${O}/rules`));
+  const d = useAsync(signal => api<{ rules: RuleRow[]; choices: { id: string; label: string }[] }>(
+    `${O}/rules`, undefined, undefined, signal,
+  ));
+  const [filter, setFilter] = React.useState("");
   const [err, setErr] = React.useState("");
-  if (d.error !== undefined) return <ErrorBox error={d.error} />;
-  const set = async (id: string, rule: string) => { setErr(""); try { await send("PUT", `${O}/rules/${id}`, { rule }); d.reload(); } catch (e) { setErr(errText(e)); } };
+  const [pending, setPending] = React.useState("");
+  const saving = React.useRef(false);
+  const field = React.useRef<HTMLInputElement>(null);
+  const [jobsOpen, showJobs] = React.useState(false);
+  const jobsPanel = React.useId();
+  const term = filter.trim().toLowerCase();
+  const rows = d.data?.rules.filter(r =>
+    !term || [r.label, ...r.gated_ops, ...r.gated_ops.map(approvalAction)].join(" ").replace(/_/g, " ").toLowerCase().includes(term)
+  );
+  const set = async (id: string, rule: string) => {
+    if (saving.current || d.loading) return;
+    saving.current = true;
+    setErr("");
+    setPending(id);
+    try {
+      await send("PUT", `${O}/rules/${id}`, { rule }, preferenceDeadline());
+      d.reload();
+    } catch (e) {
+      setErr(errText(e));
+    } finally {
+      setPending("");
+      saving.current = false;
+    }
+  };
   return (
     <>
-      <PageHeader title="Approval rules" subtitle="Decide, tool by tool, how much I may do on my own. Rules only tighten: sends, spend and posts always wait for your tap." actions={<><FileButtons files={files("audit")} /><Button onClick={() => go("audit")}>Audit log</Button></>} />
-      {err && <ErrorBox error={err} />}
-      <AutonomyCard tools={d.data?.rules} toolsErr={d.error} />
-      <Automation />
-      <Card className="p-0">
-        <CardHeader title="Per tool" subtitle="Tighten individual connected tools further." />
-        {!d.data ? <div className="p-5"><Skeleton className="h-64" /></div> : <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-[13.5px]">
-          <thead><tr className="border-b border-border text-left text-[12px] text-muted-foreground"><th className="py-2 pr-4 font-medium">Tool</th><th className="pr-4 font-medium">Status</th><th className="pr-4 font-medium">Always waits for you</th><th className="font-medium">Rule</th></tr></thead>
-          <tbody className="divide-y divide-border">{d.data.rules.map((r) => (
-            <tr key={r.id}><td className="py-2.5 pr-4 font-medium">{r.label}</td><td className="pr-4"><Badge tone={r.mode === "live" ? "ok" : "neutral"}>{r.mode === "live" ? "Live" : r.mode === "practice" ? "Practice" : "Not connected"}</Badge>{r.standing ? <Badge className="ml-1" tone="warn">Standing OK on</Badge> : null}</td>
-              <td className="pr-4 text-[12.5px] text-muted-foreground">{r.gated_ops.length ? r.gated_ops.join(", ").replace(/_/g, " ") : "nothing outward"}</td>
-              <td><select aria-label={`Rule for ${r.label}`} value={r.rule} onChange={(e) => set(r.id, e.target.value)} className={cn(input, "w-auto pr-8")}>{d.data!.choices.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></td></tr>))}</tbody>
-        </table></div>}
+      <PageHeader title="Approval rules" subtitle="Sends, spend and posts always need your approval. You can also require approval for reads or block a tool." actions={
+        <>
+          <Button onClick={() => field.current?.focus()}>Find a tool</Button>
+          <FileButtons files={files("audit")} />
+          <Button onClick={() => go("audit")}>Audit log</Button>
+        </>
+      } />
+      <AutonomyCard compact tools={d.data?.rules} toolsErr={d.error} />
+      <div className="mb-4">
+        <button type="button" aria-expanded={jobsOpen} aria-controls={jobsPanel} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-border px-4 text-left text-sm font-medium"
+          onClick={() => showJobs(!jobsOpen)}>
+          Internal tasks and approvals <span aria-hidden="true">{jobsOpen ? "−" : "+"}</span>
+        </button>
+        <div id={jobsPanel}>{jobsOpen && <Automation />}</div>
+      </div>
+      <Card>
+        <CardHeader title="Per tool" subtitle="Choose when each tool needs your approval." />
+        <div className="flex items-center gap-3">
+          <input ref={field} type="search" aria-label="Filter tools" placeholder="Filter tools or actions"
+            className={cn(input, "min-w-0 min-h-11 scroll-mt-28 text-base md:text-sm")} value={filter} onChange={e => setFilter(e.target.value)} />
+          {filter && <button type="button" className="min-h-11 text-sm underline" onClick={() => {setFilter(""); field.current?.focus();}}>Clear</button>}
+        </div>
+        {err && <ErrorBox error={err} />}
+        {d.error !== undefined ? <ErrorBox error={d.error} onRetry={d.reload} /> : !rows ? <div className="p-5"><Skeleton className="h-64" /></div> : (
+          <>
+            <p role="status" className="py-3 text-[13px] text-muted-foreground">
+              {!rows.length ? "No tools match. Try a different name or action." : `${rows.length} ${rows.length === 1 ? "tool" : "tools"}`}
+            </p>
+            <TableScroll className="p-1">
+              <table className="block w-full text-[13.5px] xl:table xl:table-fixed">
+                <thead className="sr-only xl:not-sr-only">
+                  <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                    <th scope="col" className="w-[22%] py-2 font-medium">Tool</th>
+                    <th scope="col" className="w-[18%] font-medium">Status</th>
+                    <th scope="col" className="font-medium">Always waits for you</th>
+                    <th scope="col" className="w-[205px] font-medium">Rule</th>
+                  </tr>
+                </thead>
+                <tbody className="block divide-y divide-border xl:table-row-group">{rows.map(r => (
+                  <tr key={r.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-4 xl:table-row">
+                    <th scope="row" className="min-w-0 text-left font-medium [overflow-wrap:anywhere] xl:py-3 xl:pr-3">{toolLabel(r.label)}</th>
+                    <td className="xl:pr-3">
+                      <Badge tone={r.mode === "live" ? "ok" : "neutral"}>{r.mode === "live" ? "Live" : r.mode === "practice" ? "Practice" : "Not connected"}</Badge>
+                      {r.standing && <div><Badge tone="warn">Standing OK on</Badge></div>}
+                    </td>
+                    <td className="col-span-2 text-[13px] text-muted-foreground [overflow-wrap:anywhere] xl:pr-3">
+                      {r.gated_ops.length ? <><span className="xl:hidden">Needs approval</span><span className="block">{r.gated_ops.map(approvalAction).join(", ")}</span></> : "No outgoing actions"}
+                    </td>
+                    <td className="col-span-2 min-w-0 xl:py-3">
+                      <select aria-label={`Rule for ${toolLabel(r.label)}`} value={r.rule} disabled={!!pending || d.loading}
+                        onChange={e => set(r.id, e.target.value)} className={cn(input, "min-h-11 min-w-0 max-w-full pr-4 text-base disabled:opacity-60 md:text-sm")}>
+                        {d.data!.choices.map(c => <option key={c.id} value={c.id} title={c.label}>{ruleLabels[c.id] ?? c.label}</option>)}
+                      </select>
+                      {pending === r.id && <span role="status" className="text-xs">Saving…</span>}
+                    </td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </TableScroll>
+          </>
+        )}
       </Card>
-      <p className="mt-6 text-[12.5px] text-muted-foreground">Every rule change is recorded in the audit log with who made it and when.</p>
+      <p className="mt-6 text-[12.5px] text-muted-foreground">The audit log shows who changed each rule and when.</p>
     </>
   );
 }
