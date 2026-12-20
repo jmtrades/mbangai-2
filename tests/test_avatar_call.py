@@ -183,6 +183,13 @@ def test_local_call_room_is_authenticated_camera_scoped_and_first_party(app, mon
     url = "/video-call?mode=local"
     assert TestClient(app).get(url, headers={"accept": "text/html"}).status_code == 401
     client, _ = _member(app)
+    # This fixture creates a client workspace. Exercise both sides of the
+    # existing launch switch before checking the enabled room's original headers.
+    monkeypatch.delenv("OPERATOR_VOICE_MEMBERS", raising=False)
+    assert client.get(url).status_code == 403
+    assert client.post("/api/voice/calls", json={"consent_id": 1}).status_code == 403
+    assert client.post("/api/voice/audio/consent", json={"statement": "DEMO"}).status_code == 403
+    monkeypatch.setenv("OPERATOR_VOICE_MEMBERS", "1")
     page = client.get(url)
     assert page.status_code == 200
     assert 'data-call-room="local"' in page.text
