@@ -405,14 +405,26 @@ def test_settings_does_not_repeat_denied_approval_read_on_mount(student, size):
         ctx.close()
 
 
-@pytest.mark.parametrize("size", ["desktop", "iphone"])
-@pytest.mark.parametrize("denied", [False, True], ids=["deadline", "forbidden"])
-def test_preferences_retry_only_a_read_deadline(student, size, denied):
+@pytest.fixture(scope="module")
+def preference_member(student):
+    """Read-only cases share a signup, with a fresh browser context per case.
+
+    The module otherwise makes eleven signups against the same deployment
+    and correctly hits the ten-per-hour limit before the last assertion.
+    """
     from tests.test_member_momentum_ui import _member, _py, SEED
 
-    service, browser, _ = student
-    user, token = _member(service, 83 + 2 * int(denied) + int(size == "iphone"))
+    service, _, _ = student
+    user, token = _member(service, 83)
     assert "SEEDED regular" in _py(service, SEED, user, "regular")
+    return token
+
+
+@pytest.mark.parametrize("size", ["desktop", "iphone"])
+@pytest.mark.parametrize("denied", [False, True], ids=["deadline", "forbidden"])
+def test_preferences_retry_only_a_read_deadline(student, size, denied, preference_member):
+    service, browser, _ = student
+    token = preference_member
     ctx = _ctx(browser, service, size, token)
     try:
         page = ctx.new_page()
