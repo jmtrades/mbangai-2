@@ -729,7 +729,13 @@ def _poll(jid, kind, request_id, n):
             _set(jid, stage="Waiting for the finished file")
             _SLEEP(2 ** missing)
             continue
-        if st in M.TERMINAL: return s
+        if st in M.TERMINAL:
+            if st != "completed":
+                why = M.upstream_failure(s)
+                _set(jid, upstream_fail=why)
+                _LOG.warning("creative upstream job_id=%s request_id=%s %s",
+                             str(jid or "-")[:80], str(request_id or "-")[:80], _scrub_log_text(why))
+            return s
         limit = TIMEOUT[kind]
         if (_load().get(jid) or {}).get("ad_style"):
             limit = max(limit, 3600)
@@ -928,7 +934,12 @@ def _run_hf(jid):
             with _L.binding(ad=jid, tenant=live.get("tenant") or "owner", segment=live.get("segment")):
                 if pro or presenter:
                     purpose = "ugc" if presenter else kind
-                    lm = ("higgsfield:" + M.ENDPOINTS[("video", params.get("mode", "std"))] + "#presenter") if presenter else None
+                    lm = None
+                    if presenter:
+                        mode = params.get("mode", "std")
+                        if str(params.get("image_url") or "").startswith("https://"):
+                            mode = {"std": "std_i2v", "pro": "pro_i2v", "4k": "4k_i2v"}.get(mode, mode)
+                        lm = "higgsfield:" + M.ENDPOINTS[("video", mode)] + "#presenter"
                     from . import media_credits as MC
                     sub = M.submit(kind, params, prompt_now, idem=str(uuid.uuid4()),
                                    credit=MC.member_charge(kind, params) if (pro or presenter) else None,
@@ -945,6 +956,9 @@ def _run_hf(jid):
         s = _poll(jid, kind, sub["request_id"], n["i"])
         if s.get("status") != "completed":
             M.finish_job(sub, False, str(s.get("status") or "failed")); subs.pop(sub["request_id"], None)
+            why = M.upstream_failure(s)
+            _set(jid, upstream_fail=why)
+            _fallback_log(jid, kind, str(s.get("status") or "failed"), why)
             if CREDIT_RX.search(str(s.get("error") or "")): raise NoCredits(str(s.get("error"))[:200])
             if s.get("status") in ("timeout", "canceled", "nsfw"):
                 raise RenderUnconfirmed("The render stopped or timed out.")
@@ -1066,6 +1080,9 @@ def _run_hf(jid):
         _set(jid, status="needs_key", stage="Ad generation not switched on", message=FRIENDLY["needs_key"]); return
     gate_log = [{"job_id": a.get("job_id"), "ok": a.get("ok"), "reasons": a.get("reasons", [])[:4]} for a in r["attempts"]]
     gate_why = "; ".join(str(x) for a in r.get("attempts") or [] for x in (a.get("reasons") or []))[:300]
+    upstream = str((_load().get(jid) or {}).get("upstream_fail") or "")
+    if upstream:
+        gate_why = (gate_why + "; " + upstream).strip("; ")[:300]
     if r["ok"]:
         _set(jid, status="done", stage="Ready", progress=100, file=Path(r["path"]).name, gate=gate_log, charged=1 if pro else j.get("charged"),
              studio_kept=True,

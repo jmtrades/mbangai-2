@@ -77,8 +77,11 @@ def test_shipped_higgsfield_rows_are_verified_against_the_public_catalog():
         (VIDEO, 1.6065),
         ("higgsfield:/kling-video/v3.0/std/image-to-video", 1.6065),
         ("higgsfield:/kling-video/v3.0/4k/text-to-video", 1.5755),
+        ("higgsfield:/kling-video/v3.0/4k/image-to-video", 1.5755),
         ("higgsfield:/kling-video/v3.0/pro/text-to-video", 0.7215),
+        ("higgsfield:/kling-video/v3.0/pro/image-to-video", 0.7215),
         (PRES, 1.6065),
+        ("higgsfield:/kling-video/v3.0/std/image-to-video#presenter", 1.6065),
     ):
         row = table["models"][key]
         v = row["verification"]

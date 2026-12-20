@@ -4,7 +4,7 @@ Layers on media_providers (credentials + aliases, idempotent submit through ai_l
   immediately (outputs expire after 7 days) -> creative_gate -> tenant asset library ("AI-generated") -> settle or release;
   error classes (401/403/404/423/429/503) as friendly states; Standard Webhooks verification with dedupe;
   safety + likeness rules enforced in code (no real people except a consenting member, no fake proof imagery, no logos)."""
-import base64, hashlib, hmac, json, random, re, threading, time, uuid
+import base64, hashlib, hmac, json, logging, random, re, threading, time, uuid
 from pathlib import Path
 from contextlib import contextmanager
 import os
@@ -13,6 +13,7 @@ from . import media_providers as MP
 
 API = MP.API
 _LOCK = threading.Lock()
+_LOG = logging.getLogger("operator_ai.higgsfield")
 STATES = {"ok": "Media generation is ready.", "needs_key": "Higgsfield isn't connected (no API key).", "disabled": "Media generation is switched off.",
           "invalid_credentials": "Higgsfield credentials invalid.", "empty_balance": "Higgsfield balance is empty.",
           "unavailable": "Model temporarily unavailable.", "rate_limited": "Higgsfield is busy; try again shortly."}
@@ -530,7 +531,10 @@ def poll(jid, sleep=time.sleep, clock=time.time, rnd=random.random):
         except HFError as e:
             if e.status in (401, 404): return complete(jid, {"status": "failed", "error": str(e)})
             d = {"status": "in_progress"}
-        if d.get("status") in TERMINAL: return complete(jid, d)
+        if d.get("status") in TERMINAL:
+            if d.get("status") != "completed":
+                _LOG.warning("higgsfield upstream job=%s %s", jid, MP.upstream_failure(d))
+            return complete(jid, d)
         if clock() - start > HM.timeout(j["model"]): return complete(jid, {"status": "failed", "error": "timed out"})
         sleep(w)
     return complete(jid, {"status": "failed", "error": "timed out"})
@@ -594,6 +598,7 @@ def _complete(jid, d, fetch=None, gate=None):
     st = d.get("status")
     if st != "completed":
         j.update(status=st if st in TERMINAL else "failed", error=str(d.get("error") or st)[:200]); _save_job(j)
+        _LOG.warning("higgsfield upstream job=%s %s", jid, MP.upstream_failure(d))
         _log("failed" if st != "canceled" else "cancel", job=jid, state=st, model=j["model"])
         if st == "nsfw": _log("nsfw_discarded", job=jid)
         _maybe_close_card(j["card"])
