@@ -380,18 +380,19 @@ def plan_label(plan, c=None):
             from . import ops_alerts; ops_alerts.report("credits.plan_label", e)
     return lab
 
+def _available(wallet):
+    return round(wallet["allowance_left"] + wallet["topup_left"], 2)
+
+
 def _spendable(wallet, policy):
     # Totals exclude holds already taken out of the wallet. A reserved
     # amount belongs on the full statement, never in this header check.
-    available = round(wallet["allowance_left"] + wallet["topup_left"], 2)
+    available = _available(wallet)
     low = available < float(policy["low_pct"]) * max(1.0, wallet["allowance"])
     return available, low, available <= 0
 
 
-def balance():
-    if not _charged(): return {"charged": False, "message": "This workspace isn't charged credits."}
-    with _lock: w = _wallet()
-    c = config(); tot, low, out = _spendable(w, c)
+def _held_amounts(w):
     # MASTER_f630 LB-07 part 2 (F-08): a hold is RESERVED, not spent. The wallet takes it out up front (so two actions can't both pass on the
     # same last credits), but the member-facing figures add it back and show it as "reserved" until the work is charged or the hold is
     # released. `available` is what a new action can still take; internal gates read that, never `balance`.
@@ -400,6 +401,25 @@ def balance():
     h_a = sum(float(h["from_allow"] or 0) for h in held if v2 or h["cycle_start"] == w["cycle_start"])   # v1: an earlier cycle's allowance expired
     h_t = sum(float(h["from_topup"] or 0) for h in held)
     reserved = round(sum(float(h["amount"] or 0) for h in held), 2)
+    return h_a, h_t, reserved
+
+
+def limit_balance():
+    """Current gross balance for configuring a limit, never for authorising a debit."""
+    if not _charged():
+        return {"charged": False}
+    with _lock:
+        w = _wallet()
+        h_a, h_t, _ = _held_amounts(w)
+    return {"charged": True, "allowance": w["allowance"], "balance": round(_available(w) + h_a + h_t, 2)}
+
+
+def balance():
+    if not _charged(): return {"charged": False, "message": "This workspace isn't charged credits."}
+    with _lock:
+        w = _wallet()
+        h_a, h_t, reserved = _held_amounts(w)
+    c = config(); tot, low, out = _spendable(w, c)
     per = answer_cost(); left = max(0, int(tot // per))
     msg = (f"{OUT_MSG} Your allowance refreshes on {time.strftime('%d %b %Y', time.gmtime(w['cycle_end']))}.") if out else           (f"You've used most of this month's credits: about {left:,} answer{'' if left == 1 else 's'} left." if low else "")
     out_ = {"charged": True, "plan": w["plan"], "plan_label": plan_label(w["plan"], c),

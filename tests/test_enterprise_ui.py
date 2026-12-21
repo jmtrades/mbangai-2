@@ -518,3 +518,62 @@ def test_connections_recovers_only_a_slow_list_read(student, preference_member, 
         assert writes == []
     finally:
         ctx.close()
+
+
+@pytest.mark.parametrize("size", ["iphone", "desktop"])
+def test_settings_retry_preserves_stop_and_tool_filter_selections(student, preference_member, size):
+    service, browser, _ = student
+    ctx = _ctx(browser, service, size, preference_member)
+    try:
+        page = ctx.new_page()
+        page.set_default_timeout(30000)
+        reads, edits, errors = [], [], []
+        page.on("pageerror", lambda error: errors.append(type(error).__name__))
+
+        def load_limits(route):
+            if route.request.method != "GET":
+                edits.append(route.request.method)
+                route.abort()
+                return
+            reads.append("limits")
+            response = route.fetch()
+            if reads.count("limits") == 1:
+                route.fulfill(response=response, json={**response.json(), "limits": None})
+            else:
+                route.fulfill(response=response)
+
+        def load_tools(route):
+            reads.append("tools")
+            if reads.count("tools") == 1:
+                route.fulfill(status=503, json={"detail": "Please try again."})
+            else:
+                route.continue_()
+
+        page.route("**/api/assistant/autonomy", load_limits)
+        page.route("**/api/office/rules?choices_only=1", load_tools)
+        page.goto(service.base + "/#/settings", wait_until="domcontentloaded")
+        stop = page.get_by_role("button", name="Stop everything now", exact=True)
+        save = page.get_by_role("button", name="Save setup", exact=True)
+        expect(stop).to_be_enabled(timeout=60000)
+        expect(save).to_be_disabled()
+        page.get_by_role("button", name="Retry limits", exact=True).click()
+        retry = page.get_by_role("button", name="Retry tools", exact=True)
+        expect(retry).to_be_enabled(timeout=30000)
+        expect(save).to_be_disabled()
+        retry.click()
+        find = page.get_by_role("searchbox", name="Find a practice tool")
+        expect(find).to_be_visible(timeout=30000)
+        first = page.locator("#autonomy input[type=checkbox]").first
+        value = first.is_checked()
+        first.click()
+        find.fill("DEMO-no-search-results")
+        page.get_by_role("button", name="Clear search", exact=True).click()
+        assert first.is_checked() != value
+        expect(save).to_be_enabled()
+        expect(stop).to_be_enabled()
+        expect(page.get_by_text("Privacy & data", exact=True).first).to_be_visible(timeout=30000)
+        assert reads.count("tools") == reads.count("limits") == 2
+        assert not edits and not errors
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    finally:
+        ctx.close()

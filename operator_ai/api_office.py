@@ -49,9 +49,9 @@ def forget(body: dict = Body(...), u=Depends(R("office"))): return {"removed": o
 
 # ---- approval rules (owner only, tightening only)
 @router.get("/rules")
-def rules(u=Depends(R("office_admin"))):
+def rules(u=Depends(R("office_admin")), choices_only: bool = False):
     try:
-        return office.rules_view()
+        return office.practice_choices() if choices_only else office.rules_view()
     except (ValueError, TypeError, RecursionError):
         raise HTTPException(503, "Your approval rules couldn't be read. Tools are paused until the rules are available.") from None
 @router.put("/rules/{aid}")
@@ -138,7 +138,11 @@ def team_directory_save(p: dict = Body(...), u=Depends(R("office_admin"))):
 
 # ---- workspace data: clean-wipe and account delete (client workspaces only; wipe behind OPERATOR_VIKTOR_WIPE, default OFF)
 @router.get("/workspace-data")
-def ws_state(u=Depends(R("office_admin"))): return office.workspace_data_state()
+def ws_state(u=Depends(R("office_admin")), privacy_only: bool = False):
+    try:
+        return office.workspace_privacy() if privacy_only else office.workspace_data_state()
+    except Exception:
+        raise HTTPException(503, "We couldn't check your data deletion status. Please try again.") from None
 @router.post("/workspace-data/wipe")
 def ws_wipe(body: dict = Body(...), u=Depends(R("office_admin"))): return _err(office.wipe, u, body.get("confirm"))
 _EXPORT_AT = {}

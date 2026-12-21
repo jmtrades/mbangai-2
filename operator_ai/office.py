@@ -402,6 +402,15 @@ def set_rule(aid, value, by):
     settings.change_choice("office_tool_rules", aid, value, RULES, by, "tool_rule_set", omit="ask")
     return {"area": aid, "rule": value}
 
+def practice_choices():
+    """Names for the practice picker. This never grants permission to use a tool."""
+    from . import exec_hub
+    rules()  # Reject unreadable rules just as the full controls do.
+    exec_hub.load_areas()
+    return {"rules": [{"id": aid, "label": area.get("label") or aid}
+                      for aid, area in sorted(exec_hub.AREAS.items())]}
+
+
 def rules_view():
     from . import autonomy, exec_hub
     exec_hub.load_areas(); r = rules(); out = []
@@ -705,9 +714,16 @@ def _guard_client():
 MEMBER_CONTENT = {"threads": "chats", "deliverables": "builds", "biz_builds": "builds", "leads": "leads", "vsl_leads": "leads", "chain_leads": "leads",
                   "office_deals": "deals", "memories": "memory", "member_memory": "memory", "uploads": "uploads", "clients": "clients"}
 
-def workspace_data_state():
+def workspace_privacy():
     from . import tenancy
     t = tenancy.current() or {}; client = t.get("kind") == "client" and not t.get("legacy")
+    return {"client": client, "pending_delete": pending_delete(t["id"]) if client else None,
+            "delete_phrase": DELETE_PHRASE}
+
+
+def workspace_data_state():
+    privacy = workspace_privacy()
+    client = privacy["client"]
     counts = {}
     if client:
         for r in db.q("SELECT name FROM sqlite_master WHERE type='table'"):
@@ -715,14 +731,10 @@ def workspace_data_state():
             if n in KEEP_TABLES or n.startswith(KEEP_PREFIX): continue
             c = _n(f'SELECT COUNT(*) n FROM "{n}"')
             if c: counts[n] = c
-    pend = None
-    if client:
-        try: pend = pending_delete(t["id"])
-        except Exception: pend = None
     items = {}
     for n, label in MEMBER_CONTENT.items():
         if counts.get(n): items[label] = items.get(label, 0) + counts[n]
-    return {"enabled": wipe_enabled() and client, "client": client, "pending_delete": pend, "wipe_phrase": WIPE_PHRASE, "delete_phrase": DELETE_PHRASE,
+    return {"enabled": wipe_enabled() and client, **privacy, "wipe_phrase": WIPE_PHRASE,
             "rows": sum(items.values()), "items": items, "tables": counts, "keeps": "Your login, team, connected apps, credits, plan and the audit log are kept.",
             "note": ("" if client else "This is the owner workspace. It can't be wiped or deleted from here.") or
                     ("" if wipe_enabled() else "You can't wipe the workspace yourself yet. Ask support for a wipe and it's done for you within 30 days.")}

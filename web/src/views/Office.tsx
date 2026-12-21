@@ -246,7 +246,7 @@ function Automation() {
 
 /* ------------------------------------------------------------------ Approval rules + audit */
 interface RuleRow { id: string; label: string; gated_ops: string[]; rule: string; standing: boolean; mode: string }
-interface AutonomyCfg { standing: boolean; channels: string[]; ad_cap_month: number; credits_cap: number; paused: boolean; mode: string; standing_pending?: boolean; note?: string; confirm_word?: string; limits?: { ad_cap_month: number; credits_cap: number; credits_cap_why?: string } }
+interface AutonomyCfg { standing: boolean; channels: string[]; ad_cap_month: number; credits_cap: number; paused: boolean; mode: string; standing_pending?: boolean; note?: string; confirm_word?: string; limits?: { ad_cap_month: number; credits_cap: number; credits_cap_why?: string } | null }
 /** Launch v2 CP-03 / AU-01: one-time autonomy setup (caps, channels, standing approval) and the kill switch. Sandbox only. */
 // Format only generated tool labels. A member's own text and the API's action IDs stay unchanged.
 function toolLabel(label: string) {
@@ -264,13 +264,19 @@ function approvalAction(op: string) {
   return approvalActions[op] || op.replace(/_/g, " ");
 }
 
-function AutonomyCard({ tools, toolsErr, compact = false }: { tools: RuleRow[] | undefined; toolsErr?: unknown; compact?: boolean }) {   // t984u: undefined = still loading (narrow showed "Connect a tool first" while the list loaded)
+type PracticeTool = Pick<RuleRow, "id" | "label">;
+
+function AutonomyCard({ tools, toolsErr, retryTools, onInitialRead, compact = false }: { tools: PracticeTool[] | undefined; toolsErr?: unknown; retryTools: () => void; onInitialRead?: () => void; compact?: boolean }) {   // t984u: undefined = still loading (narrow showed "Connect a tool first" while the list loaded)
   const d = useAsync(signal => api<AutonomyCfg>(`${ASK_API}/autonomy`, undefined, undefined, signal), [], undefined, { retryReadTimeout: true });
   const [expanded, expand] = React.useState(!compact);
   const [saving, setSaving] = React.useState(false);
   const sending = React.useRef(false);
   const panel = React.useId();
   const [f, setF] = React.useState<AutonomyCfg | null>(null);
+  const [toolQuery, setToolQuery] = React.useState("");
+  React.useEffect(() => {
+    if (f || d.error !== undefined) onInitialRead?.();
+  }, [!!f, d.error, onInitialRead]);
   const [err, setErr] = React.useState(""); const [saved, setSaved] = React.useState(false);
   const [pw, setPw] = React.useState(""); const [word, setWord] = React.useState("");
   React.useEffect(() => { if (d.data) { setF(d.data); setPw(""); setWord(""); } }, [d.data]);
@@ -296,6 +302,8 @@ function AutonomyCard({ tools, toolsErr, compact = false }: { tools: RuleRow[] |
       setSaving(false);
     }
   };
+  const query = toolQuery.trim().toLocaleLowerCase();
+  const matches = tools?.filter(t => toolLabel(t.label).toLocaleLowerCase().includes(query)) ?? [];
   const tick = (id: string) => setF({ ...f, channels: f.channels.includes(id) ? f.channels.filter((x) => x !== id) : [...f.channels, id] });
   // F-041: turning standing approval on, or adding an area to it, needs the password and the typed word
   const was = d.data; const cw = f.confirm_word || "ALLOW";
@@ -312,23 +320,30 @@ function AutonomyCard({ tools, toolsErr, compact = false }: { tools: RuleRow[] |
           {compact && <Button aria-expanded={expanded} aria-controls={panel} onClick={() => {
             expand(!expanded); setPw(""); setWord("");
           }}>Limits and tools</Button>}
-          {f.paused ? <Button disabled={saving || d.loading} onClick={() => go(`${ASK_API}/autonomy/resume`)}>Resume</Button>
+          {f.paused ? <Button disabled={saving || d.loading || f.limits === null} onClick={() => go(`${ASK_API}/autonomy/resume`)}>Resume</Button>
             : <Button disabled={saving} onClick={() => go(`${ASK_API}/autonomy/kill`)}>Stop everything now</Button>}
         </div>
       </div>
       {err && <ErrorBox error={err} />}
       {f.paused && <p className="mb-3 rounded-md border border-border p-3 text-[13px]"><Badge tone="warn">Paused</Badge> Everything automatic is stopped. Resume when you're ready.</p>}
+      {f.limits === null && <div role="alert" className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+        We couldn’t verify your credit limit. You can still stop automatic actions.
+        <Button size="sm" disabled={d.loading} onClick={d.reload}>Retry limits</Button>
+      </div>}
       <div id={panel}>
-      {expanded && <fieldset className="mt-4 min-w-0" disabled={saving || d.loading} onChange={() => setSaved(false)}>
+      {expanded && <fieldset className="mt-4 min-w-0" disabled={saving || d.loading || f.limits === null} onChange={() => setSaved(false)}>
       <legend className="mb-3 text-[13px] text-muted-foreground">Choose which tasks can run in practice. Sending, posting and spending still require your approval.</legend>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-[13px]">Monthly ad-spend cap ({sym() || "your currency"}{f.limits ? `, up to ${f.limits.ad_cap_month.toLocaleString("en-GB")}` : ""})<input type="number" min={0} max={f.limits?.ad_cap_month} value={f.ad_cap_month} onChange={(e) => setF({ ...f, ad_cap_month: Number(e.target.value) })} className={cn(input, "mt-1 w-full")} /></label>
         <label className="text-[13px]">Credits cap{f.limits ? ` (up to ${f.limits.credits_cap.toLocaleString("en-GB")}${f.limits.credits_cap_why ? `: ${f.limits.credits_cap_why}` : ""})` : ""}<input type="number" min={0} max={f.limits?.credits_cap} value={f.credits_cap} onChange={(e) => setF({ ...f, credits_cap: Number(e.target.value) })} className={cn(input, "mt-1 w-full")} /></label>
       </div>
-      <p className="mt-4 text-[12.5px] font-medium text-muted-foreground">Practice tools · {f.channels.length} of 40 selected</p>
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">{toolsErr !== undefined ? <span className="text-[13px] text-muted-foreground">Couldn't load your tools just now. Refresh the page to try again.</span>
+      <p className="mt-4 text-[12.5px] font-medium text-muted-foreground">Practice tools · {f.channels.length} selected · limit 40</p>
+      {tools && tools.length > 10 && <input type="search" aria-label="Find a practice tool" placeholder="Find a practice tool"
+        value={toolQuery} onChange={e => setToolQuery(e.target.value)} className={cn(input, "mt-2 w-full")} />}
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">{toolsErr !== undefined ? <span className="text-[13px] text-muted-foreground">Couldn't load your tools. <button type="button" className="min-h-[44px] px-2 underline" onClick={retryTools}>Retry tools</button></span>
         : tools === undefined ? <span role="status" className="text-[13px] text-muted-foreground">Loading your tools…</span>
-        : tools.length ? tools.map((t) => (
+        : tools.length && !matches.length ? <span role="status" className="text-sm">No matching tools. <button type="button" className="min-h-[44px] px-2 underline" onClick={() => setToolQuery("")}>Clear search</button></span>
+        : tools.length ? matches.map((t) => (
         <label key={t.id} className="flex min-h-[44px] cursor-pointer items-center gap-2.5 py-1 pr-2 text-[14px]"><input type="checkbox" className="h-5 w-5 shrink-0" disabled={f.channels.length >= 40 && !f.channels.includes(t.id)} checked={f.channels.includes(t.id)} onChange={() => tick(t.id)} />{toolLabel(t.label)}</label>
       )) : <span className="text-[13px] text-muted-foreground">Connect a tool first.</span>}</div>
       <label className="mt-4 flex min-h-[44px] cursor-pointer items-start gap-2.5 py-1 text-[14px]"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={f.standing} onChange={(e) => setF({ ...f, standing: e.target.checked })} />
@@ -354,9 +369,9 @@ function AutonomyCard({ tools, toolsErr, compact = false }: { tools: RuleRow[] |
 }
 
 /** Fix prompt v2: the same autonomy setup on Settings (#/settings/autonomy), owner only, so caps are never API-only. */
-export function AutonomySection() {
-  const d = useAsync(signal => api<{ rules: RuleRow[] }>(`${O}/rules`, undefined, undefined, signal), [], undefined, { retryReadTimeout: true });
-  return <div id="autonomy" className="scroll-mt-20"><AutonomyCard tools={d.data?.rules} toolsErr={d.error} /></div>;
+export function AutonomySection({ onInitialRead }: { onInitialRead?: () => void }) {
+  const d = useAsync(signal => api<{ rules: PracticeTool[] }>(`${O}/rules?choices_only=1`, undefined, undefined, signal), [], undefined, { retryReadTimeout: true });
+  return <div id="autonomy" className="scroll-mt-20"><AutonomyCard onInitialRead={onInitialRead} tools={d.data?.rules} toolsErr={d.error} retryTools={d.reload} /></div>;
 }
 
 const ruleLabels: Record<string, string> = {
@@ -404,7 +419,7 @@ export function Rules({ go }: P) {
           <Button onClick={() => go("audit")}>Audit log</Button>
         </>
       } />
-      <AutonomyCard compact tools={d.data?.rules} toolsErr={d.error} />
+      <AutonomyCard compact tools={d.data?.rules} toolsErr={d.error} retryTools={d.reload} />
       <div className="mb-4">
         <button type="button" aria-expanded={jobsOpen} aria-controls={jobsPanel} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-border px-4 text-left text-sm font-medium"
           onClick={() => showJobs(!jobsOpen)}>

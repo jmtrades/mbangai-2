@@ -44,15 +44,16 @@ CONFIRM_WORD = "ALLOW"
 def limits():
     """The most this workspace may set. Ad cap: one beta-wide maximum. Credits cap: what the workspace could actually spend
     this month (balance plus the monthly allowance), never less than the allowance itself."""
-    cr = 500; why = "the most this workspace can spend"
     try:
         from . import credits
-        b = credits.balance()
+        b = credits.limit_balance()
         if b.get("charged"):
             cr = int(max(float(b.get("allowance") or 0), float(b.get("balance") or 0) + float(b.get("allowance") or 0), 1))
             why = "your current balance plus this month's allowance"   # A20: the cap number is explained, never bare
         else: cr = 1_000_000; why = "this workspace isn't charged credits"   # the owner's own workspace isn't charged credits
-    except Exception: pass
+    except Exception:
+        # Never substitute an invented limit. Stopping work must still be possible.
+        return None
     return {"ad_cap_month": AD_CAP_MAX, "credits_cap": cr, "credits_cap_why": why}
 
 
@@ -74,6 +75,11 @@ def _allows(c, aid, money=0.0, spent_today=0.0):
 
 
 class OverLimit(ValueError): pass
+
+
+class LimitsUnavailable(ValueError):
+    def __init__(self):
+        super().__init__("We couldn't verify your credit limit. Please try again before changing automatic actions.")
 
 
 @contextmanager
@@ -122,6 +128,11 @@ def save(body, user, verified=False):
     if (user or {}).get("role") != "owner": raise PermissionError("Only the workspace owner can set up autonomy.")
     if not isinstance(body, dict): raise ValueError("Send the settings as fields.")
     lim = limits()
+    if lim is None:
+        # A member can always withdraw standing permission, including in onboarding.
+        if body and not (body.keys() == {"standing"} and body["standing"] is False):
+            raise LimitsUnavailable()
+        lim = {}  # No cap changes requested.
     with _edit(user.get("username") or "owner") as c:
         _apply_changes(c, body, user, verified, lim)
     db.audit(user.get("username") or "owner", "autonomy_setup", "standing" if c["standing"] else "ask_each",
@@ -172,6 +183,8 @@ def kill(user, reason="kill switch"):
 
 def resume(user):
     if (user or {}).get("role") != "owner": raise PermissionError("Only the workspace owner can resume.")
+    if limits() is None:
+        raise LimitsUnavailable()
     with _edit(user.get("username") or "owner") as c:
         c["paused"] = False
         c.pop("paused_at", None)
@@ -215,6 +228,7 @@ def api_save(b: dict = Body(...), u=Depends(R("settings"))):
             if not verify_owner(u, pw): raise HTTPException(403, "That password isn't right, so standing approval wasn't changed.")
             ok = True
     try: return _view(save(b, u, verified=ok))
+    except LimitsUnavailable as e: raise HTTPException(503, str(e)) from None
     except OverLimit as e: raise HTTPException(422, str(e))
     except (PermissionError, ValueError) as e: _err(e)
 
@@ -227,5 +241,6 @@ def api_kill(u=Depends(R("settings"))):   # any member who can open settings may
 @router.post(P + "/resume")
 def api_resume(u=Depends(R("settings"))):
     try: return resume(u)
+    except LimitsUnavailable as e: raise HTTPException(503, str(e)) from None
     except PermissionError as e: _err(e)
     except ValueError as e: raise HTTPException(409, str(e)) from None

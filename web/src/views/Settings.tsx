@@ -27,7 +27,17 @@ const NUM: [keyof S, string, string][] = [
 const WEIGHT: Record<string, string> = { revenue: "Monthly revenue", capital: "Capital to invest", timeline: "Timeline", decision: "Decision-maker", bottleneck: "Clear bottleneck" };
 
 export default function Settings(_: { me: Me; go: (k: string) => void }) {
-  const limits = _.me.user.role === "owner" ? <AutonomySection /> : null;   // fix prompt v2: Spending limits / Autonomy, owner only
+  // Give the stop control and preferences priority over the secondary reads.
+  // Deep links and a slow or failed limits read must never strand another section.
+  const owner = _.me.user.role === "owner";
+  const [ready, setReady] = React.useState(() => !owner || location.hash.startsWith("#/settings/"));
+  const release = React.useCallback(() => setReady(true), []);
+  React.useEffect(() => {
+    if (ready) return;
+    const timer = window.setTimeout(release, 1000);
+    return () => window.clearTimeout(timer);
+  }, [ready, release]);
+  const limits = owner ? <AutonomySection onInitialRead={release} /> : null;   // fix prompt v2: Spending limits / Autonomy, owner only
   const pitch = useIsDemo();
   const st = useAsync(signal => api<S>("/api/settings", undefined, undefined, signal), [], "workspace-settings", { retryReadTimeout: true });
   const [draft, setForm] = React.useState<S | null>(null);
@@ -76,9 +86,9 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
         actions={canOpenSetupWizard(_.me) ? <Button data-testid="open-setup-wizard" onClick={openSetupWizard}>Open the setup wizard</Button> : undefined} />
       <div className={layout}>
         {limits}
-        <PersonaliseCard />
-        {!pitch && _.me.user.role === "owner" && <SendingSection />}
-        {!pitch && _.me.user.role === "owner" && <AutoDialSection platformOwner={!_.me.tenant} />}
+        {ready ? <PersonaliseCard /> : <Skeleton className="h-32" />}
+        {ready && !pitch && owner && <SendingSection />}
+        {ready && !pitch && owner && <AutoDialSection platformOwner={!_.me.tenant} />}
         <Card>
           <CardHeader title="Brand" subtitle="Shown on every page and in drafts" />
           <input value={form.brand} maxLength={40} onChange={(e) => set("brand", e.target.value)} aria-label="Brand name"
@@ -117,8 +127,8 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
           {err !== undefined && <ErrorBox error={err} />}
         </div>
         {pitch ? <DemoCard s={orig} onDone={st.reload} /> : <Card data-testid="connections-link"><CardHeader title="Connections" subtitle="Your CRM, ads, payments, calendars, messaging and every other tool now have their own page." /><Button size="sm" onClick={() => { location.hash = "#/connections"; }}>Open Connections</Button></Card>}
-        {!pitch && _.me.user.role === "owner" && <PrivacyCard />}
-        {!pitch && _.me.user.role === "owner" && <VideoLinkConsent />}
+        {ready && !pitch && owner && <PrivacyCard />}
+        {ready && !pitch && owner && <VideoLinkConsent />}
       </div>
     </>
   );
@@ -156,9 +166,10 @@ function DemoCard({ s, onDone }: { s: S; onDone: () => void }) {
    can't be exported or deleted from here, so the card hides itself there. */
 interface WSState { client: boolean; delete_phrase: string; pending_delete?: Pending | null }
 function PrivacyCard() {
-  const d = useAsync(() => api<WSState>("/api/office/workspace-data"));
+  const d = useAsync(signal => api<WSState>("/api/office/workspace-data?privacy_only=1", undefined, undefined, signal), [], undefined, { retryReadTimeout: true });
   const [x, setX] = React.useState(""); const [msg, setMsg] = React.useState(""); const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState(false);
-  if (!d.data || !d.data.client) return null;
+  if (d.error !== undefined) return <ErrorBox error={d.error} onRetry={d.reload} />;
+  if (!d.data?.client) return null;
   const phrase = d.data.delete_phrase;
   const del = async () => {
     setBusy(true); setErr(undefined);

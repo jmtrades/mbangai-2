@@ -439,6 +439,7 @@ def _post_caps(u, data, mine):
     for k in ("ad_cap_month", "credits_cap"):
         if str(clean.get(k) or "").strip(): body[k] = float(clean[k]) if k == "ad_cap_month" else int(float(clean[k]))
     try: autonomy.save(body, u)
+    except autonomy.LimitsUnavailable as e: raise HTTPException(503, str(e)) from None
     except PermissionError as e: raise HTTPException(403, str(e))
     except ValueError as e: raise HTTPException(400, str(e))
     user = u["username"]; mine.setdefault("steps", {})["autonomy"] = time.time(); _put_mine(user, mine, user)
