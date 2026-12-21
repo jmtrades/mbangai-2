@@ -70,7 +70,9 @@ def _calendar(monkeypatch, fail=False):
         assert area == "booking", area
         if op == "slots":
             if fail: return {"status": "failed", "error": {"message": "calendar timed out"}}
-            return {"status": "done", "id": 900, "result": {"rows": SLOTS, "tz": "Europe/London"}}
+            # Real executor responses identify the mode. An unstamped or practice
+            # response cannot be used for a live offer (test_calendar_inbox_integrity).
+            return {"status": "done", "mode": "live", "id": 900, "result": {"rows": SLOTS, "tz": "Europe/London"}}
         if op == "book":
             return {"status": "done", "id": 901, "mode": "live", "result": {"event_id": "evt-1", "start": payload["start"]}}
         raise AssertionError(op)

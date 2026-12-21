@@ -14,9 +14,8 @@ import re
 
 from . import db
 
-NOT_CONNECTED = ("Booking isn't connected yet, so no call times were offered and nothing was booked. Connect your Google Calendar "
-                 "(Connections > Calendar booking) or add your booking link to your Business profile, and I'll offer real times.")
-LINK_NOTE = "Your calendar isn't connected, so the message uses your own booking link; they pick a time there. Nothing was booked from here."
+NOT_CONNECTED = ("Nothing was booked. Check Calendar booking in Connections or add a booking link to your Business profile.")
+LINK_NOTE = "The message uses your saved booking link so they can choose a time. Nothing was booked here."
 _URL = re.compile(r"^https?://[^\s<>\"']{4,300}$", re.I)
 _LINK_KEYS = ("booking_link", "booking_url", "calendar_link", "calendar_url", "calendly")
 _BOOKING_URL = re.compile(r"calendly\.com|cal\.com/|savvycal|tidycal|youcanbook\.me|acuityscheduling|zcal\.co|/book|booking|schedul|appointment|calendar", re.I)
@@ -63,10 +62,12 @@ def zone_label(tz):
 def read_slots(n=2, minutes=30, user=None):
     """Real free slots from the connected calendar: [{'when', 'start', 'minutes'}], tz. Raises RuntimeError when the calendar can't be read."""
     from . import exec_hub as hub
-    who = user or {"role": "owner", "username": _owner()}
+    who = {"username": user} if isinstance(user, str) else user
+    if not who:
+        who = {"role": "owner", "username": _owner()}
     a = hub.propose("booking", "slots", {"minutes": int(minutes), "days": 5}, who)
-    if a.get("status") != "done":
-        raise RuntimeError(((a.get("error") or {}).get("message")) or "the calendar couldn't be read")
+    if a.get("status") != "done" or a.get("mode") != "live":
+        raise RuntimeError("The calendar couldn't be read.")
     res = a.get("result") or {}
     return list(res.get("rows") or [])[:n], res.get("tz") or "Europe/London"
 
@@ -81,14 +82,14 @@ def offer(n=2, minutes=30, user=None):
                 return {"mode": "calendar", "slots": [r["when"] for r in rows], "starts": [r["start"] for r in rows], "minutes": int(minutes),
                         "tz": tz, "zone": zone_label(tz), "link": "", "note": "Free times read from your connected calendar. Nothing is booked until you approve the booking."}
             note = "Your calendar has no free time in working hours over the next 5 working days, so no times were offered."
-        except Exception as e:
-            note = f"Your calendar couldn't be read just now ({str(e)[:120]}), so no times were offered."
+        except Exception:
+            note = "Your calendar couldn't be read just now, so no times were offered."
     link = booking_link(user.get("username") if isinstance(user, dict) else user)
     if link:
         return {"mode": "link", "slots": [], "starts": [], "minutes": int(minutes), "tz": None, "zone": "UK", "link": link,
                 "note": (note + " " if note else "") + LINK_NOTE}
     return {"mode": "none", "slots": [], "starts": [], "minutes": int(minutes), "tz": None, "zone": "UK", "link": "",
-            "note": (note + " " if note else "") + NOT_CONNECTED}
+            "note": (note or "Booking isn't connected yet, so no call times were offered.") + " " + NOT_CONNECTED}
 
 
 def none(reason=""):

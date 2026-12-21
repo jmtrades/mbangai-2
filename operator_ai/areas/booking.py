@@ -9,7 +9,7 @@ is a clarification question, never a guess. The calendar account the request was
 create that times out is held as UNKNOWN with its request id: never a blind second create."""
 import datetime as dt, re, uuid
 from zoneinfo import ZoneInfo
-from .. import exec_hub as hub, booking_state as BS
+from .. import exec_hub as hub, booking_state as BS, google_evidence as evidence
 
 B = "https://www.googleapis.com/calendar/v3"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -17,10 +17,13 @@ EMAIL = re.compile(r"[\w.+'-]+@[\w-]+(?:\.[\w-]+)+")
 NOTE = "Booked with help from an AI assistant."
 DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
-def _tok(h, c):
+def _tok(h, c, *requirements):
     if h.mode != "live": return {}
     t = h.req("POST", TOKEN_URL, data={"grant_type": "refresh_token", "client_id": c.get("client_id"), "client_secret": c.get("client_secret"), "refresh_token": c.get("refresh_token")})
-    return {"Authorization": f"Bearer {t.get('access_token')}", "Accept": "application/json"}
+    token = evidence.bearer(t, *(requirements or (evidence.CALENDAR_BUSY, evidence.CALENDAR_WRITE)))
+    if not token:
+        raise hub.ExError("Calendar access wasn't confirmed.", "Reconnect the calendar and allow the requested permissions.", "auth")
+    return {"Authorization": f"Bearer {token}", "Accept": "application/json"}
 
 def _cal(ctx): return (ctx["conn"].get("calendar_id") or "primary") if ctx["mode"] == "live" else "practice"
 def _z(p): return ZoneInfo(p.get("tz") or "Europe/London")
@@ -39,10 +42,11 @@ def _label(p):
 
 def busy(h, ctx, hd, start, end):
     j = h.req("POST", f"{B}/freeBusy", headers=hd, json_body={"timeMin": start.isoformat(), "timeMax": end.isoformat(), "items": [{"id": _cal(ctx)}]}) or {}
-    out = []
-    for cal in (j.get("calendars") or {}).values():
-        if cal.get("errors"): raise hub.ExError("Google couldn't read that calendar's busy times.", "Check the calendar id and that the OAuth account can see it.", "permission")
-        out += [(dt.datetime.fromisoformat(b["start"].replace("Z", "+00:00")), dt.datetime.fromisoformat(b["end"].replace("Z", "+00:00"))) for b in cal.get("busy") or []]
+    try:
+        out = evidence.availability(j, _cal(ctx))
+    except (ValueError, OverflowError):
+        raise hub.ExError("The calendar didn't confirm availability. This time may be listed as busy or no longer free.",
+                          "Check the calendar in Connections and refresh availability.", "provider") from None
     return [(bs, be) for bs, be in out if bs < end and be > start]
 
 def held(ctx, start, end, exclude=None):
@@ -67,7 +71,7 @@ def run_slots(h, p, ctx):
     z = _z(p); now = dt.datetime.fromisoformat(p["now"]) if p.get("now") else dt.datetime.now(dt.timezone.utc)
     days, mins = int(p.get("days") or 5), int(p.get("minutes") or 30)
     end = now + dt.timedelta(days=days + 1)
-    b = busy(h, ctx, _tok(h, ctx["conn"]), now, end) + held(ctx, now, end)
+    b = busy(h, ctx, _tok(h, ctx["conn"], evidence.CALENDAR_BUSY), now, end) + held(ctx, now, end)
     sl = free_slots(b, now, days, mins, z)
     return {"rows": [{"when": s.strftime("%a %d %b %H:%M"), "start": s.isoformat(), "minutes": mins} for s in sl], "tz": str(z)}
 
@@ -75,8 +79,10 @@ def run_events(h, p, ctx):
     """K-9: read the events on the connected Google Calendar between p['start'] and p['end'] (ungated, read-only). Only times and titles
     are returned: attendee emails and descriptions stay in Google."""
     z = _z(p); start, end = dt.datetime.fromisoformat(p["start"]), dt.datetime.fromisoformat(p["end"])
-    j = h.req("GET", f"{B}/calendars/{_cal(ctx)}/events", headers=_tok(h, ctx["conn"]),
+    j = h.req("GET", f"{B}/calendars/{_cal(ctx)}/events", headers=_tok(h, ctx["conn"], evidence.CALENDAR_READ),
               params={"timeMin": start.isoformat(), "timeMax": end.isoformat(), "singleEvents": "true", "orderBy": "startTime", "maxResults": 50}) or {}
+    if ctx["mode"] == "live" and (not evidence.success(j) or not isinstance(j.get("items"), list)):
+        raise hub.ExError("I couldn't verify your calendar events.", "Try refreshing your calendar.", "provider")
     rows = []
     for e in j.get("items") or []:
         if e.get("status") == "cancelled": continue
@@ -109,6 +115,9 @@ def _record(p, ctx, s, e, acct, gen, title):
     if p.get("booking_id") and not rec: raise hub.ExError("That booking doesn't exist in this workspace.", "Check the booking id.", "not_found")
     if not rec:
         rec = next((r for r in BS.holds(s, e, account=acct) if r["state"] == "requested" and r["attendee"] == p["email"].lower() and r["start_utc"] == BS.iso_utc(s)), None)
+    if rec and (rec["attendee"].casefold() != p["email"].casefold() or rec["start_utc"] != BS.iso_utc(s) or rec["end_utc"] != BS.iso_utc(e)):
+        raise hub.ExError("The guest or time no longer matches the booking request.",
+                          "Review the original booking before approving a change.", "invalid")
     if not rec:
         try: BS.collision(s, e, account=acct)
         except BS.BookingError as ex: raise _ex(ex)
@@ -120,8 +129,19 @@ def _prep_book(p):
     from .. import booking_notify as _BN
     p["notify"] = _BN.resolve(p.get("notify")); return p
 
+def _check_guest(ctx, email):
+    if ctx["mode"] != "live":
+        return
+    from ..live import gcal
+    try:
+        gcal.check_attendee(email)
+    except gcal.BlockedAttendee:
+        raise hub.ExError("This guest can't receive a calendar invitation.",
+                          "Check the email address and your calendar's blocked guests.", "permission") from None
+
 def run_book(h, p, ctx):
     if not EMAIL.fullmatch(p.get("email") or ""): raise hub.ExError("The booking needs the guest's email address.", "Add it and ask again.", "invalid")
+    _check_guest(ctx, p["email"])
     s = _start(p); e = BS.add_minutes(s, p.get("minutes") or 30)
     if s < dt.datetime.now(dt.timezone.utc) and not p.get("_allow_past"): raise hub.ExError("That time has already passed.", "Pick a future time.", "invalid")
     acct, gen = _bound(p, ctx)
@@ -142,16 +162,15 @@ def run_book(h, p, ctx):
             "start": {"dateTime": s.isoformat(), "timeZone": str(_z(p))}, "end": {"dateTime": e.isoformat(), "timeZone": str(_z(p))},
             "attendees": [{"email": p["email"]}], "conferenceData": {"createRequest": {"requestId": rid, "conferenceSolutionKey": {"type": "hangoutsMeet"}}},
             "reminders": {"useDefault": True}}
-    from .. import booking_notify as _BN   # S3: an explicit notify choice (sandbox default: nobody); the card says which
-    try: j = h.req("POST", f"{B}/calendars/{_cal(ctx)}/events", headers=hd, json_body=body, params={"sendUpdates": "all" if _BN.resolve(p.get("notify")) else "none", "conferenceDataVersion": 1}) or {}
+    try: j = h.req("POST", f"{B}/calendars/{_cal(ctx)}/events", headers=hd, json_body=body, params={"sendUpdates": _updates(p), "conferenceDataVersion": 1}) or {}
     except hub.ExError as ex:
         if ex.kind == "unknown":
             BS.mark_unknown(rec["id"], rid, str(ex))
             raise hub.ExError(f"{ex} Booking {rec['id']} is held as UNKNOWN (request {rid}); I won't create a second event.", ex.fix, "unknown")
         raise
-    if not j.get("id"):
-        BS.mark_unknown(rec["id"], rid, "no event id in the reply")
-        raise hub.ExError("Google answered without an event id, so it's unknown whether the event exists; the booking is held, not confirmed.",
+    if not evidence.event_matches(j, s, e, guest=p["email"]):
+        BS.mark_unknown(rec["id"], rid, "event response did not confirm the request")
+        raise hub.ExError("The calendar didn't confirm the requested event. I've held the booking to prevent a duplicate.",
                           "Check the calendar before trying again.", "unknown")
     try: rec = BS.confirm(rec["id"], j["id"], j, account_id=acct, generation=gen, link=j.get("htmlLink"), meet=j.get("hangoutLink"), action_id=ctx.get("action"))
     except BS.BookingError as ex: raise _ex(ex)
@@ -162,20 +181,21 @@ def readback_book(h, p, ctx, row=None):
     ours when the guest is an attendee and it starts at the requested time; then the booking is confirmed from that readback."""
     s = _start(p); e = BS.add_minutes(s, p.get("minutes") or 30); acct, gen = _acct(ctx)
     rec = BS.get(p["booking_id"]) if p.get("booking_id") else next((r for r in BS.list_bookings(state="unknown", attendee=p.get("email")) if r["start_utc"] == BS.iso_utc(s)), None)
-    if not rec or rec["state"] != "unknown": return None
+    if not rec or rec["state"] != "unknown" or rec.get("provider_event_id"): return None
+    if rec["attendee"].casefold() != p["email"].casefold() or rec["start_utc"] != BS.iso_utc(s) or rec["end_utc"] != BS.iso_utc(e):
+        return None
     th = hub.Http("booking", h.mode, h.action); hd = _tok(th, ctx["conn"]); h.calls += th.calls   # the token exchange is a POST in form only (nothing is sent); audited with the readback
     j = h.req("GET", f"{B}/calendars/{_cal(ctx)}/events", headers=hd,
               params={"timeMin": BS.iso_utc(s - dt.timedelta(minutes=1)), "timeMax": BS.iso_utc(e), "singleEvents": "true", "q": p["email"]}) or {}
-    want = s.astimezone(dt.timezone.utc)
-    for ev in j.get("items") or []:
-        if ev.get("status") == "cancelled" or not ev.get("id"): continue
-        st = (ev.get("start") or {}).get("dateTime")
-        if not st or BS._p(st).astimezone(dt.timezone.utc) != want: continue
-        if p["email"].lower() not in [(a.get("email") or "").lower() for a in ev.get("attendees") or []]: continue
-        try: rec = BS.confirm(rec["id"], ev["id"], ev, account_id=acct, generation=gen, link=ev.get("htmlLink"), meet=ev.get("hangoutLink"), action_id=ctx.get("action"))
-        except BS.BookingError as ex: raise _ex(ex)
-        return _result(rec)
-    return None
+    if not evidence.success(j) or not isinstance(j.get("items"), list):
+        return None
+    matches = [ev for ev in j["items"] if evidence.event_matches(ev, s, e, guest=p["email"], lookup=True)]
+    if len(matches) != 1 or j.get("nextPageToken"):
+        return None
+    ev = matches[0]
+    try: rec = BS.confirm(rec["id"], ev["id"], ev, account_id=acct, generation=gen, link=ev.get("htmlLink"), meet=ev.get("hangoutLink"), action_id=ctx.get("action"))
+    except BS.BookingError as ex: raise _ex(ex)
+    return _result(rec)
 
 def _live_rec(p, ctx):
     rec = BS.get(p.get("booking_id") or "")
@@ -185,12 +205,36 @@ def _live_rec(p, ctx):
     except BS.BookingError as ex: raise _ex(ex)
     return rec, acct, gen
 
+def _updates(p):
+    from .. import booking_notify
+    return "all" if booking_notify.resolve(p.get("notify")) else "none"
+
+def _change_event(h, method, rec, ctx, p, headers, **kwargs):
+    """A lost write response puts reminders on hold as well as the action itself."""
+    try:
+        return h.req(method, f"{B}/calendars/{_cal(ctx)}/events/{rec['provider_event_id']}",
+                     headers=headers, params={"sendUpdates": _updates(p)}, **kwargs)
+    except hub.ExError as exc:
+        if exc.kind == "unknown":
+            BS.mark_unknown(rec["id"], rec["provider_event_id"], "unconfirmed calendar change")
+        raise
+
 def run_cancel(h, p, ctx):
     rec, acct, gen = _live_rec(p, ctx)
     if rec["state"] == "cancelled": return _result(rec)
     note = ""
     if rec["state"] in BS.LIVE:
-        h.req("DELETE", f"{B}/calendars/{_cal(ctx)}/events/{rec['provider_event_id']}", headers=_tok(h, ctx["conn"]), params={"sendUpdates": "all"})
+        if _updates(p) == "all":
+            _check_guest(ctx, rec["attendee"])
+        reply = _change_event(h, "DELETE", rec, ctx, p, _tok(h, ctx["conn"], evidence.CALENDAR_WRITE))
+        if reply and (not evidence.success(reply) or reply.get("status", "cancelled") != "cancelled"
+                      or reply.get("id", rec["provider_event_id"]) != rec["provider_event_id"]):
+            BS.mark_unknown(rec["id"], rec["provider_event_id"], "unconfirmed cancellation")
+            raise hub.ExError("The calendar didn't confirm cancellation. Reminders are paused.",
+                              "Check the calendar before trying again.", "unknown")
+    elif rec["state"] == "unknown" and rec.get("provider_event_id"):
+        raise hub.ExError("The last calendar change hasn't been confirmed.",
+                          "Check the original event on the calendar before cancelling it.", "held")
     elif rec["state"] == "unknown": note = " The create had an unknown outcome, so check the calendar for a stray event."
     rec = BS.cancel(rec["id"], p.get("reason") or "", by=ctx.get("action"), provider_readback=rec["state"] in BS.LIVE)
     r = _result(rec); r["wording"] += note; return r
@@ -198,7 +242,9 @@ def run_cancel(h, p, ctx):
 def run_reschedule(h, p, ctx):
     rec, acct, gen = _live_rec(p, ctx)
     if rec["state"] == "cancelled": raise hub.ExError("That booking was cancelled.", "Make a new request instead.", "invalid")
-    if rec["state"] == "unknown": raise hub.ExError("That booking's create had an unknown outcome, so it can't be moved yet.", "Check the calendar first.", "held")
+    if rec["state"] == "unknown": raise hub.ExError("The calendar hasn't confirmed the last change, so this booking can't be moved yet.", "Check the calendar first.", "held")
+    if rec["state"] in BS.LIVE and _updates(p) == "all":
+        _check_guest(ctx, rec["attendee"])
     pp = {**p, "tz": p.get("tz") or rec["tz"]}
     s = _start(pp); mins = int(p.get("minutes") or rec["minutes"] or 30); e = BS.add_minutes(s, mins)
     if s < dt.datetime.now(dt.timezone.utc) and not p.get("_allow_past"): raise hub.ExError("That time has already passed.", "Pick a future time.", "invalid")
@@ -208,8 +254,12 @@ def run_reschedule(h, p, ctx):
         BS.collision(s, e, exclude=rec["id"], account=acct)
         j = None
         if rec["state"] in BS.LIVE:
-            j = h.req("PATCH", f"{B}/calendars/{_cal(ctx)}/events/{rec['provider_event_id']}", headers=hd, params={"sendUpdates": "all"},
-                      json_body={"start": {"dateTime": s.isoformat(), "timeZone": pp["tz"]}, "end": {"dateTime": e.isoformat(), "timeZone": pp["tz"]}}) or {}
+            j = _change_event(h, "PATCH", rec, ctx, p, hd,
+                              json_body={"start": {"dateTime": s.isoformat(), "timeZone": pp["tz"]}, "end": {"dateTime": e.isoformat(), "timeZone": pp["tz"]}}) or {}
+            if not evidence.event_matches(j, s, e, guest=rec["attendee"], event_id=rec["provider_event_id"]):
+                BS.mark_unknown(rec["id"], rec["provider_event_id"], "unconfirmed move")
+                raise hub.ExError("The calendar didn't confirm the new time. Reminders are paused.",
+                                  "Check the calendar before trying again.", "unknown")
         rec = BS.reschedule(rec["id"], s, mins, pp["tz"], readback=j, account_id=acct, generation=gen, by=ctx.get("action"))
     except BS.BookingError as ex: raise _ex(ex)
     return _result(rec)
@@ -228,13 +278,13 @@ def practice(method, url, body):
     return {}
 
 def _t(c):
-    h = hub.Http("booking", "live"); hd = _tok(h, c)
-    # t943u: freeBusy, not calendars.get. calendars.get needs a calendars/readonly scope this area never asks for (calendar.freebusy +
-    # calendar.events[.owned]), so the old check failed straight after every successful connect.
-    now = dt.datetime.now(dt.timezone.utc); cid = c.get("calendar_id") or "primary"
-    j = h.req("POST", f"{B}/freeBusy", headers=hd, json_body={"timeMin": now.isoformat(), "timeMax": (now + dt.timedelta(hours=1)).isoformat(), "items": [{"id": cid}]}) or {}
-    err = ((j.get("calendars") or {}).get(cid) or {}).get("errors")
-    if err: return False, f"Google couldn't read that calendar's availability ({(err[0] or {}).get('reason', 'error')})"
+    # Read free/busy only. Calendar metadata needs an extra scope members have not granted.
+    h = hub.Http("booking", "live")
+    now = dt.datetime.now(dt.timezone.utc)
+    try:
+        busy(h, {"mode": "live", "conn": c}, _tok(h, c), now, now + dt.timedelta(hours=1))
+    except hub.ExError:
+        return False, "I couldn't verify availability. Check the selected calendar and reconnect if needed."
     return True, "calendar availability readable"
 
 def _d_book(p):
@@ -242,11 +292,15 @@ def _d_book(p):
             f"the event" + (", and only then is the invite (Meet link) emailed" if p.get("notify", True) else ""))   # S3: the card's notify line says whether anyone is emailed
 def _d_cancel(p):
     r = BS.get(p.get("booking_id") or "")
-    return f"Cancel the {r['state']} booking with {r['attendee']} on {BS.when_label(r)} and email the cancellation" if r else "Cancel a booking"
+    if not r: return "Cancel a booking"
+    notice = " and email the cancellation" if r["state"] in BS.LIVE and _updates(p) == "all" else ". Nobody is notified."
+    return f"Cancel the {r['state']} booking with {r['attendee']} on {BS.when_label(r)}{notice}"
 def _d_move(p):
     r = BS.get(p.get("booking_id") or "")
-    return (f"Move the {r['state']} booking with {r['attendee']} from {BS.when_label(r)} to {_label({**p, 'tz': p.get('tz') or r['tz']})} and email the update"
-            if r else "Reschedule a booking")
+    if not r: return "Reschedule a booking"
+    notice = " and email the update" if r["state"] in BS.LIVE and _updates(p) == "all" else ". Nobody is notified."
+    when = _label({**p, "tz": p.get("tz") or r["tz"]})
+    return f"Move the {r['state']} booking with {r['attendee']} from {BS.when_label(r)} to {when}{notice}"
 
 # Phase H, part 2: no "verify" here. Every Google Calendar read needs a fresh access token first, and that token exchange is a POST, which
 # a read-back may never issue. The booking row is only CONFIRMED from Google's own answer carrying the event id (run_book / readback_book).
@@ -256,8 +310,8 @@ hub.area("booking", "Calendar booking", "google_calendar", {
     "slots": {"gate": None, "run": run_slots, "describe": lambda p: f"Read free {p.get('minutes') or 30}-min slots for the next {p.get('days') or 5} working days"},
     "book": {"gate": "send", "run": run_book, "no_verify": _NO_TOKEN, "describe": _d_book, "readback": readback_book, "prepare": _prep_book,
              "card_note": lambda p: __import__("operator_ai.booking_notify", fromlist=["x"]).line(p.get("notify"), "google")},
-    "cancel": {"gate": "send", "run": run_cancel, "no_verify": "A cancel deletes the event from Google Calendar, so there is nothing left to read back.", "describe": _d_cancel},
-    "reschedule": {"gate": "send", "run": run_reschedule, "no_verify": _NO_TOKEN, "describe": _d_move},
+    "cancel": {"gate": "send", "run": run_cancel, "no_verify": "A cancel deletes the event from Google Calendar, so there is nothing left to read back.", "describe": _d_cancel, "prepare": _prep_book},
+    "reschedule": {"gate": "send", "run": run_reschedule, "no_verify": _NO_TOKEN, "describe": _d_move, "prepare": _prep_book},
 }, practice, live_note="Invites go to real people: try it with your own second email first.", test=_t)
 
 def stamp_account(payload):
@@ -268,10 +322,10 @@ def stamp_account(payload):
 def propose_book(payload, user, thread_id=None):
     """Other packages: propose a booking (gated: owner tap). The card says REQUEST; the result says CONFIRMED only after readback."""
     return hub.propose("booking", "book", stamp_account(payload), user, thread_id)
-def propose_cancel(booking_id, user, thread_id=None, reason=""):
-    return hub.propose("booking", "cancel", stamp_account({"booking_id": booking_id, "reason": reason}), user, thread_id)
-def propose_reschedule(booking_id, start, user, thread_id=None, minutes=None, tz=None, fold=None):
-    p = {"booking_id": booking_id, "start": start.isoformat() if isinstance(start, dt.datetime) else start}
+def propose_cancel(booking_id, user, thread_id=None, reason="", *, notify=None):
+    return hub.propose("booking", "cancel", stamp_account({"booking_id": booking_id, "reason": reason, "notify": notify}), user, thread_id)
+def propose_reschedule(booking_id, start, user, thread_id=None, minutes=None, tz=None, fold=None, *, notify=None):
+    p = {"booking_id": booking_id, "notify": notify, "start": start.isoformat() if isinstance(start, dt.datetime) else start}
     if minutes: p["minutes"] = int(minutes)
     if tz: p["tz"] = tz
     if fold is not None: p["fold"] = fold

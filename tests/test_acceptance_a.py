@@ -461,7 +461,11 @@ class TestScenario4ServiceGoal:
                 assert B.list_bookings() == []                                                                                             # an offer is not a booking
                 # under its own approval card the booking is created through the executor, then read back
                 start = slots[0]["start_utc"]
-                net.on("POST", "oauth2.googleapis.com/token", {"access_token": "AT"}); net.on("POST", "/freeBusy", {"calendars": {}}); net.on("POST", "/events", {"id": "EV-A", "status": "confirmed", "htmlLink": "https://cal/a"})
+                # The success fixture must attest to availability on the connected calendar. Missing
+                # calendars now have a separate regression asserting that the invite is never attempted.
+                net.on("POST", "oauth2.googleapis.com/token", {"access_token": "AT"})
+                net.on("POST", "/freeBusy", {"calendars": {"primary": {"busy": []}}})
+                net.on("POST", "/events", {"id": "EV-A", "status": "confirmed", "htmlLink": "https://cal/a"})
                 a_ = BK.propose_book({"email": SAM, "start": start, "minutes": 45, "title": "Initial physio assessment"}, OWNER)
                 assert a_["status"] == "awaiting" and not [c for c in net.calls if c["url"].endswith("/events")]
                 done = hub.decide(a_["id"], "approved", OWNER); assert done["status"] == "done", done

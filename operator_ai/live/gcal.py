@@ -15,6 +15,7 @@ from __future__ import annotations
 import base64, datetime as dt, hashlib, re, time
 from zoneinfo import ZoneInfo
 from . import net
+from .. import google_evidence as evidence
 
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 BASE = "https://www.googleapis.com/calendar/v3"
@@ -78,18 +79,28 @@ class GoogleCalendar:
         if self._tok and time.time() < self._exp - 60: return self._tok
         r = net.request("POST", TOKEN_URL, tenant=self.tenant, idempotent=True, data={"grant_type": "refresh_token", "refresh_token": self._c["refresh_token"],
                         "client_id": self._c.get("client_id", ""), "client_secret": self._c["client_secret"]})
-        j = r.json(); self._tok = j["access_token"]; self._exp = time.time() + int(j.get("expires_in", 3600)); return self._tok
+        try:
+            j = r.json()
+            token = evidence.bearer(j, evidence.CALENDAR_BUSY, evidence.CALENDAR_WRITE)
+            if not token:
+                raise ValueError
+            ttl = int(j.get("expires_in", 3600))
+            if ttl <= 0:
+                raise ValueError
+        except (TypeError, ValueError, OverflowError):
+            raise net.LiveError("Calendar access wasn't confirmed. Reconnect your calendar.") from None
+        self._tok, self._exp = token, time.time() + ttl
+        return self._tok
     def _h(self): return {"Authorization": f"Bearer {self._token()}", "Accept": "application/json"}
     def _cal(self): return f"{BASE}/calendars/{_q(self.calendar_id)}"
     def calendar_meta(self): return net.request("GET", self._cal(), tenant=self.tenant, headers=self._h()).json()
     def busy(self, start: dt.datetime, end: dt.datetime):
         r = net.request("POST", f"{BASE}/freeBusy", tenant=self.tenant, idempotent=True, headers=self._h(),
                         json={"timeMin": _iso(start), "timeMax": _iso(end), "items": [{"id": self.calendar_id}]})
-        cal = (r.json().get("calendars") or {}).get(self.calendar_id) or {}
-        if cal.get("errors"): raise net.LiveError(f"freeBusy error for calendar: {cal['errors'][0].get('reason')}")
-        if not isinstance(cal.get("busy"), list):
-            raise net.LiveError("Google did not confirm availability for the selected calendar.")
-        return [(_parse(b["start"]), _parse(b["end"])) for b in cal["busy"]]
+        try:
+            return evidence.availability(r.json(), self.calendar_id)
+        except (ValueError, OverflowError):
+            raise net.LiveError("Google did not confirm availability for the selected calendar.") from None
     def get_event(self, eid): return net.request("GET", f"{self._cal()}/events/{eid}", tenant=self.tenant, headers=self._h()).json()
     def create_event(self, eid, summary, description, start, end, tz, attendee, send_updates="all"):
         body = {"id": eid, "summary": summary, "description": description, "start": {"dateTime": _iso(start), "timeZone": tz},
@@ -102,13 +113,18 @@ class GoogleCalendar:
         except net.LiveError as e:
             if e.status != 409: raise
             ev = self.get_event(eid); dup = True                    # already created by an earlier attempt: no second invite
+        if not evidence.event_matches(ev, start, end, guest=attendee, event_id=eid):
+            raise net.LiveError("The calendar didn't confirm the booking. Check the event before trying again.")
         return {"id": ev.get("id"), "html_link": ev.get("htmlLink"), "status": ev.get("status"), "duplicate": dup, "mode": self.mode,
                 "invite_sent": send_updates == "all" and not dup}
     def update_event(self, eid, start, end, tz, send_updates="all"):
         """Move an event (PATCH start/end). Returns the provider's readback of the moved event."""
         r = net.request("PATCH", f"{self._cal()}/events/{eid}", tenant=self.tenant, idempotent=True, headers=self._h(), params={"sendUpdates": send_updates},
                         json={"start": {"dateTime": _iso(start), "timeZone": tz}, "end": {"dateTime": _iso(end), "timeZone": tz}})
-        ev = r.json(); return {"id": ev.get("id"), "status": ev.get("status"), "start": (ev.get("start") or {}).get("dateTime"), "mode": self.mode, "update_sent": send_updates == "all"}
+        ev = r.json()
+        if not evidence.event_matches(ev, start, end, event_id=eid):
+            raise net.LiveError("The calendar didn't confirm the move. Check the event before trying again.")
+        return {"id": ev.get("id"), "status": ev.get("status"), "start": (ev.get("start") or {}).get("dateTime"), "mode": self.mode, "update_sent": send_updates == "all"}
     def delete_event(self, eid, send_updates="all"):
         """Cancel an event (DELETE, cancellation emailed when send_updates='all'). A 404/410 counts as already gone, not an error."""
         try: net.request("DELETE", f"{self._cal()}/events/{eid}", tenant=self.tenant, idempotent=True, headers=self._h(), params={"sendUpdates": send_updates})

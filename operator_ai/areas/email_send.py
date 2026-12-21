@@ -8,7 +8,7 @@ from .. import swallowed as _sw   # audit 596beae5 item 31: swallowed exceptions
 import base64, imaplib, json, re, smtplib, time, uuid
 from email.message import EmailMessage
 from email.utils import formataddr
-from .. import connections, db, exec_hub as hub, settings
+from .. import connections, db, exec_hub as hub, google_evidence as evidence, settings
 
 F = connections.F
 SG = "https://api.sendgrid.com/v3/mail/send"
@@ -35,13 +35,19 @@ def _t_email(c):
             return False, "SendGrid did not confirm mail.send permission."
         return True, "SendGrid confirmed mail.send permission."
     if p == "gmail":
-        # t943u: gmail.send can't call users.getProfile (that needs a read scope). Check the token with the OpenID userinfo the connect
-        # flow already asks for (openid email); a hand-made gmail.send-only token just proves it refreshes.
-        hd = _gmail_headers(h, c)
-        try: who = (h.req("GET", "https://openidconnect.googleapis.com/v1/userinfo", headers=hd) or {}).get("email", "")
-        except hub.ExError: who = ""
-        if not who: return True, "Gmail sending token works"
-        return (who.lower() == (c.get("from_email") or "").lower(), f"signed in as {who}")
+        # userinfo uses the openid/email grants. Refresh alone cannot identify the
+        # mailbox, and asking for a mailbox read scope just to test would be excessive.
+        try:
+            hd = _gmail_headers(h, c)
+            profile = h.req("GET", "https://openidconnect.googleapis.com/v1/userinfo", headers=hd)
+        except hub.ExError:
+            return False, "I couldn't verify the sending mailbox. Retry or reconnect Gmail with your sending account."
+        who = profile.get("email") if evidence.success(profile) else None
+        if not isinstance(who, str) or not EMAIL.fullmatch(who) or profile.get("email_verified", True) is not True:
+            return False, "Reconnect Gmail and allow access to your email address to verify the sender."
+        if who.casefold() != (c.get("from_email") or "").strip().casefold():
+            return False, "The signed-in mailbox doesn't match the sender. Reconnect with the correct account."
+        return True, "The sending mailbox matches the connected account."
     if p == "smtp":
         s = _smtp(c); s.quit(); return True, "SMTP login works"
     return False, "provider must be sendgrid, gmail or smtp"
@@ -60,11 +66,12 @@ connections.CONN.setdefault("email_send", dict(
             F("imap_host", "IMAP host (SMTP only: to catch unsubscribes and bounces)", False, False)],
     test=_t_email))
 
-def _gmail_headers(h, c):
+def _gmail_headers(h, c, *, sending=True):
     t = h.req("POST", TOKEN_URL, data={"grant_type": "refresh_token", "client_id": c.get("client_id"), "client_secret": c.get("client_secret"), "refresh_token": c.get("refresh_token")})
-    if h.mode == "live" and (not isinstance(t, dict) or not str(t.get("access_token") or "").strip()):
-        raise hub.ExError("Google did not confirm Gmail access.", "Reconnect Gmail.", "auth")
-    return {"Authorization": f"Bearer {t.get('access_token')}", "Content-Type": "application/json"}
+    token = evidence.bearer(t, evidence.MAIL_SEND) if sending else evidence.bearer(t)
+    if not token:
+        raise hub.ExError("Gmail access wasn't confirmed.", "Reconnect Gmail and allow the requested permissions.", "auth")
+    return {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
 def _smtp(c):
     port = int(c.get("smtp_port") or 587)
@@ -134,7 +141,11 @@ def send_one(h, c, mode, to, subject, body):
     m.set_content(body)
     if prov == "gmail":
         j = h.req("POST", GM, headers=_gmail_headers(h, c), json_body={"raw": base64.urlsafe_b64encode(m.as_bytes()).decode()})
-        return (j or {}).get("id") or None
+        mid = j.get("id") if evidence.success(j) else None
+        if not isinstance(mid, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,256}", mid):
+            raise hub.ExError("Gmail didn't confirm whether the message was sent.",
+                              "Check your Sent folder before trying again.", "unknown")
+        return mid
     h.calls.append({"method": "SMTP", "url": f"smtp://{c.get('smtp_host')}:{c.get('smtp_port') or 587}"})
     s = _smtp(c)
     try: s.send_message(m)
@@ -152,7 +163,14 @@ def _send_batch(h, p, ctx, subject, body):
     c = ctx["conn"]; sup = suppressed(); sent, skipped = [], []
     for to in p["to"]:
         if to.lower() in sup: skipped.append(to); continue
-        mid = send_one(h, c, ctx["mode"], to, subject, body + footer(c, p, to))
+        try:
+            mid = send_one(h, c, ctx["mode"], to, subject, body + footer(c, p, to))
+        except hub.ExError:
+            if not sent:
+                raise
+            # Replaying a partially accepted batch would duplicate earlier messages.
+            raise hub.ExError(f"The provider accepted {len(sent)} of {len(p['to'])} messages before the batch stopped.",
+                              "Check your sending history before retrying any recipients.", "unknown") from None
         sent.append({"to": to, "id": mid, "receipt": _receipt(mid)})
     return sent, skipped
 
@@ -316,7 +334,7 @@ def run_replies(h, p, ctx):
     elif prov == "gmail" and not _gmail_can_read():
         skipped = "Gmail: reply and unsubscribe scanning is off (MBang AI asks Gmail only for permission to send). Unsubscribe links in every email still work."
     elif prov == "gmail":
-        hd = _gmail_headers(h, c)
+        hd = _gmail_headers(h, c, sending=False)
         lst = h.req("GET", "https://gmail.googleapis.com/gmail/v1/users/me/messages", headers=hd,
                     params={"q": "newer_than:8d (unsubscribe OR stop OR \"remove me\" OR from:mailer-daemon OR from:postmaster)", "maxResults": 100})
         for m in (lst or {}).get("messages", []):
