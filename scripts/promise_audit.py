@@ -1,7 +1,7 @@
 """P9 #12: every feature the landing page lists as live must work for a fresh self-sign-up member.
 
-Reads the inventory straight from web/src/door/Landing.tsx (so a new item without a mapping FAILS), maps each live item (not marked
-"R" / Rolling out) to the member route that delivers it, and calls each one as a fresh member.
+Reads the inventory straight from web/src/door/Landing.tsx (so a new item without a mapping FAILS), checks both included and
+conditional member routes. A 2xx only proves reachability. It never verifies an external service or grant.
 
   offline (default, used by tests/test_promise_audit.py): provisions a labelled throwaway workspace in the LOCAL database and calls
       the app through FastAPI's TestClient. Nothing leaves the machine; no AI call (OPERATOR_DISABLE_LLM=1 is set).
@@ -20,10 +20,22 @@ if str(ROOT) not in sys.path: sys.path.insert(0, str(ROOT))
 
 # item -> member route (GET unless a (method, path, body) tuple). One route per promise: the screen's own data endpoint.
 MAP = {
+    # Conditional tasks have to resolve even when a prerequisite is missing.
+    "Answers grounded in our SOPs": "/api/coach/status",
+    "Recording reviews": "/api/mbang/capabilities",
+    "Reads accessible public pages": "/api/browser/capabilities",
+    "Your own domain": "/api/mbang/custom-domains",
+    "VSL funnel builds": "/api/mbang/vslfunnel",
+    "UGC-style and studio video ads": "/api/mbang/creatives/limits",
+    "Goals that turn into a running plan": "/api/mbang/goals/engine",
+    "Scheduled reminders and in-app reports": "/api/mbang/agent/schedules",
+    "Connects to the apps you use": "/api/mbang/exec/areas",
+    "Progress on active jobs": "/api/progress/tasks",
+    "Run history": "/api/runs",
     # 24/7 coaching
     "Ask anything, day or night": "/api/coach/status", "Coached in the programme's method": "/api/coach/status",
     # v6 landing (copy brief t914ua0, 4 Dec 2026): the renamed items map to the same routes
-    "Coached on my method, telling you exactly what to do": "/api/coach/status", "Runs a bottleneck analysis on your seven numbers": "/api/journey",
+    "A weekly action plan based on your numbers": "/api/journey", "Runs a bottleneck analysis on your seven numbers": "/api/journey",
     "Show-up value emails": "/api/outreach/loops", "Fulfillment system and SOPs": "/api/ops/sop/workflows",
     "Show-up plan, with value before the webinar": "/api/mbang/webinarrun",
     "Remembers your business": "/api/mbang/agent/memory", "Finds your one bottleneck": "/api/journey", "Your next moves, in order": "/api/studio/next",
@@ -63,7 +75,7 @@ MAP = {
     "Practice campaigns that spend nothing": "/api/mbang/meta/status",
     # follow-up
     "Lead follow-up sequences": "/api/growth/followup", "Show-up reminders": "/api/outreach/loops", "Win-back emails": "/api/growth/followup",
-    "Renewal scripts": "/api/ops/retention/onboarding-sequence", "Saved as drafts until your inbox is connected": "/api/inbox/drafts",
+    "Renewal scripts": "/api/ops/retention/onboarding-sequence", "Drafts you can review and edit": "/api/inbox/drafts",
     # onboarding and scaling
     "Guided set-up": "/api/tenant/onboard", "Business memory": "/api/mbang/agent/memory", "A scaling plan on your numbers": "/api/mbang/agent/scaling-plan",
     "90-day client delivery plans": "/api/clients", "Kickoff agendas and welcome messages": "/api/ops/retention/onboarding-sequence",
@@ -88,15 +100,14 @@ MAP = {
 }
 
 
-# Promises behind an owner switch that is OFF by default: while the switch is off the item counts as "Rolling out" (never a 403 failure);
-# with the switch on, its route is called like any live item. J10: voice stays hidden from members until it ships.
+# Full voice agent promises remain gated. Chat's separate voice controls have their own
+# member capability endpoint, even when a particular voice or device isn't available.
+CHAT_CONTROLS = {"Speak your question": "/api/mbang/agent/voice", "Hear every answer read aloud": "/api/mbang/agent/voice"}
 SWITCHED = {"Speak your question": "OPERATOR_VOICE_MEMBERS", "Hear every answer read aloud": "OPERATOR_VOICE_MEMBERS"}
 
 
 def switched_shown_live(text=None):
-    """G38: items behind an OFF switch that the landing page still shows without a Rolling out tag (must be empty). The landing page is
-    prerendered, so it can't read the switch: while voice is off the items carry "R"; drop the tag in Landing.tsx only once the speech
-    path passes a live check on the release sha AND OPERATOR_VOICE_MEMBERS=1."""
+    """A gated voice feature may never be advertised as unconditional while disabled."""
     return [item for _g, item, ro in landing_items(text) if item in SWITCHED and not ro and not _switch_on(SWITCHED[item])]
 
 
@@ -104,21 +115,49 @@ def _switch_on(name):
     return (os.environ.get(name) or "").strip().lower() in ("1", "true", "on", "yes")
 
 
-def landing_items(text=None):
-    """[(group, item, rolling_out)] parsed from the RUNS constant in Landing.tsx."""
+def catalogue(text=None):
+    """Read the exact descriptors, rejecting malformed lists and unknown availability codes."""
     src = text if text is not None else LANDING.read_text(encoding="utf-8")
-    block = src.split("const RUNS:", 1)[1].split("];", 1)[0]
+    block = src.split("const RUNS:", 1)[1].split("= [", 1)[1].split("];", 1)[0]
+    group_pattern = re.compile(r'\s*\{\s*g:\s*[`"]([^`"]+)[`"],\s*items:\s*')
+    pos = 0
     out = []
-    for g, items in re.findall(r'\{\s*g:\s*[`"]([^`"]+)[`"],\s*items:\s*\[(.*?)\]\s*\}', block, re.S):
-        for m in re.finditer(r'\[\s*"([^"]+)"\s*,\s*"R"\s*\]|"([^"]+)"', items):
-            if m.group(1): out.append((g, m.group(1), True))
-            elif m.group(2) and m.group(2) != "R": out.append((g, m.group(2), False))
+    while block[pos:].strip():
+        group = group_pattern.match(block, pos)
+        if not group:
+            raise ValueError("Unrecognised catalogue group")
+        items, pos = json.JSONDecoder().raw_decode(block, group.end())
+        end = re.compile(r'\s*\}\s*,?').match(block, pos)
+        if not end or not isinstance(items, list) or not items:
+            raise ValueError("Missing group items")
+        pos = end.end()
+        for entry in items:
+            if isinstance(entry, str) and entry.strip():
+                title, state, requirement = entry, "included", ""
+            elif isinstance(entry, list) and all(isinstance(v, str) and v.strip() for v in entry):
+                if len(entry) == 2 and entry[1] == "R":
+                    title, state, requirement = entry[0], "roadmap", ""
+                elif len(entry) == 3 and entry[1] == "S":
+                    title, state, requirement = entry[0], "conditional", entry[2]
+                else:
+                    raise ValueError("Invalid availability or missing requirement")
+            else:
+                raise ValueError("Invalid catalogue entry")
+            out.append((group[1], title, state, requirement))
+    if not out:
+        raise ValueError("No catalogue found")
     return out
+
+
+def landing_items(text=None):
+    """Compatibility view: a restricted feature must never count as an unconditional promise."""
+    return [(g, item, state != "included") for g, item, state, _ in catalogue(text)]
 
 
 def _offline_client():
     """A throwaway data dir (like tests/conftest.py): never the real local or live data, never the knowledge store's views."""
     import tempfile, atexit, shutil
+    tmp = None
     if "operator_ai" not in sys.modules:
         tmp = tempfile.mkdtemp(prefix="opai_audit_")
         os.environ["OPERATOR_DATA_DIR"] = tmp; os.environ["OPERATOR_DEMO_DB"] = os.path.join(tmp, "operator.db")
@@ -126,17 +165,24 @@ def _offline_client():
         atexit.register(shutil.rmtree, tmp, True)
     os.environ["OPERATOR_DISABLE_LLM"] = "1"
     from fastapi.testclient import TestClient
-    from operator_ai import app as A, db, tenancy
+    from operator_ai import app as A, db, tenancy, config, credits
+    # The standalone audit must exercise the real membership gate. Only seed a plan
+    # in the fresh, temporary data directory we made above, never a caller's database.
+    if tmp and (Path(config.DATA_DIR).resolve() != Path(tmp).resolve()
+                or not Path(db.DB).resolve().is_relative_to(Path(tmp).resolve())):
+        raise RuntimeError("The audit needs an isolated test workspace")
     with db.use(db.DB): db.init()
     tid = f"pa{uuid.uuid4().hex[:8]}"; email = f"{tid}@example.invalid"; pw = uuid.uuid4().hex + "Aa1!"
-    tenancy.provision(tid, f"Promise Audit {tid} (TEST DELETE ME)", "client", owner_username=email, owner_password=pw)
+    tenancy.provision(tid, f"DEMO Promise Audit {tid} (TEST DELETE ME)", "client", owner_username=email, owner_password=pw)
     tenancy.add_login(email, tid)   # what buyer signup does: the email signs in inside this workspace only
     with tenancy.use(tenancy.get(tid) if hasattr(tenancy, "get") else tid):
         from operator_ai import schema; schema.init_bound()   # what buyer signup does for every new workspace (buyer.py)
         from operator_ai import buyer; buyer.init_team_tables() if hasattr(buyer, "init_team_tables") else None
+        if tmp:
+            credits.set_plan("membership", "DEMO audit", expected_plan="free")
     c = TestClient(A.app)
     r = c.post("/api/auth/login", json={"username": email, "password": pw})
-    if r.status_code != 200: raise SystemExit(f"offline login failed: {r.status_code} {r.text[:200]}")
+    if r.status_code != 200: raise SystemExit(f"offline login failed: {r.status_code}")
     return c
 
 
@@ -153,22 +199,27 @@ def _live_client(base, email, pw_env):
 def audit(client=None, text=None, live=False):
     c = client or _offline_client()
     rows, cache = [], {}
-    for g, item, ro in landing_items(text):
-        if ro or (item in SWITCHED and not _switch_on(SWITCHED[item])):
-            rows.append({"group": g, "item": item, "status": "rolling out", "ok": True}); continue
-        route = MAP.get(item)
+    for g, item, state, requirement in catalogue(text):
+        info = {"group": g, "item": item, "availability": state, "requirement": requirement}
+        if state == "roadmap":
+            rows.append({**info, "status": "rolling out", "ok": True}); continue
+        if state == "included" and item in SWITCHED and not _switch_on(SWITCHED[item]):
+            rows.append({**info, "status": "DISABLED FEATURE ADVERTISED", "ok": False}); continue
+        route = (CHAT_CONTROLS.get(item) if state == "conditional" else None) or MAP.get(item)
         if not route:
-            rows.append({"group": g, "item": item, "route": None, "status": "NO ROUTE MAPPED", "ok": False}); continue
+            rows.append({**info, "route": None, "status": "NO ROUTE MAPPED", "ok": False}); continue
         if route not in cache:
             try: cache[route] = c.get(route).status_code
             except Exception as e: cache[route] = f"error {type(e).__name__}"
         code = cache[route]
-        rows.append({"group": g, "item": item, "route": route, "status": code, "ok": isinstance(code, int) and 200 <= code < 300})
+        rows.append({**info, "route": route, "status": code, "ok": isinstance(code, int) and 200 <= code < 300})
     # one write on the member's own drill deck (test workspace only): grade the first due card
     try:
         due = (c.get("/api/practice/drills").json() or {}).get("due") or []
         if due:
-            code = c.post(f"/api/practice/drills/{due[0]['id']}", json={"grade": "again"}).status_code
+            # Same-origin, session-bound request, exactly as in the signed-in member UI.
+            headers = {"Origin": str(c.base_url).rstrip("/"), "X-CSRF-Token": c.cookies.get("opai_csrf", "")}
+            code = c.post(f"/api/practice/drills/{due[0]['id']}", json={"grade": "again"}, headers=headers).status_code
             rows.append({"group": "24/7 coaching", "item": "Objection practice: grade a drill (POST)", "route": "/api/practice/drills/{id}", "status": code, "ok": 200 <= code < 300})
     except Exception as e:
         rows.append({"group": "24/7 coaching", "item": "Objection practice: grade a drill (POST)", "status": f"error {type(e).__name__}", "ok": False})
@@ -187,7 +238,7 @@ def main(argv=None):
     else:
         for r in rows: print(f"{'OK  ' if r['ok'] else 'FAIL'} {r['status']!s:>12}  {r['group']} / {r['item']}  {r.get('route') or ''}")
     live_n = sum(1 for r in rows if r["status"] != "rolling out")
-    print(f"PROMISE AUDIT {'PASS' if not bad else 'FAIL'}: {live_n - len(bad)}/{live_n} live items reachable for a fresh member")
+    print(f"PROMISE AUDIT {'PASS' if not bad else 'FAIL'}: {live_n - len(bad)}/{live_n} member route checks passed (external delivery excluded)")
     return 0 if not bad else 1
 
 

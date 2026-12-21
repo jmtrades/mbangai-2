@@ -1,7 +1,7 @@
 /* v6 (4 Dec 2026, Junior t913u/t914u): direction C "engraved metal": true black, platinum-gold metal on display type and the
    primary button only, the engraved dial in the hero, and the copy brief (t914ua0) with the founder's approved first-person hero.
    Public landing v3 (15 Nov 2026): autonomy-led copy, the full "everything it runs for you" inventory (items not live for
-   everyone carry a "Coming soon" tag), the one-AI team stack (roles only, no money figures) and an example day.
+   everyone explain their requirements or appear in the roadmap), the one-AI team stack (roles only, no money figures) and an example day.
    Built on v2: Prerendered into door.html at build time (scripts/prerender-door.mjs) and hydrated, so the headline
    paints before any JavaScript runs. Section order (layout backbone kept from the reference study): hero with a working product
    visual, commitments strip, what it does (bento), who it's for, how it works (4-step walkthrough), why it's different (3 rows),
@@ -358,7 +358,7 @@ function DiffRows() {
     { t: "It knows our SOPs,", r: "and it'll tell you what you don't want to hear.", d: "Answers follow our SOPs and your own business profile. If it doesn't know, it says so.",
       v: (<div className="grid gap-2 text-[13px]"><div className="rounded-[12px] bg-white/[0.06] p-4 ring-1 ring-white/10"><p className="text-white/85">Built on your business</p>
         <ul className="mt-3 grid gap-2 text-white/70"><li className="border-l-2 border-white/20 pl-3"><span className="text-white">Your offer profile</span><span className="block">Buyer: new coaches, first high-ticket clients</span></li></ul></div></div>) },
-    { t: "It talks you through it.", r: "Out loud, if you like.", d: "Answers can be read aloud by a labelled AI avatar, so it feels like a session, not a search box. It's always marked as AI, and the text is always there.",
+    { t: "It talks you through it.", r: "Out loud, if you like.", d: "Turn on spoken replies on a supported device, or choose a voice or avatar call when available in your workspace. It's always marked as AI, and the text is always there.",
       v: (<div className="flex items-center gap-4 rounded-[12px] bg-white/[0.06] p-4 ring-1 ring-white/10"><Avatar size={88} still /><div className="grid gap-2"><AvatarLabel /><p className="text-[13.5px] leading-snug text-white/80">“Let's fix your show-up rate first. Three value emails, starting 48 hours out.”</p></div></div>) },
     { t: "It asks before it acts.", r: "Every time.", d: "Nothing is sent, posted, published or spent until you approve it. Ad spend stays inside caps you set. Every build shows its credit cost first.",
       v: (<div className="grid place-items-center"><ApprovalCard /></div>) },
@@ -378,53 +378,154 @@ function DiffRows() {
   );
 }
 
-/* ------------------------------------------------------------------ everything it runs for you (the full inventory)
-   Every item maps to a real part of the product. Items marked R are built but not switched on for every member yet, and the
-   page says so ("Coming soon"). Source of truth for statuses: the 15 Nov readiness review. Never add an item that doesn't exist. */
-type Item = string | [string, "R"];
+/* Public catalogue. Plain items are built in. S is conditional and carries the actual prerequisite.
+   R is excluded from the offer. scripts/promise_audit.py reads the same catalogue and checks both
+   built-in and conditional routes using a fresh member, without starting a paid action. */
+type Item = string | [string, "R"] | [string, "S", string];
 const RUNS: { g: string; items: Item[] }[] = [
-  { g: "24/7 coaching", items: ["Ask anything, day or night", "Coached on my method, telling you exactly what to do", "Remembers your business", "Runs a bottleneck analysis on your seven numbers", "Your next moves, in order", "Objection and script practice", "Feedback on anything you paste", ["Answers grounded in our SOPs", "R"]] },
-  { g: `Talk to ${PRODUCT_BRAND}`, items: [["Speak your question", "R"], ["Hear every answer read aloud", "R"], ["Talking AI avatar sessions", "R"], "Live voice and video calls with the AI (members)"] },
-  { g: "Reviews", items: ["Sales call reviews", ["Loom reviews, from the link", "R"], "Ad reviews", "Funnel and page reviews", "VSL reviews", "Webinar reviews", ["Watches the recording itself", "R"]] },
+  { g: "24/7 coaching", items: ["Ask anything, day or night", "A weekly action plan based on your numbers", "Remembers your business", "Runs a bottleneck analysis on your seven numbers", "Your next moves, in order", "Objection and script practice", "Feedback on anything you paste", ["Answers grounded in our SOPs", "S", "The coach draws on the relevant playbook when it covers your question. Add your own numbers for a recommendation."]] },
+  { g: `Talk to ${PRODUCT_BRAND}`, items: [["Speak your question", "S", "When the mic appears in chat, allow microphone access and tap to record. You can also type."], ["Hear every answer read aloud", "S", "Turn on spoken replies in chat. Playback depends on your device and can be shorter for long messages."], ["Live voice and video calls with the AI (members)", "S", "Choose voice or the labelled AI avatar from the call menu. Calls depend on workspace access and daily limits."]] },
+  { g: "Reviews", items: ["Sales call reviews", ["Loom reviews, from the link", "R"], "Ad reviews", "Funnel and page reviews", "VSL reviews", "Webinar reviews", ["Recording reviews", "S", "For a Loom review, upload the recording or paste a transcript. Visual feedback uses only the frames the reviewer can read."]] },
   { g: "Offer and positioning", items: ["Niche and ideal client", "Offer stack", "Unique mechanism", "Price and value logic", "Messaging in your buyer's words"] },
-  { g: "Research", items: ["Market research", "Competitor ad breakdowns", "Live web search, with linked sources", "Reads any web page", "Reads the files and images you upload", "Where your buyers hang out", "Who to contact, and how many a day"] },
+  { g: "Research", items: ["Market research", "Competitor ad breakdowns", "Live web search, with linked sources", "Reads accessible public pages", "Reads the files and images you upload", "Where your buyers hang out", "Who to contact, and how many a day"] },
   { g: "Getting clients", items: ["Outreach plan", "DM, email and video-pitch scripts", "Follow-up sequences", "Sales call scripts", "Objection handling", "Lead qualifying", ["Books calls into your calendar", "R"]] },
-  { g: "Funnels and pages", items: ["Funnel maps", "Landing pages", "Registration pages", "Sales pages", "Thank-you pages", "Lead magnets", "Publishes when you approve", ["Your own domain", "R"], "Builds web apps with their own database (publishing is Beta)"] },
-  { g: "VSLs", items: ["Full scripts with timings", "Hooks", "Story, mechanism, offer, call to action", "VSL reviews", ["VSL funnel builds", "R"]] },
+  { g: "Funnels and pages", items: ["Funnel maps", "Landing pages", "Registration pages", "Sales pages", "Thank-you pages", "Lead magnets", "Publishes when you approve", ["Your own domain", "S", "On an eligible plan, choose a published page, add your DNS records and wait for verification."], ["Builds web apps with their own database (publishing is Beta)", "S", "Test your app privately before publishing. Public hosting depends on your workspace."]] },
+  { g: "VSLs", items: ["Full scripts with timings", "Hooks", "Story, mechanism, offer, call to action", "VSL reviews", "VSL funnel builds"] },
   { g: "Webinars", items: ["Webinar plan", "Slide-by-slide script", "The pitch", "Registration page", "Scheduling and the webinar room", "Calendar invites", "Show-up plan, with value before the webinar"] },
-  { g: "Ads", items: ["Angles and hooks", "Ad copy, 3+ variations", "Creative briefs", "Static ad creatives", ["Ads cut from your own footage", "R"], "Video ad scripts", "Carousels", "Campaign plans with kill and scale rules", "Practice campaigns that spend nothing", ["UGC-style and studio video ads", "R"], ["Launch and optimize in your Meta account", "R"]] },
-  { g: "Follow-up", items: ["Lead follow-up sequences", "Show-up value emails", "Win-back emails", "Renewal scripts", "Saved as drafts until your inbox is connected", ["Sends from your connected inbox", "R"]] },
-  { g: "Onboarding and your scaling plan", items: ["Guided set-up", "Business memory", "A scaling plan on your numbers", "90-day client delivery plans", "Kickoff agendas and welcome messages", ["Goals that turn into a running plan", "R"]] },
+  { g: "Ads", items: ["Angles and hooks", "Ad copy, 3+ variations", "Creative briefs", "Static ad creatives", ["Ads cut from your own footage", "S", "Attach a clip you have permission to use. Review the proposed cuts and cost before rendering."], "Video ad scripts", "Carousels", "Campaign plans with kill and scale rules", "Practice campaigns that spend nothing", ["UGC-style and studio video ads", "S", "Plan the shots and script in chat. Rendering requires video access and enough credits. You see the cost before you decide."], ["Launch and optimize in your Meta account", "R"]] },
+  { g: "Follow-up", items: ["Lead follow-up sequences", "Show-up value emails", "Win-back emails", "Renewal scripts", "Drafts you can review and edit", ["Sends from your connected inbox", "R"]] },
+  { g: "Onboarding and your scaling plan", items: ["Guided set-up", "Business memory", "A scaling plan on your numbers", "90-day client delivery plans", "Kickoff agendas and welcome messages", ["Goals that turn into a running plan", "S", "Workspace owners and coaches can review the steps, track progress and pause a run."]] },
   { g: "Accountability", items: ["Check-ins", "Weekly scorecard", "This week's actions, with owners", "Progress against your plan"] },
   { g: "Reporting", items: ["Weekly report", "KPI tree and targets", "Financial model", "Client reports, drafted", "Credits used per action", "A log of everything it did"] },
   { g: "Content and team", items: ["Content pillars", "Two-week posting plan", "Short-form scripts", "Fulfillment system and SOPs", "Retention and upsell plans", "Hiring plan and role scorecards"] },
-  { g: "Watch it work", items: ["Live progress on every job", "Every step it took, on the record", ["Its own computer and browser", "R"], "Does tasks on websites for you, with your approval (Beta)", ["Runs code for you", "R"], ["Recurring jobs on a schedule", "R"], ["Connects to the apps you use", "R"]] },
+  { g: "Watch it work", items: ["Progress on active jobs", "Run history", ["Its own computer and browser", "R"], ["Does tasks on websites for you, with your approval (Beta)", "S", "Browser access depends on the workspace. Review the proposed action before it runs."], ["Runs code for you", "R"], "Scheduled reminders and in-app reports", ["Connects to the apps you use", "S", "Choose an available tool in Connections and test your account. You can only run actions after a successful connection test."]] },
   { g: "Your command center", items: ["Everything in one view", "What's waiting for you", "Credits and usage", "Activity across your workspace"] },
   { g: "Control and approvals", items: ["One queue for everything outgoing", "Approve, edit or bin", "Spend caps you set", "Cost shown before it starts", "Practice mode", "Private workspace", "Plain warnings: “This spends money”"] },
 ];
-const RUNS_SOON = RUNS.reduce((n, x) => n + x.items.filter((i) => typeof i !== "string").length, 0);
-const RUNS_LIVE = RUNS.reduce((n, x) => n + x.items.length, 0) - RUNS_SOON;
-const Soon = () => <span className="ml-1 inline-flex -translate-y-px items-center rounded-full bg-[#1c1910] px-1.5 py-[2px] align-middle text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-[#d4c29a] ring-1 ring-[#3d3628]">Coming soon</span>;
+const examples: Record<string, string> = {
+  "24/7 coaching": "I’ll paste this month’s bookings, show-ups and sales. Which step should I fix first? Give me one change to test this week and the number to watch.",
+  [`Talk to ${PRODUCT_BRAND}`]: "Practise a price objection with me. Play the buyer, wait for my answer, then show me the sentence I should change.",
+  "Reviews": "Review my uploaded sales call. Point to the first moment I lost the buyer and suggest a better question for that point.",
+  "Offer and positioning": "Compare my offer with the alternatives my buyers mention. Where is the difference hard to explain? Rewrite that part in their words.",
+  "Research": "Compare the promises on three public competitor pages. Link to each source and separate observations from your hypotheses.",
+  "Getting clients": "Turn this enquiry into a three-message follow-up that ends with a booking invitation. Keep all three as drafts.",
+  "Funnels and pages": "Build a registration page for my workshop. Use my brand colours, include the speaker photo I uploaded and keep one clear action above the fold.",
+  "VSLs": "Build a video sales letter funnel around my offer. Include a timed opening, space for my video and an application page. Show me the draft first.",
+  "Webinars": "Turn my outline into a workshop with one exercise, a short demonstration and a closing invitation. Give me speaker notes for each slide.",
+  "Ads": "Cut my uploaded footage into three vertical ads with different openings. Keep the original audio and show me the proposed cuts before rendering.",
+  "Follow-up": "Write two short emails for people who registered but missed my event. Use the replay and the questions from the room. Keep them as drafts.",
+  "Onboarding and your scaling plan": "Use my target and current numbers to create a 90-day plan. Give each task an owner and a review date.",
+  "Accountability": "Compare this week’s actions with last week’s commitments. Which unfinished task matters most for my target?",
+  "Reporting": "Build a client report from the numbers I uploaded. Flag missing data and explain which changes are worth testing next.",
+  "Content and team": "Turn these customer questions into a two-week posting plan. Assign a format and an owner to each post.",
+  "Watch it work": "Every Monday at 9am, show me my weekly report in this workspace.",
+  "Your command center": "Show me unfinished projects and pending approvals. Which one is holding up the next step?",
+  "Control and approvals": "List my pending approvals. For each one, show me what would happen and what it would cost. Leave everything on hold.",
+};
+const titleOf = (item: Item) => typeof item === "string" ? item : item[0];
+const planned = (item: Item) => typeof item !== "string" && item[1] === "R";
+const roadmap = RUNS.flatMap(({ items }) => items.filter(planned).map(titleOf));
+const labels: Record<string, string> = {
+  "Hear every answer read aloud": "Read replies aloud",
+  "Live voice and video calls with the AI (members)": "Voice and video calls with an AI avatar",
+  "Connects to the apps you use": "Connect supported apps",
+  "Answers grounded in our SOPs": "Coaching based on our SOPs",
+};
+const taskExamples: Record<string, string> = {
+  "UGC-style and studio video ads": "Plan a 15-second vertical video for my offer. Open with a buyer’s question, demonstrate the product and end with one invitation. Show the shot list and cost before rendering.",
+  "Recording reviews": "Review my uploaded recording. Quote the opening, flag the first unclear moment with a timestamp and rewrite the ending. Tell me if you can only read the transcript.",
+  "Your own domain": "I have a published funnel. Walk me through connecting my domain and checking the address before I share it. Leave my DNS unchanged.",
+  "Connects to the apps you use": "Which connected tools can I use in this workspace? Show me how to check each connection without sending anything.",
+  "Goals that turn into a running plan": "Build a four-week plan around one measurable goal. Give each step a deadline and tell me where I need to approve an action.",
+  "Scheduled reminders and in-app reports": "Show me my weekly report here every Monday at 9am. Keep it in this workspace.",
+  "Builds web apps with their own database (publishing is Beta)": "Make a private calculator that estimates six months of extra revenue from my average fee and the number of new clients. Show the formula beside the result.",
+  "Does tasks on websites for you, with your approval (Beta)": "Check the public page I shared for mobile booking friction. Stop before submitting a form or changing anything.",
+  "Practice campaigns that spend nothing": "Draft two practice campaigns for my offer. Use a separate audience and a clear stopping rule for each. Leave both paused.",
+  "Follow-up sequences": "Write a three-message sequence that helps a new lead decide whether a call makes sense. Keep each message as a draft.",
+};
+const alternatives: Record<string, string> = {
+  "Loom reviews, from the link": "Upload your recording or paste the transcript to get a review today.",
+  "Books calls into your calendar": "Draft an invitation with your booking link and review it before sharing.",
+  "Launch and optimize in your Meta account": "Build a practice campaign and compare ad variations without spending money.",
+  "Sends from your connected inbox": "Prepare the sequence in chat, then review and copy the drafts.",
+  "Its own computer and browser": "Ask for a public page review or check the browser tools in your workspace.",
+  "Runs code for you": "Describe an interactive calculator or quiz to build a private preview.",
+};
+const matches = (word: string, query: string) => word.toLowerCase().includes(query);
+function PromptExample({ prompt }: { prompt: string }) {
+  const [message, setMessage] = React.useState("");
+  const text = React.useRef<HTMLParagraphElement>(null);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setMessage("Copied");
+    } catch {
+      if (text.current) window.getSelection()?.selectAllChildren(text.current);
+      setMessage("Select the example to copy it");
+    }
+  }
+  React.useEffect(() => {
+    if (!message) return;
+    const timer = window.setTimeout(() => setMessage(""), 3500);
+    return () => window.clearTimeout(timer);
+  }, [message]);
+  return <div className="lx-ask">
+    <div><span>Try asking</span>
+      <button type="button" onClick={copy} aria-label="Copy example prompt">
+        <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="7" y="6" width="10" height="12" rx="2"/><path d="M4 14H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1"/></svg>
+        <span role="status">{message || "Copy"}</span>
+      </button>
+    </div>
+    <p ref={text}>{prompt}</p>
+  </div>;
+}
 function Inventory() {
+  const [term, setTerm] = React.useState("");
+  const query = term.trim().toLowerCase();
+  const groups = RUNS.map(({ g, items }) => ({
+    g, items: items.filter(item => !planned(item) && (!query || matches(g, query) ||
+      matches([titleOf(item), labels[titleOf(item)], typeof item !== "string" ? item[2] : ""].join(" "), query))),
+  })).filter(group => group.items.length);
+  const later = roadmap.filter(name => matches(name, query));
+  const found = groups.reduce((sum, group) => sum + group.items.length, 0);
+  const result = found ? `${found} ${found === 1 ? "feature" : "features"}${later.length ? " · See also Coming soon" : ""}` :
+    later.length ? "See what you can do while you wait" : "No matches. Try a shorter term or clear the search.";
   return (
-    <div className="mt-12 grid gap-x-10 sm:mt-16 md:grid-cols-2 lg:grid-cols-3">
-      {RUNS.map(({ g, items }) => (
-        <article key={g} className="lx-reveal border-t border-[#2b2820] py-6">
-          <h3 className="flex items-baseline gap-3 text-[17px] font-semibold tracking-[-0.02em]"><span className="lx-tight w-9 shrink-0 text-[28px] font-semibold leading-none tabular-nums text-[#d4c29a]">{items.length}</span>{g}</h3>
-          <p className="mt-3 text-[14.5px] leading-[1.75] text-[#b6afa1] sm:pl-12">
-            {items.map((it, i) => {
-              const [t, r] = typeof it === "string" ? [it, ""] : it;
-              return <React.Fragment key={t}>{i ? <span aria-hidden="true" className="px-1.5 text-[#b3ac9e]">·</span> : null}<span className={r ? "text-[#8a8478]" : undefined}>{t}{r ? <Soon /> : null}</span></React.Fragment>;
-            })}
-          </p>
-        </article>
-      ))}
+    <div className="lx-catalogue">
+      <div className="lx-find">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input aria-label="Search features" placeholder="Search for ads, video, domains…" type="search" value={term} onChange={e => setTerm(e.target.value)} />
+        {term && <button type="button" onClick={e => { setTerm(""); e.currentTarget.parentElement?.querySelector("input")?.focus(); }}>Clear</button>}
+      </div>
+      <div className="lx-results" role="status">{query ? result : `${groups.length} sections · Select a topic to explore`}</div>
+      <div className="lx-topics">
+        {groups.map(({g, items}) => (
+          <details key={g + ":" + query} className="lx-topic" open={!!query || g === RUNS[0].g}>
+            <summary><h3>{g}</h3><span aria-hidden="true" /></summary>
+            <div className="lx-topic-content">
+              <ul>{items.map(item => {
+                const title = titleOf(item);
+                const requirement = typeof item !== "string" && item[1] === "S" ? item[2] : "";
+                return <li key={title} data-availability={requirement ? "conditional" : "included"}>
+                  <span>{labels[title] || title}</span>{requirement && <p>{requirement}</p>}
+                </li>;
+              })}</ul>
+              <PromptExample prompt={(query && items.length === 1 && taskExamples[titleOf(items[0])]) || examples[g]} />
+            </div>
+          </details>
+        ))}
+      </div>
+      {!!later.length && <details className="lx-topic lx-roadmap" key={"future:" + query} open={!!query}>
+        <summary><h3>Coming soon</h3><span aria-hidden="true" /></summary>
+        <p>These features are still in development and are excluded from membership.</p>
+        <ul>{later.map(name => <li key={name}>{name}<p>{alternatives[name]}</p></li>)}</ul>
+      </details>}
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ one AI, the whole team (value stack: roles only, never money) */
-const TEAM: [string, string, boolean?][] = [
+const TEAM: [string, string][] = [
   ["Business coach", "Coaching on my method and your numbers, 24/7"],
   ["Strategist", "Finds the one bottleneck and sets the next moves"],
   ["Researcher", "Your market, your competitors' ads, your buyer's words"],
@@ -432,8 +533,8 @@ const TEAM: [string, string, boolean?][] = [
   ["Funnel builder", "Maps the funnel, builds the pages, publishes on your yes"],
   ["VSL and webinar writer", "Timed scripts, slide-by-slide decks, the pitch"],
   ["Ad creative and editor", "Static ads, carousels and cuts from your own footage"],
-  ["Media buyer", "Campaign plans, budgets, kill and scale rules; live launches coming soon", true],
-  ["Appointment setter", "Qualifies leads and drafts every follow-up; calendar booking coming soon", true],
+  ["Media planner", "Draft budgets and a plan for when to pause or scale ads"],
+  ["Appointment setter", "Lead qualification, follow-up drafts and booking scripts"],
   ["Sales call reviewer", "Reviews your calls and fixes the objections"],
   ["Ops and reporting", "Weekly report, scorecard and check-ins"],
 ];
@@ -441,16 +542,16 @@ function TeamStack() {
   return (
     <div className="lx-reveal mt-12 overflow-hidden rounded-[16px] ring-1 ring-white/12 sm:mt-16">
       <ul className="divide-y divide-white/[0.08]">
-        {TEAM.map(([role, what, soon]) => (
+        {TEAM.map(([role, what]) => (
           <li key={role} className="grid gap-1 px-5 py-4 sm:grid-cols-[240px_1fr_auto] sm:items-center sm:gap-6 sm:px-8 sm:py-5">
             <span className="flex items-center gap-2.5 text-[16px] font-semibold text-white"><Tick className="text-[#d4c29a]" />{role}</span>
             <span className="pl-[26px] text-[14.5px] leading-snug text-[#b3ac9e] sm:pl-0">{what}</span>
-            <span className={cx("hidden text-[12.5px] font-medium sm:block", soon ? "text-[#d4c29a]" : "text-[#8a8478]")}>{soon ? "Partly coming soon" : "Included"}</span>
+            <span className="hidden text-[12.5px] font-medium text-[#b6afa1] sm:block">Included</span>
           </li>
         ))}
       </ul>
       <div className="flex flex-col gap-4 bg-white/[0.05] px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <p className="text-[17px] font-semibold text-white">All of it, in one AI: {PRODUCT_BRAND}<span className="block text-[14px] font-normal text-[#9c9587]">Membership is $297 a month or $2,497 a year, with 50,000 credits every month.</span></p>
+        <p className="text-[17px] font-semibold text-white">Your {PRODUCT_BRAND} membership<span className="block text-[14px] font-normal text-[#9c9587]">Membership is $297 a month or $2,497 a year, with 50,000 credits every month.</span></p>
         <StartCta />
       </div>
     </div>
@@ -484,7 +585,7 @@ function Day() {
           </li>
         ))}
       </ol>
-      <p className="mt-8 max-w-[44rem] text-[13px] leading-relaxed text-[#9c9587]">Example day with sample content. Anything that sends, publishes or spends waits for your approval. Calendar booking, sending from your inbox, live ad launches, scheduled jobs and outbound phone calls to leads are coming soon.</p>
+      <p className="mt-8 max-w-[44rem] text-[13px] leading-relaxed text-[#9c9587]">Example day with sample content. Anything that sends, publishes or spends waits for your approval. Scheduled reports arrive in your workspace. Check Connections before planning work that needs another account.</p>
     </div>
   );
 }
@@ -493,7 +594,7 @@ const FAQ: [string, string][] = [
   [`What is ${PRODUCT_BRAND}?`, FOUNDER_HERO.faqWhat],
   [`Is ${PRODUCT_BRAND} part of the Webinar Mentorship?`, "Yes, everyone in the mentorship gets it, and it's also a standalone offer."],
   ["How much does it do on its own?", "It plans, researches, writes, builds, reviews and reports without you asking for each step. Anything that sends a message, publishes a page or spends money waits in one queue for your yes. Ad spend stays inside caps you set."],
-  ["What does “Coming soon” mean?", "The feature isn't switched on for members yet, so it isn't in your workspace and it isn't part of what you pay for until it is. Everything else on this page is live today."],
+  ["What does “Coming soon” mean?", "These features are still in development and excluded from your membership. Where a tool needs a file, a connected account or a specific plan, the feature list explains what to check."],
   ["Is it a person?", `No. ${PRODUCT_BRAND} is an AI assistant, not a person, and it never pretends to be one. The avatar is AI-generated and labelled. It can be wrong, so check anything important before you act on it.`],
   ["Will it email, message or post for me?", "Only when you approve each one. Until an email account is connected, anything it writes is saved as a draft."],
   ["Will it touch my ad account or spend money?", "Only with your approval and inside the caps you set. Ad work runs in practice mode, which spends nothing, until you connect an account and approve a live change."],
@@ -518,7 +619,9 @@ function StickyCta({ hidden }: { hidden: boolean }) {
       const h = hero.getBoundingClientRect(), f = fin.getBoundingClientRect();
       const heroGone = h.height > 0 && h.bottom < 0;   // scrolled past (above the screen), not merely not painted yet
       const finalNear = f.top < window.innerHeight;
-      setShow(heroGone && !finalNear);
+      const catalogue = document.getElementById("everything")?.getBoundingClientRect();
+      const browsing = !!catalogue && catalogue.top < window.innerHeight && catalogue.bottom > 0;
+      setShow(heroGone && !finalNear && !browsing);
     };
     const on = () => { if (!raf) raf = requestAnimationFrame(measure); };
     measure(); window.addEventListener("scroll", on, { passive: true }); window.addEventListener("resize", on);
@@ -592,12 +695,9 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
       {/* EVERYTHING IT RUNS FOR YOU */}
       <section id="everything" aria-labelledby="runs" className="scroll-mt-20 border-t border-white/[0.07] bg-[#030303] text-[#ebe6da]">
         <div className={cx(WRAP, "py-20 sm:py-32")}>
-          <Eyebrow>Everything it runs for you</Eyebrow>
-          <H2 id="runs" className="mt-4 max-w-[24ch]" lead={`${RUNS_LIVE} jobs,`} rest="every single thing you need, on demand." />
-          <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
-            <p className="max-w-[40rem] text-[17px] leading-relaxed text-[#a39c8e]">It writes for you, it's trained on all of our SOPs, and it can actually do the work, like audit your webinars and build your slides. Here's every job it takes off your plate, from the first offer to the weekly report, plus {RUNS_SOON} more coming soon.</p>
-            <p className="flex items-center gap-2 text-[13px] text-[#948d80]"><span className="inline-flex items-center rounded-full bg-[#1c1910] px-1.5 py-[2px] text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-[#d4c29a] ring-1 ring-[#3d3628]">Coming soon</span> Not switched on for members yet</p>
-          </div>
+          <Eyebrow>Inside your membership</Eyebrow>
+          <H2 id="runs" className="mt-4 max-w-[24ch]" lead="What do you want" rest="to work on?" />
+          <p className="mt-5 max-w-[38rem] text-[16px] leading-relaxed text-[#bbb5ac]">Explore what you can make, what to bring and how to ask for it. Each example is yours to adapt in chat.</p>
           <Inventory />
         </div>
       </section>
