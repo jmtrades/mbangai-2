@@ -358,7 +358,7 @@ export default function App() {
     const deadline = setTimeout(() => { current.abort(); setErr(new Error("Loading your workspace took too long. Please try again.")); }, 8000);
     return api<Me>("/api/me", undefined, undefined, current.signal).then((m) => (setCurrency(m?.currency), m)).then((m) => !current.signal.aborted && setMe(m && m.user ? { ...m, features: (m.features || []).map((f) => (f === "assistant" ? ASK_FEATURE : f)) } : null), (e) => !current.signal.aborted && (e instanceof ApiError && e.status === 401 ? setMe(null) : setErr(e))).finally(() => clearTimeout(deadline));
   }, []);
-  React.useEffect(() => { void load(); return () => bootstrap.current?.abort(); }, [load]);
+  React.useLayoutEffect(() => { void load(); return () => bootstrap.current?.abort(); }, [load]);
   const [ended, setEnded] = React.useState(false);   // sweep t981u: the sign-in screen says why it appeared
   const signedIn = React.useRef(false); signedIn.current = !!me;
   React.useEffect(() => sessionSignal.sub(() => { if (signedIn.current) setEnded(true); }), []);

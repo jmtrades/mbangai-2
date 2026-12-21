@@ -118,8 +118,23 @@ def arm_client(client):
     return client
 
 
+class _TokenMiddleware:
+    """Skip response wrapping only when both original checks are no-ops."""
+
+    def __init__(self, app, dispatch):
+        from starlette.middleware.base import BaseHTTPMiddleware
+        self.app = app
+        self.checked = BaseHTTPMiddleware(app, dispatch=dispatch)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["method"] in ("GET", "HEAD"):
+            from starlette.requests import Request
+            if len(Request(scope).cookies.get(COOKIE) or "") >= MIN_LEN:
+                return await self.app(scope, receive, send)
+        return await self.checked(scope, receive, send)
+
+
 def install(app):
-    @app.middleware("http")
     async def _csrf_guard(request, call_next):
         # /api/browser/ routes run their own, stricter source check (a missing Origin is refused too) and answer with their own
         # error code, so the source half is left to them; the token is still required here.
@@ -129,3 +144,4 @@ def install(app):
         try: _hand_out(request, resp)
         except Exception: pass
         return resp
+    app.add_middleware(_TokenMiddleware, dispatch=_csrf_guard)

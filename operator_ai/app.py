@@ -290,7 +290,6 @@ def member_json_text(s, prog=None):
     except Exception: pass
     return out
 
-@app.middleware("http")
 async def _meter(request: Request, call_next):
     """Usage metering (operator_ai/usage.py). Registered BEFORE _bind_db so it runs inside the workspace binding. Gives the request a
     holder that auth fills with the signed-in user, counts each successful state-changing API request as one api_action, and
@@ -409,6 +408,15 @@ class _WhenApplicable:
         if scope["type"] == "http" and self.applies(scope):
             return await self.wrapped(scope, receive, send)
         return await self.app(scope, receive, send)
+
+
+# Only skip the usage holder for read-only, built frontend files. All
+# workspace resolution, entitlements and the private entry gate still run.
+app.add_middleware(
+    _WhenApplicable,
+    applies=lambda scope: not (scope["method"] in ("GET", "HEAD") and scope["path"].startswith("/preview/")),
+    dispatch=_meter,
+)
 
 
 def _has_idempotency_key(scope):
@@ -783,6 +791,11 @@ async def _student_json(resp):
 
 # Register these exact, frequently requested paths before the large feature
 # routers. They still use the application dependencies and every middleware.
+@app.get("/preview/{path:path}", include_in_schema=False)
+def _preview_file(path: str, request: Request):
+    return preview(path, request)
+
+
 @app.get("/api/me")
 def me(request: Request):
     u = auth.current(request)
@@ -2452,7 +2465,6 @@ def _preview_public_file(rel):
 def preview_redirect():
     from fastapi.responses import RedirectResponse
     return RedirectResponse("/preview/")
-@app.get("/preview/{path:path}", include_in_schema=False)
 def preview(path: str = "", request: Request = None):
     from fastapi.responses import FileResponse
     from . import door_gate as _dg
@@ -2509,7 +2521,10 @@ def preview(path: str = "", request: Request = None):
     if not public:
         h.update({"Cache-Control": "private, no-cache", "Vary": "Cookie"})
     visibility = "public" if public else "private"
-    if rel.startswith("assets/"): h["Cache-Control"] = f"{visibility}, max-age=31536000, immutable"
+    if rel.startswith("assets/"):
+        from .web_assets import bundle_response
+        h["Cache-Control"] = f"{visibility}, max-age=31536000, immutable"
+        return bundle_response(f, request, h)
     elif rel.startswith("media/"): h["Cache-Control"] = f"{visibility}, max-age=604800"
     return FileResponse(f, headers=h)
 

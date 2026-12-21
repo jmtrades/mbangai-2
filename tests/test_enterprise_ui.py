@@ -577,3 +577,73 @@ def test_settings_retry_preserves_stop_and_tool_filter_selections(student, prefe
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     finally:
         ctx.close()
+
+
+@pytest.mark.parametrize("size", ["desktop", "iphone"])
+def test_installed_workspace_recovers_without_replaying_member_content(student, preference_member, size):
+    """Use the built app on loopback, including a real Chromium service worker."""
+    service, browser, _ = student
+    ctx = _ctx(browser, service, size, preference_member)
+    try:
+        page = ctx.new_page()
+        page.set_default_timeout(45000)
+        page.goto(service.base + "/#/settings", wait_until="domcontentloaded")
+        page.evaluate("""async () => {
+          const old = await caches.open('coach-shell-v2');
+          await old.put('/preview/', new Response('DEMO old session'));
+          await caches.open('unrelated');
+        }""")
+        page.goto(service.base + "/preview/#/settings", wait_until="domcontentloaded")
+        # Listen to the browser directly. Polling by evaluating a string can
+        # trip the member document's strict script policy on a cold start.
+        assert page.evaluate("""() => new Promise(resolve => {
+          const sw = navigator.serviceWorker;
+          if (sw.controller) return resolve(true);
+          const timer = setTimeout(() => resolve(false), 30000);
+          sw.addEventListener("controllerchange", () => {
+            clearTimeout(timer);
+            resolve(!!sw.controller);
+          }, { once: true });
+        })""")
+        assert page.evaluate("async () => (await caches.keys()).includes('unrelated')")
+        assert not page.evaluate("async () => (await caches.keys()).includes('coach-shell-v2')")
+        search = page.get_by_role("searchbox", name="Find a practice tool")
+        show = page.get_by_role("button", name=re.compile(r"^Show all \d+ practice tools$"))
+        expect(show).to_be_visible(timeout=30000)
+        checkboxes = page.locator("#autonomy label:has(input[type=checkbox])")
+        before = checkboxes.count()
+        show.click()
+        assert checkboxes.count() > before
+        controls = page.get_by_role("button", name="Show fewer tools", exact=True)
+        group = page.locator('[id="' + controls.get_attribute("aria-controls") + '"]')
+        last = group.locator("label").last
+        label = last.inner_text().strip()
+        last.click()
+        controls.click()
+        selected = group.get_by_role("checkbox", name=label, exact=True)
+        expect(selected).to_be_checked()
+        search.fill(label)
+        expect(selected).to_be_checked()
+        search.fill("")
+        expect(selected).to_be_checked()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+        private = page.locator('script[src^="/preview/assets/app-"]').get_attribute("src")
+        assert page.evaluate("async p => (await fetch(p)).status", private) == 200
+        assert page.evaluate("""async p => {
+          const c = await caches.open('coach-shell-v3');
+          return !(await c.match(p)) && !(await c.match('/preview/'));
+        }""", private)
+        ctx.clear_cookies()
+        assert page.evaluate("async p => (await fetch(p)).status", private) == 404
+        ctx.set_offline(True)
+        offline = page.goto(service.base + "/preview/offline", wait_until="domcontentloaded")
+        assert offline.status == 503 and offline.from_service_worker
+        expect(page.get_by_role("heading", name="We couldn’t open your workspace")).to_be_visible()
+        assert "DEMO" not in page.locator("body").inner_text()
+        ctx.set_offline(False)
+        page.get_by_role("link", name="Open workspace").click()
+        expect(page.locator('script[src^="/preview/assets/door-"]')).to_have_count(1)
+        expect(page.locator('script[src^="/preview/assets/app-"]')).to_have_count(0)
+    finally:
+        ctx.close()

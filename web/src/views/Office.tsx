@@ -274,12 +274,13 @@ function AutonomyCard({ tools, toolsErr, retryTools, onInitialRead, compact = fa
   const panel = React.useId();
   const [f, setF] = React.useState<AutonomyCfg | null>(null);
   const [toolQuery, setToolQuery] = React.useState("");
+  const [showAll, setShowAll] = React.useState(false);
   React.useEffect(() => {
     if (f || d.error !== undefined) onInitialRead?.();
   }, [!!f, d.error, onInitialRead]);
   const [err, setErr] = React.useState(""); const [saved, setSaved] = React.useState(false);
   const [pw, setPw] = React.useState(""); const [word, setWord] = React.useState("");
-  React.useEffect(() => { if (d.data) { setF(d.data); setPw(""); setWord(""); } }, [d.data]);
+  React.useLayoutEffect(() => { if (d.data) { setF(d.data); setPw(""); setWord(""); } }, [d.data]);
   if (d.error !== undefined) return <ErrorBox error={d.error} onRetry={d.reload} />;
   if (!f) return <Card className="mb-4"><Skeleton className={compact ? "h-12" : "h-32"} /></Card>;
   const go = async (url: string, body?: unknown) => {
@@ -304,6 +305,11 @@ function AutonomyCard({ tools, toolsErr, retryTools, onInitialRead, compact = fa
   };
   const query = toolQuery.trim().toLocaleLowerCase();
   const matches = tools?.filter(t => toolLabel(t.label).toLocaleLowerCase().includes(query)) ?? [];
+  // Search the entire list. Keep current selections and any unsaved
+  // removals in view when returning to the shorter list.
+  const shortlist = matches.filter((t, i) => i < 6 || f.channels.includes(t.id) || d.data?.channels.includes(t.id));
+  const canShorten = !query && matches.length > 10 && shortlist.length < matches.length;
+  const visibleTools = canShorten && !showAll ? shortlist : matches;
   const tick = (id: string) => setF({ ...f, channels: f.channels.includes(id) ? f.channels.filter((x) => x !== id) : [...f.channels, id] });
   // F-041: turning standing approval on, or adding an area to it, needs the password and the typed word
   const was = d.data; const cw = f.confirm_word || "ALLOW";
@@ -340,18 +346,22 @@ function AutonomyCard({ tools, toolsErr, retryTools, onInitialRead, compact = fa
       <p className="mt-4 text-[12.5px] font-medium text-muted-foreground">Practice tools · {f.channels.length} selected · limit 40</p>
       {tools && tools.length > 10 && <input type="search" aria-label="Find a practice tool" placeholder="Find a practice tool"
         value={toolQuery} onChange={e => setToolQuery(e.target.value)} className={cn(input, "mt-2 w-full")} />}
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">{toolsErr !== undefined ? <span className="text-[13px] text-muted-foreground">Couldn't load your tools. <button type="button" className="min-h-[44px] px-2 underline" onClick={retryTools}>Retry tools</button></span>
+      <div id={panel + "-tools"} className="mt-2 flex flex-wrap gap-x-4 gap-y-1">{toolsErr !== undefined ? <span className="text-[13px] text-muted-foreground">Couldn't load your tools. <button type="button" className="min-h-[44px] px-2 underline" onClick={retryTools}>Retry tools</button></span>
         : tools === undefined ? <span role="status" className="text-[13px] text-muted-foreground">Loading your tools…</span>
         : tools.length && !matches.length ? <span role="status" className="text-sm">No matching tools. <button type="button" className="min-h-[44px] px-2 underline" onClick={() => setToolQuery("")}>Clear search</button></span>
-        : tools.length ? matches.map((t) => (
+        : tools.length ? visibleTools.map((t) => (
         <label key={t.id} className="flex min-h-[44px] cursor-pointer items-center gap-2.5 py-1 pr-2 text-[14px]"><input type="checkbox" className="h-5 w-5 shrink-0" disabled={f.channels.length >= 40 && !f.channels.includes(t.id)} checked={f.channels.includes(t.id)} onChange={() => tick(t.id)} />{toolLabel(t.label)}</label>
       )) : <span className="text-[13px] text-muted-foreground">Connect a tool first.</span>}</div>
+      {toolsErr === undefined && canShorten && <button type="button" aria-expanded={showAll} aria-controls={panel + "-tools"}
+        className="min-h-[44px] text-sm font-medium underline underline-offset-4" onClick={() => setShowAll(v => !v)}>
+        {showAll ? "Show fewer tools" : "Show all " + matches.length + " practice tools"}
+      </button>}
       <label className="mt-4 flex min-h-[44px] cursor-pointer items-start gap-2.5 py-1 text-[14px]"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={f.standing} onChange={(e) => setF({ ...f, standing: e.target.checked })} />
         <span>Allow practice runs within these limits without asking each time.</span></label>
       {was?.standing_pending && <p className="mt-3 rounded-md border border-border p-3 text-[13px]">Standing approval is confirmed and starts 24 hours after you turned it on. Until then every action waits for your approval.</p>}
       {needsConfirm && (
         <div className="mt-3 rounded-md border border-border p-3">
-          <p className="text-[13px]">Act in these areas without asking you each time? Everything still stays inside your caps, and it starts 24 hours after you confirm. Enter your password and type {cw} to confirm.</p>
+          <p className="text-[13px]">Practice runs can start automatically 24 hours after confirmation. Sending, posting and spending still need your approval. Enter your password and type {cw} to confirm.</p>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             <label className="text-[13px]">Your password<input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} className={cn(input, "mt-1 w-full")} /></label>
             <label className="text-[13px]">Type {cw}<input type="text" autoComplete="off" value={word} onChange={(e) => setWord(e.target.value)} className={cn(input, "mt-1 w-full")} /></label>

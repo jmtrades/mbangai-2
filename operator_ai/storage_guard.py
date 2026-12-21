@@ -82,15 +82,35 @@ def response():
     return JSONResponse({"detail": MESSAGE, "code": "storage_full"}, status_code=507, headers={"Cache-Control": "no-store", "Retry-After": "120"})
 
 
-def install(app):
-    @app.middleware("http")
-    async def _storage_guard(request, call_next):
-        if request.method in WRITE_METHODS and request.url.path not in ALWAYS and full():
-            return response()
+class _StorageGuard:
+    """Handle disk errors without buffering or wrapping each response body."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        method, path = scope["method"], scope["path"]
+        if method in WRITE_METHODS and path not in ALWAYS and full():
+            return await response()(scope, receive, send)
+        started = False
+
+        async def forward(message):
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+            await send(message)
+
         try:
-            return await call_next(request)
-        except Exception as e:
-            if is_full_error(e):
-                print(f"storage full: {request.method} {request.url.path[:120]} -> 507 ({type(e).__name__})", flush=True)
-                return response()
-            raise
+            await self.app(scope, receive, forward)
+        except Exception as exc:
+            # An interrupted stream cannot be replaced with a second status.
+            if started or not is_full_error(exc):
+                raise
+            print(f"storage full: {method} {path[:120]} -> 507 ({type(exc).__name__})", flush=True)
+            await response()(scope, receive, send)
+
+
+def install(app):
+    app.add_middleware(_StorageGuard)
