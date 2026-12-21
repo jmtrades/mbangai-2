@@ -141,3 +141,13 @@ for (const status of ["needs_choice", "needs_credits", "paused_for_credits"]) {
     assert.equal(job.message,"You have 20 credits. Buy more credits.");
   });
 }
+
+test("in-house progress reflects the current job and hides stale supplier messages", () => {
+  const job = { source: "inhouse", kind: "video", stage: "Professional renderer offline", reason: "no_credits" };
+  assert.equal(renderMessage({ ...job, status: "queued" }, true), "Waiting for a render slot.");
+  assert.equal(renderMessage({ ...job, status: "generating" }, true), "Preparing your video and captions.");
+  assert.equal(renderMessage({ ...job, kind: "image", status: "generating" }, true), "Fitting your copy to the layout.");
+  assert.equal(renderMessage({ ...job, status: "checking" }, true), "Checking the export.");
+  assert.equal(renderMessage({ ...job, status: "needs_credits", stage: "Check your MBang AI credits." }, true), "Check your MBang AI credits.");
+  assert.equal(renderMessage({ source: "inhouse", status: "unconfirmed", message: "Check Your ads." }), "Check Your ads.");
+});

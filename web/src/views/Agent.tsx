@@ -886,7 +886,6 @@ type Job = { need_credits?: number; credit_estimate?: number; charged?: number; 
   direction?: Record<string, string>; script?: string; look?: string; requested_seconds?: number; studio_mode?: string;
   choice?: { buy_url?: string | null; preview?: boolean };
   provenance?: { provider?: string; model?: string; request_id?: string; cost_usd?: number | null } };
-const INHOUSE_WHY: Record<string, string> = { no_credits: "The professional render was unavailable", unavailable: "The professional render was unavailable", cap: "Today's professional render limit is reached", needs_key: "Professional renders aren't switched on", failed: "The professional render didn't pass the check", timeout: "The professional render took too long" };
 const LIVE_JOB = ["queued", "generating", "checking"];
 function Elapsed({ from }: { from?: number }) {
   const [, tick] = React.useState(0);
@@ -958,7 +957,10 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
             {cur?.status === "unconfirmed" ? "Render status unavailable" : inh ? <>{j0?.kind === "video" ? "Motion ad" : "Image ad"} · {Number(cur?.charged ?? j0?.charged ?? 0) > 0 ? "Made in-house" : "0 credits (in-house design)"}{cur?.aspect ? ` · ${cur.aspect}` : ""}</> : ["xai", "xai_video", "ai"].includes(String(cur?.source ?? j0?.source)) ? <>{generatedMediaLabel(cur?.kind ?? j0?.kind)}{j0?.aspect ? ` · ${j0.aspect}` : ""}</> : <>Ad {j0?.kind ?? "creative"} · Professional render{card?.spec ? ` · ${String(card.spec)}` : ""}{j0?.aspect ? ` · ${j0.aspect}` : ""}</>}
           </p>
           {(inh ? cur?.copy?.headline : null) || card?.headline ? <p className="font-display mt-0.5 text-[20px] leading-[1.2] text-balance">“{String((inh ? cur?.copy?.headline : null) || card?.headline)}”</p> : null}
-          {inh ? <p className="mt-1 text-[12.5px] leading-snug text-muted-foreground">{String(cur?.reason ?? j0?.reason) === "inhouse" ? "Designed in-house from your copy with real type, no stock photo needed." : `${INHOUSE_WHY[String(cur?.reason ?? j0?.reason)] ?? "The professional render didn't finish"}, so this one was built in-house from your copy with real type.`}</p>
+          {inh && cur?.status === "done" ? <p className="mt-1 text-[12.5px] leading-snug text-muted-foreground">
+            {String(cur?.reason ?? j0?.reason ?? "inhouse") !== "inhouse" ? "We made an in-house alternative. " : ""}
+            {cur?.kind === "video" ? "Preview the motion and check the timing before you share it." : "Review the text and layout before you publish."}
+          </p>
             : card?.angle ? <p className="mt-0.5 text-[12.5px] text-muted-foreground">Angle: {String(card.angle)}</p> : null}
           {(cur?.style_label || j0?.style_label) ? <p className="mt-0.5 text-[12.5px] text-muted-foreground">{String(cur?.style_label || j0?.style_label)}{cur?.seconds || j0?.seconds ? ` · ${cur?.seconds || j0?.seconds}s` : ""}</p> : null}
         </div>
@@ -1028,7 +1030,7 @@ function CreativeJob({ job: j, n, setJob }: { job: Job; n: number; setJob: (next
           <div>
             <Loader2 size={22} className="mx-auto animate-spin text-signal" />
             <p className="mt-3 text-[13.5px] font-medium">{j.source === "inhouse" ? (j.kind === "video" ? "Building your motion ad in-house" : "Laying out your ad in-house") : j.kind === "video" || j.kind === "presenter" ? "Rendering your video" : "Generating your image"} · <Elapsed from={j.created} /></p>
-            <p className="mt-1 text-[12px] text-muted-foreground">{j.queue_position ? `Position ${j.queue_position} in queue${j.wait_label ? ` (${j.wait_label})` : ""}` : renderMessage(j, true)}{j.kind === "video" && !j.queue_position ? (j.source === "inhouse" ? ". About a minute; keep chatting, it lands here." : ". Videos take a few minutes; keep chatting, it lands here.") : ""}</p>
+            <p className="mt-1 text-[12px] text-muted-foreground">{j.queue_position ? `Position ${j.queue_position} in queue${j.wait_label ? ` (${j.wait_label})` : ""}` : renderMessage(j, true)}{j.kind === "video" && !j.queue_position ? " You can keep chatting while it renders." : ""}</p>
             <div className="mx-auto mt-3 h-1 w-48 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-signal transition-all duration-700" style={{ width: `${Math.max(6, Math.min(100, Number(j.progress ?? 5)))}%` }} /></div>
           </div>
         </div>

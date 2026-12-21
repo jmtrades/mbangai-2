@@ -5,6 +5,8 @@ designed HTML/CSS templates with real typefaces, rendered by headless Chrome to 
 kinetic-type MP4 with burned-in captions (ffmpeg). Every output is labelled "made in-house" in the chat, never passed off as Higgsfield.
 Copy rules: no income figures, results, testimonials, guarantees or scarcity; no real person's name."""
 import html
+import base64
+import io
 import re
 import shutil
 import subprocess
@@ -417,7 +419,10 @@ def _render_batch(cards, out_dir, kit):
 # ---------------- motion ad ----------------
 def _motion_kit(kit):
     """Normalize both renderers to the same readable, client-specific palette."""
+    from . import verifier
     k = dict(kit or {})
+    if k.get("name"):
+        k["name"] = verifier.ad_line(verifier.display(k["name"], limit=60))
     for key in ("accent", "ink", "paper"):
         value = str(k.get(key) or "")
         k[key] = D._hex(D._rgb(value)) if D._HEX.fullmatch(value) else D.DEFAULT[key]
@@ -444,6 +449,23 @@ def _photo_timeline(c, dur):
     return [(0, first, title), (first, last, detail), (last, dur, end)]
 
 
+def _motion_mark(kit, label):
+    """Use only the scoped, decoded mark. Never load an external image in a renderer."""
+    from .inhouse_basic import artwork
+    logo = artwork(kit, "logo")
+    if logo is None:
+        return E(label)
+    data = io.BytesIO()
+    logo.save(data, "PNG")
+    tone = (kit.get("images") or {}).get("logo_tone")
+    bg = D.lum(kit["ink"])
+    backdrop = "#151515" if tone == "light" and bg > .18 else "#fff" if tone == "dark" and bg <= .18 else "transparent"
+    uri = base64.b64encode(data.getvalue()).decode("ascii")
+    return (f'<img alt="" src="data:image/png;base64,{uri}" style="max-width:15vmin;max-height:6vmin;'
+            f'object-fit:contain;vertical-align:middle;padding:.4vmin;background:{backdrop};margin-right:1.6vmin">'
+            + E(label))
+
+
 def _photo_film(c, k, w, h, dur, fonts, timeline):
     """A photographic edit. The picture and title change on the same frame as the corresponding caption."""
     landscape = w > h
@@ -455,7 +477,7 @@ def _photo_film(c, k, w, h, dur, fonts, timeline):
         scenes.append(
             f"<section class='shot s{i}' style='--start:{start:.6f}s;--length:{stop-start:.6f}s'>"
             f"<div class='picture'><img src='{E(photo)}' alt=''></div>"
-            f"<article><small>{E(k.get('name') or c['eyebrow'])}</small>"
+            f"<article><small>{_motion_mark(k, k.get('name') or c['eyebrow'])}</small>"
             f"<div class='copy'><div class='ln'>{words}</div></div>{call}</article></section>")
     css = f"""
     *{{margin:0;box-sizing:border-box}}
@@ -491,6 +513,40 @@ def _photo_film(c, k, w, h, dur, fonts, timeline):
             "</style></head><body>" + "".join(scenes) + "<div class='clock'></div></body></html>"), timeline
 
 
+def _motion_art(kit, width, height):
+    """Keep a single supplied product shot separate from the animated text and captions."""
+    from .inhouse_basic import artwork
+    photo = artwork(kit, "photo")
+    if photo is None:
+        return "", ""
+    data = io.BytesIO()
+    photo.save(data, "PNG")
+    uri = base64.b64encode(data.getvalue()).decode("ascii")
+    still = f'<img class="product" alt="" src="data:image/png;base64,{uri}">'
+    css = """
+    .product{display:block;position:absolute;object-fit:contain;object-position:center}
+    .end>*{flex-shrink:0}.end li{overflow-wrap:anywhere}.end ul{margin-top:2vmin}
+    .sc,.end{padding-inline:5vw}.ln{max-width:100%}.cta{margin-top:2vmin}
+    .end .ey{font-size:2.6vmin}.end li{font-size:3.5vmin;padding:0.65vmin 0}
+    .end li b{width:3.8vmin;height:3.8vmin;font-size:2.2vmin}
+    .end .hl{margin-top:1.35vmin}.brand{font-size:2.6vmin}
+    """
+    if height > width * 1.38:
+        css += """
+        .product{inset:12% 6% auto;width:88%;height:32%}
+        .sc,.end{top:46%;bottom:21%;padding-inline:7vw}
+        .prog{top:3%;height:.4vh}.brand{top:5%;left:7vw;right:7vw}
+        .cap{font-size:4vmin;bottom:7%;padding:1.4vmin 3vmin}
+        """
+    else:
+        css += """
+        .product{left:5%;top:18%;width:39%;height:60%}
+        .sc,.end{left:44%;padding-inline:4vw}.brand{left:5%;right:5%}
+        .end .ey{letter-spacing:.04em}
+        """
+    return still, css
+
+
 def _video_html(c, w=1080, h=1920, dur=12.0, kit=None):
     k = _motion_kit(kit)
     bg, fg, accent_colour = k["ink"], k["paper"], k["accent"]
@@ -505,19 +561,19 @@ def _video_html(c, w=1080, h=1920, dur=12.0, kit=None):
     from . import print_creative
     if h/w >= 1.6 and dur >= 8 and print_creative.usable(c, k) and c.get("hook_lines")==[c["headline"],*c["bullets"],c["outline_brand"],c["cta"]]:
         return print_creative.film(c,k,dur)
-    lines = (c.get("hook_lines") or [])[:6]
-    n = len(lines)
-    seg = (dur - 3.4) / max(1, n - 1)          # last ~3.4 s is the end card
-    scenes, caps = [], []
-    for i, ln in enumerate(lines[:-1]):
-        t0 = i * seg
-        words = "".join(f"<span class='w' style='animation-delay:{t0 + 0.08 + k*min(.11, max(0, seg-.65)/max(1, len(ln.split()))):.2f}s'>{E(wd)}</span> " for k, wd in enumerate(ln.split()))
+    from .inhouse_basic import motion_captions
+    caps = motion_captions(c, dur)
+    scenes = []
+    for i, (t0, stop, ln) in enumerate(caps[:-1]):
+        seg = stop - t0
+        pieces = ln.split()
+        stagger = min(.11, max(0, seg - 1.1) / max(1, len(pieces)))
+        words = "".join(f"<span class='w' style='animation-delay:{t0 + .04 + n*stagger:.3f}s'>{E(word)}</span> "
+                        for n, word in enumerate(pieces))
         accent = " acc" if i % 2 else ""
-        scenes.append(f"<div class='sc{accent}' style='animation:scene {seg:.2f}s linear {t0:.2f}s both'><div class='ln'>{words}</div></div>")
-        caps.append((t0, t0 + seg, ln))
-    t_end = dur - 3.4
+        scenes.append(f"<div class='sc{accent}' style='animation:scene {seg:.3f}s linear {t0:.3f}s both'><div class='ln'>{words}</div></div>")
+    t_end = caps[-1][0]
     bl = "".join(f"<li style='animation-delay:{t_end + 0.7 + k*0.25:.2f}s'><b>&#10003;</b>{E(x)}</li>" for k, x in enumerate(c["bullets"]))
-    caps.append((t_end, dur, lines[-1] if lines else c["cta"]))
     cap_html = "".join(f"<div class='cap' style='animation:cap {b-a:.2f}s linear {a:.2f}s both'>{E(t)}</div>" for a, b, t in caps)
     css = f"""
 *{{margin:0;padding:0;box-sizing:border-box}} html,body{{width:{w}px;height:{h}px;overflow:hidden;background:{bg}}}
@@ -530,7 +586,7 @@ body{{font-family:'Text',sans-serif,sans-serif;color:{fg};-webkit-font-smoothing
 .sc{{position:absolute;inset:0;display:flex;align-items:center;padding:0 80px;opacity:0}}
 .ln{{font-family:'Display',sans-serif;text-transform:uppercase;font-size:168px;line-height:.98}}
 .acc .ln{{color:{accent_colour}}}
-.w{{display:inline-block;opacity:0;transform:translateY(60px) scale(.92);animation:pop .42s cubic-bezier(.2,.9,.2,1.2) both}}
+.w{{display:inline-block;opacity:0;transform:translateY(60px) scale(.92);animation:pop .28s cubic-bezier(.2,.9,.2,1.2) both}}
 .end{{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 80px;opacity:0;animation:fadein .5s ease-out {t_end:.2f}s both}}
 .end .ey{{font:600 28px 'Text',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:{accent_colour}}}
 .end .hl{{font-family:'Display',sans-serif;text-transform:uppercase;font-size:118px;line-height:1;margin-top:20px}} .end .hl em{{font-style:normal;color:{accent_colour}}}
@@ -572,7 +628,9 @@ body{{font-family:'Text',sans-serif,sans-serif;color:{fg};-webkit-font-smoothing
         "bold-type": ".ln{font-weight:900;line-height:.94}.cta{border-radius:6px}.w{transform:translateX(-60px)}",
     }.get(k.get("style"), "")
     if c.get("outline_brand") and c.get("eyebrow")==k.get("name"): css += ".end .ey{display:none}"
-    body = (f"<div class='bg'></div><div class='grain'></div><div class='prog'><i></i></div><div class='brand'>{E(k.get('name') or c['offer'])}</div>{''.join(scenes)}"
+    photo, photo_styles = _motion_art(k, w, h)
+    css += photo_styles
+    body = (f"<div class='bg'></div><div class='grain'></div>{photo}<div class='prog'><i></i></div><div class='brand'>{_motion_mark(k, k.get('name') or c['offer'])}</div>{''.join(scenes)}"
             f"<div class='end'><span class='ey'>{E(c['eyebrow'])}</span><div class='hl'>{_headline_html(c)}</div><ul>{bl}</ul><span class='cta'>{E(c['cta'])} &rarr;</span></div>{cap_html}")
     return f"<!doctype html><html><head><meta charset='utf-8'><style>{css}</style></head><body>{body}</body></html>", caps
 
@@ -593,6 +651,13 @@ def _fit_motion_text(pg):
                 && Array.from(node.querySelectorAll('.w')).every(word => word.offsetWidth <= node.clientWidth);
             while (size > 20 && !fits()) {
                 node.style.fontSize = (size -= 4) + 'px';
+            }
+        }
+        for (const node of document.querySelectorAll('.brand,.cap,.cta')) {
+            let size = parseFloat(getComputedStyle(node).fontSize);
+            while (size > 14 && (node.scrollWidth > node.clientWidth + 1
+                    || (node.matches('.cap') && node.offsetHeight > innerHeight*.16))) {
+                node.style.fontSize = (size -= 2) + 'px';
             }
         }
         const end = document.querySelector('.end');
@@ -617,18 +682,14 @@ def render_video(copy, name, out_dir=None, dur=12.0, fps=24, size=(1080, 1920), 
                 pg = b.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
                 pg.set_content(doc, wait_until="load")
                 _fit_motion_text(pg)
-                for f in range(int(dur * fps)):
-                    t = f / fps * 1000
-                    pg.evaluate("t => document.getAnimations().forEach(a => { a.currentTime = t; })", t)
-                    pg.screenshot(path=str(tmp / f"f{f:05d}.jpg"), type="jpeg", quality=92)
+                for frame in range(round(dur * fps)):
+                    pg.evaluate("t => document.getAnimations().forEach(a => { a.currentTime = t; })", frame / fps * 1000)
+                    target = tmp / f"f{frame:05d}.jpg"
+                    pg.screenshot(path=str(target), type="jpeg", quality=92)
             finally:
                 b.close()
-        mp4 = out_dir / f"{name}.mp4"
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", str(tmp / "f%05d.jpg"),
-                        "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-threads", "2", str(mp4)],
-                       check=True, timeout=300)
-        srt = out_dir / f"{name}.srt"; srt.write_text(_srt(caps))
-        return mp4, srt
+        from .inhouse_basic import encode
+        return encode(out_dir, name, ["-framerate", str(fps), "-i", str(tmp / "f%05d.jpg")], caps, dur, fps, size, 19)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -799,7 +860,7 @@ def _make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, r
         vo = add_voiceover(mp4, voice_text or "", dur=dur)
         return {"file": mp4.name, "variants": [{"label": "Captions (.srt)", "file": srt.name}], "copy": copy, "secs": dur,
                 "renderer": "basic" if why else "chrome", "renderer_note": why[1] if why else None,
-                "spec": ("Made in-house · simple text-on-colour motion cut (the full motion designer isn't available on this server) · "
+                "spec": ("Made in-house · simple motion cut from your copy and brand settings · "
                          if why else "Made in-house · photo motion preview · " if edited else "Made in-house · kinetic-type motion ad · ") + f"{vsize[0]}×{vsize[1]} · {dur:g} s · captions burned in" + (" · neutral AI voice-over" if vo else " · silent"),
                 "aspect": aspect if aspect in VIDEO_SIZES else "9:16"}
     aspect = aspect if aspect in SIZES else "4:5"
@@ -832,7 +893,7 @@ def _make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, r
         raise RenderFailed(why[0], why[1] + " The simple image fallback failed too: " + text) from e
     var = [{"label": f"Simple layout · {a}", "file": p.name, "aspect": a} for (_, a, _n), p in zip(jobs[1:], paths[1:])]
     return {"file": paths[0].name, "variants": var, "copy": copy, "layout": "basic", "renderer": "basic", "renderer_note": why[1],
-            "spec": f"Made in-house · simple layout from your copy (the full ad designer isn't available on this server right now) · {w}×{h} PNG + the other two sizes"}
+            "spec": f"Made in-house · simple layout from your copy and brand settings · {w}×{h} PNG + the other two sizes"}
 
 
 def add_voiceover(mp4, text, dur=12.0):
