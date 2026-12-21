@@ -630,7 +630,8 @@ def _library_inputs(job, references, duration):
         if mode=="keyframes":
             inputs["last_image_url"]=urls[1]
     aspect=job.get("provider_aspect") or job["aspect"]
-    paths=registry.ranking(kind,mode,duration,aspect,premium=True,video_input=video)
+    paths=registry.ranking(kind,mode,duration,aspect,premium=True,video_input=video,
+                           with_audio=bool(job.get("require_audio")))
     routes=[]
     for path in paths:
         row=registry.ENTRIES[path]
@@ -725,6 +726,10 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
     if reference_image and str(reference_image).startswith("https://"):
         base["reference_image"] = str(reference_image)[:500]
     styled = None
+    if kind == "video" and not (style or custom_style or film_take or batch or inhouse or preview):
+        from . import higgsfield_registry as registry
+        if (want_secs or 0) <= VL.SEGMENT_SECONDS and registry.requests_audio(ask or brief):
+            base["require_audio"] = True
     if reference_jobs:
         if inhouse or preview or style or custom_style or film_take or batch or ck=="carousel":
             raise NeedBrief("Use the image or video editor to work with saved images.")
@@ -732,9 +737,12 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
     if not (inhouse or preview or style or custom_style or film_take or batch or ck=="carousel"):
         from . import higgsfield_registry as registry
         length = want_secs or (5 if member_pro else 10)
-        routes = studio_paths or registry.choose(kind, brief, length, aspect, bool(reference_image))
+        request = ask if base.get("require_audio") and ask else brief
+        routes = studio_paths or registry.choose(kind, request, length, aspect, bool(reference_image))
         if kind=="video" and not routes and re.search(r"(?i)\b(4k|2160p|uhd)\b",brief):
             raise NeedBrief("For ultra-high resolution, choose a clip between 3 and 5 seconds.")
+        if base.get("require_audio") and not routes:
+            raise NeedBrief("This length or placement is unavailable with sound. Try a 5-second portrait clip.")
         if routes and (kind=="image" or length<=15):
             from . import higgsfield, media_credits
             valid, _ = higgsfield.check_prompt(brief,user)
@@ -1632,7 +1640,8 @@ def _run_hf(jid):
             from . import media_approval as MA
             retries = 0 if j.get("smoke") else int(MA.record()["max_attempts_per_ad"]) - 1 if pro else C.HIGGSFIELD_QUALITY["max_retries"]
             r = run_with_retries(gen,kind,aspect,j.get("profile"),base_extra={"duration":j.get("requested_seconds",5)},
-                mins_extra={"min_long":1900} if kind=="image" else {},max_retries=retries,**finish_options)
+                mins_extra={"min_long":1900} if kind=="image" else {"require_audio":j.get("require_audio")},
+                max_retries=retries,**finish_options)
         elif j.get("shots"):
             from . import media_approval as MA
             extra = MA.params("ugc" if presenter or j.get("ad_style") == "ugc_presenter" else "video") if pro else {}

@@ -182,6 +182,13 @@ def quote(path, seconds=1):
     return {"credits":credits,"usd":amount,"units":count,"action":action,"qty":qty}
 
 
+def requests_audio(text):
+    text = str(text or "").lower()
+    if re.search(r"\b(?:silent|muted|(?:no|without) (?:native )?(?:audio|sound))\b", text):
+        return False
+    return bool(re.search(r"\b(?:native audio|dialogue scene|sound effects|with sound)\b", text))
+
+
 def ranking(kind, capability, seconds, aspect, *, premium=False, with_audio=False, video_input=False):
     matches=[]
     for path,row in ENTRIES.items():
@@ -189,7 +196,11 @@ def ranking(kind, capability, seconds, aspect, *, premium=False, with_audio=Fals
             continue
         if not premium and row["quote_required"]:
             continue
-        if with_audio and "native_audio" not in row["capabilities"]:
+        # Capability in the catalogue does not imply permission to order it.
+        # Standard sound is bound to the separate presenter approval.
+        if with_audio and ("native_audio" not in row["capabilities"] or
+                           row.get("mode") in ("std", "std_i2v") or
+                           not {"sound", "generate_audio"}.intersection(row["fields"])):
             continue
         if kind=="video" and duration(row,seconds)!=seconds:
             continue
@@ -207,6 +218,7 @@ def ranking(kind, capability, seconds, aspect, *, premium=False, with_audio=Fals
 def choose(kind, text, seconds, aspect, has_frame=False):
     """Return a list only for an explicit advanced request. Regular ads retain the locked route."""
     text=str(text or "").lower()
+    with_audio = kind == "video" and requests_audio(text)
     cap="static" if kind=="image" else "animate" if has_frame else "text_video"
     if kind=="video" and re.search(r"\b(4k|2160p|uhd)\b",text):
         preference=("kling-video/v3.0/4k/",)
@@ -216,13 +228,13 @@ def choose(kind, text, seconds, aspect, has_frame=False):
         preference=("kling-video/v3.0-turbo/","kling-video/v4.5-preview/")
     elif kind=="video" and re.search(r"\b(product film|live.action commercial|narrative film|character animation|premium commercial)\b",text):
         preference=("alibaba/happy-wan-prime/","bytedance/seedance-2.5/","alibaba/happy-horse/")
-    elif kind=="video" and re.search(r"\b(native audio|dialogue scene|sound effects|video with sound)\b",text):
-        preference=("alibaba/wan-3.0-prime/","bytedance/seedance-2.0/")
+    elif with_audio:
+        preference=("alibaba/wan-3.0-prime/","bytedance/seedance-2.0/","kling-video/v3.0/pro/")
     elif kind=="image" and re.search(r"\b(editorial illustration|illustrated ad|graphic illustration|line drawing)\b",text):
         preference=("recraft/v4.1/pro/","recraft/v4.1/utility/pro/","z-image/")
     else:
         return []
-    paths=ranking(kind,cap,seconds,aspect,premium=True)
+    paths=ranking(kind,cap,seconds,aspect,premium=True,with_audio=with_audio)
     best=[p for slug in preference for p in paths if p[1:].startswith(slug)]
     if not best or "/4k/" in best[0]:
         return best

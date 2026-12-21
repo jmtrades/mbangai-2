@@ -85,6 +85,14 @@ def check(path, kind, aspect=None, job_status=None, **mins):
     if size < (50_000 if kind == "image" else 200_000): reasons.append(f"file too small ({size} bytes)")
     r, st = (check_image(p, aspect, mins.get("min_long")) if kind == "image" else check_video(p, aspect, mins.get("min_short"), mins.get("min_dur")))
     reasons += r; stats.update(st)
+    if kind == "video" and mins.get("require_audio") and not reasons:
+        from . import video_long
+        try:
+            audible = video_long._audible(p)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            audible = False
+        if not audible:
+            reasons.append("The requested audio was missing or silent.")
     return {"ok": not reasons, "reasons": reasons, "stats": stats}
 
 def run_with_retries(generate, kind, aspect=None, profile=None, base_extra=None, mins_extra=None, max_retries=None, *, finish_still=None, source_aspect=None):
