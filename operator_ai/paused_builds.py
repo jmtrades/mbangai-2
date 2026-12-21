@@ -134,6 +134,9 @@ def public(r):
             if inputs.get("stills"):
                 stills = inputs["stills"]
                 info["render_summary"] = f'{int(stills["count"])} static ads in {stills["aspect"]}. Only delivered images use credits.'
+            elif (inputs.get("options") or {}).get("quality") == "cinema_4k":
+                info["render_summary"] = ("15 seconds · 4K widescreen · sound included. Uses your workspace "
+                                          "balance only. No card payment or automatic top-up.")
             elif (inputs.get("options") or {}).get("reference_jobs"):
                 info["render_summary"] = ("Use the selected media in this chat. By confirming, you agree you have permission "
                                           "to use it for this video.")

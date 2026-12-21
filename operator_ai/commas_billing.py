@@ -96,6 +96,11 @@ def catalog():
                 continue
             title = f"{units:,} credits" if kind == "credits" else f"{units} Video Ad credit" + ("s" if units > 1 else "")
             items[code] = dict(title=title, cents=cents, units=units, kind=kind)
+        # Never replace a merchant-defined SKU or sell a second price for the same balance.
+        sizes = {item["units"] for item in items.values() if item["kind"] == "credits"}
+        for code, (units, cents) in price_book.COMMAS_WORKSPACE_PACKS.items():
+            if units not in sizes and code not in addons:
+                items[code] = dict(title=f"{units:,} credits", cents=cents, units=units, kind="credits")
     return items
 
 

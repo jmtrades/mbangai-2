@@ -3903,6 +3903,8 @@ def t_creative(turn, sid, c, user):
     if order:
         from . import video_long
         mode, kind = order["mode"], order["kind"]
+        if order.get("cinema_4k"):
+            selected["quality"] = "cinema_4k"
         refs = creative_requests.thread_references(user, getattr(turn, "tid", None), mode)
         def stop(status, message):
             turn.step(sid, label="Review render options", status="done" if status == "options" else "blocked")
@@ -3971,6 +3973,8 @@ def t_creative(turn, sid, c, user):
             turn.step(sid, label=f"The {kind} render needs {need:g} credits" + (f", you have {max(0.0, bal):g}" if why == "insufficient" and bal is not None else ""), status="blocked")
         return {"tool": "creative", "kind": kind, "status": "no_credits" if why == "insufficient" else "needs_quote", "credits": 0, "message": msg, "note": note}
     aspect = _aspect(turn.user_text + " " + str(c.get("prompt") or ""), kind)
+    if order and order.get("cinema_4k"):
+        aspect = "16:9"
     if refs:
         aspect = refs[0]["aspect"]
     turn.step(sid, label="Writing the creative brief from your profile", status="running")

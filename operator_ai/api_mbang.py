@@ -314,6 +314,10 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
         if kind == "image" and not (pro or (not member and creative_jobs.M.configured()) or creative_jobs.M.xai_image_on()):
             return {"kind": kind, "status": "not_available", "charged": 0, "message": "AI photography is unavailable. No render started."}
         options["direction"] = d
+    if body.get("cinema_4k") is True:
+        if not ai_video:
+            raise HTTPException(400, "Choose a 15-second video for this format.")
+        options["quality"] = "cinema_4k"
     if body.get("reference_jobs"):
         if body.get("reference_permission") is not True:
             raise HTTPException(400, "Confirm that you have permission to reuse these files.")
@@ -368,6 +372,9 @@ def creatives_limits(u=Depends(R("mbang"))):
     lim["image_credits"] = media_credits.image_credits()
     lim["video_credits_per_second"] = media_credits.video_credits(1)
     lim["rerender_credits"] = 0
+    from . import cinema_offer
+    lim["cinema_4k"] = bool((lim.get("on") if tenancy.is_client() else creative_jobs.M.configured())
+                            and cinema_offer.available())
     if tenancy.is_client():
         lim["presenter"] = {"consented": bool(creative_jobs.presenter_consent()), "consent_text": creative_jobs.PRESENTER_CONSENT,
                             "looks": list(creative_jobs.PRESENTER_LOOKS), "max_words": creative_jobs.PRESENTER_MAX_WORDS, "label": creative_jobs.PRESENTER_LABEL}

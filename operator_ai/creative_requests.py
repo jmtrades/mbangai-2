@@ -31,6 +31,11 @@ def order(text):
         return None
     show, phrase, number = parsed.groups()
     command = phrase.lower()
+    if not (show or number) and re.fullmatch(
+            r"(?:please )?(?:make|create|generate|render)(?: me)? (?:a )?15[- ]?(?:seconds?|s) "
+            r"4k (?:video ad|film|video)(?: (?:in )?16:9)?(?: with sound)?", command):
+        return {"mode": "text_video", "kind": "video", "command": phrase,
+                "compare": False, "number": None, "cinema_4k": True}
     if animate(command):
         mode = "animate"
     elif re.fullmatch(r"make (?:a )?variation of (?:this|the last) video", command):
