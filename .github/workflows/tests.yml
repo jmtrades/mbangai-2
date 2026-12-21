@@ -7,7 +7,7 @@ name: tests (linux)
 
 on:
   push:
-    branches: [windows-local-setup, master, main, staging, 'mbang-launch-*']   # G7: staging is tested before it is promoted to master
+    branches: [windows-local-setup, master, main, staging, 'mbang-launch-*', astra-release-123-e5cb4a63]   # G7: staging is tested before it is promoted to master
   workflow_dispatch:
 
 env:
@@ -71,10 +71,13 @@ jobs:
             local file="$1" name="$2" rc=0
             shift 2
             # Capture pytest's exit code before Actions' bash -e can stop the rest of the shard.
-            timeout 300 python -m pytest -q -rfEs -p no:cacheprovider -o faulthandler_timeout=240 \
+            # The new film proof encodes and verifies six minutes of HD footage.
+            local budget=300
+            if [ "$name" = test_release_123_films ]; then budget=1800; fi
+            timeout "$budget" python -m pytest -q -rfEs -p no:cacheprovider -o faulthandler_timeout=240 \
               --junitxml="junit/$name.xml" "$file" "$@" > one.txt 2>&1 || rc=$?
             if [ "$rc" -eq 124 ]; then
-              echo "== $file $* :: TIMEOUT300" | tee -a "$report"
+              echo "== $file $* :: TIMEOUT$budget" | tee -a "$report"
               fail=1
             elif [ "$rc" -eq 0 ] || { [ "$rc" -eq 5 ] && grep -Eq '[0-9]+ skipped' one.txt; }; then
               echo "== $file $* :: $(tail -1 one.txt)" >> "$report"
@@ -96,7 +99,7 @@ jobs:
             fi
           done < shard.txt
           grep -c "::" "$report"
-          grep -E "TIMEOUT300|rc=" "$report" || true
+          grep -E "TIMEOUT[0-9]+|rc=" "$report" || true
           exit "$fail"
       - name: Upload results
         if: always()

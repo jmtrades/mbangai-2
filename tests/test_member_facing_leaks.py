@@ -64,3 +64,19 @@ def test_critique_names_sops_only_for_staff_sources():
     assert "useStaffSources()" in src
     assert "signed SOPs" in src
     assert "your copy rules" in src
+
+
+def test_static_and_animation_confirmation_copy_is_neutral():
+    import json
+    import re
+    from operator_ai import paused_builds
+    for action, data, expected in [
+        ("ad_set_render", {"stills":{"count":3,"aspect":"4:5"}}, "3 static ads in 4:5"),
+        ("film_render", {"options":{"reference_jobs":["ad-111"]}}, "permission"),
+    ]:
+        row = paused_builds.public(dict(id=1, action=action, need=100, slug=None, status="confirm",
+                                        created=1, thread_id=1, answers=json.dumps(data)))
+        assert expected in row["render_summary"]
+        assert not re.search(r"Higgsfield|Kling|Claude|GPT|Grok|Anthropic|OpenAI|xAI|lessons?|modules?|"
+                             r"citations?|cited|the course|SOP|programme library|HighLevel|GHL|Haynes|ad-111",
+                             row["render_summary"], re.I)

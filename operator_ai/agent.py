@@ -1534,7 +1534,10 @@ def plan(text, tid, user):
     if measured_funnel.requests_calculation(t0):
         return {"action":"tools", "say":"Checking the figures you supplied.",
                 "calls":[{"tool":"build", "skill":"optimise", "request":t0}]}, "fast"
-    from . import film_story
+    from . import creative_requests, film_story
+    media_request = creative_requests.request(t0)
+    if media_request:
+        return {"action":"tools", "say":"Preparing the creative for review.", "calls":[media_request]}, "fast"
     if film_story.intent(t0):
         return {"action":"tools", "say":"Planning the scenes for your review.", "calls":[{"tool":"creative","kind":"video","prompt":t0}]}, "film"
     if re.search(r"\b(?:trim scene|real face|hook caption|re-?render|edit (?:this|the) video)\b", t0, re.I):
@@ -2456,9 +2459,12 @@ def _make_real(turn, sid, sk, dls, user, lock, req, launch=False):
     if out.get("site") and not str(out["site"].get("url") or "").startswith("https://"):   # t215u: never 'grab the link from your platform': give the link
         out["site"]["note"] += (f" The shareable link is {out['site']['url']} (registration/first page). Put that exact link in your reply on its own line, then the other pages by name.")
     if sk == "ads":
-        n = _render_ad_set(turn, sid + "r", dls[0]["id"], user)
+        from . import creative_requests
+        stills = creative_requests.static_spec(getattr(turn, "user_text", "") or "")
+        n = _render_ad_set(turn, sid + "r", dls[0]["id"], user, **({"stills": stills} if stills else {}))
         if isinstance(n, dict):   # F-145 (b): waiting for Go ahead on the cost card
-            out["renders_await_confirm"] = {"credits": n["credits"], "note": (f"The ad images and the motion ad are NOT rendered yet: they wait for the member to tap Go ahead on the cost card "
+            description = "The ad images" if stills else "The ad images and the motion ad"
+            out["renders_await_confirm"] = {"credits": n["credits"], "note": (f"{description} are NOT rendered yet: they wait for the member to tap Go ahead on the cost card "
                                             f"(about {n['credits']:g} credits, charged only per file delivered). Say that in one short line; never say they are ready or rendering.")}
         elif n: out["rendered"] = n
     return out
@@ -2656,7 +2662,8 @@ def run_confirmed_ad_set(user, answers, thread_id=None, **_):
     if mid is None: raise AdSetUndeliverable("no chat message to deliver the ad set to")
     cid = for_client(thread_id, user) if thread_id else member_context.FOR_CLIENT.get()
     with member_context.for_saved_client(user, cid):
-        n = _render_ad_set(_Headless(mid, user), "adset-confirmed", str((answers or {}).get("did") or ""), user, confirmed=True)
+        n = _render_ad_set(_Headless(mid, user), "adset-confirmed", str((answers or {}).get("did") or ""), user, confirmed=True,
+                           **({"stills": answers["stills"]} if answers.get("stills") else {}))
     return {"slug": None, "rendered": n}
 
 def _hf_route(user):
@@ -2695,7 +2702,7 @@ def _start_ad_creative(user, kind, aspect, prompt, cp, ask=None):
         j = creative_jobs.start(kind, aspect, None, user=user["username"], copy=cp, inhouse=True, defer=True, because=j.get("status") or "busy")
     return j
 
-def _render_ad_set(turn, sid, did, user, confirmed=False):
+def _render_ad_set(turn, sid, did, user, confirmed=False, stills=None):
     """Every ad set gets real creatives: one image per angle plus a motion ad. All of them go through Higgsfield when it is
     configured — the platform owner/coach on the owner tier, and an approved member workspace on the professional tier, inside
     that tier's caps. In-house is only the fallback (no key, approval off, cap exhausted, renderer down or busy).
@@ -2713,6 +2720,9 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
     from . import creative_sets
     picks = creative_sets.placements(pkg)
     vid = next((x for x in pkg if x.get("kind") == "video"), None) or (picks[0] if picks else None)
+    if stills:
+        vid = None
+        picks = [{**item, "aspect":stills["aspect"]} for item in picks[:stills["count"]]]
     on_hf, pro_hf, _why = _hf_route(user)
     priced_media = on_hf and pro_hf and tenancy.is_client() and bool(_render_credits())
     if priced_media:
@@ -2722,8 +2732,8 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
         total = 0.0 if (on_hf and not pro_hf) else _render_credits() * (len(picks) + (1 if vid else 0))
     if not confirmed and total:
         from . import cost_confirm, paused_builds
-        if total >= cost_confirm.THRESHOLD:   # F-145 (b): 100+ credits -> a cost card first; nothing renders or is held until Go ahead
-            row = paused_builds.request_confirm("ad_set_render", user, {"did": did}, thread_id=getattr(turn, "tid", None), need=total)
+        if total >= cost_confirm.THRESHOLD or (stills and len(picks) > 1):   # F-145 (b): 100+ credits -> a cost card first; nothing renders or is held until Go ahead
+            row = paused_builds.request_confirm("ad_set_render", user, {"did": did, **({"stills":{**stills, "count":len(picks)}} if stills else {})}, thread_id=getattr(turn, "tid", None), need=total)
             if row.get("status") == "awaiting_confirm": turn.emit(paused_builds.card(row))
             turn.step(sid, label=f"Ad set ready to render: about {total:g} credits", status="done",
                       detail=f"{len(picks)} ad image{'s' if len(picks) != 1 else ''}{' + a video cut' if vid else ''}. Nothing renders and no credits are used until you tap Go ahead on the card")
@@ -2732,12 +2742,12 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
     _cost = (f"Designed in-house: {_render_credits():g} credits per finished creative, about {_render_credits() * _ncred:g} in all. A render that fails costs nothing"
              if _render_credits() else "Designed in-house (no credits spent)")
     if on_hf and not pro_hf:
-        _detail = "Rendering the images and motion ad. Any fallback is labelled."
+        _detail = "Rendering the images." if stills else "Rendering the images and motion ad. Any fallback is labelled."
     elif on_hf:
         _detail = f"Up to {total:g} credits across all placements. Failed renders are free."
     else:
         _detail = _cost
-    turn.step(sid, label=f"Rendering the ad set: {len(picks)} ad image{'s' if len(picks) != 1 else ''} + a video cut", status="running", tool="build",
+    turn.step(sid, label=f"Rendering the ad set: {len(picks)} ad image{'s' if len(picks) != 1 else ''}{' + a video cut' if vid else ''}", status="running", tool="build",
               detail=_detail)
     jobs = []
     for it in picks:
@@ -3887,7 +3897,16 @@ def t_creative(turn, sid, c, user):
         turn.step(sid, label="Generation is owner-only", status="blocked", detail="Ask the workspace owner")
         return {"tool": "creative", "status": "not_allowed", "message": "Image and video generation is switched on for the workspace owner and coaches. "
                 "Ask for the ads package and I'll write the brief."}
-    if kind == "video":
+    from . import creative_requests
+    reference = None
+    if kind == "video" and creative_requests.animate(turn.user_text or ""):
+        reference = creative_requests.thread_image(user, getattr(turn, "tid", None))
+        if not reference:
+            message = "In Your ads, select one 9:16, 16:9 or square image you have permission to animate. Nothing was charged."
+            turn.step(sid, label="Choose an image", status="blocked")
+            turn.say(message)
+            return {"tool":"creative", "kind":"video", "status":"needs_reference", "credits":0, "message":message}
+    if kind == "video" and not reference and not creative_requests.request(turn.user_text or ""):
         from . import film_plan, video_long
         if film_plan.requested(turn.user_text or "") and (video_long.runtime(turn.user_text) or 0) <= film_plan.MAX_STORYBOARD_SECONDS:
             if member and user.get("role") != "owner":
@@ -3935,6 +3954,8 @@ def t_creative(turn, sid, c, user):
             turn.step(sid, label=f"The {kind} render needs {need:g} credits" + (f", you have {max(0.0, bal):g}" if why == "insufficient" and bal is not None else ""), status="blocked")
         return {"tool": "creative", "kind": kind, "status": "no_credits" if why == "insufficient" else "needs_quote", "credits": 0, "message": msg, "note": note}
     aspect = _aspect(turn.user_text + " " + str(c.get("prompt") or ""), kind)
+    if reference and reference.get("aspect") in ("1:1", "9:16", "16:9"):
+        aspect = reference["aspect"]
     turn.step(sid, label="Writing the creative brief from your profile", status="running")
     req = scrub(str(c.get("prompt") or turn.user_text))
     if kind == "video" and _vl.runtime(req) != seconds:
@@ -3960,6 +3981,9 @@ def t_creative(turn, sid, c, user):
             turn.say(message)
             return {"tool": "creative", "kind": kind, "status": "needs_script", "credits": 0, "message": message}
         brief = {"prompt": lines[0].strip(), "headline": "", "angle": ""}
+    elif reference:
+        brief = {"prompt": "Animate the supplied image with a slow camera move and natural motion. "
+                           "Preserve the subject, lighting and composition.", "headline":"", "angle":""}
     else:
         brief, _ = _creative_brief(kind, req, user)
     if brief.get("unavailable"):
@@ -3980,7 +4004,7 @@ def t_creative(turn, sid, c, user):
             image_copy["text_free"] = True
     prompt = mbang._de_before_after(scrub(brief["prompt"]))[:850]
     spec = f"{aspect} · with sound" if kind == "video" else f"{aspect} image · high detail"
-    if kind == "video" and not member and not presenter and not preview and seconds <= _vl.SEGMENT_SECONDS:   # the full 10-15 s ad: hook overlay, captions, VO script, 3 variations. Planning is free; rendering all shots is a separate owner press.
+    if kind == "video" and not member and not presenter and not preview and not reference and seconds <= _vl.SEGMENT_SECONDS:   # the full 10-15 s ad: hook overlay, captions, VO script, 3 variations. Planning is free; rendering all shots is a separate owner press.
         from . import creative_cut
         try:
             try: prof = member_context.profile(user)   # P9 #13
@@ -4021,7 +4045,8 @@ def t_creative(turn, sid, c, user):
             j = creative_jobs.start(kind, aspect, prompt, user=user["username"], fallback=(kind != "video") or preview, ask=req,
                                     inhouse=(member and not pro) or preview, ai=True, preview=preview, copy=image_copy,
                                     turn={"mid": turn.mid, "credits": need} if need else None, pro=pro, chat_card=True,
-                                    style=style, custom_style=custom_style, seconds=seconds, hook=hook)
+                                    style=style, custom_style=custom_style, seconds=seconds, hook=hook,
+                                    **({"reference_jobs":[reference["id"]]} if reference else {}))
         except creative_jobs.NeedBrief as exc:
             j = {"status":"needs_brief", "message":creative_text(str(exc)) + " Nothing was charged."}
     if (j or {}).get("status") == "needs_confirmation" and not presenter:
@@ -4030,6 +4055,8 @@ def t_creative(turn, sid, c, user):
         amount = j["credit_estimate"]
         options = dict(aspect=aspect, prompt=prompt, ask=req, style=style, custom_style=custom_style,
                        hook=hook, seconds=seconds, copy=image_copy, confirmed_credits=amount)
+        if reference:
+            options["reference_jobs"] = [reference["id"]]
         row = paused_builds.request_confirm("film_render", user, {"options":options,"kind":kind,
             "client":member_context.FOR_CLIENT.get(), "thread":turn.tid}, thread_id=turn.tid, need=amount)
         if row.get("status") == "awaiting_confirm":

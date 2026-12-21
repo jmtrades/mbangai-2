@@ -590,3 +590,55 @@ def test_scheduled_notice_repairs_pre_upgrade_annual_wallet_without_checkout(app
         assert db.q("SELECT once_key FROM billing_notices WHERE category='renewal_reminder'") == [
             {"once_key": f"renewal_reminder|{int(end)}"}
         ]
+
+
+@pytest.mark.parametrize("sku", ["monthly", "yearly"])
+def test_combined_return_setup_and_finished_member(app, merchant, sku):
+    from tests.test_onboarding_whop_1214 import THIN, _onb, _save
+    c, tid = owner(app)
+    order = buy(c, merchant, sku)
+    ref = order[1]["metadata"]["mbang_order"]
+    assert c.get("/api/tenant/onboard").status_code == 402
+    assert deliver(app, event(order)) == "paid"
+    expected = {"confirmed": True, "next_url": "/#/agent"}
+    assert c.post(CHECK, json={"order": ref}).json() == expected
+    assert C.order_next_url(tid, ref) == "/#/agent"
+    assert "href='/#/agent'>Open workspace" in c.get("/checkout/commas/return?order=" + ref).text
+    assert _onb(c)["needed"] is True
+    for step, data in THIN.items():
+        _save(c, step, data)
+    assert _save(c, "done")["done"]
+    assert c.post(CHECK, json={"order": ref}).json() == expected
+    assert _onb(c)["needed"] is False
+    before = wallet(tid)
+    for item in ("more", "studio"):
+        pack = buy(c, merchant, item)
+        key = pack[1]["metadata"]["mbang_order"]
+        assert deliver(app, event(pack)) == "paid"
+        assert c.post(CHECK, json={"order": key}).json() == {"confirmed": True, "next_url": "/#/credits"}
+    assert _onb(c)["needed"] is False
+    after = wallet(tid)
+    for field in ("allowance_left", "term_end", "interval"):
+        assert after[field] == before[field]
+    assert after["topup_left"] == before["topup_left"] + 5000
+
+
+def test_annual_new_receipt_same_subscription_after_expiry(app, merchant):
+    c, tid = owner(app)
+    order = buy(c, merchant, "yearly")
+    first = event(order)
+    assert deliver(app, first) == "paid"
+    with db.use(db.DB):
+        db.x("UPDATE commas_orders SET paid_until=? WHERE tenant=?", (time.time()-1, tid))
+    C.sync(tid)
+    assert not C.active(tid)
+    renewal = event(order)
+    renewal["type"] = "subscription.renewed"
+    end = int(time.time()) + 365 * DAY
+    renewal["data"]["subscription"]["end_date"] = iso(end)
+    assert first["data"]["subscription"]["id"] == renewal["data"]["subscription"]["id"]
+    assert deliver(app, renewal) == "paid"
+    assert deliver(app, {**renewal, "id": str(uuid.uuid4())}) == "duplicate"
+    assert wallet(tid)["term_end"] == end
+    assert wallet(tid)["allowance_left"] == 50_000
+    assert c.get("/api/credits/billing").json()["interval"] == "y"

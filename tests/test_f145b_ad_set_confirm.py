@@ -71,3 +71,24 @@ def test_someone_elses_card_is_not_theirs(env):
     out = agent._render_ad_set(Turn(), "s1", "d6", env["user"])
     assert paused_builds.confirm(out["id"], {"username": "other@shop.example", "role": "student"}, background=False) is None
     assert paused_builds.cancel(out["id"], {"username": "other@shop.example", "role": "student"}) is None and env["started"] == []
+
+
+def test_only_the_three_requested_static_placements_are_confirmed(env, monkeypatch):
+    from operator_ai import creative_requests
+    text = "make 3 static ads in 4:5"
+    user = env["user"]
+    plan, _ = agent.plan(text, None, user)
+    call, = plan["calls"]
+    assert call["tool"] == "build" and call["skill"] == "ads"
+    turn = Turn()
+    placements = []
+    start = creative_jobs.start
+    def capture(kind, asp, *args, **kw):
+        placements.append(asp)
+        return start(kind, asp, *args, **kw)
+    monkeypatch.setattr(creative_jobs, "start", capture)
+    out = agent._render_ad_set(turn, "s1", "d7", user, stills=creative_requests.static_spec(call["request"]))
+    assert out["credits"] == 180 and not env["started"]
+    assert "3 static ads in 4:5" in turn.cards[0]["what"]
+    assert paused_builds.confirm(out["id"], user, background=False)["status"] == "done"
+    assert env["started"] == ["image"] * 3 and placements == ["4:5"] * 3

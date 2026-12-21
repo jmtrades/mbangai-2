@@ -159,6 +159,11 @@ class GHLStandin:
         return 201, {"tags": c["tags"]}
     def get_notes(self, q, b, cid):
         return (200, {"notes": self.notes.get(cid, [])}) if cid in self.contacts else self._not_found(cid)
+    def get_note(self, q, b, cid, nid):
+        for note in self.notes.get(cid, []):
+            if note.get("id") == nid:
+                return 200, {"note": note}
+        return 404, {"statusCode": 404}
     def post_notes(self, q, b, cid):
         if cid not in self.contacts: return self._not_found(cid)
         n = {"id": self._id("nt"), "body": b.get("body"), "contactId": cid}; self.notes.setdefault(cid, []).append(n)
@@ -237,6 +242,7 @@ class GHLStandin:
         (r"/locations/([^/]+)", get_location), (r"/locations/([^/]+)/customFields", get_fields), (r"/locations/([^/]+)/customFields", post_fields),
         (r"/contacts/?", get_contacts), (r"/contacts/?", post_contact), (r"/contacts/search", post_search), (r"/contacts/upsert", post_upsert),
         (r"/contacts/([^/]+)", get_contact), (r"/contacts/([^/]+)/tags", post_tags), (r"/contacts/([^/]+)/notes", get_notes), (r"/contacts/([^/]+)/notes", post_notes),
+        (r"/contacts/([^/]+)/notes/([^/]+)", get_note),
         (r"/contacts/([^/]+)/workflow/([^/]+)", post_workflow), (r"/contacts/([^/]+)/appointments", get_contact_appts),
         (r"/opportunities/pipelines", get_pipelines), (r"/opportunities/search", get_opps), (r"/opportunities/?", post_opp), (r"/opportunities/([^/]+)", put_opp),
         (r"/calendars/?", get_calendars), (r"/calendars/([^/]+)/free-slots", get_free_slots), (r"/calendars/events", get_events),

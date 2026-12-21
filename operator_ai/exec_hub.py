@@ -499,12 +499,18 @@ def set_ghl_internal_standing(on, user):
     if not can_approve(user): raise PermissionError("Only the workspace owner can change this.")
     settings.put(GHL_INTERNAL_STANDING, bool(on), _who(user)); db.audit(_who(user), "ghl_internal_standing", "ghl", "ON" if on else "OFF")
     return {"on": bool(on), "covers": "internal CRM changes only", "never": "workflow enrolments, messages and notifying bookings"}
+def _sandbox_review():
+    """The selected test location always needs a separate tap for internal writes."""
+    from . import test_accounts
+    return bool(test_accounts.ghl_preferred() and test_accounts.in_scope())
+
+
 def ghl_gate(op, payload, m):
     """The gate the policy gives this op in mode `m`: None (run now), 'write' (one tap for an internal change) or 'send' (always a tap)."""
     cls = ghl_class(op, payload)
     if cls == "read": return None
     if cls == "person": return "send"
-    return "write" if (m == "live" and not ghl_internal_standing()) else None
+    return "write" if (m == "live" and (_sandbox_review() or not ghl_internal_standing())) else None
 
 # t941u (Junior: "set everything up and actually do stuff in all of their accounts"): internal setup in the member's OWN tool (create or
 # update a page, row, task, note, contact, deal, list, tag, form, design, draft...) runs straight away, no tap. Anything that reaches
@@ -518,13 +524,13 @@ TAP_WRITES = frozenset({("stripe_pay", "payment_link"), ("square_pay", "create_p
 def setup_op(aid, op, o=None):
     """True when this op is an internal setup write in the member's own tool (gate 'write', not a money object): it runs without a tap."""
     o = o if o is not None else ((AREAS.get(aid) or {}).get("ops") or {}).get(op) or {}
-    return SETUP_RUNS_NOW and o.get("gate") == "write" and (aid, op) not in TAP_WRITES and not o.get("money_object") and aid not in AD_AREAS
+    return SETUP_RUNS_NOW and not (aid == "ghl_full" and _sandbox_review()) and o.get("gate") == "write" and (aid, op) not in TAP_WRITES and not o.get("money_object") and aid not in AD_AREAS
 def effective_gate(aid, op, payload=None, m=None):
     """The gate propose() will apply: None (runs now) or send/spend/post/publish/change/write. Chat uses this to say 'done' vs 'tap'."""
     load_areas(); o = AREAS[aid]["ops"][op]
     if aid == "ghl_full":
         g = ghl_gate(op, payload or {}, m or mode(aid))
-        return None if (g == "write" and SETUP_RUNS_NOW) else g
+        return None if (g == "write" and SETUP_RUNS_NOW and not _sandbox_review()) else g
     return None if setup_op(aid, op, o) else o.get("gate")
 
 def op_scopes(aid, op):
@@ -616,7 +622,7 @@ def propose(aid, op, payload, user, thread_id=None):
         except _um.UsageLimit as e: raise ExError(str(e), "Wait for tomorrow (UTC) or ask the workspace owner to raise the limit.", "limit", 429) from None
     if aid == "ghl_full":   # S9 (after prepare: a booking's notify choice is on the payload by now)
         o["gate"] = ghl_gate(op, payload, m); o["always_ask"] = bool(o.get("always_ask")) or ghl_class(op, payload) == "person"
-        if o["gate"] == "write" and SETUP_RUNS_NOW: o["gate"] = None; o["setup"] = True   # t941u: internal CRM change in the member's own HighLevel
+        if o["gate"] == "write" and SETUP_RUNS_NOW and not _sandbox_review(): o["gate"] = None; o["setup"] = True   # t941u: internal CRM change in the member's own HighLevel
     elif setup_op(aid, op, o):
         o = {**o, "gate": None, "setup": True}
     money = o.get("money", lambda p: None)(payload)

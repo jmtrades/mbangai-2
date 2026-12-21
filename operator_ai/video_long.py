@@ -170,8 +170,15 @@ def last_frame(src, dest, aspect):
     from PIL import Image, ImageStat
     w, h = {"9:16": (1080, 1920), "16:9": (1920, 1080), "1:1": (1080, 1080)}[aspect]
     for offset in (.12, .4, .8, 1.3):
-        _ff("-sseof", -offset, "-i", src, "-frames:v", "1", "-vf",
-            f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1", "-threads", "1", dest)
+        # At low or variable frame rates the first seek can land past the
+        # last video frame. ffmpeg -xerror treats an empty output as a failure.
+        Path(dest).unlink(missing_ok=True)
+        try:
+            _ff("-sseof", -offset, "-i", src, "-frames:v", "1", "-vf",
+                f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1", "-threads", "1", dest)
+        except subprocess.CalledProcessError:
+            Path(dest).unlink(missing_ok=True)
+            continue
         if Path(dest).is_file():
             with Image.open(dest) as frame:
                 stats = ImageStat.Stat(frame.convert("L").resize((128, 128)))

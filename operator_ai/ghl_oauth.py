@@ -101,9 +101,9 @@ def _eligible(grant, company, client_id):
         options = _installed(grant, company, client_id)
     if accounts.in_scope():
         options = {x: label for x, label in options.items() if x in accounts.ghl_allowed()}
-        preferred = _id(oc.env("OPERATOR_TEST_GHL_PREFERRED_LOCATION_ID"))
+        preferred = accounts.ghl_preferred()
         if preferred:
-            if preferred not in options:
+            if not _id(preferred) or preferred not in options:
                 raise _error("sandbox_not_approved", "The selected sandbox wasn't approved. Select the configured sandbox or use its private integration.")
             return {preferred: options[preferred]}
     if not options:
@@ -140,6 +140,9 @@ def resolve(grant, client_id, row, by, generation):
             or "userType" in grant and "user_type" in grant and source != str(grant["user_type"]).strip().lower()):
         raise _error("conflicting_grant", "The CRM returned conflicting account information. Nothing changed.")
     if loc and source in ("", "location"):
+        if accounts.in_scope() and accounts.ghl_preferred() and (
+                loc != accounts.ghl_preferred() or loc not in accounts.ghl_allowed()):
+            raise _error("sandbox_not_approved", "Choose the approved sandbox in your CRM. Nothing changed.")
         return grant
     company = _id(grant.get("companyId", grant.get("company_id")))
     if (source not in ("company", "agency", "") or not company

@@ -127,11 +127,13 @@ class Check:
         self.loc = (self.env.get("OPERATOR_TEST_GHL_LOCATION_ID") or "").strip()
         if not self.loc: raise Abort("OPERATOR_TEST_GHL_LOCATION_ID is not set: nothing was requested.")
         if self.loc in TA.GHL_NEVER: raise Abort("That location id is a PRODUCTION location (Alderstone Systems). Hard abort: nothing was requested.", 3)
+        if (not TA.in_scope() or self.loc not in TA.ghl_allowed() or TA.ghl_location_reason(self.loc)
+                or not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", self.loc)):
+            raise Abort("Only the approved sandbox can be checked.")
         path = (self.env.get("OPERATOR_TEST_GHL_TOKEN_FILE") or "").strip()
         if not path or not os.path.isfile(path): raise Abort("OPERATOR_TEST_GHL_TOKEN_FILE does not point at a file: nothing was requested.")
         with open(path, "r", encoding="utf-8") as f: self.token = f.read().strip()
         if not self.token: raise Abort("The token file is empty: nothing was requested.")
-        os.environ["OPERATOR_TEST_GHL_LOCATION_ID"] = self.loc       # the app's guard reads the same allowlist
         code, j = self.api("GET", f"/locations/{self.loc}")
         got = str((j.get("location") or {}).get("id") or "")
         if code != 200 or got != self.loc or got in TA.GHL_NEVER:

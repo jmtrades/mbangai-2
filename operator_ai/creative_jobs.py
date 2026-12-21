@@ -743,6 +743,15 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
             raise NeedBrief("For ultra-high resolution, choose a clip between 3 and 5 seconds.")
         if base.get("require_audio") and not routes:
             raise NeedBrief("This length or placement is unavailable with sound. Try a 5-second portrait clip.")
+        if kind == "video" and not routes and not reference_image and member_pro and length <= VL.SEGMENT_SECONDS:
+            from . import creative_requests
+            # Explicit chat orders get the same up-front quote and credit binding
+            # as an editor order. Preserve ordinary ad-set and studio defaults.
+            if creative_requests.request(ask or ""):
+                path = registry.MODES.get(("video", "std"))
+                if not path or path not in registry.ENTRIES:
+                    raise NeedBrief("This video format is temporarily unavailable.")
+                routes = [path]
         if routes and (kind=="image" or length<=15):
             from . import higgsfield, media_credits
             valid, _ = higgsfield.check_prompt(brief,user)

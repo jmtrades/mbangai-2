@@ -42,16 +42,24 @@ def _option_ok(opt, unit):
 
 
 def match(page, path, body):
-    if body.get("multi_shots") is False:
-        body = {k:v for k,v in body.items() if k != "multi_shots"}
-    if path != PATH or set(body) - {"prompt", "duration", "aspect_ratio", "sound"}:
+    """An integer count of seconds at one unambiguous published USD rate."""
+    if not isinstance(page, dict) or not isinstance(body, dict) or path != PATH:
         return None
-    if (
-        type(body.get("duration")) is not int
-        or body["duration"] != 5
-        or body.get("sound") not in ("on", "off")
-    ):
+    if set(body) - {"prompt", "duration", "aspect_ratio", "sound", "multi_shots"}:
         return None
+    duration = body.get("duration")
+    if (type(duration) is not int or not 3 <= duration <= 15
+            or body.get("multi_shots", False) is not False
+            or body.get("aspect_ratio", "16:9") not in ("16:9", "9:16", "1:1")
+            or body.get("sound") not in ("on", "off")):
+        return None
+    try:
+        return _standard_rate(page, path, body["sound"], duration)
+    except (AttributeError, TypeError, KeyError, ArithmeticError):
+        return None
+
+
+def _standard_rate(page, path, sound, duration):
     rows = [
         m
         for r in page["results"]
@@ -62,31 +70,30 @@ def match(page, path, body):
     if len(rows) != 1 or rows[0].get("availability_state") != "available":
         return None
     schema = rows[0]["duration_schema"]
-    if not schema["minimum"] <= body["duration"] <= schema["maximum"]:
+    low, high = schema["minimum"], schema["maximum"]
+    if type(low) is not int or type(high) is not int or not low <= duration <= high:
         return None
-    choices = [
-        opt
-        for opt in rows[0]["pricing"]["options"]
-        if opt.get("configuration")
-        == {
-            "resolution": None,
-            "duration_seconds": 1,
-            "batch_size": None,
-            "sound": body["sound"],
-        }
-    ]
-    if len(choices) != 1:
+    rates = {}
+    for opt in rows[0]["pricing"]["options"]:
+        cfg = opt["configuration"]
+        flag = cfg.get("sound")
+        if (flag not in ("on", "off") or flag in rates
+                or type(cfg.get("duration_seconds")) is not int
+                or cfg != {"resolution": None, "duration_seconds": 1, "batch_size": None, "sound": flag}
+                or not _option_ok(opt, "second")):
+            return None
+        rate = _usd(opt.get("amount"))
+        if rate is None:
+            return None
+        rates[flag] = rate
+    # The release smoke historically accepts a single five-second price. Require
+    # the complete sound-on/off schedule before extrapolating beyond that sample.
+    if sound not in rates or (duration != 5 and len(rates) != 2):
         return None
-    opt = choices[0]
-    if not _option_ok(opt, "second"):
-        return None
-    price = _usd(opt.get("amount"))
-    if price is None:
-        return None
-    return price * body["duration"]
+    return rates[sound] * duration
 
 
-def match_image(page, path, body):
+def match_image(page, path, body, *, exact=False):
     slug = IMAGE_PATHS.get(path)
     if not slug or not isinstance(body, dict):
         return None
@@ -113,12 +120,18 @@ def match_image(page, path, body):
         cfg = opt.get("configuration") or {}
         if str(cfg.get("resolution") or "") != resolution:
             continue
+        if exact and {k: v for k, v in cfg.items() if v is not None} != {
+                "resolution": resolution, "quality": quality, "aspect_ratio": aspect}:
+            continue
         amount = _usd(opt.get("amount"))
         if amount is None:
             continue
         priced.append((str(cfg.get("quality") or ""), str(cfg.get("aspect_ratio") or ""), amount))
     if not priced:
         return None
+    if exact:
+        choices = [price for q, a, price in priced if q == quality and a == aspect and aspect]
+        return choices[0] if len(choices) == 1 else None
     quality_hits = [row for row in priced if row[0] == quality]
     pool = quality_hits or priced
     if aspect:
@@ -170,9 +183,9 @@ def match_video(page, path, body):
     return max(choices) * duration
 
 
-def live(path, body):
+def live(path, body, *, exact_image=False):
     try:
-        return _read(path, body)
+        return _read(path, body, exact_image=exact_image)
     except (
         requests.RequestException,
         ValueError,
@@ -184,7 +197,7 @@ def live(path, body):
         return None
 
 
-def _read(path, body):
+def _read(path, body, *, exact_image=False):
     matcher = match if path == PATH else match_image if path in IMAGE_PATHS else match_video if path in VIDEO_PATHS else None
     if matcher is None:
         return None
@@ -198,7 +211,8 @@ def _read(path, body):
         if r.status_code != 200:
             return None
         page = r.json()
-        price = matcher(page, path, body)
+        price = (match_image(page, path, body, exact=True) if exact_image and path in IMAGE_PATHS
+                 else matcher(page, path, body))
         if price is not None:
             return price
         if not page.get("next"):
