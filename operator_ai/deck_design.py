@@ -574,13 +574,19 @@ def to_pptx(deck, footer=""):
                 face = brand_fonts.face(p.get("web_font"), bool(p["bold"]))
                 size = p["size"]
                 lines = p["lines"] or [p["t"]]
-                if face:
-                    widest = max(face.width(line, size) for line in lines)
-                    if widest:
-                        size *= min(1, p["w"] * .98 / widest)
-                # The layout engine may break a long word across lines. Never
-                # insert a new separator into the underlying word in that case.
-                if not face or " ".join(lines) != " ".join(p["t"].split()):
+                # Substituting a wider font can cause a *second* wrap inside
+                # a measured line. A fixed-height frame then covers the next
+                # text box. Budget for a wider bundled sans as well as the
+                # chosen face and preserve the approved breaks explicitly.
+                intact = " ".join(lines) == " ".join(p["t"].split())
+                reserve = brand_fonts.face("sora", bool(p["bold"])) if face and intact else None
+                if reserve and lines and all(face.width(line, size) and reserve.width(line, size) for line in lines):
+                    widest = max(font.width(line, size) for line in lines for font in (face, reserve))
+                    size *= min(1, p["w"] * .96 / widest)
+                    tf.word_wrap = False
+                else:
+                    # Keep native wrapping for unsupported scripts and words
+                    # the layout engine split. Never edit their spelling.
                     lines = [p["t"]]
                 for i, line in enumerate(lines):
                     if i:

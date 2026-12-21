@@ -501,3 +501,35 @@ def test_print_fonts_are_static_and_cover_all_bundled_families():
             assert face.width("🧭", 18) == 0
         if key != "dmserif":  # DM Serif Display only ships a regular file.
             assert regular.name != bold.name and regular.data != bold.data
+
+
+def test_editable_ad_reserves_width_for_substitute_fonts():
+    """The fallback reader used to wrap the first line again and cover the offer name."""
+    from operator_ai import brand_fonts
+    theme = dict(head_font="Arial", display_face="intertight", body_font="Arial", body_face="inter")
+    slide = DD._Slide(theme, "#ffffff", 540, 675)
+    text = "Pair a squat and a push for the days you only have a short break"
+    end = slide.text(40, 214, 460, text, 53, "#000000", "#ffffff", head=True, bold=True, role="title")
+    slide.text(40, end + 17, 460, "Off Duty Strength", 22, "#000000", "#ffffff")
+    _, deck = pptx_texts(DD.to_pptx({"scenes": [dict(p=slide.p, w=540, h=675, bg=slide.bg)]}))
+    title = deck.slides[0].shapes.title
+    assert title.text_frame.word_wrap is False
+    assert title.text.splitlines() == slide.p[1]["lines"]
+    assert " ".join(title.text.splitlines()) == text
+    para = title.text_frame.paragraphs[0]
+    assert para.line_spacing.pt * len(para.runs) <= title.height.pt + .1
+    for run in para.runs:
+        assert run.font.name == "Inter Tight"
+        assert 45 < run.font.size.pt < 53
+        assert brand_fonts.face("sora", True).width(run.text, run.font.size.pt) < title.width.pt
+    assert title.top + title.height < deck.slides[0].shapes[-1].top
+
+
+@pytest.mark.parametrize("word", ["Architecture" * 9, "日本語で説明してください"])
+def test_pptx_keeps_native_wrapping_for_unmeasurable_or_split_words(word):
+    slide = DD._Slide(dict(body_font="Arial", body_face="inter"), "#ffffff")
+    slide.text(25, 25, 140, word, 18, "#000000", "#ffffff")
+    _, deck = pptx_texts(DD.to_pptx({"scenes": [dict(p=slide.p, bg=slide.bg)]}))
+    label = deck.slides[0].shapes[0]
+    assert label.text == word
+    assert label.text_frame.word_wrap is True
