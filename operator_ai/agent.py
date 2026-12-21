@@ -17,10 +17,14 @@ from .runtime import scrub, scrub_persona
 
 SOURCE = "agent"
 MAX_CALLS = 4
-_BUS, _BL = {}, threading.Lock()   # (tenant, assistant message id) -> live event list (SSE reads this; DB copy is the fallback)
+_BUS, _BL = {}, threading.Lock()   # ((tenant, database), assistant message id) -> live event list (SSE reads this; DB copy is the fallback)
 def _bk(mid):
-    """Message ids restart at 1 in every tenant database, so the live bus is keyed by tenant too (two members' turns never share one)."""
-    return ((tenancy.current() or {}).get("id") or "", mid)
+    """Each store starts its own message sequence. Even two requests with no
+    tenant id may be bound to different stores (the owner and demo databases).
+    Use the same scope for live events, cancellation and pending client choices.
+    """
+    workspace = (tenancy.current() or {}).get("id") or ""
+    return ((workspace, str(db.path())), mid)
 
 # ---------------- identity / safety ----------------
 def client(): 

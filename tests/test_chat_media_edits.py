@@ -264,3 +264,40 @@ def test_ordinary_reviews_and_unrelated_messages_keep_their_normal_routes():
     ):
         turn = SimpleNamespace(raw_text=prompt, atts=[{"kind": "image"}])
         assert attached_creative.handle(turn, {"username": "member"}) is False
+
+
+@pytest.mark.parametrize("scope", [None, {"id": "demo"}])
+def test_stopped_turn_does_not_capture_another_database_card(tmp_path, monkeypatch, scope):
+    """Separate stores start their own chat sequences, including the legacy owner and demo stores."""
+    from operator_ai import db, threads
+
+    monkeypatch.setattr(agent.tenancy, "current", lambda: scope)
+    user = {"username": "studio@example.org", "role": "owner"}
+
+    def create_reply():
+        db.init()
+        threads.init()
+        tid = threads.create(user, "DEMO studio", source=agent.SOURCE)
+        return tid, threads.add_message(tid, "assistant", "DEMO")
+
+    original = tmp_path / "original.db"
+    with db.use(original):
+        tid, mid = create_reply()
+        turn = agent.Turn(tid, mid, user)
+        assert agent.stop(mid, tid)
+    try:
+        with db.use(tmp_path / "separate.db"):
+            assert create_reply() == (tid, mid)
+            assert agent.live_in(tid, mid) is None
+            assert not agent.stop(mid, tid)
+            event = {"t": "card", "kind": "creative", "job": {"id": "ad-999", "status": "done"}}
+            assert agent._late_event(mid, event)
+            saved_meta = db.q("SELECT meta FROM messages WHERE id=?", (mid,), one=True)["meta"]
+            assert json.loads(saved_meta)["events"][0]["job"]["id"] == "ad-999"
+        with db.use(original):
+            assert agent.live_in(tid, mid) is turn
+            assert turn.halt and not turn.events
+            assert "ad-999" not in str(db.q("SELECT meta FROM messages WHERE id=?", (mid,), one=True))
+    finally:
+        with agent._BL:
+            agent._BUS.pop(turn.bk, None)
