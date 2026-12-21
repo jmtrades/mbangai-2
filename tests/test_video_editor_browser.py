@@ -1,6 +1,7 @@
 """Exercise real local storage, private routes and browser editing without any external calls."""
 
 import re
+import time
 from datetime import datetime, timezone
 
 import pytest
@@ -86,8 +87,15 @@ def _check_editor(browser, s, tok, tid, width, size, opened_at):
     panel = page.get_by_role("dialog", name="Edit Video")
     download = panel.get_by_text("Download current version")
     download.wait_for()
-    page.wait_for_function("document.querySelector('[role=dialog] video')?.readyState>=2")
-    panel.locator("video").evaluate("(v)=>v.pause()")
+    # With a fixed clock, some Chromium versions implement wait_for_function
+    # via string evaluation blocked by the app's CSP. Observe the DOM property
+    # directly using a real deadline and also require a decoded video frame.
+    video = panel.locator("video")
+    deadline = time.monotonic() + 45
+    while not video.evaluate("(v) => v.readyState >= 2 && v.videoWidth > 0 && v.videoHeight > 0"):
+        assert time.monotonic() < deadline, "The saved video did not decode"
+        page.wait_for_timeout(100)
+    video.evaluate("(v)=>v.pause()")
     assert panel.evaluate(
         "(p)=>p.scrollWidth<=p.clientWidth && p.firstElementChild.scrollWidth<=p.firstElementChild.clientWidth"
     )
@@ -103,7 +111,7 @@ def _check_editor(browser, s, tok, tid, width, size, opened_at):
             panel.get_by_text("Re-render · 0 credits", exact=True).click()
         assert done.value.status == 200
         assert done.value.json()["credits"] == 0
-        page.wait_for_function("document.querySelector('[role=dialog] a[download]')?.href.includes('-v2.mp4')")
+        panel.locator('a[download][href$="-v2.mp4"]').wait_for(state="visible")
     else:
         assert int(float(seconds.input_value())) == 1
         assert not opened.value.headers.get("idempotent-replay")
