@@ -42,10 +42,22 @@ NEED_BRIEF = "Tell me what this ad is for (your offer and who it's for), or buil
 def _brief_from_copy(cp, kind):
     """A brief built only from the member's own ad copy. Empty when there's nothing of theirs to go on."""
     if not isinstance(cp, dict): return ""
-    bits = [str(cp.get(k) or "").strip() for k in ("headline", "hook", "offer", "primary")]
-    bits = [b for b in bits if b][:3]
-    if not bits: return ""
-    return (("Ad image" if kind == "image" else "Five-second vertical ad") + " for this offer, premium and clean, space for the headline: " + " | ".join(bits))[:850]
+    from .ad_direction import copy_line
+    # Duration and orientation come from the actual render settings. Do not
+    # put incompatible instructions or an unrelated default scene in the brief.
+    fields = (("offer", "Offer"), ("headline", "Headline"), ("hook", "Opening"),
+              ("primary", "Message"), ("audience", "Audience"), ("mechanism", "Method"))
+    parts, seen = [], set()
+    for key, label in fields:
+        if key == "audience" and not parts:
+            return ""  # A market alone is insufficient for a job.
+        value = cp.get("primary") or cp.get("primary_text") if key == "primary" else cp.get(key)
+        text = copy_line(value, 250 if key == "primary" else 96)
+        if text and text.casefold() not in seen:
+            parts.append(f"{label}: {text}")
+            seen.add(text.casefold())
+    return ("Ad image. " if kind == "image" else "Video ad. ") + " | ".join(parts)
+
 
 DEFAULT = {   # kept for the owner's own demo tooling only; never used as a member's brief
     "image": ["Scroll-stopping ad image for an online coaching programme: a calm, confident home office at golden hour, laptop showing a simple growth chart, bold headline space at top, premium editorial photography, high contrast.",
@@ -98,6 +110,8 @@ def public(j):
     if not out.get("wait_label"): out.pop("wait_label", None)
     if isinstance(j.get("choice"), dict):
         out["choice"] = {"buy_url": j["choice"].get("buy_url"), "preview": True, "label": "Video Ad"}
+    if j.get("placement"):
+        out["aspect"] = j["placement"]
     if j.get("file"): out["url"] = f"/api/assistant/creatives/{j['file']}"
     if isinstance(out.get("settings"), dict):
         settings = {k: v for k, v in out["settings"].items() if k != "model"}
@@ -506,7 +520,7 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
     brief = (prompt or "").strip() or _brief_from_copy(copy, kind)
     if not brief: raise NeedBrief(NEED_BRIEF)   # stress test 12 Nov: never a random shared demo brief ("$50k-$100k/month") for a member
     jid = f"ad-{int(time.time()*1000)}{random.randint(100, 999)}"   # master prompt I-4: product ids, no vendor prefix
-    want = asked if asked in (("1:1", "4:5") if ck == "carousel" else ("1:1", "4:5", "9:16") if kind == "image" else ("9:16", "1:1", "4:5", "16:9")) else         ("1:1" if ck == "carousel" else aspect)
+    want = asked if asked in (("1:1", "4:5") if ck == "carousel" else ("1:1", "4:5", "9:16", "16:9") if kind == "image" else ("9:16", "1:1", "4:5", "16:9")) else         ("1:1" if ck == "carousel" else aspect)
     profile = C.pick_video_profile(quality or ("4k" if re.search(r"\b(?:4k|2160p|uhd)\b", f"{ask or ''} {prompt or ''}", re.I) else None)) \
         if kind == "video" else None
     tid0 = _tenant_id()
@@ -542,6 +556,15 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
                 settings["duration"] = take_secs
                 base["settings"] = settings
                 base["studio_duration"] = take_secs
+    if ck == "image" and not inhouse and (copy or directed or asked == "4:5"):
+        from . import static_ad
+        try:
+            base["static_plan"] = static_ad.plan(base)
+        except ValueError as exc:
+            raise NeedBrief(str(exc)) from None
+        base["placement"] = want
+        if want == "4:5":
+            base["provider_aspect"] = "3:4"
     if reference_image and str(reference_image).startswith("https://"):
         base["reference_image"] = str(reference_image)[:500]
     styled = None
@@ -815,6 +838,12 @@ def run(jid):
 
 def _provider_prompt(job):
     brief = job["brief"]
+    if job.get("static_plan"):
+        from . import ad_direction
+        visual = re.split(r"(?i)\b(?:headline|small final action|one next step):", brief)[0]
+        d = {**(job.get("direction") or {}), "text":False}
+        return ad_direction.direct("image", job.get("provider_aspect",job["aspect"]), visual or brief, d, {},
+            seed=job["id"]) + " Center the subject, leave negative space. No writing or logos." + C.SAFE
     if "direction" in job:
         from . import ad_direction
         silent = False
@@ -1209,6 +1238,8 @@ def _run_hf(jid):
         spoken = presenter or live.get("ad_style") == "ugc_presenter"
         if spoken:
             params = {**params, "sound":"on"}
+        if live.get("provider_aspect"):
+            params = {**params,"aspect_ratio":live["provider_aspect"]}
         path, body = M.body_for(kind, params, prompt_now)
         _set(jid, endpoint=path, sent_fields=M.diagnostic(body))
         n["i"] += 1
@@ -1269,6 +1300,20 @@ def _run_hf(jid):
             _checkpoint(jid, live["segment"], state="checking")
         return (path, "completed", sub["request_id"])
 
+    def finish_still(path):
+        from . import static_ad
+        dest = Path(path).with_name(Path(path).stem + "_ad.png")
+        try:
+            report = static_ad.deliver(j, path, dest)
+            _set(jid, artwork_check=report)
+            return dest
+        except Exception:
+            dest.unlink(missing_ok=True)
+            raise
+
+    finish_options = ({"finish_still":finish_still, "source_aspect":j.get("provider_aspect")}
+                      if j.get("static_plan") else {})
+
     def _finish(passed=None):
         for rid, sub in list(subs.items()):
             try: M.finish_job(sub, rid == passed, "not used: did not pass the quality gate or the job stopped")
@@ -1297,14 +1342,14 @@ def _run_hf(jid):
                                          {k: v for k, v in MA.params("video").items() if k in ("mode", "duration", "sound")}, mr)
             else:
                 r = run_with_retries(gen, kind, aspect, base_extra={k: v for k, v in MA.params("image").items() if k in ("resolution", "quality")},
-                                     mins_extra={"min_long": 1900}, max_retries=mr)
+                                     mins_extra={"min_long": 1900}, max_retries=mr, **finish_options)
         else:
             if kind == "video" and j.get("ad_style"):
                 r = _run_styled(j, gen, run_with_retries, kind, aspect, j.get("profile"), {}, C.HIGGSFIELD_QUALITY["max_retries"])
             elif kind == "video" and (j.get("long_form") or j.get("requested_seconds")):
                 r = _run_long_or_retries(j, gen, run_with_retries, kind, aspect, j.get("profile"), {}, C.HIGGSFIELD_QUALITY["max_retries"])
             else:
-                r = run_with_retries(gen, kind, aspect, j.get("profile")) if kind == "video" else run_with_retries(gen, kind, aspect)
+                r = run_with_retries(gen, kind, aspect, j.get("profile")) if kind == "video" else run_with_retries(gen, kind, aspect, **finish_options)
         if r.get("ok") and j.get("film_take"):
             # This check runs before _finish. Reject the take without
             # automatically ordering a paid replacement.

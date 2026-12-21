@@ -19,7 +19,7 @@ from __future__ import annotations
 import colorsys, hashlib, io, json, re, shutil, time, uuid, zipfile
 from pathlib import Path
 
-from . import ad_design as D, deck_design as DD
+from . import ad_design as D, brief_posters, deck_design as DD
 
 FLAG = "design.creatives"
 SCALE = 2.0                                  # scene points -> pixels (540 pt wide = 1080 px)
@@ -101,12 +101,20 @@ def _label(c, brand):
 
 
 # ------------------------------------------------------------------ ad designs (each: a different hook and a different visual idea)
+def _buyer_questions(c):
+    bullets = c.get("bullets") or []
+    return len(bullets) >= 2 and all(str(b).rstrip().endswith("?") for b in bullets)
+
+
 def hooks(c):
     """The hook each angle leads with. They differ, so a set is never one line repeated in different clothes."""
     hl = [str(x) for x in (c.get("hook_lines") or []) if str(x).strip()]
     off = str(c.get("offer") or "").strip()
+    checklist = "What you get" if _GENERIC.match(off) else f"What you get with {off}"
+    if _buyer_questions(c):
+        checklist = "Before you decide" if _GENERIC.match(off) else f"Considering {off}?"
     return {"promise": c.get("headline") or "", "callout": c.get("pain") or "", "steps": (hl[1] if len(hl) > 1 else "") or "Here is how it works",
-            "checklist": "What you get" if _GENERIC.match(off) else f"What you get with {off}", "note": (hl[2] if len(hl) > 2 else "") or c.get("sub") or "",
+            "checklist": checklist, "note": (hl[2] if len(hl) > 2 else "") or c.get("sub") or "",
             "photo": c.get("headline") or ""}
 
 def _promise(th, c, w, h, brand):
@@ -154,8 +162,9 @@ def _callout(th, c, w, h, brand):
 def _steps(th, c, w, h, brand):
     P = th["P"]; S = DD._Slide(th, P["soft"], w, h); m = 40.0; k = _k(h); f = th["body_font"]
     _brand(S, th, m, 38, brand, P["ink"], P["soft"])
-    pw = DD._width("HOW IT WORKS", 12, True, f) + 28
-    _pill(S, th, w - m - pw, 34, "How it works", P["band"], P["band_ink"])
+    label = "What to ask" if _buyer_questions(c) else "How it works"
+    pw = DD._width(label.upper(), 12, True, f) + 28
+    _pill(S, th, w - m - pw, 34, label, P["band"], P["band_ink"])
     top, bot = 96.0, h - 40 - 56 - 20
     y = S.text(m, top, w - 2 * m, hooks(c)["steps"], _sz(k, 40, 35, 31, 27, 24, 21), P["ink"], P["soft"], True, head=True, hmax=(bot - top) * 0.3, role="title") + 18
     st = (c.get("steps") or [])[:3]; rh = (bot - y - 12 * (len(st) - 1)) / max(1, len(st))
@@ -781,7 +790,11 @@ def build(username, copy, title="", request="", nonce=0, want=None, topic="", *,
     client = member_context.FOR_CLIENT.get()
     photos, visual = D.photo_story(kit, used=used_photos)
     ratios = {a.get("path"): (a.get("w") or 1) / (a.get("h") or 1) for a in kit.get("images") or []}
-    labels = {**ANGLES, **ART, **SPREADS, **EDITIONS}
+    posters = {}
+    labels = {**ANGLES, **ART, **SPREADS, **EDITIONS, **brief_posters.NAMES}
+    # Keep the internal QA categories stable. Describe the actual content on delivered cards.
+    display = (dict(promise="Offer overview", steps="What to ask", checklist="Before you decide",
+                    note="Buyer question") if _buyer_questions(c) else {})
     if photos:
         order = list(ART) + [a for a in order if a not in ("promise", "note")]
         if nonce:
@@ -807,15 +820,22 @@ def build(username, copy, title="", request="", nonce=0, want=None, topic="", *,
         hk.update({angle: title for angle, (title, _) in options.items()})
     elif th.get("photo") and not client:
         order.insert(1, "photo")
+    elif not th.get("photo"):
+        posters = brief_posters.concepts(c, seed, nonce)
+        order = list(posters) + order
+        hk.update({angle: data[0] for angle, data in posters.items()})
     if previous_angles and not photos:
-        order.sort(key=lambda angle: (angle in previous_angles, angle == previous_angles[0]))
+        order.sort(key=lambda angle: (angle not in posters, angle in previous_angles, angle == previous_angles[0]))
     ads, dropped, seen = [], [], set()
     for a in order:
         if len(ads) >= want["n"]: break
         key = re.sub(r"\W+", " ", str(hk.get(a) or "").lower()).strip()
         if not key or (key in seen and a != "photo"): dropped.append({"what": labels[a], "why": "no separate hook for it"}); continue
         try:
-            if a in EDITIONS:
+            if a in posters:
+                scs = {s: brief_posters.draw(th, c, w, h, brand, a, *posters[a])
+                       for s, (w, h, _, _) in SIZES.items()}
+            elif a in EDITIONS:
                 primary = {"study": "demonstration", "contents": "invitation", "objection": "question",
                            "margin": "demonstration", "poster": "question", "diptych": "invitation"}[a]
                 paths = list(dict.fromkeys([visual.get(primary) or photos[0], *photos]))
@@ -835,7 +855,7 @@ def build(username, copy, title="", request="", nonce=0, want=None, topic="", *,
             issues = _repair(list(scs.values()))
         except Exception as e: issues = [{"msg": type(e).__name__}]
         if issues: dropped.append({"what": labels[a], "why": issues[0]["msg"]}); continue
-        seen.add(key); ads.append({"angle": a, "name": labels[a], "hook": str(hk[a]), "scenes": scs})
+        seen.add(key); ads.append({"angle": a, "name": display.get(a, labels[a]), "hook": str(hk[a]), "scenes": scs})
     if len(ads) < 3: raise CreativeError("I couldn't lay out three ad designs that pass the quality check with these words. Shorten the headline or the offer name and ask again.")
     mocks = []
     devices = list(want.get("mockups") or []) + [x for x in MOCKUPS if x not in (want.get("mockups") or [])]
@@ -1029,3 +1049,20 @@ def make(username, copy, title="", request="", want=None, topic=""):
         except CreativeError:
             pass
     return save(username, st)
+
+
+def placements(items):
+    """An explicit format list expands each hook. Legacy sets keep one still per angle."""
+    seen, picks = set(), []
+    for item in items:
+        if item.get("kind") == "video":
+            continue
+        formats = [a for a in item.get("formats") or [] if a in ("1:1","4:5","9:16","16:9")]
+        angle = item.get("angle")
+        for ratio in formats or [item.get("aspect")]:
+            key = (angle, item.get("hook"), ratio) if formats else angle
+            if key in seen or (not formats and len(picks)>=3):
+                continue
+            seen.add(key)
+            picks.append({**item, "aspect":ratio, "angle": f"{angle} · {ratio}" if formats else angle})
+    return picks

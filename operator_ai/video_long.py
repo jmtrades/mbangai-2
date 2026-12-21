@@ -217,7 +217,7 @@ def stitch(paths, dest, *, fades=()):
             args += ["-filter_complex_threads", "1", "-filter_complex", ";".join(graph), "-map", f"[v{len(files)-1}]",
                      "-map", "0:a?", "-c:v", "libx264", "-threads", "2", "-pix_fmt", "yuv420p", "-c:a", "copy"]
         else:
-            args += ["-c", "copy"]
+            args += ["-c:v", "copy", "-c:a", "aac", "-af", "aresample=async=1:first_pts=0"] if sound else ["-c:v", "copy"]
         _ff(*args, "-movflags", "+faststart", dest, timeout=600)
     if abs(probe(dest)[2] - sum(s[2] for s in streams)) > .45:
         raise ValueError("Unexpected merged duration")

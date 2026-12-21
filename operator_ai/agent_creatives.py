@@ -67,7 +67,7 @@ def _own_words(c, prof):
     leads with the member's own offer and the people it is for, taken from their saved profile word for word. Nothing is promised and
     nothing is invented: a line that reads as a health or outcome claim keeps the neutral wording."""
     from . import inhouse_ad as I
-    off = I.clean(prof.get("offer"), 64); who = I.clean(prof.get("avatar"), 40)
+    off = I.public_label(prof.get("offer"), 64); who = I.public_label(prof.get("avatar"), 40)
     if not off or CS._GENERIC.match(off): return c
     cap = lambda s: s[:1].upper() + s[1:]
     ok = lambda s: bool(s) and not I._health_flag(s)
@@ -78,7 +78,7 @@ def _own_words(c, prof):
     if who and ok(who):
         c["pain"] = f"{cap(who)}: this one is for you."
         hl[2] = f"Made for {who}."
-        if who.lower() not in off.lower(): c["sub"] = f"{cap(off)}, made for {who}. One clear plan, step by step."
+        if who.lower() not in off.lower(): c["sub"] = f"{cap(off)}, made for {who}."
     how = f"How {off} works"
     if ok(how) and len(how) <= 70: hl[1] = how
     c["hook_lines"] = hl

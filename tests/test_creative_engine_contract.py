@@ -105,3 +105,23 @@ def test_different_streams_and_continuation(tmp_path):
     assert v["pix_fmt"] == "yuv420p" and sound["sample_rate"] == "48000"
     with Image.open(vl.last_frame(joined,tmp_path/"frame.jpg","9:16")) as frame:
         assert frame.size == (1080,1920)
+
+
+@pytest.mark.parametrize("aspect",["1:1","4:5","9:16","16:9"])
+def test_static_placement(tmp_path, aspect):
+    from PIL import Image
+    from operator_ai import static_ad, creative_gate
+    src = tmp_path/"base.png"
+    Image.effect_noise((800,800),60).convert("RGB").save(src)
+    dest = tmp_path/"art.png"
+    plan = static_ad.plan({"aspect":aspect,"copy":{"headline":"Compare the glaze in daylight","cta":"See the samples","sub":"Stoneware test tiles"}})
+    report = static_ad.compose(src,dest,plan,{"colours":{"accent":"#ffc425"}})
+    assert report["accent"] == "#ffc425"
+    with Image.open(dest) as im:
+        assert im.size == static_ad.SIZES[aspect]
+    assert {x["field"] for x in report["items"]} == {"headline","sub","cta"}
+    with pytest.raises(ValueError):
+        creative_gate.check_static(dest,{**plan,"cta":"Wrong text"},report)
+    report["items"][0]["contrast"]=2
+    with pytest.raises(ValueError):
+        creative_gate.check_static(dest,plan,report)

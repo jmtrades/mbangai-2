@@ -2547,8 +2547,18 @@ def _late_event(mid, ev):
         if not row: return None
         out = {**ev, "at": ev["at"] if ev.get("at") is not None else len(row["text"] or ""), "ts": 0, "late": True}
         if lv: lv.events.append(out)
-        m = json.loads(row["meta"] or "{}"); m.setdefault("events", []).append(out)
-        db.x("UPDATE messages SET meta=? WHERE id=?", (json.dumps(m, default=str)[:400000], mid))
+        m = json.loads(row["meta"] or "{}")
+        events = m.setdefault("events", [])
+        jid = (out.get("job") or {}).get("id") if out.get("kind") == "creative" else None
+        prior = next((e for e in events if jid and (e.get("job") or {}).get("id") == jid), None)
+        if prior is None:
+            events.append(out)
+        else:
+            prior.update(out)
+        encoded = json.dumps(m, default=str)
+        if len(encoded)>400000:
+            return None
+        db.x("UPDATE messages SET meta=? WHERE id=?", (encoded, mid))
     return out
 
 def _adset_card_message(thread_id, user):
@@ -2645,7 +2655,7 @@ def _start_ad_creative(user, kind, aspect, prompt, cp, ask=None):
         return creative_jobs.start(kind, aspect, prompt, user=user["username"], copy=cp, fallback=True, ask=ask,
                                    inhouse=True, defer=True, because=why)
     j = creative_jobs.start(kind, aspect, prompt, user=user["username"], copy=cp, fallback=True, ask=ask,
-                            inhouse=False, defer=False, pro=pro, batch=True)
+                            inhouse=False, defer=True, pro=pro, batch=True, seconds=5 if kind == "video" else None)
     if j.get("status") == "needs_choice":
         return j
     if j.get("status") == "busy" or (j.get("source") != "inhouse" and j.get("status") not in ("queued", "generating", "checking", "done")):
@@ -2667,14 +2677,15 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
         pkg = [{"angle": "The problem", "hook": "One clear plan beats ten random tactics.", "headline": f"{niche[:1].upper() + niche[1:]}: stop guessing what works", "aspect": "4:5"},
                {"angle": "The plan", "hook": "Simple steps, in the right order, built for your week.", "headline": f"The step-by-step plan for {result}" if result else "The step-by-step plan, built around your week", "aspect": "1:1"},
                {"angle": "Next step", "hook": "Watch the free training and decide for yourself.", "headline": f"See how {offer} works", "aspect": "9:16"}]
-    seen, picks = set(), []
-    for it in pkg:
-        if it.get("kind") == "video" or it.get("angle") in seen: continue
-        seen.add(it.get("angle")); picks.append(it)
-    picks = picks[:3]
+    from . import creative_sets
+    picks = creative_sets.placements(pkg)
     vid = next((x for x in pkg if x.get("kind") == "video"), None) or (picks[0] if picks else None)
     on_hf, pro_hf, _why = _hf_route(user)
-    total = 0.0 if (on_hf and not pro_hf) else _render_credits() * (len(picks) + (1 if vid else 0))
+    if on_hf and pro_hf and _render_credits():
+        from . import media_credits
+        total = media_credits.image_credits()*len(picks) + (media_credits.video_credits(5) if vid else 0)
+    else:
+        total = 0.0 if (on_hf and not pro_hf) else _render_credits() * (len(picks) + (1 if vid else 0))
     if not confirmed and total:
         from . import cost_confirm, paused_builds
         if total >= cost_confirm.THRESHOLD:   # F-145 (b): 100+ credits -> a cost card first; nothing renders or is held until Go ahead
@@ -2687,16 +2698,16 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
     _cost = (f"Designed in-house: {_render_credits():g} credits per finished creative, about {_render_credits() * _ncred:g} in all. A render that fails costs nothing"
              if _render_credits() else "Designed in-house (no credits spent)")
     if on_hf and not pro_hf:
-        _detail = "All ad images and the motion ad on Higgsfield, falling back to in-house only if the renderer is down or the daily limit is used"
+        _detail = "Rendering the images and motion ad. Any fallback is labelled."
     elif on_hf:
-        _detail = _cost + " Each creative uses the professional renderer when it's available, otherwise in-house."
+        _detail = f"Up to {total:g} credits across all placements. Failed renders are free."
     else:
         _detail = _cost
     turn.step(sid, label=f"Rendering the ad set: {len(picks)} ad image{'s' if len(picks) != 1 else ''} + a video cut", status="running", tool="build",
               detail=_detail)
     jobs = []
     for it in picks:
-        cp = _ad_copy(it, prof); asp = it.get("aspect") if it.get("aspect") in ("1:1", "4:5", "9:16") else "4:5"
+        cp = _ad_copy(it, prof); asp = it.get("aspect") if it.get("aspect") in ("1:1", "4:5", "9:16", "16:9") else "4:5"
         prompt = _ad_set_prompt(it, cp, prof, "image")
         jobs.append((_start_ad_creative(user, "image", asp, prompt, cp, str(it.get("hook") or "")[:300]), cp, it))
     if vid:
@@ -2711,9 +2722,13 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
         else:
             _cred = creative_jobs.C.HIGGSFIELD_QUALITY[_kind]["credits"]
             _spec = "Professional render" if j.get("kind") == "video" else "Generated image"
+        if pro_hf and j.get("source") != "inhouse" and _render_credits():
+            _cred = media_credits.video_credits(5) if _kind == "video" else media_credits.image_credits()
         card = {"t": "card", "kind": "creative", "job": j, "headline": safe(cp.get("headline") or ""), "angle": safe(str(it.get("angle") or "")),
                 "spec": _spec, "credits": _cred}
         ev = turn.emit(card); cards.append((card, ev["at"]))
+        if j.get("source") != "inhouse" and ev.get("at") is not None and (turn.mid or getattr(turn,"card_mid",None)):
+            creative_jobs.release_card(j["id"], turn.mid or turn.card_mid, ev["at"])
     queued = [c["job"]["id"] for c, _ in cards if c["job"].get("source") == "inhouse" and c["job"].get("status") == "queued"]
     if turn.mid is None:   # confirmed after the turn (_Headless): render here, in this background thread, then report done
         lost = set(getattr(turn, "unsaved", None) or [])   # a card that could not be saved: that render is never charged

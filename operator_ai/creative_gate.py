@@ -87,7 +87,7 @@ def check(path, kind, aspect=None, job_status=None, **mins):
     reasons += r; stats.update(st)
     return {"ok": not reasons, "reasons": reasons, "stats": stats}
 
-def run_with_retries(generate, kind, aspect=None, profile=None, base_extra=None, mins_extra=None, max_retries=None):
+def run_with_retries(generate, kind, aspect=None, profile=None, base_extra=None, mins_extra=None, max_retries=None, *, finish_still=None, source_aspect=None):
     """generate(params) -> (path, job_status, job_id). Tries locked params, then each retry-ladder step (max_retries).
     Returns {"ok": True, "path", "attempts"} or an honest {"ok": False, "attempts": [...reasons...]} without any file.
     26 Nov member renders: base_extra pins the approved tier (image 2k/high, presenter sound on), mins_extra the gate minimums that
@@ -95,6 +95,8 @@ def run_with_retries(generate, kind, aspect=None, profile=None, base_extra=None,
     q = C.HIGGSFIELD_QUALITY; base = C.locked(kind, aspect, profile) if kind == "video" else C.locked(kind, aspect); attempts = []
     if base_extra: base = {**base, **base_extra}
     mins = {"min_short": C.VIDEO_PROFILES[base["profile"]]["min_short_side"]} if kind == "video" else {}
+    if kind == "video" and base.get("duration") in (3,4):
+        mins["min_dur"] = base["duration"] - .25
     if mins_extra: mins.update(mins_extra)
     ladder = [{}] + q[kind]["retry_ladder"][: q["max_retries"] if max_retries is None else max(0, int(max_retries))]
     for step in ladder:
@@ -103,9 +105,41 @@ def run_with_retries(generate, kind, aspect=None, profile=None, base_extra=None,
         except Exception as e:
             if getattr(e, "abort", False): raise
             attempts.append({"params": params, "ok": False, "reasons": [f"generation error: {type(e).__name__}: {str(e)[:120]}"]}); continue
-        g = check(path, kind, params["aspect_ratio"], status, **mins)
+        g = check(path, kind, source_aspect or params["aspect_ratio"], status, **mins)
+        if g["ok"] and finish_still:
+            try:
+                path = finish_still(path)
+            except Exception:
+                g.update(ok=False, reasons=["The artwork did not pass placement checks."])
         attempts.append({"params": params, "job_id": jid, **g})
         if g["ok"]: return {"ok": True, "path": str(path), "job_id": jid, "attempts": attempts}
         try: Path(path).unlink()
         except (OSError, TypeError): pass
     return {"ok": False, "attempts": attempts, "message": f"{kind} failed the quality gate after {_pl.n(len(attempts), 'attempt')}; nothing returned"}
+
+
+def safe_ad_lines(plan):
+    from . import ad_compliance
+    text = " ".join(plan.get(k) or "" for k in ("headline","sub","cta")).strip()
+    return not text or not any(x["severity"] == "high" for x in ad_compliance.check(text)["issues"])
+
+
+def check_static(path, plan, report):
+    """The base still already passed check(). Audit the final pixels and actual draw calls separately."""
+    from .static_ad import SIZES
+    from PIL import Image
+    with Image.open(path) as im:
+        im.load()
+        if im.size != SIZES[plan["aspect"]] or _blank(im)[0]:
+            raise ValueError("Incorrect placement or empty creative.")
+    if len(plan["headline"])>90 or not safe_ad_lines(plan):
+        raise ValueError("Unsafe ad copy")
+    l,t,r,b = report["safe"]
+    actual = {}
+    for item in report["items"]:
+        x,y,x2,y2 = item["bounds"]
+        if not (l<=x<x2<=r and t<=y<y2<=b and item["contrast"]>=4.5):
+            raise ValueError("Type outside placement or low contrast.")
+        actual[item["field"]] = " ".join(item["text"].split())
+    if actual != {k:" ".join(plan[k].split()) for k in ("headline","sub","cta") if plan.get(k)}:
+        raise ValueError("The displayed copy differs from the approved words.")
