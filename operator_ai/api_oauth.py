@@ -74,6 +74,10 @@ def _start(provider, area, request, u, access=None):
     if _crm_paused(provider):
         if request is not None and request.method == "GET":
             return "/#/connections?q=ghl"
+        # Preserve the API's not-offered response when no app is configured.
+        # A configured app awaiting rollout is a temporary setup conflict.
+        if oc.missing("leadconnector"):
+            raise _not_offered("crm")
         raise _install_paused()
     if provider in oc.PROV and area and oc.AREA_PROVIDER.get(area) != provider:   # area given as a connector id
         a3 = next((a for a, c in oc.AREA_CONN.items() if c == area and oc.AREA_PROVIDER.get(a) == provider), "")

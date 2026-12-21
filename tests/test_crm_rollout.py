@@ -71,3 +71,18 @@ def test_explicit_release_keeps_app_rejection_in_force(app, creds, paused, monke
     monkeypatch.setattr(CS, "_row", lambda provider: {"state": "provider_rejected"})
     assert _card(member, "ghl")[0]["connect"]["status_text"] == "Coming soon"
     assert member.post("/api/oauth/leadconnector/start", json={}).status_code == 404
+
+
+def test_unconfigured_app_preserves_not_offered_api_and_browser_fallback(app, paused, monkeypatch, net):
+    from operator_ai import oauth_connect
+    member, _ = owner(app)
+    monkeypatch.setattr(oauth_connect, "missing", lambda p: ["missing"])
+    for name in ("leadconnector", "crm", "ghl", "ghl_full"):
+        path = f"/api/oauth/{name}/start"
+        r = member.post(path, json={})
+        assert r.status_code == 404 and "not_offered" in r.text
+        assert "coming soon" not in r.text.lower() and "OPERATOR_" not in r.text
+        redirect = member.get(path, follow_redirects=False)
+        assert redirect.status_code == 303 and redirect.headers["location"] == "/#/connections?q=ghl"
+    assert _card(member, "ghl")[0]["connect"]["status_text"] == "Coming soon"
+    assert not net.calls
