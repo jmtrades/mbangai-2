@@ -122,3 +122,34 @@ def test_standing_audio_preset_stays_inside_approved_ceiling(mode):
     presenter=row["pricing_key"]+"#presenter"
     assert media_approval.estimate(presenter,seconds=15)==pytest.approx(1.6065)
     assert approved["max_cost_usd"] < 1.6065 <= APPROVALS["models"][presenter]["max_cost_usd"]
+
+
+@pytest.mark.parametrize("mode", ["flare", "sunburst"])
+def test_reference_edit_matches_approved_member_price_even_with_owner_defaults(mode, monkeypatch):
+    from operator_ai import creatives
+    path = registry.MODES[("image", mode)]
+    row = registry.ENTRIES[path]
+    locked = creatives.locked("image", "9:16")
+    assert locked["resolution"] == "4k"
+    kwargs = {"_contract": path, "image_urls":["https://example.org/tiles.jpg"], "aspect_ratio":"9:16"}
+    _, quoted = media.body_for("image", kwargs, "Glaze sampler")
+    _, running = media.body_for("image", {**locked, **kwargs}, "Glaze sampler")
+    assert running == quoted
+    assert (running["resolution"], running["quality"]) == ("2k", "high")
+    assert running["image_urls"] == kwargs["image_urls"]
+    changed = deepcopy(APPROVALS)
+    changed["models"][row["pricing_key"]]["params"]["resolution"] = "4k"
+    monkeypatch.setattr(media_approval, "record", lambda: changed)
+    with pytest.raises(ValueError, match="pricing changed"):
+        media.body_for("image", {**locked, **kwargs}, "Glaze sampler")
+
+
+def test_unquoted_owner_image_settings_are_not_member_approval(monkeypatch):
+    from operator_ai import credits, creatives
+    monkeypatch.setattr(media, "_hdr", lambda *_: {})
+    monkeypatch.setattr(credits, "reserve_action", lambda *a, **k: pytest.fail("unapproved hold"))
+    monkeypatch.setattr(net, "request", lambda *a, **k: pytest.fail("unapproved order"))
+    with ledger.binding(tenant="demo-studio",member="demo",ad="ad-27"):
+        with pytest.raises(media.SpendBlocked) as error:
+            media.submit("image", creatives.locked("image","1:1"), "Tile samples", "demo")
+    assert error.value.code == "no_approval"

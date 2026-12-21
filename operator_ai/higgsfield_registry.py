@@ -84,6 +84,16 @@ def duration(row, requested):
     return max(int(f.get("min",3)),min(row["max_units"],seconds))
 
 
+def approved_image_settings(row):
+    """The standing prices cover these exact settings. Unknown tiers need a new approval."""
+    from . import media_approval
+    approval = (media_approval.record() or {}).get("models", {}).get(row["pricing_key"]) or {}
+    params = approval.get("params") or {}
+    if (params.get("resolution"), params.get("quality")) != ("2k", "high"):
+        raise ValueError("Image pricing changed. Review the order again.")
+    return {"resolution": params["resolution"], "quality": params["quality"]}
+
+
 def adapt(path, prompt, options):
     row = ENTRIES[path]
     fields, roles = row["fields"],row["roles"]
@@ -110,6 +120,13 @@ def adapt(path, prompt, options):
         body["resolution"]=res
     if "quality" in fields:
         body["quality"]="high"
+    if row["kind"] == "image" and not row["quote_required"]:
+        # The ordinary owner ladder requests 4K. A quoted member image edit
+        # uses the standing image approval even when that ladder supplies settings.
+        approved = approved_image_settings(row)
+        if body["resolution"] != approved["resolution"]:
+            LOG.info("Using approved image resolution for %s", path)
+        body.update(resolution=approved["resolution"], quality=approved["quality"])
     if "enhance_prompt" in fields:
         body["enhance_prompt"]=False
     if "multi_shots" in fields:

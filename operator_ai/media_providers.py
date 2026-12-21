@@ -388,6 +388,12 @@ def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, l
     row = registry.ENTRIES.get(path)
     if not row:
         raise SpendBlocked("The requested render is unavailable.", "no_approval")
+    if kind == "image" and not row["quote_required"]:
+        from . import media_approval
+        if media_approval.is_member_tenant(ai_ledger.current_binding()["tenant"]):
+            expected = registry.approved_image_settings(row)
+            if any(body.get(k) != v for k, v in expected.items()):
+                raise SpendBlocked("Review the image settings and price before rendering.", "no_approval")
     if row["kind"]=="video" and body.get("duration",0)>row["max_units"]:
         raise SpendBlocked("Choose a shorter clip for this quality setting.", "no_approval")
     if binding.get("quoted_model"):
