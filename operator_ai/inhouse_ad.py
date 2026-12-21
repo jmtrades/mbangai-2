@@ -183,6 +183,8 @@ def brief_copy(profile, base):
          "vo": " ".join(s if s.endswith("?") else s + "." for s in cuts),
          "steps": [{"t": clean(t, 34), "d": ""} for t in facts]}
     result = norm_copy(c, c)
+    if not line(profile.get("funnel"), 34):
+        result["default_action"] = True
     # Keep complete, checked phrases for multi-image sets. The model cannot
     # add evidence to these lists. Do not turn a truncated line into a quote.
     def distinct(key):
