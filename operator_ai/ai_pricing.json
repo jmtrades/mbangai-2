@@ -261,6 +261,19 @@
         "note": "Marketing Studio Image 2.5 Sunburst is available. Same published range and $0.10 approved 2k job ceiling as Flare."
       }
     },
+    "higgsfield:/kling-video/v3.0/4k/image-to-video": {
+      "provider": "higgsfield",
+      "unit": "job",
+      "per_unit": 1.5755,
+      "verification": {
+        "verified": true,
+        "verified_by": "PR #47 pricing verification, rechecked against public catalogue 21 Dec",
+        "verified_at": "2026-12-20",
+        "source": "https://dash.higgsfield.ai/api/v2/pricing/models/",
+        "checked_at": "2026-12-21",
+        "note": "Image to video, 4k sound on, ceiling 5s x $0.3151/s = $1.5755."
+      }
+    },
     "higgsfield:/kling-video/v3.0/4k/text-to-video": {
       "provider": "higgsfield",
       "unit": "job",
@@ -313,6 +326,19 @@
         "note": "POST kling-video/v3.0/std/image-to-video is available at the same std list price as text-to-video: sound off $0.0714/s, sound on $0.1071/s. Duration 3-15 s."
       }
     },
+    "higgsfield:/kling-video/v3.0/std/image-to-video#presenter": {
+      "provider": "higgsfield",
+      "unit": "job",
+      "per_unit": 1.6065,
+      "verification": {
+        "verified": true,
+        "verified_by": "PR #47 pricing verification, rechecked against public catalogue 21 Dec",
+        "verified_at": "2026-12-20",
+        "source": "https://dash.higgsfield.ai/api/v2/pricing/models/",
+        "checked_at": "2026-12-21",
+        "note": "Image to video, std sound on, ceiling 15s x $0.1071/s = $1.6065."
+      }
+    },
     "higgsfield:/kling-video/v3.0/std/text-to-video#presenter": {
       "provider": "higgsfield",
       "unit": "job",
@@ -324,6 +350,19 @@
         "source": "https://dash.higgsfield.ai/api/v2/pricing/models/",
         "checked_at": "2026-12-20",
         "note": "Presenter UGC uses the same std text-to-video endpoint with sound on: $0.1071/s. One clip ceiling is 15 s = $1.6065. Default presenter clip remains 5 s = $0.5355."
+      }
+    },
+    "higgsfield:/kling-video/v3.0/pro/image-to-video": {
+      "provider": "higgsfield",
+      "unit": "job",
+      "per_unit": 0.7215,
+      "verification": {
+        "verified": true,
+        "verified_by": "PR #47 pricing verification, rechecked against public catalogue 21 Dec",
+        "verified_at": "2026-12-20",
+        "source": "https://dash.higgsfield.ai/api/v2/pricing/models/",
+        "checked_at": "2026-12-21",
+        "note": "Image to video, pro sound on, ceiling 5s x $0.1443/s = $0.7215."
       }
     },
     "higgsfield:/kling-video/v3.0/pro/text-to-video": {

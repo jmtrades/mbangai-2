@@ -22,6 +22,8 @@
       "params": {"mode": "std", "duration": 5, "sound": "off"}, "basis": "One clip up to 15 s: $0.0714/s x 15 s = $1.071. Longer ads are several clips."},
     "higgsfield:/kling-video/v3.0/std/image-to-video": {"purpose": ["video"], "est_usd": 0.357, "max_cost_usd": 1.08,
       "params": {"mode": "std", "duration": 5, "sound": "off"}, "basis": "Image-to-video uses the same std list price as text-to-video: $0.0714/s sound off, $0.1071/s sound on. One clip ceiling is 15 s."},
+    "higgsfield:/kling-video/v3.0/std/image-to-video#presenter": {"purpose": ["ugc"], "est_usd": 0.5355, "max_cost_usd": 1.62,
+      "params": {"mode": "std", "duration": 5, "sound": "on"}, "basis": "One presenter clip up to 15 s with speech: $0.1071/s x 15 s = $1.6065."},
     "higgsfield:/kling-video/v3.0/std/text-to-video#presenter": {"purpose": ["ugc"], "est_usd": 0.5355, "max_cost_usd": 1.62,
       "params": {"mode": "std", "duration": 5, "sound": "on"}, "basis": "One presenter clip up to 15 s with speech: $0.1071/s x 15 s = $1.6065."}
   }

@@ -42,6 +42,8 @@ def _option_ok(opt, unit):
 
 
 def match(page, path, body):
+    if body.get("multi_shots") is False:
+        body = {k:v for k,v in body.items() if k != "multi_shots"}
     if path != PATH or set(body) - {"prompt", "duration", "aspect_ratio", "sound"}:
         return None
     if (

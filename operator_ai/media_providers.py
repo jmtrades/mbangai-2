@@ -256,25 +256,103 @@ def _hdr(extra=None):
     if not c: raise NoKey("Higgsfield isn't connected yet (HIGGSFIELD_API_KEY missing).")
     return {"Authorization": f"Key {c}", "Content-Type": "application/json", **(extra or {})}
 
+def upstream_failure(payload):
+    """Persist bounded diagnostic categories only. Free text can echo prompts and URLs."""
+    if not isinstance(payload, dict):
+        return "status=invalid"
+    known = re.compile(r"\b(?:generation failed|temporar(?:y|ily)(?: unavailable)?|rate limit(?:ed)?|"
+                       r"unsupported feature|invalid (?:argument|input|parameter)|validation|content policy|"
+                       r"moderation|overloaded|busy|unavailable|timeout|timed out|capacity|failed|nsfw|"
+                       r"canceled|rejected|quota|provider error|internal error|service unavailable|"
+                       r"upstream error|model unavailable|too many requests|retry later)\b", re.I)
+    result = []
+    for key in ("status", "error", "message", "detail", "failure_reason", "code"):
+        value = payload.get(key)
+        if value is None:
+            continue
+        clean = re.sub(r"https?://\S+|(?:authorization|bearer|secret|token|api.key|password|\bkey\b).*", "", str(value)[:2048], flags=re.I|re.S)
+        words = known.findall(clean.replace("_", " "))
+        if key == "code" and re.fullmatch("[45][0-9]{2}", clean):
+            words = [clean]
+        result.append(f"{key}=" + (" ".join(words[:4]) or "unspecified"))
+    return " ".join(result)[:400] or "status=unknown"
+
+
+def failure_class(payload, http=None):
+    summary = upstream_failure(payload).lower()
+    if re.search("nsfw|moderation|content policy", summary):
+        return "content"
+    if re.search("validation|invalid|canceled|quota", summary) or http in (400, 401, 403, 422):
+        return "input"
+    if http == 429 or re.search("rate limit|busy|too many requests|overloaded|capacity|code=429", summary):
+        return "busy"
+    if http in (404, 423) or (http and 500 <= http < 600) or re.search(
+            "unavailable|temporar|unsupported feature|internal error|provider error|upstream error|retry later|code=5..", summary):
+        return "transient"
+    if re.search("timed out|timeout", summary):
+        return "timeout"
+    return "unknown"
+
+
+def report_failure(job, request, path, details, payload, http=None):
+    import logging
+    def ident(value):
+        return value if re.fullmatch(r"[A-Za-z0-9_-]{1,180}", str(value or "")) else "-"
+    why = upstream_failure(payload)
+    logging.getLogger(__name__).warning(
+        "creative upstream job=%s request=%s path=%s http=%s %s body=%s",
+        ident(job), ident(request), path if path in ENDPOINTS.values() else "-", http or "-", why, details)
+    return why
+
+
+def diagnostic(body):
+    return {**{k: body[k] for k in ("duration", "aspect_ratio", "sound", "multi_shots", "resolution", "quality") if k in body},
+            "image_url": bool(body.get("image_url")), "last_image_url": bool(body.get("last_image_url")),
+            "prompt_length": len(body.get("prompt") or ""), "keys": sorted(body)}
+
+
 def body_for(kind, locked, prompt):
-    """Map creatives.locked() params to the public API JSON body. Quality stays at the locked max."""
-    if locked["aspect_ratio"] not in API_ASPECTS[kind]:
-        raise ValueError(f"aspect {locked['aspect_ratio']} is not offered by the Higgsfield API for {kind}")
+    import logging
+    from urllib.parse import urlsplit
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise ValueError("Describe the scene before rendering.")
+    aspect = locked.get("aspect_ratio")
     if kind == "image":
+        if aspect not in API_ASPECTS[kind]:
+            raise ValueError("Unsupported image aspect")
         return ENDPOINTS[("image", locked.get("variant", "flare"))], {"prompt": prompt, "resolution": locked["resolution"],
-               "aspect_ratio": locked["aspect_ratio"], "quality": locked["quality"], "enhance_prompt": False}
-    body = {"prompt": prompt, "duration": int(locked["duration"]),
-            "aspect_ratio": locked["aspect_ratio"], "sound": locked.get("sound") or "on"}
-    # Kling 3.0: multi_shots without multi_prompt keeps the top-level duration for generation and billing.
-    # A multi_prompt list would sum those shot lengths and bill the sum, so this path never sends one.
-    if locked.get("multi_shots"):
-        body["multi_shots"] = True
-    image_url = str(locked.get("image_url") or "").strip()
-    mode = locked["mode"]
-    if image_url.startswith("https://"):
-        body["image_url"] = image_url
-        mode = {"std": "std_i2v", "pro": "pro_i2v", "4k": "4k_i2v"}.get(mode, mode)
-    return ENDPOINTS[("video", mode)], body
+               "aspect_ratio": aspect, "quality": locked["quality"], "enhance_prompt": False}
+    if kind != "video":
+        raise ValueError("Unsupported medium")
+    mode = locked.get("mode", "std")
+    image = "image_url" in locked or str(mode).endswith("_i2v")
+    if image and not mode.endswith("_i2v"):
+        mode += "_i2v"
+    path = ENDPOINTS[("video", mode)]
+    sound = locked.get("sound") or "on"
+    if sound not in ("on", "off"):
+        raise ValueError("Unsupported audio option")
+    duration = max(3, min(15, int(locked.get("duration", 5))))
+    body = {"prompt": prompt, "duration": duration, "sound": sound, "multi_shots": locked.get("multi_shots") is True}
+    if image:
+        for field in ("image_url", "last_image_url"):
+            if field == "last_image_url" and not locked.get(field):
+                continue
+            url = str(locked.get(field) or "").strip()
+            parsed = urlsplit(url)
+            if parsed.scheme != "https" or not parsed.hostname or parsed.username is not None or re.search(r"\s", url):
+                raise ValueError("A secure reference image is required.")
+            body[field] = url
+    elif aspect in API_ASPECTS["video"]:
+        body["aspect_ratio"] = aspect
+    else:
+        raise ValueError("Unsupported video aspect")
+    dropped = set(locked).difference(body)
+    if dropped or duration != locked.get("duration"):
+        logging.getLogger(__name__).info("Normalized %s duration=%d omitted=%s other=%d", path, duration,
+            sorted(dropped & {"mode", "model", "profile", "multi_prompt", "last_image_url", "aspect_ratio"}), len(dropped))
+    return path, body
+
 
 def job_action(kind, locked):
     """Billing v2 action and quantity for one Higgsfield job: image x 1, or video_{1080p|4k} x seconds."""
@@ -294,6 +372,8 @@ def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, l
     hdr = _hdr({"Idempotency-Key": idem})   # NoKey before anything is reserved or sent
     action, qty = job_action(kind, locked); hid = None
     model = ledger_model or ("higgsfield:" + path)
+    if model != "higgsfield:" + path + ("#presenter" if purpose == "ugc" else ""):
+        raise SpendBlocked("The render does not match its price.", "no_approval")
     if credit:   # 26 Nov member renders: the approved member price (media_render x 1 = 60 credits), held first, settled only on a passing file
         action, qty = credit
         _um._check_limit("media_render", 1)
@@ -304,11 +384,20 @@ def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, l
     else:
         _um.record("media_render", 1, f"higgsfield {kind}", enforce=True)
     try:
-        with ai_ledger.charge("higgsfield", model, "job", 1, purpose=purpose or kind, member=member, meta={"idem": idem, "seconds": int(locked.get("duration") or 5) if kind == "video" else None}) as ch:
+        with ai_ledger.charge("higgsfield", model, "job", 1, purpose=purpose or kind, member=member, meta={"idem": idem, "seconds": body.get("duration")}) as ch:
             ch.sent()
-            r = net.request("POST", API + path, json=body, headers=hdr, timeout=60, idempotent=True, rate=1.0)
-            d = r.json()
-            if not isinstance(d, dict) or not isinstance(d.get("request_id"), str) or not d["request_id"].strip():
+            try:
+                r = net.request("POST", API + path, json=body, headers=hdr, timeout=60, attempts=1, idempotent=False, rate=1.0)
+                d = r.json()
+            except Exception as exc:
+                status_code = getattr(exc, "status", None)
+                report_failure((ai_ledger._BIND.get() or {}).get("ad"), None, path, diagnostic(body),
+                               {"status":"failed", "message":str(exc)}, status_code)
+                if status_code in (400, 401, 403, 404, 422, 423, 429):
+                    ch.not_billed("Order declined")
+                raise
+            if not isinstance(d, dict) or not isinstance(d.get("request_id"), str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,180}", d["request_id"]):
+                report_failure((ai_ledger._BIND.get() or {}).get("ad"), None, path, diagnostic(body), d, r.status_code)
                 ch.outcome_unknown("no request id returned"); raise RuntimeError("Higgsfield did not return a request id")
             ch.settle(None, {"jobs": 1, "request_id": str(d.get("request_id"))[:80]})
     except ai_ledger.LedgerHeld as e:
@@ -321,7 +410,7 @@ def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, l
     est = ai_ledger.estimate_units("higgsfield:" + path, 1)
     try:
         from . import media_approval as _ma
-        scaled = _ma.estimate(model, 1, seconds=int(locked.get("duration") or 5) if kind == "video" else None)
+        scaled = _ma.estimate(model, 1, seconds=body.get("duration"))
         est = scaled if scaled is not None else est
     except Exception: pass
     return {**d, "_hold": hid, "_action": action, "_qty": qty, "_cost": est}

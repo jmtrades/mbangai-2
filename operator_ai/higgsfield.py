@@ -528,6 +528,7 @@ def poll(jid, sleep=time.sleep, clock=time.time, rnd=random.random):
     for w in waits:
         try: d = _call("GET", f"/requests/{j['request_id']}/status", sleep=sleep)
         except HFError as e:
+            MP.report_failure(jid, j["request_id"], HM.path(j["model"]), {}, {"status":"failed","error":str(e)}, e.status)
             if e.status in (401, 404): return complete(jid, {"status": "failed", "error": str(e)})
             d = {"status": "in_progress"}
         if d.get("status") in TERMINAL: return complete(jid, d)
@@ -593,7 +594,8 @@ def _complete(jid, d, fetch=None, gate=None):
         return j
     st = d.get("status")
     if st != "completed":
-        j.update(status=st if st in TERMINAL else "failed", error=str(d.get("error") or st)[:200]); _save_job(j)
+        j["upstream_fail"] = MP.report_failure(jid, j.get("request_id"), HM.path(j["model"]), {}, d)
+        j.update(status=st, error=st); _save_job(j)
         _log("failed" if st != "canceled" else "cancel", job=jid, state=st, model=j["model"])
         if st == "nsfw": _log("nsfw_discarded", job=jid)
         _maybe_close_card(j["card"])

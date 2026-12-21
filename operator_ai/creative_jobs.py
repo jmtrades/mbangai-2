@@ -323,7 +323,17 @@ def _video_stop(jid, kind, j, why, err=None):
     _release_failed_slot(jid, str(why))
     _release_studio(jid)
     _fallback_log(jid, kind, why, err)
-    _set(jid, status="failed", stage="Not charged", progress=100, fallback=False, message=VIDEO_HOLD, error=str(why)[:80])
+    reason = (_load().get(jid) or {}).get("failure_kind")
+    if why in ("member_cap", "global_cap"):
+        reason = "cap"
+    message = {"busy": "The video studio is busy. Try again in a few minutes.",
+               "content": "This scene was declined. Change the description or reference and try again.",
+               "timeout": "The video timed out. Try a shorter clip or a simpler scene.",
+               "cap": "Today's render limit has been reached. Try again after midnight UTC.",
+               "input": "Check your scene description and reference image before trying again.",
+               "transient": "The video studio is temporarily unavailable. Try again shortly."}.get(reason)
+    _set(jid, status="failed", stage="Not charged", progress=100, fallback=False, charged=0,
+         message=message + " Nothing was charged." if message else VIDEO_HOLD, error=str(why)[:80])
     return True
 
 
@@ -509,6 +519,8 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
     member_pro = bool(pro and tid0 and not inhouse and ck != "carousel")
     from . import video_long as VL
     want_secs = VL.parse_seconds(ask, prompt, studio) if kind == "video" else None
+    if kind == "video" and seconds is not None and not (style or custom_style):
+        want_secs = VL.clamp(seconds)
     directed = isinstance(direction, dict) and ck in ("image", "video") and not preview
     base = {**({"direction": direction} if directed else {}), "allow_motion_fallback": allow_motion_fallback, "for_client": member_context.FOR_CLIENT.get(), "preview": bool(preview), "id": jid, "kind": ck, "aspect": want if ck == "carousel" else aspect, "brief": C._BANNED.sub("", brief)[:900], "user": user, "created": time.time(), "fallback": bool(fallback),
             "copy": copy if isinstance(copy, dict) else None, "want_aspect": want, "ask": C._BANNED.sub("", str(ask or ""))[:600],
@@ -615,7 +627,7 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
                 from . import video_long as VL
                 opts = _studio_opts(studio)
                 asked = VL.parse_seconds(j.get("ask"), j.get("brief"), studio, default=opts["duration"])
-                opts = {**opts, "duration": j.get("seconds") or asked or opts["duration"]}
+                opts = {**opts, "duration": j.get("requested_seconds") or j.get("seconds") or asked or opts["duration"]}
                 scenes = (j.get("storyboard") or {}).get("scenes")
                 need = MC.estimate("video", opts["duration"], scenes=scenes, character=bool((j.get("storyboard") or {}).get("character")))["credits"]
                 blocked = MC.gate(need)
@@ -700,6 +712,12 @@ def paused(limit=20):
 CREDIT_RX = __import__("re").compile(r"credit balance|insufficient (credit|fund|balance)|top up|payment required|\b402\b", __import__("re").I)
 NOCRED_COOLDOWN = 600
 
+def _failed_order(jid, request_id, payload, http=None):
+    j = _load().get(jid) or {}
+    why = M.report_failure(jid, request_id, j.get("endpoint"), j.get("sent_fields"), payload, http)
+    _set(jid, upstream_fail=why, failure_kind=M.failure_class(payload, http))
+
+
 def _poll(jid, kind, request_id, n):
     from .live.net import LiveError
     t0, delay = time.time(), 2.0
@@ -710,6 +728,7 @@ def _poll(jid, kind, request_id, n):
         except LiveError as exc:
             # A new job can take time to reach the status service. Poll only
             # the accepted ID. An ambiguous read never authorizes another POST.
+            _failed_order(jid, request_id, {"status":"failed", "message":str(exc)}, exc.status)
             missing += 1
             if missing <= 2 and (exc.retryable or exc.status == 404) and time.time() - t0 < TIMEOUT[kind]:
                 _set(jid, stage="Waiting for the renderer to confirm progress")
@@ -729,11 +748,16 @@ def _poll(jid, kind, request_id, n):
             _set(jid, stage="Waiting for the finished file")
             _SLEEP(2 ** missing)
             continue
-        if st in M.TERMINAL: return s
+        if st in M.TERMINAL:
+            if st != "completed":
+                _failed_order(jid, request_id, s)
+            return s
         limit = TIMEOUT[kind]
         if (_load().get(jid) or {}).get("ad_style"):
             limit = max(limit, 3600)
-        if el > limit: return {"status": "timeout"}
+        if el > limit:
+            _failed_order(jid, request_id, {"status":"timeout"})
+            return {"status": "timeout"}
         _SLEEP(delay + random.uniform(0, 0.5)); delay = min(delay * 1.5, 10.0)
 
 def _pro_settings(kind):
@@ -921,14 +945,19 @@ def _run_hf(jid):
         ref = str(live.get("reference_image") or "")
         if ref.startswith("https://") and kind == "video":
             params = {**params, "image_url": ref}
+        spoken = presenter or live.get("ad_style") == "ugc_presenter"
+        if spoken:
+            params = {**params, "sound":"on"}
+        path, body = M.body_for(kind, params, prompt_now)
+        _set(jid, endpoint=path, sent_fields=M.diagnostic(body))
         n["i"] += 1
         _set(jid, status="generating", stage=f"Submitting (attempt {n['i']})", attempts_made=n["i"], progress=5)
         try:
             from . import ai_ledger as _L
             with _L.binding(ad=jid, tenant=live.get("tenant") or "owner", segment=live.get("segment")):
-                if pro or presenter:
-                    purpose = "ugc" if presenter else kind
-                    lm = ("higgsfield:" + M.ENDPOINTS[("video", params.get("mode", "std"))] + "#presenter") if presenter else None
+                if pro or spoken:
+                    purpose = "ugc" if spoken else kind
+                    lm = ("higgsfield:" + path + "#presenter") if spoken else None
                     from . import media_credits as MC
                     sub = M.submit(kind, params, prompt_now, idem=str(uuid.uuid4()),
                                    credit=MC.member_charge(kind, params) if (pro or presenter) else None,
@@ -939,6 +968,10 @@ def _run_hf(jid):
             if _member_out(e): raise MemberOutOfCredits(getattr(e, "cost", 0)) from None
             if isinstance(e, (M.NoKey, M.SpendBlocked, NoCredits)): raise
             if CREDIT_RX.search(str(e)): raise NoCredits("Media provider balance unavailable.") from None
+            http = getattr(e, "status", None)
+            _failed_order(jid, None, {"status":"failed","message":str(e)}, http)
+            if http and M.failure_class({"message":str(e)}, http) in ("busy","transient"):
+                return None, "failed", None
             raise RenderUnconfirmed("Could not confirm the render order.") from e
         subs[sub["request_id"]] = sub
         _set(jid, request_id=str(sub.get("request_id") or "")[:80], cost_usd=sub.get("_cost"))
@@ -946,7 +979,7 @@ def _run_hf(jid):
         if s.get("status") != "completed":
             M.finish_job(sub, False, str(s.get("status") or "failed")); subs.pop(sub["request_id"], None)
             if CREDIT_RX.search(str(s.get("error") or "")): raise NoCredits(str(s.get("error"))[:200])
-            if s.get("status") in ("timeout", "canceled", "nsfw"):
+            if s.get("status") != "failed" or M.failure_class(s) not in ("transient", "busy", "timeout"):
                 raise RenderUnconfirmed("The render stopped or timed out.")
             return (None, s.get("status"), sub["request_id"])
         url = M.output_url(s, kind)
@@ -990,9 +1023,9 @@ def _run_hf(jid):
                                      mins_extra={"min_long": 1900}, max_retries=mr)
         else:
             if kind == "video" and j.get("ad_style"):
-                r = _run_styled(j, gen, run_with_retries, kind, aspect, j.get("profile"), {}, 0)
-            elif kind == "video" and j.get("long_form"):
-                r = _run_long_or_retries(j, gen, run_with_retries, kind, aspect, j.get("profile"), {}, 0)
+                r = _run_styled(j, gen, run_with_retries, kind, aspect, j.get("profile"), {}, C.HIGGSFIELD_QUALITY["max_retries"])
+            elif kind == "video" and (j.get("long_form") or j.get("requested_seconds")):
+                r = _run_long_or_retries(j, gen, run_with_retries, kind, aspect, j.get("profile"), {}, C.HIGGSFIELD_QUALITY["max_retries"])
             else:
                 r = run_with_retries(gen, kind, aspect, j.get("profile")) if kind == "video" else run_with_retries(gen, kind, aspect)
         if r.get("ok") and j.get("film_take"):
@@ -1066,6 +1099,8 @@ def _run_hf(jid):
         _set(jid, status="needs_key", stage="Ad generation not switched on", message=FRIENDLY["needs_key"]); return
     gate_log = [{"job_id": a.get("job_id"), "ok": a.get("ok"), "reasons": a.get("reasons", [])[:4]} for a in r["attempts"]]
     gate_why = "; ".join(str(x) for a in r.get("attempts") or [] for x in (a.get("reasons") or []))[:300]
+    if not r["ok"]:
+        gate_why = ((str((_load().get(jid) or {}).get("upstream_fail") or "") + " ") + gate_why).strip()
     if r["ok"]:
         _set(jid, status="done", stage="Ready", progress=100, file=Path(r["path"]).name, gate=gate_log, charged=1 if pro else j.get("charged"),
              studio_kept=True,

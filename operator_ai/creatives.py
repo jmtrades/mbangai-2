@@ -24,8 +24,8 @@ HIGGSFIELD_QUALITY = {
               "why": "best text rendering + typography on the account; top quality tier (low<medium<high<xhigh<max) at its top resolution",
               "aspects": ["1:1", "4:5", "9:16", "16:9"], "min_long_side": 3000, "min_long_side_by_aspect": {"1:1": 2880}, "credits": 15.0,
               "retry_ladder": [{"variant": "sunburst"}, {"variant": "flare"}]},
-    "video": {"model": "kling3_0", "params": {"mode": "std", "duration": 10, "sound": "on", "multi_shots": True},
-              "why": "Kling 3.0, 9:16, 10s with sound and multi-shot. 4K only when the plan includes it and the member picks it. "
+    "video": {"model": "kling3_0", "params": {"mode": "std", "duration": 10, "sound": "on", "multi_shots": False},
+              "why": "Kling 3.0, 9:16, 10s with sound and a continuous shot. 4K only when the plan includes it and the member picks it. "
                      "An on-screen presenter is allowed only when clearly AI-generated.",
               "aspects": ["9:16", "16:9", "1:1"], "min_short_side": 1080, "min_duration": 4.5, "credits": 30.0,
               "retry_ladder": [{}, {}]},
