@@ -75,6 +75,7 @@ def test_subscribe_has_automatic_tax_and_metadata(ws):
     assert d["automatic_tax[enabled]"] == "true" and d["allow_promotion_codes"] == "true"
     assert d["subscription_data[metadata][tenant]"] == ws and d["subscription_data[metadata][plan]"] == "growth"
     assert d["subscription_data[metadata][founding]"] == "false" and d["subscription_data[metadata][price_book_version]"]
+    assert d["success_url"] == "https://x.test/preview/#/agent?plan=growth&subscribed=1"
 
 
 def test_founding_is_refused_outside_the_window(ws):
