@@ -194,6 +194,11 @@ def _t(v, n=600): return re.sub(r"\s+", " ", str(v if v is not None else "")).st
 def _filled(v): return v not in (None, "") and not (isinstance(v, str) and not v.strip())
 
 
+def same_client(meta, client_id):
+    """Old unscoped messages are usable only in personal mode."""
+    return (meta or {}).get("chat_client", (meta or {}).get("attachment_client")) == client_id
+
+
 def profile(user, settings_fallback=True):
     """The member's builder facts: their Business profile first (what the builders and the profile screen use), then their Get started
     answers (settings 'business') for anything the profile lacks. The ONE profile read every generator goes through.

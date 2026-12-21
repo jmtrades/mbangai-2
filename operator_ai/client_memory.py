@@ -570,7 +570,9 @@ def profile_text(c, limit=900):
 def context_for(user, text):
     """Profile-to-generator interface: {'block': <what block() returns>, 'ids': ['client:<id>', 'client:<id>:<field>' ...], 'client': {id, name} | None}.
     The ids name the client and the fields/notes the block used, so a generator can log where its client facts came from."""
-    m = match_in_text(user, text)
+    from . import member_context
+    selected = member_context.FOR_CLIENT.get()
+    m = {"id": selected} if selected else match_in_text(user, text)
     if not m: return {"block": "", "ids": [], "client": None}
     c = get(user, m["id"])
     if not c: return {"block": "", "ids": [], "client": None}

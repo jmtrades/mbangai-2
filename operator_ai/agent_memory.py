@@ -81,6 +81,8 @@ def _clauses(fact):
 
 def relevant(user, text, k=4, min_hits=1):
     """Saved facts that share real words with the message, best first. Each item: {'fact', 'hits', 'clauses': [best matching clause(s)]}."""
+    from . import member_context, member_memory
+    if member_context.FOR_CLIENT.get() or member_memory.scenario(text): return []
     q = set(_toks(text))
     if not q: return []
     out = []

@@ -363,7 +363,7 @@ def t_quick_answer(turn, sid, c, user):
         if prog: x = _co.deattribute(x)   # a programme member's answer never says "the course teaches" or names a person
         x = agent._no_invented_deadline(x, q)   # fix7: no made-up day-count window or past close date here either
         return _fit_seg(x) if _nsent else x
-    got = turn.stream(tools.persona() + QUICK_SYS + (PROG_QUICK if prog else ""), f"QUESTION: {q}\n\n" + (mem + "\n\n" if mem else "") + f"SOURCES:\n{src}", "", max_tokens=340, model=config.FAST_MODEL, post=_post)
+    got = turn.stream(tools.persona() + QUICK_SYS + (PROG_QUICK if prog else "") + "\nAnswer the current question directly, in the requested format. Do not turn advice into a script or repeat a previous task.", f"QUESTION: {q}\n\n" + (mem + "\n\n" if mem else "") + f"SOURCES:\n{src}", "", max_tokens=340, model=config.FAST_MODEL, post=_post)
     if not (got or "").strip():
         turn.text = turn.text[:start]
         return agent.t_coach(turn, sid, {"question": q}, user)

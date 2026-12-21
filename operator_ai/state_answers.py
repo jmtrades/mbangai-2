@@ -49,6 +49,8 @@ def _msgs(tid, role=None, before=None, limit=60):
         if before and r["id"] >= before: continue
         try: r["meta"] = json.loads(r["meta"] or "{}")
         except Exception: r["meta"] = {}
+        from . import member_context
+        if not member_context.same_client(r["meta"], member_context.FOR_CLIENT.get()) or r["meta"].get("superseded"): continue
         out.append(r)
     return out
 

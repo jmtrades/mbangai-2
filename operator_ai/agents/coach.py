@@ -455,7 +455,9 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     if src_lang == "en" and answer and not tenancy_client(): answer = voice_style.vary_frame(answer)   # natural, non-repeating opener/sign-off (owner voice only)
     _known = ""
     try:   # polish1: no invented early-bird / launch tier prices; the member's own figures (question, chat, business info) stay
-        _known = " ".join([question or "", " ".join(str((h or {}).get("content") or (h or {}).get("text") or "") for h in (history or []) if isinstance(h, dict)), str(_client_business() or "")])
+        from .. import member_memory as _memory
+        business = "" if _memory.scenario(question) else _client_business()
+        _known = " ".join([question or "", " ".join(str((h or {}).get("content") or (h or {}).get("text") or "") for h in (history or []) if isinstance(h, dict) and h.get("role") in ("student", "user") and not h.get("memory")), str(business or "")])
         answer = no_invented_tiers(answer, _known)
         answer = no_fake_discount(answer, _known)
     except Exception: pass
@@ -599,7 +601,9 @@ def guard_final(raw, answer, known=""):
 FOLLOWUP_RX = re.compile(r"^(?:and|but|ok(?:ay)?|so|what about|how about|more|another|again|give me|make (?:it|them|that)|can you|now)\b|\b(?:it|that|this|those|these|them|more|another|punchier|shorter|longer|simpler|again|instead|option|options|version|one)\b", re.I)
 def _prev_turn(history):
     """Last student question and the assistant's reply to it from the thread history (role/content dicts)."""
-    h = [m for m in (history or []) if isinstance(m, dict) and m.get("content")]
+    h = [{"role": {"student": "user", "coach": "assistant"}.get(m.get("role"), m.get("role")),
+          "content": m.get("content") or m.get("text")}
+         for m in (history or []) if isinstance(m, dict) and not m.get("memory") and (m.get("content") or m.get("text"))]
     for i in range(len(h) - 1, -1, -1):
         if h[i].get("role") == "user":
             a = next((m["content"] for m in h[i + 1:] if m.get("role") == "assistant"), "")
@@ -1036,7 +1040,9 @@ def _client_business(question=""):
     P9 #14: when the question is about a different channel or business, the profile is not forced into the answer."""
     try:
         from .. import settings, member_context as _mc
-        b = dict(settings.get("business", {}) or {})
+        from .. import member_memory as _mm
+        if _mm.scenario(question) and not _mc.FOR_CLIENT.get(): return ""
+        b = {} if _mc.FOR_CLIENT.get() else dict(settings.get("business", {}) or {})
         # live fix A1: the saved Business profile (the profile screen) is read on every turn and wins over the older Get started answers
         stu = _STUDENT.get()
         p = _mc.profile(stu) if stu else {}
@@ -1277,7 +1283,7 @@ _SRC_Q = re.compile(r"\b(?:which|what)\s+(?:part|section|lesson|module|bit|page)
 def _prev_student(history):
     """The member's previous question from either history shape (t_coach: role student/text; API: role user/content), skipping memory blocks."""
     for m in reversed(history or []):
-        if not isinstance(m, dict) or m.get("role") not in ("student", "user"): continue
+        if not isinstance(m, dict) or m.get("memory") or m.get("role") not in ("student", "user"): continue
         t = str(m.get("text") or m.get("content") or "").strip()
         if t and not re.match(r"\s*[A-Z]{3,}(?: [A-Z]{2,})+\b", t) and "SAVED BUSINESS INFO" not in t and "MEMBER MEMORY" not in t: return t[:400]
     return ""
@@ -1494,6 +1500,9 @@ def _best_practice(question, r=None, history=None):
         if ns and r: r.note(f"Member method layer: {_pl.n(len(ns), 'method note')} used as private guidance.")   # t936u: progress events reach the member; no citation wording
         mtxt = ((member_method.CITE_PROMPT + member_method.fmt_cite(nm)) if cite else (member_method.PROMPT + member_method.fmt(ns))) if ns else ""
         sysp = CLIENT_BP_PROMPT if client else BP_PROMPT
+        from .. import question_gate
+        if question_gate.coach_question(question):
+            sysp += " Answer the current question directly. Give reasons and a practical next step. Do not turn advice into a script or dialogue unless explicitly requested."
         if cite and ns:   # fix7: the neutral member prompt bans [S#]; a programme member with notes must cite them instead
             sysp = sysp.replace("no [S#] refs; ", "put the [S#] ref of the PROGRAMME NOTE after each point it supports (refs only, never the note's words); ")
             sysp = sysp.replace('Return JSON: {"answer": "markdown"}', 'CITE INTERNALLY (required): at least two points must end with the [S#] ref of the PROGRAMME NOTE they come from, e.g. "...risk reversal [S2]." '

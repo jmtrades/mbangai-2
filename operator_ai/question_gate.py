@@ -107,3 +107,81 @@ def to_coach(p, text, quick=False):
         return {"action": "tools", "say": "", "calls": [{"tool": "quick_answer"} if quick else {"tool": "coach", "question": text}]}
     except Exception:
         return p
+
+
+# A refusal belongs to the conversation, never to an outstanding intake field.
+# Strip only an explicit correction, preserving any new question or new request.
+_RESET = re.compile(
+    r"^\W*(?:(?:no|please|actually|sorry|hey)\b[\s,!.]*)*"
+    r"(?:(?:(?:stop|quit|don['’]?t|do not|never)\s+(?:keep\s+)?(?:writ\w*|giv\w*|mak\w*|send\w*|generat\w*|draft\w*|show\w*)"
+    r"|i\s+(?:did(?:n['’]?t| not)\s+ask\s+for|don['’]?t\s+(?:want|need)|do not\s+(?:want|need))"
+    r"|no(?:\s+more)?|(?:why\s+(?:do|are)\s+)?you(?:['’]re| are)?\s+keep\s+(?:giving|writing|sending))"
+    r"\s+(?:(?:me|us|any|more|a|the|another|that|these|sales|call|dm|video|ad|vsl|same)\s+){0,7}scripts?\b)"
+    r"|^\W*(?:(?:no|please|actually)\b[\s,!.]*)*(?:stop repeating (?:yourself|that)|"
+    r"(?:you(?:['’]re| are)|we(?:['’]re| are)) going (?:round )?in circles|"
+    r"you(?:['’]re| are) repeating yourself|(?:that['’]s |this is |you(?:['’]re| are) using )?(?:the )?wrong (?:client|offer|conversation|business))\b",
+    re.I,
+)
+
+
+def correction(text):
+    t = (text or "").strip()
+    m = _RESET.match(t)
+    if not m: return None
+    rest = re.sub(r"^[\s,;:.!?-]*(?:(?:just|instead|please|and|but|now)\b[\s,;:.!?-]*)*", "", t[m.end():], flags=re.I)
+    kind = "client" if "wrong " in m[0].lower() else "script" if "script" in m[0].lower() else "repeat"
+    return kind, rest
+
+
+def interrupts_intake(text):
+    """Short question fragments needn't be punctuated. Preserve descriptive replies."""
+    t = strip_fill(text).strip()
+    return bool(correction(t) or coach_question(t) or t.endswith("?") or re.match(
+        r"^(?:please\s+)?(?:what|why|who|where|which|when|how|should (?:i|we)|can (?:you|we|i)|could (?:you|we|i)|"
+        r"tell me|explain|never mind|nevermind|cancel|stop|new topic|different question|forget (?:it|that)|"
+        r"i (?:already told you|asked (?:you |about )|meant)|i['’]?m asking|that['’]?s not what i asked)\b", t, re.I))
+
+
+def unsolicited_script(text, answer):
+    """Protect advice turns from an off-topic script even if the planner replies inline."""
+    if not answer or re.search(r"\b(?:example|wording|say|phrasing|sound like|how to write|script|dialogue|template)\b", text, re.I):
+        return False
+    return bool(re.search(r"^\s*(?:here(?:['’]s| is) (?:your |a |the )?)?(?:(?:sales|video|call|cold|outreach|ad|vsl|dm|phone|discovery|follow.up)\s+){0,3}script(?:\s*[:\n]|\s+for\b)",
+                          re.sub(r"[*#_]", "", answer), re.I) or
+                len(re.findall(r"(?im)^\s*(?:rep|caller|prospect|salesperson|setter|closer|you|lead)\s*:", answer)) >= 3)
+
+
+def bad_advice(text, answer, previous, corrected=False):
+    if not (corrected or coach_question(text)): return False
+    if unsolicited_script(text, answer) or (corrected and unsolicited_script("", answer)): return True
+    def words(s):
+        return " ".join(re.findall(r"\w+", s.lower()))
+    a = words(answer or "")
+    return bool(previous and len(a) > 100 and a == words(previous[-1]) and
+                not re.search(r"\b(?:repeat|remind|again|same answer)\b", text, re.I))
+
+
+def recovery(text):
+    if re.search(r"\b(?:show[ -]?up|attendance|no[ -]?show|show rate|showing up)\b", text, re.I):
+        return ("Compare booked calls with attended calls for the same week. Split them by how long people waited "
+                "between booking and the call. If people who wait longer miss more calls, test offering an earlier slot first.")
+    if re.search(r"\b(?:price|pricing|charge)\b", text, re.I):
+        return ("Start with what it costs to deliver one sale, including your time. Divide that cost by one minus "
+                "your target gross margin to get a price floor. What does one sale cost you to fulfil?")
+    return "I couldn’t ground a new answer in this chat. Which decision do you want help with?"
+
+
+def protect_answer(plan, text, previous, corrected=False):
+    """A new advice question cannot be turned back into an edit by a stale plan."""
+    if not (corrected or coach_question(text)): return plan
+    calls = plan.get("calls") or []
+    fresh = corrected or bool(previous and unsolicited_script("", previous[-1]))
+    if (plan.get("action") == "reply" and bad_advice(text, str(plan.get("reply") or ""), previous, corrected)
+            or any(c.get("tool") == "edit" for c in calls)
+            or fresh and any(c.get("tool") in BUILD_TOOLS | {"quick_answer"} for c in calls)
+            or any(c.get("tool") in {"ad_script", "video_script"} for c in calls) and
+            not re.search(r"\b(?:film|record|shoot|shot list|script)\b", text, re.I)):
+        return {"action": "tools", "calls": [{"tool": "coach", "question": text}]}
+    if len(calls) == 1 and calls[0].get("tool") == "coach":
+        calls[0]["question"] = text
+    return plan
