@@ -115,7 +115,10 @@ def adapt(path, prompt, options):
     if "multi_shots" in fields:
         body["multi_shots"]=options.get("multi_shots") is True
     if "sound" in fields:
-        body["sound"]="off" if options.get("sound")=="off" else "on"
+        # The standing member video price covers a silent clip. Presenter orders
+        # specify sound explicitly and are charged against their separate binding.
+        default_sound = "off" if row.get("mode") in ("std","std_i2v") else "on"
+        body["sound"]="off" if options.get("sound",default_sound)=="off" else "on"
     if "generate_audio" in fields:
         body["generate_audio"]=options.get("sound")!="off"
     if "mode" in fields and "pro" in fields["mode"].get("enum",[]):

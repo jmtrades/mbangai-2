@@ -106,3 +106,19 @@ def test_advanced_request_needs_binding(tmp_path, monkeypatch):
             ledger.reserve("video",.3,provider="higgsfield",model="higgsfield:"+path,unit="job")
         with pytest.raises(ledger.LedgerHeld):
             ledger.reserve("video",.3,provider="higgsfield",model="higgsfield:/unknown",unit="job")
+
+
+@pytest.mark.parametrize("mode", ["std","std_i2v"])
+def test_standing_audio_preset_stays_inside_approved_ceiling(mode):
+    path=registry.MODES[("video",mode)]
+    row=registry.ENTRIES[path]
+    approved=APPROVALS["models"][row["pricing_key"]]
+    options=inputs(row)
+    silent=registry.adapt(path,"Ceramic bowl on a worktop",options)
+    assert silent["duration"]==15 and silent["sound"]==approved["params"]["sound"]=="off"
+    assert media_approval.estimate(row["pricing_key"],seconds=15) <= approved["max_cost_usd"]
+    speech=registry.adapt(path,"Fictional adult speaking",{**options,"sound":"on"})
+    assert speech["sound"]=="on"
+    presenter=row["pricing_key"]+"#presenter"
+    assert media_approval.estimate(presenter,seconds=15)==pytest.approx(1.6065)
+    assert approved["max_cost_usd"] < 1.6065 <= APPROVALS["models"][presenter]["max_cost_usd"]
