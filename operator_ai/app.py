@@ -2500,6 +2500,11 @@ def preview(path: str = "", request: Request = None):
     except (OSError, RuntimeError, ValueError):
         raise HTTPException(404, "Not Found") from None
     h = dict(_PREVIEW_HEADERS)
+    # Chat plays authenticated speech responses from a temporary object URL.
+    # Apply the exception to the selected member document only, never the door,
+    # static files, script sources, fetch destinations or hosted customer pages.
+    if gate and not anon and f == root / "index.html":
+        h["Content-Security-Policy"] += "; media-src 'self' blob:"
     public = _dg.anon_may_load(rel)
     if not public:
         h.update({"Cache-Control": "private, no-cache", "Vary": "Cookie"})
