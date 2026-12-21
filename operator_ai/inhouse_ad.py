@@ -408,6 +408,24 @@ def render_images(copy, jobs, out_dir=None, kit=None):
     return _render_batch([(copy, layout, aspect, name) for layout, aspect, name in jobs], out_dir, kit)
 
 
+def _capture(pg, **options):
+    """Retry a transient Chromium surface miss on this exact card or paused frame.
+
+    Keep the same page, output path and timestamp. Never repeat the order or
+    swallow a missing browser, bad clip, timeout or persistent capture error.
+    """
+    from playwright.sync_api import Error
+
+    for delay in (80, 160):
+        try:
+            return pg.screenshot(**options)
+        except Error as exc:
+            if "Page.captureScreenshot): Unable to capture screenshot" not in str(exc):
+                raise
+            pg.wait_for_timeout(delay)
+    return pg.screenshot(**options)
+
+
 def _render_batch(cards, out_dir, kit):
     """Use one browser per order, including multi-card carousels."""
     k = kit or dict(D.DEFAULT, images={}, name="")
@@ -425,7 +443,7 @@ def _render_batch(cards, out_dir, kit):
                 pg.set_content(doc, wait_until="load")
                 pg.evaluate(FIT_JS)
                 p = out_dir / name
-                pg.screenshot(path=str(p), type="png", clip={"x": 0, "y": 0, "width": w, "height": h})
+                _capture(pg, path=str(p), type="png", clip={"x": 0, "y": 0, "width": w, "height": h})
                 pg.close(); paths.append(p)
         finally:
             b.close()
@@ -626,7 +644,7 @@ def render_video(copy, name, out_dir=None, dur=12.0, fps=24, size=(1080, 1920), 
                 for f in range(int(dur * fps)):
                     t = f / fps * 1000
                     pg.evaluate("t => document.getAnimations().forEach(a => { a.currentTime = t; })", t)
-                    pg.screenshot(path=str(tmp / f"f{f:05d}.jpg"), type="jpeg", quality=92)
+                    _capture(pg, path=str(tmp / f"f{f:05d}.jpg"), type="jpeg", quality=92)
             finally:
                 b.close()
         mp4 = out_dir / f"{name}.mp4"
