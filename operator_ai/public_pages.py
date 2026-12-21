@@ -52,8 +52,8 @@ def pricing():
     live = bool(wv and wv["open"]) if wv is not None else _plans_live(b)
     join = ""
     if wv and wv["open"]:
-        join = (f"<p id='join'><a class='btn' href='{e(wv['monthly_url'])}'><b>Join monthly: ${m['monthly']:,} a month</b></a>"
-                + (f"<br><a class='btn' href='{e(wv['yearly_url'])}'><b>Join yearly: ${m['yearly']:,} a year</b></a>" if wv.get("yearly_url")
+        join = (f"<p id='join'><a class='btn' href='{e(wv['monthly_url'])}'><b>Join monthly: ${m['monthly']:,} a month after a 7-day free trial</b></a>"
+                + (f"<br><a class='btn' href='{e(wv['yearly_url'])}'><b>Join yearly: ${m['yearly']:,} a year after a 7-day free trial</b></a>" if wv.get("yearly_url")
                    else " &nbsp;·&nbsp; Yearly checkout opens shortly.") +
                 "</p><p id='same-email'><b>Use the same email you'll sign in with on MBang AI so your membership unlocks instantly.</b></p>"
                 "<p class='muted'>Secure checkout by Whop on this site. Use the same email as your MBang AI account.</p>")
@@ -73,12 +73,13 @@ def pricing():
 <p>The full assistant: answers grounded in the coaching method, live web research, reading links, files and images you upload,
 spreadsheets, documents and slide decks, funnels and pages, and drafts that wait for your approval before anything is sent.
 {e(inc)}Larger actions use credits. {_pb_sentence()}</p>
+<p>{e(price_book.membership_trial_line(m))}</p>
 <p>Features marked <b>Coming soon</b> in the app are not included until they are switched on.</p>
 <p>{_free_tools_line(b)}</p>
 <p id='same-email-always'><b>Use the same email you'll sign in with on MBang AI so your membership unlocks instantly.</b></p>
 <p>Answers walk you through what to do next, one step at a time. There is no free plan: the app opens once your membership is active.
 <a href='/#/signup'>Create your account</a>, then <a href='#membership'>join the membership</a>.</p>
-<p class='muted'>Prices are in US dollars and exclude sales tax or VAT where it applies. Subscriptions renew automatically each month or year until
+<p class='muted'>Prices are in US dollars and exclude sales tax or VAT where it applies. New memberships start with a 7-day free trial: your card is required at checkout, and the plan auto-renews after 7 days unless you cancel before the trial ends. After the trial, subscriptions renew automatically each month or year until
 you cancel; you can cancel any time in Billing and keep access to the end of the period you paid for.
 <span id='rollover-paid'>{e(price_book.rollover_text(True))}</span></p>
 <p>Questions about pricing: <a href='mailto:{_email()}'>{_email()}</a>. Refund terms: <a href='/refunds'>Refunds and Credits</a>.</p>"""

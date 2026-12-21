@@ -193,7 +193,7 @@ export function Door() {
           <a href="/pricing" className="inline-flex min-h-[44px] items-center px-0.5 text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">Pricing</a>
           <a href="/contact" className="inline-flex min-h-[44px] items-center px-0.5 text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">Contact</a>
           {view !== "signin" && <Btn kind="ghost" className={cx("h-11 whitespace-nowrap max-sm:!px-2 max-sm:!text-[13px] sm:h-10 sm:px-3.5 sm:text-[14px]", view === "home" && "!text-white !ring-white/30 hover:!bg-white/[0.06]")} onClick={() => go("signin")}>Sign in</Btn>}
-          {view !== "signup" && <span className="hidden sm:inline-flex"><Btn className={cx("h-10 px-4 text-[14px]", view === "home" && "font-semibold")} onClick={() => go("signup")}>Join · $297/mo</Btn></span>}
+          {view !== "signup" && <span className="hidden sm:inline-flex"><Btn className={cx("h-10 px-4 text-[14px]", view === "home" && "font-semibold")} onClick={() => go("signup")}>Join · 7-day free trial</Btn></span>}
         </nav>
       </header>
       </div>
@@ -282,7 +282,7 @@ function Legal({ page, brand }: { page: "terms" | "privacy"; brand: string }) {
 /* ------------------------------------------------------------------ auth */
 const HEAD: Record<string, [string, string]> = {
   signin: ["Welcome back", "Sign in to your workspace."],
-  signup: ["Create your account", "Enter your email and we'll send you a link to finish. Then choose membership, $297 a month or $2,497 a year, on a secure payment page to open the app."],
+  signup: ["Create your account", "Enter your email and we'll send you a link to finish. Then start a 7-day free trial, then $297 a month or $2,497 a year, on a secure payment page to open the app. Card required. Auto-renews after 7 days unless canceled before the trial ends. 5,000 credits during the free trial, unlocking 50,000 a month once billed."],
   join: ["Join your team", "Use the join code your workspace owner gave you."],
   reset: ["Reset your password", "Enter the email you sign in with and we'll send a link to choose a new password."],
   verify: ["Finish with your link", "One step left: choose a password."],
@@ -307,7 +307,7 @@ function AuthShell({ view, children, cookieOpen }: { view: View; brand: string; 
   return (
     <section data-testid="auth-shell" className={cx("mx-auto max-w-[440px] px-5 pt-8 sm:pt-14", cookieOpen ? "pb-10 sm:pb-44" : "pb-16")}>
       <h1 className="font-display text-[30px] leading-tight sm:text-[34px]">{t}</h1>
-      <p className="mt-2 text-[15px] leading-relaxed text-[#b4b6bc]">{mailOff ? (view === "signup" ? "Create your account first, then choose membership, $297 a month or $2,497 a year, on a secure payment page." : "Choose a new password for your account.") : s}</p>
+      <p className="mt-2 text-[15px] leading-relaxed text-[#b4b6bc]">{mailOff ? (view === "signup" ? "Create your account first, then start a 7-day free trial, then $297 a month or $2,497 a year, on a secure payment page. Card required. Auto-renews after 7 days unless canceled before the trial ends." : "Choose a new password for your account.") : s}</p>
       {mailOff && <p role="status" className="mt-3 rounded-[10px] border border-[#d4c29a]/40 bg-[#d4c29a]/[0.06] px-3.5 py-2.5 text-[14px] leading-relaxed">{mailOff}</p>}
       <GoogleAvailable.Provider value={!!status?.google}><div className="mt-7">{children}</div></GoogleAvailable.Provider>
     </section>

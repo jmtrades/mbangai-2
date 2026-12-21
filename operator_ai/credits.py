@@ -429,7 +429,10 @@ def billing_label():
     credits_line = _pb.membership_credits_line(m)
     extra = f", with {credits_line}" if credits_line else ""
     # NEW-03: the brand helper, so a white-label workspace sees its own name
+    trial = _pb.membership_trial_line(m)
     note = f"{_brand()} membership is {line}{extra}."
+    if trial:
+        note += " " + trial
     if oc and oc.upper() != "USD":
         note += f" Your business figures use {oc}."
     elif oc and oc.upper() == "USD" and (currency() or "").lower() != "usd":
@@ -905,6 +908,39 @@ def sync_membership_period(period):
     with _lock, L.txn() as c:
         _reviewed_wallet(c, "membership")
         _write_membership_period(c, period, time.time(), lots=_v2())
+
+
+def align_membership_allowance(target, by="commas", ref=""):
+    """Set the membership allowance to the trial or paid amount without changing the plan name.
+    Idempotent on ref: a replayed trial start or day-7 conversion never double-grants credits."""
+    target = float(target)
+    if not (0 < target <= 1e7):
+        raise ValueError("Invalid membership allowance")
+    if _v2():
+        return _v2_align_membership_allowance(target, by, ref)
+    return _v1_align_membership_allowance(target, by, ref)
+
+
+def _v1_align_membership_allowance(target, by, ref):
+    changed = False
+    with _lock:
+        _wallet()
+        with L.txn() as connection:
+            w = _reviewed_wallet(connection, "membership")
+            current = float(w["allowance"] or 0)
+            changed = abs(current - target) >= 1e-9 and not (
+                ref and connection.execute("SELECT 1 FROM credit_ledger WHERE ref=? AND kind='plan'", (ref,)).fetchone())
+            if changed:
+                used = current - float(w["allowance_left"] or 0)
+                now = time.time()
+                connection.execute("UPDATE credit_wallet SET allowance=?, allowance_left=?, updated=? WHERE id=1",
+                                   (target, max(0.0, target - used), now))
+                connection.execute("INSERT INTO credit_ledger(ts,kind,amount,bucket,username,ref,detail) VALUES(?,?,?,?,?,?,?)",
+                                   (now, "plan", round(target - current, 4), "allowance", by, ref or "membership",
+                                    f"membership allowance {current:g} -> {target:g}"))
+    if changed:
+        db.audit(by, "credits_plan_set", "wallet", f"allowance {target:g}")
+    return balance()
 
 
 def set_plan(plan, by="owner", *, expected_plan=None, membership_period=None):
@@ -1542,6 +1578,36 @@ def _v2_set_plan(plan, by="owner", expected_plan=None, membership_period=None):
             c.execute("UPDATE credit_wallet SET plan=?, allowance=?, updated=? WHERE id=1", (plan, new, now))
             _write_membership_period(c, membership_period, now, lots=True)
     db.audit(by, "credits_plan_set", "wallet", plan); return balance()
+
+
+def _v2_align_membership_allowance(target, by, ref):
+    changed = False
+    with _lock:
+        _v2_wallet()
+        with L.txn() as c:
+            w = _reviewed_wallet(c, "membership")
+            current = float(w["allowance"] or 0)
+            if abs(current - target) >= 1e-9:
+                now = time.time()
+                diff = round(target - current, 4)
+                eid = L.entry_id(_tid(), "allowance", ref or "membership", target)
+                expires = w["cycle_end"]
+                if (w.get("interval") or "m") == "y" and w.get("term_end"):
+                    expires = max(float(expires or 0), float(w["term_end"]))
+                if diff > 0:
+                    L.grant(c, "allowance", diff, expires, eid, kind="plan", now=now, actor=by,
+                            reason=f"membership allowance {current:g} -> {target:g}")
+                elif diff < 0:
+                    L.consume(c, -diff, eid, kind="plan", cap=True, sources=L.ALLOWANCE_SOURCES, now=now,
+                              reason=f"membership allowance {current:g} -> {target:g}")
+                c.execute("UPDATE credit_wallet SET allowance=?, updated=? WHERE id=1", (target, now))
+                L.refresh_cache(c, now)
+                changed = True
+            else:
+                changed = False
+    if changed:
+        db.audit(by, "credits_plan_set", "wallet", f"allowance {target:g}")
+    return balance()
 
 
 def _v2_grant(amount, by="owner", why="", source="comp", expires_days=365, eid=None):

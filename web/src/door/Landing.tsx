@@ -52,9 +52,9 @@ function StartCta({ className, id, tabIndex, label = "Become a member", center, 
     <span className={cx("grid gap-2", center && "justify-items-center text-center")} data-google-signup="">
       <CtaLink id={id} href={GOOGLE_SIGNUP_HREF} className={cx("!bg-white !text-[#1f1f1f] ring-1 ring-black/15 hover:!bg-[#f4f4f4]", className)} tabIndex={tabIndex}><GoogleG /> Continue with Google</CtaLink>
       {compact ? <span className="max-w-[26rem] text-[11.5px] leading-tight text-[#9c9587]">
-        $297 a month or $2,497 a year. By continuing you agree to the <a className="tap-pad underline underline-offset-2" href="/terms" target="_blank" rel="noopener" tabIndex={tabIndex}>terms</a>, <a className="tap-pad underline underline-offset-2" href="/privacy" target="_blank" rel="noopener" tabIndex={tabIndex}>privacy policy</a> and <a className="tap-pad underline underline-offset-2" href="/ai-disclaimer" target="_blank" rel="noopener" tabIndex={tabIndex}>AI disclaimer</a>.
+        7-day free trial, then $297 a month or $2,497 a year. Card required. By continuing you agree to the <a className="tap-pad underline underline-offset-2" href="/terms" target="_blank" rel="noopener" tabIndex={tabIndex}>terms</a>, <a className="tap-pad underline underline-offset-2" href="/privacy" target="_blank" rel="noopener" tabIndex={tabIndex}>privacy policy</a> and <a className="tap-pad underline underline-offset-2" href="/ai-disclaimer" target="_blank" rel="noopener" tabIndex={tabIndex}>AI disclaimer</a>.
       </span> : <span className="max-w-[26rem] text-[12px] leading-snug text-[#9c9587]">
-        Membership is $297 a month or $2,497 a year. By continuing with Google you agree to the <a className="tap-pad underline underline-offset-2" href="/terms" target="_blank" rel="noopener" tabIndex={tabIndex}>terms</a> and <a className="tap-pad underline underline-offset-2" href="/privacy" target="_blank" rel="noopener" tabIndex={tabIndex}>privacy policy</a>, and confirm you've read the <a className="tap-pad underline underline-offset-2" href="/ai-disclaimer" target="_blank" rel="noopener" tabIndex={tabIndex}>AI disclaimer</a>. Or <a className="tap-pad underline underline-offset-2" href="#/signup" tabIndex={tabIndex}>sign up with your email</a>.
+        Membership is a 7-day free trial, then $297 a month or $2,497 a year. Card required. Auto-renews after 7 days unless canceled before the trial ends. By continuing with Google you agree to the <a className="tap-pad underline underline-offset-2" href="/terms" target="_blank" rel="noopener" tabIndex={tabIndex}>terms</a> and <a className="tap-pad underline underline-offset-2" href="/privacy" target="_blank" rel="noopener" tabIndex={tabIndex}>privacy policy</a>, and confirm you've read the <a className="tap-pad underline underline-offset-2" href="/ai-disclaimer" target="_blank" rel="noopener" tabIndex={tabIndex}>AI disclaimer</a>. Or <a className="tap-pad underline underline-offset-2" href="#/signup" tabIndex={tabIndex}>sign up with your email</a>.
       </span>}
     </span>
   );
@@ -450,7 +450,7 @@ function TeamStack() {
         ))}
       </ul>
       <div className="flex flex-col gap-4 bg-white/[0.05] px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <p className="text-[17px] font-semibold text-white">All of it, in one AI: {PRODUCT_BRAND}<span className="block text-[14px] font-normal text-[#9c9587]">Membership is $297 a month or $2,497 a year, with 50,000 credits every month.</span></p>
+        <p className="text-[17px] font-semibold text-white">All of it, in one AI: {PRODUCT_BRAND}<span className="block text-[14px] font-normal text-[#9c9587]">7-day free trial, then $297 a month or $2,497 a year. 5,000 credits during the trial, then 50,000 credits every month. Card required.</span></p>
         <StartCta />
       </div>
     </div>
@@ -499,7 +499,7 @@ const FAQ: [string, string][] = [
   ["Will it touch my ad account or spend money?", "Only with your approval and inside the caps you set. Ad work runs in practice mode, which spends nothing, until you connect an account and approve a live change."],
   ["How is it different from a general AI chat app?", `A chat app knows a bit about everything and leaves the work to you. ${PRODUCT_BRAND} is trained on our SOPs, keeps your business on file, builds the finished assets, runs the follow-up once you approve it and reports what happened.`],
   ["Do you promise results?", "No. Nobody can honestly promise income or results. It helps you do the work faster and more consistently; what happens next depends on your offer, your market and what you do with it."],
-  ["What does it cost?", "Membership is $297 a month or $2,497 a year, with 50,000 credits included each month on either plan. Every action shows its credit price before it starts, and nothing is used until you say go."],
+  ["What does it cost?", "Membership is a 7-day free trial, then $297 a month or $2,497 a year. Card required. Auto-renews after 7 days unless canceled before the trial ends. 5,000 credits during the free trial, unlocking 50,000 credits included each month on either plan once billed. Every action shows its credit price before it starts, and nothing is used until you say go."],
   ["How do I get access?", "Create your account with Google or your email, then choose monthly or yearly membership to open the app. Invite and community codes work too. Not ready? Join the waitlist."],
   ["I forgot my password.", "Ask for a reset link by email, or use the recovery code you saved when you signed up."],
 ];
@@ -574,7 +574,7 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
               <StartCta id="hero-cta" className="h-[52px] px-7" />
               <CtaLink href="#how" kind="ghost" className="h-[52px]" onClick={toHow}>See how it works</CtaLink>
             </div>
-            <p className="mt-5 text-[13.5px] leading-relaxed text-[#9c9587]"><span className="font-semibold text-[#ebe6da]">$297 a month</span> or <span className="font-semibold text-[#ebe6da]">$2,497 a year</span>, 50,000 credits included every month · You approve what sends or spends · An AI assistant, not a person</p>
+            <p className="mt-5 text-[13.5px] leading-relaxed text-[#9c9587]">7-day free trial, then <span className="font-semibold text-[#ebe6da]">$297 a month</span> or <span className="font-semibold text-[#ebe6da]">$2,497 a year</span>. Card required. 5,000 credits during the trial, then 50,000 credits included every month · You approve what sends or spends · An AI assistant, not a person</p>
           </div>
           <div className="relative z-10 mt-16 sm:mt-24"><ProductStage /></div>
         </div>
@@ -654,14 +654,15 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
           <div>
             <Eyebrow>Pricing</Eyebrow>
             <H2 id="price" className="mt-4" lead="One membership." rest="Everything included." />
-            <p className="mt-5 max-w-[32rem] text-[16.5px] leading-relaxed text-[#a39c8e]">Every action shows its credit price before it starts, and nothing is used until you say go. Membership is $297 a month or $2,497 a year, with 50,000 credits included each month on either plan.</p>
+            <p className="mt-5 max-w-[32rem] text-[16.5px] leading-relaxed text-[#a39c8e]">Every action shows its credit price before it starts, and nothing is used until you say go. Membership is a 7-day free trial, then $297 a month or $2,497 a year. Card required. Auto-renews after 7 days unless canceled before the trial ends. 5,000 credits during the free trial, unlocking 50,000 credits included each month on either plan once billed.</p>
             <a href="/pricing" className="mt-6 inline-flex min-h-[44px] items-center gap-2 text-[15px] font-semibold underline decoration-[#3b3628] underline-offset-4 hover:decoration-[#ebe6da]">See pricing <Arrow /></a>
           </div>
           <div className="lx-reveal metal-edge engraved rounded-[16px] p-7 text-white sm:p-9">
             <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#9c9587]">Membership</p>
             <p className="mt-3 flex items-baseline gap-2"><span className="font-display metal-text text-[56px] leading-none">$297</span><span className="text-[15px] text-[#9c9587]">a month</span></p>
             <p className="mt-2 text-[14px] text-[#9c9587]">or <span className="font-semibold text-[#ebe6da]">$2,497 a year</span></p>
-            <ul className="mt-6 grid gap-3 text-[15px] text-[#d6d0c4]">{["50,000 credits every month, on either plan", "Your own private workspace", "Every action priced before it runs", "Nothing sends or spends without your yes"].map((x) => <li key={x} className="flex items-center gap-2.5"><Tick className="text-[#d4c29a]" />{x}</li>)}</ul>
+            <p className="mt-2 text-[14px] text-[#9c9587]">7-day free trial, then $297/mo or $2,497/yr. Card required. Auto-renews after 7 days unless canceled before the trial ends.</p>
+            <ul className="mt-6 grid gap-3 text-[15px] text-[#d6d0c4]">{["5,000 credits during the free trial", "50,000 credits every month once billed, on either plan", "Your own private workspace", "Every action priced before it runs", "Nothing sends or spends without your yes"].map((x) => <li key={x} className="flex items-center gap-2.5"><Tick className="text-[#d4c29a]" />{x}</li>)}</ul>
             <span className="mt-8 grid"><StartCta className="w-full" center /></span>
           </div>
         </div>
@@ -698,7 +699,7 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
         <div className={cx(WRAP, "relative py-24 text-center sm:py-36")}>
           <div className="mx-auto flex w-fit flex-col items-center gap-3"><Avatar size={88} /><AvatarLabel /></div>
           <h2 id="final" className="font-display mx-auto mt-8 max-w-[20ch] text-balance text-[32px] leading-[1.08] sm:text-[52px]">Nobody goes to sleep with <span className="metal-text">the same problem.</span></h2>
-          <p className="mx-auto mt-5 max-w-[32rem] text-[17px] leading-relaxed text-[#bab3a5]">Membership is $297 a month or $2,497 a year, 50,000 credits a month included, and nothing goes out without your yes.</p>
+          <p className="mx-auto mt-5 max-w-[32rem] text-[17px] leading-relaxed text-[#bab3a5]">Membership is a 7-day free trial, then $297 a month or $2,497 a year. Card required. 5,000 credits during the trial, 50,000 credits a month included once billed, and nothing goes out without your yes.</p>
           <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
             <StartCta className="h-[52px] px-7 text-[16px]" center />
             <CtaLink href="#/signin" kind="ghost" className="h-[52px]">Sign in</CtaLink>

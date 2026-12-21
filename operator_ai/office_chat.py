@@ -165,6 +165,7 @@ def plan_mine_turn(turn, user):
         renew = datetime.fromtimestamp(u["cycle_end"], TZ).strftime("%d %b").lstrip("0")
         turn.say(f"You're on {u.get('plan_label') or 'the ' + m['label']}. You have {u['balance']:,.0f} credits left ({u['allowance_left']:,.0f} monthly and {u['topup_left']:,.0f} top-up) "
                  f"and your allowance refreshes on {renew}. The {m['label']} is ${m['monthly']:,} a month or ${m['yearly']:,} a year. "
+                 f"{price_book.membership_trial_line(m)} "
                  "Your plan and payments are on the Credits page. This cost nothing.")
     else:
         turn.say("This workspace isn't on a charged plan, so there's no membership or balance to show. This cost nothing.")
@@ -175,8 +176,10 @@ def plan_price_turn(turn, user):
     """t984u: "how much is the plan" opened a 120-credit web-research confirmation. The membership price is fixed and known: say it."""
     from . import price_book
     m = price_book.MEMBERSHIP
+    trial = price_book.membership_trial_line(m)
     turn.say(f"The {m['label']} is ${m['monthly']:,} a month or ${m['yearly']:,} a year. Both include {m['included_credits']:,} credits every month. "
-             "You can see your plan and balance on the Credits page. This cost nothing.")
+             + (trial + " " if trial else "")
+             + "You can see your plan and balance on the Credits page. This cost nothing.")
     return True
 
 

@@ -186,16 +186,17 @@ def membership_page(request: Request):
     from . import public_style as _ps   # v5 design system
     e = html.escape; j = join_links(ten.get("id")); nonce = secrets.token_urlsafe(16)
     if j["open"] and j["monthly_url"]:
-        btns = f"<p><a class='btn' href='{e(j['monthly_url'])}'>Join monthly: ${j['monthly']:,} a month</a></p>"
-        if j["yearly_url"]: btns += f"<p><a class='btn alt' href='{e(j['yearly_url'])}'>Join yearly: ${j['yearly']:,} a year</a></p>"
+        btns = f"<p><a class='btn' href='{e(j['monthly_url'])}'>Join monthly: ${j['monthly']:,} a month after a 7-day free trial</a></p>"
+        if j["yearly_url"]: btns += f"<p><a class='btn alt' href='{e(j['yearly_url'])}'>Join yearly: ${j['yearly']:,} a year after a 7-day free trial</a></p>"
     else:
         btns = "<p>Card payments open shortly. Nothing is charged until then. <a href='/pricing'>See pricing</a>.</p>"
     body = ("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>"
             "<meta name='robots' content='noindex'><title>Join MBang AI</title><meta name='theme-color' content='#030303'><style>" + _ps.PAYWALL_CSS + "[hidden]{display:none!important}main{overflow-wrap:anywhere}#access-note{border-left:2px solid var(--sig);padding-left:12px;font-size:14px}#paid-again,#claim-go{color:var(--sig);min-height:44px}#claim-box{border-top:1px solid var(--bd)}#claim-box h2{font-size:19px}</style></head><body><main>"
             "<p id='inapp' hidden>Open in Safari for the smoothest checkout.</p>"
             f"<p class='muted'>Signed in as {e(str(u.get('username') or ''))} · {e(str(ten.get('name') or ''))}</p>"
-            "<h1>MBang AI Membership</h1><p>Your account is ready. Membership costs "
-            f"${j['monthly']:,} a month or ${j['yearly']:,} a year, with 50,000 credits every month.</p>"
+            "<h1>MBang AI Membership</h1><p>Your account is ready. Start a 7-day free trial, then "
+            f"${j['monthly']:,} a month or ${j['yearly']:,} a year. Card required. Auto-renews after 7 days unless canceled before the trial ends. "
+            "5,000 credits during the free trial, unlocking 50,000 credits every month once billed.</p>"
             f"<div id='join'>{btns}</div>"
             "<p class='muted'>Use your sign-in email at checkout to link your membership.</p>"
             "<p id='access-note' role='status'>Already paid or granted access? The app will open automatically once your membership is active.</p>"
