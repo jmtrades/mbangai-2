@@ -1,12 +1,23 @@
 """Customer connection lifecycle at the authenticated HTTP boundary, using isolated provider responses."""
+import os
 import time
 import urllib.parse
+
+import pytest
 
 from operator_ai import connections as C, oauth_connect as oc, tenancy
 from tests.exec_fakes import net, Resp  # noqa: F401
 from tests.test_api_exec import app, owner  # noqa: F401
 from tests.test_oauth_connect import creds, _go  # noqa: F401
 from tests.test_botfix_oauth_connect_page import _card
+
+
+@pytest.fixture(autouse=True)
+def released_crm(monkeypatch):
+    # These provider lifecycle contracts exercise the released flow, including
+    # real refusal branches. test_crm_rollout covers the default closed state.
+    current = os.environ.get("OPERATOR_PROVIDERS_READY", "")
+    monkeypatch.setenv("OPERATOR_PROVIDERS_READY", current + ",leadconnector")
 
 
 def _callback(c, q):

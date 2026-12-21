@@ -409,6 +409,8 @@ def _oauth_info(aid):
         from . import oauth_connect
         i = oauth_connect.info(aid)
         if i: i["account"] = (oauth_connect.oauth_meta(AREAS[aid]["conn"]) or {}).get("account")
+        if i and connections.crm_pending(AREAS[aid]["conn"]):
+            i.update(ready=False, label="CRM")
         if i and _is_member(): i.update({"missing": [], "redirect_uri": "", "docs": ""})   # Phase 4: members see "Coming soon", not setup steps
         return i
     except Exception: _sw.note("exec_hub._oauth_info"); return None

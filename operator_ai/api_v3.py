@@ -662,7 +662,7 @@ def conns(u=Depends(OWNER_REAL)):
     from . import connections
     cards = connections.status(for_member=None)
     from . import ghl_oauth
-    choice = ghl_oauth.choices(u["username"])
+    choice = None if connections.crm_pending("ghl") else ghl_oauth.choices(u["username"])
     if choice:
         for card in cards:
             if card["id"] == "ghl": card["pick"] = choice
@@ -673,11 +673,15 @@ def conn_save(cid: str, p: dict = Body(...), u=Depends(OWNER_REAL)):
     from . import connections
     cid = connections.canon(cid)   # S9: "ghl_full" is the one GoHighLevel card
     if cid not in connections.CONN: raise HTTPException(404)
+    from .api_oauth import require_install
+    require_install(cid)
     return connections.save(cid, p.get("values") or {}, u["username"])
 @router.post("/api/owner/connections/{cid}/verify")
 def conn_verify(cid: str, p: dict = Body(...), u=Depends(OWNER_REAL)):
     from . import private_connections as private
     if cid not in private.HELP: raise HTTPException(404)
+    from .api_oauth import require_install
+    require_install(cid)
     return private.connect(cid, p.get("values"), u["username"])
 
 @router.post("/api/owner/connections/{cid}/test")

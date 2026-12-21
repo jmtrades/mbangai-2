@@ -34,6 +34,8 @@ def area(aid: str, u=Depends(R("ads"))): return {**hub.area_status(_area(aid)), 
 @router.post(P + "/areas/{aid}/connect")
 def connect(aid: str, p: dict = Body(...), u=Depends(R("ads"))):
     _owner(u); cid = hub.AREAS[_area(aid)]["conn"]
+    from .api_oauth import require_install
+    require_install(cid)
     connections.save(cid, {k: v for k, v in (p.get("values") or {}).items() if isinstance(v, str) and v.strip()}, u["username"])
     res = connections.test(cid, u["username"]) if connections.has(cid) and p.get("test", True) else {"ran": False}
     return {**hub.area_status(aid), "test": res}

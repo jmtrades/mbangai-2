@@ -475,10 +475,25 @@ MIXED = {"email_send": "Use SendGrid or SMTP instead", "notify": "Use Telegram o
 def provider_label(p):
     from . import oauth_connect as oc
     return str((oc.PROV.get(p) or {}).get("label") or p).split(" (")[0].strip()
+def crm_pending(cid, *, member=None):
+    """Pause new member installs only. A platform sandbox test or another tenant's
+    successful sign-in must never release this connector to every workspace.
+    Existing connections retain their normal health, refresh and disconnect paths.
+    """
+    if canon(cid) != "ghl" or not (_member_scope() if member is None else member):
+        return False
+    from . import connector_states as cs
+    return "leadconnector" not in cs._confirmed() and not has("ghl")
+
+
 def connect_info(cid, wiring, member, v=None):
     """How this card connects. kind 'oauth': one 'Connect with <Provider>' button (no key fields); when the platform's app credentials
     are missing (or the provider is still review-gated) a member sees the connector_states.COMING_SOON label and the owner 'Setup needed: <env names>'.
     kind 'key': a guided key form (providers with no OAuth for this, e.g. Twilio, Telegram, ActiveCampaign, SMTP)."""
+    if crm_pending(cid, member=member):
+        return {"kind": "oauth", "provider": "leadconnector", "provider_label": "CRM",
+                "area": "ghl_full", "available": False, "connected": False, "status_text": "Coming soon",
+                "reason": "We’re checking this CRM connection before opening it to new workspaces."}
     if member and not has(cid):
         from .api_oauth import _registered
         if not callable(CONN.get(cid, {}).get("test")):

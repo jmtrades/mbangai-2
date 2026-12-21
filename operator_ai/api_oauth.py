@@ -47,6 +47,20 @@ def _soon(provider):
     return HTTPException(409, {"kind": "coming_soon", "provider": provider, "label": label, "missing": [],
                                "message": f"{label} is coming soon. We're finishing setup with the provider.", "fix": ""})
 
+def _crm_paused(provider):
+    return provider in ("leadconnector", "ghl", "ghl_full", "crm") and connections.crm_pending("ghl", member=hub._is_member())
+
+
+def _install_paused():
+    return HTTPException(409, {"kind": "coming_soon", "message": "This CRM connection is coming soon."})
+
+
+def require_install(cid):
+    """Stop stale forms before any credential is read, tested or saved."""
+    if connections.crm_pending(cid):
+        raise _install_paused()
+
+
 def _start(provider, area, request, u, access=None):
     _owner(u); hub.load_areas()
     provider = _ALIAS.get(provider, provider)
@@ -57,6 +71,10 @@ def _start(provider, area, request, u, access=None):
         p2, a2 = connections._wiring(provider)
         if p2: provider, area = p2, (area or a2)
     if provider == "leadconnector" and u.get("demo"): raise _not_offered(provider)
+    if _crm_paused(provider):
+        if request is not None and request.method == "GET":
+            return "/#/connections?q=ghl"
+        raise _install_paused()
     if provider in oc.PROV and area and oc.AREA_PROVIDER.get(area) != provider:   # area given as a connector id
         a3 = next((a for a, c in oc.AREA_CONN.items() if c == area and oc.AREA_PROVIDER.get(a) == provider), "")
         if a3: area = a3
@@ -196,6 +214,8 @@ def callback(provider: str, request: Request, u=Depends(R("ads"))):
     if provider == "leadconnector":
         _owner(u)
         if u.get("demo"): raise _not_offered(provider)
+        if _crm_paused(provider):
+            return RedirectResponse("/#/connections?q=ghl", 303)
     if provider == "meta":   # L-08: one callback pattern for every provider; the older Meta paths keep working too
         from . import api_meta
         q = request.query_params
@@ -255,6 +275,7 @@ def pick(provider: str, p: dict = Body(default={}), u=Depends(R("ads"))):
     if provider == "leadconnector":
         from . import ghl_oauth
         if u.get("demo"): raise _not_offered(provider)
+        require_install("ghl")
         try:
             ghl_oauth.choose(p.get("selection"), u["username"])
         except oc.OAuthError as e:

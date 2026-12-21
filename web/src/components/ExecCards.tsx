@@ -48,7 +48,7 @@ export function ExConnectCard({ c }: { c: Any }) {
   const missing = a.fields.filter((f) => f.required && !f.set && !f.hidden);
   const o = a.oauth;
   const soon = !a.connected && (a.connector?.status === "coming_soon" || (!!o && !o.ready && !o.rolling_out));
-  const privateLink = a.private && a.conn && !a.connected
+  const privateLink = !soon && a.private && a.conn && !a.connected
     ? <a href={`/#/connections?q=${encodeURIComponent(a.conn)}`} className={btn}><KeyRound size={13} /> Connect with {a.private.label.toLowerCase()}</a> : null;
   const fieldRow = (f: Field) => (
     <label key={f.id} className="grid gap-1 text-[12.5px]"><span className="text-muted-foreground">{f.label}{f.required && !f.hidden ? "" : " (optional)"}{f.set ? " · saved" : ""}</span>
@@ -75,7 +75,7 @@ export function ExConnectCard({ c }: { c: Any }) {
       {canEdit ? (
         <div className="mt-4 grid gap-3">
           {privateLink}
-          {soon && !privateLink && (
+          {soon && (
             <div className="grid gap-1 rounded-[12px] border border-border bg-muted/40 px-4 py-3 text-[13px]" data-testid="ex-coming-soon">
               <span className="font-medium">Coming soon</span>
               <span className="text-muted-foreground">We're finishing this connection. It will appear here as soon as it's ready.</span>
