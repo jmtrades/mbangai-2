@@ -339,7 +339,7 @@ def _wallet(now=None):
         _ledger("grant", allow, "allowance", "cycle", f"{plan} monthly allowance", "system")
         w = db.q("SELECT * FROM credit_wallet WHERE id=1", one=True)
     _sweep_holds(now)
-    if w.get("sub_id"):
+    if w.get("sub_id") or w.get("interval") == "y":
         # Subscription-managed: a monthly plan refreshes on invoice.paid. A yearly plan still grants this month's allowance
         # each month inside the paid term (Junior t890s5547: yearly members get the same 50,000 each month), then expires
         # leftover credits if the term ends without a renewal. Top-ups keep working either way.
@@ -884,14 +884,37 @@ def _reviewed_wallet(connection, expected_plan):
     return wallet
 
 
-def set_plan(plan, by="owner", *, expected_plan=None):
+def _write_membership_period(c, period, now, *, lots):
+    """Use the same transaction as the plan grant. Never reissue spent credits."""
+    if period is None:
+        return
+    interval, term = period
+    if not ((interval == "y" and term and term > now) or (interval == "m" and term is None)):
+        raise ValueError("Invalid membership period")
+    c.execute("UPDATE credit_wallet SET interval=?, term_end=?, updated=? WHERE id=1", (interval, term, now))
+    if lots:
+        # A plan upgrade and an existing allowance normally expire at the
+        # monthly boundary. Annual members keep both throughout the paid term.
+        # Purchased, promotional and rollover lots keep their own deadlines.
+        c.execute("""UPDATE credit_lots SET expires_at=COALESCE(?, (SELECT cycle_end FROM credit_wallet WHERE id=1))
+                     WHERE source='allowance' AND remaining>0 AND (expires_at IS NULL OR expires_at>?)""", (term, now))
+
+
+def sync_membership_period(period):
+    """Repair an existing membership or change its interval without resetting the ledger."""
+    with _lock, L.txn() as c:
+        _reviewed_wallet(c, "membership")
+        _write_membership_period(c, period, time.time(), lots=_v2())
+
+
+def set_plan(plan, by="owner", *, expected_plan=None, membership_period=None):
     if _v2():
-        try: return _v2_set_plan(plan, by, expected_plan)
+        try: return _v2_set_plan(plan, by, expected_plan, membership_period)
         finally: _paywall_bust()
-    try: return _v1_set_plan(plan, by, expected_plan)
+    try: return _v1_set_plan(plan, by, expected_plan, membership_period)
     finally: _paywall_bust()
 
-def _v1_set_plan(plan, by="owner", expected_plan=None):
+def _v1_set_plan(plan, by="owner", expected_plan=None, membership_period=None):
     c = config()
     if plan not in c["plans"]: raise ValueError("no such plan")
     with _lock:
@@ -903,6 +926,7 @@ def _v1_set_plan(plan, by="owner", expected_plan=None):
             now = time.time()
             connection.execute("UPDATE credit_wallet SET plan=?, allowance=?, allowance_left=?, updated=? WHERE id=1",
                                (plan, allow, max(0.0, allow - used), now))
+            _write_membership_period(connection, membership_period, now, lots=False)
             connection.execute("INSERT INTO credit_ledger(ts,kind,amount,bucket,username,ref,detail) VALUES(?,?,?,?,?,?,?)",
                                (now, "plan", round(allow - w["allowance"], 4), "allowance", by, plan,
                                 f"plan {w['plan']} -> {plan} (this cycle's usage carried)"))
@@ -1501,7 +1525,7 @@ def _v2_sweep_holds(now):
         _v2_release(h["id"], "expired")
 
 
-def _v2_set_plan(plan, by="owner", expected_plan=None):
+def _v2_set_plan(plan, by="owner", expected_plan=None, membership_period=None):
     """Owner plan change this cycle: the allowance difference is added as allowance (upgrade) or taken from allowance lots (downgrade)."""
     c0 = config()
     if plan not in c0["plans"]: raise ValueError("no such plan")
@@ -1516,6 +1540,7 @@ def _v2_set_plan(plan, by="owner", expected_plan=None):
             if diff > 0: L.grant(c, "allowance", diff, w["cycle_end"], eid, kind="plan", now=now, actor=by, reason=f"plan {w['plan']} -> {plan}")
             elif diff < 0: L.consume(c, -diff, eid, kind="plan", cap=True, sources=L.ALLOWANCE_SOURCES, now=now, reason=f"plan {w['plan']} -> {plan}")
             c.execute("UPDATE credit_wallet SET plan=?, allowance=?, updated=? WHERE id=1", (plan, new, now))
+            _write_membership_period(c, membership_period, now, lots=True)
     db.audit(by, "credits_plan_set", "wallet", plan); return balance()
 
 
