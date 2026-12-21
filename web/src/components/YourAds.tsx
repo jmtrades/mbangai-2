@@ -1,3 +1,4 @@
+import { AdPreview } from "./AdPreview";
 /* Fix 13 Nov v2 (I-2, I-4, AD-09): "Your ads". Every finished ad this workspace made (newest first) with a preview, a download and
    "Make another"; plus a format picker. The cost is shown before you press, and credits are only taken when a file is delivered. */
 import { AdDirection, type Direction } from "./AdDirection";
@@ -16,7 +17,7 @@ interface Limits { image_available?: boolean; video_available?: boolean; on?: bo
   ad_styles?: { id: string; label: string; hint: string }[]; ad_aspects?: string[]; ad_seconds?: { min: number; max: number; default: number } }
 interface List { done: Job[]; queued: Job[]; render_credits?: number | null; limits?: Limits }
 const LIVE = ["queued", "generating", "checking"];
-const KINDS: [string, string, string[]][] = [["photo", "AI photo ad", ["1:1", "9:16"]], ["image", "Designed graphic", ["1:1", "4:5", "9:16"]], ["video", "AI video", ["9:16", "16:9", "1:1"]], ["preview", "Motion preview", ["9:16", "1:1", "4:5", "16:9"]],
+const KINDS: [string, string, string[]][] = [["photo", "AI image ad", ["1:1", "9:16"]], ["image", "Designed graphic", ["1:1", "4:5", "9:16"]], ["video", "AI video", ["9:16", "16:9", "1:1"]], ["preview", "Motion preview", ["9:16", "1:1", "4:5", "16:9"]],
   ["carousel", "Carousel", ["1:1", "4:5"]], ["ugc", "UGC (person on camera)", []], ["presenter", "AI presenter (AI-generated person)", ["9:16"]]];
 const VIDEO = ["video", "presenter"];
 
@@ -80,7 +81,31 @@ export default function YourAds({ client, initialBrief }: { client: string; init
     return () => { active = false; window.clearTimeout(t); };
   }, [live, load]);
   const aspects = KINDS.find((k) => k[0] === kind)?.[2] ?? [];
-  const cost = list?.render_credits;
+  const minLength = lim?.ad_seconds?.min ?? 15;
+  const maxLength = lim?.ad_seconds?.max ?? 180;
+  const badLength = kind === "video" && (!Number.isInteger(seconds) || seconds < minLength || seconds > maxLength);
+  const motion = kind === "video" || kind === "presenter";
+  const [quote, setQuote] = React.useState<{ key: string; amount: number }>();
+  const quoteKey = JSON.stringify(kind === "presenter" ? { kind, script } : { kind, style, seconds, aspect, custom_style: customStyle });
+  React.useEffect(() => {
+    if (!confirm || !motion || badLength) { setQuote(undefined); return; }
+    let active = true;
+    const fail = () => {
+      if (!active) return;
+      active = false;
+      setConfirm(false);
+      setNote("Couldn’t check the credit cost. No render started. Try again.");
+    };
+    const timer = window.setTimeout(fail, 8000);
+    api<{ credits: number }>(`${ASK_API}/creatives/estimate`, JSON.parse(quoteKey)).then(res => {
+      if (!Number.isFinite(res?.credits) || res.credits < 0) throw new Error();
+      if (active) setQuote({ key: quoteKey, amount: res.credits });
+    }).catch(fail).finally(() => window.clearTimeout(timer));
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [confirm, motion, badLength, quoteKey]);
+  const cost = motion ? (quote?.key === quoteKey ? quote.amount : undefined)
+    : kind === "photo" ? lim?.image_credits : list?.render_credits;
+  const checking = motion && cost == null;
   const make = async (body: Record<string, unknown>) => {
     if (pending) return;
     setPending(true); setNote(null); setErr(undefined); setConfirm(false);
@@ -111,13 +136,13 @@ export default function YourAds({ client, initialBrief }: { client: string; init
           </select>
           {aspects.length > 0 && <select aria-label="Aspect ratio" className="rounded border px-1 py-1" value={aspect} onChange={(e) => { setAspect(e.target.value); setConfirm(false); }}>{aspects.map((a) => <option key={a}>{a}</option>)}</select>}
           {!confirm
-            ? <Button disabled={pending || !selection || (kind === "photo" && lim?.image_available === false) || (kind === "video" && lim?.video_available === false) || (kind === "presenter" ? (!pres?.consented || !script.trim()) : kind !== "ugc" && !brief.trim())} onClick={() => (kind === "ugc" ? make({ kind }) : setConfirm(true))}>Make it</Button>
-            : <><Button variant="primary" onClick={() => make(kind === "presenter" ? { kind, script, look, for_client: client || null } : { kind: kind === "preview" ? "video" : kind === "photo" ? "image" : kind, direction: directed ? direction : undefined, graphic: kind === "image", preview: kind === "preview", aspect, prompt: brief, for_client: client || null, ...(kind === "video" ? { style, custom_style: customStyle, seconds, captions, hook, cta, music: true } : {}) })}>Confirm{cost ? ` (${cost} credits)` : ""}</Button><Button variant="ghost" onClick={() => setConfirm(false)}>Cancel</Button></>}
-          {kind === "presenter" && pres?.looks?.length ? <select aria-label="Presenter look" className="rounded border px-1 py-1" value={look} onChange={(e) => setLook(e.target.value)}>{pres.looks.map((l) => <option key={l}>{l}</option>)}</select> : null}
+            ? <Button disabled={pending || badLength || !selection || (kind === "photo" && lim?.image_available === false) || (kind === "video" && lim?.video_available === false) || (kind === "presenter" ? (!pres?.consented || !script.trim()) : kind !== "ugc" && !brief.trim())} onClick={() => { setNote(null); if (kind === "ugc") void make({ kind }); else setConfirm(true); }}>Make it</Button>
+            : <><Button variant="primary" disabled={pending || checking || badLength} onClick={() => make(kind === "presenter" ? { kind, script, look, for_client: client || null } : { kind: kind === "preview" ? "video" : kind === "photo" ? "image" : kind, direction: directed ? direction : undefined, graphic: kind === "image", preview: kind === "preview", aspect, prompt: brief, for_client: client || null, ...(kind === "video" ? { style, custom_style: customStyle, seconds, captions, hook, cta, music: true } : {}) })}>{checking ? "Checking credits…" : "Confirm"}{cost != null ? ` (${motion ? "est. " : ""}${cost} credits)` : ""}</Button><Button variant="ghost" onClick={() => setConfirm(false)}>Cancel</Button></>}
+          {kind === "presenter" && pres?.looks?.length ? <select aria-label="Presenter look" className="rounded border px-1 py-1" value={look} onChange={(e) => { setLook(e.target.value); setConfirm(false); }}>{pres.looks.map((l) => <option key={l}>{l}</option>)}</select> : null}
         </div>
         {kind === "photo" ? <p className="text-muted-foreground">{lim?.image_available === false
-          ? "AI photography is unavailable. Choose Designed graphic for a layout using your brand assets."
-          : "Create an original photograph with a hook and a single call to action."}</p>
+          ? "AI images are unavailable. Choose Designed graphic for a layout using your brand assets."
+          : "Describe a photograph, illustration, collage or 3D scene. Choose whether to include text below."}</p>
           : kind === "video" ? <>
           <p className="text-muted-foreground">{lim?.video_available === false
           ? "AI video is unavailable. Choose Motion preview to animate your copy instead."
@@ -143,11 +168,12 @@ export default function YourAds({ client, initialBrief }: { client: string; init
           <textarea aria-label="Describe the custom style" maxLength={240} rows={2} className="w-full rounded-md border p-2" placeholder="Any look, or a mid-video change such as talking head, then your real face" value={customStyle} onChange={(e) => { setCustomStyle(e.target.value); if (e.target.value.trim()) setStyle("custom"); setConfirm(false); }} />
           <div className="flex flex-wrap items-center gap-3">
             <label>Length <input aria-label="Ad length" className="w-16 rounded border p-1" type="number" min={lim?.ad_seconds?.min ?? 15} max={lim?.ad_seconds?.max ?? 180} value={seconds} onChange={(e) => { setSeconds(Number(e.target.value)); setConfirm(false); }} /> sec</label>
-            <label className="flex items-center gap-1.5"><input type="checkbox" checked={captions} onChange={(e) => setCaptions(e.target.checked)} /> Burned-in captions</label>
+            {badLength && <span role="alert">Choose a whole number from {minLength} to {maxLength} seconds.</span>}
+            <label className="flex items-center gap-1.5"><input type="checkbox" checked={captions} onChange={(e) => { setCaptions(e.target.checked); setConfirm(false); }} /> Burned-in captions</label>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
-            <label>Hook banner<input className="mt-1 w-full rounded border p-1" maxLength={48} placeholder="Optional opening line" value={hook} onChange={(e) => setHook(e.target.value)} /></label>
-            <label>End-card call to action<input className="mt-1 w-full rounded border p-1" maxLength={40} value={cta} onChange={(e) => setCta(e.target.value)} /></label>
+            <label>Hook banner<input className="mt-1 w-full rounded border p-1" maxLength={48} placeholder="Optional opening line" value={hook} onChange={(e) => { setHook(e.target.value); setConfirm(false); }} /></label>
+            <label>End-card call to action<input className="mt-1 w-full rounded border p-1" maxLength={40} value={cta} onChange={(e) => { setCta(e.target.value); setConfirm(false); }} /></label>
           </div>
         </div>
           </>
@@ -165,13 +191,17 @@ export default function YourAds({ client, initialBrief }: { client: string; init
               </div>
             ) : null}
             <textarea aria-label="What the AI presenter says" rows={2} maxLength={140} className="w-full rounded-md border p-2"
-              placeholder={`One short line about your offer, up to ${pres?.max_words ?? 16} words. No testimonials, results or income claims.`} value={script} onChange={(e) => setScript(e.target.value)} />
+              placeholder={`One short line about your offer, up to ${pres?.max_words ?? 16} words. No testimonials, results or income claims.`} value={script} onChange={(e) => { setScript(e.target.value); setConfirm(false); }} />
             <p className="text-muted-foreground">The presenter is an AI-generated person, never a real or named one. The clip is labelled as AI; say so in your ad too.</p>
           </div>
         ) : <textarea aria-label="What the ad is about" maxLength={900} rows={client ? 6 : 2} className="w-full rounded-md border p-2" placeholder="Describe the audience, scene, offer and next step" value={brief} onChange={(e) => { setBrief(e.target.value); setConfirm(false); }} />}
         {directed && <AdDirection key={client} client={client} video={kind === "video"} value={direction}
           onChange={(next) => { setDirection((prev) => ({ ...prev, ...next })); setConfirm(false); }} />}
-        <p className="text-muted-foreground">{kind === "video" && lim?.video_credits_per_second ? `About ${Math.round(lim.video_credits_per_second * seconds)} credits for ${seconds} seconds. ` : kind !== "video" && (lim?.image_credits || cost) ? `One render is ${lim?.image_credits || cost} credits. ` : cost ? `One render is ${cost} credits. ` : ""}Credits are only taken when a file is delivered. A failed render is not charged. Caption and trim re-renders use no generation credits.</p>
+        {kind !== "ugc" && <p className="text-muted-foreground" role="status">
+          {motion ? (cost != null ? `Estimated cost for this cut is ${cost} credits. ` : "Review the credit estimate before confirming. ")
+            : cost != null ? `One render is ${cost} credits. ` : ""}
+          Credits are only taken when a file is delivered. A failed render is not charged. Caption and trim re-renders use no generation credits.
+        </p>}
       </div>
       {note && <p role="status" className="mb-3 border-l-2 border-warn py-1 pl-3 text-[13px]">{note}</p>}
       {err !== undefined && <div className="mb-3"><ErrorBox error={err} /></div>}
@@ -186,10 +216,10 @@ export default function YourAds({ client, initialBrief }: { client: string; init
         {done.map((j) => (
           <div key={j.id} className="rounded-md border p-2 text-[13px]">
             <div className="mb-1 flex flex-wrap items-center gap-1.5"><Badge tone="ok">{j.kind} · {j.aspect}</Badge>{j.renderer === "basic" && <Badge tone="warn">simple layout</Badge>}{j.ai_generated && <Badge tone="warn">{j.label ?? "AI-generated presenter"}</Badge>}</div>
-            {VIDEO.includes(j.kind) ? <video src={j.url} controls className="w-full rounded" /> : <img src={j.url} alt={`Your ${j.kind} ad`} className="w-full rounded" />}
+            {j.url && <AdPreview url={j.url} video={VIDEO.includes(j.kind)} label={`Your ${j.kind} ad`} />}
             {!VIDEO.includes(j.kind) ? <CtaLink label={j.cta_label || j.copy?.cta || "Open destination"} url={j.cta_url} compact /> : null}
             {j.variants?.length ? <p className="mt-1 text-muted-foreground">{j.variants.length} more {j.kind === "carousel" ? "slides" : "files"}: {j.variants.slice(0, 6).map((v, i) => <a key={i} className="mr-2 underline" href={v.url} target="_blank" rel="noreferrer">{v.label}</a>)}</p> : null}
-            <div className="mt-2 flex gap-3"><a className="underline" href={j.url} download>Download</a>
+            <div className="mt-2 flex flex-wrap gap-3"><a className="underline" href={j.url} download>Download</a>
               {VIDEO.includes(j.kind) && <button type="button" className="underline" onClick={() => setEditing(j.id)}>Edit Video</button>}
               {j.kind !== "presenter" && <button type="button" className="underline" disabled={pending} onClick={() => {
                 setDirection(j.direction ?? {}); setKind(j.preview ? "preview" : j.kind === "image" && j.direction ? "photo" : j.kind); setAspect(j.aspect);

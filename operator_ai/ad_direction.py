@@ -15,7 +15,43 @@ ANGLES = {
 
 
 def _short(value, n):
-    return re.sub(r"\s+", " ", str(value or "")).strip()[:n]
+    text = re.sub(r"\s+", " ", str(value or "")).strip()
+    if len(text) <= n or text[n].isspace():
+        return text[:n].rstrip()
+    for i in range(n - 1, -1, -1):
+        if text[i].isspace() or text[i] in "。？！、，":
+            return text[:i + 1].rstrip(" ,:–-")
+    return text[:n] if re.search(r"[ぁ-ヿ㐀-鿿]", text[:n]) else ""
+
+
+def copy_line(value, limit, *, exact=False):
+    """Keep member copy legible when a draft still has formatting or proof notes."""
+    if not isinstance(value, str):
+        return ""
+    value = re.sub(r"\[(?:proof\b|testimonial\b|your name\b|insert\b)[^\]]*\]", "", value, flags=re.I)
+    value = re.sub(r"(\*\*|__)(.+?)\1", r"\2", value)
+    value = re.sub(r"(?<!\w)([_*])([^*_]+)\1(?!\w)", r"\2", value)
+    value = re.sub(r"^\s*(?:headline|hook|cta|primary text)\s*:\s*", "", value, flags=re.I)
+    if exact and len(re.sub(r"\s+", " ", value).strip()) > limit:
+        return ""  # A clipped offer or action can change its meaning.
+    return _short(value, limit)
+
+
+_NO_TYPE = re.compile(
+    r"\b(?:(?:no|without|avoid|omit) (?:any |visible |on[- ]?screen |overlaid )?(?:text|words|typography|lettering|copy|headlines?)"
+    r"|text[- ]free|clean plate|sin texto|sans texte|ohne text|sem texto|senza testo)\b", re.I
+)
+
+
+def _image_direction(brief):
+    # Explicit art direction takes precedence over the default photographic brief.
+    if re.search(r"\b(?:illustrat\w*|vector|watercolou?r|sketch|line art|drawing|painted|ink wash|woodcut)\b", brief, re.I):
+        return "illustration", "Use the requested medium. Establish one silhouette, distinct material textures and a clear focal point."
+    if re.search(r"\b(?:3d|isometric|claymation|cutaway|exploded view)\b", brief, re.I):
+        return "render", "Preserve the requested perspective. Show the parts in spatial order with coherent scale, contact shadows and occlusion."
+    if re.search(r"\b(?:collage|diptych|contact sheet|split[- ]screen|side[- ]by[- ]side)\b", brief, re.I):
+        return "composition", "Use the requested panel structure. Give each panel a distinct role and consistent visual scale."
+    return "photograph", "One full-bleed editorial photograph. Make the evidence legible on a phone. Use real surface texture, intentional negative space and strong directional light."
 
 
 def facts(user):
@@ -78,17 +114,20 @@ def _frame(text, seed, angle):
 
 def direct(kind, aspect, brief, direction=None, copy=None, *, seed="", silent=False):
     """The rendering prompt uses selected evidence and original words. It never includes a competitor's copy."""
-    d, cp = direction or {}, copy or {}
+    d = direction if isinstance(direction, dict) else {}
+    cp = copy if isinstance(copy, dict) else {}
     angle = d.get("angle") if isinstance(d.get("angle"), str) else ""
     shot = ANGLES.get(angle, ANGLES["mechanism"])[1]
-    hook = _short(d.get("hook") or cp.get("headline"), 90)
-    cta = _short(d.get("cta") or cp.get("cta"), 48)
-    parts = [f"{aspect} direct response {'video' if kind == 'video' else 'photograph'} for an in-market buyer.",
-             "Brief: " + _short(brief, 900), shot]
+    hook = copy_line(d.get("hook") or cp.get("headline"), 90, exact=True)
+    cta = copy_line(d.get("cta") or cp.get("cta"), 48, exact=True)
+    visual = _short(brief, 900)
+    medium, staging = ("video", "") if kind == "video" else _image_direction(visual)
+    parts = [f"{aspect} direct response {medium} for an in-market buyer.",
+             "Brief: " + visual, shot]
     for label, key in (("Single reason", "reason"), ("Opening scene", "scene"), ("Reference structure only", "pattern")):
         if d.get(key): parts.append(f"{label}: {_short(d[key], 165)}.")
-    frame = _frame(_short(brief,900) + " " + _short(d.get("scene"),165), seed, angle)
-    if frame:
+    frame = _frame(visual + " " + _short(d.get("scene"),165), seed, angle)
+    if frame and medium in ("video", "photograph"):
         parts.append(frame)
     if aspect == "9:16":
         parts.append("Keep essential detail clear of the right edge and lower fifth where feed controls appear.")
@@ -102,11 +141,13 @@ def direct(kind, aspect, brief, direction=None, copy=None, *, seed="", silent=Fa
             parts.append(("End on a visible cue for this next step without on-screen type: " if silent
                           else "Finish on a clean hold with this one short spoken action: ") + cta)
     else:
-        parts.append("One full-bleed editorial photograph. Make the evidence legible on a phone. Use real surface texture, intentional negative space and strong directional light.")
-        if hook or cta:
+        parts.append(staging)
+        if _NO_TYPE.search(visual) or _NO_TYPE.search(str(d.get("scene") or "")) or d.get("text") is False:
+            parts.append("Keep the artwork free of lettering, captions, invented labels and watermarks. Leave quiet space for later editing.")
+        elif not (hook or cta):
+            parts.append("Use lettering only if the brief supplies exact wording for it. Otherwise keep the artwork free of type.")
+        else:
             parts.append("Set only the following exact copy with deliberate hierarchy, high contrast and ample edge margins.")
             if hook: parts.append(f'Headline: "{hook}".')
             if cta: parts.append(f'Small final action: "{cta}".')
-        else:
-            parts.append("Use the brief's one strongest concrete detail for a short headline and one true next step.")
     return " ".join(parts)

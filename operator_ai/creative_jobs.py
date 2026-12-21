@@ -42,10 +42,22 @@ NEED_BRIEF = "Tell me what this ad is for (your offer and who it's for), or buil
 def _brief_from_copy(cp, kind):
     """A brief built only from the member's own ad copy. Empty when there's nothing of theirs to go on."""
     if not isinstance(cp, dict): return ""
-    bits = [str(cp.get(k) or "").strip() for k in ("headline", "hook", "offer", "primary")]
-    bits = [b for b in bits if b][:3]
-    if not bits: return ""
-    return (("Ad image" if kind == "image" else "Five-second vertical ad") + " for this offer, premium and clean, space for the headline: " + " | ".join(bits))[:850]
+    from .ad_direction import copy_line
+    # Duration and orientation come from the actual render settings. Do not
+    # put incompatible instructions or an unrelated default scene in the brief.
+    fields = (("offer", "Offer"), ("headline", "Headline"), ("hook", "Opening"),
+              ("primary", "Message"), ("audience", "Audience"), ("mechanism", "Method"))
+    parts, seen = [], set()
+    for key, label in fields:
+        if key == "audience" and not parts:
+            return ""  # A market alone is insufficient for a job.
+        value = cp.get("primary") or cp.get("primary_text") if key == "primary" else cp.get(key)
+        text = copy_line(value, 250 if key == "primary" else 96)
+        if text and text.casefold() not in seen:
+            parts.append(f"{label}: {text}")
+            seen.add(text.casefold())
+    return ("Ad image. " if kind == "image" else "Video ad. ") + " | ".join(parts)
+
 
 DEFAULT = {   # kept for the owner's own demo tooling only; never used as a member's brief
     "image": ["Scroll-stopping ad image for an online coaching programme: a calm, confident home office at golden hour, laptop showing a simple growth chart, bold headline space at top, premium editorial photography, high contrast.",

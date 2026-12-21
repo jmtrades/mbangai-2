@@ -234,6 +234,27 @@ def creative_direction(body: dict, u=Depends(R("mbang"))):
     except LookupError as e: raise HTTPException(400, str(e))
 
 
+@router.post("/api/mbang/creatives/estimate")
+def creative_estimate(body: dict, u=Depends(R("mbang"))):
+    """Local calculation only. Never dispatch a job or reserve credits to show a price."""
+    from . import ad_styles, media_credits, media_approval, video_long
+    if u.get("role") not in ("owner", "coach") or (tenancy.is_client() and u.get("role") != "owner"):
+        raise HTTPException(403, "Only the workspace owner can make ads here.")
+    if body.get("kind") == "presenter":
+        params = media_approval.params("ugc") or {}
+        seconds = video_long.parse_seconds(str(body.get("script") or "")[:140], default=int(params.get("duration") or 5))
+        return media_credits.estimate("video", seconds)
+    seconds = body.get("seconds")
+    if body.get("kind") != "video" or not isinstance(seconds, int) or not ad_styles.MIN_SECONDS <= seconds <= ad_styles.MAX_SECONDS:
+        raise HTTPException(400, "Choose a video length within the range shown.")
+    style = str(body.get("style") or "")
+    if style not in ad_styles.STYLES:
+        raise HTTPException(400, "Choose a video style.")
+    # Same scene lengths, five-second minima and character asset as creative_jobs.start.
+    board = ad_styles.storyboard(style, "", seconds, body.get("aspect"), str(body.get("custom_style") or "")[:240])
+    return media_credits.estimate("video", board["seconds"], scenes=board["scenes"], character=bool(board["character"]))
+
+
 @router.post("/api/mbang/creatives/generate")
 def creatives_generate(body: dict, u=Depends(R("mbang"))):
     """Every press starts a NEW generation in the background. Returns the job; poll /creatives/jobs/{id}.
@@ -265,8 +286,15 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
     options = {}
     if directed:
         from . import ad_research, creative_brief
+        for key, limit in (("hook", 90), ("cta", 48)):
+            if len(str(body["direction"].get(key) or "").strip()) > limit:
+                name = "opening line" if key == "hook" else "next step"
+                raise HTTPException(400, f"Shorten the {name} to {limit} characters so it fits in full.")
         d = {k: str(body["direction"].get(k) or "").strip()[:limit] for k, limit in
              (("angle", 30), ("reason", 160), ("scene", 165), ("pattern", 130), ("hook", 90), ("cta", 48))}
+        if kind == "image" and body["direction"].get("text") is False:
+            d["text"] = False
+            d["hook"] = d["cta"] = ""
         if not str(body.get("prompt") or "").strip(): raise HTTPException(400, creative_jobs.NEED_BRIEF)
         if not ad_research.preflight({"headline": d["hook"], "cta": d["cta"], "sub": d["scene"] + " " + d["reason"]})[0]:
             raise HTTPException(400, "Review your hook, scene and next step for unsupported claims.")

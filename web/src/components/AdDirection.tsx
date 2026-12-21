@@ -3,7 +3,7 @@ import { api } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
 import { Button } from "@/components/ui";
 
-export type Direction = Partial<Record<"angle" | "reason" | "hook" | "scene" | "cta" | "pattern", string>>;
+export type Direction = Partial<Record<"angle" | "reason" | "hook" | "scene" | "cta" | "pattern", string>> & { text?: boolean };
 type Plan = {
   market: string;
   angles: { id: string; label: string; reason: string; shot: string }[];
@@ -57,15 +57,19 @@ export function AdDirection({ client, value, onChange, video }: {
         className="rounded-md border px-3 py-2 aria-pressed:bg-foreground aria-pressed:text-background"
         onClick={() => onChange({ ...value, angle: a.id, reason: a.reason })}>{a.label}</button>)}
     </div>}
+    {!video && <label className="mb-3 flex items-center gap-2">
+      <input type="checkbox" checked={value.text === false} onChange={e => onChange({ ...value, text: !e.target.checked })} />
+      Keep the image text-free
+    </label>}
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-      <label>Hook<input className={input} maxLength={90} placeholder="One opening line"
+      <label>Hook<input className={input} maxLength={90} disabled={!video && value.text === false} placeholder="One opening line"
         value={value.hook ?? ""} onChange={(e) => onChange({ ...value, hook: e.target.value })} /></label>
       <label>Reason to buy<input className={input} maxLength={160} placeholder="A benefit you can show"
         value={value.reason ?? ""} onChange={(e) => onChange({ ...value, reason: e.target.value })} /></label>
       <label>{video ? "Opening shot" : "Scene"}<textarea className={input} rows={2} maxLength={165}
         placeholder="What can someone see that makes the reason believable?"
         value={value.scene ?? ""} onChange={(e) => onChange({ ...value, scene: e.target.value })} /></label>
-      <label>One next step<input className={input} maxLength={48} placeholder="What to do next"
+      <label>One next step<input className={input} maxLength={48} disabled={!video && value.text === false} placeholder="What to do next"
         value={value.cta ?? ""} onChange={(e) => onChange({ ...value, cta: e.target.value })} /></label>
     </div>
     {plan?.angles.find((a) => a.id === value.angle)?.shot && <p className="mt-2">{plan.angles.find((a) => a.id === value.angle)?.shot}</p>}
