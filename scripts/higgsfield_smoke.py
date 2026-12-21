@@ -67,7 +67,8 @@ def run_order(args,row,opts,q,user):
     meta=json.loads(db.q("SELECT meta FROM messages WHERE id=?",(args.message,),one=True)["meta"])
     saved=any((e.get("job") or {}).get("url")==result.get("url") for e in meta.get("events",[]))
     return "PASS" if (saved and (jobs.C.FILES/result["file"]).is_file()
-        and any(r["id"]==jid and r.get("url") for r in jobs.mine())) else "DELIVERY_CHECK_FAILED"
+        and any(r["id"]==jid and r.get("url")==result["url"] and r["message_id"]==args.message
+                for r in agent.library({"username":user,"role":"owner"}) if r["type"]=="creative")) else "DELIVERY_CHECK_FAILED"
 
 
 def main():

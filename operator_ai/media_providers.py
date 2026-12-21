@@ -274,6 +274,8 @@ def failure_class(payload, http=None):
     summary = upstream_failure(payload).lower()
     if re.search("nsfw|moderation|content policy", summary):
         return "content"
+    if "unsupported feature" in summary and http not in (401,403):
+        return "transient"
     if re.search("validation|invalid|canceled|quota", summary) or http in (400, 401, 403, 422):
         return "input"
     if http == 429 or re.search("rate limit|busy|too many requests|overloaded|capacity|code=429", summary):
@@ -306,7 +308,7 @@ def diagnostic(body):
 def body_for(kind, locked, prompt):
     import logging
     from urllib.parse import urlsplit
-    if not isinstance(prompt, str) or not prompt.strip():
+    if not isinstance(prompt, str):
         raise ValueError("Describe the scene before rendering.")
     if locked.get("_contract"):
         path = locked["_contract"]
@@ -372,6 +374,10 @@ def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, l
     from .live import net
     from . import ai_ledger, credits as _cr
     from . import usage as _um
+    # The non-billable estimate route compares a blank prompt against the exact schema.
+    # Paid orders always need a real scene, even when supplied directly by another module.
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise ValueError("Describe the scene before rendering.")
     path, body = body_for(kind, locked, prompt)
     hdr = _hdr({"Idempotency-Key": idem})   # NoKey before anything is reserved or sent
     action, qty = job_action(kind, locked); hid = None
@@ -382,6 +388,8 @@ def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, l
     row = registry.ENTRIES.get(path)
     if not row:
         raise SpendBlocked("The requested render is unavailable.", "no_approval")
+    if row["kind"]=="video" and body.get("duration",0)>row["max_units"]:
+        raise SpendBlocked("Choose a shorter clip for this quality setting.", "no_approval")
     if binding.get("quoted_model"):
         quote = registry.quote(path, body.get("duration",1))
         if (binding["quoted_model"] != model or not binding.get("ad")
@@ -405,7 +413,7 @@ def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, l
     else:
         _um.record("media_render", 1, f"higgsfield {kind}", enforce=True)
     try:
-        with ai_ledger.charge("higgsfield", model, "job", 1, purpose=purpose or kind, member=member, meta={"idem": idem, "seconds": body.get("duration")}) as ch:
+        with ai_ledger.charge("higgsfield", model, "job", 1, purpose=purpose or kind, member=member, meta={"idem": idem, "seconds": body.get("duration"), "sound":body.get("sound")}) as ch:
             ch.sent()
             try:
                 r = net.request("POST", API + path, json=body, headers=hdr, timeout=60, attempts=1, idempotent=False, rate=1.0)
@@ -433,6 +441,8 @@ def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, l
         from . import media_approval as _ma
         scaled = _ma.estimate(model, 1, seconds=body.get("duration"))
         est = scaled if scaled is not None else est
+        if kind=="video" and body.get("sound")=="on" and row.get("mode") in ("std","std_i2v"):
+            est=round(row["rate_usd"] * body["duration"],6)
     except Exception: pass
     return {**d, "_hold": hid, "_action": action, "_qty": qty, "_cost": est}
 

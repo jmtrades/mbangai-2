@@ -240,7 +240,7 @@ def creative_frame(name: str):
     path = creative_jobs.continuation(name)
     if not path or not path.is_file():
         raise HTTPException(404, "Frame not found")
-    return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control":"private, no-store"})
+    return FileResponse(path, headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"})
 
 
 @router.post("/api/mbang/creatives/estimate")
@@ -281,7 +281,7 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
         from . import member_context as mc
         try:
             with mc.for_saved_client(u, body.get("for_client") or None):
-                return creative_jobs.start_presenter(str(body.get("script") or body.get("prompt") or "")[:400], str(body.get("look") or "friendly"), user=u["username"])
+                return creative_jobs.start_presenter(str(body.get("script") or body.get("prompt") or "")[:400], str(body.get("look") or "friendly"), user=u["username"], studio_card=True, confirmed_credits=body.get("confirmed_credits"))
         except LookupError as e: raise HTTPException(400, str(e))
     if kind not in ("image", "video", "carousel"): return creative_jobs.not_offered(kind)   # fix 13 Nov v2: a plain answer, no render, no charge
     cp = body.get("copy") if isinstance(body.get("copy"), dict) else None
@@ -312,6 +312,10 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
         if kind == "image" and not (pro or (not member and creative_jobs.M.configured()) or creative_jobs.M.xai_image_on()):
             return {"kind": kind, "status": "not_available", "charged": 0, "message": "AI photography is unavailable. No render started."}
         options["direction"] = d
+    if body.get("reference_jobs"):
+        if body.get("reference_permission") is not True:
+            raise HTTPException(400, "Confirm that you have permission to reuse these images.")
+        options["reference_jobs"]=body["reference_jobs"]
     if ai_video and member and not pro and not creative_jobs._video_on():
         return {"kind": kind, "status": "not_available", "charged": 0,
                 "message": "AI video is unavailable right now. Choose a motion preview to animate your copy."}
@@ -325,7 +329,7 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
             return creative_jobs.start(kind, body.get("aspect"), str(body.get("prompt") or "")[:900], user=u["username"], copy=cp,
                                        fallback=not directed and not ai_video and body.get("fallback", True) is not False, inhouse=graphic or (member and not pro),
                                        ask=str(body.get("prompt") or "")[:600] if member else None, ai=ai_video or directed, **options,
-                                       pro=pro, preview=preview, studio=body.get("studio"),
+                                       pro=pro, preview=preview, studio=body.get("studio"), studio_card=True,
                                        style=body.get("style"), custom_style=str(body.get("custom_style") or "")[:240] or None,
                                        seconds=seconds, confirmed_credits=body.get("confirmed_credits"), captions=body.get("captions") if "captions" in body else None,
                                        hook=str(body.get("hook") or "")[:80] or None, cta=str(body.get("cta") or "")[:60] or None,

@@ -102,3 +102,55 @@ def test_film_reserves_once_and_requires_persistent_card(tmp_path,monkeypatch,de
     jobs._run_film_order(job)
     assert events==[("held",30),("card",11),("settled",30) if delivered else ("released","hold")]
     assert bool(jobs.get(jid).get("url")) is delivered
+
+
+def test_frames_require_active_job_and_matching_workspace(tmp_path,monkeypatch):
+    from operator_ai import higgsfield_registry
+    fixture.setup(tmp_path,monkeypatch)
+    monkeypatch.setattr(jobs.C,"FILES",tmp_path)
+    monkeypatch.setenv("OPERATOR_PUBLIC_URL","https://example.org")
+    actor={"user":"DEMO","tenant":"test-studio","for_client":"c1"}
+    images=["ad-801","ad-802"]
+    for jid in images:
+        (tmp_path/f"{jid}.png").write_bytes(b"DEMO")
+        jobs._set(jid,id=jid,kind="image",file=jid+".png",status="done",source="pro",**actor)
+    for change in ({"tenant":"test-another"},{"user":"someone"},{"for_client":"other"}):
+        with pytest.raises(jobs.NeedBrief):
+            jobs._library_inputs(
+                {**actor,**change},images,5)
+    for kind,frames,mode in (("image",images[:1],"edit_image"),("video",images[:1],"animate"),("video",images,"keyframes")):
+        job={**actor,"kind":kind,"brief":"A cup rotates","aspect":"9:16"}
+        paths,inputs=jobs._library_inputs(job,frames,5)
+        assert paths and mode in higgsfield_registry.ENTRIES[paths[0]]["capabilities"]
+        assert all("https://example.org/creative-frame/" in str(u) for u in inputs.values())
+        token=next(iter(job["library_handles"]))
+        jobs._set("ad-999",**job,status="generating",input_expiry=1e12)
+        assert jobs.continuation(token)==tmp_path/"ad-801.png"
+        assert jobs.continuation("../"+token) is None
+        jobs._set("ad-999",input_expiry=0)
+        assert jobs.continuation(token) is None
+        jobs._set("ad-999",input_expiry=1e12,status="done")
+        assert jobs.continuation(token) is None
+
+
+def test_blank_scene_only_for_estimates(monkeypatch):
+    from operator_ai import media_providers
+    monkeypatch.setattr(media_providers,"_hdr",lambda *_:pytest.fail("empty order requested credentials"))
+    options={"duration":5,"aspect_ratio":"9:16"}
+    assert media_providers.body_for("video",options,"")[1]["prompt"]==""
+    with pytest.raises(ValueError):
+        media_providers.submit("video",options,"","unused")
+
+
+def test_direct_studio_requires_card_before_spending(tmp_path,monkeypatch):
+    from operator_ai import threads
+    fixture.setup(tmp_path,monkeypatch)
+    monkeypatch.setattr(threads,"init",lambda:None)
+    monkeypatch.setattr(threads,"create",lambda *a,**kw:12)
+    monkeypatch.setattr(jobs,"_tenant_id",lambda:None)
+    jid="ad-900"
+    jobs._set(jid,id=jid,kind="video",status="queued",user="DEMO",tenant=None,awaiting_card=True)
+    monkeypatch.setattr(threads,"add_message",lambda *a,**kw:None)
+    assert not jobs._studio_card(jid,"DEMO")
+    assert jobs.get(jid)["status"]=="failed" and jobs.get(jid)["charged"]==0
+    assert jobs._load()[jid]["undeliverable"] is True

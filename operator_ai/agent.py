@@ -2543,7 +2543,7 @@ def _late_event(mid, ev):
     lv = live(mid)
     if lv and not lv.done: return lv.emit({k: v for k, v in ev.items() if k != "at"})
     with _LATE_LOCK:   # several renders finish close together: one read-modify-write of the message at a time
-        row = db.q("SELECT text, meta FROM messages WHERE id=?", (mid,), one=True)
+        row = db.q("SELECT m.text,m.meta FROM messages m JOIN threads t ON t.id=m.thread_id WHERE m.id=? AND t.archived=0", (mid,), one=True)
         if not row: return None
         out = {**ev, "at": ev["at"] if ev.get("at") is not None else len(row["text"] or ""), "ts": 0, "late": True}
         if lv: lv.events.append(out)
@@ -5775,12 +5775,13 @@ def library(user, limit=300):
                             "zip": st.get("zip"), "submissions": st.get("submissions"), "live": bool(st.get("published"))})
                 continue
             if e.get("t") == "card" and e.get("kind") == "creative" and isinstance(e.get("job"), dict):
-                j = creative_jobs.get(e["job"].get("id")) or e["job"]
+                from .provider_scrub import creative_text
+                j = creative_jobs.get(e["job"].get("id")) or creative_jobs.public(e["job"])
                 # one row per job (a card is re-emitted as it renders); renders that never happened aren't "made"
                 if ("creative", j.get("id")) in seen or j.get("status") in ("needs_key", "cap", "busy", "no_credits", "failed"): continue
                 seen.add(("creative", j.get("id")))
-                out.append({**base, "type": "creative", "id": j.get("id"), "title": ((j.get("copy") or {}).get("headline") if j.get("source") == "inhouse" else None) or e.get("headline") or f"Ad {j.get('kind')}", "kind": j.get("kind"),
-                            "status": j.get("status"), "url": j.get("url"), "aspect": j.get("aspect"), "spec": j.get("spec") or e.get("spec"), "source": j.get("source") or "higgsfield"})
+                out.append({**base, "type": "creative", "id": j.get("id"), "title": ((j.get("copy") or {}).get("headline") if j.get("source") == "inhouse" else None) or creative_text(e.get("headline")) or f"Ad {j.get('kind')}", "kind": j.get("kind"),
+                            "status": j.get("status"), "url": j.get("url"), "aspect": j.get("aspect"), "spec": j.get("spec") or creative_text(e.get("spec")), "source": j.get("source") or "ai"})
     return [x for x in out if not _wk.is_test_row(x.get("title"))][:limit]
 
 _register_plus()

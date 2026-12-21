@@ -223,7 +223,8 @@ _CREATIVE_NAMES = re.compile(
 
 def creative_text(value):
     from . import name_scrub, output_guard
-    from .higgsfield_registry import DATA
+    from . import higgsfield_registry
+    DATA=higgsfield_registry.DATA
     if not isinstance(value,str) or not value:
         return value
     ids={x["id"].lower() for x in (DATA.get("catalogue") or []) if isinstance(x,dict) and isinstance(x.get("id"),str) and x.get("id")!="auto"}

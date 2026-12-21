@@ -174,6 +174,17 @@ def last_frame(src, dest, aspect):
     raise ValueError("No usable continuation frame")
 
 
+def _audible(src):
+    """Normalising a silent still-image track can produce non-finite samples in ffmpeg."""
+    meter = subprocess.run(["ffmpeg","-nostdin","-hide_banner","-nostats","-v","info","-xerror",
+                            "-i", str(src), "-map","0:a:0","-vn","-af","volumedetect","-f","null","-"],
+                           capture_output=True,timeout=90,check=True)
+    peak = re.search(rb"max_volume:\s*(-?\d+(?:\.\d+)?|-inf) dB",meter.stderr)
+    if not peak:
+        raise ValueError("Audio levels could not be verified.")
+    return float(peak[1]) > -90.0
+
+
 def stitch(paths, dest, *, fades=()):
     """Encode constant-format segments first. Joining streams from unrelated encoders is unsafe."""
     import tempfile
@@ -195,8 +206,9 @@ def stitch(paths, dest, *, fades=()):
                 args += ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]
             args += ["-map", "0:v:0", "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-threads", "2", "-crf", "17"]
             if sound:
+                norm = "loudnorm=I=-14:TP=-1.5:LRA=11," if audio and _audible(src) else ""
                 args += ["-map", "0:a:0" if audio else "1:a:0", "-af",
-                         "aformat=channel_layouts=stereo,loudnorm=I=-14:TP=-1.5:LRA=11,"
+                         "aformat=channel_layouts=stereo," + norm +
                          "aformat=sample_rates=48000:channel_layouts=stereo,apad", "-ar", "48000", "-ac", "2", "-c:a", "aac"]
             _ff(*args, "-t", duration, work / f"{i}.mp4")
         listing = work / "clips.txt"

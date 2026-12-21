@@ -251,14 +251,66 @@ HIGGSFIELD_VERIFIED = {
     "higgsfield:/kling-video/v3.0/4k/image-to-video",
 }
 
+# Independent snapshot. New models or prices require a reviewed change to both files.
+HIGGSFIELD_QUOTES_20261221 = {
+    "higgsfield:/alibaba/happy-horse/image-to-video": 4.2,
+    "higgsfield:/alibaba/happy-horse/reference-to-video": 4.2,
+    "higgsfield:/alibaba/happy-horse/text-to-video": 4.2,
+    "higgsfield:/alibaba/happy-horse/v1.1/image-to-video": 2.7,
+    "higgsfield:/alibaba/happy-horse/v1.1/reference-to-video": 2.7,
+    "higgsfield:/alibaba/happy-horse/v1.1/text-to-video": 2.7,
+    "higgsfield:/alibaba/happy-wan-prime/image-to-video": 7.965,
+    "higgsfield:/alibaba/happy-wan-prime/reference-to-video": 7.965,
+    "higgsfield:/alibaba/happy-wan-prime/text-to-video": 7.965,
+    "higgsfield:/alibaba/happy-wan/image-to-video": 3.0,
+    "higgsfield:/alibaba/happy-wan/reference-to-video": 3.0,
+    "higgsfield:/alibaba/happy-wan/text-to-video": 3.0,
+    "higgsfield:/alibaba/wan-3.0-prime/image-to-video": 3.15,
+    "higgsfield:/alibaba/wan-3.0-prime/reference-to-video": 6.5115,
+    "higgsfield:/alibaba/wan-3.0-prime/text-to-video": 3.15,
+    "higgsfield:/alibaba/wan-3.0/image-to-video": 2.25,
+    "higgsfield:/alibaba/wan-3.0/reference-to-video": 4.5165,
+    "higgsfield:/alibaba/wan-3.0/text-to-video": 2.25,
+    "higgsfield:/bytedance/seedance-2.0/image-to-video": 13.3605,
+    "higgsfield:/bytedance/seedance-2.0/reference-to-video": 16.0035,
+    "higgsfield:/bytedance/seedance-2.0/text-to-video": 13.3605,
+    "higgsfield:/bytedance/seedance-2.5/image-to-video": 16.578,
+    "higgsfield:/bytedance/seedance-2.5/reference-to-video": 18.4635,
+    "higgsfield:/bytedance/seedance-2.5/text-to-video": 16.578,
+    "higgsfield:/kling-video/o3/first-last-frame": 1.6125,
+    "higgsfield:/kling-video/o3/image-reference": 1.6125,
+    "higgsfield:/kling-video/v2.6/pro/image-to-video": 1.332,
+    "higgsfield:/kling-video/v2.6/pro/text-to-video": 1.332,
+    "higgsfield:/kling-video/v3.0-turbo/image-to-video": 1.5735,
+    "higgsfield:/kling-video/v3.0-turbo/text-to-video": 1.5735,
+    "higgsfield:/kling-video/v4.5-preview/image-to-video": 2.955,
+    "higgsfield:/kling-video/v4.5-preview/text-to-video": 2.955,
+    "higgsfield:/minimax/hailuo-2.3/standard/image-to-video": 0.336,
+    "higgsfield:/recraft/v4.1/pro/text-to-image": 0.21,
+    "higgsfield:/recraft/v4.1/utility/pro/text-to-image": 0.21,
+    "higgsfield:/wan/v2.6/image-to-video": 1.6935,
+    "higgsfield:/wan/v2.6/reference-to-video": 1.129,
+    "higgsfield:/wan/v2.7/image-to-video": 1.6875,
+    "higgsfield:/wan/v2.7/reference-to-video": 1.125,
+    "higgsfield:/wan/v2.7/text-to-video": 1.6875,
+    "higgsfield:/z-image/turbo": 0.015
+}
+
 def test_shipped_pricing_table_is_unverified_except_the_owner_checked_rows():
     """The real table must not claim verification nobody did: only rows a human checked (named, dated, sourced) are verified."""
     monkeypatch_free = L._pricing_path() == L.PRICING_FILE
     assert monkeypatch_free, "this test must read the shipped table"
-    for k, row in json.loads(L.PRICING_FILE.read_text(encoding="utf-8"))["models"].items():
+    shipped = json.loads(L.PRICING_FILE.read_text(encoding="utf-8"))["models"]
+    assert HIGGSFIELD_VERIFIED | set(HIGGSFIELD_QUOTES_20261221) <= set(shipped)
+    for k, row in shipped.items():
         v = row["verification"]
         if k in OWNER_VERIFIED:
             assert v["verified"] is True and "Junior" in v["verified_by"] and v["verified_at"] and "docs.x.ai" in v["source"], k
+            assert L.price_problem(k) is None, k
+        elif k in HIGGSFIELD_QUOTES_20261221:
+            assert v["verified"] is True and v["verified_by"] and v["verified_at"] == "2026-12-21", k
+            assert "dash.higgsfield.ai/api/v2/pricing/models" in v["source"], k
+            assert row["per_unit"] == HIGGSFIELD_QUOTES_20261221[k], k
             assert L.price_problem(k) is None, k
         elif k in HIGGSFIELD_VERIFIED:
             assert v["verified"] is True and v["verified_by"] and v["verified_at"] == "2026-12-20", k

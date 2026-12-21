@@ -192,9 +192,21 @@ def choose(kind, text, seconds, aspect, has_frame=False):
         preference=("kling-video/v3.0/pro/","bytedance/seedance-2.5/","alibaba/wan-3.0-prime/")
     elif kind=="video" and re.search(r"\b(fast preview|quick draft|rough cut)\b",text):
         preference=("kling-video/v3.0-turbo/","kling-video/v4.5-preview/")
+    elif kind=="video" and re.search(r"\b(product film|live.action commercial|narrative film|character animation|premium commercial)\b",text):
+        preference=("alibaba/happy-wan-prime/","bytedance/seedance-2.5/","alibaba/happy-horse/")
+    elif kind=="video" and re.search(r"\b(native audio|dialogue scene|sound effects|video with sound)\b",text):
+        preference=("alibaba/wan-3.0-prime/","bytedance/seedance-2.0/")
     elif kind=="image" and re.search(r"\b(editorial illustration|illustrated ad|graphic illustration|line drawing)\b",text):
         preference=("recraft/v4.1/pro/","recraft/v4.1/utility/pro/","z-image/")
     else:
         return []
     paths=ranking(kind,cap,seconds,aspect,premium=True)
-    return [p for slug in preference for p in paths if p[1:].startswith(slug)]
+    best=[p for slug in preference for p in paths if p[1:].startswith(slug)]
+    if not best or "/4k/" in best[0]:
+        return best
+    # Offer an equivalent route only when it can deliver the same format within the initial quote.
+    features=set(ENTRIES[best[0]]["capabilities"]) & {"native_audio"}
+    ceiling=quote(best[0],seconds)["credits"]
+    options=list(dict.fromkeys(best+paths))
+    return [p for p in options if features.issubset(ENTRIES[p]["capabilities"]) and
+            quote(p,seconds)["credits"]<=ceiling]

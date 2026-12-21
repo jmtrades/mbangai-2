@@ -1507,6 +1507,12 @@ def charge(provider, model, unit, units=1, purpose="media", tenant=None, member=
         from . import media_approval as _ma
         e_ma = _ma.estimate(model, units, seconds=(meta or {}).get("seconds"))
         if e_ma is not None: est = e_ma
+        # A standard owner clip can use native sound, unlike the standing silent member preset.
+        if (meta or {}).get("sound") == "on" and purpose == "video":
+            from . import higgsfield_registry
+            contract = higgsfield_registry.ENTRIES.get(str(model).removeprefix("higgsfield:"))
+            if contract and contract.get("mode") in ("std", "std_i2v"):
+                est = round(contract["rate_usd"] * meta["seconds"] * units, 6)
     extra = []
     for pm, pu, pn in (parts or []):
         e2 = estimate_units(pm, pn)

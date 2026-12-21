@@ -374,7 +374,7 @@ def undeliverable(jid):
     finishes (_run_hf / _run_inhouse)."""
     j = _load().get(jid)
     if not j: return False
-    if j.get("status") == "queued" and j.get("source") == "inhouse":   # deferred to the caller's queue: it simply never runs
+    if j.get("status") == "queued" and (j.get("source") == "inhouse" or j.get("awaiting_card")):   # deferred to the caller's queue: it simply never runs
         _set(jid, undeliverable=True, status="failed", stage="Not charged", progress=100, charged=0, fallback=False, message=UNDELIVERED)
     else:
         _set(jid, undeliverable=True)
@@ -465,7 +465,33 @@ def presenter_prompt(line, look="friendly"):
     return (f"Vertical UGC-style ad clip. {who[:1].upper() + who[1:]}, speaking directly to the camera in a natural, conversational tone. "
             f"They say clearly, in English: \"{clean}\". Lip movements match the words." + SAFE_PRESENTER)
 
-def start_presenter(line, look="friendly", user="-", sync=False, turn=None):
+def _studio_card(jid, user):
+    """Give a direct studio order the same durable destination as a chat order, before spending."""
+    from . import agent, threads
+    job=_load()[jid]
+    if job.get("tenant")!=_tenant_id() or user!=job["user"]:
+        return False
+    try:
+        threads.init()
+        title={"image":"Image ad","video":"Video ad","presenter":"Presenter ad"}[job["kind"]]
+        tid=threads.create({"username":user},title,source=agent.SOURCE)
+        if job.get("for_client"):
+            agent._for_store(tid,job["for_client"])
+            if agent._for_read(tid)!=job["for_client"]:
+                raise LookupError
+        card={"t":"card","kind":"creative","job":public(job),"spec":title,"at":0,"ts":0}
+        mid=threads.add_message(tid,"assistant",title,meta={"events":[card]})
+        if not mid:
+            raise LookupError
+        _set(jid,card_mid=mid,card_at=0,awaiting_card=False)
+        return True
+    except Exception as exc:
+        _LOG.warning("Studio card unavailable job=%s category=%s",jid,type(exc).__name__)
+        _set(jid,status="failed",charged=0,undeliverable=True,stage="Not charged",message=UNDELIVERED)
+        return False
+
+
+def start_presenter(line, look="friendly", user="-", sync=False, turn=None, studio_card=False, confirmed_credits=None):
     """Queue one AI presenter clip for a member workspace. Fails closed with a plain answer (never charged) when consent is missing,
     the script breaks a rule, professional renders aren't on, or a cap is reached. There is no in-house stand-in for a presenter."""
     from . import media_approval as MA
@@ -493,6 +519,14 @@ def start_presenter(line, look="friendly", user="-", sync=False, turn=None):
          "settings": {"profile": "1080p", "duration": min(want_secs, VL.SEGMENT_SECONDS), "voice": "AI speech", "aspect_ratio": "9:16"},
          **({"long_form": VL.plan(want_secs)} if want_secs > VL.SEGMENT_SECONDS else {}),
          **({"turn_mid": turn.get("mid"), "turn_credits": float(turn.get("credits") or 0)} if isinstance(turn, dict) and turn.get("mid") else {})}
+    if j.get("long_form"):
+        try:
+            amount = _prepare_film(j)
+        except ValueError as exc:
+            return {**base,"message":str(exc)+" Nothing was charged."}
+        if tid and confirmed_credits != amount:
+            return {"status":"needs_confirmation","kind":"presenter","charged":0,"credit_estimate":amount,
+                    "message":f"Confirm {amount:g} credits in Your ads before rendering."}
     with _LOCK:
         d = _load()
         if any(x.get("kind") == "presenter" and x.get("tenant") == tid and x.get("status") in ("queued", "generating", "checking")
@@ -508,15 +542,73 @@ def start_presenter(line, look="friendly", user="-", sync=False, turn=None):
                 j["credit_estimate"] = need
             except Exception:
                 return {**base, "status": "failed", "message": "Could not check your Video Ads. Please try again. Nothing was charged."}
+        if studio_card:
+            j["awaiting_card"]=True
         d[jid] = j; _save(d)
+    if studio_card and not _studio_card(jid,user):
+        return get(jid)
     if sync: run(jid)
     else: _ctx = contextvars.copy_context(); threading.Thread(target=lambda: _ctx.run(run, jid), daemon=True, name=f"presenter-{jid}").start()
     return get(jid)
 
 
+def _reference_source(jid, user, tenant, client):
+    """Allow a signed-in creator to reuse their own finished still, never a remote URL or another client's asset."""
+    if not isinstance(jid,str) or not re.fullmatch(r"ad-\d+",jid):
+        raise NeedBrief("Choose a finished image from this workspace.")
+    row=_view().get(jid,{})
+    if (row.get("user") != user or row.get("tenant") != tenant or (row.get("for_client") or None) != (client or None)
+            or row.get("kind") != "image" or row.get("status") != "done" or row.get("undeliverable")
+            or row.get("source") in ("inhouse","xai") or not row.get("file")):
+        raise NeedBrief("Choose a finished image from this workspace.")
+    path=C.path(row["file"])
+    if not path or path.parent != C.FILES or path.suffix.lower() not in (".png",".jpg",".jpeg",".webp"):
+        raise NeedBrief("The original image is unavailable. Choose another image.")
+    return path
+
+
+def _library_inputs(job, references, duration):
+    """Build the exact neutral request before quoting it. Tokens are usable only while the job is active."""
+    from . import higgsfield_registry as registry
+    base=os.environ.get("OPERATOR_PUBLIC_URL","").rstrip("/")
+    if not base.startswith("https://"):
+        raise NeedBrief("The secure image service is unavailable. No credits were used.")
+    if not isinstance(references,list) or len(references) not in (1,2):
+        raise NeedBrief("Choose one or two images.")
+    handles={}
+    for id_ in references:
+        _reference_source(id_,job["user"],job["tenant"],job.get("for_client"))
+        handles[uuid.uuid4().hex]=id_
+    urls=[base+"/creative-frame/"+k for k in handles]
+    kind=job["kind"]
+    mode=("edit_image" if kind=="image" else "keyframes" if len(urls)==2 else
+          "reference" if re.search(r"\b(style reference|use as reference|reference shot|reference look)\b",job["brief"],re.I)
+          else "animate")
+    inputs={"image_urls":urls} if mode in ("edit_image","reference") else {"image_url":urls[0]}
+    if mode=="keyframes":
+        inputs["last_image_url"]=urls[1]
+    aspect=job.get("provider_aspect") or job["aspect"]
+    paths=registry.ranking(kind,mode,duration,aspect,premium=True)
+    routes=[]
+    for path in paths:
+        row=registry.ENTRIES[path]
+        if mode=="keyframes" and row["capabilities"][0] not in ("animate","keyframes"):
+            continue
+        try:
+            body=registry.adapt(path,job["brief"],dict(inputs, duration=duration, aspect_ratio=aspect))
+        except (ValueError, KeyError):
+            continue
+        if all(url in str(body) for url in urls):
+            routes.append(path)
+    if not routes:
+        raise NeedBrief("Choose a different length or placement for these images.")
+    job["library_handles"]=handles
+    return routes,inputs
+
+
 def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallback=False, ask=None, inhouse=False, defer=False, ai=False,
           quality=None, turn=None, pro=False, batch=False, because=None, studio=None, preview=False, direction=None, film_take=None,
-          style=None, custom_style=None, seconds=None, captions=None, hook=None, cta=None, music=None, reference_image=None, confirmed_credits=None, studio_paths=None, studio_inputs=None):
+          style=None, custom_style=None, seconds=None, captions=None, hook=None, cta=None, music=None, reference_image=None, confirmed_credits=None, studio_paths=None, studio_inputs=None, reference_jobs=None, studio_card=False):
     """ai=True (a picture the member asked for in chat / the Generate button): when the owner has switched on xAI images
     (media_providers.xai_image_on) and Higgsfield can't render it, it's made as a real AI image on xAI; otherwise unchanged.
     fallback=True: if Higgsfield can't render (no credits, cap, no key, failed), make the ad in-house instead (operator_ai/inhouse_ad.py)."""
@@ -583,10 +675,16 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
     if reference_image and str(reference_image).startswith("https://"):
         base["reference_image"] = str(reference_image)[:500]
     styled = None
+    if reference_jobs:
+        if inhouse or preview or style or custom_style or film_take or batch or ck=="carousel":
+            raise NeedBrief("Use the image or video editor to work with saved images.")
+        studio_paths,studio_inputs = _library_inputs(base,reference_jobs,want_secs or (5 if member_pro else 10))
     if not (inhouse or preview or style or custom_style or film_take or batch or ck=="carousel"):
         from . import higgsfield_registry as registry
         length = want_secs or (5 if member_pro else 10)
         routes = studio_paths or registry.choose(kind, brief, length, aspect, bool(reference_image))
+        if kind=="video" and not routes and re.search(r"(?i)\b(4k|2160p|uhd)\b",brief):
+            raise NeedBrief("For ultra-high resolution, choose a clip between 3 and 5 seconds.")
         if routes and (kind=="image" or length<=15):
             from . import higgsfield, media_credits
             valid, _ = higgsfield.check_prompt(brief,user)
@@ -718,10 +816,10 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
             except Exception:
                 # Never submit an order if the studio entitlement could not be checked.
                 j = {**j, "status": "failed", "stage": "Stopped", "message": "Could not check your Video Ads. Please try again.", "progress": 100}
-        if defer and j.get("status") == "queued" and j.get("source") != "inhouse":
+        if (defer or studio_card) and j.get("status") == "queued" and j.get("source") != "inhouse":
             j["awaiting_card"] = True
         d[jid] = j; _save(d)
-    if j.get("awaiting_card"):
+    if j.get("awaiting_card") and (defer or not _studio_card(jid,user)):
         return get(jid)
     if j.get("source") == "inhouse" or j.get("status") in ("needs_key", "no_credits", "cap"):
         _fallback_log(jid, j.get("kind"), because or j.get("reason") or j.get("status") or "inhouse", None)
@@ -1105,7 +1203,13 @@ def continuation(name):
     if not re.fullmatch("[0-9a-f]{32}", name):
         return None
     for j in _view().values():
-        if j.get("status") in ("generating", "checking") and j.get("deadline", 0) > time.time():
+        if (j.get("status") in ("generating","checking") and not j.get("undeliverable")
+                and j.get("input_expiry",0)>time.time() and name in j.get("library_handles",{})):
+            try:
+                return _reference_source(j["library_handles"][name],j["user"],j["tenant"],j.get("for_client"))
+            except NeedBrief:
+                return None
+        if j.get("status") in ("generating", "checking") and not j.get("undeliverable") and j.get("deadline", 0) > time.time():
             if any(s.get("frame") == name for s in j.get("shots", [])):
                 return C.ROOT / "continuity" / (name + ".jpg")
     return None
@@ -1309,6 +1413,8 @@ def _run_hf(jid):
         if routes:
             contract = routes[min(n["i"],len(routes)-1)]
             params = {**params, **live.get("studio_inputs",{}), "_contract":contract}
+            if pro and not spoken and M.registry.ENTRIES[contract].get("mode") in ("std","std_i2v"):
+                params["sound"]="off"
             if n["i"]:
                 _LOG.warning("creative fallback job=%s path=%s prior=%s",jid,contract,live.get("upstream_fail","quality gate"))
         if live.get("provider_aspect"):
@@ -1403,6 +1509,10 @@ def _run_hf(jid):
     delivered = None
     try:
         if j.get("studio_paths"):
+            if j.get("library_handles"):
+                for ref in j["library_handles"].values():
+                    _reference_source(ref,j["user"],j["tenant"],j.get("for_client"))
+                _set(jid,input_expiry=time.time()+TIMEOUT[kind]*2)
             from . import media_approval as MA
             retries = 0 if j.get("smoke") else int(MA.record()["max_attempts_per_ad"]) - 1 if pro else C.HIGGSFIELD_QUALITY["max_retries"]
             r = run_with_retries(gen,kind,aspect,j.get("profile"),base_extra={"duration":j.get("requested_seconds",5)},
