@@ -92,7 +92,9 @@ def test_flag_off_is_the_hosted_checkout_unchanged(app, merchant, monkeypatch, v
     n = nonce(r)
     assert r.headers["content-security-policy"] == LEGACY_CSP.format(n=n)
     name = re.search(r"<p>For (.*?)</p>", r.text).group(1)
-    content = (f"<p>For {name}</p><p>USD $297.00 every 30 days until canceled</p>"
+    content = (f"<p>For {name}</p><p>7-day free trial, then $297/mo. Card required. Auto-renews after 7 days unless canceled before the trial ends.</p>"
+               "<p>USD $297.00 every 30 days after the trial, until canceled.</p>"
+               "<p>5,000 credits during the free trial, unlocking 50,000 a month once billed.</p>"
                "<p>Commas processes your payment. <a href='/terms'>Terms</a> · <a href='/refunds'>Refunds</a></p>"
                + legacy_button("checkout", "monthly", "Continue to Commas"))
     assert r.text == legacy_page("MBang AI monthly membership", content, LEGACY_SCRIPT, n)
@@ -121,7 +123,7 @@ def test_flag_on_renders_the_embed_and_keeps_fulfilment(app, merchant, monkeypat
     assert "default-src 'self'" in csp and "frame-ancestors 'none'" in csp and "base-uri 'none'" in csp
     assert f"<script nonce='{n}' src='https://cdn.embedded.fanbasis.io/embed/index.js' async></script>" in r.text
     assert "id='embed'" in r.text and "id='hosted'" in r.text and "Continue to Commas" in r.text
-    assert "USD $297.00 every 30 days until canceled" in r.text and "PaymentCheckout" in r.text
+    assert "7-day free trial, then $297/mo" in r.text and "USD $297.00 every 30 days after the trial, until canceled" in r.text and "PaymentCheckout" in r.text
     started = c.post(START, json={"item": "monthly"}).json()
     item, order = merchant[-1]
     ref = order["metadata"]["mbang_order"]

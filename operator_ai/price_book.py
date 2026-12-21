@@ -151,7 +151,7 @@ PRICE_SENTENCE = "Every action shows its price, or the most it can cost, before 
 # Whop (Junior t900u-t902u, then t908s5688: drop yearly to $2,497 so it fits under Whop's $2,500 cap). $297 a month or
 # $2,497 a year, sold through Whop's embedded checkout (whop_billing.py); 50,000 credits a month included on both.
 MEMBERSHIP = {"label": "MBang AI membership", "currency": "usd", "symbol": "$", "monthly": 297, "yearly": 2497,
-              "yearly_confirmed": True, "included_credits": 50000}   # Junior t890s5547, 3 Dec 2026: 50,000 a month, and the same each month on yearly
+              "yearly_confirmed": True, "included_credits": 50000, "trial_days": 7, "trial_credits": 5000}   # Junior t890s5547, 3 Dec 2026: 50,000 a month, and the same each month on yearly
 
 # Master prompt 3 Dec 2026 item 5: credit packs are sold in US dollars, like the membership, and Junior sets the prices. Fill in
 # dollars per pack id, e.g. {"pack_1k": 19, "pack_5k": 79} (suggested, NOT confirmed). While a pack has no entry here, members see
@@ -192,6 +192,30 @@ def membership_credits_line(m=None):
     n = membership_included_credits(m)
     if n <= 0: return ""
     return f"{n:,} credits a month included (the same each month on yearly)"
+
+
+def membership_trial_days(m=None):
+    m = m or MEMBERSHIP
+    try: return int(m.get("trial_days") or 0)
+    except (TypeError, ValueError): return 0
+
+
+def membership_trial_credits(m=None):
+    m = m or MEMBERSHIP
+    try: return int(m.get("trial_credits") or 0)
+    except (TypeError, ValueError): return 0
+
+
+def membership_trial_line(m=None):
+    """Honest first-membership offer: 7-day free trial, card required, then the monthly or yearly price."""
+    m = m or MEMBERSHIP
+    days, trial_n, paid_n = membership_trial_days(m), membership_trial_credits(m), membership_included_credits(m)
+    if days <= 0: return ""
+    credits = ""
+    if trial_n > 0 and paid_n > 0:
+        credits = f" {trial_n:,} credits during the free trial, unlocking {paid_n:,} a month once billed."
+    return (f"{days}-day free trial, then {m['symbol']}{m['monthly']:,}/mo or {m['symbol']}{m['yearly']:,}/yr. "
+            f"Card required. Auto-renews after {days} days unless canceled before the trial ends.{credits}")
 
 
 # MASTER_FINAL PART 4 (Junior, 23 Nov 2026): the next price-book version, shipped as a DRAFT. Junior or the verifier publishes it from the

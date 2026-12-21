@@ -88,6 +88,7 @@ request that touches a module migrates that database. Found with
 | `whop_memberships` | ADD `ev_ts` REAL (time of the newest Whop event applied to this membership, so a late older event never overwrites a newer one; guarded ALTER on start, older rows have none and are treated as oldest) | whop_billing.py | t918u |
 | `threads` | ADD `test` INTEGER DEFAULT 0, `pending_url` TEXT, `awaiting_consent` INTEGER DEFAULT 0 (guarded ALTER; older rows have none) | threads.py | chat threads |
 | `avatar_calls` | ADD `mode` TEXT (`video` or `voice`) when the column is missing; guarded by `PRAGMA table_info` | avatar_call.py | t990u |
+| `commas_orders` | ADD `trial` INTEGER DEFAULT 0, `trial_until` REAL DEFAULT 0 (7-day membership trial checkout and conversion; guarded ALTER at first use) | commas_billing.py | 7-day trial |
 
 Versioned stores (`operator_ai/data_layer.py` `MIGRATIONS`, recorded in each database's `_schema_version` table) are reported
 per database by every backup (`MANIFEST.json` -> `schemas`) and by `scripts/restore.sh --check`.

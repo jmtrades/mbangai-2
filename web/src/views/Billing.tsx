@@ -18,10 +18,10 @@ interface Summary {
   spend_cap_minor: number | null; spent_this_month_minor: number; upgrade_hint: { plan: string; label: string; saved_usd: number } | null;
   paused_jobs: { id: string; kind: string; title?: string; status?: string; need_credits?: number; message?: string | null }[]; roi: Record<string, number>; payments?: string;
   subscription?: { linked: boolean; status: string; renews: number | null };
-  paid_open?: boolean; membership?: { label: string; line: string; credits_line?: string; checkout?: WhopCheckout }; currency?: string; charges?: Record<string, Charge>; rollover_text?: string; currency_note?: string;
+  paid_open?: boolean; membership?: { label: string; line: string; credits_line?: string; trial_line?: string; checkout?: WhopCheckout }; currency?: string; charges?: Record<string, Charge>; rollover_text?: string; currency_note?: string;
 }
 const STATE: Record<string, string> = { past_due: "Payment didn't go through", grace: "Payment overdue", downgraded: "Moved to Free", paused: "Pages paused",
-  canceled_pending: "Ends at the period end", active: "Active", free: "Free", included: "Included in your plan" };
+  canceled_pending: "Ends at the period end", active: "Active", trialing: "Trial running", free: "Free", included: "Included in your plan" };
 const cur = (c: string, n: number) => n.toLocaleString("en-GB", { style: "currency", currency: c.toUpperCase() });
 /** A21: the price list shown on Billing, in plain words. Anything the balance doesn't cover says how many more credits it needs. */
 /** fix-all P0-9: each row shows the rule the action is really charged by (usage.charge_rule): a fixed price, or "up to N" for metered work. */
@@ -155,6 +155,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
             <h3 className="font-medium">{d.membership.label}</h3>
             <p className="mt-2 text-[20px] tabular-nums">{d.membership.line}.</p>
             {d.membership.credits_line && <p className="mt-1 text-[13px] text-muted-foreground">{d.membership.credits_line}.</p>}
+            {d.membership.trial_line && <p className="mt-1 text-[13px] text-muted-foreground">{d.membership.trial_line}</p>}
             <div className="mt-3">{d.plan === "membership" ? <Badge tone="ok">Your plan</Badge> : d.membership.checkout?.open ? <span className="flex flex-wrap items-center gap-2" data-testid="whop-join">
               {d.membership.checkout.monthly_url && <a className="inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href={d.membership.checkout.monthly_url}>Join monthly</a>}
               {d.membership.checkout.yearly_url ? <a className="inline-flex h-8 items-center rounded-md px-3 text-[13px] font-medium ring-1 ring-border" href={d.membership.checkout.yearly_url}>Join yearly</a> : <span className="text-[12.5px] text-muted-foreground">Yearly checkout opens shortly.</span>}

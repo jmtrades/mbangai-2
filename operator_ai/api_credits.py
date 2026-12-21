@@ -78,7 +78,8 @@ def my_credits(u=Depends(R("support"))):   # c87 U-04: every signed-in role read
     return {**b, "history": credits.history(50), "orders": orders, "paid_open": _paid_open(), "currency": credits.currency(),
             "membership": {"label": _m["label"], "monthly": _m["monthly"], "yearly": _m["yearly"], "symbol": _m["symbol"],
                            "included_credits": _pbm.membership_included_credits(_m), "credits_line": _pbm.membership_credits_line(_m),
-                           "line": _pbm.membership_price_line(_m), "checkout": _whop_view()},
+                           "line": _pbm.membership_price_line(_m), "trial_line": _pbm.membership_trial_line(_m),
+                           "checkout": _whop_view()},
             "rates": {k: round(v, 4) for k, v in credits.public_config()["rate_credits"].items()},
             # retest 29b01706 item 8 (A21): the live price list and the script-only webinar estimate, so every page that shows a cost
             # (Webinar ops, Webinars, the chat intake card) can show "You need N more" against this same balance
@@ -344,12 +345,15 @@ def billing_summary(u=Depends(R("usage"))):
     if term:
         # A Commas buyer has no card-processor subscription ID. Without this
         # state the UI mistakes paid accounts for complimentary access.
-        summary["state"] = "canceled_pending" if term["closed"] else "active"
-        summary["subscription"] = {"linked": True, "status": summary["state"], "renews": term["expires"]}
+        trialing = str(term.get("paid") or "").startswith("trial:")
+        summary["state"] = "canceled_pending" if term["closed"] else ("trialing" if trialing else "active")
+        summary["subscription"] = {"linked": True, "status": "trialing" if trialing and not term["closed"] else summary["state"],
+                                   "renews": term["expires"]}
     return {**summary, "paid_open": _paid_open(), "currency": credits.currency(),  # C3 / F-004
             "membership": {"label": _m["label"], "monthly": _m["monthly"], "yearly": _m["yearly"], "symbol": _m["symbol"],
                            "included_credits": _pbm.membership_included_credits(_m), "credits_line": _pbm.membership_credits_line(_m),
-                           "line": _pbm.membership_price_line(_m), "checkout": checkout}}
+                           "line": _pbm.membership_price_line(_m), "trial_line": _pbm.membership_trial_line(_m),
+                           "checkout": checkout}}
 
 @router.get("/api/credits/auto-refill/consent")
 def auto_refill_consent(pack: str = "pack_1k", u=Depends(R("usage_admin"))):

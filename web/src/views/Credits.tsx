@@ -118,7 +118,7 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
             : d.plan === "membership" ? <Badge tone="ok">Membership active</Badge> : <Badge>No subscription</Badge>} />
       </Card>
       {d.membership && <Card data-testid="membership">
-        <CardHeader title={d.membership.label} subtitle={`${d.membership.line}.${d.membership.credits_line ? ` ${d.membership.credits_line}.` : ""}${d.membership.checkout?.open || d.paid_open ? "" : " Card payments open shortly: you'll be able to join from here. Nothing is charged until then."}`}
+        <CardHeader title={d.membership.label} subtitle={`${d.membership.line}.${d.membership.credits_line ? ` ${d.membership.credits_line}.` : ""}${d.membership.trial_line ? ` ${d.membership.trial_line}` : ""}${d.membership.checkout?.open || d.paid_open ? "" : " Card payments open shortly: you'll be able to join from here. Nothing is charged until then."}`}
           actions={d.plan === "membership" ? <Badge tone="ok">Your plan</Badge> : undefined} />
         {d.plan !== "membership" && d.membership.checkout?.open && <div className="flex flex-wrap items-center gap-2 px-1 pb-1" data-testid="whop-join">
           {d.membership.checkout.monthly_url && <a className="inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href={d.membership.checkout.monthly_url}>Join monthly · {d.membership.symbol}{d.membership.monthly.toLocaleString("en-US")}</a>}
