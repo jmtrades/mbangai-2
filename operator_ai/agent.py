@@ -3898,15 +3898,32 @@ def t_creative(turn, sid, c, user):
         return {"tool": "creative", "status": "not_allowed", "message": "Image and video generation is switched on for the workspace owner and coaches. "
                 "Ask for the ads package and I'll write the brief."}
     from . import creative_requests
-    reference = None
-    if kind == "video" and creative_requests.animate(turn.user_text or ""):
-        reference = creative_requests.thread_image(user, getattr(turn, "tid", None))
-        if not reference:
-            message = "In Your ads, select one 9:16, 16:9 or square image you have permission to animate. Nothing was charged."
-            turn.step(sid, label="Choose an image", status="blocked")
+    order = creative_requests.order(turn.user_text or "")
+    refs, selected = [], {}
+    if order:
+        from . import video_long
+        mode, kind = order["mode"], order["kind"]
+        refs = creative_requests.thread_references(user, getattr(turn, "tid", None), mode)
+        def stop(status, message):
+            turn.step(sid, label="Review render options", status="done" if status == "options" else "blocked")
             turn.say(message)
-            return {"tool":"creative", "kind":"video", "status":"needs_reference", "credits":0, "message":message}
-    if kind == "video" and not reference and not creative_requests.request(turn.user_text or ""):
+            return {"tool":"creative", "kind":kind, "status":status, "credits":0, "message":message}
+        if mode in creative_requests.DIRECTIONS and not refs:
+            what = "one finished video" if mode == "video_reference" else "two images of the same shape" if mode == "keyframes" else "one finished image"
+            return stop("needs_reference", f"In Your ads, select {what} you have permission to use. Choose 9:16, 16:9 or square. Nothing was charged.")
+        if refs:
+            selected["reference_jobs"] = [ref["id"] for ref in refs]
+        if order["compare"] or order["number"] is not None:
+            duration = video_long.runtime(order["command"], default=5) if kind == "video" else None
+            placement = refs[0]["aspect"] if refs else _aspect(order["command"], kind)
+            paths = creative_requests.choices(order, duration, placement)
+            if order["compare"]:
+                return stop("options", creative_requests.menu(order, paths, duration, placement))
+            if not 1 <= order["number"] <= len(paths):
+                return stop("unavailable", "Choose an option from the current list. Nothing was charged.")
+            selected["studio_paths"] = [paths[order["number"] - 1]]
+            selected["studio_inputs"] = {"sound":"on" if "with sound" in order["command"].lower() else "off"}
+    if kind == "video" and not order:
         from . import film_plan, video_long
         if film_plan.requested(turn.user_text or "") and (video_long.runtime(turn.user_text) or 0) <= film_plan.MAX_STORYBOARD_SECONDS:
             if member and user.get("role") != "owner":
@@ -3926,7 +3943,7 @@ def t_creative(turn, sid, c, user):
             from . import media_approval
             seconds = _vl.runtime(turn.user_text, default=int(media_approval.params("ugc").get("duration") or 5))
         else:
-            seconds = _vl.runtime(turn.user_text, default=_ads.MIN_SECONDS if style else (5 if member else 10))
+            seconds = _vl.runtime(turn.user_text, default=_ads.MIN_SECONDS if style else (5 if member or selected else 10))
         try:
             from . import media_credits as _mc
             rc = _mc.video_credits(seconds)
@@ -3954,10 +3971,12 @@ def t_creative(turn, sid, c, user):
             turn.step(sid, label=f"The {kind} render needs {need:g} credits" + (f", you have {max(0.0, bal):g}" if why == "insufficient" and bal is not None else ""), status="blocked")
         return {"tool": "creative", "kind": kind, "status": "no_credits" if why == "insufficient" else "needs_quote", "credits": 0, "message": msg, "note": note}
     aspect = _aspect(turn.user_text + " " + str(c.get("prompt") or ""), kind)
-    if reference and reference.get("aspect") in ("1:1", "9:16", "16:9"):
-        aspect = reference["aspect"]
+    if refs:
+        aspect = refs[0]["aspect"]
     turn.step(sid, label="Writing the creative brief from your profile", status="running")
     req = scrub(str(c.get("prompt") or turn.user_text))
+    if order:
+        req = order["command"]
     if kind == "video" and _vl.runtime(req) != seconds:
         req = f"{seconds}-second video. {scrub(turn.user_text) or req}"
     if kind == "video" and _aspect(req, kind) != aspect:
@@ -3981,9 +4000,8 @@ def t_creative(turn, sid, c, user):
             turn.say(message)
             return {"tool": "creative", "kind": kind, "status": "needs_script", "credits": 0, "message": message}
         brief = {"prompt": lines[0].strip(), "headline": "", "angle": ""}
-    elif reference:
-        brief = {"prompt": "Animate the supplied image with a slow camera move and natural motion. "
-                           "Preserve the subject, lighting and composition.", "headline":"", "angle":""}
+    elif refs:
+        brief = {"prompt":creative_requests.DIRECTIONS[mode], "headline":"", "angle":""}
     else:
         brief, _ = _creative_brief(kind, req, user)
     if brief.get("unavailable"):
@@ -4004,7 +4022,7 @@ def t_creative(turn, sid, c, user):
             image_copy["text_free"] = True
     prompt = mbang._de_before_after(scrub(brief["prompt"]))[:850]
     spec = f"{aspect} · with sound" if kind == "video" else f"{aspect} image · high detail"
-    if kind == "video" and not member and not presenter and not preview and not reference and seconds <= _vl.SEGMENT_SECONDS:   # the full 10-15 s ad: hook overlay, captions, VO script, 3 variations. Planning is free; rendering all shots is a separate owner press.
+    if kind == "video" and not member and not presenter and not preview and not order and seconds <= _vl.SEGMENT_SECONDS:   # the full 10-15 s ad: hook overlay, captions, VO script, 3 variations. Planning is free; rendering all shots is a separate owner press.
         from . import creative_cut
         try:
             try: prof = member_context.profile(user)   # P9 #13
@@ -4021,6 +4039,9 @@ def t_creative(turn, sid, c, user):
             pro = _ma.active() and creative_jobs.M.configured()
         except Exception: pro = False
         if pro: spec = f"Professional render · {seconds} s" if kind == "video" else f"Professional render · {aspect} image"
+    if selected and member and not pro:
+        usage.turn_side_spent(-need)
+        return stop("unavailable", "The creative studio is temporarily unavailable. Nothing was charged.")
     if member and kind == "video" and not preview and not pro and not creative_jobs._video_on():
         usage.turn_side_spent(-need)
         message = "AI video is unavailable. You can choose a motion preview using workspace credits."
@@ -4046,7 +4067,7 @@ def t_creative(turn, sid, c, user):
                                     inhouse=(member and not pro) or preview, ai=True, preview=preview, copy=image_copy,
                                     turn={"mid": turn.mid, "credits": need} if need else None, pro=pro, chat_card=True,
                                     style=style, custom_style=custom_style, seconds=seconds, hook=hook,
-                                    **({"reference_jobs":[reference["id"]]} if reference else {}))
+                                    **selected)
         except creative_jobs.NeedBrief as exc:
             j = {"status":"needs_brief", "message":creative_text(str(exc)) + " Nothing was charged."}
     if (j or {}).get("status") == "needs_confirmation" and not presenter:
@@ -4055,8 +4076,7 @@ def t_creative(turn, sid, c, user):
         amount = j["credit_estimate"]
         options = dict(aspect=aspect, prompt=prompt, ask=req, style=style, custom_style=custom_style,
                        hook=hook, seconds=seconds, copy=image_copy, confirmed_credits=amount)
-        if reference:
-            options["reference_jobs"] = [reference["id"]]
+        options.update(selected)
         row = paused_builds.request_confirm("film_render", user, {"options":options,"kind":kind,
             "client":member_context.FOR_CLIENT.get(), "thread":turn.tid}, thread_id=turn.tid, need=amount)
         if row.get("status") == "awaiting_confirm":

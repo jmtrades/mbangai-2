@@ -67,6 +67,21 @@ def member_studio(tmp_path, monkeypatch):
         user = {"username":"tester@example.org", "role":"owner"}
         tid = threads.create(user, "DEMO ceramics", source=agent.SOURCE)
         mid = threads.add_message(tid, "assistant", "DEMO")
+
+        # At the instant a hold is settled, the final event must already be
+        # persisted at the shared chat/Library destination, with a real file.
+        settle = jobs.M.finish_job
+        def after_delivery(sub, ok, why=""):
+            if ok and sub.get("_hold"):
+                events = json.loads(db.q("SELECT meta FROM messages WHERE id=?", (mid,), one=True)["meta"])["events"]
+                final, = [e["job"] for e in events if e.get("kind") == "creative"
+                          and e.get("job", {}).get("status") == "done"]
+                assert agent.saved_creative(mid, final["id"], user["username"], final)
+                assert final["url"] and (jobs.C.FILES / final["file"]).is_file()
+                assert any(c["id"] == final["id"] and c["message_id"] == mid for c in agent.library(user))
+                assert db.q("SELECT status FROM credit_holds WHERE id=?", (sub["_hold"],), one=True)["status"] == "held"
+            return settle(sub, ok, why)
+        monkeypatch.setattr(jobs.M, "finish_job", after_delivery)
         yield user, mid
 
 

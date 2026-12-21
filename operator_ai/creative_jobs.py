@@ -733,7 +733,11 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
     if reference_jobs:
         if inhouse or preview or style or custom_style or film_take or batch or ck=="carousel":
             raise NeedBrief("Use the image or video editor to work with saved images.")
-        studio_paths,studio_inputs = _library_inputs(base,reference_jobs,want_secs or (5 if member_pro else 10))
+        candidates, handles = _library_inputs(base, reference_jobs, want_secs or (5 if member_pro else 10))
+        if studio_paths and any(path not in candidates for path in studio_paths):
+            raise NeedBrief("That option cannot use these references. Review the available formats.")
+        studio_paths = studio_paths or candidates
+        studio_inputs = {**handles, **({"sound":studio_inputs["sound"]} if studio_inputs and "sound" in studio_inputs else {})}
     if not (inhouse or preview or style or custom_style or film_take or batch or ck=="carousel"):
         from . import higgsfield_registry as registry
         length = want_secs or (5 if member_pro else 10)

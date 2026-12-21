@@ -135,7 +135,7 @@ def public(r):
                 stills = inputs["stills"]
                 info["render_summary"] = f'{int(stills["count"])} static ads in {stills["aspect"]}. Only delivered images use credits.'
             elif (inputs.get("options") or {}).get("reference_jobs"):
-                info["render_summary"] = ("Animate the last image in this chat. By confirming, you agree you have permission "
+                info["render_summary"] = ("Use the selected media in this chat. By confirming, you agree you have permission "
                                           "to use it for this video.")
         except (ValueError, KeyError, TypeError, AttributeError):
             pass
