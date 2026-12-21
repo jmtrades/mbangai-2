@@ -420,8 +420,17 @@ def control(rid, action, user, step_id=None, resolution=None):
     if not r: raise KeyError(rid)
     if user.get("role") not in ("owner", "coach"): raise PermissionError("Only the owner or a coach can steer a goal run.")
     now = time.time(); actor = user.get("username") or "owner"; detail = ""
-    if action == "pause" and r["status"] in LIVE: db.x("UPDATE goal_runs SET status='paused', updated=? WHERE id=?", (now, rid))
-    elif action == "resume" and r["status"] == "paused": db.x("UPDATE goal_runs SET status='running', updated=? WHERE id=?", (now, rid))
+    if action == "pause" and r["status"] in LIVE:
+        if not db.xn("UPDATE goal_runs SET status='paused', updated=? WHERE id=? AND status IN ('queued','running','waiting_approval')", (now, rid)):
+            raise ValueError("This job changed. Refresh before pausing it.")
+    elif action == "resume" and r["status"] == "paused":
+        from . import autonomy
+        # A concurrent workspace stop cannot slip between the check and the update.
+        with autonomy.locked_policy() as (policy, conn):
+            if policy["paused"]:
+                raise ValueError("Resume automatic actions in Settings before resuming this job.")
+            if not conn.execute("UPDATE goal_runs SET status='running', updated=? WHERE id=? AND status='paused'", (now, rid)).rowcount:
+                raise ValueError("This job changed. Refresh before resuming it.")
     elif action == "cancel" and r["status"] in ACTIVE:
         db.x("UPDATE goal_runs SET status='cancelled', updated=?, finished=? WHERE id=?", (now, now, rid))
         db.x("UPDATE goal_steps SET status='skipped', error=COALESCE(error,'run cancelled') WHERE run_id=? AND status IN ('queued','waiting_approval')", (rid,))
@@ -509,6 +518,10 @@ def effect_guard(run):
     longer live. The step then stops without having changed anything outside the run."""
     st = run_status(run["id"])
     if st not in LIVE: raise Cancelled(st or "missing")
+    # The workspace switch also covers a run created during a stop, or a job
+    # whose row could not be paused. Check again immediately before each effect.
+    from . import autonomy
+    if autonomy.paused(): raise Cancelled("paused")
 
 def _artifact_meta(run, step):
     """Traceability fields every approval item of a goal step carries (owner sees which plan/step/actor asked for it)."""
@@ -1197,6 +1210,8 @@ def step_run(rid, now=None, wait=True):
     _ensure()
     run = db.q("SELECT * FROM goal_runs WHERE id=?", (rid,), one=True)
     if not run or run["status"] not in LIVE: return 0
+    from . import autonomy
+    if autonomy.paused(): return 0
     why = _over_budget(run)
     if why:
         db.x("UPDATE goal_steps SET status='skipped', error=? WHERE run_id=? AND status IN ('queued','waiting_approval') AND tool!='report'", (f"stopped: {why}", rid))
@@ -1240,7 +1255,10 @@ def drive(rid, max_passes=50):
     for _ in range(max_passes):
         n = step_run(rid)
         r = db.q("SELECT status FROM goal_runs WHERE id=?", (rid,), one=True)["status"]
-        if r not in ("queued", "running") or (n == 0 and not ready_steps(rid)): break
+        if r not in ("queued", "running"): break
+        if n == 0:
+            from . import autonomy
+            if autonomy.paused() or not ready_steps(rid): break
     return get(rid)
 
 def tick(now=None):

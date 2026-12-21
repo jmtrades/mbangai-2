@@ -1,10 +1,10 @@
 import * as React from "react";
-import { api, type Me } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useAsync, useIsDemo } from "@/components/ui";
+import { api, newClientId, type Me } from "@/lib/api";
+import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, preloadViewRead, useAsync, useIsDemo } from "@/components/ui";
 import { canOpenSetupWizard, openSetupWizard } from "@/components/Welcome";
 import { DATA_COPY, PendingDelete, type Pending } from "@/components/DeletionRequests";
 import { PersonaliseCard } from "@/components/Personalise";
-import { AutonomySection } from "@/views/Office";
+import { AutonomySection, preloadAutonomy } from "@/views/Office";
 import { SendingSection } from "@/components/SendingCard";
 import { AutoDialSection } from "@/components/AutoDialCard";
 import { VideoLinkConsent } from "@/components/VideoLinkConsent";
@@ -16,6 +16,12 @@ interface S {
   ads_target_cost_per_call: number; llm_concurrency: number; show_source_names?: boolean;
   demo_story?: { cohort: string; students: number; at: string } | null; scale_test?: { students: number; checkins: number; tested?: string } | null;
 }
+const readSettings = (signal: AbortSignal) => api<S>("/api/settings", undefined, undefined, signal);
+export function preloadSettings(me: Me) {
+  if (me.user.role === "owner") preloadAutonomy();
+  preloadViewRead("workspace-settings", readSettings);
+}
+
 const NUM: [keyof S, string, string][] = [
   ["hot_threshold", "Hot lead score", "Score 0-100. At or above goes to a closer."],
   ["warm_threshold", "Warm lead score", "Score 0-100. At or above goes to a setter."],
@@ -39,7 +45,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
   }, [ready, release]);
   const limits = owner ? <AutonomySection onInitialRead={release} /> : null;   // fix prompt v2: Spending limits / Autonomy, owner only
   const pitch = useIsDemo();
-  const st = useAsync(signal => api<S>("/api/settings", undefined, undefined, signal), [], "workspace-settings", { retryReadTimeout: true });
+  const st = useAsync(readSettings, [], "workspace-settings", { retryReadTimeout: true, initialView: true });
   const [draft, setForm] = React.useState<S | null>(null);
   const [saved, setSaved] = React.useState<string | null>(null);
   const [err, setErr] = React.useState<unknown>();
@@ -80,7 +86,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
     const controller = new AbortController();
     const deadline = window.setTimeout(() => controller.abort(), 8000);
     try {
-      const next = await api<S>("/api/settings", Object.fromEntries(changed.map((k) => [k, form[k]])), undefined, controller.signal);
+      const next = await api<S>("/api/settings", Object.fromEntries(changed.map((k) => [k, form[k]])), newClientId(), controller.signal);
       if (!next || typeof next.brand !== "string" || !next.lead_weights || changed.some(k => JSON.stringify(next[k]) !== JSON.stringify(form[k]))) {
         throw new Error("We couldn't confirm the saved settings. Check them before trying again.");
       }

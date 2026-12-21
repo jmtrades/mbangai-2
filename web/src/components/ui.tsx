@@ -318,16 +318,18 @@ if (typeof window !== "undefined") {
 
 class ReadDeadline extends Error {}
 
-export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>, deps: React.DependencyList = [], resource?: string, options?: { retryReadTimeout?: boolean }) {
-  const instance = React.useId();
-  const queryKey = resource ? ["read", resource, ...deps] : ["private", instance, ...deps];
-  const query = useQuery({
+type ReadOptions = { retryReadTimeout?: boolean; initialView?: boolean };
+
+function readOptions<T>(fn: (signal: AbortSignal) => Promise<T>, queryKey: readonly unknown[], options?: ReadOptions) {
+  return {
     queryKey,
-    gcTime: resource ? 30000 : 0,
+    gcTime: queryKey[0] === "read" ? 30000 : 0,
+    // A preloaded denial is a settled result, not a reason to repeat the request on mount.
+    retryOnMount: !options?.initialView,
     // Opt-in for idempotent reads only. A late response from the cancelled
     // attempt cannot update the form. Auth errors and writes are never retried.
-    retry: (count, error) => !!options?.retryReadTimeout && count === 0 && error instanceof ReadDeadline,
-    queryFn: async ({ signal }) => {
+    retry: (count: number, error: Error) => !!options?.retryReadTimeout && count === 0 && error instanceof ReadDeadline,
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
       const controller = new AbortController();
       const cancel = () => controller.abort();
       signal.addEventListener("abort", cancel, {once:true});
@@ -345,7 +347,25 @@ export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>, deps: React
         signal.removeEventListener("abort", cancel);
       }
     },
-  }, queries);
+  };
+}
+
+// Share the exact request, deadline and auth handling with the first mounted view.
+// Only start these reads after the current session and its permissions are known.
+export function preloadViewRead<T>(resource: string, fn: (signal: AbortSignal) => Promise<T>) {
+  void queries.prefetchQuery(readOptions(fn, ["read", resource], { retryReadTimeout: true, initialView: true }));
+}
+
+export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>, deps: React.DependencyList = [], resource?: string, options?: ReadOptions) {
+  const instance = React.useId();
+  const queryKey = resource ? ["read", resource, ...deps] : ["private", instance, ...deps];
+  const query = useQuery(readOptions(fn, queryKey, options), queries);
+  const initialResource = options?.initialView ? resource : undefined;
+  React.useEffect(() => () => {
+    // Never replay a previous visit's approval state when returning from another screen.
+    if (initialResource) queries.removeQueries({queryKey: ["read", initialResource], exact: true, type: "inactive"});
+  }, [initialResource]);
+  const cancelRead = () => queries.cancelQueries({queryKey, exact: true});
   const {refetch} = query;
   const reload = React.useCallback(() => { void refetch(); }, [refetch]);
   // A successful write may return the full read model. Update only the entry
@@ -355,5 +375,5 @@ export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>, deps: React
     queries.setQueryData(queryKey, { value });
     return true;
   };
-  return { data: query.data?.value as T | undefined, error: query.error ?? undefined, loading: query.isFetching, reload, acceptSaved };
+  return { data: query.data?.value as T | undefined, error: query.error ?? undefined, loading: query.isFetching, reload, cancelRead, acceptSaved };
 }

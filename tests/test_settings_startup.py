@@ -126,3 +126,70 @@ def test_balance_outage_blocks_changes_without_disabling_stop_or_withdrawal(app,
         assert current["credits_cap"] == state.json()["credits_cap"]
     assert client.get(path).json()["limits"]["credits_cap"] > 0
     assert client.post(path + "/resume", json={}).json()["paused"] is False
+
+
+def test_workspace_stop_checks_active_runs_only_in_this_workspace(app):
+    from operator_ai import goals
+
+    first, a = owner(app)
+    second, b = owner(app)
+    path = "/api/assistant/autonomy"
+    initial = {s: s for s in (*goals.LIVE, "paused", "cancelled", "done", "stopped", "failed")}
+    for tid in (a, b):
+        with tenancy.use(tid):
+            goals._ensure()
+            for rid, status in initial.items():
+                db.x("INSERT INTO goal_runs(id, status, goal) VALUES(?, ?, 'DEMO')", (rid, status))
+    response = first.post(path + "/kill", json={})
+    assert response.status_code == 200 and response.json()["paused_runs"] == len(goals.LIVE)
+    assert response.json()["paused"] and not response.json().get("pause_pending")
+    with tenancy.use(a):
+        assert {r["id"]: r["status"] for r in db.q("SELECT id, status FROM goal_runs")} == {
+            k: ("paused" if k in goals.LIVE else v) for k, v in initial.items()
+        }
+        assert {r["target"] for r in db.q("SELECT target FROM audit WHERE action='goal_pause'")} == set(goals.LIVE)
+        with pytest.raises(ValueError, match="Settings"):
+            goals.control("paused", "resume", {"role": "owner"})
+        for rid in goals.LIVE:
+            with pytest.raises(goals.Cancelled):
+                goals.effect_guard({"id": rid})
+    assert first.post(path + "/kill", json={}).json()["paused_runs"] == 0
+    assert first.post(path + "/resume", json={}).json()["paused"] is False
+    with tenancy.use(a):
+        assert all(goals.run_status(rid) == "paused" for rid in goals.LIVE)
+    assert second.get(path).json()["paused"] is False
+    with tenancy.use(b):
+        assert {r["id"]: r["status"] for r in db.q("SELECT id, status FROM goal_runs")} == initial
+        assert not db.q("SELECT target FROM audit WHERE action='goal_pause'")
+
+
+@pytest.mark.parametrize("fault", ["IGNORE", "FAIL, 'DEMO diagnostic'"])
+def test_unconfirmed_job_pause_keeps_workspace_stopped_and_blocks_resume(app, fault):
+    from operator_ai import goals
+
+    client, tid = owner(app)
+    path = "/api/assistant/autonomy"
+    with tenancy.use(tid):
+        goals._ensure()
+        db.x("INSERT INTO goal_runs(id,status) VALUES('one','queued'),('two','running')")
+        db.x(f"""CREATE TRIGGER demo_busy BEFORE UPDATE OF status ON goal_runs
+                  WHEN OLD.id='two' BEGIN SELECT RAISE({fault}); END""")
+    result = client.post(path + "/kill", json={})
+    assert result.status_code == 200 and result.json()["paused"] is True
+    assert result.json()["pause_pending"] and result.json()["paused_runs"] == 0
+    assert "diagnostic" not in result.text
+    assert client.get(path).json()["pause_pending"] is True
+    assert client.post(path + "/resume", json={}).status_code == 409
+    with tenancy.use(tid):
+        assert autonomy.paused()
+        assert not db.q("SELECT target FROM audit WHERE action='goal_pause'")
+        assert goals.run_status("one") == "queued"
+        assert goals.run_status("two") == "running"
+        for rid in ("one", "two"):
+            assert goals.step_run(rid) == 0
+            with pytest.raises(goals.Cancelled, match="paused"):
+                goals.effect_guard({"id": rid})
+        db.x("DROP TRIGGER demo_busy")
+    retry = client.post(path + "/kill", json={}).json()
+    assert retry["paused"] and not retry.get("pause_pending") and retry["paused_runs"] == 2
+    assert client.post(path + "/resume", json={}).json()["paused"] is False

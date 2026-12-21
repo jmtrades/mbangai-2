@@ -2,12 +2,12 @@
    Every empty state is honest: no sample numbers, no invented people. */
 import * as React from "react";
 import { ArrowRight, BookMarked, Check, ExternalLink, Lock, Plus, Sparkles, Trash2, X } from "lucide-react";
-import { api, send, type Me } from "@/lib/api";
+import { api, ApiError, newClientId, send, type Me } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
 import { DRAFT_FOLLOWUP } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { allowAsk } from "@/lib/ask";
-import { Badge, Button, Card, CardHeader, Empty, ErrorBox, PageHeader, Skeleton, Stat, TableScroll, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Empty, ErrorBox, PageHeader, Skeleton, Stat, TableScroll, preloadViewRead, useAsync } from "@/components/ui";
 import { DATA_COPY, DeletionQueue, PendingDelete, type Pending } from "@/components/DeletionRequests";
 import { FileButtons, PlanList, Tiles, eyebrow, type PlanItem, type Tile } from "@/components/OfficeCards";
 import { example, sym } from "@/lib/currency";
@@ -246,7 +246,7 @@ function Automation() {
 
 /* ------------------------------------------------------------------ Approval rules + audit */
 interface RuleRow { id: string; label: string; gated_ops: string[]; rule: string; standing: boolean; mode: string }
-interface AutonomyCfg { standing: boolean; channels: string[]; ad_cap_month: number; credits_cap: number; paused: boolean; mode: string; standing_pending?: boolean; note?: string; confirm_word?: string; limits?: { ad_cap_month: number; credits_cap: number; credits_cap_why?: string } | null }
+interface AutonomyCfg { standing: boolean; channels: string[]; ad_cap_month: number; credits_cap: number; paused: boolean; pause_pending?: boolean; mode: string; standing_pending?: boolean; note?: string; confirm_word?: string; limits?: { ad_cap_month: number; credits_cap: number; credits_cap_why?: string } | null }
 /** Launch v2 CP-03 / AU-01: one-time autonomy setup (caps, channels, standing approval) and the kill switch. Sandbox only. */
 // Format only generated tool labels. A member's own text and the API's action IDs stay unchanged.
 function toolLabel(label: string) {
@@ -266,8 +266,26 @@ function approvalAction(op: string) {
 
 type PracticeTool = Pick<RuleRow, "id" | "label">;
 
+const readAutonomy = async (signal: AbortSignal) => {
+  const cfg = await api<AutonomyCfg>(`${ASK_API}/autonomy`, undefined, undefined, signal);
+  if (typeof cfg?.paused !== "boolean" || !Array.isArray(cfg.channels) || typeof cfg.standing !== "boolean") {
+    throw new Error("We couldn’t check your automatic actions. Please try again.");
+  }
+  // A missing or incomplete balance is never permission to edit or resume.
+  if (!cfg.limits || !Number.isFinite(cfg.limits.credits_cap) || !Number.isFinite(cfg.limits.ad_cap_month)) {
+    return { ...cfg, limits: null };
+  }
+  return cfg;
+};
+const readTools = (signal: AbortSignal) => api<{ rules: PracticeTool[] }>(`${O}/rules?choices_only=1`, undefined, undefined, signal);
+
+export function preloadAutonomy() {
+  preloadViewRead("settings-autonomy", readAutonomy);
+  preloadViewRead("settings-tools", readTools);
+}
+
 function AutonomyCard({ tools, toolsErr, retryTools, onInitialRead, compact = false }: { tools: PracticeTool[] | undefined; toolsErr?: unknown; retryTools: () => void; onInitialRead?: () => void; compact?: boolean }) {   // t984u: undefined = still loading (narrow showed "Connect a tool first" while the list loaded)
-  const d = useAsync(signal => api<AutonomyCfg>(`${ASK_API}/autonomy`, undefined, undefined, signal), [], undefined, { retryReadTimeout: true });
+  const d = useAsync(readAutonomy, [], compact ? undefined : "settings-autonomy", { retryReadTimeout: true, initialView: !compact });
   const [expanded, expand] = React.useState(!compact);
   const [saving, setSaving] = React.useState(false);
   const sending = React.useRef(false);
@@ -281,28 +299,63 @@ function AutonomyCard({ tools, toolsErr, retryTools, onInitialRead, compact = fa
   const [err, setErr] = React.useState(""); const [saved, setSaved] = React.useState(false);
   const [pw, setPw] = React.useState(""); const [word, setWord] = React.useState("");
   React.useLayoutEffect(() => { if (d.data) { setF(d.data); setPw(""); setWord(""); } }, [d.data]);
-  if (d.error !== undefined) return <ErrorBox error={d.error} onRetry={d.reload} />;
-  if (!f) return <Card className="mb-4"><Skeleton className={compact ? "h-12" : "h-32"} /></Card>;
-  const go = async (url: string, body?: unknown) => {
+  const denied = d.error instanceof ApiError && [401, 402, 403, 404].includes(d.error.status);
+  if (denied || (compact && d.error !== undefined)) return <ErrorBox error={d.error} onRetry={d.reload} />;
+  if (compact && !f) return <Card className="mb-4"><Skeleton className="h-12" /></Card>;
+  const go = async (action: "save" | "kill" | "resume", body?: unknown) => {
     if (sending.current) return;
     sending.current = true;
     setSaving(true);
     setErr("");
     setSaved(false);
+    const controller = new AbortController();
+    const deadline = window.setTimeout(() => controller.abort(), 8000);
     try {
-      const next = await api<AutonomyCfg>(url, body ?? {}, undefined, preferenceDeadline());
-      setF(next);
-      setSaved(true);
+      // A read initiated before Stop may still report that practice is running.
+      // Cancel the attempt and its retry, then verify against a fresh snapshot.
+      if (action === "kill") await d.cancelRead();
+      const url = `${ASK_API}/autonomy` + (action === "save" ? "" : "/" + action);
+      // Distinct decisions may have identical payloads within five seconds
+      // (Stop → Resume → Stop). The local lock absorbs duplicate taps.
+      const next = await api<AutonomyCfg>(url, body ?? {}, newClientId(), controller.signal);
+      if (typeof next?.paused !== "boolean" || !Array.isArray(next.channels) ||
+          (action === "save" ? !f || f.standing !== next.standing || f.ad_cap_month !== next.ad_cap_month ||
+            f.credits_cap !== next.credits_cap || f.channels.length !== next.channels.length ||
+            f.channels.some(id => !next.channels.includes(id)) : next.paused !== (action === "kill"))) {
+        throw new Error("We couldn't confirm the change. Refresh to check before trying again.");
+      }
+      // Stop and Resume return just the updated policy. A fresh read supplies the caps.
+      setF({ ...next, limits: next.limits ?? null });
+      setSaved(action === "save");
       d.reload();
     } catch (e) {
       setErr(errText(e));
     } finally {
+      window.clearTimeout(deadline);
       setPw("");
       setWord("");
       sending.current = false;
       setSaving(false);
     }
   };
+  const stop = <Button disabled={saving} onClick={() => go("kill")}>Stop everything now</Button>;
+  if (!f || (d.error !== undefined && !f.paused)) return (
+    <Card className="mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-medium">Automatic actions</span>
+        {stop}
+      </div>
+      {err && <ErrorBox error={err} />}
+      <p role="status" className="mt-3 text-[13px] text-muted-foreground">
+        {saving ? "Requesting a pause…" : d.loading ? "Checking your limits. You can stop automatic actions now."
+          : "We couldn’t check your current settings. You can still stop automatic actions."}
+      </p>
+      {!saving && !d.loading && <Button size="sm" onClick={() => { setErr(""); d.reload(); }}>Retry limits</Button>}
+    </Card>
+  );
+  const capError = !Number.isSafeInteger(f.credits_cap) || f.credits_cap < 0 ? "Enter a whole number of credits, zero or more."
+    : !Number.isFinite(f.ad_cap_month) || f.ad_cap_month < 0 || Number(f.ad_cap_month.toFixed(2)) !== f.ad_cap_month
+      ? "Enter a monthly cap of zero or more, with up to two decimal places." : "";
   const query = toolQuery.trim().toLocaleLowerCase();
   const matches = tools?.filter(t => toolLabel(t.label).toLocaleLowerCase().includes(query)) ?? [];
   // Search the entire list. Keep current selections and any unsaved
@@ -320,27 +373,29 @@ function AutonomyCard({ tools, toolsErr, retryTools, onInitialRead, compact = fa
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-medium">Automatic actions</span>
-          <Badge tone={f.paused ? "warn" : "neutral"}>{f.paused ? "Paused" : "Practice only"}</Badge>
+          <Badge tone={f.paused ? "warn" : "neutral"}>{f.pause_pending ? "Check needed" : f.paused ? "Paused" : "Practice only"}</Badge>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {compact && <Button aria-expanded={expanded} aria-controls={panel} onClick={() => {
             expand(!expanded); setPw(""); setWord("");
           }}>Limits and tools</Button>}
-          {f.paused ? <Button disabled={saving || d.loading || f.limits === null} onClick={() => go(`${ASK_API}/autonomy/resume`)}>Resume</Button>
-            : <Button disabled={saving} onClick={() => go(`${ASK_API}/autonomy/kill`)}>Stop everything now</Button>}
+          {f.paused && !f.pause_pending ? <Button disabled={saving || d.loading || !f.limits || !!d.error} onClick={() => go("resume")}>Resume</Button>
+            : stop}
         </div>
       </div>
       {err && <ErrorBox error={err} />}
-      {f.paused && <p className="mb-3 rounded-md border border-border p-3 text-[13px]"><Badge tone="warn">Paused</Badge> Everything automatic is stopped. Resume when you're ready.</p>}
-      {f.limits === null && <div role="alert" className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-        We couldn’t verify your credit limit. You can still stop automatic actions.
+      {f.pause_pending ? <p role="alert" className="mt-3 text-sm">Automatic actions are paused. We couldn’t confirm that all running jobs stopped. Press Stop everything now again to check.</p>
+        : f.paused && <p role="status" className="mt-3 text-[13px]">Automatic actions are paused. Jobs already paused will stay on hold when you resume.</p>}
+      {d.loading && !f.limits && <p role="status" className="mt-3 text-sm">Checking your limits…</p>}
+      {!d.loading && (!f.limits || !!d.error) && <div role="alert" className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+        We couldn’t verify your credit limit. {f.paused ? "Check your limits before resuming." : "You can still stop automatic actions."}
         <Button size="sm" disabled={d.loading} onClick={d.reload}>Retry limits</Button>
       </div>}
       <div id={panel}>
-      {expanded && <fieldset className="mt-4 min-w-0" disabled={saving || d.loading || f.limits === null} onChange={() => setSaved(false)}>
+      {expanded && <fieldset className="mt-4 min-w-0" disabled={saving || d.loading || !f.limits || !!d.error} onChange={() => setSaved(false)}>
       <legend className="mb-3 text-[13px] text-muted-foreground">Choose which tasks can run in practice. Sending, posting and spending still require your approval.</legend>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-[13px]">Monthly ad-spend cap ({sym() || "your currency"}{f.limits ? `, up to ${f.limits.ad_cap_month.toLocaleString("en-GB")}` : ""})<input type="number" min={0} max={f.limits?.ad_cap_month} value={f.ad_cap_month} onChange={(e) => setF({ ...f, ad_cap_month: Number(e.target.value) })} className={cn(input, "mt-1 w-full")} /></label>
+        <label className="text-[13px]">Monthly ad-spend cap ({sym() || "your currency"}{f.limits ? `, up to ${f.limits.ad_cap_month.toLocaleString("en-GB")}` : ""})<input type="number" min={0} step="0.01" max={f.limits?.ad_cap_month} value={f.ad_cap_month} onChange={(e) => setF({ ...f, ad_cap_month: Number(e.target.value) })} className={cn(input, "mt-1 w-full")} /></label>
         <label className="text-[13px]">Credits cap{f.limits ? ` (up to ${f.limits.credits_cap.toLocaleString("en-GB")}${f.limits.credits_cap_why ? `: ${f.limits.credits_cap_why}` : ""})` : ""}<input type="number" min={0} max={f.limits?.credits_cap} value={f.credits_cap} onChange={(e) => setF({ ...f, credits_cap: Number(e.target.value) })} className={cn(input, "mt-1 w-full")} /></label>
       </div>
       <p className="mt-4 text-[12.5px] font-medium text-muted-foreground">Practice tools · {f.channels.length} selected · limit 40</p>
@@ -369,7 +424,8 @@ function AutonomyCard({ tools, toolsErr, retryTools, onInitialRead, compact = fa
         </div>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Button disabled={!confirmOk || toolsErr !== undefined || !tools} onClick={() => go(`${ASK_API}/autonomy`, { standing: f.standing, channels: f.channels, ad_cap_month: f.ad_cap_month, credits_cap: f.credits_cap, ...(needsConfirm ? { password: pw, confirm: word } : {}) })}>Save setup</Button>
+        {capError && <span role="alert" className="text-sm text-bad">{capError}</span>}
+        <Button disabled={!!capError || !confirmOk || toolsErr !== undefined || !tools} onClick={() => go("save", { standing: f.standing, channels: f.channels, ad_cap_month: f.ad_cap_month, credits_cap: f.credits_cap, ...(needsConfirm ? { password: pw, confirm: word } : {}) })}>Save setup</Button>
         {saved && <span role="status" className="text-[12.5px] text-muted-foreground"><Check className="inline h-3.5 w-3.5" /> Saved</span>}
       </div>
       </fieldset>}
@@ -380,7 +436,7 @@ function AutonomyCard({ tools, toolsErr, retryTools, onInitialRead, compact = fa
 
 /** Fix prompt v2: the same autonomy setup on Settings (#/settings/autonomy), owner only, so caps are never API-only. */
 export function AutonomySection({ onInitialRead }: { onInitialRead?: () => void }) {
-  const d = useAsync(signal => api<{ rules: PracticeTool[] }>(`${O}/rules?choices_only=1`, undefined, undefined, signal), [], undefined, { retryReadTimeout: true });
+  const d = useAsync(readTools, [], "settings-tools", { retryReadTimeout: true, initialView: true });
   return <div id="autonomy" className="scroll-mt-20"><AutonomyCard onInitialRead={onInitialRead} tools={d.data?.rules} toolsErr={d.error} retryTools={d.reload} /></div>;
 }
 

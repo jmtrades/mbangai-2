@@ -6,7 +6,7 @@ sent, posted or spent). Live accounts and ad writes still wait for the owner's t
 The kill switch pauses every running goal run and stops any further automatic action until the member resumes.
 
 Stored in the workspace's own settings table, so each tenant is isolated (AU-18)."""
-import json, os, time
+import json, os, sqlite3, time
 from contextlib import closing, contextmanager
 from fastapi import APIRouter, Body, Depends, HTTPException
 from . import auth, db, settings
@@ -83,11 +83,11 @@ class LimitsUnavailable(ValueError):
 
 
 @contextmanager
-def _edit(actor, *, stopping=False):
+def locked_policy(*, stopping=False):
     """Read and update one workspace in order, even across web workers.
 
     A delayed limits save must never undo a pause or resurrect standing access.
-    Do not keep this lock during the balance lookup or while pausing jobs.
+    Keep balance lookups and progress notifications outside the write lock.
     """
     settings._init()
     with closing(db.conn()) as conn, conn:
@@ -99,7 +99,13 @@ def _edit(actor, *, stopping=False):
             if not stopping:
                 raise ValueError("The saved automation settings need review.") from None
             cfg = {**DEFAULT, "paused": True}
-        yield cfg
+        yield cfg, conn
+
+
+@contextmanager
+def _edit(actor, *, stopping=False):
+    with locked_policy(stopping=stopping) as (cfg, conn):
+        yield cfg, conn
         conn.execute("INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)", (KEY, json.dumps(cfg)))
         conn.execute("INSERT INTO audit(ts,actor,action,target,detail) VALUES(?,?,?,?,?)",
                      (time.time(), actor, "setting_changed", KEY, settings.audit_detail(KEY, cfg)))
@@ -133,7 +139,7 @@ def save(body, user, verified=False):
         if body and not (body.keys() == {"standing"} and body["standing"] is False):
             raise LimitsUnavailable()
         lim = {}  # No cap changes requested.
-    with _edit(user.get("username") or "owner") as c:
+    with _edit(user.get("username") or "owner") as (c, _):
         _apply_changes(c, body, user, verified, lim)
     db.audit(user.get("username") or "owner", "autonomy_setup", "standing" if c["standing"] else "ask_each",
              f"channels={','.join(c['channels'])[:200]} ad_cap={c['ad_cap_month']} credits_cap={c['credits_cap']} standing_from={int(c.get('standing_from') or 0)} reauth={bool(verified)}")
@@ -163,29 +169,59 @@ def _apply_changes(c, body, user, verified, lim):
     c.update({"standing": want, "channels": ch, "ad_cap_month": round(ad, 2), "credits_cap": cr, "set_at": time.time(), "set_by": user.get("username")})
 
 
+def _pause_runs(conn, actor, now):
+    """Freeze live jobs in this workspace in the same write transaction as the policy.
+
+    A fresh workspace may not have created the goal tables yet. Do not bootstrap
+    them during an emergency stop or open another connection per run.
+    """
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='goal_runs'").fetchone():
+        return []
+    from .goals import LIVE
+    active = "status IN (" + ",".join("?" for _ in LIVE) + ")"
+    ids = [row["id"] for row in conn.execute("SELECT id FROM goal_runs WHERE " + active, LIVE)]
+    if ids:
+        conn.execute("UPDATE goal_runs SET status='paused', updated=? WHERE " + active, (now, *LIVE))
+        if conn.execute("SELECT 1 FROM goal_runs WHERE " + active + " LIMIT 1", LIVE).fetchone():
+            raise sqlite3.IntegrityError("A running job could not be paused.")
+        conn.executemany("INSERT INTO audit(ts,actor,action,target,detail) VALUES(?,?,'goal_pause',?,'')",
+                         ((now, actor, rid) for rid in ids))
+    return ids
+
+
 def kill(user, reason="kill switch"):
-    """Stop everything now: no further automatic action, and every running goal run is paused (in-flight steps checkpoint)."""
-    with _edit((user or {}).get("username") or "owner", stopping=True) as c:
-        c["paused"] = True
-        c["paused_at"] = time.time()
-    n = 0
-    try:
-        from . import goals
-        goals._ensure()
-        for r in db.q("SELECT id FROM goal_runs WHERE status IN ('queued','running','waiting_approval')"):
-            try: goals.control(r["id"], "pause", user or {"username": "autonomy", "role": "owner"}); n += 1
-            except Exception: pass
-    except Exception:
-        pass
-    db.audit((user or {}).get("username") or "owner", "autonomy_kill", reason[:80], f"paused_runs={n}")
-    return {**c, "paused_runs": n}
+    """Stop even when a damaged job table prevents confirmation of individual pauses."""
+    actor = (user or {}).get("username") or "owner"
+    with _edit(actor, stopping=True) as (c, conn):
+        now = time.time()
+        c.update(paused=True, paused_at=now)
+        conn.execute("SAVEPOINT pause_jobs")
+        try:
+            ids = _pause_runs(conn, actor, now)
+        except sqlite3.Error:
+            conn.execute("ROLLBACK TO pause_jobs")
+            ids = []
+            c["pause_pending"] = True
+        else:
+            c.pop("pause_pending", None)
+        conn.execute("RELEASE pause_jobs")
+        detail = "pause_pending" if c.get("pause_pending") else f"paused_runs={len(ids)}"
+        conn.execute("INSERT INTO audit(ts,actor,action,target,detail) VALUES(?,?,'autonomy_kill',?,?)",
+                     (now, actor, reason[:80], detail))
+    if ids:
+        from .goals import _ev
+        for rid in ids:
+            _ev(rid, "blocker", f"Paused by {actor}. Nothing more runs until it's resumed.", f"pause{int(now)}", actor=actor)
+    return {**c, "paused_runs": len(ids)}
 
 
 def resume(user):
     if (user or {}).get("role") != "owner": raise PermissionError("Only the workspace owner can resume.")
     if limits() is None:
         raise LimitsUnavailable()
-    with _edit(user.get("username") or "owner") as c:
+    with _edit(user.get("username") or "owner") as (c, _):
+        if c.get("pause_pending"):
+            raise ValueError("Use Stop everything now again to confirm the running jobs are paused before resuming.")
         c["paused"] = False
         c.pop("paused_at", None)
     db.audit(user.get("username") or "owner", "autonomy_resume", "", "")

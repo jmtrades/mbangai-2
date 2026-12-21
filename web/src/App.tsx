@@ -32,7 +32,7 @@ const Coaching = lazyR(() => import("@/views/Coaching"));
 const Students = lazyR(() => import("@/views/Students"));
 const Leads = lazyR(() => import("@/views/Leads"));
 const Actions = lazyR(() => import("@/views/Actions"));
-import Settings from "@/views/Settings";
+import Settings, { preloadSettings } from "@/views/Settings";
 const MyChannels = lazyR(() => import("@/views/MyChannels"));
 const SecurityView = lazyR(() => import("@/views/Security"));
 const AutopilotView = lazyR(() => import("@/views/Autopilot"));
@@ -356,7 +356,18 @@ export default function App() {
     bootstrap.current = current;
     setErr(undefined);
     const deadline = setTimeout(() => { current.abort(); setErr(new Error("Loading your workspace took too long. Please try again.")); }, 8000);
-    return api<Me>("/api/me", undefined, undefined, current.signal).then((m) => (setCurrency(m?.currency), m)).then((m) => !current.signal.aborted && setMe(m && m.user ? { ...m, features: (m.features || []).map((f) => (f === "assistant" ? ASK_FEATURE : f)) } : null), (e) => !current.signal.aborted && (e instanceof ApiError && e.status === 401 ? setMe(null) : setErr(e))).finally(() => clearTimeout(deadline));
+    return api<Me>("/api/me", undefined, undefined, current.signal).then(m => {
+      if (current.signal.aborted) return;
+      setCurrency(m?.currency);
+      if (m?.user && /^#\/settings(?:[/?]|$)/.test(location.hash) && m.features?.includes("settings")) {
+        preloadSettings(m);
+      }
+      setMe(m?.user ? { ...m, features: (m.features || []).map(f => f === "assistant" ? ASK_FEATURE : f) } : null);
+    }, e => {
+      if (current.signal.aborted) return;
+      if (e instanceof ApiError && e.status === 401) setMe(null);
+      else setErr(e);
+    }).finally(() => clearTimeout(deadline));
   }, []);
   React.useLayoutEffect(() => { void load(); return () => bootstrap.current?.abort(); }, [load]);
   const [ended, setEnded] = React.useState(false);   // sweep t981u: the sign-in screen says why it appeared

@@ -221,3 +221,156 @@ def test_missing_build_file_allows_a_manual_reload_without_replaying_an_action(
         assert page.url == url
     finally:
         ctx.close()
+
+
+@pytest.mark.parametrize("size", ["iphone", "desktop"])
+@pytest.mark.parametrize("fault", ["late", "unavailable", "lost-stop"])
+def test_owner_can_stop_before_limits_load(student, size, fault):
+    """Delay the initial policy read, never the real stop. Check the workspace after a double tap."""
+    from tests.test_member_momentum_ui import _member, _py, SEED
+
+    service, browser, _ = student
+    user, token = _member(service, 96 if size == "iphone" else 97)
+    assert "SEEDED regular" in _py(service, SEED, user, "regular")
+    ctx = _ctx(browser, service, size, token)
+    path = "/api/assistant/autonomy"
+    try:
+        page = ctx.new_page()
+        page.set_default_timeout(30000)
+        reads, writes, held, errors = [], [], [], []
+        page.on("pageerror", lambda error: errors.append(type(error).__name__))
+
+        def limits(route):
+            reads.append(route.request.method)
+            if len(reads) == 1 and fault == "late":
+                held.append(route)
+            elif fault == "unavailable" or (fault == "lost-stop" and len(reads) == 1):
+                route.fulfill(status=503, json={"detail": "Please try again."})
+            else:
+                route.continue_()
+
+        def pause(route):
+            writes.append(route.request.method)
+            response = route.fetch()
+            assert response.ok and response.json()["paused"] is True
+            if fault == "lost-stop":
+                route.fulfill(status=502, content_type="text/html", body="Bad Gateway")
+            else:
+                route.fulfill(response=response)
+
+        before = ctx.request.get(service.base + path).json()
+        assert before["paused"] is False
+        page.route("**" + path, limits)
+        page.route("**" + path + "/kill", pause)
+        page.goto(service.base + "/#/settings", wait_until="domcontentloaded")
+        panel = page.locator("#autonomy")
+        stop = panel.get_by_role("button", name="Stop everything now", exact=True)
+        resume = panel.get_by_role("button", name="Resume", exact=True)
+        check = panel.get_by_role("button", name="Retry limits", exact=True)
+        if fault != "late":
+            expect(check).to_be_enabled(timeout=30000)
+        expect(stop).to_be_enabled(timeout=30000)
+        expect(resume).to_have_count(0)
+        expect(panel.get_by_text("Practice only", exact=True)).to_have_count(0)
+        assert reads == ["GET"]
+        stop.evaluate("button => { button.click(); button.click(); }")
+        if fault == "lost-stop":
+            expect(panel.get_by_role("alert")).to_contain_text("Refresh to check", timeout=15000)
+            expect(resume).to_have_count(0)
+            expect(panel.get_by_text("Paused", exact=True)).to_have_count(0)
+            assert reads == ["GET"]
+            check.click()
+        if fault == "unavailable":
+            expect(resume).to_be_disabled(timeout=15000)
+            expect(check).to_be_enabled(timeout=15000)
+            expect(panel.get_by_role("button", name="Save setup")).to_be_disabled()
+        else:
+            expect(resume).to_be_enabled(timeout=30000)
+        if fault == "late":
+            # A cancelled request may still have a pre-stop snapshot in transit.
+            held.pop().fulfill(json=before)
+            page.wait_for_timeout(200)
+            expect(resume).to_be_enabled()
+        assert ctx.request.get(service.base + path).json()["paused"] is True
+        assert writes == ["POST"] and reads == ["GET", "GET"]
+        assert not errors and page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    finally:
+        ctx.close()
+
+
+@pytest.mark.parametrize("size", ["iphone", "desktop"])
+def test_stop_after_resume_is_a_new_decision(student, size):
+    """Three intentional changes inside a single deduplication window must all take effect."""
+    from tests.test_member_momentum_ui import _member, _py, SEED
+
+    service, browser, _ = student
+    user, token = _member(service, 98 if size == "iphone" else 99)
+    assert "SEEDED regular" in _py(service, SEED, user, "regular")
+    ctx = _ctx(browser, service, size, token)
+    path = "/api/assistant/autonomy"
+    try:
+        page = ctx.new_page()
+        page.set_default_timeout(30000)
+        page.clock.set_fixed_time("2026-12-18T12:00:00Z")
+        page.goto(service.base + "/#/settings/autonomy", wait_until="domcontentloaded")
+        panel = page.locator("#autonomy")
+        stop = panel.get_by_role("button", name="Stop everything now", exact=True)
+        resume = panel.get_by_role("button", name="Resume", exact=True)
+        save = panel.get_by_role("button", name="Save setup", exact=True)
+        expect(save).to_be_enabled(timeout=30000)
+        keys = set()
+        for action, control, paused in [("kill", stop, True), ("resume", resume, False), ("kill", stop, True)]:
+            with page.expect_response(lambda r: r.url.endswith(path) and r.request.method == "GET") as refresh:
+                with page.expect_response(service.base + path + "/" + action) as result:
+                    control.click()
+                assert result.value.ok
+                assert result.value.header_value("idempotent-replay") is None
+                key = result.value.request.header_value("idempotency-key")
+                assert key and key not in keys
+                keys.add(key)
+            assert refresh.value.json()["paused"] is paused
+            expect(resume if paused else stop).to_be_enabled(timeout=15000)
+            assert ctx.request.get(service.base + path).json()["paused"] is paused
+    finally:
+        ctx.close()
+
+
+@pytest.mark.parametrize("permission", ["no-settings", "no-owner"])
+def test_initial_settings_requests_wait_for_session_permissions(student, preference_member, permission):
+    service, browser, _ = student
+    ctx = _ctx(browser, service, "iphone", preference_member)
+    try:
+        page = ctx.new_page()
+        reads, me = [], []
+
+        def restricted(route):
+            me.append(route)
+
+        def record(route):
+            reads.append(route.request.url.split("/api/")[-1])
+            route.continue_()
+
+        for endpoint in ("settings", "assistant/autonomy", "office/rules?choices_only=1"):
+            page.route("**/api/" + endpoint, record)
+        page.route("**/api/me", restricted)
+        with page.expect_request("**/api/me"):
+            page.goto(service.base + "/#/settings", wait_until="commit")
+        page.wait_for_timeout(300)
+        assert me and not reads
+        original = ctx.request.get(service.base + "/api/me").json()
+        if permission == "no-settings":
+            original["features"] = [v for v in original["features"] if v != "settings"]
+        else:
+            original["user"]["role"] = "student"
+        for route in me:
+            route.fulfill(json=original)
+        if permission == "no-owner":
+            expect(page.get_by_role("textbox", name="Brand name", exact=True)).to_be_visible(timeout=30000)
+            assert reads == ["settings"]
+        else:
+            expect(page.get_by_text("Loading your workspace…", exact=True)).to_have_count(0, timeout=30000)
+            page.wait_for_timeout(600)
+            assert not reads
+        expect(page.get_by_role("button", name="Stop everything now", exact=True)).to_have_count(0)
+    finally:
+        ctx.close()
