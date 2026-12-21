@@ -111,9 +111,11 @@ def _whop_packs():
         return []
 
 def _whop_view():
-    """3 Dec 2026: the Whop embedded checkout links for this workspace (None while fulfilment isn't ready)."""
+    """Checkout links for the selected provider. A failed lookup must not switch stores."""
+    provider = "commas"
     try:
         from . import whop_billing
+        provider = whop_billing.provider()
         t = tenancy.current()
         view = whop_billing.view(t["id"] if t and tenancy.is_client() else None)
         if view["provider"] == "commas" and t and tenancy.is_client():
@@ -121,7 +123,7 @@ def _whop_view():
             view["pending"] = {k: link for k in ("credits", "video")
                                if (link := commas_billing.recent_order(t["id"], k))}
         return view
-    except Exception: return {"provider": "whop", "open": False, "monthly_url": None, "yearly_url": None, "yearly_open": False}
+    except Exception: return {"provider": provider, "open": False, "monthly_url": None, "yearly_url": None, "yearly_open": False}
 
 
 def _whop_claim():
@@ -333,10 +335,21 @@ def billing_summary(u=Depends(R("usage"))):
     if not credits._charged(): return {"charged": False, "message": "This workspace isn't charged credits."}
     from . import billing_view, price_book as _pbm
     _m = _pbm.MEMBERSHIP
-    return {**billing_view.summary(), "paid_open": _paid_open(), "currency": credits.currency(),  # C3 / F-004
+    checkout = _whop_view()
+    term = None
+    if checkout["provider"] == "commas" and tenancy.is_client():
+        from . import commas_billing
+        term = commas_billing.sync(tenancy.current()["id"])
+    summary = billing_view.summary()
+    if term:
+        # A Commas buyer has no card-processor subscription ID. Without this
+        # state the UI mistakes paid accounts for complimentary access.
+        summary["state"] = "canceled_pending" if term["closed"] else "active"
+        summary["subscription"] = {"linked": True, "status": summary["state"], "renews": term["expires"]}
+    return {**summary, "paid_open": _paid_open(), "currency": credits.currency(),  # C3 / F-004
             "membership": {"label": _m["label"], "monthly": _m["monthly"], "yearly": _m["yearly"], "symbol": _m["symbol"],
                            "included_credits": _pbm.membership_included_credits(_m), "credits_line": _pbm.membership_credits_line(_m),
-                           "line": _pbm.membership_price_line(_m), "checkout": _whop_view()}}
+                           "line": _pbm.membership_price_line(_m), "checkout": checkout}}
 
 @router.get("/api/credits/auto-refill/consent")
 def auto_refill_consent(pack: str = "pack_1k", u=Depends(R("usage_admin"))):

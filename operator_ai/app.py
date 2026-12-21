@@ -194,6 +194,7 @@ SAMPLE_READONLY = ("/api/owner/connections", "/api/owner/personality", "/api/set
 import re as _re0
 _re_ch = _re0.compile(r"/api/channels/(telegram|slack|email|sms|whatsapp)/(messages|link)")
 def client_path_ok(path):
+    if path == "/api/legal/business": return True   # same public footer before and after signing in
     if path.startswith("/api/channels/") and path.endswith("/simulate"): return True
     if _re_ch.fullmatch(path): return True   # the tenant's own simulated channel threads + link codes (tenant DB only)
     if path == "/preview" or path.startswith("/preview/"): return True   # the built web UI (static files only; lazy chunks load after sign-in)

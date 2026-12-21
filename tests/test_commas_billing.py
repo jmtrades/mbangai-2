@@ -367,3 +367,201 @@ def test_live_token_link_opens_the_hosted_checkout(app, merchant, monkeypatch, f
         assert r.status_code == 200 and r.json() == {"checkout_url": live}
     # This link has no creator handle, so the in-page form is not attempted and the buyer pays on the hosted page.
     assert calls.count(("POST", "checkout-sessions")) == 1 and ("POST", "checkout-sessions/embedded") not in calls
+
+
+DAY = 86400
+
+
+@pytest.mark.parametrize("sku,days,interval", [("monthly", 30, "m"), ("yearly", 365, "y")])
+@pytest.mark.parametrize("dated", [True, False])
+def test_commas_paid_interval_and_notice(app, merchant, sku, days, interval, dated):
+    """The very first grant must carry too. A second delivery must not refill it."""
+    from operator_ai import billing_notices
+
+    c, tid = owner(app)
+    order = buy(c, merchant, sku)
+    ev = event(order)
+    paid = int(time.time()) - 5
+    ev["data"]["paid_at"] = iso(paid)
+    end = paid + days * DAY
+    sub = ev["data"]["subscription"]
+    if dated:
+        sub["end_date"] = iso(end)
+    else:
+        sub.pop("end_date")
+    assert deliver(app, ev) == "paid"
+    assert deliver(app, ev) == "duplicate"
+    assert C.active(tid) and C._access(tid)["expires"] == end
+    w = wallet(tid)
+    assert (w["plan"], w["interval"], w["term_end"]) == ("membership", interval, end if interval == "y" else None)
+    assert w["allowance"] == w["allowance_left"] == 50_000
+    view = c.get("/api/credits/billing").json()
+    assert view["membership"]["checkout"]["provider"] == "commas"
+    assert (view["interval"], view["term_end"], view["state"]) == (interval, w["term_end"], "active")
+    assert view["subscription"]["renews"] == end
+    with tenancy.use(tid):
+        billing_notices._init()
+
+        def reminders():
+            return db.q("SELECT once_key FROM billing_notices WHERE category='renewal_reminder'")
+
+        billing_notices.tick(end - 14 * DAY - 1)
+        assert reminders() == []
+        billing_notices.tick(end - 14 * DAY)
+        billing_notices.tick(end - 14 * DAY + 1)
+        if interval == "y":
+            assert reminders() == [{"once_key": f"renewal_reminder|{end}"}]
+            allowance = db.q("SELECT expires_at FROM credit_lots WHERE source='allowance' AND remaining>0")
+            assert allowance and all(lot["expires_at"] == end for lot in allowance)
+            later = credits._wallet(w["cycle_end"] + 1)
+            assert later["allowance_left"] == 100_000
+            assert credits._wallet(later["cycle_end"] + 1)["allowance_left"] == 150_000
+        else:
+            assert reminders() == []
+
+
+@pytest.mark.parametrize("date_field", ["end_date", "next_renewal_date", None, "invalid", "overlong"])
+def test_yearly_return_reconciles_verified_payment(app, merchant, monkeypatch, date_field):
+    c, tid = owner(app)
+    item, data = buy(c, merchant, "yearly")
+    ref = data["metadata"]["mbang_order"]
+    paid = int(time.time()) - 10
+    end = paid + 365 * DAY
+    sub = {"subscription_status": "active"}
+    if date_field in ("end_date", "next_renewal_date"):
+        sub[date_field] = iso(end + 3600)
+        end += 3600
+    elif date_field:
+        sub["end_date"] = "invalid" if date_field == "invalid" else iso(end + 9 * DAY)
+    assert "Check your payment" in c.get("/checkout/commas/return?order=" + ref).text
+    assert wallet(tid)["plan"] == "free"
+
+    def api(verb, path, **kw):
+        assert verb == "GET"
+        if path == f"checkout-sessions/{item}/transactions":
+            return {"transactions": [{"id": "DEMO-" + item, "product": {"id": item}, "amount": 2497, "refunds": [],
+                                     "paid_at": iso(paid), "transaction_date": iso(paid + 5)}]}
+        assert path == f"checkout-sessions/{item}/subscriptions"
+        return {"subscriptions": [sub]}
+
+    monkeypatch.setattr(C, "_api", api)
+    result = c.post(CHECK, json={"order": ref})
+    assert result.status_code == 200
+    if date_field in ("invalid", "overlong"):
+        assert not result.json()["confirmed"]
+        assert not C.active(tid) and wallet(tid)["plan"] == "free"
+        return
+    assert result.json()["confirmed"] and C._access(tid)["expires"] == end
+    assert c.post(CHECK, json={"order": ref}).json()["confirmed"]
+    w = wallet(tid)
+    assert (w["interval"], w["term_end"], w["allowance_left"]) == ("y", end, 50_000)
+
+
+def test_repair_and_switch_intervals_preserve_spend_and_packs(app, merchant):
+    from operator_ai import credit_lots
+
+    c, tid = owner(app)
+    yearly = buy(c, merchant, "yearly")
+    assert deliver(app, event(yearly)) == "paid"
+    end = C._access(tid)["expires"]
+    assert deliver(app, event(buy(c, merchant, "more"))) == "paid"
+    with tenancy.use(tid):
+        with credit_lots.txn() as conn:
+            assert credit_lots.consume(conn, 1200, "DEMO-spend")["taken"] == 1200
+        db.x("UPDATE credit_wallet SET interval='m', term_end=NULL WHERE id=1")
+        db.x("UPDATE credit_lots SET expires_at=(SELECT cycle_end FROM credit_wallet WHERE id=1) WHERE source='allowance'")
+        topups = db.q("SELECT lot_id, remaining, expires_at FROM credit_lots WHERE source='topup'")
+        assert topups
+    ref = yearly[1]["metadata"]["mbang_order"]
+    assert c.post(CHECK, json={"order": ref}).json()["confirmed"]
+    for sku, days in [("yearly", 365), ("monthly", 30), ("yearly", 365)]:
+        deadline = end if sku == "yearly" else time.time() + 30 * DAY
+        with db.use(db.DB):
+            db.x("UPDATE commas_orders SET sku=?,units=?,paid_until=? WHERE ref=?", (sku, days, deadline, ref))
+        C.sync(tid)
+        C.sync(tid)
+        w = wallet(tid)
+        assert (w["interval"], w["term_end"]) == (("y", end) if sku == "yearly" else ("m", None))
+        assert w["allowance_left"] == 48_800 and w["topup_left"] == 5000
+        with tenancy.use(tid):
+            assert db.q("SELECT lot_id, remaining, expires_at FROM credit_lots WHERE source='topup'") == topups
+            expiry = end if sku == "yearly" else w["cycle_end"]
+            assert db.q("SELECT DISTINCT expires_at FROM credit_lots WHERE source='allowance' AND remaining>0") == [{"expires_at": expiry}]
+
+
+def test_production_store_never_uses_legacy_checkout(app, merchant, monkeypatch):
+    from operator_ai import api_credits
+    monkeypatch.setenv("OPERATOR_PUBLIC_URL", "https://mbangai.com")
+    monkeypatch.setenv("WHOP_WEBHOOK_SECRET", secrets.token_hex())
+    for provider in ("", "whop", "commas"):
+        monkeypatch.setenv("OPERATOR_BILLING_PROVIDER", provider)
+        assert whop_billing.provider() == "commas"
+        assert not whop_billing.fulfilment_ready()
+    for path, expected in (("/checkout/whop/return?status=failed", "/membership"),
+                           ("/checkout/whop/return?status=succeeded&pack=1", "/#/credits")):
+        response = TestClient(app).get(path, follow_redirects=False)
+        assert response.status_code == 303 and response.headers["location"] == expected
+    monkeypatch.setattr(whop_billing, "view", lambda *_: 1 / 0)
+    closed = api_credits._whop_view()
+    assert closed["provider"] == "commas" and not closed["open"]
+    assert closed["monthly_url"] is closed["yearly_url"] is None
+
+
+def test_duplicate_provider_receipt_cannot_pay_for_a_second_workspace(app, merchant, monkeypatch):
+    orders = []
+    for _ in range(2):
+        c, tid = owner(app)
+        item, data = buy(c, merchant, "yearly")
+        orders.append((c, tid, item, data["metadata"]["mbang_order"]))
+    paid = iso(time.time())
+    transaction = "DEMO-" + uuid.uuid4().hex
+
+    def api(verb, path, **kw):
+        assert verb == "GET"
+        if path.endswith("/transactions"):
+            return {"transactions": [{"id": transaction, "product": {"id": path.split("/")[1]}, "amount": 2497,
+                                       "refunds": [], "paid_at": paid}]}
+        return {"subscriptions": [{"subscription_status": "active"}]}
+
+    monkeypatch.setattr(C, "_api", api)
+    for index, (c, tid, _, ref) in enumerate(orders):
+        result = c.post(CHECK, json={"order": ref})
+        assert result.status_code == 200 and result.json()["confirmed"] == (index == 0)
+        assert C.active(tid) == (index == 0)
+        assert wallet(tid)["plan"] == ("membership" if index == 0 else "free")
+
+
+def test_annual_commercial_period_in_legacy_credit_wallet(app, merchant, monkeypatch):
+    _, tid = owner(app)
+    monkeypatch.setenv("OPERATOR_BILLING_V2", "0")
+    ref, paid = uuid.uuid4().hex, time.time()
+    end = paid + 365 * DAY
+    with C._store() as conn:
+        conn.execute("""INSERT INTO commas_orders(ref,tenant,env,sku,kind,units,cents,created,paid,paid_until)
+                        VALUES(?,?,?,'yearly','membership',365,249700,?,?,?)""",
+                     (ref, tid, C.mode(), paid, "DEMO-" + ref, end))
+    C.sync(tid)
+    with tenancy.use(tid):
+        w = credits._wallet()
+        assert w["interval"] == "y" and w["term_end"] == end
+        assert w["allowance_left"] == 50_000
+        assert credits._wallet(w["cycle_end"] + 10)["allowance_left"] == 100_000
+
+
+def test_scheduled_notice_repairs_pre_upgrade_annual_wallet_without_checkout(app, merchant, monkeypatch):
+    from operator_ai import billing_state
+
+    c, tid = owner(app)
+    purchase = buy(c, merchant, "yearly")
+    assert deliver(app, event(purchase)) == "paid"
+    end = C._access(tid)["expires"]
+    monkeypatch.setattr(C, "_api", lambda *_args, **_kwargs: pytest.fail("unexpected merchant call"))
+    with tenancy.use(tid):
+        db.x("UPDATE credit_wallet SET interval='m',term_end=NULL WHERE id=1")
+        billing_state.tick(end - 14 * DAY)
+        billing_state.tick(end - 13 * DAY)
+        w = credits._wallet()
+        assert (w["interval"], w["term_end"], w["allowance_left"]) == ("y", end, 50_000)
+        assert db.q("SELECT once_key FROM billing_notices WHERE category='renewal_reminder'") == [
+            {"once_key": f"renewal_reminder|{int(end)}"}
+        ]
