@@ -78,8 +78,18 @@ export function restartDelay(attempt: number): number | null {
  *  tells the app to drop back to the sign-in screen instead of leaving a dead UI that errors on every click. */
 // This counter contains no credentials. A read retry, delayed charge
 // confirmation or client-id retry belongs only to the session that began it.
+declare global {
+  interface Window {
+    __initialSettings?: {
+      take(path: string, signal: AbortSignal): Promise<Response> | undefined;
+      clear(): void;
+    };
+  }
+}
+
 let workspaceGeneration = 0;
 export function endWorkspaceRequests() {
+  if (typeof window !== "undefined") window.__initialSettings?.clear();
   workspaceGeneration++;
   lastStatus.clear();
   clearTimeout(creditTimer);
@@ -173,8 +183,10 @@ export async function api<T = unknown>(url: string, body?: unknown, idemKey?: st
   for (let i = 0; ; i++) {
     requireWorkspace(started);
     try {
-      r = await fetch(url, body === undefined ? { credentials: "same-origin", signal } :
-        { method: "POST", credentials: "same-origin", signal, headers: { "Content-Type": "application/json", "Idempotency-Key": key, ...(confirmed ? { "X-Confirm-Credits": confirmed } : {}) }, body: payload });
+      const initial = body === undefined && signal && !started && !restarts && i === 0 && typeof window !== "undefined"
+        ? window.__initialSettings?.take(url, signal) : undefined;
+      r = await (initial ?? fetch(url, body === undefined ? { credentials: "same-origin", signal } :
+        { method: "POST", credentials: "same-origin", signal, headers: { "Content-Type": "application/json", "Idempotency-Key": key, ...(confirmed ? { "X-Confirm-Credits": confirmed } : {}) }, body: payload }));
     } catch {
       requireWorkspace(started);
       if (signal?.aborted) throw new ApiError(0, body === undefined ? "The request timed out. Please try again." : unconfirmedWrite);

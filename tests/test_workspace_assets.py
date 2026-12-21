@@ -374,3 +374,80 @@ def test_initial_settings_requests_wait_for_session_permissions(student, prefere
         expect(page.get_by_role("button", name="Stop everything now", exact=True)).to_have_count(0)
     finally:
         ctx.close()
+
+
+@pytest.mark.parametrize("size", ["desktop", "iphone"])
+def test_permitted_settings_reads_overlap_entry_download_without_repeating(student, preference_member, size):
+    """Hold the entry file, then prove the app consumed the same four responses."""
+    from collections import Counter
+    from urllib.parse import urlsplit
+
+    service, browser, _ = student
+    ctx = _ctx(browser, service, size, preference_member)
+    try:
+        page = ctx.new_page()
+        held, seen, errors = [], [], []
+        endpoints = {"/api/me", "/api/settings", "/api/assistant/autonomy", "/api/office/rules?choices_only=1"}
+
+        def record(request):
+            url = urlsplit(request.url)
+            path = url.path + ("?" + url.query if url.query else "")
+            if path in endpoints:
+                seen.append((request.method, path))
+
+        page.on("request", record)
+        page.on("pageerror", lambda error: errors.append(type(error).__name__))
+        page.route("**/assets/app-*.js", lambda route: held.append(route))
+        with page.expect_request("**/assets/app-*.js", timeout=30000), page.expect_response(
+            "**/api/settings", timeout=30000
+        ) as response:
+            page.goto(service.base + "/#/settings", wait_until="commit")
+        assert response.value.ok and held
+        assert seen[0] == ("GET", "/api/me")
+        assert Counter(seen) == Counter(("GET", path) for path in endpoints)
+        for route in held:
+            route.continue_()
+        expect(page.get_by_role("button", name="Stop everything now", exact=True)).to_be_enabled(timeout=30000)
+        expect(page.get_by_role("searchbox", name="Find a practice tool")).to_be_editable(timeout=30000)
+        expect(page.get_by_role("textbox", name="Brand name", exact=True)).to_be_editable(timeout=30000)
+        assert Counter(seen) == Counter(("GET", path) for path in endpoints)
+        assert not errors
+        assert page.evaluate("typeof window.__initialSettings") == "undefined"
+    finally:
+        ctx.close()
+
+
+@pytest.mark.parametrize("change", ["navigation", "expiry"])
+def test_settings_startup_reads_are_discarded_on_navigation_or_expiry(student, preference_member, change):
+    service, browser, _ = student
+    ctx = _ctx(browser, service, "iphone", preference_member)
+    try:
+        page = ctx.new_page()
+        held, answers = [], []
+
+        def settings(route):
+            answers.append(route.request.method)
+            response = route.fetch()
+            data = response.json()
+            data["brand"] = "DEMO Old" if len(answers) == 1 else "DEMO Current"
+            route.fulfill(response=response, json=data)
+
+        page.clock.install()
+        page.route("**/assets/app-*.js", lambda route: held.append(route))
+        page.route("**/api/settings", settings)
+        with page.expect_response("**/api/settings", timeout=30000):
+            page.goto(service.base + "/#/settings", wait_until="commit")
+        if change == "navigation":
+            page.evaluate("location.hash = '#/agent'")
+        else:
+            page.clock.fast_forward(9000)
+        page.wait_for_function("typeof window.__initialSettings === 'undefined'")
+        if change == "navigation":
+            page.evaluate("location.hash = '#/settings'")
+        assert held
+        for route in held:
+            route.continue_()
+        expect(page.get_by_role("textbox", name="Brand name", exact=True)).to_have_value("DEMO Current", timeout=30000)
+        assert answers == ["GET", "GET"]
+    finally:
+        ctx.close()
