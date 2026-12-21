@@ -178,6 +178,8 @@ def creatives_list(u=Depends(R("mbang")), for_client: str | None = None):
     except Exception: rc = None
     from . import workers as _wk; mine = _wk.hide_seed(mine)   # B6: old ad image prompts with QA seed text are hidden
     done = [j for j in mine if j.get("status") == "done" and j.get("url")]
+    if for_client is not None and u.get("role") in ("owner", "coach"):
+        done = [{**j, "reusable": creative_jobs.can_reference(j.get("id"), u["username"], for_client)} for j in done]
     queued = [j for j in mine if j.get("status") in ("queued", "generating", "checking", "paused")]
     if for_client or tenancy.is_client() or u.get("role") not in ("owner", "coach"):
         done, queued = _jobs_with_cta(done, u), _jobs_with_cta(queued, u)
@@ -246,12 +248,12 @@ def creative_frame(name: str):
 @router.post("/api/mbang/creatives/estimate")
 def creative_estimate(body: dict, u=Depends(R("mbang"))):
     """Local calculation only. Never dispatch a job or reserve credits to show a price."""
-    from . import ad_styles, media_credits, media_approval, video_long
+    from . import ad_styles, media_credits, media_approval
     if u.get("role") not in ("owner", "coach") or (tenancy.is_client() and u.get("role") != "owner"):
         raise HTTPException(403, "Only the workspace owner can make ads here.")
     if body.get("kind") == "presenter":
         params = media_approval.params("ugc") or {}
-        seconds = video_long.parse_seconds(str(body.get("script") or "")[:140], default=int(params.get("duration") or 5))
+        seconds = int(params.get("duration") or 5)
         return media_credits.estimate("video", seconds)
     seconds = body.get("seconds")
     if body.get("kind") != "video" or not isinstance(seconds, int) or not ad_styles.MIN_SECONDS <= seconds <= ad_styles.MAX_SECONDS:
@@ -273,7 +275,7 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
     from . import creative_jobs
     member = tenancy.is_client()
     if member and u.get("role") != "owner": raise HTTPException(403, "Only the workspace owner can make ads here (each render uses credits).")
-    if not member and u["role"] not in ("owner", "coach"): raise HTTPException(403, "Only the owner or a coach can generate ad creatives (it uses Higgsfield credits).")
+    if not member and u["role"] not in ("owner", "coach"): raise HTTPException(403, "Only the owner or a coach can generate ad creatives (it uses workspace credits).")
     kind = str(body.get("kind", "image")).lower().strip()
     if kind in ("static", "still"): kind = "image"
     if kind in ("presenter", "ai_presenter", "ugc_ai"):   # 26 Nov: AI UGC presenter ad (AI-generated person only, consent step, script rules)
@@ -314,7 +316,7 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
         options["direction"] = d
     if body.get("reference_jobs"):
         if body.get("reference_permission") is not True:
-            raise HTTPException(400, "Confirm that you have permission to reuse these images.")
+            raise HTTPException(400, "Confirm that you have permission to reuse these files.")
         options["reference_jobs"]=body["reference_jobs"]
     if ai_video and member and not pro and not creative_jobs._video_on():
         return {"kind": kind, "status": "not_available", "charged": 0,

@@ -208,5 +208,5 @@ GET /api/owner/insights/members.csv
 GET /api/owner/insights/members/{tid}
 GET /video-call
 GET /video-call/
-# Public, random per-scene JPEG handle for active rendering only. No tenant or filesystem path.
+# Random, expiring handle for active render inputs only. JPEG continuity or permission-confirmed owned still/MP4. No tenant or filesystem path.
 GET /creative-frame/{name}

@@ -17,7 +17,7 @@ interface Limits { image_available?: boolean; video_available?: boolean; on?: bo
   ad_styles?: { id: string; label: string; hint: string }[]; ad_aspects?: string[]; ad_seconds?: { min: number; max: number; default: number } }
 interface List { done: Job[]; queued: Job[]; render_credits?: number | null; limits?: Limits }
 const LIVE = ["queued", "generating", "checking"];
-const KINDS: [string, string, string[]][] = [["photo", "AI image ad", ["1:1", "9:16"]], ["image", "Designed graphic", ["1:1", "4:5", "9:16"]], ["video", "AI video", ["9:16", "16:9", "1:1"]], ["preview", "Motion preview", ["9:16", "1:1", "4:5", "16:9"]],
+const KINDS: [string, string, string[]][] = [["photo", "AI image ad", ["1:1", "4:5", "9:16", "16:9"]], ["image", "Designed graphic", ["1:1", "4:5", "9:16"]], ["video", "AI video", ["9:16", "16:9", "1:1"]], ["preview", "Motion preview", ["9:16", "1:1", "4:5", "16:9"]],
   ["carousel", "Carousel", ["1:1", "4:5"]], ["ugc", "UGC (person on camera)", []], ["presenter", "AI presenter (AI-generated person)", ["9:16"]]];
 const VIDEO = ["video", "presenter"];
 

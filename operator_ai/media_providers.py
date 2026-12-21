@@ -409,9 +409,9 @@ def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, l
         hid = _cr.reserve_action(action, qty, job_id=idem, detail="professional render")
     elif _cr._v2():
         _um._check_limit("media_render", 1)
-        hid = _cr.reserve_action(action, qty, job_id=idem, detail=f"higgsfield {kind} {locked.get('profile') or ''}".strip())
+        hid = _cr.reserve_action(action, qty, job_id=idem, detail=f"Creative studio {kind} {locked.get('profile') or ''}".strip())
     else:
-        _um.record("media_render", 1, f"higgsfield {kind}", enforce=True)
+        _um.record("media_render", 1, f"Creative studio {kind}", enforce=True)
     try:
         with ai_ledger.charge("higgsfield", model, "job", 1, purpose=purpose or kind, member=member, meta={"idem": idem, "seconds": body.get("duration"), "sound":body.get("sound")}) as ch:
             ch.sent()
@@ -435,7 +435,7 @@ def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, l
     except BaseException:
         if hid: _cr.release(hid, "submit failed")
         raise
-    if not prepaid and (credit or _cr._v2()): _um.record("media_render", 1, f"higgsfield {kind}", charge=False)
+    if not prepaid and (credit or _cr._v2()): _um.record("media_render", 1, f"Creative studio {kind}", charge=False)
     est = ai_ledger.estimate_units("higgsfield:" + path, 1)
     try:
         from . import media_approval as _ma
@@ -452,7 +452,7 @@ def finish_job(sub, ok, why=""):
     hid = (sub or {}).get("_hold")
     if not hid: return 0
     from . import credits as _cr
-    if ok: return _cr.settle(hid, sub.get("_qty", 1), provider_cost_usd=sub.get("_cost"), detail=str(sub.get("request_id") or "")[:60])
+    if ok: return _cr.settle(hid, sub.get("_qty", 1), provider_cost_usd=sub.get("_cost"), detail="Delivered creative")
     return _cr.release(hid, why or "failed")
 
 def status(request_id):

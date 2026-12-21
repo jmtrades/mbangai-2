@@ -2537,16 +2537,44 @@ class AdSetUndeliverable(RuntimeError):
 
 _LATE_LOCK = threading.Lock()
 
+def saved_creative(mid, jid, username, expected=None):
+    """Use the same destination rules as library(). A queued event in RAM is not a receipt."""
+    from . import workers
+    row = db.q("""SELECT m.meta,t.title FROM messages m JOIN threads t ON t.id=m.thread_id
+                  WHERE m.id=? AND m.role='assistant' AND t.username=? AND t.source=?
+                  AND t.archived=0 AND COALESCE(t.test,0)=0""", (mid, username, SOURCE), one=True)
+    if not row or workers.is_test_row(row["title"]):
+        return False
+    events = json.loads(row["meta"] or "{}").get("events", [])
+    for event in reversed(events):
+        job = event.get("job") or {}
+        if event.get("t") == "card" and event.get("kind") == "creative" and job.get("id") == jid:
+            return not expected or (job.get("status") == expected.get("status")
+                                    and job.get("url") == expected.get("url"))
+    return False
+
+
 def _late_event(mid, ev):
     """Put one card on a chat message outside its turn: on the live turn while it still runs, otherwise appended to the saved message
     (the chat on reload and the Library both read creative cards from there). Returns the saved event, None when there is no message."""
+    # Paid workers may update only their own previously persisted card.
+    dest_user = ev.pop("_deliver_to", None)
+    if dest_user and not saved_creative(mid, ev["job"]["id"], dest_user):
+        return None
     lv = live(mid)
-    if lv and not lv.done: return lv.emit({k: v for k, v in ev.items() if k != "at"})
+    if lv and not lv.done:
+        if ev.get("kind") != "creative":
+            return lv.emit({k: v for k, v in ev.items() if k != "at"})
+        with lv._lock:
+            if not lv.done:
+                out = lv.emit({k: v for k, v in ev.items() if k != "at"})
+                lv.persist()
+                job = ev["job"]
+                return out if saved_creative(mid, job["id"], lv.user["username"], job) else None
     with _LATE_LOCK:   # several renders finish close together: one read-modify-write of the message at a time
         row = db.q("SELECT m.text,m.meta FROM messages m JOIN threads t ON t.id=m.thread_id WHERE m.id=? AND t.archived=0", (mid,), one=True)
         if not row: return None
         out = {**ev, "at": ev["at"] if ev.get("at") is not None else len(row["text"] or ""), "ts": 0, "late": True}
-        if lv: lv.events.append(out)
         m = json.loads(row["meta"] or "{}")
         events = m.setdefault("events", [])
         jid = (out.get("job") or {}).get("id") if out.get("kind") == "creative" else None
@@ -2561,6 +2589,9 @@ def _late_event(mid, ev):
         if len(encoded)>400000:
             return None
         db.x("UPDATE messages SET meta=? WHERE id=?", (encoded, mid))
+        if dest_user and not saved_creative(mid, jid, dest_user, out["job"]):
+            return None
+        if lv: lv.events.append(out)
     return out
 
 def _adset_card_message(thread_id, user):
@@ -3734,6 +3765,11 @@ def _clean_keep_refs(t, skill):
 LIVE_JOB = ("queued", "generating", "checking")
 ASPECT_RX = [("9:16", r"\b(?:9:16|vertical|portrait|stor(?:y|ies)|reels?|tiktok|shorts)\b"), ("16:9", r"\b(?:16:9|landscape|horizontal|youtube|widescreen)\b"), ("1:1", r"\b(?:1:1|square)\b")]
 def _aspect(text, kind):
+    # An explicit placement wins over broad descriptors like "portrait".
+    if kind == "image":
+        ratio = re.search(r"\b(4:5|9:16|16:9|1:1)\b", text or "")
+        if ratio:
+            return ratio[1]
     for a, rx in ASPECT_RX:
         if re.search(rx, text or "", re.I): return a
     return "9:16" if kind == "video" else "1:1"
@@ -3743,15 +3779,18 @@ def _creative_brief(kind, req, user):
     try: prof = member_context.profile(user)   # P9 #13
     except Exception: prof = {}
     offer = str(prof.get("offer") or "a coaching programme"); niche = str(__import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners"))
-    fb_head = re.sub(r"\s+", " ", f"{offer}".strip())[:48]
-    image_fallback = {"prompt": f"Scroll-stopping square ad graphic for {offer} aimed at {niche}. Bold clean headline text '{fb_head}', high-contrast editorial layout, "
-                                "one striking object metaphor for the transformation, warm studio lighting, premium magazine look, generous negative space.", "headline": fb_head, "angle": "The offer, stated plainly"}
+    from . import ad_direction
+    fb_head = ad_direction.copy_line(re.sub(r"(?i)^DEMO\s+", "", offer.strip()), 90, exact=True) if prof.get("offer") else ""
+    image_fallback = {"prompt": f"Editorial photo for {offer} aimed at {niche}. Show the specific tool or material in use. "
+                               "Natural light, generous negative space, no lettering or logos.",
+                      "headline": fb_head, "cta": "Learn more" if fb_head else "", "angle": "The offer, stated plainly"}
     fallback = image_fallback if kind == "image" else {"prompt": "", "headline": "", "angle": "", "unavailable": True}
     if not (llm.available() or llm._proxied()): return fallback, False
     direction = ""
     if kind == "video":
         aspect = _aspect(req, kind)
-        seconds = 5 if client() else 10
+        from . import video_long
+        seconds = video_long.runtime(req, default=5 if client() else 10)
         direction = (
             f"VIDEO: {aspect}, {seconds} seconds. Choose one in-market buyer, their desired payoff and one action. Start in motion with an object or decision unique to this audience. "
             "Choose the format from the client's method and audience obstacle. Show the actual process in a specific setting. "
@@ -3765,7 +3804,9 @@ def _creative_brief(kind, req, user):
             "An AI-generated presenter is allowed and must be described as clearly AI-generated. "
             + ("IMAGE: Choose one supported buying reason and show it through an actual object, step or tool from the buyer's environment. "
                "Design a full-bleed editorial photograph, grounded in the offer's materials, palette and light. Avoid generic offices and stock metaphors. "
-               "Use one original short headline (max 7 words, quoted) and one accurate next step with legible hierarchy. "
+               "Describe a text-free photo only. Never include headline, CTA, words, lettering or logos in the scene prompt. "
+               "Put the headline (max 7 words), optional supporting line (sub), and one accurate next step (cta) in separate JSON fields. "
+               "Keep any exact copy the user supplied, and leave all three fields empty for a text-free request. "
                if kind == "image" else
                direction)
             + "Max 140 words. Return JSON {\"prompt\": \"...\", \"headline\": \"the quoted headline or ''\", \"angle\": \"one line: the ad angle\"}")
@@ -3776,12 +3817,13 @@ def _creative_brief(kind, req, user):
         if not isinstance(out, dict) or not isinstance(out.get("prompt"), str): return fallback, False
         pr = out["prompt"].strip()
         if len(pr.split()) < 8 or (kind == "video" and ("[" in pr or len(pr) > 850)): return fallback, False
-        hl = str(out.get("headline") or "")[:80]
+        hl = str(out.get("headline") or "")
         if "[" in pr or "[" in hl:   # P9 addendum L3: nothing bracketed is ever rendered into an ad image: profile value, else dropped
             from . import fallback as _fb
             pr = re.sub(r"\[[^\]\n]{1,80}\]", lambda m: _fb.placeholder_value(m.group(0)[1:-1], prof) or "", pr)
             hl = re.sub(r"\[[^\]\n]{1,80}\]", lambda m: _fb.placeholder_value(m.group(0)[1:-1], prof) or "", hl).strip() or fb_head
-        return {"prompt": pr[:850], "headline": hl, "angle": str(out.get("angle") or "")[:160]}, True
+        return {"prompt": pr[:850], "headline": hl, "angle": str(out.get("angle") or "")[:160],
+                "sub": str(out.get("sub") or ""), "cta": str(out.get("cta") or "")}, True
     except llm.LLMError:
         return fallback, False
 
@@ -3806,13 +3848,14 @@ def receipt_adjust(mid, delta):
     t = live(mid)
     if t is not None and not getattr(t, "done", False):
         t.receipt_delta = float(t.__dict__.get("receipt_delta") or 0) + delta; return True
-    r = db.q("SELECT meta FROM messages WHERE id=?", (mid,), one=True)
-    if not r: return False
-    try: m = json.loads(r.get("meta") or "{}")
-    except Exception: m = {}
-    m["credits"] = round(max(0.0, float(m.get("credits") or 0) + delta), 2)
-    db.x("UPDATE messages SET meta=? WHERE id=?", (json.dumps(m, default=str)[:400000], mid))
-    return True
+    with _LATE_LOCK:
+        r = db.q("SELECT meta FROM messages WHERE id=?", (mid,), one=True)
+        if not r: return False
+        try: m = json.loads(r.get("meta") or "{}")
+        except (ValueError, TypeError): return False
+        m["credits"] = round(max(0.0, float(m.get("credits") or 0) + delta), 2)
+        db.x("UPDATE messages SET meta=? WHERE id=?", (json.dumps(m, default=str), mid))
+        return True
 
 def t_video_edit(turn, sid, c, user):
     from . import video_projects
@@ -3845,19 +3888,29 @@ def t_creative(turn, sid, c, user):
         return {"tool": "creative", "status": "not_allowed", "message": "Image and video generation is switched on for the workspace owner and coaches. "
                 "Ask for the ads package and I'll write the brief."}
     if kind == "video":
-        from . import film_plan
-        if film_plan.requested(turn.user_text or ""):
+        from . import film_plan, video_long
+        if film_plan.requested(turn.user_text or "") and (video_long.runtime(turn.user_text) or 0) <= film_plan.MAX_STORYBOARD_SECONDS:
             if member and user.get("role") != "owner":
                 turn.step(sid, label="Film studio requires the workspace owner", status="blocked")
                 return {"tool": "creative", "kind": "video", "status": "not_allowed",
                         "message": "Ask the workspace owner to create the film. No footage was ordered."}
             return film_plan.for_chat(turn, sid, user, _aspect(turn.user_text, kind))
+    from . import ad_styles as _ads, video_long as _vl
+    from .provider_scrub import creative_text
     rc = _render_credits()
+    preview = kind == "video" and bool(re.search(r"\b(?:quick|motion) preview\b", turn.user_text or "", re.I))
+    presenter = kind == "video" and not preview and bool(re.search(r"\b(?:presenter|talking head|spokesperson)\b", turn.user_text or "", re.I))
+    seconds = style = None
     if kind == "video":
+        style = _ads.resolve(c.get("style"), c.get("custom_style"), turn.user_text or c.get("prompt") or "")
+        if presenter:
+            from . import media_approval
+            seconds = _vl.runtime(turn.user_text, default=int(media_approval.params("ugc").get("duration") or 5))
+        else:
+            seconds = _vl.runtime(turn.user_text, default=_ads.MIN_SECONDS if style else (5 if member else 10))
         try:
-            from . import media_credits as _mc, video_long as _vl2, ad_styles as _ads2
-            secs = _vl2.parse_seconds(turn.user_text, c.get("prompt"), default=_ads2.MIN_SECONDS) or _ads2.MIN_SECONDS
-            rc = _mc.video_credits(secs)
+            from . import media_credits as _mc
+            rc = _mc.video_credits(seconds)
         except Exception:
             pass
     need = round(rc + (usage.answer_cap() if rc else 0), 2)
@@ -3884,16 +3937,24 @@ def t_creative(turn, sid, c, user):
     aspect = _aspect(turn.user_text + " " + str(c.get("prompt") or ""), kind)
     turn.step(sid, label="Writing the creative brief from your profile", status="running")
     req = scrub(str(c.get("prompt") or turn.user_text))
-    _m = re.search(r"\b\d{1,2}\s*-?\s*(?:seconds?|secs?|s)\b", turn.user_text or "", re.I)
-    if _m and not re.search(r"\b\d{1,2}\s*-?\s*(?:seconds?|secs?|s)\b", req, re.I): req = f"{req} ({_m.group(0)})"
+    if kind == "video" and _vl.runtime(req) != seconds:
+        req = f"{seconds}-second video. {scrub(turn.user_text) or req}"
     if kind == "video" and _aspect(req, kind) != aspect:
         req = f"{aspect} video. {req}"
-    preview = kind == "video" and bool(re.search(r"\b(?:quick|motion) preview\b", turn.user_text or "", re.I))
-    presenter = kind == "video" and not preview and bool(re.search(r"\b(?:presenter|talking head|spokesperson)\b", turn.user_text or "", re.I))
+    if presenter and seconds > _vl.SEGMENT_SECONDS and not preview:
+        # A long presenter ad needs a storyboard and a fresh whole-film quote.
+        if member and not creative_jobs.presenter_consent():
+            usage.turn_side_spent(-need)
+            message = "Confirm the AI presenter terms in Your ads before making this video. Nothing was charged."
+            turn.step(sid, label="Review presenter terms", status="blocked")
+            turn.say(message)
+            return {"tool":"creative", "kind":kind, "status":"needs_consent", "credits":0, "message":message}
+        style, presenter = "ugc_presenter", False
     if presenter:
         # Use only the member's spoken line. Camera directions and model-written briefs are never dialogue.
         lines = re.findall(r'["“]([^"“”\n]+)["”]', turn.user_text)
         if len(lines) != 1 or not lines[0].strip():
+            usage.turn_side_spent(-need)
             message = "Put the exact line for the AI presenter in double quotes (up to 16 words). No clip was started."
             turn.step(sid, label="Waiting for your presenter script", status="blocked")
             turn.say(message)
@@ -3902,12 +3963,22 @@ def t_creative(turn, sid, c, user):
     else:
         brief, _ = _creative_brief(kind, req, user)
     if brief.get("unavailable"):
+        usage.turn_side_spent(-need)
         turn.step(sid, label="Video studio is unavailable right now", status="blocked")
         turn.say("Video studio couldn't write this ad just now. Nothing was charged. Try again in a moment.")
         return {"tool": "creative", "kind": kind, "status": "unavailable", "credits": 0, "message": "Video studio couldn't write this ad just now. Nothing was charged. Try again in a moment."}
+    brief = {**brief, **{k: creative_text(str(brief.get(k) or "")) for k in ("headline", "sub", "cta", "angle")}}
+    image_copy = None
+    if kind == "image":
+        from . import ad_direction
+        if ad_direction.text_free(turn.user_text):
+            brief.update(headline="", sub="", cta="")
+        else:
+            brief.update({k:creative_text(v) for k,v in ad_direction.quoted_copy(turn.user_text).items()})
+        image_copy = {k: brief[k] for k in ("headline", "sub", "cta", "angle")}
     prompt = mbang._de_before_after(scrub(brief["prompt"]))[:850]
     spec = f"{aspect} · with sound" if kind == "video" else f"{aspect} image · high detail"
-    if kind == "video" and not member and not presenter and not preview:   # the full 10-15 s ad: hook overlay, captions, VO script, 3 variations. Planning is free; rendering all shots is a separate owner press.
+    if kind == "video" and not member and not presenter and not preview and seconds <= _vl.SEGMENT_SECONDS:   # the full 10-15 s ad: hook overlay, captions, VO script, 3 variations. Planning is free; rendering all shots is a separate owner press.
         from . import creative_cut
         try:
             try: prof = member_context.profile(user)   # P9 #13
@@ -3923,36 +3994,40 @@ def t_creative(turn, sid, c, user):
             from . import media_approval as _ma
             pro = _ma.active() and creative_jobs.M.configured()
         except Exception: pro = False
-        if pro: spec = "Professional render · 1080p · 5 s" if kind == "video" else "Professional render · 2K image"
+        if pro: spec = f"Professional render · {seconds} s" if kind == "video" else f"Professional render · {aspect} image"
     if member and kind == "video" and not preview and not pro and not creative_jobs._video_on():
+        usage.turn_side_spent(-need)
         message = "AI video is unavailable. You can choose a motion preview using workspace credits."
         turn.step(sid, label="Video studio unavailable", status="blocked")
         turn.say(message)
         return {"tool": "creative", "kind": kind, "status": "unavailable", "credits": 0, "message": message}
     if presenter:
-        j = creative_jobs.start_presenter(brief["prompt"], user=user["username"], turn={"mid": turn.mid, "credits": need} if need else None)
-        spec = "AI-generated presenter · 9:16"
+        j = creative_jobs.start_presenter(brief["prompt"], user=user["username"], chat_card=True, seconds=seconds,
+                                          turn={"mid": turn.mid, "credits": need} if need else None)
+        spec = f"AI-generated presenter · 9:16 · {seconds} s"
     else:
-        from . import ad_styles as _ads, ad_trends as _tr, video_long as _vl
-        style = _ads.resolve(c.get("style"), c.get("custom_style"), turn.user_text or req) if kind == "video" else None
+        from . import ad_trends as _tr
         custom_style = c.get("custom_style")
         hook = None
         if kind == "video" and _tr.wants_trends(turn.user_text or req):
-            planned = _tr.plan(prompt, seconds=_vl.parse_seconds(turn.user_text, req, default=_ads.MIN_SECONDS) or _ads.MIN_SECONDS, aspect=aspect)
+            planned = _tr.plan(prompt, seconds=seconds, aspect=aspect)
             style = "custom"
             custom_style = planned.get("style_directive") or planned.get("custom")
             hook = planned.get("hook")
             prompt = f"{prompt} Style: {custom_style}"[:850]
-        seconds = _vl.parse_seconds(turn.user_text, req, default=_ads.MIN_SECONDS) if kind == "video" and style else None
-        j = creative_jobs.start(kind, aspect, prompt, user=user["username"], fallback=(kind != "video") or preview, ask=req,
-                                inhouse=(member and not pro) or preview, ai=True, preview=preview,
-                                turn={"mid": turn.mid, "credits": need} if need else None, pro=pro,
-                                style=style, custom_style=custom_style, seconds=seconds, hook=hook)
+        try:
+            j = creative_jobs.start(kind, aspect, prompt, user=user["username"], fallback=(kind != "video") or preview, ask=req,
+                                    inhouse=(member and not pro) or preview, ai=True, preview=preview, copy=image_copy,
+                                    turn={"mid": turn.mid, "credits": need} if need else None, pro=pro, chat_card=True,
+                                    style=style, custom_style=custom_style, seconds=seconds, hook=hook)
+        except creative_jobs.NeedBrief as exc:
+            j = {"status":"needs_brief", "message":creative_text(str(exc)) + " Nothing was charged."}
     if (j or {}).get("status") == "needs_confirmation" and not presenter:
+        usage.turn_side_spent(-need)
         from . import paused_builds
         amount = j["credit_estimate"]
         options = dict(aspect=aspect, prompt=prompt, ask=req, style=style, custom_style=custom_style,
-                       hook=hook, seconds=seconds, confirmed_credits=amount)
+                       hook=hook, seconds=seconds, copy=image_copy, confirmed_credits=amount)
         row = paused_builds.request_confirm("film_render", user, {"options":options,"kind":kind,
             "client":member_context.FOR_CLIENT.get(), "thread":turn.tid}, thread_id=turn.tid, need=amount)
         if row.get("status") == "awaiting_confirm":
@@ -3961,7 +4036,8 @@ def t_creative(turn, sid, c, user):
         return {"tool":"creative", "kind":kind, "status":row.get("status"), "credits":0,
                 "message":f"Confirm {amount:g} credits to start this render. Nothing has been charged."}
     if not (j or {}).get("id"):
-        message = (j or {}).get("message") or "Generation couldn't start. No render was charged."
+        usage.turn_side_spent(-need)
+        message = creative_text((j or {}).get("message") or "Generation couldn't start. No render was charged.")
         if (j or {}).get("status") == "needs_consent":
             message += " Open Your ads and choose AI presenter to review the terms."
         turn.step(sid, label="Generation not started", status="blocked", detail=message[:200])
@@ -3970,7 +4046,7 @@ def t_creative(turn, sid, c, user):
                 "credits": 0, "message": message}
     inh = j.get("source") == "inhouse"
     if kind == "video" and not presenter:
-        duration = ((j or {}).get("settings") or {}).get("duration")
+        duration = j.get("seconds") or seconds or ((j or {}).get("settings") or {}).get("duration")
         spec = f"{(j or {}).get('aspect') or aspect}" + (f" · {duration} s" if duration else "")
         if preview: spec = f"Motion preview · {aspect}"
     if (j or {}).get("source") == "xai_video":
@@ -3990,9 +4066,18 @@ def t_creative(turn, sid, c, user):
     if copy_gate.broken_line(_hl): _hl = ""   # F-145 (c): no half-sentence headline on the card
     card = {"t": "card", "kind": "creative", "job": j, "headline": safe(_hl), "angle": safe(brief.get("angle") or ""), "spec": spec,
             "credits": (j or {}).get("credit_estimate") or (_render_credits() if (j or {}).get("source") in ("inhouse", "xai", "xai_video", "pro") else creative_jobs.C.HIGGSFIELD_QUALITY[kind]["credits"])}
-    ev = turn.emit(card)
+    pending = j.get("status") == "queued" and not inh
+    try:
+        ev = turn.emit(card)
+        if pending:
+            creative_jobs.release_card(j["id"], turn.mid, ev.get("at"))
+    except Exception:
+        if pending:
+            creative_jobs.undeliverable(j["id"])
+            creative_jobs.reconcile_turn(j["id"])
+        raise
     st = (j or {}).get("status")
-    if st in ("needs_key", "cap", "busy", "no_credits", "needs_credits"):
+    if st in ("needs_key", "cap", "busy", "no_credits", "needs_credits", "failed", "canceled"):
         try: creative_jobs.reconcile_turn((j or {}).get("id"))   # P0-03: nothing rendered -> off the receipt again
         except Exception: pass
         turn.step(sid, label="The studio couldn't finish this" if st == "no_credits" else "Generation not started", status="blocked", detail=(j or {}).get("message", "")[:200])

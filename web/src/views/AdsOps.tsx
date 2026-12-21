@@ -23,6 +23,7 @@ const MODES: [string, string, string][] = [["diagnose", "Diagnose", "Read-only: 
 const FLAG: Record<string, string> = { ctr_low: "Click rate low", loser: "Spending without booked calls", freq_low: "Too few impressions per lead", winner: "Winner", freq_high: "Shown too often" };
 
 export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) {
+  const [showEditor, setShowEditor] = React.useState(false);
   const pitch = useIsDemo(); const ws = React.useContext(WorkspaceContext);
   const acct = useAsync(() => api<{ account: { id: string; name: string } | null; mode: string; allowlist?: string[]; needs?: string }>("/api/ads/account"));
   const latest = useLatestRun<AdsOut>("ads_ops");
@@ -33,7 +34,7 @@ export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) 
   const run = latest.run, o = run?.output;
   return (
     <>
-      <PageHeader title="Ads ops" subtitle={ov("Reads your ad account against the ad rules, shows you exactly where money's leaking and builds new tests paused at zero spend. Nothing moves budget without you.", "Reads the ad account against your course's ad rules, flags what's wasting money, and builds tests that start paused at zero budget. Budget changes wait for you.")} actions={<Demo title="Practice account with fictional data" />} />
+      <PageHeader title="Ads ops" subtitle={ov("Reads your ad account against the ad rules, shows you exactly where money's leaking and builds new tests paused at zero spend. Nothing moves budget without you.", "Reads the ad account against your ad rules, flags what's wasting money, and builds tests that start paused at zero budget. Budget changes wait for you.")} actions={<Demo title="Practice account with fictional data" />} />
       <Card className="mb-4">
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
           {needs ? <><Badge tone="warn">{needs}</Badge><span className="text-muted-foreground">Add the Meta key in Connections, then run Diagnose (read-only). The webinar and VSL side already runs on your data.</span></> : <>
@@ -47,7 +48,10 @@ export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) 
         hint="Draft three angles with three ads each, video scripts, shot lists and a test plan. Pick a concept below to make the visuals."
         defaultText={client ? `Make ads for this client.\n${initialBrief}` : "Make ads for my main offer: cold traffic to the webinar / booked call"} extra={(d) => <AdCards did={d.id} client={client} />} /></div>
       {(me.user.role === "owner" || me.user.role === "coach") && <YourAds client={client} initialBrief={initialBrief} />}
-      {!ws && (me.user.role === "owner" || me.user.role === "coach") ? <AdGenerator client={client} initialBrief={initialBrief} /> : null}
+      {(me.user.role === "owner" || (!ws && me.user.role === "coach")) && <details className="mb-4" onToggle={e => setShowEditor(e.currentTarget.open)}>
+        <summary className="cursor-pointer rounded-md border px-4 py-3 text-sm font-medium">Edit a saved image or use a video reference</summary>
+        {showEditor && <AdGenerator key={client} client={client} initialBrief={initialBrief} />}
+      </details>}
       </>}</AdClient>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
         <Card className="self-start">

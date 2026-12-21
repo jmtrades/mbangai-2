@@ -165,7 +165,7 @@ def quote(path, seconds=1):
     return {"credits":credits,"usd":amount,"units":count,"action":action,"qty":qty}
 
 
-def ranking(kind, capability, seconds, aspect, *, premium=False, with_audio=False):
+def ranking(kind, capability, seconds, aspect, *, premium=False, with_audio=False, video_input=False):
     matches=[]
     for path,row in ENTRIES.items():
         if kind!=row["kind"] or capability not in row["capabilities"]:
@@ -179,7 +179,9 @@ def ranking(kind, capability, seconds, aspect, *, premium=False, with_audio=Fals
         ratios=row["fields"].get("aspect_ratio",{}).get("enum",[])
         if ratios and aspect not in ratios:
             continue
-        if "video_urls" in row["required"]:
+        # Only a dedicated, explicitly priced video-input contract. Optional
+        # video-conditioning tariffs on mixed-media routes are not inferred.
+        if ("video_urls" in row["required"]) != video_input:
             continue
         matches.append(path)
     return sorted(matches,key=lambda x: (not ENTRIES[x].get("mode"),ENTRIES[x]["rate_usd"],ENTRIES[x]["rank"]))

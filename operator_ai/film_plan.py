@@ -435,6 +435,9 @@ def draft(user, request, *, saved=None, used=()):
     return validate(p), "script" if request.get("script") else "outline"
 
 
+MAX_STORYBOARD_SECONDS = 12 * 15  # This editor supports twelve scenes. Longer films use the chained renderer.
+
+
 def requested(text):
     """Preserve explicit requests for a single clip, presenter and motion preview."""
     if re.search(
@@ -456,8 +459,9 @@ def for_chat(turn, sid, user, aspect):
     from . import film_studio
 
     text = turn.user_text
-    m = re.search(r"\b(\d+)\s*-?\s*(?:seconds?|secs?|s)\b", text, re.I)
-    duration = max(6, min(180, int(m[1]))) if m else 15
+    from . import video_long
+    requested_seconds = video_long.runtime(text)
+    duration = max(6, min(MAX_STORYBOARD_SECONDS, requested_seconds or 15))
     turn.step(sid, label="Planning the video storyboard", status="running")
     client = member_context.FOR_CLIENT.get() or ""
     try:
@@ -477,7 +481,7 @@ def for_chat(turn, sid, user, aspect):
                 duration=duration,
                 aspect=aspect,
                 style=ad_styles.infer(text),
-                match_timing=not m,
+                match_timing=requested_seconds is None,
                 match_format=not re.search(
                     r"\b(?:9:16|16:9|1:1|square|landscape|vertical|wide|horizontal|portrait)\b",
                     text,

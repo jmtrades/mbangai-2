@@ -37,6 +37,13 @@ def parse_seconds(*texts, default=None):
     return clamp(max(found))
 
 
+def runtime(request, default=None):
+    """Runtime belongs to the order. Quoted dialogue and the duration of an offer are copy."""
+    text = re.sub(r'["“][^"”\n]*["”]', " ", str(request or ""))
+    text = re.sub(r"(?i)\b\d{1,3}[- ]*(?:second|minute|min|sec)s?[- ]+(?:consultations?|calls?|appointments?|workshops?|lessons?|sessions?)\b", " ", text)
+    return parse_seconds(text, default=default)
+
+
 def clamp(seconds):
     try:
         n = int(seconds)

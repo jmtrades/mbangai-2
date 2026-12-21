@@ -1424,6 +1424,55 @@ def _v2_release(hid, why="action didn't run"):
     return back
 
 
+def _settle_parts(c, h, actual_qty, provider_cost_usd, detail):
+    """Apply one held debit on the caller's open credit transaction."""
+    hid = h["id"]
+    actual = cost(h["action"] or h["kind"], actual_qty)
+    if actual > h["amount"] + 1e-9:
+        raise ValueError(f"actual {actual:g} credits is more than the {h['amount']:g} held: take a new hold for the rest")
+    kept, ret = L.split_parts(json.loads(h["parts"] or "[]"), actual)
+    L.restore(c, ret, "settle:" + hid, kind="settle", hold_id=hid, provider_cost_usd=provider_cost_usd,
+              detail=f"settled at {actual:g} of {h['amount']:g} held {detail}".strip())
+    c.execute("UPDATE credit_holds SET status='committed', settled=?, provider_cost_usd=?, parts=? WHERE id=? AND status='held'",
+              (actual, provider_cost_usd, json.dumps(kept), hid))
+    return actual
+
+
+def settle_film(job_id, holds):
+    """The reference still and footage have one delivery. Commit both or neither."""
+    if not holds:
+        return
+    if len(holds) == 1:
+        hid, qty = holds[0]
+        settle(hid, qty, detail="Finished video")
+        return
+    version_two = _v2()
+    with _lock:
+        with L.txn() as c:
+            for hid, qty in holds:
+                h = c.execute("SELECT * FROM credit_holds WHERE id=?", (hid,)).fetchone()
+                if not h or h["status"] not in ("held", "committed") or h["qty"] != qty:
+                    raise ValueError("Invalid film reservation")
+                if version_two and h["job_id"] != job_id:
+                    raise ValueError("Reservation belongs to a different film")
+                if h["status"] == "committed":
+                    continue
+                if version_two:
+                    _settle_parts(c, h, qty, None, "Finished video")
+                else:
+                    c.execute("UPDATE credit_holds SET status='committed' WHERE id=? AND status='held'", (hid,))
+                    bucket = "allowance" if not h["from_topup"] else ("topup" if not h["from_allow"] else "both")
+                    c.execute("INSERT INTO credit_ledger(ts,kind,amount,bucket,username,ref,detail) VALUES(?,?,?,?,?,?,?)",
+                              (time.time(), "debit", -h["amount"], bucket, h["username"], h["kind"],
+                               f"{_q(qty)} {h['kind']} Finished video"))
+        # Low-balance notifications are outside the settlement transaction.
+        try:
+            _warn_if_low()
+        except Exception:
+            from . import swallowed
+            swallowed.note("credits.film_warning")
+
+
 def settle(hid, actual_qty, provider_cost_usd=None, detail=""):
     """Charge the ACTUAL amount of a held action (never more than the hold: a bigger job needs a new hold) and give back the rest.
     Records the provider cost on the settle row. Safe to call twice."""
@@ -1434,14 +1483,7 @@ def settle(hid, actual_qty, provider_cost_usd=None, detail=""):
         with L.txn() as c:
             h = c.execute("SELECT * FROM credit_holds WHERE id=?", (hid,)).fetchone()
             if not h or h["status"] != "held": return 0
-            actual = cost(h["action"] or h["kind"], actual_qty)
-            if actual > h["amount"] + 1e-9:
-                raise ValueError(f"actual {actual:g} credits is more than the {h['amount']:g} held: take a new hold for the rest")
-            kept, ret = L.split_parts(json.loads(h["parts"] or "[]"), actual)
-            L.restore(c, ret, "settle:" + hid, kind="settle", hold_id=hid, provider_cost_usd=provider_cost_usd,
-                      detail=f"settled at {actual:g} of {h['amount']:g} held {detail}".strip())
-            c.execute("UPDATE credit_holds SET status='committed', settled=?, provider_cost_usd=?, parts=? WHERE id=? AND status='held'",
-                      (actual, provider_cost_usd, json.dumps(kept), hid))
+            actual = _settle_parts(c, h, actual_qty, provider_cost_usd, detail)
         _warn_if_low()
     return actual
 

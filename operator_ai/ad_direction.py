@@ -43,6 +43,23 @@ _NO_TYPE = re.compile(
 )
 
 
+def quoted_copy(request):
+    """Only quoted, explicitly labelled copy overrides the proposed creative."""
+    result = {}
+    for key, label in (("headline", "headline|title"), ("sub", "subline|subheading|supporting line"),
+                       ("cta", "cta|call to action|button")):
+        match = re.search(
+            rf"""\b(?:{label})\b\s*(?:(?:is|says?|reads?|of)\s*|[:=]\s*)?(?:"([^"\n]+)"|“([^”\n]+)”|'([^'\n]+)'|‘([^’\n]+)’)""",
+            str(request or ""), re.I)
+        if match:
+            result[key] = next(v.strip() for v in match.groups() if v)
+    return result
+
+
+def text_free(text):
+    return bool(_NO_TYPE.search(str(text or "")))
+
+
 def _image_direction(brief):
     # Explicit art direction takes precedence over the default photographic brief.
     if re.search(r"\b(?:illustrat\w*|vector|watercolou?r|sketch|line art|drawing|painted|ink wash|woodcut)\b", brief, re.I):
