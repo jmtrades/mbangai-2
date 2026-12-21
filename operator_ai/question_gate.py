@@ -112,14 +112,16 @@ def to_coach(p, text, quick=False):
 # A refusal belongs to the conversation, never to an outstanding intake field.
 # Strip only an explicit correction, preserving any new question or new request.
 _RESET = re.compile(
-    r"^\W*(?:(?:no|please|actually|sorry|hey)\b[\s,!.]*)*"
-    r"(?:(?:(?:stop|quit|don['’]?t|do not|never)\s+(?:keep\s+)?(?:writ\w*|giv\w*|mak\w*|send\w*|generat\w*|draft\w*|show\w*)"
-    r"|i\s+(?:did(?:n['’]?t| not)\s+ask\s+for|don['’]?t\s+(?:want|need)|do not\s+(?:want|need))"
+    r"^\W*(?:(?:no|please|actually|sorry|hey|bro)\b[\s,!.]*)*"
+    r"(?:(?:(?:stop|quit|don['’]?t|do not|never)\s+(?:keep\s+)?(?:do|writ\w*|giv\w*|mak\w*|send\w*|generat\w*|draft\w*|show\w*)"
+    r"|(?:i['’]?m|i am) not asking for|i never asked (?:you )?for"
+    r"|i\s+(?:did(?:n['’]?t| not)\s+ask\s+(?:you\s+)?for|don['’]?t\s+(?:want|need)|do not\s+(?:want|need))"
     r"|no(?:\s+more)?|(?:why\s+(?:do|are)\s+)?you(?:['’]re| are)?\s+keep\s+(?:giving|writing|sending))"
     r"\s+(?:(?:me|us|any|more|a|the|another|that|these|sales|call|dm|video|ad|vsl|same)\s+){0,7}scripts?\b)"
     r"|^\W*(?:(?:no|please|actually)\b[\s,!.]*)*(?:stop repeating (?:yourself|that)|"
+    r"(?:just )?answer my question|(?:that['’]?s )?not what i asked|you (?:sent|gave) me this before|stop going (?:round )?in circles|"
     r"(?:you(?:['’]re| are)|we(?:['’]re| are)) going (?:round )?in circles|"
-    r"you(?:['’]re| are) repeating yourself|(?:that['’]s |this is |you(?:['’]re| are) using )?(?:the )?wrong (?:client|offer|conversation|business))\b",
+    r"you(?:['’]re| are) repeating yourself|(?:that['’]s |this is |you(?:['’]re| are) using )?(?:the )?(?:wrong|different) (?:client|offer|conversation|business))\b",
     re.I,
 )
 
@@ -127,9 +129,12 @@ _RESET = re.compile(
 def correction(text):
     t = (text or "").strip()
     m = _RESET.match(t)
-    if not m: return None
+    if not m:
+        veto = re.search(r"[,\s]+(?:not|without)\s+(?:(?:a|any|another|more|sales|call|ad|dm|video)\s+){0,4}scripts?[!.?]*$", t, re.I)
+        if veto and t[:veto.start()].strip(): return "script", t[:veto.start()].strip()
+        return None
     rest = re.sub(r"^[\s,;:.!?-]*(?:(?:just|instead|please|and|but|now)\b[\s,;:.!?-]*)*", "", t[m.end():], flags=re.I)
-    kind = "client" if "wrong " in m[0].lower() else "script" if "script" in m[0].lower() else "repeat"
+    kind = "client" if re.search(r"\b(?:wrong|different) ", m[0], re.I) else "script" if "script" in m[0].lower() else "repeat"
     return kind, rest
 
 
@@ -138,7 +143,9 @@ def interrupts_intake(text):
     t = strip_fill(text).strip()
     return bool(correction(t) or coach_question(t) or t.endswith("?") or re.match(
         r"^(?:please\s+)?(?:what|why|who|where|which|when|how|should (?:i|we)|can (?:you|we|i)|could (?:you|we|i)|"
+        r"(?:am|are|is|does|did|do|would|will) (?:you|this|that|it|we|i|they|my|our|the)|"
         r"tell me|explain|never mind|nevermind|cancel|stop|new topic|different question|forget (?:it|that)|"
+        r"let['’]?s start over|i(?:['’]?ve| have) already told you|"
         r"i (?:already told you|asked (?:you |about )|meant)|i['’]?m asking|that['’]?s not what i asked)\b", t, re.I))
 
 
@@ -176,6 +183,9 @@ def protect_answer(plan, text, previous, corrected=False):
     if not (corrected or coach_question(text)): return plan
     calls = plan.get("calls") or []
     fresh = corrected or bool(previous and unsolicited_script("", previous[-1]))
+    deliberate = re.search(r"^(?:(?:can|could|would) you |please )?(?:write|build|create|draft|make|generate|edit|rewrite)\b", text, re.I)
+    if deliberate and not any(c.get("tool") in ("ad_script", "video_script") or c.get("skill") == "sales_call" for c in calls):
+        return plan
     if (plan.get("action") == "reply" and bad_advice(text, str(plan.get("reply") or ""), previous, corrected)
             or any(c.get("tool") == "edit" for c in calls)
             or fresh and any(c.get("tool") in BUILD_TOOLS | {"quick_answer"} for c in calls)

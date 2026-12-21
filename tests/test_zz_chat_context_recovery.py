@@ -159,3 +159,38 @@ def test_repeated_script_never_delivered_as_advice(monkeypatch):
         assert not response["meta"].get("deliverables")
     finally:
         c.__exit__(None, None, None)
+
+
+@pytest.mark.parametrize("text", [
+    "I never asked you for a script", "don't do scripts", "I've already told you",
+    "bro stop giving me the same scripts", "Different client", "just answer my question",
+    "I'm not asking for a script", "You sent me this before", "are you serious",
+    "I want advice not a script", "I want ideas, not a sales script", "Lets start over",
+    "not what I asked", "does this work",
+])
+def test_conversational_interruptions_are_never_offers(text):
+    from operator_ai import ask_answer
+    assert ask_answer.is_new_request(text)
+
+
+def test_coach_uses_existing_rewrite_attempt_for_off_topic_script(monkeypatch):
+    from operator_ai import llm, member_method
+    prompts = []
+    def complete(system, prompt, **kwargs):
+        prompts.append(system)
+        if len(prompts) == 1: return {"answer": "Sales script: Are you ready to take the next step?"}, 0
+        return {"answer": "Measure attendance by booking delay. Compare the same weekday across two weeks before changing your calendar."}, 0
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "chat", complete)
+    monkeypatch.setattr(tenancy, "is_client", lambda: True)
+    monkeypatch.setattr(member_method, "notes_meta", lambda *args, **kwargs: [])
+    answer = coach._best_practice("Why is attendance dropping?")
+    assert len(prompts) == 2 and "unwanted script" in prompts[-1]
+    assert "booking delay" in str(answer) and "Sales script" not in str(answer)
+
+
+def test_script_refusal_can_still_request_an_email():
+    p = {"action": "tools", "calls": [{"tool": "build", "skill": "copy"}]}
+    kind, request = question_gate.correction("No more scripts. Write a welcome email.")
+    assert kind == "script" and request == "Write a welcome email."
+    assert question_gate.protect_answer(p, request, [], corrected=True) is p

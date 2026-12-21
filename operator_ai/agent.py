@@ -2092,7 +2092,7 @@ def take_answer(tid, text, user):
     t980u: any reply is the answer (a full sentence too; the relevant fact is pulled out of it) unless it clearly asks for a different thing."""
     from . import ask_answer as AA
     qa = _ask_get(tid)
-    if qa and "client_id" in qa and qa.get("client_id") != member_context.FOR_CLIENT.get():
+    if qa and "client_id" in qa and qa.get("chat_client", qa.get("client_id")) != member_context.FOR_CLIENT.get():
         _ask_clear(tid)
         return None
     if not qa or time.time() - qa["at"] > ASK_TTL or not str(text or "").strip() or len(text) > AA.MAX_ANSWER or AA.is_new_request(text):
@@ -2140,6 +2140,9 @@ def send_from_chat_line():
 NO_RECIPIENT_NOTE = ("The message is saved as a draft but it is NOT in your approval queue: it isn't addressed to a real person yet. "
                      "Tell me who it is for (their name and email, or a lead you already have) and I'll queue it for your approval.")
 def t_build(turn, sid, c, user):
+    if member_context.FOR_CLIENT.get() and c.get("client_id") and member_context.FOR_CLIENT.get() != c["client_id"]:
+        turn.say("The brief names a different client from the one selected. Choose the intended client before continuing.")
+        return {"tool": "build", "final": True, "deliverables": [], "ids": []}
     sk = c["skill"]; title = mbang.BY[sk]["title"]
     req = scrub(str(c.get("request") or "").strip())[:1900] or turn.user_text
     if sk in ("optimise", "funnel", "kpis", "report"):
@@ -2161,7 +2164,7 @@ def t_build(turn, sid, c, user):
     q = None if c.get("launch") else _needs_fact(turn, sk, req, user, c)   # t1062u: the whole launch never stops on a question; gaps are marked in the piece
     if q:   # never a generic asset: one question, prefilled suggestions from memory, then build
         if turn.tid: _ask_set(turn.tid, {"field": q["field"], "skill": sk, "request": req, "at": time.time(), "client_id": c.get("client_id") or member_context.FOR_CLIENT.get(),
-                                         "asked": list(c.get("asked") or [])})
+                                         "chat_client": member_context.FOR_CLIENT.get(), "asked": list(c.get("asked") or [])})
         turn.step(sid, label="Need one detail first", status="done")
         turn.question(f"{q['question']} {q['why']}", (q.get("suggestions") or [])[:3])
         # t976u: final, so the turn ends on the question. Without it the reply writer ran next and said "Here's your 2 ad images built" /

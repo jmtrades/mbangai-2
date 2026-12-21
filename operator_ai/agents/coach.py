@@ -1424,7 +1424,8 @@ def deattribute(a):
 # short answer echoes them easily), a claim word, or "the Prospecting lesson says". The member then saw "couldn't write the answer up".
 # Now: bp_reject names the rule, the retry tells the model exactly which rule, and bp_repair drops only the offending sentences when the
 # rest still answers. A draft that is nothing but rule breaks is still refused (no claim, name or copied wording ever reaches a member).
-BP_RETRY = {"copied": "it repeated a phrase word for word from a note; say every idea in your own words.",
+BP_RETRY = {"off_topic": "the draft repeated an earlier reply or supplied an unwanted script. Answer only the latest question directly with a concrete next step. No dialogue, script or invented facts.",
+            "copied": "it repeated a phrase word for word from a note; say every idea in your own words.",
             "attribution": "it attributed the advice ('the lesson says', 'the course covers'); state the method plainly.",
             "name": "it named a person; never name anyone.", "first_person": "it told a first-person story; speak to the member as 'you'.",
             "claim": "it made an income, results or guarantee claim; give the method, never a promised result.",
@@ -1534,7 +1535,9 @@ def _best_practice(question, r=None, history=None):
             except llm.LLMError as e:   # system-builder: a reply that isn't valid JSON (cut off at the token limit) still has its answer text
                 if getattr(e, "raw", None) and bp_answer_text({"_raw": e.raw}): return {"_raw": e.raw}, 0.0
                 raise
+        prior = _prev_turn(history)[1]
         def bad(a):   # system-builder (live 2 Dec): one reason, so the retry says what to fix and a repairable draft is repaired, not dropped
+            if question_gate.bad_advice(question, a, [prior] if prior else []): return "off_topic"
             return bp_reject(a, ns, client, vstate["used"], question, cite)
         ans = None; why = None
         for attempt in range(2):   # one automatic retry that names the rule the draft broke, before any fallback
@@ -1555,7 +1558,7 @@ def _best_practice(question, r=None, history=None):
             a = voice_style.depersonalise(a)
             if client: a = deattribute(a)   # ui-search-fixes: "the programme teaches..." is reworded, not a reason to drop the lessons
             why = bad(a)
-            if why and a:   # system-builder: drop only the sentences that break a rule (a copied run, a claim, a name); keep the rest when it still answers
+            if why and why != "off_topic" and a:   # system-builder: drop only the sentences that break a rule (a copied run, a claim, a name); keep the rest when it still answers
                 fixed = bp_repair(a, lambda x: bad(x))
                 if fixed and not bad(fixed):
                     if r is not None: r.note(f"Writer draft repaired ({why}): the offending sentences removed, the rest kept.")
