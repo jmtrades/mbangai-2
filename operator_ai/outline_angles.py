@@ -140,6 +140,85 @@ def _exercises(topic):
     return []
 
 
+def _supplied(value, limit=40):
+    """Do not turn a redacted or truncated fragment into a customer claim."""
+    raw = str(value or "").strip()
+    if not raw or len(raw) > limit or verifier.inspect(raw) or design.SLOP.search(raw):
+        return ""
+    return raw if _line(raw, limit) == raw else ""
+
+
+def _points(value):
+    raw = re.split(r"[;•\n]|→|->", str(value or ""))
+    return list(dict.fromkeys(filter(None, (_supplied(x) for x in raw))))[:3]
+
+
+def _member_edit(request, name):
+    # Only an explicit, single-line instruction in this brief. Ignore conflicting edits.
+    matches = re.findall(rf"(?im)^[ \t]*{name}[ \t]*:[ \t]*([^\r\n]+)$", request or "")
+    return matches[0].strip() if len(matches) == 1 else ""
+
+
+def _print_brief(offer):
+    # These are composition exercises, not claims that a class supplies a
+    # particular technique, material, outcome, or number of places.
+    if not re.search(r"\b(?:printmaking|linocuts?|block printing)\b", offer, re.I):
+        return []
+    coastal = bool(re.search(r"\b(?:coastal|seaside|seascape|shoreline)\b", offer, re.I))
+    edge = "the horizon" if coastal else "the outline"
+    subject = "a coastline" if coastal else "a print"
+    return [
+        (
+            "Negative space",
+            "What would you leave unprinted?",
+            f"Sketch {subject}. Leave the lightest shapes on the paper.",
+            [f"Trace {edge}", "Circle the lightest shapes", "Leave those areas white"],
+        ),
+        (
+            "Colour study",
+            "Which colour goes down first?",
+            f"Try {subject} with just two colours.",
+            ["Start with one flat shape", "Overlap a second colour", "Look where the inks meet"],
+        ),
+        (
+            "Reverse image",
+            "Turn the drawing over",
+            "Hold your sketch up to a window and look through the back.",
+            ["Check the reversed view", "Move the focal point", "Compare the two sketches"],
+        ),
+    ]
+
+
+def _angles(request, profile, offer, context):
+    """Prefer the supplied process and materials over a broad industry example."""
+    instructions = _member_edit(request, "Steps")
+    steps = _points(instructions or profile.get("mechanism"))
+    items = _points(profile.get("deliverables"))
+    question = next(
+        (line for key in ("objections", "pain")
+         if (line := _supplied(profile.get(key), 60)).endswith("?")),
+        "",
+    )
+    angles = _print_brief(offer) or _exercises(context)
+    if len(steps) == 3:
+        method = ("Process", offer, " → ".join(steps), steps)
+        if angles:
+            angles[1] = method
+        else:
+            angles = [
+                ("Opening", steps[0], offer, steps),
+                method,
+                ("Final step", steps[-1], f"{steps[0]} → {steps[-1]}", steps),
+            ]
+    if not angles:
+        return []
+    if len(items) == 3:
+        angles[2] = ("What's included", items[0], offer, items)
+    if question and len(steps) == 3:
+        angles[0] = ("Buyer question", question, offer, steps)
+    return angles
+
+
 def package(request, profile):
     """Only for newly created outlines, never applied to an existing creative or model-written package."""
     named = _NAME.search(request or "")
@@ -152,20 +231,20 @@ def package(request, profile):
     saved = _line(profile.get("business_name") or profile.get("business"), 48)
     if named and (not saved or saved.casefold() != brand.casefold()):
         profile = {}
-    offer = _line(profile.get("offer")) or brand
+    supplied_offer = _supplied(_member_edit(request, "Offer"), 56)
+    saved_offer = _line(profile.get("offer"))
+    if supplied_offer and supplied_offer.casefold() != saved_offer.casefold():
+        profile = {}  # do not make a new product inherit a different product's details
+    offer = supplied_offer or saved_offer or brand
     if not offer:
         return []
     title = brand or offer
     context = " ".join(
         [title, offer, _line(profile.get("avatar")), _line(profile.get("niche"))]
     )
-    angles = _exercises(context)
+    angles = _angles(request, profile, offer, context)
     if not angles:
-        method = [
-            _line(point, 42)
-            for point in re.split(r"[;•\n]|→|->", str(profile.get("mechanism") or ""))
-        ]
-        parts = list(dict.fromkeys(filter(None, method)))[:3]
+        parts = _points(profile.get("mechanism"))
         focus = parts[0] if parts else offer
         angles = [
             (
@@ -201,8 +280,13 @@ def package(request, profile):
             ),
         ]
     result = []
+    cta = _supplied(_member_edit(request, "CTA"), 34)
+    if not cta:
+        cta = "View the workshop" if re.search(r"\bworkshop\b", offer, re.I) else "Learn more"
+    first = _supplied(_member_edit(request, "Headline"), 60)
+    if first and first.casefold() not in {a[1].casefold() for a in angles[1:]}:
+        angles[0] = (angles[0][0], first, angles[0][2], angles[0][3])
     for (angle, headline, hook, bullets), aspect in zip(angles, ["4:5", "1:1", "9:16"]):
-        cta = "Learn more"
         cuts = [headline, *bullets, title, cta]
         copy = design.norm_copy(
             {
