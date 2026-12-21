@@ -19,8 +19,10 @@ BRIEF="A blue ceramic bowl rotates in a sunlit workshop. Static camera and textu
 
 
 def sample(row, live=False):
+    media = {"STILL":os.getenv("MBANG_SMOKE_STILL"), "END":os.getenv("MBANG_SMOKE_END"),
+             "CLIP":os.getenv("MBANG_SMOKE_CLIP")} if live else {}
     def ref(name):
-        value=os.getenv("MBANG_SMOKE_"+name) if live else "https://example.org/sample.jpg"
+        value=media[name] if live else "https://example.org/sample.jpg"
         if not value:
             raise ValueError
         return value

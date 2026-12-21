@@ -623,3 +623,13 @@ These checks are disabled unless the verification switch matches the exact host 
 | `OPERATOR_ACTIVECAMPAIGN_API_KEY` | unset | API key for that same platform account, or the configured ACTIVECAMPAIGN_API_KEY alias. |
 | `TELEGRAM_BOT_TOKEN` | unset | Platform bot credential used only for the Telegram getMe identity call in this check. |
 | `OPERATOR_TEST_GHL_PRIVATE_INTEGRATION_TOKEN` | unset | Optional dedicated sandbox credential for `OPERATOR_TEST_GHL_LOCATION_ID`. When present the read uses only that pair and never substitutes the platform credential. |
+
+## Owner creative smoke tests
+
+These optional inputs apply only to the manual smoke script. The offline dry run uses no credentials or network. An operator supplies fictional test media only for an explicitly authorised live run. Keep signed URLs private and out of the command line.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `MBANG_SMOKE_STILL` | unset | HTTPS location of the fictional start image for animation, image references and transitions. |
+| `MBANG_SMOKE_END` | unset | HTTPS location of the fictional end image for a first and last frame transition. |
+| `MBANG_SMOKE_CLIP` | unset | HTTPS location of the fictional source clip for models that require a video reference. |
