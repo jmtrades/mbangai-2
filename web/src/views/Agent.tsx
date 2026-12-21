@@ -143,12 +143,13 @@ function useThread(id: number | null, onTurnDone: () => void) {
     es.onmessage = (x) => {
       if (live.current.es !== es) return;
       let e: Ev; try { e = JSON.parse(x.data); } catch { return; }
-      watch(15000);
+      if (e.t === "done") window.clearTimeout(live.current.idle);
+      else watch(15000);
       queued.push(e);
       if (e.t !== "delta") flush();
       else if (queued.length === 1) window.requestAnimationFrame(flush);
       if (e.t === "done") {
-        ended = true; stop(); onTurnDone(); if (!noteCreditEvent(e)) creditsChanged();   // P1-7: a charge refetches the shared balance
+        ended = true; es.close(); live.current = {}; onTurnDone(); if (!noteCreditEvent(e)) creditsChanged();   // P1-7: a charge refetches the shared balance
         // t936u (A): read the saved row once at the end; if it is somehow still running, keep polling it instead of showing an empty reply
         api<Msg>(`${A}/threads/${t}/messages/${mid}`).then((m) => { if (request !== generation.current || live.current.mid) return; if (m.meta.status === "running") poll(t, mid); else if (m.text) patch(mid, (x) => ({ ...x, text: m.text, meta: { ...x.meta, ...m.meta } })); }).catch(() => null);
       }
