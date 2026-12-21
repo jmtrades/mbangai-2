@@ -497,10 +497,20 @@ def video_project_edit(pid: str, body: dict = Body(default={}), u=Depends(R("mba
 @router.post("/api/mbang/video-projects/{pid}/scenes/{index}/attach")
 async def video_project_attach(pid: str, index: int, request: __import__("fastapi").Request, name: str = "clip.mp4",
                                source_type: str = "uploaded_clip", u=Depends(R("mbang"))):
-    from . import uploads, video_projects
-    data = await request.body()
+    from . import uploads, video_projects, api_agent
+    row = video_projects.get_raw(pid)
+    if not row or (row.get("username") and row["username"] != u["username"]):
+        raise HTTPException(404, "not found")
+    if not 0 <= index < len(row["scenes"]):
+        raise HTTPException(400, "Choose an existing scene.")
     try:
-        saved = uploads.save(u["username"], name[:200], data, request.headers.get("content-type", ""))
+        saved = await api_agent.upload(request, name=name, u=u, original=True)
+        if saved.get("kind") == "image":
+            source_type = "member_real_face" if source_type == "member_real_face" else "uploaded_image"
+        elif saved.get("video"):
+            source_type = "uploaded_clip"
+        else:
+            raise HTTPException(400, "Attach a photo or a video with a picture.")
         path = uploads.file_path(u["username"], saved.get("id") or saved.get("fid"))
         if not path:
             raise HTTPException(400, "The upload didn't save.")

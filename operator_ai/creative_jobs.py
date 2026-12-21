@@ -157,7 +157,7 @@ def owned_by_current(name_or_jid):
     if not m: return False
     from . import whitelabel as _wl
     cur = _load(); j = cur.get(m.group(1)) or cur.get(_wl.legacy_id(m.group(1))); tid = _tenant_id()
-    if j and j.get("shots") and str(name_or_jid) != m.group(1):
+    if j and (j.get("shots") or j.get("reason") == "attached_media") and str(name_or_jid) != m.group(1):
         if j.get("status") != "done" or (name_or_jid != j.get("file") and
                 name_or_jid not in [v.get("file") for v in j.get("variants", [])]):
             return False

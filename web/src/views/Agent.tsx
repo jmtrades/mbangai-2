@@ -49,7 +49,7 @@ import { creditsChanged, noteCreditEvent, useCredits } from "@/lib/credits";
 import { CreditsChip } from "@/components/credits";
 import { SiteCard, DomainCard, PageThumb, type Site, type DomainRow } from "@/components/SiteCard";
 import { BrowserDictation } from "@/components/BrowserDictation";
-import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
+import { AttachButton, LinkAttachment, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
 import { amount, example, hasSymbol } from "@/lib/currency";
 
 const A = `${ASK_API}/agent`;
@@ -98,8 +98,9 @@ function useThread(id: number | null, onTurnDone: () => void) {
   const generation = React.useRef(0);
   const [msgs, setMsgs] = React.useState<Msg[] | null>(id ? null : []);
   const [err, setErr] = React.useState<string | null>(null);
-  const live = React.useRef<{ es?: EventSource; poll?: number; mid?: number }>({});
-  const stop = () => { live.current.es?.close(); if (live.current.poll) clearInterval(live.current.poll); live.current = {}; };
+  const created = React.useRef<{thread:number; mid:number; client:string} | null>(null);
+  const live = React.useRef<{ es?: EventSource; poll?: number; mid?: number; idle?: number }>({});
+  const stop = () => { window.clearTimeout(live.current.idle); live.current.es?.close(); if (live.current.poll) clearInterval(live.current.poll); live.current = {}; };
   const patch = (mid: number, f: (m: Msg) => Msg) => setMsgs((ms) => (ms ? ms.map((m) => (m.id === mid ? f(m) : m)) : ms));
 
   const poll = React.useCallback((t: number, mid: number) => {
@@ -120,24 +121,40 @@ function useThread(id: number | null, onTurnDone: () => void) {
   }, [onTurnDone]);
 
   const attach = React.useCallback((t: number, mid: number) => {
+    if (live.current.mid === mid && (live.current.poll || live.current.es)) return;
     stop(); live.current.mid = mid;
     patch(mid, (m) => ({ ...m, text: "", meta: { ...m.meta, events: [], status: "running" } }));   // the stream replays from the first event
     if (typeof EventSource === "undefined") return poll(t, mid);
     const es = new EventSource(`${A}/threads/${t}/messages/${mid}/stream`);
-    live.current.es = es; let got = 0, ended = false;
+    live.current.es = es; let ended = false;
+    const watch = (ms: number) => {
+      window.clearTimeout(live.current.idle);
+      live.current.idle = window.setTimeout(() => { if (live.current.es === es) poll(t, mid); }, ms);
+    };
+    watch(4000);
+    // Batch bursts of tokens into one state update and layout pass per frame.
+    let queued: Ev[] = [];
+    const flush = () => {
+      if (!queued.length || live.current.es !== es) return;
+      const batch = queued; queued = [];
+      patch(mid, m => batch.reduce(apply, m));
+    };
     const request = generation.current;
     es.onmessage = (x) => {
       if (live.current.es !== es) return;
       let e: Ev; try { e = JSON.parse(x.data); } catch { return; }
-      got++; patch(mid, (m) => apply(m, e));
+      watch(15000);
+      queued.push(e);
+      if (e.t !== "delta") flush();
+      else if (queued.length === 1) window.requestAnimationFrame(flush);
       if (e.t === "done") {
-        ended = true; es.close(); live.current = {}; onTurnDone(); if (!noteCreditEvent(e)) creditsChanged();   // P1-7: a charge refetches the shared balance
+        ended = true; stop(); onTurnDone(); if (!noteCreditEvent(e)) creditsChanged();   // P1-7: a charge refetches the shared balance
         // t936u (A): read the saved row once at the end; if it is somehow still running, keep polling it instead of showing an empty reply
         api<Msg>(`${A}/threads/${t}/messages/${mid}`).then((m) => { if (request !== generation.current || live.current.mid) return; if (m.meta.status === "running") poll(t, mid); else if (m.text) patch(mid, (x) => ({ ...x, text: m.text, meta: { ...x.meta, ...m.meta } })); }).catch(() => null);
       }
     };
     es.onerror = () => { if (ended || live.current.es !== es) return; es.close(); poll(t, mid); };   // a buffering proxy or a dropped link: fall back to polling the saved state
-    window.setTimeout(() => { if (!got && live.current.es === es) poll(t, mid); }, 4000);
+
   }, [poll, onTurnDone]);
 
   const load = React.useCallback(async (t: number) => {
@@ -153,8 +170,20 @@ function useThread(id: number | null, onTurnDone: () => void) {
     } catch (e) { if (generation.current !== request) return; setMsgs([]); setErr(e instanceof ApiError && e.status === 404 ? "That chat isn't in your account." : ov("That chat didn't load. Give it a second and open it again.", "Couldn't open that chat. Try again in a moment.")); }
   }, [attach]);
 
-  React.useEffect(() => { stop(); setScope(null); if (id) { setMsgs(null); load(id); } else setMsgs([]); return () => { generation.current++; stop(); }; }, [id]);   // eslint-disable-line react-hooks/exhaustive-deps
-  return { msgs, setMsgs, err, attach, load, scope, running: !!msgs?.some((m) => m.role === "assistant" && m.meta.status === "running") };
+  React.useEffect(() => {
+    stop();
+    const first = created.current;
+    created.current = null;
+    if (first && first.thread === id) {
+      // The POST returned both ids. Keep the optimistic pair mounted and start exactly one stream.
+      setScope({thread:id, client:first.client}); attach(id, first.mid);
+    } else {
+      setScope(null);
+      if (id) { setMsgs(null); load(id); } else setMsgs([]);
+    }
+    return () => { generation.current++; stop(); };
+  }, [id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return { msgs, setMsgs, err, attach, load, scope, created, running: !!msgs?.some((m) => m.role === "assistant" && m.meta.status === "running") };
 }
 
 /* ---------- the screen ---------- */
@@ -192,7 +221,8 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const [shareNote, setShareNote] = React.useState("");
   const [speakOn, setSpeakOn] = useSpeaker();
   const [handsFree, setHandsFree] = React.useState(false);
-  const att = useAttachments();
+  const [edit, setEdit] = React.useState<Job | null>(null);
+  const att = useAttachments(!!edit);
   const submitRef = React.useRef<(t: string) => void>(() => undefined);
   const mic = useMic(React.useCallback((t: string, auto: boolean) => { if (auto) submitRef.current(t); else setDraft((d) => (d.trim() ? `${d.trim()} ${t}` : t)); }, []));
   const mine = React.useRef(new Set<number>());   // turns started in this tab: only these get read aloud
@@ -206,10 +236,12 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const neutralWs = React.useContext(NeutralContext);
   const brand = brandFor(neutralWs);   // platform chrome: always the product name (addendum section 1)
   const qRef = React.useRef({ q: "", folder: "" }); qRef.current = { q, folder };
+  const listVersion = React.useRef(0);
   const refresh = React.useCallback(() => {
+    const request = ++listVersion.current;
     const p = new URLSearchParams(); if (qRef.current.q.trim()) p.set("q", qRef.current.q.trim()); if (qRef.current.folder) p.set("project", qRef.current.folder);
-    api<{ items: ThreadRow[] }>(`${A}/threads${p.toString() ? `?${p}` : ""}`).then((r) => setThreads(r.items)).catch(() => setThreads((t) => t ?? []));
-    api<{ items: { name: string; threads: number }[] }>(`${A}/projects`).then((r) => setFolders(r.items)).catch(() => null);
+    api<{ items: ThreadRow[] }>(`${A}/threads${p.toString() ? `?${p}` : ""}`).then((r) => { if (request === listVersion.current) setThreads(r.items); }).catch(() => { if (request === listVersion.current) setThreads(t => t ?? []); });
+    api<{ items: { name: string; threads: number }[] }>(`${A}/projects`).then((r) => { if (request === listVersion.current) setFolders(r.items); }).catch(() => null);
   }, []);
   React.useEffect(() => { const t = setTimeout(refresh, q ? 220 : 0); return () => clearTimeout(t); }, [q, folder, refresh]);
   // ui-search-fixes (2 Dec live check): the rail spinner kept spinning after a reply finished. The list's "running" comes from the server,
@@ -237,21 +269,25 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const scroller = React.useRef<HTMLDivElement>(null);
   const pinned = React.useRef(true);
 
-  React.useEffect(() => { api<Hello>(`${A}/hello`).then(setHello).catch(() => null); refresh(); }, [refresh]);
+  React.useEffect(() => { api<Hello>(`${A}/hello`).then(setHello).catch(() => null); }, []);
   React.useEffect(() => { document.title = brand; }, [brand]);
   React.useEffect(() => { const on = (e: Event) => { const t = String((e as CustomEvent).detail ?? ""); if (location.hash !== "#/agent") location.hash = "#/agent"; setCur(null); setNewClient(""); setShowLib(false); setPanel(""); setDraft(t); }; addEventListener("agent:draft", on); return () => removeEventListener("agent:draft", on); }, []);
   React.useEffect(() => { const on = () => { if (location.hash.startsWith("#/agent")) { setCur(tid()); setNewClient(clientFromHash()); setShowLib(location.hash.startsWith("#/agent?lib")); setPanel(panelFromHash(location.hash)); setShare(shareTok()); } }; addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
   React.useEffect(() => { const el = scroller.current; if (!el) return; if (!cur || !th.msgs?.length) el.scrollTo({ top: 0 }); else if (pinned.current) el.scrollTo({ top: el.scrollHeight }); }, [th.msgs, cur]);
 
-  const open = (id: number | null) => { setCur(id); setNewClient(""); setTid(id); setDrawer(false); setNote(null); setShowLib(false); setPanel(""); setShare(null); pinned.current = true; };
+  React.useLayoutEffect(() => { att.clear(); setEdit(null); }, [cur, newClient, att.clear]);
+  const open = (id: number | null) => { att.clear(); setEdit(null); setCur(id); setNewClient(""); setTid(id); setDrawer(false); setNote(null); setShowLib(false); setPanel(""); setShare(null); pinned.current = true; };
   const stopRun = () => { const r = th.msgs?.find((m) => m.role === "assistant" && m.meta.status === "running"); if (r && cur) api(`${A}/threads/${cur}/messages/${r.id}/stop`, {}).catch(() => null); };
   const regen = async (mid: number) => {
     if (!cur || th.running || sending) return;
+    setSending(true);
     try {
       const r = await api<{ message_id: number }>(`${A}/threads/${cur}/messages/${mid}/regenerate`, {}); const now = Date.now() / 1000;
+      if (activeChat.current !== cur) return;
       th.setMsgs((ms) => [...(ms ?? []).map((m) => (m.id === mid ? { ...m, meta: { ...m.meta, superseded: true } } : m)), { id: r.message_id, role: "assistant", text: "", created: now, meta: { status: "running", events: [] } }]);
-      mine.current.add(r.message_id); pinned.current = true; const c = cur; setTimeout(() => th.attach(c, r.message_id), 0);
-    } catch { setNote("Couldn't answer again just now. Ask it another way and I'll redo it."); }
+      mine.current.add(r.message_id); pinned.current = true; th.attach(cur, r.message_id);
+    } catch { if (activeChat.current === cur) setNote("Couldn't redo this reply. Check the attachments and try again."); }
+    finally { setSending(false); }
   };
   const shareCur = async () => {
     if (!cur) return;
@@ -260,9 +296,21 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
     setTimeout(() => setShareNote(""), 4000);
   };
   const submit = async (text: string) => {
-    const t = text.trim(); const files = att.ready;
-    if (th.running && !files.length && isStop(t)) { stopRun(); }   // E-04: a typed STOP always goes through, even mid-build
-    else if (loadingClient || (!t && !files.length) || sending || th.running || att.busy) return;
+    const files = att.ready;
+    const t = text.trim() || (edit && files.length ? "Edit this ad with my attachments." : "");
+    if (th.running && isStop(t)) { stopRun(); setDraft(""); return; }   // E-04: a typed STOP always goes through, even mid-build
+    else if (loadingClient || (!t && !files.length) || sending || th.running || att.blocked) return;
+    // Import signed download links before a message can enter history. Ordinary pages stay in the text.
+    const links = t.match(/https:\/\/[^\s<>"']+/gi)?.map(url => url.replace(/[).,;!]+$/, "")).filter(url =>
+      /\.(?:mp4|mov|m4v|webm|mkv|png|jpe?g|webp|gif|docx|pdf|txt|md|csv|srt|vtt)(?:[?#]|$)/i.test(url)
+      || /https:\/\/(?:(?:drive|docs)\.google\.com\/(?:file|open|uc)|(?:www\.)?dropbox\.com\/(?:s|scl)\/)/i.test(url));
+    if (links?.length && (edit || links.includes(t) || /\b(?:use|attach|add|cut|edit|make|create|replace|swap|insert|include|put|design|turn|import)\b/i.test(t))) {
+      if (att.addLinks([...new Set(links)])) {
+        setDraft(links.includes(t) ? "" : links.reduce((value, url) => value.replace(url, "the attached file"), t));
+        setNote("Attaching your files. Check the selection, then send.");
+      }
+      return;
+    }
     setSending(true); setNote(null); pinned.current = true; stopSpeaking(); setShowLib(false);
     const now = Date.now() / 1000;
     const shown = t || (files.some((f) => f.kind === "recording" || f.kind === "transcript") ? "Review this call." : "Review this.");
@@ -270,29 +318,29 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
     // hardening3: one id per send. If the server restarts mid-send, the same send goes again with the same id and the server returns
     // the first one, so a message is never posted twice and the member doesn't have to resend it.
     const attachments = files.map((f) => f.id);
-    const request = JSON.stringify([cur, forClient, t, attachments]);
+    const request = JSON.stringify([cur, forClient, t, attachments, edit?.id]);
     // Keep the same id after an uncertain response. The server may have accepted the first send.
     const client_id = retryKey.current?.request === request ? retryKey.current.id : newClientId();
     retryKey.current = { request, id: client_id };
     const retryNotice = () => {
       if (activeChat.current === cur) setNote("Connection interrupted. Retrying this message…");
     };
-    const body = { text: t, attachments, client_id, reply_language: language.code, for_client: forClient || null };
+    const body = { text: t, attachments, client_id, edit_job: edit?.id, reply_language: language.code, for_client: forClient || null };
     try {
       let id = cur, mid: number;
       if (!id) {
         const r = await sendOnce<{ id: number; message_id: number }>(`${A}/threads`, body, retryNotice); id = r.id; mid = r.message_id;
         if (activeChat.current !== cur) { refresh(); return; }
         th.setMsgs([{ id: mid - 1, role: "user", text: shown, created: now, meta: umeta }, { id: mid, role: "assistant", text: "", created: now, meta: { status: "running", events: [] } }]);
-        setCur(id); setTid(id);
+        th.created.current = {thread:id, mid, client:forClient}; setCur(id); setTid(id);
       } else {
         const r = await sendOnce<{ message_id: number }>(`${A}/threads/${id}/messages`, body, retryNotice); mid = r.message_id;
         if (activeChat.current !== cur) { refresh(); return; }
         th.setMsgs((ms) => [...(ms ?? []), { id: mid - 1, role: "user", text: shown, created: now, meta: umeta }, { id: mid, role: "assistant", text: "", created: now, meta: { status: "running", events: [] } }]);
       }
       retryKey.current = null; setNote(null); setOutCr(null); mine.current.add(mid);
-      setDraft(current => current.trim() === t ? "" : current); att.clear(); refresh();
-      const fid = id; setTimeout(() => { if (activeChat.current === fid) th.attach(fid, mid); }, 0);
+      setDraft(current => current.trim() === t ? "" : current); att.clear(); setEdit(null); refresh();
+      if (cur) th.attach(cur, mid);
     } catch (e) {
       if (activeChat.current !== cur) return;
       if (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 409) retryKey.current = null;
@@ -308,6 +356,10 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
     } finally { setSending(false); }
   };
   submitRef.current = (x: string) => { void submit(x); };
+  const regenRef = React.useRef(regen);
+  regenRef.current = regen;
+  const reply = React.useCallback((text: string) => submitRef.current(text), []);
+  const redo = React.useCallback((id: number) => regenRef.current(id), []);
   // one front door: the top ask bar, Home's hero and the old #/ask route all land here with ?ask=<text>
   React.useEffect(() => {
     const take = () => {
@@ -354,9 +406,20 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
     window.addEventListener("profile-saved", refreshClients);
     return () => { seq++; window.removeEventListener("profile-saved", refreshClients); };
   }, []);
+  React.useEffect(() => {
+    const select = (e: Event) => {
+      if (!cur || busyAll) { setNote("Finish the current reply before starting an edit."); return; }
+      setEdit((e as CustomEvent<Job>).detail);
+      setNote(null);
+      document.querySelector<HTMLTextAreaElement>("textarea.ask-input")?.focus();
+    };
+    window.addEventListener("opai:edit-ad", select);
+    return () => window.removeEventListener("opai:edit-ad", select);
+  }, [cur, busyAll]);
   const tools = (
     <>
       <AttachButton att={att} disabled={busyAll} />
+      <LinkAttachment key={JSON.stringify([cur, forClient])} att={att} disabled={busyAll} />
       {speech.transcription && mic.state !== "unsupported"
         ? <MicButton mic={mic} handsFree={handsFree} setHandsFree={setHandsFree} disabled={busyAll} />
         : <BrowserDictation key={JSON.stringify([cur, forClient])} disabled={busyAll}
@@ -364,7 +427,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
     </>
   );
   const composerFor = (big?: boolean) => (
-    <Composer value={draft} set={(value) => { setDraft(value); if (!sending) setNote(null); }} onSend={() => submit(draft)} busy={big ? sending || loadingClient : busyAll} onStop={th.running ? stopRun : undefined} autoFocus={big && typeof matchMedia !== "undefined" && matchMedia("(min-width: 768px)").matches} big={big} tools={tools} top={<>
+    <Composer value={draft} set={(value) => { setDraft(value); if (!sending) setNote(null); }} onSend={() => submit(draft)} busy={busyAll || att.blocked || !!(edit && !att.ready.length)} onStop={th.running ? stopRun : undefined} autoFocus={big && typeof matchMedia !== "undefined" && matchMedia("(min-width: 768px)").matches} big={big} tools={tools} top={<>
       {(myClients.length > 0 || !!forClient) && (
         <select aria-label="Who this chat is for" title="Who this chat is for" value={forClient} onChange={(e) => {
           // Never carry another client's transcript or pending questions into a new brief.
@@ -379,8 +442,14 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
           {myClients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       )}
+      {edit && <div className="mx-3 mt-3 flex items-center gap-2 rounded-xl border border-border bg-background p-2 text-xs">
+        {edit.kind === "image" && <img className="size-12 rounded object-cover" src={edit.url} alt="" />}
+        <div className="min-w-0 flex-1"><span className="block truncate font-medium">Editing {edit.copy?.headline || (edit.kind === "video" ? "your video ad" : "your image ad")}</span>
+          <span className="text-muted-foreground">Attach your photo, clip or brief. The original stays saved.</span></div>
+        <button type="button" disabled={sending} className="p-2 underline" onClick={() => setEdit(null)}>Cancel</button>
+      </div>}
       <AttachChips att={att} /></>}
-      canEmpty={att.ready.length > 0 && !att.busy} onFiles={(f) => att.add(f)} status={mic.listening ? (handsFree ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : (mic.msg || (metered && credits.credits?.chat_max ? language.code && language.code!=="en" && !(credits.credits.web_max && credits.credits.web_max>credits.credits.chat_max) ?
+      canEmpty={att.ready.length > 0 && !att.busy} onFiles={(f) => { if (!sending && !loadingClient) att.add(f); else setNote("Wait for the chat to finish loading, then attach your file."); }} status={att.busy ? "Preparing files…" : att.blocked ? "Check your attachments before sending." : mic.listening ? (handsFree ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : (mic.msg || (metered && credits.credits?.chat_max ? language.code && language.code!=="en" && !(credits.credits.web_max && credits.credits.web_max>credits.credits.chat_max) ?
         language.t("Up to % credits per reply. Clarifications, pause and stop are free.").replace("%",String(credits.credits.chat_max)) : `Up to ${credits.credits.chat_max} credits per reply${credits.credits.web_max && credits.credits.web_max > credits.credits.chat_max ? `, ${credits.credits.web_max} with web search (I ask first)` : ""}. Clarifications, pause and stop are free.` : undefined))} />
   );
   const empty = !cur || (th.msgs !== null && th.msgs.length === 0 && !th.err);
@@ -491,7 +560,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
                 <button type="button" className="underline" onClick={() => cur && th.load(cur)}>{language.t("Try again")}</button>
                 <button type="button" className="underline" onClick={() => open(null)}>New chat</button></div>}
               {th.msgs === null ? <div className="grid gap-4"><div className="ml-auto h-10 w-1/2 animate-pulse rounded-2xl bg-muted" /><div className="h-28 animate-pulse rounded-2xl bg-muted" /></div> :
-                th.msgs.filter((m) => !m.meta.superseded).map((m, i, all) => m.role === "user" ? <UserMsg key={m.id} m={m} /> : <AssistantMsg key={m.id} m={m} brand={brand} onReply={submit} busy={th.running || sending} last={i === all.length - 1} tid={cur} onRegen={() => regen(m.id)} />)}
+                th.msgs.filter((m) => !m.meta.superseded).map((m, i, all) => m.role === "user" ? <SavedUserMessage key={m.id} m={m} /> : <SavedReply key={m.id} m={m} brand={brand} onReply={reply} busy={th.running || sending} last={i === all.length - 1} tid={cur} onRedo={redo} />)}
               <TaskProgressFeed progress={progress} onOpenComputer={() => setBrowserOpen(true)} />
             </div>
           )}
@@ -616,7 +685,8 @@ function Composer({ value, set, onSend, onStop, busy, autoFocus, big, tools, top
       {top}
       <textarea ref={ref} value={value} autoFocus={autoFocus} rows={1} dir={code==="ar"&&!value?"rtl":"auto"} aria-label={t("Message")}
         onChange={(e) => set(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (can) onSend(); } }}
-        onPaste={(e) => { const f = Array.from(e.clipboardData.files ?? []); if (f.length && onFiles) { e.preventDefault(); onFiles(f); } }}
+        onPaste={(e) => { const f = Array.from(e.clipboardData.files ?? []); if (f.length && onFiles) { e.preventDefault(); onFiles(f); const pasted = e.clipboardData.getData("text/plain");
+          if (pasted) set(value.slice(0, e.currentTarget.selectionStart) + pasted + value.slice(e.currentTarget.selectionEnd)); } }}
         placeholder={code && code !== "en" && !drag ? t("What can I help with?") : drag ? "Drop it here: screenshot, PDF, transcript or call recording" : big ? ov("One thing: build my webinar, make a video ad, review this page…", "Make me a video ad, build my webinar, review this page…") : ov("Reply, or tell me what to change: “make the hook punchier”", "Reply, or ask for a change: “make the hook punchier”")}
         className={cn("ask-input block w-full resize-none bg-transparent px-5 pt-4 text-[15px] leading-[1.55] outline-none placeholder:text-muted-foreground/80", big ? "min-h-[64px]" : "min-h-[28px]")} />
       <div className="flex items-center justify-between gap-2 px-3 pt-1 pb-3 pl-3">
@@ -631,6 +701,11 @@ function Composer({ value, set, onSend, onStop, busy, autoFocus, big, tools, top
     </form>
   );
 }
+
+const SavedUserMessage = React.memo(UserMsg);
+const SavedReply = React.memo(function SavedReply({onRedo, ...props}: Omit<React.ComponentProps<typeof AssistantMsg>, "onRegen"> & {onRedo:(mid:number)=>void}) {
+  return <AssistantMsg {...props} onRegen={() => onRedo(props.m.id)} />;
+});
 
 function UserMsg({ m }: { m: Msg }) {
   const [all, setAll] = React.useState(false);
@@ -894,6 +969,7 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
   };
   const anyLive = jobs.some((x) => LIVE_JOB.includes(String(x.status)));
   const [cur] = useJob(j0);
+  const ownMedia = (cur?.reason ?? j0?.reason) === "attached_media";
   const inh = cur?.source === "inhouse" || j0?.source === "inhouse";
   return (
     <div className="overflow-hidden rounded-[16px] border border-border bg-card">
@@ -904,7 +980,7 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
             {inh ? <>{j0?.kind === "video" ? "Motion ad" : "Image ad"} · Made in-house{cur?.aspect ? ` · ${cur.aspect}` : ""}{Number(card?.credits ?? 0) > 0 ? ` · ${Number(card?.credits)} credits when it's delivered` : ""}</> : ["xai", "ai"].includes(String(cur?.source ?? j0?.source)) ? <>AI image{j0?.aspect ? ` · ${j0.aspect}` : ""}</> : <>Ad {j0?.kind ?? "creative"} · Professional render{card?.spec ? ` · ${String(card.spec)}` : ""}{j0?.aspect ? ` · ${j0.aspect}` : ""}</>}
           </p>
           {(inh ? cur?.copy?.headline : null) || card?.headline ? <p className="font-display mt-0.5 text-[20px] leading-[1.2] text-balance">“{String((inh ? cur?.copy?.headline : null) || card?.headline)}”</p> : null}
-          {inh ? <p className="mt-1 text-[12.5px] leading-snug text-muted-foreground">{String(cur?.reason ?? j0?.reason) === "inhouse" ? "Designed in-house from your copy with real type, no stock photo needed." : `${INHOUSE_WHY[String(cur?.reason ?? j0?.reason)] ?? "The professional render didn't finish"}, so this one was built in-house from your copy with real type.`}</p>
+          {ownMedia ? <p className="mt-1 text-xs text-muted-foreground">Made with your files · 0 render credits</p> : inh ? <p className="mt-1 text-[12.5px] leading-snug text-muted-foreground">{String(cur?.reason ?? j0?.reason) === "inhouse" ? "Designed in-house from your copy with real type, no stock photo needed." : `${INHOUSE_WHY[String(cur?.reason ?? j0?.reason)] ?? "The professional render didn't finish"}, so this one was built in-house from your copy with real type.`}</p>
             : card?.angle ? <p className="mt-0.5 text-[12.5px] text-muted-foreground">Angle: {String(card.angle)}</p> : null}
           {(cur?.style_label || j0?.style_label) ? <p className="mt-0.5 text-[12.5px] text-muted-foreground">{String(cur?.style_label || j0?.style_label)}{cur?.seconds || j0?.seconds ? ` · ${cur?.seconds || j0?.seconds}s` : ""}</p> : null}
         </div>
@@ -912,7 +988,7 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
       <div className={cn("grid gap-3 border-t border-border/70 px-5 py-4", jobs.length > 1 && "sm:grid-cols-2")}>
         {jobs.map((j, i) => <CreativeJob key={`${j.id ?? "x"}-${i}`} job={j} n={jobs.length > 1 ? i + 1 : 0} />)}
       </div>
-      {(jobs.some((x) => x.status === "done") || jobs.every((x) => !LIVE_JOB.includes(String(x.status)))) && j0?.id && !["needs_key", "cap", "no_credits"].includes(String(j0.status)) ? (
+      {!ownMedia && (jobs.some((x) => x.status === "done") || jobs.every((x) => !LIVE_JOB.includes(String(x.status)))) && j0?.id && !["needs_key", "cap", "no_credits"].includes(String(j0.status)) ? (
         <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 bg-background/40 px-4 py-2.5">
           <button onClick={again} disabled={busy || anyLive} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium text-foreground/85 transition hover:border-foreground/30 disabled:opacity-50">
             {busy ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />} {inh ? (j0?.kind === "video" ? "Make another cut" : "Try another layout") : "Generate another"}{!inh && card?.credits ? <span className="font-normal text-muted-foreground">· ~{String(card.credits)} credits</span> : null}
@@ -938,11 +1014,12 @@ function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
       {j.status === "done" && j.url ? (
         <>
           {j.kind === "video"
-            ? <video src={j.url} controls playsInline loop muted autoPlay className="max-h-[520px] w-auto max-w-full rounded-[10px] bg-black" />
-            : <a href={j.url} target="_blank" rel="noreferrer"><img src={j.url} alt="Generated ad creative" className="max-h-[520px] w-auto max-w-full rounded-[10px] border border-border" /></a>}
+            ? <video src={j.url} controls playsInline preload="metadata" className="max-h-[520px] w-auto max-w-full rounded-[10px] bg-black" />
+            : <a href={j.url} target="_blank" rel="noreferrer"><img loading="lazy" decoding="async" src={j.url} alt="Ad creative" className="max-h-[520px] w-auto max-w-full rounded-[10px] border border-border" /></a>}
           <div className="mt-2 flex flex-wrap gap-1.5">
             <a href={j.url} download={`ad-${j.kind}-${j.id}.${ext}`} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30"><Download size={13} /> Download {j.kind === "video" ? "MP4" : ext.toUpperCase()}</a>
             <a href={j.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30"><ExternalLink size={13} /> Full size</a>
+            {j.id && <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("opai:edit-ad", {detail:j}))} className="rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30">Edit with files</button>}
             {j.kind === "video" && j.id ? <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium">Edit Video</button> : null}
             {editing && j.id ? <VideoEditor jobId={j.id} onClose={() => setEditing(false)} /> : null}
             {j.kind === "video" ? (j.variants ?? []).map((v) => <a key={v.file} href={v.url} download className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30"><Download size={13} /> {v.label}</a>) : null}

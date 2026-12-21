@@ -4585,6 +4585,9 @@ def _run_turn(tid, mid, user, text):
     except Exception: traceback.print_exc()
     try:
         turn.emit({"t": "status", "text": "Reading your request"})
+        from . import attached_creative
+        if attached_creative.handle(turn, user):
+            return turn.finish()
         if getattr(turn, "assistant_test", None) and not getattr(turn, "att_kinds", None):   # C-4: "Test it: ..." is answered by that assistant, from its own rules
             from . import assistant_test as _astt
             _astt.answer(turn, turn.assistant_test, getattr(turn, "raw_text", None) or text); return turn.finish()
@@ -5569,7 +5572,7 @@ def _call_tool(turn, sid, c, user):
     try: return fn(turn, sid, c, user)
     finally: turn.user_text = shown
 
-def post(tid, user, text, attachments=None, regen=False):
+def post(tid, user, text, attachments=None, regen=False, *, edit_job=None):
     from . import uploads
     typed = (text or "").strip()[:20000]   # S2: what the member actually typed; action tools parse THIS (tags, names, links), never the filtered copy
     text = scrub(typed)[:20000]
@@ -5577,7 +5580,8 @@ def post(tid, user, text, attachments=None, regen=False):
         _sf = _single_flight(user, tid, text)
         if _sf: raise ValueError(_sf)
     atts = []
-    for fid in (attachments or [])[:6]:
+    if len(attachments or []) > 6: raise ValueError("Attach up to six files per message.")
+    for fid in attachments or []:
         a = uploads.load(user["username"], str(fid))
         if not a: raise ValueError("That attachment has expired. Attach it again.")
         atts.append({k: a.get(k) for k in ("id", "name", "ext", "kind", "bytes", "words", "note")} | {"owner": user["username"]})
@@ -5599,7 +5603,9 @@ def post(tid, user, text, attachments=None, regen=False):
         stop(busy[0]["id"]); busy = []              # the build halts at its next step; this STOP turn replies "Stopped." at 0 credits (A18)
     if busy: raise ValueError("Still working on the last one. Give it a moment.")
     if _WAIT["n"] >= QUEUE_MAX: raise ValueError(BUSY_MSG)   # A-14: global queue limit (checked before anything is saved)
-    if not regen: threads.add_message(tid, "user", text, meta={"attachments": atts} if atts else None)
+    if not regen:
+        upload_meta = {"attachments":atts, "attachment_client":for_client(tid,user), "edit_job":edit_job} if atts else None
+        threads.add_message(tid, "user", text, meta=upload_meta)
     if t["title"] in ("New chat", ""): threads.auto_title(tid, smart_title(text if not atts or len(text) > 14 else f"{text} {atts[0]['name']}"))
     mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running", "events": [], "w": WORKER_ID, **({"assistant": helper["name"]} if helper else {})})
     if not atts and not regen: _single_flight_mark(user, tid, text, mid)
@@ -5612,6 +5618,7 @@ def post(tid, user, text, attachments=None, regen=False):
     if typed != text:   # S2: only when the filter changed something
         try: turn.typed_text = agent_assistants.resolve(user["username"], tid, typed)[1] + full[len(run_text):]
         except Exception: turn.typed_text = None
+    turn.edit_job = edit_job
     turn.att_kinds = [a["kind"] for a in atts]; turn.atts = atts; turn.assistant = helper["name"] if helper else None
     tok = agent_assistants.ACTIVE.set(helper)
     ctx = contextvars.copy_context()
@@ -5854,9 +5861,11 @@ def regenerate(tid, user, mid):
     if not u: raise ValueError("There's nothing to answer again.")
     atts = [a.get("id") for a in (json.loads(u["meta"] or "{}").get("attachments") or []) if a.get("id")]
     m["superseded"] = True; db.x("UPDATE messages SET meta=? WHERE id=?", (json.dumps(m, default=str), mid))
-    try: return post(tid, user, u["text"], atts, regen=True)
+    try:
+        return post(tid, user, u["text"], atts, regen=True, edit_job=json.loads(u["meta"] or "{}").get("edit_job"))
     except ValueError:
-        if atts: return post(tid, user, u["text"], None, regen=True)   # an attachment that expired: answer from the text alone
+        m.pop("superseded",None)
+        db.x("UPDATE messages SET meta=? WHERE id=?", (json.dumps(m, default=str),mid))
         raise
 
 def feedback(tid, user, mid, rating, note=""):

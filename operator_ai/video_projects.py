@@ -77,6 +77,8 @@ def public(row):
             "n", "role", "style_directive", "source_type", "character_ref", "transition",
             "duration_s", "dialogue", "voiceover", "caption_text", "overlay_text", "sfx",
             "clip_ready")})
+        if scene.get("upload") and scene.get("character_ref") == scene.get("upload"):
+            scenes[-1]["character_ref"] = "Your upload"
     return {
         "id": row["id"],
         "job_id": row.get("job_id"),
@@ -136,7 +138,7 @@ def create_from_job(job, clip_paths=None):
         "caption_style": "centered",
         "music": bool(job.get("music", True)),
         "music_volume": 0.18,
-        "sfx": True,
+        "sfx": job.get("reason") != "attached_media",
         "voiceover": board.get("script") or job.get("script") or "",
         "style_directive": board.get("style_directive") or job.get("custom_style") or "",
         "scenes": scenes,
@@ -280,9 +282,9 @@ def attach_upload(pid, index, path, source_type="uploaded_clip", character_ref="
             raise IndexError("no such scene")
         scene = row["scenes"][index]
         scene["source_type"] = source
-        scene["character_ref"] = str(character_ref or path)[:500]
+        scene["character_ref"] = _clean(character_ref) if character_ref else "Your upload"
         scene["upload"] = str(path)
-        scene["clip"] = str(path) if source in ("uploaded_clip", "member_real_face") and str(path).lower().endswith((".mp4", ".mov", ".webm")) else scene.get("clip")
+        scene["clip"] = str(path) if source in ("uploaded_clip", "member_real_face") and str(path).lower().endswith((".mp4", ".mov", ".webm", ".mkv", ".m4v")) else scene.get("clip")
         scene["dirty"] = True
         row["scenes"][index] = AS.normalize_scene(scene, index)
         row["scenes"][index]["upload"] = str(path)
@@ -311,7 +313,7 @@ def update_post(pid, patch):
 
 def _still_clip(image, dest, seconds, aspect):
     from .creative_cut import SIZE
-    w, h = SIZE.get(aspect, SIZE["9:16"])
+    w, h = (1080,1350) if aspect == "4:5" else SIZE.get(aspect, SIZE["9:16"])
     dest = Path(dest)
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", str(image),
@@ -331,9 +333,9 @@ def _scene_clip(row, scene, work):
     upload = scene.get("upload") or ""
     clip = scene.get("clip") or ""
     dest = work / f"scene-{scene['n']}.mp4"
-    if source in ("uploaded_image", "member_real_face") and upload and Path(upload).suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
+    if source in ("uploaded_image", "member_real_face") and upload and Path(upload).suffix.lower() in (".png", ".jpg", ".jpeg", ".webp", ".gif"):
         return _still_clip(upload, dest, seconds, row.get("aspect") or "9:16")
-    src = upload if upload and Path(upload).is_file() and Path(upload).suffix.lower() in (".mp4", ".mov", ".webm") else clip
+    src = upload if upload and Path(upload).is_file() and Path(upload).suffix.lower() in (".mp4", ".mov", ".webm", ".mkv", ".m4v") else clip
     if not src or not Path(src).is_file():
         raise ValueError(f"Scene {scene['n']} has no clip yet.")
     VL.trim_clip(src, dest, seconds)
@@ -471,3 +473,27 @@ def apply_chat(pid, text):
     if re.search(r"\bre-?render\b", blob, re.I) and not re.search(r"\bregenerat", blob, re.I):
         return rerender(pid)
     return get(pid)
+
+
+def assemble_uploads(job, scenes):
+    """Non-destructive edit. Keep normalized clips for the next scene edit, never raw paths in cards."""
+    from . import creatives, static_ad, video_long as vl
+    clips, board, stills, sound = [], [], {}, False
+    for index, item in enumerate(scenes):
+        dest = creatives.FILES / f"{job['id']}_edit{index}.mp4"
+        seconds = float(item["duration_s"])
+        if item["source_type"] == "uploaded_image":
+            stills[index] = seconds
+        else:
+            sound |= bool(vl.probe(item["path"])[1])
+        clips.append(dest)
+        board.append({"n":index+1,"source_type":item["source_type"], "duration_s":seconds})
+    final = creatives.FILES / job["file"]
+    vl.stitch([s["path"] for s in scenes], final, canvas=static_ad.SIZES[job["aspect"]],
+              stills=stills, keep_clips=clips)
+    duration = sum(s["duration_s"] for s in board)
+    vl.verify(final, duration, job["aspect"], audio=sound)
+    job.update(seconds=duration, scene_clips=list(map(str,clips)), storyboard={"scenes":board},
+               music=False, captions=False)
+    project = create_from_job(job, clips)
+    job["project_id"] = project["id"]
