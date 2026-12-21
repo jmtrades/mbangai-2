@@ -525,6 +525,7 @@ def _motion_art(kit, width, height):
     still = f'<img class="product" alt="" src="data:image/png;base64,{uri}">'
     css = """
     .product{display:block;position:absolute;object-fit:contain;object-position:center}
+    .ln,.end .hl,.end .cta{text-wrap:balance}
     .end>*{flex-shrink:0}.end li{overflow-wrap:anywhere}.end ul{margin-top:2vmin}
     .sc,.end{padding-inline:5vw}.ln{max-width:100%}.cta{margin-top:2vmin}
     .end .ey{font-size:2.6vmin}.end li{font-size:3.5vmin;padding:0.65vmin 0}

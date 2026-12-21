@@ -220,3 +220,44 @@ def test_very_thin_or_transparent_marks_cannot_break_the_export():
         kit = {**_kit(), "images": {"logo": logo}}
         assert basic.artwork(kit, "logo") is None
         assert basic.card(_copy(), (1080, 1080), kit).size == (1080, 1080)
+
+
+def test_short_heading_balances_whole_words_without_breaking_the_offer():
+    draw = ImageDraw.Draw(Image.new("RGB", (8, 8)))
+    face = basic.font(44)
+    text = "A sunset in three inks"
+    width = int(draw.textlength("A sunset in three", font=face)) + 6
+    original = basic._block(draw, text, face, width)[1]
+    balanced = basic._block(draw, text, face, width, balance=True)[1]
+    assert len(balanced) == len(original) == 2
+    assert original[-1][0] == "inks" and balanced[-1][0].endswith("three inks")
+    assert " ".join(row[0] for row in balanced) == text
+    assert all(row[3] <= width for row in balanced)
+
+
+@pytest.mark.parametrize("size", studio.VIDEO_SIZES.values())
+def test_photo_edges_and_portrait_details_survive_every_format(size):
+    for w, h in [(200, 300), (470, 185)]:
+        photo = Image.new("RGB", (w, h), "#35bf87")
+        d = ImageDraw.Draw(photo)
+        corners = ["#df2141", "#480b82", "#391ece", "#b1cf34"]
+        for colour, (x, y) in zip(corners, [(0,0), (w-14,0), (0,h-14), (w-14,h-14)]):
+            d.rectangle((x, y, x+13, y+13), fill=colour)
+        buf = io.BytesIO()
+        photo.save(buf, "PNG")
+        uri = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+        card = basic.card(_copy(), size, {**_kit(), "images": {"photo": uri}})
+        pixels = {rgb: n for n, rgb in card.getcolors(maxcolors=500_000)}
+        for colour in corners:
+            assert pixels[tuple(bytes.fromhex(colour[1:]))] > 5
+        if size == (1080, 1350) and w < h:
+            assert pixels[53, 191, 135] > 275_000
+
+
+def test_trimming_the_transparent_canvas_must_not_create_a_one_pixel_strip():
+    logo = Image.new("RGBA", (300, 300))
+    ImageDraw.Draw(logo).line((0, 100, 299, 100), fill="black")
+    buf = io.BytesIO()
+    logo.save(buf, "PNG")
+    uri = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+    assert basic.artwork({"images": {"logo": uri}}, "logo") is None

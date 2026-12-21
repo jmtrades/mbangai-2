@@ -84,6 +84,8 @@ def artwork(kit, role):
                 if not box:
                     return None
                 image = image.crop(box)
+                if max(image.size) > min(image.size) * 36:
+                    return None
             image.thumbnail((540, 250) if role == "logo" else (1920, 1920), Image.Resampling.LANCZOS)
             return image
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
@@ -128,9 +130,37 @@ def _lines(draw, text, face, width):
             yield current
 
 
-def _block(draw, text, face, width):
+def _balance(draw, lines, face, width):
+    """Redistribute complete words within a short heading, keeping its line count."""
+    if not 2 <= len(lines) <= 6:
+        return lines
+    lines = list(lines)
+    for i in range(len(lines)-1, 0, -1):
+        a, b = lines[i-1:i+1]
+        if " " not in a:
+            continue
+        gap = draw.textlength(a, font=face) - draw.textlength(b, font=face)
+        for _ in range(4):
+            if gap <= 0 or " " not in a:
+                break
+            left, word = a.rsplit(" ", 1)
+            right = word + " " + b
+            length = draw.textlength(right, font=face)
+            delta = draw.textlength(left, font=face) - length
+            if length > width or abs(delta) >= gap:
+                break
+            a, b, gap = left, right, delta
+        lines[i-1:i+1] = [a, b]
+    return lines
+
+
+def _block(draw, text, face, width, balance=False):
     rows = []
-    for line in _lines(draw, text, face, width - 4):
+    lines = list(_lines(draw, text, face, width - 4))
+    # Do not introduce spaces in an unbroken word or in a script without spaces.
+    if balance and " ".join(lines) == " ".join(str(text).split()):
+        lines = _balance(draw, lines, face, width - 4)
+    for line in lines:
         l, t, r, b = draw.textbbox((0, 0), line, font=face)
         rows.append((line, -l, -t, r-l, b-t))
     gap = max(2, round(face.size * .21))
@@ -179,7 +209,17 @@ def _plan(draw, data, kit, width, height, unit, has_logo, scene=False):
             text_width = width - ind - 2*pad - mark
             if text_width < size:
                 break
-            block = _block(draw, value, cache[key], text_width)
+            block = _block(draw, value, cache[key], text_width, balance=display or kind == "sub")
+            if kind == "headline" and 2 <= len(block[1]) <= 6 and len(block[1][-1][0].split()) == 1:
+                # A slightly smaller title can keep the closing phrase together in a narrow column.
+                for fraction in (.95, .90):
+                    smaller = max(10, round(size * fraction)), display, scripts[str(value)]
+                    if smaller not in cache:
+                        cache[smaller] = _brand_font(kit, *smaller)
+                    alternative = _block(draw, value, cache[smaller], text_width, balance=True)
+                    if len(alternative[1]) < len(block[1]) or len(alternative[1][-1][0].split()) >= 2:
+                        block = alternative
+                        break
             if any(row[3] > text_width for row in block[1]):
                 break
             leading = round(unit * factor * (.022 if kind == "point" else .034)) if blocks else 0
@@ -227,7 +267,8 @@ def card(copy, size, kit=None, seed=0, *, scene=False):
     photo = artwork(k, "photo")
     if photo is None:
         photo = artwork(k, "headshot")
-    wide = w/h > 1.25 or (photo is not None and w >= h and photo.width < photo.height)
+    portrait = photo is not None and photo.height > photo.width * 1.14
+    wide = w/h > 1.25 or (portrait and h/w <= 1.35)
     area = None
     x = margin
     if photo is not None:
@@ -236,17 +277,26 @@ def card(copy, size, kit=None, seed=0, *, scene=False):
             area = (0 if seed % 2 else w-pw, 0, pw, h)
             x += pw if seed % 2 else 0
         else:
-            ph = round(h * (.39 if h/w >= 1.5 or scene else .35))
+            share = .39 if h/w >= 1.5 or scene else .35
+            if portrait:
+                share = .49
+            elif photo.width > photo.height:
+                # Match the photographic panel to the source when it can fill more space.
+                share = min(share + .065, max(share, w * photo.height / (h * photo.width)))
+            ph = round(h * share)
             area = (0, 0, w, ph)
             top = ph + margin
         px, py, pw, ph = area
-        ratio = photo.width * ph / (photo.height * pw)
-        if .8 < ratio < 1.25:
-            art = ImageOps.fit(photo, (pw, ph), method=Image.Resampling.LANCZOS, centering=(.5, .48))
-        else:
-            # Do not turn a landscape product shot into a thin, mostly cropped strip.
-            art = ImageOps.contain(photo, (pw - margin, ph - margin//2), Image.Resampling.LANCZOS)
-            d.rectangle((px, py, px+pw-1, py+ph-1), fill=ink)
+        # Retain edge detail on product shots and diagrams, including portrait assets in feeds.
+        art = ImageOps.contain(photo, (pw, ph), Image.Resampling.LANCZOS)
+        if art.size != (pw, ph):
+            # Keep the panel in the brand palette. Transparent art uses the native background.
+            sample = photo.copy()
+            sample.thumbnail((6, 6), Image.Resampling.BOX)
+            colour = sample.convert("RGB").resize((1, 1), Image.Resampling.BOX).getpixel((0, 0))
+            solid = sample.getchannel("A").getextrema()[0] >= 254
+            ground = min((ink, bg), key=lambda c: sum((x-y)**2 for x, y in zip(c, colour))) if solid else bg
+            d.rectangle((px, py, px+pw-1, py+ph-1), fill=ground)
             px += (pw-art.width)//2
             py += (ph-art.height)//2
         im.paste(art, (px, py), art)
