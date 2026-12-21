@@ -196,7 +196,8 @@ def stitch(paths, dest, *, fades=()):
             args += ["-map", "0:v:0", "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-threads", "2", "-crf", "17"]
             if sound:
                 args += ["-map", "0:a:0" if audio else "1:a:0", "-af",
-                         "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,apad", "-ar", "48000", "-ac", "2", "-c:a", "aac"]
+                         "aformat=channel_layouts=stereo,loudnorm=I=-14:TP=-1.5:LRA=11,"
+                         "aformat=sample_rates=48000:channel_layouts=stereo,apad", "-ar", "48000", "-ac", "2", "-c:a", "aac"]
             _ff(*args, "-t", duration, work / f"{i}.mp4")
         listing = work / "clips.txt"
         listing.write_text("".join(f"file '{i}.mp4'\nduration {info[2]:.6f}\n" for i, info in enumerate(streams)))

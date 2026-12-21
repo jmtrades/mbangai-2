@@ -209,3 +209,26 @@ def scrub(text, spans=None):
             if not l.strip(): continue
         out.append(l)
     return "\n".join(out)
+
+
+# Structured creative metadata has no user-authored exceptions, citation markup
+# or vendor names. Identifiers used to open an asset are handled by the caller.
+_CREATIVE_NAMES = re.compile(
+    r"(?i)\b(?:Higgsfield|Kling(?:-video)?|Veo|Sora|Wan|Seedance|Nano[ _-]*Banana|GPT|Claude|Grok|Anthropic|"
+    r"OpenAI|xAI|ElevenLabs|Topaz|GoHighLevel|HighLevel|GHL|Jeremy Haynes|Haynes|flare|sunburst|"
+    r"(?:MBang(?: AI)? )?(?:course|training)|lessons?|modules?|transcripts?|SOPs?|citations?)"
+    r"(?:[ _-]?v?\d+(?:[._]\d+)*)?\b"
+)
+
+
+def creative_text(value):
+    from . import name_scrub, output_guard
+    from .higgsfield_registry import DATA
+    if not isinstance(value,str) or not value:
+        return value
+    ids={x["id"].lower() for x in (DATA.get("catalogue") or []) if isinstance(x,dict) and isinstance(x.get("id"),str) and x.get("id")!="auto"}
+    value=re.sub(r"\b[a-zA-Z][\w]+\b",lambda m:"studio" if m[0].lower() in ids else m[0],value)
+    if not (_CREATIVE_NAMES.search(value) or _PROV.search(value) or _SRC_BRACKET.search(value)):
+        return value
+    clean=_CREATIVE_NAMES.sub("studio",scrub(value))
+    return name_scrub.scrub(output_guard.hygiene(clean)[0])

@@ -5,10 +5,11 @@ from .media_providers import ENDPOINTS
 
 MODELS = {
     # key: (kind, endpoint path, app-level timeout seconds, purpose notes)
-    "image_flare": ("image", ENDPOINTS[("image", "flare")], 300, "GPT Image 2.5 Flare: ad creatives, thumbnails, hero backgrounds"),
-    "image_sunburst": ("image", ENDPOINTS[("image", "sunburst")], 300, "GPT Image 2.5 Sunburst: retry-ladder variant"),
-    "video_kling_4k": ("video", ENDPOINTS[("video", "4k")], 900, "Kling 3.0 4K: short ad video and VSL b-roll (silent)"),
+    "image_flare": ("image", ENDPOINTS.get(("image", "flare")), 300, "GPT Image 2.5 Flare: ad creatives, thumbnails, hero backgrounds"),
+    "image_sunburst": ("image", ENDPOINTS.get(("image", "sunburst")), 300, "GPT Image 2.5 Sunburst: retry-ladder variant"),
+    "video_kling_4k": ("video", ENDPOINTS.get(("video", "4k")), 900, "Kling 3.0 4K: short ad video and VSL b-roll (silent)"),
 }
+MODELS = {k: row for k, row in MODELS.items() if row[1]}
 PRESET_TO_MODEL = {("gpt_image_2_5", "flare"): "image_flare", ("gpt_image_2_5", "sunburst"): "image_sunburst", ("kling3_0", "4k"): "video_kling_4k"}
 _UNAVAILABLE = set()
 

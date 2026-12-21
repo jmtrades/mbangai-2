@@ -123,6 +123,17 @@ def public(j):
     if j.get("credit_estimate") is not None: out["credit_estimate"] = j["credit_estimate"]
     if j.get("variants"): out["variants"] = [{**v, "url": f"/api/assistant/creatives/{v['file']}"} for v in j["variants"] if v.get("file")]
     if isinstance(j.get("copy"), dict): out["copy"] = {k: j["copy"].get(k) for k in ("headline", "sub", "cta", "offer", "bullets", "hook_lines", "vo")}
+    from .provider_scrub import creative_text
+    def clean(value):
+        if isinstance(value,dict):
+            return {k:clean(v) for k,v in value.items() if k not in ("model","variant","request_id","upstream_fail")}
+        if isinstance(value,list):
+            return [clean(v) for v in value]
+        return creative_text(value)
+    for key in ("brief","stage","message","error","hook","cta","script","spec","label","style_label","custom_style",
+                "copy","direction","fail","settings","renderer","reason"):
+        if key in out:
+            out[key]=clean(out[key])
     return out
 
 def get(jid):
@@ -145,6 +156,10 @@ def owned_by_current(name_or_jid):
     if not m: return False
     from . import whitelabel as _wl
     cur = _load(); j = cur.get(m.group(1)) or cur.get(_wl.legacy_id(m.group(1))); tid = _tenant_id()
+    if j and j.get("shots") and str(name_or_jid) != m.group(1):
+        if j.get("status") != "done" or (name_or_jid != j.get("file") and
+                name_or_jid not in [v.get("file") for v in j.get("variants", [])]):
+            return False
     return bool(j and tid and j.get("tenant") == tid)
 def recent(limit=10, own_workspace_only=False):
     """own_workspace_only: leave out the renders made in member workspaces (the store is one file for the whole box)."""
@@ -612,6 +627,7 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
                 base["style_label"] = board["label"]
             base["seconds"] = want_secs
             base["captions"] = board["captions"] if captions is None else bool(captions)
+            base["requested_copy"] = {"hook":hook,"cta":cta}
             base["hook"] = board["hook"]
             base["cta"] = board["cta"]
             base["music"] = True if music is None else bool(music)
@@ -697,7 +713,7 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
                 else:
                     settings = dict(j.get("settings") or {})
                     settings.update({"duration": min(int(opts["duration"]), VL.SEGMENT_SECONDS), "creative": opts["label"]})
-                    j = {**j, "studio_duration": settings["duration"], "studio_mode": opts["mode"],
+                    j = {**j, "studio_duration": settings["duration"], "studio_mode": j.get("studio_mode") or ("std" if member_pro else opts["mode"]),
                          "studio_label": opts["label"], "credit_estimate": need, "settings": settings}
             except Exception:
                 # Never submit an order if the studio entitlement could not be checked.
@@ -852,6 +868,13 @@ def run(jid):
         _SLOT[slot].acquire()
         _queue_go(slot, jid)
     try:
+        if j0.get("kind") and j0.get("brief") and not j0.get("director"):
+            from . import creative_director
+            try:
+                with member_context.for_saved_client({"username":j0.get("user") or "-"}, j0.get("for_client")):
+                    j0=_set(jid,**creative_director.prepare(j0))
+            except Exception as exc:
+                _LOG.warning("Creative planning fallback job=%s category=%s",jid,type(exc).__name__)
         if j0.get("shots"):
             return _run_film_order(j0)
         return _run_hf(jid)
@@ -861,7 +884,11 @@ def run(jid):
         _SLOT[slot].release()
 
 def _provider_prompt(job):
+    from . import creative_director
     brief = job["brief"]
+    notes = creative_director.stage(job)
+    if notes:
+        brief += " " + notes
     if job.get("static_plan"):
         from . import ad_direction
         visual = re.split(r"(?i)\b(?:headline|small final action|one next step):", brief)[0]
@@ -1117,6 +1144,8 @@ def _film(job, gen, retry, base_extra, retries):
     shots = job["shots"]
     clips, attempts = [], []
     for index, shot in enumerate(shots):
+        if (_load().get(jid) or {}).get("undeliverable") or time.time() > job.get("deadline",float("inf")):
+            raise RenderUnconfirmed("The video was stopped.")
         if shot["state"] == "completed":
             path = C.FILES / shot["file"]
             if not path.is_file():
@@ -1124,6 +1153,8 @@ def _film(job, gen, retry, base_extra, retries):
         else:
             if index and shot["state"] not in ("submitted","checking"):
                 ref = _frame_url(job, index, clips[-1])
+            elif index:
+                ref = job.get("reference_image")
             _set(jid, segment=index, reference_image=ref, scene_prompt=shot["prompt"],
                  studio_duration=shot["seconds"], stage=f"Rendering scene {index+1} of {len(shots)}")
             extra = dict(base_extra, duration=shot["seconds"], multi_shots=shot.get("multi_shots") is True)
@@ -1160,8 +1191,10 @@ def _film(job, gen, retry, base_extra, retries):
 def _run_film_order(job):
     from . import ai_ledger, credits, usage
     jid = job["id"]
-    holds = []
+    holds = [tuple(h) for h in job.get("film_holds", [])]
     try:
+        if len(job["shots"]) > 1 and not os.environ.get("OPERATOR_PUBLIC_URL", "").startswith("https://"):
+            raise RenderUnconfirmed("The secure frame service is unavailable.")
         deadline = job.get("deadline") or time.time() + FILM_TIMEOUT
         if time.time() >= deadline or job.get("undeliverable"):
             raise RenderUnconfirmed("The film is no longer active.")
@@ -1171,13 +1204,15 @@ def _run_film_order(job):
                             ("image", int(job["anchor_required"]))):
             if qty:
                 hold = credits.reserve_action(action, qty, job_id=jid, detail="Complete video")
-                if hold:
+                if hold and (hold,qty) not in holds:
                     holds.append((hold, qty))
                     _set(jid, film_holds=holds)
         with ai_ledger.binding(tenant=job.get("tenant") or "owner", member=job["user"], ad=jid,
                                film=jid, film_limit=job["max_usd"]):
             _run_hf(jid)
         result = _load()[jid]
+        if result.get("status") == "done" and not (C.FILES / result.get("file","")).is_file():
+            raise RenderUnconfirmed("The delivery file is missing.")
         if result.get("card_mid"):
             from . import agent
             event = agent._late_event(result["card_mid"], {"t":"card","kind":"creative","job":public(result),
@@ -1254,7 +1289,11 @@ def _run_hf(jid):
                 subs.pop(rid)
         if live.get("scene_prompt"):
             live = {**live, "brief":live["scene_prompt"]}
-        prompt_now = live.get("brief") if presenter else _provider_prompt(live)
+        if presenter:
+            from .creative_director import stage
+            prompt_now = live["brief"] + " " + stage(live)
+        else:
+            prompt_now = _provider_prompt(live)
         if live.get("studio_duration"):
             params = {**params, "duration": int(live["studio_duration"])}
             if live.get("studio_mode") in ("std", "pro", "4k"): params = {**params, "mode": live["studio_mode"]}
@@ -1361,16 +1400,17 @@ def _run_hf(jid):
             subs.pop(rid, None)
 
     r = None
+    delivered = None
     try:
         if j.get("studio_paths"):
             from . import media_approval as MA
-            retries = int(MA.record()["max_attempts_per_ad"]) - 1 if pro else C.HIGGSFIELD_QUALITY["max_retries"]
+            retries = 0 if j.get("smoke") else int(MA.record()["max_attempts_per_ad"]) - 1 if pro else C.HIGGSFIELD_QUALITY["max_retries"]
             r = run_with_retries(gen,kind,aspect,j.get("profile"),base_extra={"duration":j.get("requested_seconds",5)},
                 mins_extra={"min_long":1900} if kind=="image" else {},max_retries=retries,**finish_options)
         elif j.get("shots"):
             from . import media_approval as MA
             extra = MA.params("ugc" if presenter or j.get("ad_style") == "ugc_presenter" else "video") if pro else {}
-            retries = int(MA.record()["max_attempts_per_ad"]) - 1 if pro else C.HIGGSFIELD_QUALITY["max_retries"]
+            retries = 0 if j.get("smoke") else int(MA.record()["max_attempts_per_ad"]) - 1 if pro else C.HIGGSFIELD_QUALITY["max_retries"]
             r = _film(j, gen, run_with_retries, extra, retries)
         elif pro or presenter:   # 26 Nov: the approved tier and attempts per ad (media_approval.json)
             from . import media_approval as MA
@@ -1421,6 +1461,8 @@ def _run_hf(jid):
             except Exception:
                 r["ok"] = False
                 r["attempts"].append({"ok":False, "reasons":["The complete video did not match the requested length, audio or size."]})
+        if r.get("ok") and not Path(r["path"]).is_file():
+            raise RenderUnconfirmed("The finished file could not be found.")
         if r.get("ok") and j.get("card_mid") and not j.get("shots"):
             from . import agent
             delivery = public({**j,"status":"done","progress":100,"stage":"Ready","file":Path(r["path"]).name})
@@ -1430,6 +1472,10 @@ def _run_hf(jid):
             # Nowhere to show it: before _finish, so the passing attempt's hold is given back like a failed one.
             r["ok"] = False; r["undelivered"] = True
             Path(r["path"]).unlink(missing_ok=True)
+        if r.get("ok") and not j.get("shots"):
+            # Do not settle on a quality result alone. Persist the Library item first.
+            _set(jid,status="done",file=Path(r["path"]).name,progress=100,stage="Ready")
+            delivered = r.get("job_id")
     except MemberOutOfCredits as e:
         _set(jid, status="paused_for_credits", stage="Paused: out of credits", progress=0, need_credits=e.need, paused_at=time.time(),
              message=f"Paused, nothing lost. About {e.need:g} credits to finish. Top up or upgrade and it resumes by itself.")
@@ -1471,7 +1517,7 @@ def _run_hf(jid):
         _release_studio(jid)
         _set(jid, status="failed", stage="Stopped", message=FRIENDLY["failed"], error=f"{type(e).__name__}"[:80]); return
     finally:
-        _finish(r["job_id"] if r and r.get("ok") else None)
+        _finish(delivered)
     if r.get("undelivered"): return _drop_undelivered(jid, kind)
     if any("NoKey" in " ".join(a.get("reasons", [])) for a in r.get("attempts", [])):
         if j.get("fallback"): return _give_up(jid, kind, "needs_key", "quality gate reported NoKey")

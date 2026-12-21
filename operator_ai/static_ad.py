@@ -14,7 +14,7 @@ SIZES = {"1:1": (1080,1080), "4:5": (1080,1350), "9:16": (1080,1920), "16:9": (1
 
 def plan(job):
     from .ad_direction import copy_line
-    from .provider_scrub import scrub
+    from .provider_scrub import creative_text as scrub
     cp, direction = job.get("copy") or {}, job.get("direction") or {}
     show = direction.get("text") is not False
     def field(name, limit, override=None):
@@ -94,8 +94,22 @@ def compose(src, dest, copy, kit, seed=""):
     im = Image.new("RGB",(w,h),bg)
     with Image.open(src) as opened:
         photo = ImageOps.exif_transpose(opened).convert("RGB")
+    product = next((a["path"] for a in kit.get("images",[]) if a.get("own") and a.get("role")=="product"),None)
+    def scene(size):
+        if not product:
+            return _photo(photo,size)
+        # Preserve the actual packaging in a dedicated panel, alongside the generated scene.
+        width,height=size
+        split_at=int(width*.62)
+        result=Image.new("RGB",size,bg)
+        result.paste(_photo(photo,(split_at,height)))
+        with Image.open(product) as raw:
+            exact=ImageOps.exif_transpose(raw).convert("RGBA")
+            exact.thumbnail((width-split_at-32,height-36),Image.Resampling.LANCZOS)
+            result.paste(exact,((width+split_at-exact.width)//2,(height-exact.height)//2),exact)
+        return result
     if not (copy["headline"] or copy["cta"]):
-        im = _photo(photo,(w,h))
+        im = scene((w,h))
     else:
         if split:
             panel = int(w*.52)
@@ -112,7 +126,7 @@ def compose(src, dest, copy, kit, seed=""):
             else:
                 top = max(top,h-panel+40)
         x,y,r,b=rect
-        im.paste(_photo(photo,(r-x,b-y)),(x,y))
+        im.paste(scene((r-x,b-y)),(x,y))
         draw = ImageDraw.Draw(im)
         logo = kit.get("logo")
         if logo and Path(logo).is_file():
@@ -153,5 +167,4 @@ def compose(src, dest, copy, kit, seed=""):
 
 def deliver(job, src, dest):
     kit = brand_kit.for_design(job["user"],brand_kit.subject_key(job.get("for_client")))
-    product = next((a["path"] for a in kit.get("images",[]) if a["own"] and a["role"]=="product"),None)
-    return compose(product or src,dest,job["static_plan"],kit,job.get("brief",""))
+    return compose(src,dest,job["static_plan"],kit,job.get("brief",""))

@@ -595,7 +595,7 @@ def _complete(jid, d, fetch=None, gate=None):
     st = d.get("status")
     if st != "completed":
         j["upstream_fail"] = MP.report_failure(jid, j.get("request_id"), HM.path(j["model"]), {}, d)
-        j.update(status=st, error=st); _save_job(j)
+        j.update(status=st, error="The render timed out. Nothing was charged." if MP.failure_class(d)=="timeout" else st); _save_job(j)
         _log("failed" if st != "canceled" else "cancel", job=jid, state=st, model=j["model"])
         if st == "nsfw": _log("nsfw_discarded", job=jid)
         _maybe_close_card(j["card"])

@@ -21,8 +21,15 @@ def _read(name):
 
 
 def validate(data, prices, approvals):
-    catalogue = {(item["kind"],item["id"]):item.get("routes",[]) for item in data.get("catalogue",[])
-                 if isinstance(item,dict) and item.get("kind") and item.get("id")}
+    if not isinstance(data, dict) or not isinstance(data.get("catalogue"),list) or not isinstance(data.get("endpoints"),list):
+        LOG.error("Creative contracts unavailable")
+        return {}
+    catalogue = {}
+    for item in data["catalogue"]:
+        if not isinstance(item, dict) or not all(isinstance(item.get(k),str) for k in ("kind","id")):
+            continue
+        key=(item["kind"],item["id"])
+        catalogue[key]=item.get("routes",[]) if key not in catalogue else []
     entries = {}
     modes = set()
     for index, row in enumerate(data.get("endpoints", [])):

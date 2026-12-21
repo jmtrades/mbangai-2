@@ -2550,7 +2550,9 @@ def _late_event(mid, ev):
         m = json.loads(row["meta"] or "{}")
         events = m.setdefault("events", [])
         jid = (out.get("job") or {}).get("id") if out.get("kind") == "creative" else None
-        prior = next((e for e in events if jid and (e.get("job") or {}).get("id") == jid), None)
+        # Keep one start and one finish. Only coalesce repeat deliveries of the same state.
+        prior = next((e for e in reversed(events) if jid and (e.get("job") or {}).get("id") == jid
+                      and e["job"].get("status") == out["job"].get("status")), None)
         if prior is None:
             events.append(out)
         else:
@@ -2599,14 +2601,14 @@ def run_confirmed_film(user, answers, thread_id=None, **_):
     row = db.q("""SELECT m.id FROM messages m JOIN threads t ON t.id=m.thread_id
                   WHERE t.id=? AND t.username=? AND m.role='assistant' AND m.meta LIKE ?
                   ORDER BY m.id DESC LIMIT 1""", (thread_id, user["username"], '%"film_render"%'), one=True)
-    if not row or for_client(thread_id, user) != answers.get("client"):
+    if not row or (for_client(thread_id, user) or None) != (answers.get("client") or None):
         raise AdSetUndeliverable("Reopen this chat to confirm the video.")
     with member_context.for_saved_client(user, answers.get("client")):
         job = creative_jobs.start(answers.get("kind","video"), user=user["username"], pro=client(), defer=True, ai=True,
                                   **answers["options"])
         if not job.get("id") or job["status"] != "queued" or job.get("source") == "inhouse":
             raise AdSetUndeliverable("Review this order in Your ads before trying again.")
-        card = {"t":"card", "kind":"creative", "job":job, "spec":"Video ad",
+        card = {"t":"card", "kind":"creative", "job":job, "spec":"Image ad" if answers.get("kind")=="image" else "Video ad",
                 "credits":answers["options"]["confirmed_credits"]}
         at = _Headless(row["id"], user).emit(card)["at"]
         if at is None:
@@ -2681,7 +2683,8 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
     picks = creative_sets.placements(pkg)
     vid = next((x for x in pkg if x.get("kind") == "video"), None) or (picks[0] if picks else None)
     on_hf, pro_hf, _why = _hf_route(user)
-    if on_hf and pro_hf and _render_credits():
+    priced_media = on_hf and pro_hf and tenancy.is_client() and bool(_render_credits())
+    if priced_media:
         from . import media_credits
         total = media_credits.image_credits()*len(picks) + (media_credits.video_credits(5) if vid else 0)
     else:
@@ -2722,7 +2725,7 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
         else:
             _cred = creative_jobs.C.HIGGSFIELD_QUALITY[_kind]["credits"]
             _spec = "Professional render" if j.get("kind") == "video" else "Generated image"
-        if pro_hf and j.get("source") != "inhouse" and _render_credits():
+        if priced_media and j.get("source") != "inhouse":
             _cred = media_credits.video_credits(5) if _kind == "video" else media_credits.image_credits()
         card = {"t": "card", "kind": "creative", "job": j, "headline": safe(cp.get("headline") or ""), "angle": safe(str(it.get("angle") or "")),
                 "spec": _spec, "credits": _cred}
@@ -3954,9 +3957,9 @@ def t_creative(turn, sid, c, user):
             "client":member_context.FOR_CLIENT.get(), "thread":turn.tid}, thread_id=turn.tid, need=amount)
         if row.get("status") == "awaiting_confirm":
             turn.emit(paused_builds.card(row))
-        turn.step(sid, label="Video ready for review", status="done")
-        return {"tool":"creative", "kind":"video", "status":row.get("status"), "credits":0,
-                "message":f"Confirm {amount:g} credits to start the complete film. Nothing has been charged."}
+        turn.step(sid, label="Creative ready for review", status="done")
+        return {"tool":"creative", "kind":kind, "status":row.get("status"), "credits":0,
+                "message":f"Confirm {amount:g} credits to start this render. Nothing has been charged."}
     if not (j or {}).get("id"):
         message = (j or {}).get("message") or "Generation couldn't start. No render was charged."
         if (j or {}).get("status") == "needs_consent":
