@@ -1,3 +1,4 @@
+import { MembershipActivity } from "@/components/MembershipActivity";
 import { ASK_API } from "@/lib/brand";
 /* Owner versions of the client-workspace pages (Get started, Team, Plan and billing). The client pages read /api/tenant/*, which
    only exists inside a client workspace, so the owner used to fall back to Home. These read the owner's own data instead. */
@@ -101,7 +102,7 @@ export function AiBudgetCard() {
   </Card>;
 }
 
-export function OwnerPlan({ go }: { me: Me; go: (k: string) => void }) {
+export function OwnerPlan({ me, go }: { me: Me; go: (k: string) => void }) {
   const s = useAsync(() => api<{ ai_token_budget: number; critique_token_budget: number }>("/api/settings"), []);
   const h = useAsync(() => api<Health>("/api/owner/ai-health"), []);
   const runs = useAsync(() => api<{ started: number; llm?: string | null }[]>("/api/runs?limit=200"), []);
@@ -110,6 +111,7 @@ export function OwnerPlan({ go }: { me: Me; go: (k: string) => void }) {
     <>
       <PageHeader eyebrow="Workspace" title="Plan and usage" subtitle="Your own instance. No card on file and nothing billed from here; client workspaces have their own plan page." />
       <div className="grid max-w-[880px] gap-4 sm:grid-cols-2">
+        {me.user.role === "owner" && !me.user.demo && !me.view_as && <MembershipActivity />}
         <Card><CardHeader title="AI budget" subtitle="Approved token budgets. Changed only by you, outside the app." />
           {s.data ? <dl className="grid gap-2 text-[13.5px]"><div className="flex justify-between"><dt>Builds and answers</dt><dd className="font-mono">{n(s.data.ai_token_budget)} tokens</dd></div>
             <div className="flex justify-between"><dt>Self-critique AI rewrites</dt><dd className="font-mono">{s.data.critique_token_budget ? `${n(s.data.critique_token_budget)} tokens` : "off (rules checks still run)"}</dd></div></dl> : <Skeleton className="h-12" />}</Card>

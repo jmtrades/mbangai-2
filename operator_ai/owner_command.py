@@ -725,3 +725,18 @@ def ad_safety_set(p: dict, u=Depends(R("usage_admin"))):
                       tenant_frozen=p.get("tenant_frozen"), tenant_caps=p.get("tenant_caps"))
     except (ValueError, TypeError) as e: raise HTTPException(400, str(e))
     return ad_safety(u)
+
+
+@router.get("/api/owner/billing/commas")
+def membership_activity(response: Response, u=Depends(R("usage_admin"))):
+    """Only an authenticated platform owner can inspect membership progress."""
+    from . import commas_activity
+    _owner_only()
+    _role_ok(u)
+    if u.get("demo"):
+        raise HTTPException(403, "Unavailable in previews")
+    response.headers["Cache-Control"] = "private, no-store"
+    try:
+        return commas_activity.recent()
+    except (sqlite3.Error, ValueError, OSError):
+        raise HTTPException(503, "Membership activity is unavailable. Try again shortly.") from None
