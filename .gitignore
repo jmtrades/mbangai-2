@@ -13,3 +13,6 @@ data/llm_cache/
 deploy/.env
 docs/launch/_private/
 test_member.env
+
+# Build-time instances of the bundled WOFF2 families.
+/operator_ai/_print_fonts/

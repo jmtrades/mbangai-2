@@ -40,6 +40,8 @@ RUN (.venv/bin/python -m playwright install --with-deps chromium && chmod -R a+r
 RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core && rm -rf /var/lib/apt/lists/* \
     || echo "build: fonts-dejavu-core not installed; the simple ad layout uses Pillow's built-in face"
 COPY operator_ai/ operator_ai/
+# Embed the same licensed faces in PDF exports without converting them during a request.
+RUN python -m operator_ai.brand_fonts
 COPY scripts/ scripts/
 # 14 Dec (deploy downtime): PYTHONDONTWRITEBYTECODE=1 above meant every boot compiled all ~330 app modules again before the port
 # opened (about 3.5 s of an 8 s import on a fast machine, more on a small instance). Compile once here; Python reads the .pyc files.

@@ -8,3 +8,7 @@ numpy
 pytest
 playwright
 python-pptx
+
+# Freeze the variable weights of the bundled OFL fonts for document exports.
+fonttools
+brotli

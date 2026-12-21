@@ -442,3 +442,62 @@ def test_web_exports_use_only_bundled_brand_faces(monkeypatch):
     assert css in html and svg in html
     kit["fonts"]["heading"] = "Unknown face"
     assert DD.theme("Atelier", username="boss")["display_face"] != "Unknown face"
+
+
+@pytest.mark.parametrize("heading,body", [("Inter Tight", "DM Sans"), ("Playfair Display", "Inter")])
+def test_brand_typefaces_embed_in_print_and_remain_editable(ws, heading, body):
+    from fontTools.ttLib import TTFont
+    from operator_ai import brand_kit as kit
+
+    kit.set_fields("boss", {"fonts": {"heading": heading, "body": body}, "colours": {"accent": "#185684"}})
+    deck = DD.build(SAMPLE, "DEMO Workshop", "boss", style="rail")
+    document = DD.to_pdf(deck)
+    streams = re.findall(rb"/Length1 (\d+) /Filter /FlateDecode>>\nstream\n(.*?)\nendstream", document, re.S)
+    assert len(streams) == document.count(b"/FontFile2 ") >= 2
+    names = set()
+    for length, compressed in streams:
+        raw = zlib.decompress(compressed)
+        assert len(raw) == int(length)
+        with TTFont(io.BytesIO(raw)) as font:
+            assert "glyf" in font and "fvar" not in font and font["OS/2"].fsType == 0
+            name = font["name"].getDebugName(6)
+            assert b"/BaseFont /" + name.encode() in document
+            names.add(name)
+    assert all(any(face.replace(" ", "") in name for name in names) for face in [heading, body])
+    texts, slides = pptx_texts(DD.to_pptx(deck))
+    faces = {run.font.name for slide in slides.slides for shape in slide.shapes if shape.has_text_frame
+             for para in shape.text_frame.paragraphs for run in para.runs}
+    assert faces == {heading, body}
+    assert len(texts) == len(pdf_pages(document)) == len(deck["scenes"])
+    assert any("Café" in t for page in texts for t in page)
+    assert any("Café" in t for t in pdf_pages(document))
+
+
+def test_font_choice_is_bundled_only_and_fallback_keeps_text(monkeypatch):
+    from operator_ai import brand_fonts
+
+    assert brand_fonts.face("../../DEMO", False) is None
+    assert brand_fonts.face("https://fonts.invalid/example", True) is None
+    monkeypatch.setattr(brand_fonts, "face", lambda *args: None)
+    deck = DD.build(SAMPLE, "DEMO Offline", None)
+    document = DD.to_pdf(deck)
+    assert b"/FontFile2" not in document and b"/Helvetica" in document
+    assert len(pdf_pages(document)) == len(deck["scenes"])
+    assert any("Café" in t for t in pdf_pages(document))
+    texts, _ = pptx_texts(DD.to_pptx(deck))
+    assert any("Café" in t for page in texts for t in page)
+
+
+def test_print_fonts_are_static_and_cover_all_bundled_families():
+    from operator_ai import brand_fonts, design_system
+
+    for key, family in design_system.FONTS.items():
+        regular = brand_fonts.face(key, False)
+        bold = brand_fonts.face(key, True)
+        assert regular and bold and regular.family == bold.family == family
+        for face in (regular, bold):
+            assert face.width("Café 2026", 18) > face.width("Café", 18) > 0
+            assert face.width("Café 2026", 36) == 2 * face.width("Café 2026", 18)
+            assert face.width("🧭", 18) == 0
+        if key != "dmserif":  # DM Serif Display only ships a regular file.
+            assert regular.name != bold.name and regular.data != bold.data

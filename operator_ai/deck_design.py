@@ -20,7 +20,7 @@ from __future__ import annotations
 import base64, colorsys, contextvars, hashlib, io, json, re, shutil, time, zlib
 from pathlib import Path
 
-from . import ad_design as D, pdfout
+from . import ad_design as D, brand_fonts, pdfout
 
 FLAG = "design.decks"
 W, H, M = 960.0, 540.0, 64.0
@@ -112,8 +112,8 @@ def theme(title="", topic="", username=None, style=None, nonce=0, avoid=()):
     if vibe in ("luxury", "high-energy"): lock["mode"] = "dark"
     elif vibe in ("minimal", "corporate"): lock["mode"] = "light"
     t = DS.generate(prof, brand=str(kit.get("name") or title), named_colour=accent if DS._hexok(accent) else None, nonce=nonce, lock=lock)
-    # Office documents use portable fonts. Browser exports use the client's
-    # actual local faces, while retaining the same measured line breaks.
+    # The portable measurement model still determines wrapping. Document
+    # exports use the matching local face when the family is supported.
     selected = t
     if username:
         from . import member_context
@@ -569,14 +569,36 @@ def to_pptx(deck, footer=""):
                 tf = tb.text_frame; tf.word_wrap = True; tf.auto_size = MSO_AUTO_SIZE.NONE; tf.vertical_anchor = MSO_ANCHOR.TOP
                 for m in ("margin_left", "margin_right", "margin_top", "margin_bottom"): setattr(tf, m, 0)
                 para = tf.paragraphs[0]; para.line_spacing = Pt(p["size"] * LH); para.alignment = {"l": PP_ALIGN.LEFT, "c": PP_ALIGN.CENTER, "r": PP_ALIGN.RIGHT}[p["align"]]
-                r = para.add_run(); r.text = p["t"]; f = r.font; f.size = Pt(p["size"]); f.bold = bool(p["bold"]); f.color.rgb = rgb(p["colour"]); f.name = p["font"]
+                # Preserve editable text and the actual family name. Keep room for
+                # substitutions when the recipient has no copy of the typeface.
+                face = brand_fonts.face(p.get("web_font"), bool(p["bold"]))
+                size = p["size"]
+                lines = p["lines"] or [p["t"]]
+                if face:
+                    widest = max(face.width(line, size) for line in lines)
+                    if widest:
+                        size *= min(1, p["w"] * .98 / widest)
+                # The layout engine may break a long word across lines. Never
+                # insert a new separator into the underlying word in that case.
+                if not face or " ".join(lines) != " ".join(p["t"].split()):
+                    lines = [p["t"]]
+                for i, line in enumerate(lines):
+                    if i:
+                        para.add_line_break()
+                    r = para.add_run()
+                    r.text = line
+                    f = r.font
+                    f.size = Pt(size)
+                    f.bold = bool(p["bold"])
+                    f.color.rgb = rgb(p["colour"])
+                    f.name = face.family if face else p["font"]
         if title is not None: tree.remove(title._element)                          # no headline on this slide: no empty placeholder left behind
         notes = "\n\n".join(x for x in (sc.get("notes"), footer) if x)
         if notes: sl.notes_slide.notes_text_frame.text = notes
     b = io.BytesIO(); prs.save(b); return b.getvalue()
 
 
-# ------------------------------------------------------------------ PDF (the same shapes, Helvetica / Times)
+# ------------------------------------------------------------------ PDF (matching embedded faces with portable fallbacks)
 def _c(hx): return b"%.3f %.3f %.3f" % D._rgb(hx)
 def _path_round(x, y, w, h, r):
     r = min(r, w / 2, h / 2); k = r * 0.5523
@@ -586,6 +608,9 @@ def _path_round(x, y, w, h, r):
 
 def to_pdf(deck):
     pages, images = [], []
+    # Resources belong to this document. The shared font cache only holds
+    # public typeface data, never text or content from the workspace.
+    resources = {}
     for sc in _pics(deck["scenes"]):
         ops = []; used = []; links = []; W, H = sc.get("w", globals()["W"]), sc.get("h", globals()["H"])
         for p in sc["p"]:
@@ -602,14 +627,37 @@ def to_pdf(deck):
                 k = images.index(p["_pic"]); used.append(k)
                 ops.append(b"q %.2f 0 0 %.2f %.2f %.2f cm /Im%d Do Q" % (p["w"], p["h"], p["x"], y, k))
             elif p["k"] == "text":
-                fn = (b"F4" if p["bold"] else b"F3") if p["serif"] else (b"F2" if p["bold"] else b"F1")
+                face = brand_fonts.face(p.get("web_font"), bool(p["bold"]))
+                fallback = (b"Times-Bold" if p["bold"] else b"Times-Roman") if p["serif"] else (
+                    b"Helvetica-Bold" if p["bold"] else b"Helvetica")
                 for j, ln in enumerate(p["lines"]):
-                    lw = pdfout._w(ln, p["size"], p["bold"]) * (0.93 if p["serif"] else 1.0)
+                    actual = face.width(ln, p["size"]) if face else 0
+                    # Use the very same measured width and baseline as the SVG.
+                    # Unsupported glyphs use the existing portable character map.
+                    if actual:
+                        lw = _width(ln, p["size"], p["bold"], p["font"])
+                        scale = 100 * lw / actual
+                        raw = ln.encode("cp1252").replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
+                        key = face.name
+                    else:
+                        lw = pdfout._w(ln, p["size"], p["bold"]) * (0.93 if p["serif"] else 1.0)
+                        scale, raw, key = 100, pdfout._esc(ln), fallback
+                    if key not in resources:
+                        resources[key] = (b"F%d" % (len(resources)+1), face if actual else None)
+                    fn = resources[key][0]
                     x = p["x"] if p["align"] == "l" else p["x"] + (p["w"] - lw) / (2 if p["align"] == "c" else 1)
                     base = H - (p["y"] + p["size"] * 0.93 + j * p["size"] * LH)
-                    ops.append(b"BT " + _c(p["colour"]) + b" rg /" + fn + b" %.1f Tf %.2f %.2f Td (" % (p["size"], x, base) + pdfout._esc(ln) + b") Tj ET")
+                    ops.append(b"BT " + _c(p["colour"]) + b" rg /" + fn + b" %.1f Tf %.3f Tz %.2f %.2f Td (" % (p["size"], scale, x, base) + raw + b") Tj ET")
         pages.append((ops, sorted(set(used)), W, H, links))
-    objs = [None, b"<< /Type /Catalog /Pages 2 0 R >>", None] + [b"<< /Type /Font /Subtype /Type1 /BaseFont /%s /Encoding /WinAnsiEncoding >>" % f for f in (b"Helvetica", b"Helvetica-Bold", b"Times-Roman", b"Times-Bold")]
+    objs = [None, b"<< /Type /Catalog /Pages 2 0 R >>", None]
+    fonts = []
+    for key, (tag, face) in resources.items():
+        if face:
+            ref = face.add_pdf(objs)
+        else:
+            ref = len(objs)
+            objs.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /%s /Encoding /WinAnsiEncoding >>" % key)
+        fonts.append(b"/%s %d 0 R" % (tag, ref))
     im_obj = []
     for data, w, h in images:
         objs.append(b"<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length %d >>\nstream\n" % (w, h, len(data)) + data + b"\nendstream")
@@ -624,7 +672,7 @@ def to_pdf(deck):
             objs.append(b"<< /Type /Annot /Subtype /Link /Rect [%.2f %.2f %.2f %.2f] /Border [0 0 0] /A << /S /URI /URI (%s) >> >>" % (x, y, x + w, y + h, pdfout._pdf_uri(uri)))
             annots.append(len(objs) - 1)
         extra = (b" /Annots [" + b" ".join(b"%d 0 R" % a for a in annots) + b"]") if annots else b""
-        objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >>%s >> /Contents %d 0 R%s >>" % (W, H, xo, content, extra))
+        objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources << /Font << %s >>%s >> /Contents %d 0 R%s >>" % (W, H, b" ".join(fonts), xo, content, extra))
         kids.append(len(objs) - 1)
     objs[2] = b"<< /Type /Pages /Kids [" + b" ".join(b"%d 0 R" % k for k in kids) + b"] /Count %d >>" % len(kids)
     out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n"); offs = [0]
