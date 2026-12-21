@@ -3976,6 +3976,8 @@ def t_creative(turn, sid, c, user):
         else:
             brief.update({k:creative_text(v) for k,v in ad_direction.quoted_copy(turn.user_text).items()})
         image_copy = {k: brief[k] for k in ("headline", "sub", "cta", "angle")}
+        if ad_direction.text_free(turn.user_text):
+            image_copy["text_free"] = True
     prompt = mbang._de_before_after(scrub(brief["prompt"]))[:850]
     spec = f"{aspect} · with sound" if kind == "video" else f"{aspect} image · high detail"
     if kind == "video" and not member and not presenter and not preview and seconds <= _vl.SEGMENT_SECONDS:   # the full 10-15 s ad: hook overlay, captions, VO script, 3 variations. Planning is free; rendering all shots is a separate owner press.

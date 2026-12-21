@@ -401,3 +401,26 @@ def test_clip_references_require_consent_and_a_typed_quoted_route(tmp_path, monk
     jobs._set(clips[0], undeliverable=False)
     jobs._set("ad-3999", status="done")
     assert not jobs.continuation(token)
+
+
+def test_chat_fallback_keeps_the_selected_offer_through_export(monkeypatch):
+    from operator_ai import ad_direction, inhouse_ad
+    monkeypatch.setattr(jobs.M, "configured", lambda: False)
+    monkeypatch.setattr(ad_direction, "facts", lambda user: {
+        "offer": "DEMO Free back pain assessment", "avatar": "Office workers",
+        "mechanism": "Describe the desk setup", "funnel": "Get in touch",
+    })
+    order = jobs.start("image", "1:1", "A physiotherapy desk setup in daylight", user="DEMO",
+                       fallback=True, chat_card=True, defer=True,
+                       copy={"headline": "How is your desk set up?", "cta": "Book a visit"})
+    assert order["source"] == "inhouse"
+    raw = jobs._load()[order["id"]]
+    progress = jobs._copy_for(raw)
+    for copy in (progress, inhouse_ad.norm_copy(progress)):
+        assert copy["offer"] == "Free back pain assessment"
+        assert copy["headline"] == "How is your desk set up?"
+        assert copy["cta"] == "Book a visit"
+        assert "Describe the desk setup" in copy["bullets"]
+        assert copy["hook_lines"][-1] == "Book a visit"
+        visible = json.dumps(jobs.public({**raw, "copy": copy})).lower()
+        assert not any(word in visible for word in ("the programme", "business owners", "get in touch", "demo "))

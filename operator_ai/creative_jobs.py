@@ -388,7 +388,24 @@ def _drop_undelivered(jid, kind):
     _set(jid, status="failed", stage="Not charged", progress=100, charged=0, fallback=False, message=UNDELIVERED, error="undeliverable")
 
 
+def _stop_rejected_image(jid):
+    """An input rejection or a cancellation never authorises another purchase."""
+    job = _load().get(jid) or {}
+    category = job.get("failure_kind")
+    if category not in ("content", "input", "canceled"):
+        return False
+    _release_studio(jid)
+    why = {"content": "This image was declined. Try a different scene or reference.",
+           "input": "Check the description and image format, then try again.",
+           "canceled": "The image order was canceled."}[category]
+    _set(jid, status="failed", progress=100, stage="Not charged", fallback=False, charged=0,
+         message=why + " Nothing was charged.")
+    return True
+
+
 def _give_up(jid, kind, reason, err=None):
+    if kind == "image" and _stop_rejected_image(jid):
+        return
     if kind == "image" and "direction" in (_load().get(jid) or {}):
         _release_failed_slot(jid, str(reason))
         _fallback_log(jid, kind, reason, err)
@@ -676,6 +693,14 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
             **({"route": "member_pro", "source": "pro"} if member_pro else {}),
             "attempts_made": 0, "progress": 0, "tenant": _tenant_id(), **({"profile": profile} if profile else {}),
             **({"turn_mid": turn.get("mid"), "turn_credits": float(turn.get("credits") or 0)} if isinstance(turn, dict) and turn.get("mid") else {})}
+    if chat_card and ck == "image" and isinstance(copy, dict):
+        base["chat_still"] = True
+    if ck == "image" and (base.get("copy") or {}).get("text_free"):
+        # A typeset fallback cannot fulfil a request for just the photograph.
+        if inhouse or not M.configured():
+            return {"status":"unavailable", "charged":0,
+                    "message":"The image studio is unavailable. Try the text-free image again later. Nothing was charged."}
+        fallback = base["fallback"] = False
     if film_take and kind == "video":
         base["film_take"] = film_take
         if film_take.get("seconds"):
@@ -917,7 +942,8 @@ NOCRED_COOLDOWN = 600
 def _failed_order(jid, request_id, payload, http=None):
     j = _load().get(jid) or {}
     why = M.report_failure(jid, request_id, j.get("endpoint"), j.get("sent_fields"), payload, http)
-    _set(jid, upstream_fail=why, failure_kind=M.failure_class(payload, http))
+    canceled = isinstance(payload, dict) and payload.get("status") in ("canceled", "cancelled")
+    _set(jid, upstream_fail=why, failure_kind="canceled" if canceled else M.failure_class(payload, http))
 
 
 def _poll(jid, kind, request_id, n):
@@ -1713,6 +1739,7 @@ def _run_hf(jid):
         _set(jid, status="spend_blocked", stage="Couldn't finish this one", progress=100, message=MEMBER_BLOCKED); return
     except Exception as e:                       # never a blank page: always a final, friendly state
         if _video_stop(jid, kind, j, "failed", f"{type(e).__name__}: {e}"): return
+        if kind == "image" and _stop_rejected_image(jid): return
         if j.get("fallback"): return _give_up(jid, kind, "failed", f"{type(e).__name__}: {e}")
         _fallback_log(jid, kind, "failed", f"{type(e).__name__}: {e}")
         _release_studio(jid)
@@ -1812,6 +1839,22 @@ def run_xai_video(jid):
 def _copy_for(j):
     """The written copy for an in-house ad: the job's own copy, or written now from the brief + saved profile."""
     from . import inhouse_ad as I
+    if j.get("chat_still") and j.get("copy", {}).get("headline"):
+        # Chat supplies only the display lines. A generic default for the other
+        # fields would change the offer on the progress card and the export.
+        from . import ad_direction
+        brief = j["copy"]
+        facts = ad_direction.facts(j["user"])
+        base = I.brief_copy(facts, I.default_copy())
+        if not base.get("grounded"):
+            base = I.brief_copy({"offer": brief["headline"]}, I.default_copy())
+        if not base.get("grounded"):
+            raise I.RenderFailed("needs_brief", "Add the offer name and try again.")
+        lines = I.norm_copy(brief, base)
+        cuts = list(dict.fromkeys([lines["headline"], *lines["bullets"]]))
+        lines["hook_lines"] = [line for line in cuts if line != lines["cta"]] + [lines["cta"]]
+        lines["vo"] = " ".join(x if x.endswith("?") else x + "." for x in lines["hook_lines"])
+        return lines
     if isinstance(j.get("copy"), dict) and j["copy"].get("headline"): return I.norm_copy(j["copy"])
     prof, ctx = {}, ""
     try:

@@ -125,3 +125,35 @@ def test_static_placement(tmp_path, aspect):
     report["items"][0]["contrast"]=2
     with pytest.raises(ValueError):
         creative_gate.check_static(dest,plan,report)
+
+
+@pytest.mark.parametrize("status,reason,word", [
+    ("nsfw", "", "declined"),
+    ("failed", "content policy", "declined"),
+    ("failed", "invalid input", "format"),
+    ("canceled", "", "canceled"),
+])
+def test_rejected_still_never_buys_a_replacement(engine, monkeypatch, status, reason, word):
+    requests = []
+
+    def reply(req):
+        requests.append(req.method)
+        if req.method == "POST":
+            return httpx.Response(200, json={"request_id":"still001", "status":"queued"})
+        return httpx.Response(200, json={"request_id":"still001", "status":status, "message":reason})
+
+    net.set_transport(httpx.MockTransport(reply))
+    monkeypatch.setattr(jobs, "run_inhouse", lambda *a: pytest.fail("Rejected still switched to a paid fallback"))
+    job = jobs.start("image", "1:1", "Glaze samples in daylight", fallback=True, sync=True)
+    assert requests == ["POST", "GET"]
+    assert job["status"] == "failed" and not job["charged"]
+    assert word in job["message"].lower() and "nothing was charged" in job["message"].lower()
+
+
+def test_text_free_request_never_substitutes_a_typographic_ad(engine, monkeypatch):
+    monkeypatch.setattr(provider, "configured", lambda: False)
+    monkeypatch.setattr(jobs, "run_inhouse", lambda *a: pytest.fail("Text-free order used a layout"))
+    job = jobs.start("image", "4:5", "Clay on a wheel", chat_card=True, sync=True, fallback=True,
+                     copy={"headline":"", "text_free":True})
+    assert job["status"] == "unavailable" and job["charged"] == 0
+    assert "text-free" in job["message"] and "nothing was charged" in job["message"].lower()
