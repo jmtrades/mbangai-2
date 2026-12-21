@@ -16,7 +16,7 @@ BUILDERS = {
     "webinar_build": ("operator_ai.webinarrun", "build"),
     "funnel_build": ("operator_ai.vslfunnel", "build"),
 }
-LABEL = {"webinar_build": "webinar", "funnel_build": "funnel", "ad_set_render": "ad set"}
+LABEL = {"film_render": "video", "webinar_build": "webinar", "funnel_build": "funnel", "ad_set_render": "ad set"}
 # E2 (c0c8e26a): the member read "Your webinar uses about 1,650 credits" next to a webinar SCRIPT that cost 72 and thought the estimate was
 # 23x off. These rows are the done-for-you HOSTED build (every page, the room, slides, reminders), a different product: say so.
 TITLE = {"webinar_build": "hosted webinar (pages, room, slides and reminders)", "funnel_build": "hosted funnel (pages, emails and follow-ups)",
@@ -24,7 +24,7 @@ TITLE = {"webinar_build": "hosted webinar (pages, room, slides and reminders)", 
 CONFIRM_TTL_S = 24 * 3600   # E2: an un-confirmed estimate is not a hold forever; after a day it expires (nothing was ever reserved)
 # F-145 (b): paused actions that are NOT one fixed-price build. Each render inside holds and settles its own credits (creative_jobs), so
 # they run without usage.billed; a balance short of the confirmed total parks them as paused (nothing started, nothing charged).
-DIRECT = {"ad_set_render": ("operator_ai.agent", "run_confirmed_ad_set")}
+DIRECT = {"film_render": ("operator_ai.agent", "run_confirmed_film"), "ad_set_render": ("operator_ai.agent", "run_confirmed_ad_set")}
 _ready = set()
 _LOCK = threading.Lock()
 

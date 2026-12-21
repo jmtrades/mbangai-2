@@ -2583,6 +2583,29 @@ class _Headless:
             self.unsaved.append((ev.get("job") or {}).get("id")); return {"at": None}
         return {"at": saved.get("at")}
 
+def run_confirmed_film(user, answers, thread_id=None, **_):
+    """The saved approval card must be in this member's chat before starting a paid job."""
+    from . import creative_jobs
+    row = db.q("""SELECT m.id FROM messages m JOIN threads t ON t.id=m.thread_id
+                  WHERE t.id=? AND t.username=? AND m.role='assistant' AND m.meta LIKE ?
+                  ORDER BY m.id DESC LIMIT 1""", (thread_id, user["username"], '%"film_render"%'), one=True)
+    if not row or for_client(thread_id, user) != answers.get("client"):
+        raise AdSetUndeliverable("Reopen this chat to confirm the video.")
+    with member_context.for_saved_client(user, answers.get("client")):
+        job = creative_jobs.start("video", user=user["username"], pro=True, defer=True, ai=True,
+                                  **answers["options"])
+        if not job.get("id") or job["status"] != "queued" or job.get("source") == "inhouse":
+            raise AdSetUndeliverable("Review this order in Your ads before trying again.")
+        card = {"t":"card", "kind":"creative", "job":job, "spec":"Video ad",
+                "credits":answers["options"]["confirmed_credits"]}
+        at = _Headless(row["id"], user).emit(card)["at"]
+        if at is None:
+            creative_jobs.undeliverable(job["id"])
+            raise AdSetUndeliverable("There was nowhere to deliver this film.")
+        creative_jobs.release_card(job["id"], row["id"], at)
+    return {"slug":None, "rendered":1}
+
+
 def run_confirmed_ad_set(user, answers, thread_id=None, **_):
     """paused_builds DIRECT action 'ad_set_render': the member tapped Go ahead. The creatives are put on the chat message that showed
     the cost card, so they appear in that chat and in the Library. No such message -> nothing is rendered or charged."""
@@ -3907,6 +3930,18 @@ def t_creative(turn, sid, c, user):
                                 inhouse=(member and not pro) or preview, ai=True, preview=preview,
                                 turn={"mid": turn.mid, "credits": need} if need else None, pro=pro,
                                 style=style, custom_style=custom_style, seconds=seconds, hook=hook)
+    if (j or {}).get("status") == "needs_confirmation" and not presenter:
+        from . import paused_builds
+        amount = j["credit_estimate"]
+        options = dict(aspect=aspect, prompt=prompt, ask=req, style=style, custom_style=custom_style,
+                       hook=hook, seconds=seconds, confirmed_credits=amount)
+        row = paused_builds.request_confirm("film_render", user, {"options":options,
+            "client":member_context.FOR_CLIENT.get(), "thread":turn.tid}, thread_id=turn.tid, need=amount)
+        if row.get("status") == "awaiting_confirm":
+            turn.emit(paused_builds.card(row))
+        turn.step(sid, label="Video ready for review", status="done")
+        return {"tool":"creative", "kind":"video", "status":row.get("status"), "credits":0,
+                "message":f"Confirm {amount:g} credits to start the complete film. Nothing has been charged."}
     if not (j or {}).get("id"):
         message = (j or {}).get("message") or "Generation couldn't start. No render was charged."
         if (j or {}).get("status") == "needs_consent":

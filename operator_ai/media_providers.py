@@ -374,7 +374,11 @@ def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, l
     model = ledger_model or ("higgsfield:" + path)
     if model != "higgsfield:" + path + ("#presenter" if purpose == "ugc" else ""):
         raise SpendBlocked("The render does not match its price.", "no_approval")
-    if credit:   # 26 Nov member renders: the approved member price (media_render x 1 = 60 credits), held first, settled only on a passing file
+    binding = ai_ledger._BIND.get() or {}
+    prepaid = binding.get("film") and binding.get("film") == binding.get("ad")
+    if prepaid:
+        pass  # Credit wallet already holds the entire film. USD is reserved below per actual provider call.
+    elif credit:   # 26 Nov member renders: the approved member price (media_render x 1 = 60 credits), held first, settled only on a passing file
         action, qty = credit
         _um._check_limit("media_render", 1)
         hid = _cr.reserve_action(action, qty, job_id=idem, detail="professional render")
@@ -406,7 +410,7 @@ def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, l
     except BaseException:
         if hid: _cr.release(hid, "submit failed")
         raise
-    if credit or _cr._v2(): _um.record("media_render", 1, f"higgsfield {kind}", charge=False)
+    if not prepaid and (credit or _cr._v2()): _um.record("media_render", 1, f"higgsfield {kind}", charge=False)
     est = ai_ledger.estimate_units("higgsfield:" + path, 1)
     try:
         from . import media_approval as _ma

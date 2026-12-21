@@ -1175,9 +1175,15 @@ def _owner_higgsfield(est_usd, purpose, model, tenant, member, ad, res):
     ads, attempts, usd = set(), {}, Decimal(0)
     for r in mine:
         key = str(r.get("ad") or r.get("rid"))
-        ads.add(key); attempts[key] = attempts.get(key, 0) + 1; usd += _counted_d(r)
+        ads.add(key)
+        segment_key = (key, str(r.get("segment")))
+        attempts[segment_key] = attempts.get(segment_key, 0) + 1
+        usd += _counted_d(r)
     ad = str(ad or "")
-    if ad and attempts.get(ad, 0) >= OWNER_HF_ATTEMPTS:
+    segment = (_BIND.get() or {}).get("segment")
+    if segment is not None and (not str(segment).isdigit() or int(segment) > 64):
+        raise LedgerOverCap("Invalid video segment", "over_attempts")
+    if ad and attempts.get((ad, str(segment)), 0) >= OWNER_HF_ATTEMPTS:
         raise LedgerOverCap(f"this ad already used its {OWNER_HF_ATTEMPTS} render attempts", "over_attempts")
     if (not ad or ad not in ads) and len(ads) >= _owner_hf_daily_jobs():
         raise LedgerOverCap(f"today's {_owner_hf_daily_jobs()} owner renders are used (resets 00:00 UTC)", "over_global_daily")
@@ -1358,6 +1364,12 @@ def reserve(purpose, est_usd, meta=None, *, provider=PROVIDER, model=None, unit=
         ap = check(est_usd, b["purpose"], provider=provider, model=model, unit=unit, tenant=b["tenant"], member=b["member"], parts=parts,
                    run=b.get("run"), ad=b.get("ad"), hold_usd=hold_usd)
         held = _dx(est_usd) if hold_usd is None else max(_dx(est_usd), _dx(hold_usd))
+        film_limit = (_BIND.get() or {}).get("film_limit")
+        if film_limit and b.get("ad"):
+            used = sum(_counted_d(r) for r in _state().values() if r.get("ad") == b["ad"]
+                       and r.get("tenant") == b["tenant"] and r.get("state") != "released")
+            if used + held > _dx(film_limit):
+                raise LedgerOverCap("The film reached its total cost limit.", "over_film")
         owner = _ensure_owner()
         rid = "r-" + uuid.uuid4().hex[:16]
         act = activation()

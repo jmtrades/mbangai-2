@@ -95,13 +95,15 @@ def _sfx(dest, seconds):
 
 
 def finish(src, dest, *, aspect="9:16", script="", hook="", cta="", captions=True,
-           music=True, sfx=True, speech=None):
+           music=True, sfx=True, speech=None, strict=False):
     """Burn captions and overlays, then mix audio. Returns dest, or src if finishing cannot run."""
     src, dest = Path(src), Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
     if not src.is_file():
         raise ValueError("No video to finish.")
     if not available():
+        if strict:
+            raise ValueError("Finishing unavailable")
         if src.resolve() != dest.resolve():
             dest.write_bytes(src.read_bytes())
         return dest
@@ -165,6 +167,8 @@ def finish(src, dest, *, aspect="9:16", script="", hook="", cta="", captions=Tru
             _mix(pictured, dest, duration, speech_path, music_path if music_ok else None,
                  sfx_path if sfx_ok else None)
     except Exception:
+        if strict:
+            raise
         if src.resolve() != dest.resolve():
             dest.write_bytes(src.read_bytes())
         return dest
@@ -187,7 +191,11 @@ def _mix(picture, dest, duration, speech, music, sfx):
         inputs += ["-i", str(music)]
         vol = "0.18" if speech else "0.35"
         filters.append(f"[{idx}:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume={vol},apad,atrim=0:{duration}[bed]")
-        labels.append("[bed]")
+        if speech:
+            filters += ["[speech]asplit=2[voice][key]", "[bed][key]sidechaincompress=threshold=0.04:ratio=6:attack=25:release=350[ducked]"]
+            labels = ["[voice]", "[ducked]"]
+        else:
+            labels.append("[bed]")
         idx += 1
     if sfx:
         inputs += ["-i", str(sfx)]

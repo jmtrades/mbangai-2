@@ -11,21 +11,27 @@ from pathlib import Path
 
 SEGMENT_SECONDS = 15
 MIN_SECONDS = 3
-MAX_SECONDS = 180
+MAX_SECONDS = 300
 _DURATION_RX = re.compile(
-    r"\b(\d{1,3})\s*(?:s|sec|secs|second|seconds)\b|\b(\d{1,2})\s*(?:m|min|mins|minute|minutes)\b",
+    r"\b(\d{1,3})\s*[-–]?\s*(?:s|sec|secs|second|seconds)\b|\b(\d{1,2})\s*[-–]?\s*(?:m|min|mins|minute|minutes)\b",
     re.I,
 )
 
 
 def parse_seconds(*texts, default=None):
-    blob = " ".join(str(t or "") for t in texts)
     found = []
-    for m in _DURATION_RX.finditer(blob):
-        if m.group(1):
-            found.append(int(m.group(1)))
-        elif m.group(2):
-            found.append(int(m.group(2)) * 60)
+    # "1 minute 30 seconds" describes one request. Do not add durations
+    # from different clauses, prompt fields or quoted alternatives.
+    for text in texts:
+        blob = str(text or "")
+        prev = None
+        for m in _DURATION_RX.finditer(blob):
+            secs = int(m.group(1)) if m.group(1) else int(m.group(2)) * 60
+            if (prev and prev.group(2) and m.group(1)
+                    and re.fullmatch(r"\s*(?:and\s+)?", blob[prev.end():m.start()], re.I)):
+                secs += found.pop()
+            found.append(secs)
+            prev = m
     if not found:
         return default
     return clamp(max(found))
@@ -45,16 +51,11 @@ def credits_for(seconds):
 
 def plan(seconds):
     total = clamp(seconds)
-    parts = []
-    left = total
-    while left > 0:
-        take = min(SEGMENT_SECONDS, left)
-        if take < MIN_SECONDS and parts:
-            parts[-1] += take
-            break
-        parts.append(take)
-        left -= take
-    return parts
+    # Balance the last two clips so a short tail never creates an
+    # over-length provider request or a sub-minimum trailing clip.
+    count = credits_for(total)
+    length, extra = divmod(total, count)
+    return [length + (i < extra) for i in range(count)]
 
 
 def segment_prompt(brief, index, total, presenter=False):
@@ -131,31 +132,119 @@ def trim_clip(src, dest, seconds):
     return dest
 
 
-def stitch(paths, dest):
-    files = [Path(p) for p in paths if p and Path(p).is_file()]
-    if not files:
-        raise ValueError("No clips to join.")
+def probe(src):
+    import json
+    raw = subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", str(src)],
+                         check=True, timeout=30, capture_output=True)
+    data = json.loads(raw.stdout)
+    v = next(s for s in data["streams"] if s["codec_type"] == "video")
+    audio = next((s for s in data["streams"] if s["codec_type"] == "audio"), {})
+    return v, audio, float(v.get("duration") or data["format"]["duration"])
+
+
+def _ff(*args, timeout=300):
+    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-xerror", "-filter_threads", "1",
+                    "-threads", "2", *map(str, args)], check=True, timeout=timeout, capture_output=True)
+
+
+def verify(src, seconds, aspect, audio=False):
+    """Reject truncated, partial, or silent deliveries even if the first frame decoded."""
+    v, a, duration = probe(src)
+    x, y = map(int, aspect.split(":"))
+    if (abs(duration - seconds) > .45 or abs(v["width"] * y / (v["height"] * x) - 1) > .02
+            or v["codec_name"] != "h264" or (audio and (a.get("codec_name") != "aac"
+                or float(a.get("duration") or 0) < seconds - .5))):
+        raise ValueError("The finished film does not match the plan.")
+    _ff("-i", src, "-map", "0:v:0", "-map", "0:a?", "-f", "null", "-", timeout=600)
+
+
+def last_frame(src, dest, aspect):
+    """Do not carry a black transition or a white flash into the next shot."""
+    from PIL import Image, ImageStat
+    w, h = {"9:16": (1080, 1920), "16:9": (1920, 1080), "1:1": (1080, 1080)}[aspect]
+    for offset in (.12, .4, .8, 1.3):
+        _ff("-sseof", -offset, "-i", src, "-frames:v", "1", "-vf",
+            f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1", "-threads", "1", dest)
+        if Path(dest).is_file():
+            with Image.open(dest) as frame:
+                stats = ImageStat.Stat(frame.convert("L").resize((128, 128)))
+                if 10 < stats.mean[0] < 245 and stats.stddev[0] > 6:
+                    return Path(dest)
+            Path(dest).unlink()
+    raise ValueError("No usable continuation frame")
+
+
+def stitch(paths, dest, *, fades=()):
+    """Encode constant-format segments first. Joining streams from unrelated encoders is unsafe."""
+    import tempfile
+    files = [Path(p) for p in paths]
+    if not files or any(not p.is_file() or not p.stat().st_size for p in files):
+        raise ValueError("A requested clip is missing.")
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
-    if len(files) == 1:
-        dest.write_bytes(files[0].read_bytes())
-        return dest
-    listing = dest.with_suffix(".concat.txt")
-    listing.write_text("".join(f"file '{p.resolve()}'\n" for p in files), encoding="utf-8")
-    try:
-        subprocess.run(
-            ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(listing),
-             "-c", "copy", str(dest)],
-            check=True, timeout=180, capture_output=True,
-        )
-    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
-        subprocess.run(
-            ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(listing),
-             "-c:v", "libx264", "-c:a", "aac", "-movflags", "+faststart", str(dest)],
-            check=True, timeout=300, capture_output=True,
-        )
-    finally:
-        listing.unlink(missing_ok=True)
-    if not dest.is_file() or dest.stat().st_size < 1000:
-        raise ValueError("The joined video was empty.")
+    streams = [probe(p) for p in files]
+    v = streams[0][0]
+    w, h = v["width"] // 2 * 2, v["height"] // 2 * 2
+    sound = any(a for _, a, _ in streams)
+    with tempfile.TemporaryDirectory(dir=dest.parent) as td:
+        work = Path(td)
+        for i, (src, (_, audio, duration)) in enumerate(zip(files, streams)):
+            vf = f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1,fps=30,format=yuv420p"
+            args = ["-i", src]
+            if sound and not audio:
+                args += ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]
+            args += ["-map", "0:v:0", "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-threads", "2", "-crf", "17"]
+            if sound:
+                args += ["-map", "0:a:0" if audio else "1:a:0", "-af",
+                         "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,apad", "-ar", "48000", "-ac", "2", "-c:a", "aac"]
+            _ff(*args, "-t", duration, work / f"{i}.mp4")
+        listing = work / "clips.txt"
+        listing.write_text("".join(f"file '{i}.mp4'\nduration {info[2]:.6f}\n" for i, info in enumerate(streams)))
+        args = ["-f", "concat", "-safe", "1", "-i", listing]
+        if fades:
+            # Hold the preceding frame through the overlap so the narration never loses time.
+            graph = ["[0:v]fps=30,settb=AVTB[v0]"]
+            t = 0
+            for i, (_, _, sec) in enumerate(streams):
+                if i and i in fades:
+                    graph.extend([f"[v{i-1}]split=2[l{i}][r{i}]",
+                                  f"[l{i}]trim=end={t},tpad=stop_mode=clone:stop_duration=0.2,settb=AVTB[a{i}]",
+                                  f"[r{i}]trim=start={t},setpts=PTS-STARTPTS,settb=AVTB[b{i}]",
+                                  f"[a{i}][b{i}]xfade=duration=0.2:offset={t}[v{i}]"])
+                elif i:
+                    graph.append(f"[v{i-1}]null[v{i}]")
+                t += sec
+            args += ["-filter_complex_threads", "1", "-filter_complex", ";".join(graph), "-map", f"[v{len(files)-1}]",
+                     "-map", "0:a?", "-c:v", "libx264", "-threads", "2", "-pix_fmt", "yuv420p", "-c:a", "copy"]
+        else:
+            args += ["-c", "copy"]
+        _ff(*args, "-movflags", "+faststart", dest, timeout=600)
+    if abs(probe(dest)[2] - sum(s[2] for s in streams)) > .45:
+        raise ValueError("Unexpected merged duration")
     return dest
+
+
+def shots(job):
+    """One plan for quoting, recovery and rendering. Keep spoken sentences whole."""
+    board = job.get("storyboard") or {}
+    clips = board.get("clips") or [{"seconds": sec, "prompt":job["brief"]} for sec in job.get("long_form", [])]
+    lines = re.split(r"(?<=[.!?])\s+", str((job.get("copy") or {}).get("vo") or job.get("script") or "").strip())
+    result = []
+    at = 0
+    for index, clip in enumerate(clips):
+        seconds = int(clip["seconds"])
+        planned = int(clip.get("planned") or seconds)
+        spoken = clip.get("line", "")
+        if not board:
+            while lines and len((spoken + " " + lines[0]).split()) <= int(planned * 2.6):
+                spoken = (spoken + " " + lines.pop(0)).strip()
+        shot = ("presenter" if board.get("dialogue") or job.get("kind") == "presenter" else
+                "end card" if index and index == len(clips)-1 else "product" if index == 0 else "B-roll")
+        prompt = str(clip["prompt"]) + f" {shot}. Same fictional adult, wardrobe, voice, lighting, environment and product. No text."
+        if spoken and not board:
+            prompt += " Say exactly: " + spoken
+        result.append(dict(clip, prompt=prompt, start=at, planned=planned, shot=shot, dialogue=spoken, state="pending"))
+        at += planned
+    if not board and any(lines):
+        raise ValueError("Shorten the script or choose a longer video so each sentence fits.")
+    return result

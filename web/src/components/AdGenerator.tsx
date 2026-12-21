@@ -1,3 +1,4 @@
+import { AdPreview } from "./AdPreview";
 import { ASK_API } from "@/lib/brand";
 import * as React from "react";
 import { api } from "@/lib/api";
@@ -57,7 +58,7 @@ export default function AdGenerator({ client, initialBrief }: { client: string; 
           <div key={j.id} className="rounded-md border p-2 text-[13px]">
             <div className="mb-1 flex items-center gap-2"><Badge tone={j.status === "done" ? "ok" : LIVE.includes(j.status) ? "neutral" : "warn"}>{j.kind} · {j.aspect}</Badge><span className="text-muted-foreground">{LIVE.includes(j.status) ? "Generating…" : j.stage}</span></div>
             {LIVE.includes(j.status) && <><div className="h-1.5 w-full overflow-hidden rounded bg-muted"><div className="h-full bg-primary transition-all" style={{ width: `${Math.max(5, j.progress ?? 5)}%` }} /></div><p className="mt-1 text-muted-foreground">{j.stage ?? "Queued"}{j.kind === "video" ? " · videos take a few minutes" : ""}</p></>}
-            {j.status === "done" && j.url && (j.kind === "video" ? <video src={j.url} controls className="w-full rounded" /> : <><img src={j.url} alt="Generated ad" className="w-full rounded" /><CtaLink label={j.cta_label || "Open destination"} url={j.cta_url} compact /></>)}
+            {j.status === "done" && j.url && (j.kind === "video" ? <AdPreview url={j.url} video label="Generated video ad" /> : <><AdPreview url={j.url} label="Generated ad" /><CtaLink label={j.cta_label || "Open destination"} url={j.cta_url} compact /></>)}
             {!LIVE.includes(j.status) && j.status !== "done" && <p>{j.message ?? FALLBACK}</p>}
           </div>
         ))}

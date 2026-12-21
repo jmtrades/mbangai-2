@@ -56,3 +56,52 @@ def test_reject_insecure_frames_and_strip_unknown_settings():
     _, body = provider.body_for("video", {**args, "image_url":"https://example.org/start",
                                 "last_image_url":"https://example.org/end", "duration":-1}, "A cup")
     assert body["duration"] == 3 and "aspect_ratio" not in body and body["last_image_url"].endswith("/end")
+
+
+def test_300_second_plan_and_recovery(engine):
+    from operator_ai import video_long as vl
+    assert vl.parse_seconds("a 4 minute 45 second film") == 285
+    for seconds in range(3,301):
+        assert sum(vl.plan(seconds)) == seconds
+        assert all(3 <= n <= 15 for n in vl.plan(seconds))
+    j = {"id":"ad-201", "long_form":vl.plan(300), "kind":"video", "brief":"Show the bowl",
+         "copy":{"vo":"A first sentence. A second sentence."}}
+    assert jobs._prepare_film(j) > 0 and len(j["shots"]) == 20
+    assert j["shots"][0]["dialogue"].endswith("sentence.")
+    jobs._set(j["id"], shots=j["shots"], deadline=1e12)
+    jobs._checkpoint(j["id"], 0, state="submitted", request_id="prev")
+    assert jobs._film_order(j["id"], 0, lambda _: pytest.fail("ordered twice"))["request_id"] == "prev"
+    jobs._checkpoint(j["id"], 1, state="submitting")
+    with pytest.raises(jobs.RenderUnconfirmed):
+        jobs._film_order(j["id"], 1, lambda _: pytest.fail("uncertain order repeated"))
+
+
+@pytest.mark.parametrize("tenant,limit", [("owner",4), ("demo-studio",2)])
+def test_parent_attempts(engine, tenant, limit, monkeypatch):
+    from operator_ai import ai_ledger as ledger
+    monkeypatch.setattr(provider,"configured",lambda:True)
+    model = "higgsfield:/kling-video/v3.0/std/image-to-video"
+    def reserve(i):
+        with ledger.binding(tenant=tenant, member=tenant, ad="ad-201", segment=i):
+            ledger.reserve("video", .357, provider="higgsfield", model=model, unit="job")
+    for index in range(20):
+        reserve(index)
+    for _ in range(1,limit):
+        reserve(2)
+    with pytest.raises(ledger.LedgerOverCap) as err:
+        reserve(2)
+    assert err.value.code == "over_attempts"
+
+
+def test_different_streams_and_continuation(tmp_path):
+    from PIL import Image
+    from operator_ai import video_long as vl
+    a,b = tmp_path/"a.mp4", tmp_path/"b.mp4"
+    vl._ff("-f","lavfi","-i","testsrc2=s=320x180:r=24:d=1","-threads","1",a)
+    vl._ff("-f","lavfi","-i","testsrc2=s=480x270:r=25:d=1","-f","lavfi","-i","sine=duration=1","-threads","1",b)
+    joined = vl.stitch([a,b], tmp_path/"out.mp4")
+    vl.verify(joined,2,"16:9",True)
+    v,sound,_ = vl.probe(joined)
+    assert v["pix_fmt"] == "yuv420p" and sound["sample_rate"] == "48000"
+    with Image.open(vl.last_frame(joined,tmp_path/"frame.jpg","9:16")) as frame:
+        assert frame.size == (1080,1920)

@@ -65,6 +65,8 @@ def _start():
     except Exception as e: print("browser session reconcile:", type(e).__name__, e)
     def _background():   # ent-v1: exactly ONE worker process runs these (operator_ai/leader.py), so nothing fires twice
         with db.use(db.DEMO_DB): jobs.start(int(settings.get("llm_concurrency", 12)))   # the job queue only serves the demo burst/load test
+        from . import creative_jobs
+        creative_jobs.resume_films()
         if __import__("os").environ.get("OPERATOR_AGENT_SCHEDULES", "1") != "0":
             from . import agent_schedules; agent_schedules.start()   # chat-made schedules: in-app delivery only, never email/SMS
             from . import goals as _goals; _goals.start_ticker()     # goal runs / swarms: resumable, approval-gated, nothing sends

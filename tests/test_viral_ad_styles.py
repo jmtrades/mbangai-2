@@ -67,7 +67,7 @@ def test_aspects_and_lengths_clamp():
     assert AS.clamp_seconds(15) == 15
     assert AS.clamp_seconds(180) == 180
     assert AS.clamp_seconds(9) == 15
-    assert AS.clamp_seconds(400) == 180
+    assert AS.clamp_seconds(400) == 300
     board = AS.storyboard("fast_cut_montage", "Show the offer", 180, "16:9")
     assert board["seconds"] == 180 and board["aspect"] == "16:9"
     assert board["captions"] is False or board["aspect"] != "9:16"
