@@ -44,6 +44,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
   const [saved, setSaved] = React.useState<string | null>(null);
   const [err, setErr] = React.useState<unknown>();
   const [busy, setBusy] = React.useState(false);
+  const saving = React.useRef(false);
   const form = draft ?? st.data;
   // Keep the approval controls at the same React tree position while
   // preferences load. Remounting them restarted reads and discarded edits.
@@ -73,12 +74,28 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
     : "";
   const valid = !problem;
   const save = async () => {
-    if (busy || !valid || !changed.length) return;
+    if (saving.current || !valid || !changed.length) return;
+    saving.current = true;
     setBusy(true); setErr(undefined); setSaved(null);
-    try { await api("/api/settings", Object.fromEntries(changed.map((k) => [k, form[k]]))); setSaved(`Saved ${changed.length} change${changed.length === 1 ? "" : "s"}. The agents use them from the next run.`); st.reload(); }
-    catch (e) { setErr(e); } finally { setBusy(false); }
+    const controller = new AbortController();
+    const deadline = window.setTimeout(() => controller.abort(), 8000);
+    try {
+      const next = await api<S>("/api/settings", Object.fromEntries(changed.map((k) => [k, form[k]])), undefined, controller.signal);
+      if (!next || typeof next.brand !== "string" || !next.lead_weights || changed.some(k => JSON.stringify(next[k]) !== JSON.stringify(form[k]))) {
+        throw new Error("We couldn't confirm the saved settings. Check them before trying again.");
+      }
+      if (!st.acceptSaved(next)) st.reload();
+      setForm(null);
+      setSaved(`Saved ${changed.length} change${changed.length === 1 ? "" : "s"}. New settings apply on the next run.`);
+    } catch (e) { setErr(e); } finally {
+      window.clearTimeout(deadline);
+      saving.current = false;
+      setBusy(false);
+    }
   };
-  const set = <K extends keyof S>(k: K, v: S[K]) => { setForm({ ...form, [k]: v }); setSaved(null); };
+  const set = <K extends keyof S>(k: K, v: S[K]) => {
+    setForm({ ...form, [k]: v }); setSaved(null); setErr(undefined);
+  };
 
   return (
     <>
@@ -89,43 +106,54 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
         {ready ? <PersonaliseCard /> : <Skeleton className="h-32" />}
         {ready && !pitch && owner && <SendingSection />}
         {ready && !pitch && owner && <AutoDialSection platformOwner={!_.me.tenant} />}
-        <Card>
-          <CardHeader title="Brand" subtitle="Shown on every page and in drafts" />
-          <input value={form.brand} maxLength={40} onChange={(e) => set("brand", e.target.value)} aria-label="Brand name"
-            className="h-9 w-full max-w-sm rounded-[10px] bg-card px-2.5 text-[14px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
-        </Card>
-        <Card>
-          <CardHeader title="Lead scoring" subtitle="How much each answer on the application counts. Weights must add up to 100." actions={<Badge tone={weightsOK ? "ok" : "bad"}>Total {wsum} / 100</Badge>} />
-          <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 sm:grid-cols-5">
-            {Object.entries(form.lead_weights).map(([k, v]) => (
-              <label key={k} className="grid min-w-0 gap-1 text-[12px] text-muted-foreground">{WEIGHT[k] ?? k}
-                <input type="number" min={0} max={100} value={v} onChange={(e) => set("lead_weights", { ...form.lead_weights, [k]: Number(e.target.value) })}
-                  className="h-9 w-full min-w-0 rounded-[10px] bg-card px-2.5 text-[14px] text-foreground tabular-nums ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
-              </label>))}
-          </div>
-        </Card>
-        <Card>
-          <CardHeader title="Thresholds" />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {NUM.filter(([k]) => form[k] !== undefined).map(([k, l, h]) => (   /* L-07: members get no llm_concurrency */
-              <label key={k} className="grid gap-1 text-[13px] font-medium">{l}
-                <input type="number" min={k === "llm_concurrency" ? 1 : 0} max={k.endsWith("_threshold") ? 100 : undefined} step={k === "ads_target_cost_per_call" ? "any" : 1} value={form[k] as number} onChange={(e) => set(k, Number(e.target.value) as never)}
-                  className="h-9 w-full min-w-0 max-w-40 rounded-[10px] bg-card px-2.5 text-[14px] font-normal tabular-nums ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
-                <span className="text-[12px] font-normal text-muted-foreground">{h}</span>
-              </label>))}
-          </div>
-          {problem && <p role="alert" className="mt-3 text-[12.5px] text-bad">{problem}</p>}
-        </Card>
-        {!_.me.tenant && _.me.user.role === "owner" && <Card data-testid="source-names-setting">
-          <CardHeader title="Source names on owner pages" subtitle="Your knowledge, Knowledge import, Owner console and Live. When off, these pages say “Library source A”, “Library source B” and so on instead of the real source names. Members never see source names either way." />
-          <label className="flex items-center gap-2 text-[13.5px]"><input type="checkbox" checked={form.show_source_names !== false} onChange={(e) => set("show_source_names", e.target.checked)} />Show source names on my owner pages</label>
-        </Card>}
-        <div className="sticky bottom-0 z-[2] -mx-1 flex flex-wrap items-center gap-3 rounded-[14px] bg-background/95 px-1 py-3">
-          <Button variant="primary" disabled={!changed.length || !valid || busy} onClick={save}>{busy ? "Saving…" : changed.length ? `Save ${changed.length} change${changed.length === 1 ? "" : "s"}` : "No changes"}</Button>
-          {changed.length > 0 && <Button variant="ghost" onClick={() => setForm(null)}>Discard</Button>}
-          {saved && <span role="status" className="text-[13px] text-ok">{saved}</span>}
-          {err !== undefined && <ErrorBox error={err} />}
-        </div>
+        <section aria-label="Business preferences" className="grid min-w-0 gap-4">
+          <fieldset disabled={busy} className="grid min-w-0 gap-4">
+            <Card>
+              <CardHeader title="Brand" subtitle="Shown on every page and in drafts" />
+              <input value={form.brand} maxLength={40} onChange={(e) => set("brand", e.target.value)} aria-label="Brand name"
+                className="h-9 w-full max-w-sm rounded-[10px] bg-card px-2.5 text-[14px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
+            </Card>
+            <Card>
+              <CardHeader title="Lead scoring" subtitle="How much each answer on the application counts. Weights must add up to 100." actions={<Badge tone={weightsOK ? "ok" : "bad"}>Total {wsum} / 100</Badge>} />
+              <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 sm:grid-cols-5">
+                {Object.entries(form.lead_weights).map(([k, v]) => (
+                  <label key={k} className="grid min-w-0 gap-1 text-[12px] text-muted-foreground">{WEIGHT[k] ?? k}
+                    <input type="number" min={0} max={100} value={v} onChange={(e) => set("lead_weights", { ...form.lead_weights, [k]: Number(e.target.value) })}
+                      className="h-9 w-full min-w-0 rounded-[10px] bg-card px-2.5 text-[14px] text-foreground tabular-nums ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
+                  </label>))}
+              </div>
+            </Card>
+            <Card>
+              <CardHeader title="Thresholds" />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {NUM.filter(([k]) => form[k] !== undefined).map(([k, l, h]) => (   /* L-07: members get no llm_concurrency */
+                  <label key={k} className="grid gap-1 text-[13px] font-medium">{l}
+                    <input type="number" min={k === "llm_concurrency" ? 1 : 0} max={k.endsWith("_threshold") ? 100 : undefined} step={k === "ads_target_cost_per_call" ? "any" : 1} value={form[k] as number} onChange={(e) => set(k, Number(e.target.value) as never)}
+                      className="h-9 w-full min-w-0 max-w-40 rounded-[10px] bg-card px-2.5 text-[14px] font-normal tabular-nums ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
+                    <span className="text-[12px] font-normal text-muted-foreground">{h}</span>
+                  </label>))}
+              </div>
+              {problem && <p role="alert" className="mt-3 text-[12.5px] text-bad">{problem}</p>}
+            </Card>
+            {!_.me.tenant && _.me.user.role === "owner" && <Card data-testid="source-names-setting">
+              <CardHeader title="Source names on owner pages" subtitle="Your knowledge, Knowledge import, Owner console and Live. When off, these pages say “Library source A”, “Library source B” and so on instead of the real source names. Members never see source names either way." />
+              <label className="flex items-center gap-2 text-[13.5px]"><input type="checkbox" checked={form.show_source_names !== false} onChange={(e) => set("show_source_names", e.target.checked)} />Show source names on my owner pages</label>
+            </Card>}
+          </fieldset>
+          {(changed.length > 0 || busy || saved || err !== undefined) && (
+            <div className="sticky bottom-0 z-[2] flex flex-wrap items-center gap-2 rounded-[14px] border border-border bg-background p-3">
+              {(changed.length > 0 || busy) && <>
+                <Button variant="primary" className="min-h-[44px]" disabled={!valid || busy} onClick={save}>
+                  {busy ? "Saving…" : `Save ${changed.length} change${changed.length === 1 ? "" : "s"}`}
+                </Button>
+                <Button variant="ghost" className="min-h-[44px]" disabled={busy}
+                  onClick={() => { setForm(null); setErr(undefined); setSaved(null); }}>Discard</Button>
+              </>}
+              {saved && <span role="status" className="text-[13px] text-ok">{saved}</span>}
+              {err !== undefined && <ErrorBox error={err} />}
+            </div>
+          )}
+        </section>
         {pitch ? <DemoCard s={orig} onDone={st.reload} /> : <Card data-testid="connections-link"><CardHeader title="Connections" subtitle="Your CRM, ads, payments, calendars, messaging and every other tool now have their own page." /><Button size="sm" onClick={() => { location.hash = "#/connections"; }}>Open Connections</Button></Card>}
         {ready && !pitch && owner && <PrivacyCard />}
         {ready && !pitch && owner && <VideoLinkConsent />}

@@ -320,8 +320,9 @@ class ReadDeadline extends Error {}
 
 export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>, deps: React.DependencyList = [], resource?: string, options?: { retryReadTimeout?: boolean }) {
   const instance = React.useId();
+  const queryKey = resource ? ["read", resource, ...deps] : ["private", instance, ...deps];
   const query = useQuery({
-    queryKey: resource ? ["read", resource, ...deps] : ["private", instance, ...deps],
+    queryKey,
     gcTime: resource ? 30000 : 0,
     // Opt-in for idempotent reads only. A late response from the cancelled
     // attempt cannot update the form. Auth errors and writes are never retried.
@@ -347,5 +348,12 @@ export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>, deps: React
   }, queries);
   const {refetch} = query;
   const reload = React.useCallback(() => { void refetch(); }, [refetch]);
-  return { data: query.data?.value as T | undefined, error: query.error ?? undefined, loading: query.isFetching, reload };
+  // A successful write may return the full read model. Update only the entry
+  // that originated the edit. Never repopulate a cleared or replaced workspace.
+  const acceptSaved = (value: T) => {
+    if (!query.data || queries.getQueryData(queryKey) !== query.data) return false;
+    queries.setQueryData(queryKey, { value });
+    return true;
+  };
+  return { data: query.data?.value as T | undefined, error: query.error ?? undefined, loading: query.isFetching, reload, acceptSaved };
 }

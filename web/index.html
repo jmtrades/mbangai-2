@@ -24,12 +24,13 @@
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <script src="/preview/theme-init.js"></script>
+    <script src="/preview/theme-init.js" data-workspace-entry></script>
   </head>
   <body>
     <div id="root">
-      <div role="status" aria-busy="true" style="margin:clamp(3rem,12vh,8rem) auto;padding:0 1.5rem;max-width:48rem;font:500 1rem/1.5 system-ui">
-        Opening your workspace…
+      <div id="workspace-start" role="status" aria-busy="true" style="margin:clamp(3rem,12vh,8rem) auto;padding:0 1.5rem;max-width:48rem;font:500 1rem/1.5 system-ui">
+        <p>Opening your workspace…</p>
+        <button type="button" hidden style="min-height:44px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;padding:.6rem 1rem;cursor:pointer">Reload workspace</button>
         <div aria-hidden="true" style="height:5rem;margin-top:1rem;border-radius:1rem;background:currentColor;opacity:.07"></div>
         <noscript>Enable JavaScript and reload to use your workspace.</noscript>
       </div>

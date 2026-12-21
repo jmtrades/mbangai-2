@@ -14,3 +14,6 @@ const app = <StrictMode><AppErrorBoundary><Door /></AppErrorBoundary></StrictMod
 // 15 Nov: the route is checked in JS too (isHomeRoute), so a sign-in/sign-up link never hydrates the landing markup (React #418/#423/#425).
 if (el.dataset.prerendered === "home" && isHomeRoute() && !document.documentElement.classList.contains("door-app")) hydrateRoot(el, app);
 else { el.textContent = ""; createRoot(el).render(app); requestAnimationFrame(() => document.documentElement.classList.remove("door-app")); }
+// A late bundle must clear the manual recovery notice without navigating.
+document.documentElement.dataset.doorReady = "1";
+document.documentElement.classList.remove("door-retry");

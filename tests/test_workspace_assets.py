@@ -6,11 +6,14 @@ import re
 
 import pytest
 from fastapi.testclient import TestClient
+from playwright.sync_api import expect
 from starlette.requests import Request
 from starlette.responses import FileResponse
 
 from operator_ai import storage_guard, web_assets
 from tests.test_api_exec import app, owner  # noqa: F401
+from tests.test_enterprise_ui import preference_member, student  # noqa: F401
+from tests.test_member_momentum_ui import _ctx
 
 
 def _get(**headers):
@@ -93,3 +96,128 @@ def test_disk_exhaustion_never_starts_a_second_response(started):
     else:
         asyncio.run(call)
     assert [m["status"] for m in events if m["type"] == "http.response.start"] == [200 if started else 507]
+
+
+@pytest.mark.parametrize("size", ["desktop", "iphone"])
+def test_settings_save_only_confirms_the_submitted_values(student, preference_member, size):
+    """Separate DEMO server from the read-only preference tests. No outside requests."""
+    service, browser, _ = student
+    ctx = _ctx(browser, service, size, preference_member)
+    try:
+        page = ctx.new_page()
+        page.set_default_timeout(45000)
+        writes, held, errors = [], [], []
+        page.on("pageerror", lambda exc: errors.append(type(exc).__name__))
+        original = ctx.request.get(service.base + "/api/settings").json()
+        updated = "DEMO Island " + size
+
+        def intercept(route):
+            if route.request.method == "GET":
+                route.continue_()
+                return
+            writes.append(route.request.post_data_json)
+            if len(writes) == 1:
+                held.append(route)
+            elif len(writes) == 2:
+                # An HTTP success carrying the old settings is not confirmation.
+                route.fulfill(status=200, json=original)
+            else:
+                route.continue_()
+
+        page.route("**/api/settings", intercept)
+        page.goto(service.base + "/#/settings", wait_until="domcontentloaded")
+        panel = page.get_by_role("region", name="Business preferences")
+        brand = panel.get_by_role("textbox", name="Brand name", exact=True)
+        save = panel.get_by_role("button", name="Save 1 change", exact=True)
+        discard = panel.get_by_role("button", name="Discard", exact=True)
+        expect(brand).to_have_value(original["brand"], timeout=45000)
+        expect(page.get_by_text("No changes", exact=True)).to_have_count(0)
+        expect(save).to_have_count(0)
+        tools = page.get_by_role("searchbox", name="Find a practice tool")
+        expect(tools).to_be_visible(timeout=30000)
+        practice = page.locator("#autonomy input[type=checkbox]").first
+        practice.check()
+        expect(save).to_have_count(0)
+        expect(page.get_by_role("button", name="Save setup", exact=True)).to_be_enabled()
+        brand.fill(updated)
+        with page.expect_request(lambda r: r.url.endswith("/api/settings") and r.method == "POST"):
+            save.evaluate("button => { button.click(); button.click(); }")
+        expect(brand).to_be_disabled()
+        expect(discard).to_be_disabled()
+        expect(page.get_by_role("button", name="Stop everything now", exact=True)).to_be_enabled()
+        assert len(held) == len(writes) == 1
+        held.pop().fulfill(status=422, json={"detail": "Please check the business name."})
+        expect(panel.get_by_role("alert")).to_be_visible()
+        expect(brand).to_have_value(updated)
+        expect(discard).to_be_enabled()
+        discard.click()
+        expect(brand).to_have_value(original["brand"])
+        expect(panel.get_by_role("alert")).to_have_count(0)
+        brand.fill(updated)
+        save.click()
+        expect(panel.get_by_text("We couldn't confirm the saved settings.", exact=False)).to_be_visible()
+        expect(brand).to_have_value(updated)
+        expect(panel.get_by_role("status")).to_have_count(0)
+        save.click()
+        expect(panel.get_by_text("Saved 1 change.", exact=False)).to_be_visible(timeout=15000)
+        expect(save).to_have_count(0)
+        expect(practice).to_be_checked()
+        assert writes == [{"brand": updated}] * 3
+        assert ctx.request.get(service.base + "/api/settings").json()["brand"] == updated
+        page.reload(wait_until="domcontentloaded")
+        expect(brand).to_have_value(updated, timeout=45000)
+        expect(practice).not_to_be_checked(timeout=30000)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert not errors
+    finally:
+        ctx.close()
+
+
+@pytest.mark.parametrize("size", ["desktop", "iphone"])
+@pytest.mark.parametrize("member", [False, True], ids=["landing", "workspace"])
+def test_missing_build_file_allows_a_manual_reload_without_replaying_an_action(
+    student, preference_member, size, member
+):
+    service, browser, _ = student
+    ctx = _ctx(browser, service, size, preference_member if member else None)
+    try:
+        page = ctx.new_page()
+        page.set_default_timeout(40000)
+        requests, writes = [], []
+
+        def unavailable(route):
+            requests.append("bundle")
+            route.fulfill(status=503, body="temporarily unavailable", headers={"Cache-Control": "no-store"})
+
+        def record(req):
+            if req.method not in ("GET", "HEAD", "OPTIONS"):
+                writes.append(req.method)
+
+        script = "**/assets/app-*.js" if member else "**/assets/door-*.js"
+        page.on("request", record)
+        page.clock.install()
+        page.route(script, unavailable)
+        url = service.base + ("/#/settings" if member else "/")
+        page.goto(url)
+        retry = page.get_by_role("button", name="Reload workspace" if member else "Reload page", exact=True)
+        expect(retry).not_to_be_visible()
+        page.clock.fast_forward(12000)
+        expect(retry).to_be_visible()
+        assert requests == ["bundle"] and not writes
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        if not member:
+            expect(page.locator("#everything")).to_be_visible()
+        page.unroute(script, unavailable)
+        retry.click()
+        if member:
+            expect(page.get_by_role("heading", name="Settings", exact=True).first).to_be_visible(timeout=45000)
+            expect(page.get_by_text("Automatic actions", exact=True)).to_be_visible(timeout=45000)
+        else:
+            expect(page.locator('html[data-door-ready="1"]')).to_have_count(1, timeout=30000)
+            finder = page.locator("#everything input[type=search]")
+            finder.fill("ugc")
+            expect(page.locator("#everything")).to_contain_text("1 feature")
+        expect(retry).not_to_be_visible()
+        assert page.url == url
+    finally:
+        ctx.close()
