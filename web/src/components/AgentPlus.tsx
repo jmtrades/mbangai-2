@@ -1,3 +1,5 @@
+import { historyRows, historyWrite } from "@/lib/chatHistory";
+import { useAsync } from "@/components/ui";
 import { ASK_API } from "@/lib/brand";
 /* Hand-built (31 Oct): richer agent cards. Ad video cut plans, the 90-day scaling plan, chat-made schedules and one-sentence assistants. */
 import * as React from "react";
@@ -277,6 +279,13 @@ function useOutside(ref: React.RefObject<HTMLElement | null>, on: () => void, ac
 }
 export const shareUrl = (tok: string) => `${location.origin}${location.pathname}#/agent?share=${tok}`;
 
+export async function copyChatLink(id: number) {
+  const r = await historyWrite(signal => api<{ token: string }>(`${AG}/threads/${id}/share`, {}, undefined, signal));
+  if (!r?.token) throw new Error("Link unavailable");
+  try { await navigator.clipboard.writeText(shareUrl(r.token)); return true; }
+  catch { return false; }
+}
+
 export function ThreadItem({ t, active, ago, onOpen, onChanged, onDeleted, folders }: { t: ThreadRowT; active: boolean; ago: string; onOpen: () => void; onChanged: () => void; onDeleted: () => void; folders: string[] }) {
   const [menu, setMenu] = React.useState(false);
   const [edit, setEdit] = React.useState(false);
@@ -285,20 +294,42 @@ export function ThreadItem({ t, active, ago, onOpen, onChanged, onDeleted, folde
   const box = React.useRef<HTMLDivElement>(null);
   const close = React.useCallback(() => setMenu(false), []);
   useOutside(box, close, menu);
-  const flash = (s: string) => { setNote(s); setTimeout(() => setNote(""), 2600); };
+  const flashTimer = React.useRef<number | undefined>(undefined);
+  React.useEffect(() => () => window.clearTimeout(flashTimer.current), []);
+  const flash = (s: string) => {
+    setNote(s);
+    window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(() => setNote(""), 4500);
+  };
   const save = async () => {
     setEdit(false); const v = name.trim();
     if (!v || v === t.title) { setName(t.title); return; }
     try { await send("PATCH", `${AG}/threads/${t.id}`, { title: v }); onChanged(); } catch { setName(t.title); flash("Couldn't rename. Try again."); }
   };
   const move = async (p: string) => { setMenu(false); try { await send("PATCH", `${AG}/threads/${t.id}`, { project: p }); onChanged(); flash(p === "general" ? "Moved to All chats" : `Moved to ${p}`); } catch { flash("Couldn't move it. Try again."); } };
-  const share = async () => {
-    setMenu(false);
-    try { const r = await api<{ token: string }>(`${AG}/threads/${t.id}/share`, {}); await navigator.clipboard?.writeText(shareUrl(r.token)).catch(() => null); onChanged(); flash("Read-only link copied"); }
-    catch { flash("Couldn't make a link. Try again."); }
+  const [busy, setBusy] = React.useState(false);
+  const action = async (work: () => Promise<void>, failure: string) => {
+    if (busy) return;
+    setBusy(true); setMenu(false);
+    try { await work(); }
+    catch { flash(failure); onChanged(); }
+    finally { setBusy(false); }
   };
-  const unshare = async () => { setMenu(false); await send("DELETE", `${AG}/threads/${t.id}/share`).catch(() => null); onChanged(); flash("Link turned off"); };
-  const del = async () => { setMenu(false); await send("DELETE", `${AG}/threads/${t.id}`).catch(() => null); onDeleted(); };
+  const share = () => action(async () => {
+    const copied = await copyChatLink(t.id);
+    onChanged();
+    flash(copied ? "Read-only link copied" : "Link active. Copy failed.");
+  }, "Check sharing status");
+  const unshare = () => action(async () => {
+    const result = await historyWrite(signal => send<{shared: boolean}>("DELETE", `${AG}/threads/${t.id}/share`, undefined, signal));
+    if (result?.shared !== false) throw new Error();
+    onChanged(); flash("Link turned off");
+  }, "Link may still be active");
+  const del = () => action(async () => {
+    const result = await historyWrite(signal => send<{archived: number}>("DELETE", `${AG}/threads/${t.id}`, undefined, signal));
+    if (result?.archived !== t.id) throw new Error();
+    onDeleted();
+  }, "Archive unconfirmed");
   const item = "flex w-full items-center gap-2 rounded-[7px] px-2.5 py-1.5 text-left text-[12.5px] hover:bg-muted";
   return (
     <div ref={box} className={cn("group relative flex items-center rounded-[8px] transition", active ? "bg-sidebar-hover" : "hover:bg-white/[0.04]")}>
@@ -309,11 +340,11 @@ export function ThreadItem({ t, active, ago, onOpen, onChanged, onDeleted, folde
           className="mx-1.5 my-1 min-w-0 flex-1 rounded-[6px] border border-white/20 bg-white/[0.06] px-2 py-1 text-[13px] text-sidebar-foreground outline-none focus:border-signal" />
       ) : (
         <button onClick={onOpen} onDoubleClick={() => setEdit(true)} className="min-w-0 flex-1 px-3 py-2 text-left">
-          <span className={cn("block truncate text-[13px]", active ? "text-sidebar-foreground" : "text-sidebar-foreground/80")}>{note || t.title || "New chat"}</span>
+          <span role={note ? "status" : undefined} className={cn("block text-[13px]", !note && "truncate", active ? "text-sidebar-foreground" : "text-sidebar-foreground/80")}>{note || t.title || "New chat"}</span>
         </button>
       )}
-      {!edit && (t.status === "running" ? <Loader2 size={13} className="mr-3 animate-spin text-signal" /> : <span className={cn("mr-3 text-[11px] text-sidebar-muted group-hover:hidden", menu && "hidden")}>{t.shared ? "Shared · " : ""}{ago}</span>)}
-      {!edit && <button onClick={() => setMenu((x) => !x)} className={cn("mr-1.5 rounded p-1 text-sidebar-muted hover:text-sidebar-foreground group-hover:block", menu ? "block" : "hidden")} aria-label="Chat options" title="Options"><MoreH /></button>}
+      {!edit && (t.status === "running" ? <Loader2 size={13} className="mr-3 animate-spin text-signal" /> : <span className={cn("mr-3 text-[11px] text-sidebar-muted group-hover:hidden max-lg:hidden group-focus-within:hidden", menu && "hidden")}>{t.shared ? "Shared · " : ""}{ago}</span>)}
+      {!edit && <button disabled={busy} aria-expanded={menu} onClick={() => setMenu((x) => !x)} className={cn("mr-1.5 rounded p-2.5 text-sidebar-muted hover:text-sidebar-foreground lg:p-1 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100", !menu && "lg:opacity-0")} aria-label="Chat options" title="Options"><MoreH /></button>}
       {menu && (
         <div className="absolute top-full right-1 z-30 mt-1 w-[210px] rounded-[10px] border border-border bg-card p-1 text-foreground shadow-[0_16px_40px_-12px_rgba(0,0,0,0.35)]" role="menu">
           <button className={item} onClick={() => { setMenu(false); setEdit(true); }}><PenLine2 /> Rename</button>
@@ -547,62 +578,93 @@ function dayGroup(t: number): "Today" | "Yesterday" | "Earlier" {
   if (d.getTime() / 1000 >= start - 86400) return "Yesterday";
   return "Earlier";
 }
-export function ChatList({ threads, heading, emptyText, renderItem, onChanged }: {
+function ArchivedChats({ back, changed }: { back: () => void; changed: () => void }) {
+  const read = useAsync(signal => historyRows<ThreadRowT>("archived-threads", signal));
+  const [busy, setBusy] = React.useState(false);
+  const [failed, setFailed] = React.useState(false);
+  const rows = read.data ?? [];
+  const restore = async (ids: number[]) => {
+    if (busy || !ids.length) return;
+    setBusy(true); setFailed(false);
+    try {
+      const result = await historyWrite(signal => api<{ restored: number[] }>(`${AG}/threads/unarchive`, { ids }, undefined, signal));
+      if (!ids.every(id => result.restored.includes(id))) setFailed(true);
+    } catch { setFailed(true); }
+    finally { setBusy(false); changed(); read.reload(); }
+  };
+  return <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex items-center px-6 pt-4 pb-2">
+      <p className="text-[10.5px] font-medium tracking-[0.14em] text-sidebar-muted uppercase">Archived</p>
+      <button className="ml-auto py-2 text-xs underline" onClick={back}>Back to chats</button>
+    </div>
+    <nav aria-label="Archived chats" className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 text-[13px]">
+      {failed && <p role="alert">Couldn’t confirm the restore. Check your chats.</p>}
+      {read.error ? <button className="py-3 underline" onClick={read.reload}>Couldn’t load archived chats. Try again</button>
+        : read.loading ? <p role="status">Loading archived chats…</p>
+        : rows.length === 0 ? <p className="px-3 py-2 text-sidebar-muted">Nothing archived.</p> :
+          <>
+            <button className="px-2 py-3 underline" disabled={busy} onClick={() => restore(rows.map(t => t.id))}>Restore all {rows.length}</button>
+            {rows.map(t => <div key={t.id} className="flex items-center gap-2 px-2 hover:bg-sidebar-hover">
+              <span className="min-w-0 flex-1 truncate">{t.title || "New chat"}</span>
+              <button className="py-3 underline" disabled={busy} onClick={() => restore([t.id])}>Restore</button>
+            </div>)}
+          </>}
+    </nav>
+  </div>;
+}
+
+export function ChatList({ threads, heading, emptyText, renderItem, onChanged, failed, filter }: {
+  failed: boolean; filter: string;
   threads: ThreadRowT[] | null; heading: string; emptyText: string; renderItem: (t: ThreadRowT) => React.ReactNode; onChanged: () => void;
 }) {
   const [sel, setSel] = React.useState<Set<number> | null>(null);
   const [undo, setUndo] = React.useState<{ ids: number[]; label: string } | null>(null);
-  const [arch, setArch] = React.useState<ThreadRowT[] | null>(null);
+  const [arch, setArch] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  const [issue, setIssue] = React.useState("");
+  React.useLayoutEffect(() => { setSel(null); setArch(false); }, [filter]);
   const timer = React.useRef<number | undefined>(undefined);
   const head = "px-3 pt-4 pb-1.5 text-[10.5px] font-medium tracking-[0.14em] text-sidebar-muted uppercase";
   const flashUndo = (ids: number[], label: string) => { setUndo({ ids, label }); window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setUndo(null), 12000); };
-  const archive = async (ids: number[]) => {
-    if (!ids.length) return;
-    try { const r = await api<{ archived: number[] }>(`${AG}/threads/archive`, { ids }); setSel(null); flashUndo(r.archived, `Archived ${r.archived.length} chat${r.archived.length === 1 ? "" : "s"}`); onChanged(); } catch { /* list stays as it was */ }
+  React.useEffect(() => () => window.clearTimeout(timer.current), []);
+  const apply = async (ids: number[], restoring = false) => {
+    if (!ids.length || busy) return;
+    setBusy(true); setIssue("");
+    try {
+      const path = restoring ? "unarchive" : "archive";
+      const r = await historyWrite(signal => api<{ archived?: number[]; restored?: number[] }>(`${AG}/threads/${path}`, { ids }, undefined, signal));
+      const confirmed = restoring ? r.restored : r.archived;
+      if (!confirmed || !ids.every(id => confirmed.includes(id))) throw new Error();
+      setSel(null);
+      if (restoring) setUndo(null);
+      else flashUndo(ids, `Archived ${ids.length} chat${ids.length === 1 ? "" : "s"}`);
+    } catch {
+      setIssue(restoring ? "Couldn’t confirm the restore. Check your chats." : "Couldn’t confirm the archive. Check your chats.");
+    } finally { setBusy(false); onChanged(); }
   };
-  const restore = async (ids: number[]) => {
-    try { await api(`${AG}/threads/unarchive`, { ids }); setUndo(null); onChanged(); if (arch) setArch(arch.filter((t) => !ids.includes(t.id))); } catch { /* quiet */ }
-  };
-  const openArchived = () => { setArch([]); api<{ items: ThreadRowT[] }>(`${AG}/archived-threads`).then((r) => setArch(r.items)).catch(() => setArch([])); };
   const toggle = (id: number) => setSel((s) => { const n = new Set(s ?? []); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const list = threads ?? [];
   const groups = (["Today", "Yesterday", "Earlier"] as const).map((g) => ({ g, items: list.filter((t) => dayGroup(t.updated) === g) })).filter((x) => x.items.length);
   const chip = "rounded-full px-2 py-0.5 text-[11px] text-sidebar-muted transition hover:bg-white/[0.08] hover:text-sidebar-foreground";
 
-  if (arch) return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center px-6 pt-4 pb-2">
-        <p className="text-[10.5px] font-medium tracking-[0.14em] text-sidebar-muted uppercase">Archived</p>
-        <button className={cn(chip, "ml-auto")} onClick={() => setArch(null)}>Back to chats</button>
-      </div>
-      <nav aria-label="Archived chats" className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-        {arch.length === 0 ? <p className="px-3 py-2 text-[12.5px] text-sidebar-muted">Nothing archived.</p> :
-          <>
-            <button className={cn(chip, "mx-2 mb-1")} onClick={() => restore(arch.map((t) => t.id))}>Restore all {arch.length}</button>
-            {arch.map((t) => (
-              <div key={t.id} className="flex items-center gap-2 rounded-[8px] px-3 py-2 hover:bg-white/[0.04]">
-                <span className="min-w-0 flex-1 truncate text-[13px] text-sidebar-foreground/70">{t.title || "New chat"}</span>
-                <button className={chip} onClick={() => restore([t.id])}>Restore</button>
-              </div>))}
-          </>}
-      </nav>
-    </div>
-  );
-
+  if (arch) return <ArchivedChats back={() => setArch(false)} changed={() => { setUndo(null); onChanged(); }} />;
+  const selected = list.filter(t => sel?.has(t.id)).map(t => t.id);
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div className="flex items-center px-6 pt-4 pb-1">
         <p className="text-[10.5px] font-medium tracking-[0.14em] text-sidebar-muted uppercase">{heading}</p>
         {list.length > 0 && (sel ? (
           <span className="ml-auto flex items-center gap-1">
-            <button className={chip} onClick={() => setSel(sel.size === list.length ? new Set() : new Set(list.map((t) => t.id)))}>{sel.size === list.length ? "None" : "All"}</button>
-            <button className={cn(chip, sel.size ? "bg-white/[0.1] text-sidebar-foreground" : "opacity-50")} disabled={!sel.size} onClick={() => archive([...sel])}>Archive{sel.size ? ` ${sel.size}` : ""}</button>
+            <button className={chip} onClick={() => setSel(selected.length === list.length ? new Set() : new Set(list.map((t) => t.id)))}>{selected.length === list.length ? "None" : "All"}</button>
+            <button className={cn(chip, selected.length ? "bg-white/[0.1] text-sidebar-foreground" : "opacity-50")} disabled={busy || failed || !selected.length} onClick={() => apply(selected)}>Archive{selected.length ? ` ${selected.length}` : ""}</button>
             <button className={chip} onClick={() => setSel(null)}>Done</button>
           </span>
         ) : <button className={cn(chip, "ml-auto")} onClick={() => setSel(new Set())} title="Select chats to archive">Select</button>)}
       </div>
       <nav aria-label="Chats" className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 [scrollbar-color:rgba(255,255,255,0.14)_transparent]">
-        {threads === null ? [0, 1, 2].map((i) => <div key={i} className="mx-2 my-2 h-4 animate-pulse rounded bg-white/[0.06]" />) :
+        {issue && <p role="alert" className="px-3 py-2 text-xs">{issue} <button className="underline" onClick={() => setIssue("")}>Dismiss</button></p>}
+        {failed && <button className="px-3 py-3 text-left text-[13px] underline" onClick={onChanged}>Couldn’t load chats. Try again</button>}
+        {failed && !list.length ? null : threads === null ? [0, 1, 2].map((i) => <div key={i} className="mx-2 my-2 h-4 animate-pulse rounded bg-white/[0.06]" />) :
           list.length === 0 ? <p className="px-3 py-2 text-[12.5px] leading-[1.5] text-sidebar-muted">{emptyText}</p> :
           groups.map(({ g, items }) => (
             <div key={g}>
@@ -614,12 +676,12 @@ export function ChatList({ threads, heading, emptyText, renderItem, onChanged }:
                 </label>
               ) : <React.Fragment key={t.id}>{renderItem(t)}</React.Fragment>)}
             </div>))}
-        <button className={cn(chip, "mx-2 mt-3")} onClick={openArchived}>Archived chats</button>
+        <button className={cn(chip, "mx-2 mt-3")} disabled={busy} onClick={() => setArch(true)}>Archived chats</button>
       </nav>
       {undo && (
         <div role="status" className="mx-3 mb-2 flex items-center gap-2 rounded-[10px] border border-sidebar-border bg-white/[0.06] px-3 py-2 text-[12.5px] text-sidebar-foreground">
           <span className="min-w-0 flex-1 truncate">{undo.label}</span>
-          <button className="font-semibold text-signal hover:underline" onClick={() => restore(undo.ids)}>Undo</button>
+          <button className="font-semibold text-signal hover:underline" disabled={busy} onClick={() => apply(undo.ids, true)}>Undo</button>
         </div>
       )}
     </div>

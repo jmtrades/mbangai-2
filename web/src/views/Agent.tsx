@@ -1,3 +1,4 @@
+import { useChatHistory } from "@/lib/chatHistory";
 import { generatedMediaLabel, renderMessage, renderWallet } from "@/lib/creativePoll";
 import { watchCreatives } from "@/lib/watchCreatives";
 import { ChatLanguage, useChatLanguage } from "@/components/ChatLanguage";
@@ -25,7 +26,7 @@ import { GoalCard, GoalEngineCard } from "@/components/GoalCard";
 import { AdsAnalysisCard, ClientsCard } from "@/components/AnalysisCards";
 import { FilmingScriptCard, VideoAdsCard } from "@/components/VideoAdsCard";
 import { VideoEditor } from "@/components/VideoEditor";
-import { ChatFilters, ChatList, MsgActions, NotificationBell, SharedView, ThreadItem, shareUrl, CutPlanCard, NumbersCard, ScheduleCard, AssistantCard, AssistantChips, Checklist, ScalingForm, ScalingPlanCard, ScalingWelcome, CrmCard, PlanCard, ApprovalsCard, TranscriptCard } from "@/components/AgentPlus";
+import { type ThreadRowT as ThreadRow, ChatFilters, ChatList, MsgActions, NotificationBell, SharedView, ThreadItem, copyChatLink, CutPlanCard, NumbersCard, ScheduleCard, AssistantCard, AssistantChips, Checklist, ScalingForm, ScalingPlanCard, ScalingWelcome, CrmCard, PlanCard, ApprovalsCard, TranscriptCard } from "@/components/AgentPlus";
 import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { AdResearchCard } from "@/components/AdResearchCard";
 import { DeckDesign } from "@/components/DeckDesign";
@@ -57,7 +58,6 @@ import { amount, example, hasSymbol } from "@/lib/currency";
 const A = `${ASK_API}/agent`;
 type Ev = { t: string; ts?: number; at?: number; i?: number; [k: string]: unknown };
 interface Msg { id: number; role: "user" | "assistant"; text: string; created: number; meta: { status?: string; events?: Ev[]; ms?: number; first_ms?: number | null; sources?: number; attachments?: { id: string; name: string; kind: string; words?: number }[]; superseded?: boolean; feedback?: { rating: number } | null; assistant?: string; credits?: number } }
-interface ThreadRow { id: number; title: string; updated: number; status?: string; project?: string; shared?: number | boolean }
 interface Hello { can_edit_footage?: boolean; brand: string; disclosure: string; client: boolean; user: string; role: string; profile: Record<string, string | number>; owner_tools: boolean }
 
 const STARTERS: { icon: LucideIcon; title: string; hint: string; text: string; owner?: boolean }[] = [
@@ -166,7 +166,6 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const metered = !!me.tenant && !me.tenant.sample && me.features.includes("usage");   // the Shell's rule for the header pill
   const credits = useCredits(metered);
   const [hello, setHello] = React.useState<Hello | null>(null);
-  const [threads, setThreads] = React.useState<ThreadRow[] | null>(null);
   const [cur, setCur] = React.useState<number | null>(tid);
   const [drawer, setDrawer] = React.useState(false);
   const drawerRef = React.useRef<HTMLDivElement>(null);
@@ -193,7 +192,6 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const [share, setShare] = React.useState<string | null>(shareTok);
   const [q, setQ] = React.useState("");
   const [folder, setFolder] = React.useState("");
-  const [folders, setFolders] = React.useState<{ name: string; threads: number }[]>([]);
   const [shareNote, setShareNote] = React.useState("");
   const [speakOn, setSpeakOn] = useSpeaker();
   const [handsFree, setHandsFree] = React.useState(false);
@@ -210,18 +208,11 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   React.useEffect(() => { const b = browser.session; if (b?.state === "login_required" && askedFor.current !== b.id) { askedFor.current = b.id; setBrowserOpen(true); } }, [browser.session]);
   const neutralWs = React.useContext(NeutralContext);
   const brand = brandFor(neutralWs);   // platform chrome: always the product name (addendum section 1)
-  const qRef = React.useRef({ q: "", folder: "" }); qRef.current = { q, folder };
-  const refresh = React.useCallback(() => {
-    const p = new URLSearchParams(); if (qRef.current.q.trim()) p.set("q", qRef.current.q.trim()); if (qRef.current.folder) p.set("project", qRef.current.folder);
-    api<{ items: ThreadRow[] }>(`${A}/threads${p.toString() ? `?${p}` : ""}`).then((r) => setThreads(r.items)).catch(() => setThreads((t) => t ?? []));
-    api<{ items: { name: string; threads: number }[] }>(`${A}/projects`).then((r) => setFolders(r.items)).catch(() => null);
-  }, []);
-  React.useEffect(() => { const t = setTimeout(refresh, q ? 220 : 0); return () => clearTimeout(t); }, [q, folder, refresh]);
-  // ui-search-fixes (2 Dec live check): the rail spinner kept spinning after a reply finished. The list's "running" comes from the server,
-  // which can still say running for a moment after the turn's last event (the refresh fired by "done" raced it), and nothing refreshed
-  // the list again. Now: the open chat's row follows this screen's own turn state, a second refresh follows each finished turn, and
-  // while any other row says running the list is re-read every 4 seconds (for at most 10 minutes).
-  const afterTurn = React.useCallback(() => { refresh(); window.setTimeout(refresh, 1500); }, [refresh]);
+  const { chats, projects, refresh, afterTurn } = useChatHistory(q, folder);
+  const threads = chats.data ?? null;
+  const folders = projects.data ?? [];
+  // The open row follows the live turn. Poll only the chat list while another
+  // thread is running, including when the server returns identical rows.
   const th = useThread(cur, afterTurn);
   const loadingClient = !!cur && th.scope?.thread !== cur;
   const forClient = cur ? (th.scope?.thread === cur ? th.scope.client : "") : newClient;
@@ -231,9 +222,9 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   React.useEffect(() => {
     if (!otherRunning) { pollUntil.current = 0; return; }
     if (!pollUntil.current) pollUntil.current = Date.now() + 10 * 60_000;
-    if (Date.now() > pollUntil.current) return;
-    const t = window.setTimeout(refresh, 4000); return () => window.clearTimeout(t);
-  }, [otherRunning, threads, refresh]);
+    if (chats.loading || chats.error || Date.now() > pollUntil.current) return;
+    const t = window.setTimeout(chats.reload, 4000); return () => window.clearTimeout(t);
+  }, [otherRunning, threads, chats.loading, chats.error, chats.reload]);
   React.useEffect(() => {
     // an approval card settled: pull the rewritten reply text (only the text; cards keep their own live state)
     const on = () => { if (!cur) return; api<{ messages: Msg[] }>(`${A}/threads/${cur}`).then((r) => { const byId = new Map(r.messages.map((m) => [m.id, m.text])); th.setMsgs((ms) => (ms ? ms.map((m) => (byId.has(m.id) && byId.get(m.id) ? { ...m, text: byId.get(m.id) as string } : m)) : ms)); }).catch(() => undefined); };
@@ -242,7 +233,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const scroller = React.useRef<HTMLDivElement>(null);
   const pinned = React.useRef(true);
 
-  React.useEffect(() => { api<Hello>(`${A}/hello`).then(setHello).catch(() => null); refresh(); }, [refresh]);
+  React.useEffect(() => { api<Hello>(`${A}/hello`).then(setHello).catch(() => null); }, []);
   React.useEffect(() => { document.title = brand; }, [brand]);
   React.useEffect(() => { const on = (e: Event) => { const t = String((e as CustomEvent).detail ?? ""); if (location.hash !== "#/agent") location.hash = "#/agent"; setCur(null); setNewClient(""); setShowLib(false); setPanel(""); setDraft(t); }; addEventListener("agent:draft", on); return () => removeEventListener("agent:draft", on); }, []);
   React.useEffect(() => { const on = () => { if (location.hash.startsWith("#/agent")) { setCur(tid()); setNewClient(clientFromHash()); setShowLib(location.hash.startsWith("#/agent?lib")); setPanel(panelFromHash(location.hash)); setShare(shareTok()); } }; addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
@@ -260,8 +251,11 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   };
   const shareCur = async () => {
     if (!cur) return;
-    try { const r = await api<{ token: string }>(`${A}/threads/${cur}/share`, {}); await navigator.clipboard?.writeText(shareUrl(r.token)).catch(() => null); setShareNote("Read-only link copied. Only people signed in to this workspace can open it."); refresh(); }
-    catch { setShareNote("Couldn't make a link. Try again."); }
+    try {
+      const copied = await copyChatLink(cur);
+      setShareNote(copied ? "Read-only link copied. Only people signed in to this workspace can open it." : "The link is active. Allow clipboard access and try copying again.");
+    } catch { setShareNote("Couldn’t confirm sharing. Check chat options."); }
+    refresh();
     setTimeout(() => setShareNote(""), 4000);
   };
   const submit = async (text: string) => {
@@ -422,8 +416,9 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
           <MessageSquarePlus size={16} className="text-signal" /> {language.t("New chat")} <span className="ml-auto text-[11px] text-sidebar-muted opacity-0 transition group-hover:opacity-100">Start fresh</span>
         </button>
       </div>
-      <ChatFilters q={q} setQ={setQ} folder={folder} setFolder={setFolder} folders={folders} reload={refresh} />
-      <ChatList threads={threads} heading={q ? "Results" : folder || "Chats"} onChanged={refresh}
+      <ChatFilters q={q} setQ={setQ} folder={folder} setFolder={setFolder} folders={folders} reload={projects.reload} />
+      {projects.error && <button className="px-4 py-2 text-left text-xs underline" onClick={projects.reload}>Couldn’t load folders. Try again</button>}
+      <ChatList threads={threads} failed={!!chats.error} filter={JSON.stringify([q.trim(), folder])} heading={q ? "Results" : folder || "Chats"} onChanged={refresh}
         emptyText={q ? `No chats match “${q}”.` : folder ? "Nothing in this folder yet. Use a chat's ⋯ menu to move it here." : "Your chats show up here. Each one keeps its work, so you can come back and say \"make it punchier\"."}
         renderItem={(t) => <ThreadItem t={liveRow(t)} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={refresh} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
       <div className="grid gap-px border-t border-sidebar-border px-3 py-3">
@@ -462,7 +457,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
           <Search size={15} aria-hidden /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={language.t("Search chats")} aria-label={language.t("Search chats")} className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground" />
         </label>
       </div>
-      <ChatList threads={threads} heading={q ? "Results" : language.t("Recent")} onChanged={refresh}
+      <ChatList threads={threads} failed={!!chats.error} filter={JSON.stringify([q.trim(), folder])} heading={q ? "Results" : language.t("Recent")} onChanged={refresh}
         emptyText={q ? `No chats match “${q}”.` : "Your chats show up here."}
         renderItem={(t) => <ThreadItem t={liveRow(t)} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={refresh} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
       <div className="shrink-0 border-t border-border px-2 py-2">{/* hotfix: always visible at the bottom of the rail; only the chat list above scrolls */}

@@ -5325,12 +5325,30 @@ def new_thread(user, title="New chat", test=False):
     return tid
 
 def set_archived(user, ids, on=True):
-    """Bulk archive / unarchive (undo) the caller's own agent chats. Returns the ids changed."""
-    threads.init(); ids = [int(i) for i in (ids or []) if str(i).isdigit()][:500]
-    if not ids: return []
-    mine = [r["id"] for r in db.q(f"SELECT id FROM threads WHERE source=? AND username=? AND id IN ({','.join('?' * len(ids))})", [SOURCE, user["username"], *ids])]
-    for i in mine: db.x("UPDATE threads SET archived=? WHERE id=?", (1 if on else 0, i))
-    return mine
+    """Change the caller's visible chats atomically. Only return confirmed IDs."""
+    from . import sample_scope
+    if not isinstance(ids, (list, tuple)) or not ids or len(ids) > 500:
+        return []
+    hidden = sample_scope.hidden("thread")
+    allowed = set()
+    for raw in ids:
+        if type(raw) not in (int, str) or not re.fullmatch(r"[0-9]{1,19}", str(raw)):
+            continue
+        tid = int(raw)
+        if 0 < tid < (1 << 63) and str(tid) not in hidden:
+            allowed.add(tid)
+    if not allowed:
+        return []
+    threads.init()
+    scope = f"source=? AND username=? AND id IN ({','.join('?' * len(allowed))})"
+    args = (SOURCE, user["username"], *sorted(allowed))
+    state = int(bool(on))
+    # One scoped write, even for a full selection. Read back within the same
+    # transaction so older SQLite builds also support idempotent retries.
+    with db.locked_statements() as c:
+        c.execute(f"UPDATE threads SET archived=? WHERE {scope}", (state, *args))
+        rows = c.execute(f"SELECT id FROM threads WHERE archived=? AND {scope} ORDER BY id", (state, *args))
+        return [row["id"] for row in rows]
 
 def archived_threads(user):
     threads.init()
