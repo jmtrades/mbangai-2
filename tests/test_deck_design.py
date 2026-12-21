@@ -533,3 +533,18 @@ def test_pptx_keeps_native_wrapping_for_unmeasurable_or_split_words(word):
     label = deck.slides[0].shapes[0]
     assert label.text == word
     assert label.text_frame.word_wrap is True
+
+
+def test_webinar_outline_remains_searchable_after_fitting_to_wider_faces():
+    deck = DD.build(SAMPLE, "DEMO Full outline", None, style="split")
+    _, slides = pptx_texts(DD.to_pptx(deck))
+    assert len(slides.slides) == len(deck["scenes"])
+    wrapped = 0
+    for slide, scene in zip(slides.slides, deck["scenes"]):
+        labels = [s.text for s in slide.shapes if s.has_text_frame and s.text]
+        for part in scene["p"]:
+            if part["k"] != "text" or not part["t"]:
+                continue
+            assert part["t"] in labels
+            wrapped += len(part["lines"]) > 1
+    assert wrapped > 0

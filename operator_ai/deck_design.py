@@ -583,7 +583,14 @@ def to_pptx(deck, footer=""):
                 if reserve and lines and all(face.width(line, size) and reserve.width(line, size) for line in lines):
                     widest = max(font.width(line, size) for line in lines for font in (face, reserve))
                     size *= min(1, p["w"] * .96 / widest)
-                    tf.word_wrap = False
+                    if deck.get("slides"):
+                        # In a presentation the editable outline must match
+                        # the HTML headings verbatim for search, accessibility
+                        # and copy/paste. Let the viewer wrap the fitted run.
+                        lines = [p["t"]]
+                    else:
+                        # Fixed artwork uses the same line breaks as its PNG.
+                        tf.word_wrap = False
                 else:
                     # Keep native wrapping for unsupported scripts and words
                     # the layout engine split. Never edit their spelling.
