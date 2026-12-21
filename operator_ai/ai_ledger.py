@@ -1153,11 +1153,15 @@ def _owner_higgsfield(est_usd, purpose, model, tenant, member, ad, res):
     path = str(model or "")
     if not path.startswith("higgsfield:/"): return None
     video_ep = path.endswith(("/text-to-video", "/image-to-video", "/image-to-video#presenter", "/text-to-video#presenter"))
-    if purpose == "ugc":
+    quoted = (_BIND.get() or {}).get("quoted_model") == model
+    if quoted:
+        if not _ma.model_row(model,purpose):
+            return None
+    elif purpose == "ugc":
         if not path.endswith("#presenter") or not video_ep: return None
     elif "#" in path: return None
-    if purpose == "image" and "/image/" not in path: return None
-    if purpose == "video" and not video_ep: return None
+    if not quoted and purpose == "image" and "/image/" not in path: return None
+    if not quoted and purpose == "video" and not video_ep: return None
     row = _row(path)
     if not row:
         shipped = _shipped_models().get(path)
@@ -1209,6 +1213,11 @@ def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant
         act = activation()
         if provider == "higgsfield":   # 26 Nov: Junior's member media approval (operator_ai/media_approval.json); None = not covered
             from . import media_approval as _ma
+            from . import higgsfield_registry as registry
+            spec = registry.ENTRIES.get(str(model).removeprefix("higgsfield:").removesuffix("#presenter"))
+            if str(model).startswith("higgsfield:/") and (not spec or (spec["quote_required"]
+                    and not spec.get("mode") and (_BIND.get() or {}).get("quoted_model") != model)):
+                raise LedgerHeld("The selected workflow lacks approval.", "no_approval")
             res = _state()
             mp = _ma.check(est_usd, purpose, provider, model, tenant, member, ad, res)
             if mp: return mp

@@ -1,0 +1,4784 @@
+{
+  "version": 1,
+  "checked_at": "2026-12-21",
+  "sources": {
+    "reference": "https://docs.higgsfield.ai/llms-full.txt",
+    "prices": "https://dash.higgsfield.ai/api/v2/pricing/models/"
+  },
+  "polling": {
+    "requests": {
+      "path": "/requests/{request_id}/status",
+      "terminal": [
+        "completed",
+        "failed",
+        "canceled",
+        "nsfw"
+      ]
+    }
+  },
+  "catalogue": [
+    {
+      "id": "auto",
+      "kind": "video",
+      "reason": "Studio alias, no independently addressable public API contract."
+    },
+    {
+      "id": "seedance_2_6",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "seedance_2_6_flash",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "seedance_2_5",
+      "kind": "video",
+      "routes": [
+        "bytedance/seedance-2.5/image-to-video",
+        "bytedance/seedance-2.5/reference-to-video",
+        "bytedance/seedance-2.5/text-to-video"
+      ]
+    },
+    {
+      "id": "seedance_2_5_flash",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "seedance_2_0",
+      "kind": "video",
+      "routes": [
+        "bytedance/seedance-2.0/image-to-video",
+        "bytedance/seedance-2.0/reference-to-video",
+        "bytedance/seedance-2.0/text-to-video"
+      ]
+    },
+    {
+      "id": "kling3_0",
+      "kind": "video",
+      "routes": [
+        "kling-video/v3.0/4k/image-to-video",
+        "kling-video/v3.0/4k/text-to-video",
+        "kling-video/v3.0/pro/image-to-video",
+        "kling-video/v3.0/pro/text-to-video",
+        "kling-video/v3.0/std/image-to-video",
+        "kling-video/v3.0/std/text-to-video"
+      ]
+    },
+    {
+      "id": "kling3_0_turbo",
+      "kind": "video",
+      "routes": [
+        "kling-video/v3.0-turbo/image-to-video",
+        "kling-video/v3.0-turbo/text-to-video"
+      ]
+    },
+    {
+      "id": "kling2_6",
+      "kind": "video",
+      "routes": [
+        "kling-video/v2.6/pro/image-to-video",
+        "kling-video/v2.6/pro/text-to-video"
+      ]
+    },
+    {
+      "id": "kling4_0",
+      "kind": "video",
+      "reason": "Public price listing only. No matching versioned input and output contract in the reference."
+    },
+    {
+      "id": "kling_4_0_flash",
+      "kind": "video",
+      "reason": "Public price listing only. No matching versioned input and output contract in the reference."
+    },
+    {
+      "id": "kling_4_5_preview",
+      "kind": "video",
+      "routes": [
+        "kling-video/v4.5-preview/image-to-video",
+        "kling-video/v4.5-preview/text-to-video"
+      ]
+    },
+    {
+      "id": "kling_o3_image_reference",
+      "kind": "video",
+      "routes": [
+        "kling-video/o3/image-reference"
+      ]
+    },
+    {
+      "id": "kling_o3_flf",
+      "kind": "video",
+      "routes": [
+        "kling-video/o3/first-last-frame"
+      ]
+    },
+    {
+      "id": "kling_video_edit",
+      "kind": "video",
+      "reason": "Source video duration, ownership or draft billing is not verified for this flow.",
+      "candidate": "/kling-video/o3/video-edit",
+      "source": "https://docs.higgsfield.ai/docs/models/kling-o3/video-edit"
+    },
+    {
+      "id": "kling3_0_motion_control",
+      "kind": "video",
+      "reason": "Source video duration, ownership or draft billing is not verified for this flow.",
+      "candidate": "/kling-video/v3/motion-control/std",
+      "source": "https://docs.higgsfield.ai/docs/models/kling-3-motion-control/std"
+    },
+    {
+      "id": "veo3_1",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "veo3_1_lite",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "wan2_6",
+      "kind": "video",
+      "routes": [
+        "wan/v2.6/image-to-video",
+        "wan/v2.6/reference-to-video"
+      ]
+    },
+    {
+      "id": "wan2_7",
+      "kind": "video",
+      "routes": [
+        "wan/v2.7/image-to-video",
+        "wan/v2.7/reference-to-video",
+        "wan/v2.7/text-to-video"
+      ]
+    },
+    {
+      "id": "wan3_0",
+      "kind": "video",
+      "routes": [
+        "alibaba/wan-3.0/image-to-video",
+        "alibaba/wan-3.0/reference-to-video",
+        "alibaba/wan-3.0/text-to-video"
+      ]
+    },
+    {
+      "id": "wan3_0_prime",
+      "kind": "video",
+      "routes": [
+        "alibaba/wan-3.0-prime/image-to-video",
+        "alibaba/wan-3.0-prime/reference-to-video",
+        "alibaba/wan-3.0-prime/text-to-video"
+      ]
+    },
+    {
+      "id": "happy_wan",
+      "kind": "video",
+      "routes": [
+        "alibaba/happy-wan/image-to-video",
+        "alibaba/happy-wan/reference-to-video",
+        "alibaba/happy-wan/text-to-video"
+      ]
+    },
+    {
+      "id": "happy_wan_prime",
+      "kind": "video",
+      "routes": [
+        "alibaba/happy-wan-prime/image-to-video",
+        "alibaba/happy-wan-prime/reference-to-video",
+        "alibaba/happy-wan-prime/text-to-video"
+      ]
+    },
+    {
+      "id": "happy_horse_video",
+      "kind": "video",
+      "routes": [
+        "alibaba/happy-horse/image-to-video",
+        "alibaba/happy-horse/reference-to-video",
+        "alibaba/happy-horse/text-to-video",
+        "alibaba/happy-horse/v1.1/image-to-video",
+        "alibaba/happy-horse/v1.1/reference-to-video",
+        "alibaba/happy-horse/v1.1/text-to-video"
+      ]
+    },
+    {
+      "id": "minimax_hailuo",
+      "kind": "video",
+      "routes": [
+        "minimax/hailuo-2.3/standard/image-to-video"
+      ]
+    },
+    {
+      "id": "minimax_h3",
+      "kind": "video",
+      "reason": "Public price listing only. No matching versioned input and output contract in the reference."
+    },
+    {
+      "id": "minimax_h3_max",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "magi_2",
+      "kind": "video",
+      "reason": "Priced as contact_sales. No public request schema in the reference."
+    },
+    {
+      "id": "muse_video_2_0",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "flux_3_video",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "flux_3_video_edit",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "grok_video",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "grok_video_v15",
+      "kind": "video",
+      "reason": "A reference workflow appears in the price list but does not establish a compliant approved video adapter."
+    },
+    {
+      "id": "grok_video_v15_lite",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "gemini_omni_flash_1_1",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "gemini_omni_flash_1_2",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "cinematic_studio_video",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "cinematic_studio_video_v2",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "cinematic_studio_3_0",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "cinematic_studio_video_3_5",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "cinematic_studio_video_4_0",
+      "kind": "video",
+      "reason": "Documented output tops out at 720p, below the existing 1080p gate.",
+      "candidate": "/higgsfield/cinema-studio/4.0",
+      "source": "https://docs.higgsfield.ai/docs/models/cinema-studio-4/generate"
+    },
+    {
+      "id": "marketing_studio_video",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "marketing_studio_v2_video",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "marketing_studio_v2_reference2video",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "higgsfield_preset",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "hf_mult_motion_control",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "hf_mult_motion_control_flash",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "hf_mult_replace_object",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "hf_mult_replace_object_flash",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "intone",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "sync_so",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "cameo",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "draw_to_video",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "ad_multiplier",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "ad_multiplier_v2",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "animation_studio_video",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "reframe",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "video_upscale",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "topaz_video",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "topaz_hyperion_2_5",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "bytedance_video_upscale",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "video_deflicker",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "fps_boost",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "video_background_remover",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "sam_3_video",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "depth_anything_video",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "voice_change",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "dubbing",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "videoshop_edit",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "videoshop_relight",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "videoshop_camera_move",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "videoshop_genjutsu",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "realtor_studio_video",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "realtor_studio_video_lite",
+      "kind": "video",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "auto",
+      "kind": "image",
+      "reason": "Studio alias, no independently addressable public API contract."
+    },
+    {
+      "id": "image_auto",
+      "kind": "image",
+      "reason": "Studio alias, no independently addressable public API contract."
+    },
+    {
+      "id": "nano_banana",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "nano_banana_pro",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "nano_banana_2",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "nano_banana_2_1",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "nano_banana_2_lite",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "nano_banana_2_shots",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "nano_banana_3",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "nano_banana_3_layer_separation",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "gpt_image_2",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "gpt_image_2_5",
+      "kind": "image",
+      "routes": [
+        "marketing-studio/image/flare",
+        "marketing-studio/image/sunburst"
+      ]
+    },
+    {
+      "id": "gpt_image_2_6",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "gpt_image_2_6_flare",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "soul_2",
+      "kind": "image",
+      "reason": "No 2K placement meeting the existing minimum quality gate.",
+      "candidate": "/higgsfield-ai/soul/v2/standard",
+      "source": "https://docs.higgsfield.ai/docs/models/soul-2/generate"
+    },
+    {
+      "id": "soul_v2",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "soul_cast",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "soul_location",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "soul_cinematic",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "soul_cinema_studio",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "cinematic_studio_soul_cast",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "cinematic_studio_soul_location",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "seedream_v4_5",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "seedream_v5_lite",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "seedream_5_0_flash",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "seedream_v5_pro",
+      "kind": "image",
+      "reason": "Public price listing only. No matching versioned input and output contract in the reference."
+    },
+    {
+      "id": "seedream_5_5",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "flux_2",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "flux_2_pro_outpaint",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "flux_3_image",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "flux_3_1_image",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "flux_kontext",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "recraft_v4_1",
+      "kind": "image",
+      "routes": [
+        "recraft/v4.1/pro/text-to-image",
+        "recraft/v4.1/utility/pro/text-to-image"
+      ]
+    },
+    {
+      "id": "recraft_v4_styles",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "ideogram_4_5",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "ideogram_4_6",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "ideogram_4_6_precise_edit",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "ideogram_vector",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "kling_omni_image",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "kling_image_4_0",
+      "kind": "image",
+      "reason": "Public price listing only. No matching versioned input and output contract in the reference."
+    },
+    {
+      "id": "grok_image",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "grok_image_2_0",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "muse_image_2_0",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "minimax_h3_image",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "z_image",
+      "kind": "image",
+      "routes": [
+        "z-image/turbo"
+      ]
+    },
+    {
+      "id": "marketing_studio_image",
+      "kind": "image",
+      "reason": "The studio family has public routes, but no published equivalence for this catalogue alias."
+    },
+    {
+      "id": "marketing_studio_2_image",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "ms_image",
+      "kind": "image",
+      "reason": "The studio family has public routes, but no published equivalence for this catalogue alias."
+    },
+    {
+      "id": "cinematic_studio_image",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "cinematic_studio_2_5",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "3d_jutsu_angles",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "image_background_remover",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "outpaint",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "topaz_image",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "topaz_image_generative",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "bytedance_image_upscale",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "image_decompose",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "image_command",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "animation_studio_image",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "animation_studio_location",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "animation_studio_prop",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "realtor_studio_still",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "realtor_studio_still_5_5",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "realtor_studio_render_still",
+      "kind": "image",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "text2speech_v2",
+      "kind": "audio",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "elevenlabs_v4",
+      "kind": "audio",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "elevenlabs_v4_turbo",
+      "kind": "audio",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "seed_audio",
+      "kind": "audio",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "seed_audio_1_5",
+      "kind": "audio",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "qwen_audio_tts",
+      "kind": "audio",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "inworld_text_to_speech",
+      "kind": "audio",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "realtor_studio_voice",
+      "kind": "audio",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "elevenlabs_music_v2",
+      "kind": "audio",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "elevenlabs_music_v2_5",
+      "kind": "audio",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "sonilo_music",
+      "kind": "audio",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "mirelo_text_to_audio",
+      "kind": "audio",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "audio_dubbing",
+      "kind": "audio",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "image_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "multi_image_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "tripo_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "tripo_h3_1_image_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "tripo_h3_1_multiview_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "tripo_p2_image_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "tripo_remesh",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "tripo_segment",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "meshy_image_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "meshy_multi_image_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "meshy_v6_text_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "meshy_v7_image_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "meshy_v7_1_image_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "meshy_v7_1_multi_image_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "meshy_v7_1_text_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "meshy_t2_image_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "meshy_t2_text_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "meshy_t2_5_image_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "meshy_t2_5_text_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "meshy_rigging",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "3d_rigging",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "meshy_multi_animation",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "meshy_v7_retexture",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "meshy_v6_lite_retexture",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "meshy_n1_retexture",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "hunyuan3d_v3_image_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "hunyuan3d_v3_1_image_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "hunyuan3d_v3_1_text_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "hunyuan_motion",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "hyper3d_rodin_v2_image_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "hyper3d_rodin_v2_5_image_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "hyper3d_rodin_v2_5_text_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "hyper3d_rodin_v2_5_fast_image_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "hyper3d_rodin_v2_5_fast_text_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "hyper3d_lowpoly_image_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "hyper3d_lowpoly_text_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "hyper3d_lowpoly_mesh_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "sam_3_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "sam_3_3d_body",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "trellis_2_image_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "idol_max_image_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    },
+    {
+      "id": "idol_max_turbo_image_to_3d",
+      "kind": "3d",
+      "reason": "No exact public API contract with verified USD pricing found in the checked sources."
+    }
+  ],
+  "endpoints": [
+    {
+      "id": "alibaba/happy-horse/image-to-video",
+      "catalogue_id": "happy_horse_video",
+      "kind": "video",
+      "path": "/alibaba/happy-horse/image-to-video",
+      "capabilities": [
+        "animate"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "start": "image_url"
+      },
+      "required": [
+        "image_url"
+      ],
+      "fields": {
+        "seed": {
+          "type": "integer",
+          "min": 1.0,
+          "max": 2147483646.0
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "integer",
+          "min": 2.0,
+          "max": 15.0,
+          "default": "5"
+        },
+        "image_url": {
+          "type": "string",
+          "required": true
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "720p",
+            "1080p"
+          ],
+          "default": "720p"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/alibaba/happy-horse/image-to-video",
+      "usd_max": 4.2,
+      "unit": "second",
+      "rate_usd": 0.28,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 0,
+      "source": "https://docs.higgsfield.ai/docs/models/happy-horse-1/image-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "alibaba/happy-horse/reference-to-video",
+      "catalogue_id": "happy_horse_video",
+      "kind": "video",
+      "path": "/alibaba/happy-horse/reference-to-video",
+      "capabilities": [
+        "reference"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "references": "image_urls"
+      },
+      "required": [
+        "prompt",
+        "image_urls"
+      ],
+      "fields": {
+        "seed": {
+          "type": "integer",
+          "min": 1.0,
+          "max": 2147483646.0
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 2.0,
+          "max": 15.0,
+          "default": "5"
+        },
+        "image_urls": {
+          "type": "array",
+          "required": true
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "720p",
+            "1080p"
+          ],
+          "default": "720p"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/alibaba/happy-horse/reference-to-video",
+      "usd_max": 4.2,
+      "unit": "second",
+      "rate_usd": 0.28,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 1,
+      "source": "https://docs.higgsfield.ai/docs/models/happy-horse-1/reference-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "alibaba/happy-horse/text-to-video",
+      "catalogue_id": "happy_horse_video",
+      "kind": "video",
+      "path": "/alibaba/happy-horse/text-to-video",
+      "capabilities": [
+        "text_video"
+      ],
+      "roles": {
+        "prompt": "prompt"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "seed": {
+          "type": "integer",
+          "min": 1.0,
+          "max": 2147483646.0
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 3.0,
+          "max": 15.0,
+          "default": "5"
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "720p",
+            "1080p"
+          ],
+          "default": "720p"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "9:16",
+            "1:1",
+            "4:3",
+            "3:4"
+          ],
+          "default": "16:9"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/alibaba/happy-horse/text-to-video",
+      "usd_max": 4.2,
+      "unit": "second",
+      "rate_usd": 0.28,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 2,
+      "source": "https://docs.higgsfield.ai/docs/models/happy-horse-1/text-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "alibaba/happy-horse/v1.1/image-to-video",
+      "catalogue_id": "happy_horse_video",
+      "kind": "video",
+      "path": "/alibaba/happy-horse/v1.1/image-to-video",
+      "capabilities": [
+        "animate"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "start": "image_url"
+      },
+      "required": [
+        "image_url"
+      ],
+      "fields": {
+        "seed": {
+          "type": "integer",
+          "min": 1.0,
+          "max": 2147483646.0
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "integer",
+          "min": 2.0,
+          "max": 15.0,
+          "default": "5"
+        },
+        "image_url": {
+          "type": "string",
+          "required": true
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "720p",
+            "1080p"
+          ],
+          "default": "1080p"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/alibaba/happy-horse/v1.1/image-to-video",
+      "usd_max": 2.7,
+      "unit": "second",
+      "rate_usd": 0.18,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 3,
+      "source": "https://docs.higgsfield.ai/docs/models/happy-horse-1-1/image-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "alibaba/happy-horse/v1.1/reference-to-video",
+      "catalogue_id": "happy_horse_video",
+      "kind": "video",
+      "path": "/alibaba/happy-horse/v1.1/reference-to-video",
+      "capabilities": [
+        "reference"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "references": "image_urls"
+      },
+      "required": [
+        "prompt",
+        "image_urls"
+      ],
+      "fields": {
+        "seed": {
+          "type": "integer",
+          "min": 1.0,
+          "max": 2147483646.0
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 2.0,
+          "max": 15.0,
+          "default": "5"
+        },
+        "image_urls": {
+          "type": "array",
+          "required": true
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "720p",
+            "1080p"
+          ],
+          "default": "1080p"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/alibaba/happy-horse/v1.1/reference-to-video",
+      "usd_max": 2.7,
+      "unit": "second",
+      "rate_usd": 0.18,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 4,
+      "source": "https://docs.higgsfield.ai/docs/models/happy-horse-1-1/reference-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "alibaba/happy-horse/v1.1/text-to-video",
+      "catalogue_id": "happy_horse_video",
+      "kind": "video",
+      "path": "/alibaba/happy-horse/v1.1/text-to-video",
+      "capabilities": [
+        "text_video"
+      ],
+      "roles": {
+        "prompt": "prompt"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "seed": {
+          "type": "integer",
+          "min": 1.0,
+          "max": 2147483646.0
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 3.0,
+          "max": 15.0,
+          "default": "5"
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "720p",
+            "1080p"
+          ],
+          "default": "1080p"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "9:16",
+            "1:1",
+            "4:3",
+            "3:4"
+          ],
+          "default": "16:9"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/alibaba/happy-horse/v1.1/text-to-video",
+      "usd_max": 2.7,
+      "unit": "second",
+      "rate_usd": 0.18,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 5,
+      "source": "https://docs.higgsfield.ai/docs/models/happy-horse-1-1/text-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "alibaba/happy-wan-prime/image-to-video",
+      "catalogue_id": "happy_wan_prime",
+      "kind": "video",
+      "path": "/alibaba/happy-wan-prime/image-to-video",
+      "capabilities": [
+        "animate",
+        "keyframes",
+        "native_audio"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "start": "image_url",
+        "end": "end_image_url"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "mode": {
+          "type": "string",
+          "default": "i2v"
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 2.0,
+          "max": 45.0,
+          "default": "5"
+        },
+        "image_url": {
+          "type": "string"
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "480p",
+            "720p",
+            "1080p",
+            "4k"
+          ],
+          "default": "1080p"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "21:9",
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16",
+            "UHD",
+            "DCI"
+          ],
+          "default": "auto"
+        },
+        "dynamic_range": {
+          "type": "string",
+          "enum": [
+            "sdr",
+            "hdr"
+          ]
+        },
+        "end_image_url": {
+          "type": "string"
+        },
+        "generate_audio": {
+          "type": "boolean",
+          "default": "true"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/alibaba/happy-wan-prime/image-to-video",
+      "usd_max": 7.965,
+      "unit": "second",
+      "rate_usd": 0.531,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 6,
+      "source": "https://docs.higgsfield.ai/docs/models/happy-wan-prime/image-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "alibaba/happy-wan-prime/reference-to-video",
+      "catalogue_id": "happy_wan_prime",
+      "kind": "video",
+      "path": "/alibaba/happy-wan-prime/reference-to-video",
+      "capabilities": [
+        "reference",
+        "native_audio"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "references": "image_urls",
+        "videos": "video_urls",
+        "audio_tracks": "audio_urls"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "mode": {
+          "type": "string",
+          "default": "omni_reference"
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 2.0,
+          "max": 45.0,
+          "default": "5"
+        },
+        "audio_urls": {
+          "type": "array",
+          "min_items": 1.0,
+          "max_items": 10.0
+        },
+        "image_urls": {
+          "type": "array",
+          "min_items": 1.0,
+          "max_items": 50.0
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "480p",
+            "720p",
+            "1080p",
+            "4k"
+          ],
+          "default": "1080p"
+        },
+        "video_urls": {
+          "type": "array",
+          "min_items": 1.0,
+          "max_items": 10.0
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "21:9",
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16",
+            "UHD",
+            "DCI"
+          ],
+          "default": "auto"
+        },
+        "dynamic_range": {
+          "type": "string",
+          "enum": [
+            "sdr",
+            "hdr"
+          ]
+        },
+        "generate_audio": {
+          "type": "boolean",
+          "default": "true"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/alibaba/happy-wan-prime/reference-to-video",
+      "usd_max": 7.965,
+      "unit": "second",
+      "rate_usd": 0.531,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 7,
+      "source": "https://docs.higgsfield.ai/docs/models/happy-wan-prime/reference-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "alibaba/happy-wan-prime/text-to-video",
+      "catalogue_id": "happy_wan_prime",
+      "kind": "video",
+      "path": "/alibaba/happy-wan-prime/text-to-video",
+      "capabilities": [
+        "text_video",
+        "native_audio"
+      ],
+      "roles": {
+        "prompt": "prompt"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "mode": {
+          "type": "string",
+          "default": "t2v"
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 2.0,
+          "max": 45.0,
+          "default": "5"
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "480p",
+            "720p",
+            "1080p",
+            "4k"
+          ],
+          "default": "1080p"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "21:9",
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16",
+            "UHD",
+            "DCI"
+          ],
+          "default": "auto"
+        },
+        "dynamic_range": {
+          "type": "string",
+          "enum": [
+            "sdr",
+            "hdr"
+          ]
+        },
+        "generate_audio": {
+          "type": "boolean",
+          "default": "true"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/alibaba/happy-wan-prime/text-to-video",
+      "usd_max": 7.965,
+      "unit": "second",
+      "rate_usd": 0.531,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 8,
+      "source": "https://docs.higgsfield.ai/docs/models/happy-wan-prime/text-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "alibaba/happy-wan/image-to-video",
+      "catalogue_id": "happy_wan",
+      "kind": "video",
+      "path": "/alibaba/happy-wan/image-to-video",
+      "capabilities": [
+        "animate",
+        "keyframes",
+        "native_audio"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "start": "image_url",
+        "end": "end_image_url"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "mode": {
+          "type": "string",
+          "default": "i2v"
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 2.0,
+          "max": 45.0,
+          "default": "5"
+        },
+        "image_url": {
+          "type": "string"
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "default": "1080p"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "21:9",
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16"
+          ],
+          "default": "auto"
+        },
+        "end_image_url": {
+          "type": "string"
+        },
+        "generate_audio": {
+          "type": "boolean",
+          "default": "true"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/alibaba/happy-wan/image-to-video",
+      "usd_max": 3.0,
+      "unit": "second",
+      "rate_usd": 0.2,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 9,
+      "source": "https://docs.higgsfield.ai/docs/models/happy-wan/image-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "alibaba/happy-wan/reference-to-video",
+      "catalogue_id": "happy_wan",
+      "kind": "video",
+      "path": "/alibaba/happy-wan/reference-to-video",
+      "capabilities": [
+        "reference",
+        "native_audio"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "references": "image_urls",
+        "videos": "video_urls",
+        "audio_tracks": "audio_urls"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "mode": {
+          "type": "string",
+          "default": "omni_reference"
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 2.0,
+          "max": 45.0,
+          "default": "5"
+        },
+        "audio_urls": {
+          "type": "array",
+          "min_items": 1.0,
+          "max_items": 10.0
+        },
+        "image_urls": {
+          "type": "array",
+          "min_items": 1.0,
+          "max_items": 50.0
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "default": "1080p"
+        },
+        "video_urls": {
+          "type": "array",
+          "min_items": 1.0,
+          "max_items": 10.0
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "21:9",
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16"
+          ],
+          "default": "auto"
+        },
+        "generate_audio": {
+          "type": "boolean",
+          "default": "true"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/alibaba/happy-wan/reference-to-video",
+      "usd_max": 3.0,
+      "unit": "second",
+      "rate_usd": 0.2,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 10,
+      "source": "https://docs.higgsfield.ai/docs/models/happy-wan/reference-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "alibaba/happy-wan/text-to-video",
+      "catalogue_id": "happy_wan",
+      "kind": "video",
+      "path": "/alibaba/happy-wan/text-to-video",
+      "capabilities": [
+        "text_video",
+        "native_audio"
+      ],
+      "roles": {
+        "prompt": "prompt"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "mode": {
+          "type": "string",
+          "default": "t2v"
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 2.0,
+          "max": 45.0,
+          "default": "5"
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "default": "1080p"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "21:9",
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16"
+          ],
+          "default": "auto"
+        },
+        "generate_audio": {
+          "type": "boolean",
+          "default": "true"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/alibaba/happy-wan/text-to-video",
+      "usd_max": 3.0,
+      "unit": "second",
+      "rate_usd": 0.2,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 11,
+      "source": "https://docs.higgsfield.ai/docs/models/happy-wan/text-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "alibaba/wan-3.0-prime/image-to-video",
+      "catalogue_id": "wan3_0_prime",
+      "kind": "video",
+      "path": "/alibaba/wan-3.0-prime/image-to-video",
+      "capabilities": [
+        "animate",
+        "keyframes",
+        "native_audio"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "start": "image_url",
+        "end": "end_image_url"
+      },
+      "required": [
+        "prompt",
+        "image_url"
+      ],
+      "fields": {
+        "seed": {
+          "type": "integer",
+          "min": 0.0,
+          "max": 2147483647.0
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 2.0,
+          "max": 30.0,
+          "default": "5"
+        },
+        "image_url": {
+          "type": "string",
+          "required": true
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "default": "1080p"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16",
+            "adaptive"
+          ],
+          "default": "adaptive"
+        },
+        "end_image_url": {
+          "type": "string"
+        },
+        "generate_audio": {
+          "type": "boolean",
+          "default": "true"
+        },
+        "enable_thinking": {
+          "type": "boolean",
+          "default": "false"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/alibaba/wan-3.0-prime/image-to-video",
+      "usd_max": 3.15,
+      "unit": "second",
+      "rate_usd": 0.21,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 12,
+      "source": "https://docs.higgsfield.ai/docs/models/wan-3-prime/image-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "alibaba/wan-3.0-prime/reference-to-video",
+      "catalogue_id": "wan3_0_prime",
+      "kind": "video",
+      "path": "/alibaba/wan-3.0-prime/reference-to-video",
+      "capabilities": [
+        "reference",
+        "native_audio"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "references": "image_urls",
+        "videos": "video_urls",
+        "audio_tracks": "audio_urls"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "seed": {
+          "type": "integer",
+          "min": 0.0,
+          "max": 2147483647.0
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 2.0,
+          "max": 30.0,
+          "default": "5"
+        },
+        "file_url": {
+          "type": "string"
+        },
+        "link_url": {
+          "type": "string"
+        },
+        "audio_urls": {
+          "type": "array",
+          "max_items": 5.0
+        },
+        "image_urls": {
+          "type": "array",
+          "max_items": 10.0
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "default": "1080p"
+        },
+        "video_urls": {
+          "type": "array",
+          "max_items": 5.0
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16",
+            "adaptive"
+          ],
+          "default": "adaptive"
+        },
+        "generate_audio": {
+          "type": "boolean",
+          "default": "true"
+        },
+        "enable_thinking": {
+          "type": "boolean",
+          "default": "false"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/alibaba/wan-3.0-prime/reference-to-video",
+      "usd_max": 6.5115,
+      "unit": "second",
+      "rate_usd": 0.4341,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 13,
+      "source": "https://docs.higgsfield.ai/docs/models/wan-3-prime/reference-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "alibaba/wan-3.0-prime/text-to-video",
+      "catalogue_id": "wan3_0_prime",
+      "kind": "video",
+      "path": "/alibaba/wan-3.0-prime/text-to-video",
+      "capabilities": [
+        "text_video",
+        "native_audio"
+      ],
+      "roles": {
+        "prompt": "prompt"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "seed": {
+          "type": "integer",
+          "min": 0.0,
+          "max": 2147483647.0
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 2.0,
+          "max": 30.0,
+          "default": "5"
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "default": "1080p"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16",
+            "adaptive"
+          ],
+          "default": "adaptive"
+        },
+        "generate_audio": {
+          "type": "boolean",
+          "default": "true"
+        },
+        "enable_thinking": {
+          "type": "boolean",
+          "default": "false"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/alibaba/wan-3.0-prime/text-to-video",
+      "usd_max": 3.15,
+      "unit": "second",
+      "rate_usd": 0.21,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 14,
+      "source": "https://docs.higgsfield.ai/docs/models/wan-3-prime/text-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "alibaba/wan-3.0/image-to-video",
+      "catalogue_id": "wan3_0",
+      "kind": "video",
+      "path": "/alibaba/wan-3.0/image-to-video",
+      "capabilities": [
+        "animate",
+        "keyframes",
+        "native_audio"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "start": "image_url",
+        "end": "end_image_url"
+      },
+      "required": [
+        "prompt",
+        "image_url"
+      ],
+      "fields": {
+        "seed": {
+          "type": "integer",
+          "min": 0.0,
+          "max": 2147483647.0
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 2.0,
+          "max": 30.0,
+          "default": "5"
+        },
+        "image_url": {
+          "type": "string",
+          "required": true
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "default": "1080p"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16",
+            "adaptive"
+          ],
+          "default": "adaptive"
+        },
+        "end_image_url": {
+          "type": "string"
+        },
+        "generate_audio": {
+          "type": "boolean",
+          "default": "true"
+        },
+        "enable_thinking": {
+          "type": "boolean",
+          "default": "false"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/alibaba/wan-3.0/image-to-video",
+      "usd_max": 2.25,
+      "unit": "second",
+      "rate_usd": 0.15,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 15,
+      "source": "https://docs.higgsfield.ai/docs/models/wan-3/image-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "alibaba/wan-3.0/reference-to-video",
+      "catalogue_id": "wan3_0",
+      "kind": "video",
+      "path": "/alibaba/wan-3.0/reference-to-video",
+      "capabilities": [
+        "reference",
+        "native_audio"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "references": "image_urls",
+        "videos": "video_urls",
+        "audio_tracks": "audio_urls"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "seed": {
+          "type": "integer",
+          "min": 0.0,
+          "max": 2147483647.0
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 2.0,
+          "max": 30.0,
+          "default": "5"
+        },
+        "file_url": {
+          "type": "string"
+        },
+        "link_url": {
+          "type": "string"
+        },
+        "audio_urls": {
+          "type": "array",
+          "max_items": 5.0
+        },
+        "image_urls": {
+          "type": "array",
+          "max_items": 10.0
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "default": "1080p"
+        },
+        "video_urls": {
+          "type": "array",
+          "max_items": 5.0
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16",
+            "adaptive"
+          ],
+          "default": "adaptive"
+        },
+        "generate_audio": {
+          "type": "boolean",
+          "default": "true"
+        },
+        "enable_thinking": {
+          "type": "boolean",
+          "default": "false"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/alibaba/wan-3.0/reference-to-video",
+      "usd_max": 4.5165,
+      "unit": "second",
+      "rate_usd": 0.3011,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 16,
+      "source": "https://docs.higgsfield.ai/docs/models/wan-3/reference-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "alibaba/wan-3.0/text-to-video",
+      "catalogue_id": "wan3_0",
+      "kind": "video",
+      "path": "/alibaba/wan-3.0/text-to-video",
+      "capabilities": [
+        "text_video",
+        "native_audio"
+      ],
+      "roles": {
+        "prompt": "prompt"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "seed": {
+          "type": "integer",
+          "min": 0.0,
+          "max": 2147483647.0
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 2.0,
+          "max": 30.0,
+          "default": "5"
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "default": "1080p"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16",
+            "adaptive"
+          ],
+          "default": "adaptive"
+        },
+        "generate_audio": {
+          "type": "boolean",
+          "default": "true"
+        },
+        "enable_thinking": {
+          "type": "boolean",
+          "default": "false"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/alibaba/wan-3.0/text-to-video",
+      "usd_max": 2.25,
+      "unit": "second",
+      "rate_usd": 0.15,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 17,
+      "source": "https://docs.higgsfield.ai/docs/models/wan-3/text-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "bytedance/seedance-2.0/image-to-video",
+      "catalogue_id": "seedance_2_0",
+      "kind": "video",
+      "path": "/bytedance/seedance-2.0/image-to-video",
+      "capabilities": [
+        "animate",
+        "keyframes",
+        "native_audio"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "start": "image_url",
+        "end": "end_image_url"
+      },
+      "required": [
+        "image_url"
+      ],
+      "fields": {
+        "prompt": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "integer",
+          "min": 4.0,
+          "max": 15.0,
+          "default": "5"
+        },
+        "image_url": {
+          "type": "string",
+          "required": true
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "480p",
+            "720p",
+            "1080p",
+            "4k"
+          ],
+          "default": "720p"
+        },
+        "end_image_url": {
+          "type": "string"
+        },
+        "generate_audio": {
+          "type": "boolean",
+          "default": "true"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/bytedance/seedance-2.0/image-to-video",
+      "usd_max": 13.3605,
+      "unit": "second",
+      "rate_usd": 0.8907,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 18,
+      "source": "https://docs.higgsfield.ai/docs/models/seedance-2/image-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "bytedance/seedance-2.0/reference-to-video",
+      "catalogue_id": "seedance_2_0",
+      "kind": "video",
+      "path": "/bytedance/seedance-2.0/reference-to-video",
+      "capabilities": [
+        "reference",
+        "native_audio"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "references": "image_urls",
+        "videos": "video_urls",
+        "audio_tracks": "audio_urls"
+      },
+      "required": [],
+      "fields": {
+        "prompt": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "integer",
+          "min": 4.0,
+          "max": 15.0,
+          "default": "5"
+        },
+        "audio_urls": {
+          "type": "array",
+          "min_items": 1.0,
+          "max_items": 3.0
+        },
+        "image_urls": {
+          "type": "array",
+          "min_items": 1.0,
+          "max_items": 9.0
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "480p",
+            "720p",
+            "1080p",
+            "4k"
+          ],
+          "default": "720p"
+        },
+        "video_urls": {
+          "type": "array",
+          "min_items": 1.0,
+          "max_items": 3.0
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16",
+            "21:9"
+          ],
+          "default": "16:9"
+        },
+        "generate_audio": {
+          "type": "boolean",
+          "default": "true"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/bytedance/seedance-2.0/reference-to-video",
+      "usd_max": 16.0035,
+      "unit": "second",
+      "rate_usd": 1.0669,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 19,
+      "source": "https://docs.higgsfield.ai/docs/models/seedance-2/reference-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "bytedance/seedance-2.0/text-to-video",
+      "catalogue_id": "seedance_2_0",
+      "kind": "video",
+      "path": "/bytedance/seedance-2.0/text-to-video",
+      "capabilities": [
+        "text_video",
+        "native_audio"
+      ],
+      "roles": {
+        "prompt": "prompt"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 4.0,
+          "max": 15.0,
+          "default": "5"
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "480p",
+            "720p",
+            "1080p",
+            "4k"
+          ],
+          "default": "720p"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16",
+            "21:9"
+          ],
+          "default": "16:9"
+        },
+        "generate_audio": {
+          "type": "boolean",
+          "default": "true"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/bytedance/seedance-2.0/text-to-video",
+      "usd_max": 13.3605,
+      "unit": "second",
+      "rate_usd": 0.8907,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 20,
+      "source": "https://docs.higgsfield.ai/docs/models/seedance-2/text-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "bytedance/seedance-2.5/image-to-video",
+      "catalogue_id": "seedance_2_5",
+      "kind": "video",
+      "path": "/bytedance/seedance-2.5/image-to-video",
+      "capabilities": [
+        "animate",
+        "keyframes",
+        "native_audio"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "start": "image_url",
+        "end": "end_image_url"
+      },
+      "required": [
+        "image_url"
+      ],
+      "fields": {
+        "prompt": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "integer",
+          "min": 4.0,
+          "max": 30.0,
+          "default": "5"
+        },
+        "image_url": {
+          "type": "string",
+          "required": true
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "default": "720p"
+        },
+        "bitrate_mode": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "high"
+          ],
+          "default": "high"
+        },
+        "end_image_url": {
+          "type": "string"
+        },
+        "generate_audio": {
+          "type": "boolean",
+          "default": "true"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/bytedance/seedance-2.5/image-to-video",
+      "usd_max": 16.578,
+      "unit": "second",
+      "rate_usd": 1.1052,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 21,
+      "source": "https://docs.higgsfield.ai/docs/models/seedance-2-5/image-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "bytedance/seedance-2.5/reference-to-video",
+      "catalogue_id": "seedance_2_5",
+      "kind": "video",
+      "path": "/bytedance/seedance-2.5/reference-to-video",
+      "capabilities": [
+        "reference",
+        "native_audio"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "references": "image_urls",
+        "videos": "video_urls",
+        "audio_tracks": "audio_urls"
+      },
+      "required": [],
+      "fields": {
+        "prompt": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "integer",
+          "min": 4.0,
+          "max": 30.0,
+          "default": "5"
+        },
+        "audio_urls": {
+          "type": "array",
+          "min_items": 1.0,
+          "max_items": 10.0
+        },
+        "image_urls": {
+          "type": "array",
+          "min_items": 1.0,
+          "max_items": 30.0
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "default": "720p"
+        },
+        "video_urls": {
+          "type": "array",
+          "min_items": 1.0,
+          "max_items": 10.0
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16",
+            "21:9"
+          ],
+          "default": "16:9"
+        },
+        "bitrate_mode": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "high"
+          ],
+          "default": "high"
+        },
+        "generate_audio": {
+          "type": "boolean",
+          "default": "true"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/bytedance/seedance-2.5/reference-to-video",
+      "usd_max": 18.4635,
+      "unit": "second",
+      "rate_usd": 1.2309,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 22,
+      "source": "https://docs.higgsfield.ai/docs/models/seedance-2-5/reference-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "bytedance/seedance-2.5/text-to-video",
+      "catalogue_id": "seedance_2_5",
+      "kind": "video",
+      "path": "/bytedance/seedance-2.5/text-to-video",
+      "capabilities": [
+        "text_video",
+        "native_audio"
+      ],
+      "roles": {
+        "prompt": "prompt"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 4.0,
+          "max": 30.0,
+          "default": "5"
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "default": "720p"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16",
+            "21:9"
+          ],
+          "default": "16:9"
+        },
+        "bitrate_mode": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "high"
+          ],
+          "default": "high"
+        },
+        "output_format": {
+          "type": "string",
+          "enum": [
+            "mp4",
+            "mov"
+          ],
+          "default": "mp4"
+        },
+        "generate_audio": {
+          "type": "boolean",
+          "default": "true"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/bytedance/seedance-2.5/text-to-video",
+      "usd_max": 16.578,
+      "unit": "second",
+      "rate_usd": 1.1052,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 23,
+      "source": "https://docs.higgsfield.ai/docs/models/seedance-2-5/text-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "kling-video/o3/first-last-frame",
+      "catalogue_id": "kling_o3_flf",
+      "kind": "video",
+      "path": "/kling-video/o3/first-last-frame",
+      "capabilities": [
+        "keyframes"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "start": "first_frame_url",
+        "end": "last_frame_url"
+      },
+      "required": [
+        "first_frame_url"
+      ],
+      "fields": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "std",
+            "pro",
+            "4k"
+          ],
+          "default": "pro"
+        },
+        "sound": {
+          "type": "string",
+          "enum": [
+            "on",
+            "off"
+          ],
+          "default": "off"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "integer",
+          "min": 3.0,
+          "max": 15.0,
+          "default": "5"
+        },
+        "multi_shots": {
+          "type": "boolean",
+          "default": "false"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "9:16",
+            "1:1"
+          ]
+        },
+        "multi_prompt": {
+          "type": "array",
+          "min": 1.0,
+          "max": 15.0,
+          "min_items": 1.0,
+          "max_items": 6.0
+        },
+        "last_frame_url": {
+          "type": "string"
+        },
+        "first_frame_url": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/kling-video/o3/first-last-frame",
+      "usd_max": 1.6125,
+      "unit": "second",
+      "rate_usd": 0.1075,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 24,
+      "source": "https://docs.higgsfield.ai/docs/models/kling-o3/first-last-frame",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "kling-video/o3/image-reference",
+      "catalogue_id": "kling_o3_image_reference",
+      "kind": "video",
+      "path": "/kling-video/o3/image-reference",
+      "capabilities": [
+        "reference",
+        "keyframes"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "start": "first_frame_url",
+        "end": "last_frame_url",
+        "references": "image_urls"
+      },
+      "required": [],
+      "fields": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "std",
+            "pro",
+            "4k"
+          ],
+          "default": "std"
+        },
+        "sound": {
+          "type": "string",
+          "enum": [
+            "on",
+            "off"
+          ],
+          "default": "off"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "integer",
+          "min": 3.0,
+          "max": 15.0,
+          "default": "5"
+        },
+        "elements": {
+          "type": "array"
+        },
+        "shot_type": {
+          "type": "string",
+          "enum": [
+            "customize",
+            "intelligent"
+          ],
+          "default": "customize"
+        },
+        "image_urls": {
+          "type": "array"
+        },
+        "multi_shots": {
+          "type": "boolean",
+          "default": "false"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "9:16",
+            "1:1"
+          ]
+        },
+        "multi_prompt": {
+          "type": "array",
+          "min": 0.0,
+          "max": 15.0,
+          "min_items": 1.0,
+          "max_items": 6.0
+        },
+        "last_frame_url": {
+          "type": "string"
+        },
+        "first_frame_url": {
+          "type": "string"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/kling-video/o3/image-reference",
+      "usd_max": 1.6125,
+      "unit": "second",
+      "rate_usd": 0.1075,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 25,
+      "source": "https://docs.higgsfield.ai/docs/models/kling-o3/image-reference",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "kling-video/v2.6/pro/image-to-video",
+      "catalogue_id": "kling2_6",
+      "kind": "video",
+      "path": "/kling-video/v2.6/pro/image-to-video",
+      "capabilities": [
+        "animate"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "start": "image_url"
+      },
+      "required": [
+        "prompt",
+        "image_url"
+      ],
+      "fields": {
+        "sound": {
+          "type": "string",
+          "enum": [
+            "on",
+            "off"
+          ],
+          "default": "on"
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "enum": [
+            "5",
+            "10"
+          ],
+          "default": "5"
+        },
+        "cfg_scale": {
+          "type": "number",
+          "min": 0.0,
+          "max": 1.0,
+          "default": "0.5"
+        },
+        "image_url": {
+          "type": "string",
+          "required": true
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "9:16",
+            "1:1"
+          ]
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/kling-video/v2.6/pro/image-to-video",
+      "usd_max": 1.332,
+      "unit": "second",
+      "rate_usd": 0.1332,
+      "max_units": 10,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 26,
+      "source": "https://docs.higgsfield.ai/docs/models/kling-2-6/pro-image-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "kling-video/v2.6/pro/text-to-video",
+      "catalogue_id": "kling2_6",
+      "kind": "video",
+      "path": "/kling-video/v2.6/pro/text-to-video",
+      "capabilities": [
+        "text_video"
+      ],
+      "roles": {
+        "prompt": "prompt"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "sound": {
+          "type": "string",
+          "enum": [
+            "on",
+            "off"
+          ],
+          "default": "on"
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "enum": [
+            "5",
+            "10"
+          ],
+          "default": "5"
+        },
+        "cfg_scale": {
+          "type": "number",
+          "min": 0.0,
+          "max": 1.0,
+          "default": "0.5"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "9:16",
+            "1:1"
+          ],
+          "default": "16:9"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/kling-video/v2.6/pro/text-to-video",
+      "usd_max": 1.332,
+      "unit": "second",
+      "rate_usd": 0.1332,
+      "max_units": 10,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 27,
+      "source": "https://docs.higgsfield.ai/docs/models/kling-2-6/pro-text-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "kling-video/v3.0-turbo/image-to-video",
+      "catalogue_id": "kling3_0_turbo",
+      "kind": "video",
+      "path": "/kling-video/v3.0-turbo/image-to-video",
+      "capabilities": [
+        "animate"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "start": "image_url"
+      },
+      "required": [
+        "prompt",
+        "image_url"
+      ],
+      "fields": {
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 3.0,
+          "max": 15.0,
+          "default": "5"
+        },
+        "image_url": {
+          "type": "string",
+          "required": true
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "720p",
+            "1080p"
+          ],
+          "default": "720p"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/kling-video/v3.0-turbo/image-to-video",
+      "usd_max": 1.5735,
+      "unit": "second",
+      "rate_usd": 0.1049,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 28,
+      "source": "https://docs.higgsfield.ai/docs/models/kling-3/turbo-image-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "kling-video/v3.0-turbo/text-to-video",
+      "catalogue_id": "kling3_0_turbo",
+      "kind": "video",
+      "path": "/kling-video/v3.0-turbo/text-to-video",
+      "capabilities": [
+        "text_video"
+      ],
+      "roles": {
+        "prompt": "prompt"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 3.0,
+          "max": 15.0,
+          "default": "5"
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "720p",
+            "1080p"
+          ],
+          "default": "720p"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "9:16",
+            "1:1"
+          ],
+          "default": "16:9"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/kling-video/v3.0-turbo/text-to-video",
+      "usd_max": 1.5735,
+      "unit": "second",
+      "rate_usd": 0.1049,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 29,
+      "source": "https://docs.higgsfield.ai/docs/models/kling-3/turbo-text-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "kling-video/v3.0/4k/image-to-video",
+      "catalogue_id": "kling3_0",
+      "kind": "video",
+      "path": "/kling-video/v3.0/4k/image-to-video",
+      "capabilities": [
+        "animate",
+        "keyframes",
+        "multi_shot",
+        "native_audio",
+        "continuation"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "start": "image_url",
+        "end": "last_image_url"
+      },
+      "required": [
+        "image_url"
+      ],
+      "fields": {
+        "sound": {
+          "type": "string",
+          "enum": [
+            "on",
+            "off"
+          ],
+          "default": "on"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "integer",
+          "min": 3.0,
+          "max": 15.0,
+          "default": "5"
+        },
+        "elements": {
+          "type": "array"
+        },
+        "cfg_scale": {
+          "type": "number",
+          "min": 0.0,
+          "max": 1.0,
+          "default": "0.5"
+        },
+        "image_url": {
+          "type": "string",
+          "required": true
+        },
+        "multi_shots": {
+          "type": "boolean",
+          "default": "false"
+        },
+        "multi_prompt": {
+          "type": "array",
+          "min": 1.0,
+          "max": 15.0,
+          "min_items": 0.0,
+          "max_items": 6.0
+        },
+        "last_image_url": {
+          "type": "string"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/kling-video/v3.0/4k/image-to-video",
+      "usd_max": 1.5755,
+      "unit": "second",
+      "rate_usd": 0.3151,
+      "max_units": 5,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 30,
+      "source": "https://docs.higgsfield.ai/docs/models/kling-3/4k-image-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing.",
+      "mode": "4k_i2v"
+    },
+    {
+      "id": "kling-video/v3.0/4k/text-to-video",
+      "catalogue_id": "kling3_0",
+      "kind": "video",
+      "path": "/kling-video/v3.0/4k/text-to-video",
+      "capabilities": [
+        "text_video",
+        "multi_shot",
+        "native_audio",
+        "cinematic"
+      ],
+      "roles": {
+        "prompt": "prompt"
+      },
+      "required": [],
+      "fields": {
+        "sound": {
+          "type": "string",
+          "enum": [
+            "on",
+            "off"
+          ],
+          "default": "on"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "integer",
+          "min": 3.0,
+          "max": 15.0,
+          "default": "5"
+        },
+        "elements": {
+          "type": "array"
+        },
+        "cfg_scale": {
+          "type": "number",
+          "min": 0.0,
+          "max": 1.0,
+          "default": "0.5"
+        },
+        "multi_shots": {
+          "type": "boolean",
+          "default": "false"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "9:16",
+            "1:1"
+          ],
+          "default": "16:9"
+        },
+        "multi_prompt": {
+          "type": "array",
+          "min": 1.0,
+          "max": 15.0,
+          "min_items": 0.0,
+          "max_items": 6.0
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/kling-video/v3.0/4k/text-to-video",
+      "usd_max": 1.5755,
+      "unit": "second",
+      "rate_usd": 0.3151,
+      "max_units": 5,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 31,
+      "source": "https://docs.higgsfield.ai/docs/models/kling-3/4k-text-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing.",
+      "mode": "4k"
+    },
+    {
+      "id": "kling-video/v3.0/pro/image-to-video",
+      "catalogue_id": "kling3_0",
+      "kind": "video",
+      "path": "/kling-video/v3.0/pro/image-to-video",
+      "capabilities": [
+        "animate",
+        "keyframes",
+        "multi_shot",
+        "native_audio",
+        "continuation"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "start": "image_url",
+        "end": "last_image_url"
+      },
+      "required": [
+        "image_url"
+      ],
+      "fields": {
+        "sound": {
+          "type": "string",
+          "enum": [
+            "on",
+            "off"
+          ],
+          "default": "on"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "integer",
+          "min": 3.0,
+          "max": 15.0,
+          "default": "5"
+        },
+        "elements": {
+          "type": "array"
+        },
+        "cfg_scale": {
+          "type": "number",
+          "min": 0.0,
+          "max": 1.0,
+          "default": "0.5"
+        },
+        "image_url": {
+          "type": "string",
+          "required": true
+        },
+        "multi_shots": {
+          "type": "boolean",
+          "default": "false"
+        },
+        "multi_prompt": {
+          "type": "array",
+          "min": 1.0,
+          "max": 15.0,
+          "min_items": 0.0,
+          "max_items": 6.0
+        },
+        "last_image_url": {
+          "type": "string"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/kling-video/v3.0/pro/image-to-video",
+      "usd_max": 0.7215,
+      "unit": "second",
+      "rate_usd": 0.1443,
+      "max_units": 5,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 32,
+      "source": "https://docs.higgsfield.ai/docs/models/kling-3/pro-image-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing.",
+      "mode": "pro_i2v"
+    },
+    {
+      "id": "kling-video/v3.0/pro/text-to-video",
+      "catalogue_id": "kling3_0",
+      "kind": "video",
+      "path": "/kling-video/v3.0/pro/text-to-video",
+      "capabilities": [
+        "text_video",
+        "multi_shot",
+        "native_audio",
+        "cinematic"
+      ],
+      "roles": {
+        "prompt": "prompt"
+      },
+      "required": [],
+      "fields": {
+        "sound": {
+          "type": "string",
+          "enum": [
+            "on",
+            "off"
+          ],
+          "default": "on"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "integer",
+          "min": 3.0,
+          "max": 15.0,
+          "default": "5"
+        },
+        "elements": {
+          "type": "array"
+        },
+        "cfg_scale": {
+          "type": "number",
+          "min": 0.0,
+          "max": 1.0,
+          "default": "0.5"
+        },
+        "multi_shots": {
+          "type": "boolean",
+          "default": "false"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "9:16",
+            "1:1"
+          ],
+          "default": "16:9"
+        },
+        "multi_prompt": {
+          "type": "array",
+          "min": 1.0,
+          "max": 15.0,
+          "min_items": 0.0,
+          "max_items": 6.0
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/kling-video/v3.0/pro/text-to-video",
+      "usd_max": 0.7215,
+      "unit": "second",
+      "rate_usd": 0.1443,
+      "max_units": 5,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 33,
+      "source": "https://docs.higgsfield.ai/docs/models/kling-3/pro-text-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing.",
+      "mode": "pro"
+    },
+    {
+      "id": "kling-video/v3.0/std/image-to-video",
+      "catalogue_id": "kling3_0",
+      "kind": "video",
+      "path": "/kling-video/v3.0/std/image-to-video",
+      "capabilities": [
+        "animate",
+        "keyframes",
+        "multi_shot",
+        "native_audio",
+        "continuation",
+        "presenter"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "start": "image_url",
+        "end": "last_image_url"
+      },
+      "required": [
+        "image_url"
+      ],
+      "fields": {
+        "sound": {
+          "type": "string",
+          "enum": [
+            "on",
+            "off"
+          ],
+          "default": "on"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "integer",
+          "min": 3.0,
+          "max": 15.0,
+          "default": "5"
+        },
+        "elements": {
+          "type": "array"
+        },
+        "cfg_scale": {
+          "type": "number",
+          "min": 0.0,
+          "max": 1.0,
+          "default": "0.5"
+        },
+        "image_url": {
+          "type": "string",
+          "required": true
+        },
+        "multi_shots": {
+          "type": "boolean",
+          "default": "false"
+        },
+        "multi_prompt": {
+          "type": "array",
+          "min": 1.0,
+          "max": 15.0,
+          "min_items": 1.0,
+          "max_items": 6.0
+        },
+        "last_image_url": {
+          "type": "string"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/kling-video/v3.0/std/image-to-video",
+      "usd_max": 1.6065,
+      "unit": "second",
+      "rate_usd": 0.1071,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": false,
+      "rank": 34,
+      "source": "https://docs.higgsfield.ai/docs/models/kling-3/standard-image-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing.",
+      "mode": "std_i2v"
+    },
+    {
+      "id": "kling-video/v3.0/std/text-to-video",
+      "catalogue_id": "kling3_0",
+      "kind": "video",
+      "path": "/kling-video/v3.0/std/text-to-video",
+      "capabilities": [
+        "text_video",
+        "multi_shot",
+        "native_audio",
+        "cinematic",
+        "presenter"
+      ],
+      "roles": {
+        "prompt": "prompt"
+      },
+      "required": [],
+      "fields": {
+        "sound": {
+          "type": "string",
+          "enum": [
+            "on",
+            "off"
+          ],
+          "default": "on"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "integer",
+          "min": 3.0,
+          "max": 15.0,
+          "default": "5"
+        },
+        "elements": {
+          "type": "array"
+        },
+        "cfg_scale": {
+          "type": "number",
+          "min": 0.0,
+          "max": 1.0,
+          "default": "0.5"
+        },
+        "multi_shots": {
+          "type": "boolean",
+          "default": "false"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "9:16",
+            "1:1"
+          ],
+          "default": "16:9"
+        },
+        "multi_prompt": {
+          "type": "array",
+          "min": 1.0,
+          "max": 15.0,
+          "min_items": 1.0,
+          "max_items": 6.0
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/kling-video/v3.0/std/text-to-video",
+      "usd_max": 1.6065,
+      "unit": "second",
+      "rate_usd": 0.1071,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": false,
+      "rank": 35,
+      "source": "https://docs.higgsfield.ai/docs/models/kling-3/standard-text-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing.",
+      "mode": "std"
+    },
+    {
+      "id": "kling-video/v4.5-preview/image-to-video",
+      "catalogue_id": "kling_4_5_preview",
+      "kind": "video",
+      "path": "/kling-video/v4.5-preview/image-to-video",
+      "capabilities": [
+        "animate",
+        "keyframes"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "start": "image_url",
+        "end": "end_image_url"
+      },
+      "required": [
+        "image_url"
+      ],
+      "fields": {
+        "draft": {
+          "type": "boolean",
+          "default": "false"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "integer",
+          "min": 3.0,
+          "max": 45.0,
+          "default": "10"
+        },
+        "image_url": {
+          "type": "string",
+          "required": true
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "480p",
+            "1080p"
+          ],
+          "default": "1080p"
+        },
+        "end_image_url": {
+          "type": "string"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/kling-video/v4.5-preview/image-to-video",
+      "usd_max": 2.955,
+      "unit": "second",
+      "rate_usd": 0.197,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 36,
+      "source": "https://docs.higgsfield.ai/docs/models/kling-4-5-preview/image-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "kling-video/v4.5-preview/text-to-video",
+      "catalogue_id": "kling_4_5_preview",
+      "kind": "video",
+      "path": "/kling-video/v4.5-preview/text-to-video",
+      "capabilities": [
+        "text_video"
+      ],
+      "roles": {
+        "prompt": "prompt"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "draft": {
+          "type": "boolean",
+          "default": "false"
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 3.0,
+          "max": 45.0,
+          "default": "10"
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "480p",
+            "1080p"
+          ],
+          "default": "1080p"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "21:9",
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16"
+          ],
+          "default": "16:9"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/kling-video/v4.5-preview/text-to-video",
+      "usd_max": 2.955,
+      "unit": "second",
+      "rate_usd": 0.197,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 37,
+      "source": "https://docs.higgsfield.ai/docs/models/kling-4-5-preview/text-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "marketing-studio/image/flare",
+      "catalogue_id": "gpt_image_2_5",
+      "kind": "image",
+      "path": "/marketing-studio/image/flare",
+      "capabilities": [
+        "static",
+        "edit_image",
+        "product",
+        "illustration"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "references": "image_urls"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "quality": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default": "high"
+        },
+        "preset_id": {
+          "type": "string"
+        },
+        "image_urls": {
+          "type": "array",
+          "min_items": 0.0,
+          "max_items": 16.0
+        },
+        "moderation": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "low"
+          ],
+          "default": "auto"
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "1k",
+            "2k",
+            "4k"
+          ],
+          "default": "2k"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "1:1",
+            "3:2",
+            "2:3",
+            "4:3",
+            "3:4",
+            "16:9",
+            "9:16",
+            "21:9"
+          ],
+          "default": "auto"
+        },
+        "enhance_prompt": {
+          "type": "boolean",
+          "default": "false"
+        }
+      },
+      "output": "images[].url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/marketing-studio/image/flare",
+      "usd_max": 0.1,
+      "unit": "image",
+      "rate_usd": 0.1,
+      "max_units": 1,
+      "member_enabled": true,
+      "quote_required": false,
+      "rank": 38,
+      "source": "https://docs.higgsfield.ai/docs/models/marketing-studio-image/flare",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing.",
+      "mode": "flare"
+    },
+    {
+      "id": "marketing-studio/image/sunburst",
+      "catalogue_id": "gpt_image_2_5",
+      "kind": "image",
+      "path": "/marketing-studio/image/sunburst",
+      "capabilities": [
+        "static",
+        "edit_image",
+        "product",
+        "illustration"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "references": "image_urls"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "quality": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default": "high"
+        },
+        "preset_id": {
+          "type": "string"
+        },
+        "image_urls": {
+          "type": "array",
+          "min_items": 0.0,
+          "max_items": 16.0
+        },
+        "moderation": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "low"
+          ],
+          "default": "auto"
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "1k",
+            "2k",
+            "4k"
+          ],
+          "default": "2k"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "1:1",
+            "3:2",
+            "2:3",
+            "4:3",
+            "3:4",
+            "16:9",
+            "9:16",
+            "21:9"
+          ],
+          "default": "auto"
+        },
+        "enhance_prompt": {
+          "type": "boolean",
+          "default": "false"
+        }
+      },
+      "output": "images[].url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/marketing-studio/image/sunburst",
+      "usd_max": 0.1,
+      "unit": "image",
+      "rate_usd": 0.1,
+      "max_units": 1,
+      "member_enabled": true,
+      "quote_required": false,
+      "rank": 39,
+      "source": "https://docs.higgsfield.ai/docs/models/marketing-studio-image/sunburst",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing.",
+      "mode": "sunburst"
+    },
+    {
+      "id": "minimax/hailuo-2.3/standard/image-to-video",
+      "catalogue_id": "minimax_hailuo",
+      "kind": "video",
+      "path": "/minimax/hailuo-2.3/standard/image-to-video",
+      "capabilities": [
+        "animate"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "start": "image_url"
+      },
+      "required": [
+        "prompt",
+        "image_url"
+      ],
+      "fields": {
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "enum": [
+            "6",
+            "10"
+          ],
+          "default": "6"
+        },
+        "image_url": {
+          "type": "string",
+          "required": true
+        },
+        "prompt_optimizer": {
+          "type": "boolean",
+          "default": "true"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/minimax/hailuo-2.3/standard/image-to-video",
+      "usd_max": 0.336,
+      "unit": "second",
+      "rate_usd": 0.056,
+      "max_units": 6,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 40,
+      "source": "https://docs.higgsfield.ai/docs/models/hailuo-2-3/standard-image-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "recraft/v4.1/pro/text-to-image",
+      "catalogue_id": "recraft_v4_1",
+      "kind": "image",
+      "path": "/recraft/v4.1/pro/text-to-image",
+      "capabilities": [
+        "static"
+      ],
+      "roles": {
+        "prompt": "prompt"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "colors": {
+          "type": "array",
+          "min": 0.0,
+          "max": 255.0,
+          "min_items": 3.0,
+          "max_items": 3.0
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "2k"
+          ],
+          "default": "2k"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "1:1",
+            "2:1",
+            "1:2",
+            "3:2",
+            "2:3",
+            "4:3",
+            "3:4",
+            "5:4",
+            "4:5",
+            "6:10",
+            "14:10",
+            "10:14",
+            "16:9",
+            "9:16"
+          ],
+          "default": "1:1"
+        },
+        "output_format": {
+          "type": "string",
+          "enum": [
+            "jpg",
+            "png",
+            "webp"
+          ],
+          "default": "jpg"
+        },
+        "background_color": {
+          "type": "object",
+          "min": 0.0,
+          "max": 255.0,
+          "min_items": 3.0,
+          "max_items": 3.0
+        }
+      },
+      "output": "images[].url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/recraft/v4.1/pro/text-to-image",
+      "usd_max": 0.21,
+      "unit": "image",
+      "rate_usd": 0.21,
+      "max_units": 1,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 41,
+      "source": "https://docs.higgsfield.ai/docs/models/recraft-v4-1-pro/generate",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "recraft/v4.1/utility/pro/text-to-image",
+      "catalogue_id": "recraft_v4_1",
+      "kind": "image",
+      "path": "/recraft/v4.1/utility/pro/text-to-image",
+      "capabilities": [
+        "static"
+      ],
+      "roles": {
+        "prompt": "prompt"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "colors": {
+          "type": "array",
+          "min": 0.0,
+          "max": 255.0,
+          "min_items": 3.0,
+          "max_items": 3.0
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "2k"
+          ],
+          "default": "2k"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "1:1",
+            "2:1",
+            "1:2",
+            "3:2",
+            "2:3",
+            "4:3",
+            "3:4",
+            "5:4",
+            "4:5",
+            "6:10",
+            "14:10",
+            "10:14",
+            "16:9",
+            "9:16"
+          ],
+          "default": "1:1"
+        },
+        "output_format": {
+          "type": "string",
+          "enum": [
+            "jpg",
+            "png",
+            "webp"
+          ],
+          "default": "jpg"
+        },
+        "background_color": {
+          "type": "object",
+          "min": 0.0,
+          "max": 255.0,
+          "min_items": 3.0,
+          "max_items": 3.0
+        }
+      },
+      "output": "images[].url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/recraft/v4.1/utility/pro/text-to-image",
+      "usd_max": 0.21,
+      "unit": "image",
+      "rate_usd": 0.21,
+      "max_units": 1,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 42,
+      "source": "https://docs.higgsfield.ai/docs/models/recraft-v4-1-utility-pro/text-to-image",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "wan/v2.6/image-to-video",
+      "catalogue_id": "wan2_6",
+      "kind": "video",
+      "path": "/wan/v2.6/image-to-video",
+      "capabilities": [
+        "animate"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "start": "image_url",
+        "audio": "audio_url"
+      },
+      "required": [
+        "prompt",
+        "image_url"
+      ],
+      "fields": {
+        "seed": {
+          "type": "integer",
+          "max": 10000000.0
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "enum": [
+            "5",
+            "10",
+            "15"
+          ],
+          "default": "5"
+        },
+        "audio_url": {
+          "type": "string"
+        },
+        "image_url": {
+          "type": "string",
+          "required": true
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "480p",
+            "720p",
+            "1080p"
+          ],
+          "default": "720p"
+        },
+        "multi_shots": {
+          "type": "boolean",
+          "default": "false"
+        },
+        "prompt_extend": {
+          "type": "boolean",
+          "default": "false"
+        },
+        "negative_prompt": {
+          "type": "string"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/wan/v2.6/image-to-video",
+      "usd_max": 1.6935,
+      "unit": "second",
+      "rate_usd": 0.1129,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 43,
+      "source": "https://docs.higgsfield.ai/docs/models/wan-2-6/image-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "wan/v2.6/reference-to-video",
+      "catalogue_id": "wan2_6",
+      "kind": "video",
+      "path": "/wan/v2.6/reference-to-video",
+      "capabilities": [
+        "reference"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "videos": "video_urls"
+      },
+      "required": [
+        "prompt",
+        "video_urls"
+      ],
+      "fields": {
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "enum": [
+            "5",
+            "10"
+          ],
+          "default": "5"
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "720p",
+            "1080p"
+          ],
+          "default": "720p"
+        },
+        "video_urls": {
+          "type": "array",
+          "required": true,
+          "min_items": 1.0,
+          "max_items": 3.0
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "9:16",
+            "1:1",
+            "4:3",
+            "3:4"
+          ],
+          "default": "16:9"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/wan/v2.6/reference-to-video",
+      "usd_max": 1.129,
+      "unit": "second",
+      "rate_usd": 0.1129,
+      "max_units": 10,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 44,
+      "source": "https://docs.higgsfield.ai/docs/models/wan-2-6/reference-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "wan/v2.7/image-to-video",
+      "catalogue_id": "wan2_7",
+      "kind": "video",
+      "path": "/wan/v2.7/image-to-video",
+      "capabilities": [
+        "animate",
+        "keyframes"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "start": "image_url",
+        "end": "end_image_url",
+        "audio": "audio_url"
+      },
+      "required": [
+        "image_url"
+      ],
+      "fields": {
+        "seed": {
+          "type": "integer",
+          "min": 1.0,
+          "max": 2147483646.0
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "integer",
+          "min": 2.0,
+          "max": 15.0,
+          "default": "5"
+        },
+        "audio_url": {
+          "type": "string"
+        },
+        "image_url": {
+          "type": "string",
+          "required": true
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "720p",
+            "1080p"
+          ],
+          "default": "720p"
+        },
+        "end_image_url": {
+          "type": "string"
+        },
+        "prompt_extend": {
+          "type": "boolean",
+          "default": "false"
+        },
+        "negative_prompt": {
+          "type": "string"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/wan/v2.7/image-to-video",
+      "usd_max": 1.6875,
+      "unit": "second",
+      "rate_usd": 0.1125,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 45,
+      "source": "https://docs.higgsfield.ai/docs/models/wan-2-7/image-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "wan/v2.7/reference-to-video",
+      "catalogue_id": "wan2_7",
+      "kind": "video",
+      "path": "/wan/v2.7/reference-to-video",
+      "capabilities": [
+        "reference"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "references": "image_urls",
+        "videos": "video_urls"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "seed": {
+          "type": "integer",
+          "min": 1.0,
+          "max": 2147483646.0
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 2.0,
+          "max": 10.0,
+          "default": "5"
+        },
+        "image_urls": {
+          "type": "array"
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "720p",
+            "1080p"
+          ],
+          "default": "720p"
+        },
+        "video_urls": {
+          "type": "array"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "9:16"
+          ],
+          "default": "16:9"
+        },
+        "prompt_extend": {
+          "type": "boolean",
+          "default": "false"
+        },
+        "negative_prompt": {
+          "type": "string"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/wan/v2.7/reference-to-video",
+      "usd_max": 1.125,
+      "unit": "second",
+      "rate_usd": 0.1125,
+      "max_units": 10,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 46,
+      "source": "https://docs.higgsfield.ai/docs/models/wan-2-7/reference-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "wan/v2.7/text-to-video",
+      "catalogue_id": "wan2_7",
+      "kind": "video",
+      "path": "/wan/v2.7/text-to-video",
+      "capabilities": [
+        "text_video"
+      ],
+      "roles": {
+        "prompt": "prompt",
+        "audio": "audio_url"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "seed": {
+          "type": "integer",
+          "min": 1.0,
+          "max": 2147483646.0
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "duration": {
+          "type": "integer",
+          "min": 2.0,
+          "max": 15.0,
+          "default": "5"
+        },
+        "audio_url": {
+          "type": "string"
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "720p",
+            "1080p"
+          ],
+          "default": "720p"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "16:9",
+            "9:16",
+            "1:1",
+            "4:3",
+            "3:4"
+          ],
+          "default": "16:9"
+        },
+        "prompt_extend": {
+          "type": "boolean",
+          "default": "false"
+        },
+        "negative_prompt": {
+          "type": "string"
+        }
+      },
+      "output": "video.url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/wan/v2.7/text-to-video",
+      "usd_max": 1.6875,
+      "unit": "second",
+      "rate_usd": 0.1125,
+      "max_units": 15,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 47,
+      "source": "https://docs.higgsfield.ai/docs/models/wan-2-7/text-to-video",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    },
+    {
+      "id": "z-image/turbo",
+      "catalogue_id": "z_image",
+      "kind": "image",
+      "path": "/z-image/turbo",
+      "capabilities": [
+        "static"
+      ],
+      "roles": {
+        "prompt": "prompt"
+      },
+      "required": [
+        "prompt"
+      ],
+      "fields": {
+        "seed": {
+          "type": "integer",
+          "min": 0.0,
+          "max": 2147483647.0
+        },
+        "prompt": {
+          "type": "string",
+          "required": true
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "1k",
+            "2k"
+          ],
+          "default": "1k"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "1:1",
+            "2:3",
+            "3:2",
+            "3:4",
+            "4:3",
+            "7:9",
+            "9:7",
+            "9:16",
+            "16:9",
+            "21:9"
+          ],
+          "default": "1:1"
+        },
+        "prompt_extend": {
+          "type": "boolean",
+          "default": "false"
+        }
+      },
+      "output": "images[].url",
+      "poll": "requests",
+      "pricing_key": "higgsfield:/z-image/turbo",
+      "usd_max": 0.015,
+      "unit": "image",
+      "rate_usd": 0.015,
+      "max_units": 1,
+      "member_enabled": true,
+      "quote_required": true,
+      "rank": 48,
+      "source": "https://docs.higgsfield.ai/docs/models/z-image-turbo/generate",
+      "checked_at": "2026-12-21",
+      "notes": "Single asset. HTTPS inputs only. No custom multi-prompt billing."
+    }
+  ]
+}

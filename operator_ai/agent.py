@@ -2602,7 +2602,7 @@ def run_confirmed_film(user, answers, thread_id=None, **_):
     if not row or for_client(thread_id, user) != answers.get("client"):
         raise AdSetUndeliverable("Reopen this chat to confirm the video.")
     with member_context.for_saved_client(user, answers.get("client")):
-        job = creative_jobs.start("video", user=user["username"], pro=True, defer=True, ai=True,
+        job = creative_jobs.start(answers.get("kind","video"), user=user["username"], pro=client(), defer=True, ai=True,
                                   **answers["options"])
         if not job.get("id") or job["status"] != "queued" or job.get("source") == "inhouse":
             raise AdSetUndeliverable("Review this order in Your ads before trying again.")
@@ -3950,7 +3950,7 @@ def t_creative(turn, sid, c, user):
         amount = j["credit_estimate"]
         options = dict(aspect=aspect, prompt=prompt, ask=req, style=style, custom_style=custom_style,
                        hook=hook, seconds=seconds, confirmed_credits=amount)
-        row = paused_builds.request_confirm("film_render", user, {"options":options,
+        row = paused_builds.request_confirm("film_render", user, {"options":options,"kind":kind,
             "client":member_context.FOR_CLIENT.get(), "thread":turn.tid}, thread_id=turn.tid, need=amount)
         if row.get("status") == "awaiting_confirm":
             turn.emit(paused_builds.card(row))

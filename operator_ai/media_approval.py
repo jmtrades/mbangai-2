@@ -70,7 +70,16 @@ def model_row(model, purpose=None):
     st = state()
     if st["state"] != "ACTIVE": return None
     row = (st["record"]["models"] or {}).get(str(model))
-    if not row: return None
+    if not row:
+        from . import ai_ledger, higgsfield_registry
+        binding = ai_ledger._BIND.get() or {}
+        if binding.get("quoted_model") != model or not binding.get("ad"):
+            return None
+        entry = higgsfield_registry.ENTRIES.get(str(model).removeprefix("higgsfield:"))
+        row = st["record"].get("quoted_models",{}).get(str(model))
+        if (not entry or not row or not entry["quote_required"] or row.get("confirmation") != "exact_quote"
+            or row.get("max_cost_usd") != entry["usd_max"] or ai_ledger.price_problem(model,"job")):
+            return None
     if purpose is not None and str(purpose) not in [str(p) for p in row.get("purpose") or []]: return None
     return row
 
@@ -81,6 +90,8 @@ def estimate(model, units=1, seconds=None):
     if not row: return None
     base = Decimal(str(row["est_usd"]))
     pinned = int((row.get("params") or {}).get("duration") or 0)
+    if seconds and pinned > 0 and row.get("confirmation")=="exact_quote":
+        return round(float(base)*int(seconds)*int(units)/pinned, 6)
     if seconds and pinned > 0 and ("text-to-video" in str(model) or "image-to-video" in str(model)):
         base = (base / Decimal(pinned)) * Decimal(int(seconds))
     return float(base * Decimal(str(units or 1)))
@@ -132,6 +143,8 @@ def check(est, purpose, provider, model, tenant, member, ad, res):
     try: est = L._dx(est)
     except Exception: raise L.LedgerHeld(f"estimate {est!r} is not an amount", "no_estimate") from None
     if not est.is_finite() or est <= 0: raise L.LedgerHeld("negative, zero or non-finite estimate", "no_estimate")
+    if row.get("confirmation") == "exact_quote" and est != L._dx((L._BIND.get() or {}).get("quoted_usd") or 0):
+        raise L.LedgerHeld("The order differs from its confirmed price.", "no_approval")
     mc = L._dx(row["max_cost_usd"])
     if est > mc: raise L.LedgerOverCap(f"estimate ${est:.4f} exceeds the approved per-job max ${mc:.4f} for {model}", "over_call_max")
     t = tally(res, tenant)

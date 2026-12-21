@@ -7,7 +7,7 @@ import { CtaLink } from "@/components/CtaLink";
 
 /** "Generate image ad" / "Generate video ad": every press starts a NEW Higgsfield job, polled until done.
  *  Never a blank or error page: missing key, busy, limit and failures all render a friendly message. */
-interface Job { for_client?: string; id: string; kind: "image" | "video"; aspect: string; status: string; stage?: string; progress?: number; message?: string; url?: string; brief?: string; cta_url?: string; cta_label?: string }
+interface Job { for_client?: string; id: string; kind: "image" | "video"; aspect: string; status: string; stage?: string; progress?: number; credit_estimate?: number; message?: string; url?: string; brief?: string; cta_url?: string; cta_label?: string }
 const FALLBACK = "Couldn't reach the generator just now. Nothing was charged for a failed request; try again in a minute.";
 const LIVE = ["queued", "generating", "checking"];
 
@@ -31,11 +31,16 @@ export default function AdGenerator({ client, initialBrief }: { client: string; 
     }, 3000);
     return () => window.clearTimeout(t);
   }, [jobs]);
-  const go = async (kind: "image" | "video") => {
+  const [quote, setQuote] = React.useState<{kind: "image" | "video"; amount: number; key: string}>();
+  const requestKey = JSON.stringify([client, brief, aspect]);
+  const go = async (kind: "image" | "video", confirmed?: number) => {
     if (pending || !brief.trim()) return;
-    setPending(true); setNote(null);
+    setPending(true); setNote(null); setQuote(undefined);
     try {
-      const j = await api<Job>(`${ASK_API}/creatives/generate`, { kind, aspect: aspect[kind], prompt: brief, direction: {}, for_client: client || null });
+      const j = await api<Job>(`${ASK_API}/creatives/generate`, { kind, aspect: aspect[kind], prompt: brief, direction: {}, confirmed_credits: confirmed, for_client: client || null });
+      if (j.status === "needs_confirmation" && j.credit_estimate) {
+        setQuote({kind, amount: j.credit_estimate, key: requestKey});
+      }
       if (!j.id) { setNote(j.message || FALLBACK); return; }
       setJobs((cur) => [j, ...cur].slice(0, 8));
     } catch (e) { setNote(e instanceof Error && e.message ? e.message : FALLBACK); } finally { setPending(false); }
@@ -52,6 +57,7 @@ export default function AdGenerator({ client, initialBrief }: { client: string; 
         <select aria-label="Video aspect ratio" className="rounded border px-1 py-1" value={aspect.video} onChange={(e) => setAspect({ ...aspect, video: e.target.value })}>{["9:16", "16:9", "1:1"].map((a) => <option key={a}>{a}</option>)}</select>
         <Button disabled={pending || !brief.trim() || configured === false} onClick={() => go("video")}>Generate video ad</Button>
       </div>
+      {quote?.key === requestKey && <Button disabled={pending} onClick={() => go(quote.kind, quote.amount)}>Confirm up to {quote.amount} credits</Button>}
       {note && <p className="mb-2 text-[13px] text-amber-700">{note}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         {jobs.filter((j) => (j.for_client ?? "") === client).map((j) => (

@@ -207,16 +207,8 @@ def generate(kind, prompt, provider=PROVIDER, **settings):
 # Credentials: env HIGGSFIELD_API_KEY="KEY_ID:KEY_SECRET" (or HF_API_KEY_ID + HF_API_KEY_SECRET), env or the secrets file.
 # Never logged, stored, returned or put in an exception message.
 API = "https://api.higgsfield.ai"
-ENDPOINTS = {  # locked models -> public API workflow endpoints
-    ("image", "flare"): "/marketing-studio/image/flare",          # GPT Image 2.5 Flare
-    ("image", "sunburst"): "/marketing-studio/image/sunburst",    # GPT Image 2.5 Sunburst
-    ("video", "4k"): "/kling-video/v3.0/4k/text-to-video",        # Kling 3.0 4K
-    ("video", "std"): "/kling-video/v3.0/std/text-to-video",      # Kling 3.0 Standard text to video
-    ("video", "pro"): "/kling-video/v3.0/pro/text-to-video",      # Kling 3.0 pro: 1080p profile if the owner picks it
-    ("video", "std_i2v"): "/kling-video/v3.0/std/image-to-video",
-    ("video", "pro_i2v"): "/kling-video/v3.0/pro/image-to-video",
-    ("video", "4k_i2v"): "/kling-video/v3.0/4k/image-to-video",
-}
+from . import higgsfield_registry as registry
+ENDPOINTS = dict(registry.MODES)
 TERMINAL = {"completed", "failed", "nsfw", "canceled"}
 API_ASPECTS = {"image": ["1:1", "9:16", "16:9", "3:4", "4:3", "2:3", "3:2", "21:9"], "video": ["16:9", "9:16", "1:1"]}  # per the docs' enums
 
@@ -301,7 +293,7 @@ def report_failure(job, request, path, details, payload, http=None):
     why = upstream_failure(payload)
     logging.getLogger(__name__).warning(
         "creative upstream job=%s request=%s path=%s http=%s %s body=%s",
-        ident(job), ident(request), path if path in ENDPOINTS.values() else "-", http or "-", why, details)
+        ident(job), ident(request), path if path in registry.ENTRIES else "-", http or "-", why, details)
     return why
 
 
@@ -316,12 +308,24 @@ def body_for(kind, locked, prompt):
     from urllib.parse import urlsplit
     if not isinstance(prompt, str) or not prompt.strip():
         raise ValueError("Describe the scene before rendering.")
+    if locked.get("_contract"):
+        path = locked["_contract"]
+        if path not in registry.ENTRIES or registry.ENTRIES[path]["kind"] != kind:
+            raise SpendBlocked("This option is unavailable.", "no_approval")
+        return path, registry.adapt(path,prompt,locked)
     aspect = locked.get("aspect_ratio")
     if kind == "image":
         if aspect not in API_ASPECTS[kind]:
             raise ValueError("Unsupported image aspect")
-        return ENDPOINTS[("image", locked.get("variant", "flare"))], {"prompt": prompt, "resolution": locked["resolution"],
-               "aspect_ratio": aspect, "quality": locked["quality"], "enhance_prompt": False}
+        path = ENDPOINTS[("image", locked.get("variant", "flare"))]
+        fields = registry.ENTRIES[path]["fields"]
+        if locked.get("quality") not in fields["quality"]["enum"] or locked.get("resolution") not in fields["resolution"]["enum"]:
+            raise ValueError("Unsupported image settings.")
+        body = {"prompt": prompt, "resolution": locked["resolution"], "aspect_ratio": aspect,
+                "quality": locked["quality"], "enhance_prompt": False}
+        if locked.get("image_urls"):
+            body["image_urls"] = registry.adapt(path,prompt,locked)["image_urls"]
+        return path, body
     if kind != "video":
         raise ValueError("Unsupported medium")
     mode = locked.get("mode", "std")
@@ -375,6 +379,19 @@ def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, l
     if model != "higgsfield:" + path + ("#presenter" if purpose == "ugc" else ""):
         raise SpendBlocked("The render does not match its price.", "no_approval")
     binding = ai_ledger._BIND.get() or {}
+    row = registry.ENTRIES.get(path)
+    if not row:
+        raise SpendBlocked("The requested render is unavailable.", "no_approval")
+    if binding.get("quoted_model"):
+        quote = registry.quote(path, body.get("duration",1))
+        if (binding["quoted_model"] != model or not binding.get("ad")
+            or binding.get("quoted_credits") != quote["credits"]
+            or binding.get("quoted_usd") != quote["usd"]
+            or (kind == "video" and quote["units"] != body["duration"])):
+            raise SpendBlocked("Review the price for this render.", "no_approval")
+        credit=(quote["action"],quote["qty"])
+    elif row["quote_required"] and not row.get("mode"):
+        raise SpendBlocked("Review the price before rendering.", "no_approval")
     prepaid = binding.get("film") and binding.get("film") == binding.get("ad")
     if prepaid:
         pass  # Credit wallet already holds the entire film. USD is reserved below per actual provider call.

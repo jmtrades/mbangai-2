@@ -501,7 +501,7 @@ def start_presenter(line, look="friendly", user="-", sync=False, turn=None):
 
 def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallback=False, ask=None, inhouse=False, defer=False, ai=False,
           quality=None, turn=None, pro=False, batch=False, because=None, studio=None, preview=False, direction=None, film_take=None,
-          style=None, custom_style=None, seconds=None, captions=None, hook=None, cta=None, music=None, reference_image=None, confirmed_credits=None):
+          style=None, custom_style=None, seconds=None, captions=None, hook=None, cta=None, music=None, reference_image=None, confirmed_credits=None, studio_paths=None, studio_inputs=None):
     """ai=True (a picture the member asked for in chat / the Generate button): when the owner has switched on xAI images
     (media_providers.xai_image_on) and Higgsfield can't render it, it's made as a real AI image on xAI; otherwise unchanged.
     fallback=True: if Higgsfield can't render (no credits, cap, no key, failed), make the ad in-house instead (operator_ai/inhouse_ad.py)."""
@@ -568,7 +568,31 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
     if reference_image and str(reference_image).startswith("https://"):
         base["reference_image"] = str(reference_image)[:500]
     styled = None
-    if kind == "video" and not preview and not inhouse and not film_take:
+    if not (inhouse or preview or style or custom_style or film_take or batch or ck=="carousel"):
+        from . import higgsfield_registry as registry
+        length = want_secs or (5 if member_pro else 10)
+        routes = studio_paths or registry.choose(kind, brief, length, aspect, bool(reference_image))
+        if routes and (kind=="image" or length<=15):
+            from . import higgsfield, media_credits
+            valid, _ = higgsfield.check_prompt(brief,user)
+            if not valid:
+                raise NeedBrief("Use a fictional subject and leave out brands, testimonials and private details.")
+            quote = registry.quote(routes[0],length)
+            if confirmed_credits != quote["credits"]:
+                return {"status":"needs_confirmation", "kind":kind, "charged":0, "credit_estimate":quote["credits"],
+                        "message":f"Confirm up to {quote['credits']:g} credits for this render. Nothing was charged."}
+            need = media_credits.gate(quote["credits"])
+            if need:
+                return need
+            base["studio_paths"] = [path for path in routes if registry.quote(path,length)["credits"] <= quote["credits"]]
+            base["studio_inputs"] = studio_inputs or {}
+            base["credit_estimate"] = quote["credits"]
+            base["fallback"] = False
+            if kind == "video":
+                want_secs = quote["units"]
+                base["profile"] = "4k" if "/4k/" in routes[0] else "1080p"
+                base["settings"].update(profile=base["profile"],duration=want_secs)
+    if kind == "video" and not preview and not inhouse and not film_take and not base.get("studio_paths"):
         from . import ad_styles as AS
         styled = AS.resolve(style, custom_style, " ".join(str(x or "") for x in (ask, prompt, style, custom_style)))
         if styled:
@@ -664,7 +688,7 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
                 asked = VL.parse_seconds(j.get("ask"), j.get("brief"), studio, default=opts["duration"])
                 opts = {**opts, "duration": j.get("requested_seconds") or j.get("seconds") or asked or opts["duration"]}
                 scenes = (j.get("storyboard") or {}).get("clips")
-                need = MC.estimate("video", opts["duration"], scenes=scenes, character=bool((j.get("storyboard") or {}).get("character")))["credits"]
+                need = j.get("credit_estimate") or MC.estimate("video", opts["duration"], scenes=scenes, character=bool((j.get("storyboard") or {}).get("character")))["credits"]
                 blocked = MC.gate(need)
                 if blocked:
                     j = {**j, "status": "needs_credits", "source": "choice", "stage": "Buy more credits",
@@ -818,7 +842,7 @@ def run(jid):
     wait reports its queue position instead of sitting on 'Generating…'."""
     j0 = _load().get(jid) or {}
     with _LOCK:
-        if jid in _ACTIVE or j0.get("status") in ("done","failed","canceled"):
+        if j0.get("awaiting_card") or jid in _ACTIVE or j0.get("status") in ("done","failed","canceled"):
             return
         _ACTIVE.add(jid)
     slot = "video" if j0.get("kind") in ("video", "presenter") else "image"
@@ -1224,6 +1248,10 @@ def _run_hf(jid):
         if j.get("film_take"):
             params = {**params,"multi_shots":False}
         live = _load().get(jid) or j
+        for rid, previous in list(subs.items()):
+            if previous.get("_hold"):
+                M.finish_job(previous,False,"Prior attempt did not pass the quality gate")
+                subs.pop(rid)
         if live.get("scene_prompt"):
             live = {**live, "brief":live["scene_prompt"]}
         prompt_now = live.get("brief") if presenter else _provider_prompt(live)
@@ -1238,6 +1266,12 @@ def _run_hf(jid):
         spoken = presenter or live.get("ad_style") == "ugc_presenter"
         if spoken:
             params = {**params, "sound":"on"}
+        routes = live.get("studio_paths") or []
+        if routes:
+            contract = routes[min(n["i"],len(routes)-1)]
+            params = {**params, **live.get("studio_inputs",{}), "_contract":contract}
+            if n["i"]:
+                _LOG.warning("creative fallback job=%s path=%s prior=%s",jid,contract,live.get("upstream_fail","quality gate"))
         if live.get("provider_aspect"):
             params = {**params,"aspect_ratio":live["provider_aspect"]}
         path, body = M.body_for(kind, params, prompt_now)
@@ -1247,7 +1281,13 @@ def _run_hf(jid):
         try:
             from . import ai_ledger as _L
             with _L.binding(ad=jid, tenant=live.get("tenant") or "owner", segment=live.get("segment")):
-                if live.get("shots"):
+                if routes:
+                    q = M.registry.quote(path, body.get("duration",1))
+                    if q["credits"] > live["credit_estimate"]:
+                        raise M.SpendBlocked("The price changed. Review this render.", "no_approval")
+                    with _L.binding(quoted_model="higgsfield:"+path, quoted_credits=q["credits"], quoted_usd=q["usd"]):
+                        sub = M.submit(kind, params, prompt_now, idem=str(uuid.uuid4()), purpose=kind)
+                elif live.get("shots"):
                     purpose = "ugc" if spoken else kind
                     lm = "higgsfield:" + path + ("#presenter" if spoken else "")
                     sub = _film_order(jid, live["segment"], lambda idem: M.submit(kind, params, prompt_now,
@@ -1322,7 +1362,12 @@ def _run_hf(jid):
 
     r = None
     try:
-        if j.get("shots"):
+        if j.get("studio_paths"):
+            from . import media_approval as MA
+            retries = int(MA.record()["max_attempts_per_ad"]) - 1 if pro else C.HIGGSFIELD_QUALITY["max_retries"]
+            r = run_with_retries(gen,kind,aspect,j.get("profile"),base_extra={"duration":j.get("requested_seconds",5)},
+                mins_extra={"min_long":1900} if kind=="image" else {},max_retries=retries,**finish_options)
+        elif j.get("shots"):
             from . import media_approval as MA
             extra = MA.params("ugc" if presenter or j.get("ad_style") == "ugc_presenter" else "video") if pro else {}
             retries = int(MA.record()["max_attempts_per_ad"]) - 1 if pro else C.HIGGSFIELD_QUALITY["max_retries"]
@@ -1368,6 +1413,19 @@ def _run_hf(jid):
                 r["film_error"] = str(exc)
                 r["attempts"][-1].update(ok=False, reasons=[str(exc)])
                 Path(r["path"]).unlink(missing_ok=True)
+        if r.get("ok") and kind == "video" and not j.get("shots") and j.get("requested_seconds"):
+            from . import video_long
+            fields = (_load().get(jid) or {}).get("sent_fields",{})
+            try:
+                video_long.verify(r["path"],j["requested_seconds"],aspect,fields.get("sound")=="on")
+            except Exception:
+                r["ok"] = False
+                r["attempts"].append({"ok":False, "reasons":["The complete video did not match the requested length, audio or size."]})
+        if r.get("ok") and j.get("card_mid") and not j.get("shots"):
+            from . import agent
+            delivery = public({**j,"status":"done","progress":100,"stage":"Ready","file":Path(r["path"]).name})
+            if not agent._late_event(j["card_mid"], {"t":"card","kind":"creative","job":delivery,"at":j["card_at"]}):
+                _set(jid,undeliverable=True)
         if r.get("ok") and (_load().get(jid) or {}).get("undeliverable"):
             # Nowhere to show it: before _finish, so the passing attempt's hold is given back like a failed one.
             r["ok"] = False; r["undelivered"] = True
