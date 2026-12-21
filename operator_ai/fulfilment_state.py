@@ -161,6 +161,25 @@ def tasks_for(client, user):
     rows = db.q("SELECT * FROM ful_tasks WHERE tenant=? AND client=? ORDER BY sop_step, created", (tenant_key(), client))
     return [_row(r) for r in rows]
 
+def board_rows(names, user):
+    """Fetch only board fields for the caller's active clients in this workspace."""
+    _need(user, CAN_READ)
+    names = list(dict.fromkeys(names))
+    groups = {name: [] for name in names}
+    if names:
+        _init()
+    for start in range(0, len(names), 400):
+        chunk = names[start:start + 400]
+        slots = ",".join("?" for _ in chunk)
+        rows = db.q("SELECT id, client, key, title, state, blocked_reason, artifacts, source "
+                    f"FROM ful_tasks WHERE tenant=? AND client IN ({slots}) ORDER BY client, sop_step, created",
+                    (tenant_key(), *chunk))
+        for row in rows:
+            row["artifacts"] = _j(row["artifacts"], [])
+            groups[row["client"]].append(row)
+    return groups
+
+
 def assign(tid, owner, user):
     t = _get(tid); _need(user, CAN_WRITE); t["owner"] = owner
     return _save(t, "assigned", user, owner)
@@ -280,7 +299,10 @@ def execution_order(client, user=None):
 
 def summary(client, user):
     """Counts by state plus what is a result and what is still plan. Default tasks are listed as assumptions."""
-    rows = tasks_for(client, user)
+    return summarize_tasks(client, tasks_for(client, user))
+
+
+def summarize_tasks(client, rows):
     by = {s: sum(1 for t in rows if t["state"] == s) for s in STATES}
     return {"client": client, "tasks": len(rows), "by_state": by, "results": [t["key"] for t in rows if t["state"] == "done"],
             "plan_only": [t["key"] for t in rows if t["state"] != "done"], "blocked": [{"key": t["key"], "reason": t["blocked_reason"]} for t in rows if t["state"] == "blocked"],

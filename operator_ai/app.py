@@ -348,7 +348,6 @@ def _start_ops_worker(every=300):
             except Exception: _tb.print_exc()
     threading.Thread(target=loop, daemon=True, name="ops-worker").start()
 
-@app.middleware("http")
 async def _idem_mw(request: Request, call_next):
     """agentichard-v1: Idempotency-Key on every mutating /api/ and /t/ request. Registered after _meter, so it runs OUTSIDE metering
     (a replay doesn't spend the member's quota) and inside _bind_db (keys live in the caller's own workspace DB, scoped by session).
@@ -393,6 +392,31 @@ async def _idem_mw(request: Request, call_next):
     chunks = [c async for c in resp.body_iterator]; body = b"".join(c if isinstance(c, bytes) else c.encode() for c in chunks)
     await asyncio.to_thread(_AS.idem_finish, k, resp.status_code, body, ct)
     return _rebuilt(resp, body)
+
+class _WhenApplicable:
+    """Avoid a task and response stream for layers that have no work on this request.
+
+    The original dispatch runs unchanged on matching requests, including its
+    own checks. Scope is evaluated inside the tenant and path bindings.
+    """
+    def __init__(self, app, *, applies, dispatch):
+        from starlette.middleware.base import BaseHTTPMiddleware
+        self.app = app
+        self.applies = applies
+        self.wrapped = BaseHTTPMiddleware(app, dispatch=dispatch)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and self.applies(scope):
+            return await self.wrapped(scope, receive, send)
+        return await self.app(scope, receive, send)
+
+
+def _has_idempotency_key(scope):
+    # Even read requests to the browser-input route reject this header.
+    return any(name.lower() == b"idempotency-key" for name, value in scope["headers"])
+
+
+app.add_middleware(_WhenApplicable, applies=_has_idempotency_key, dispatch=_idem_mw)
 
 from .connections import ConnValueError as _ConnValueError
 from .action_safety import ActionError as _ActionError
@@ -515,32 +539,40 @@ def ops_errors(limit: int = 100, u=Depends(auth.require("console"))):
 _SEC_HTML = {"X-Frame-Options": "SAMEORIGIN", "Referrer-Policy": "strict-origin-when-cross-origin",
              "Permissions-Policy": "camera=(), microphone=(self), geolocation=()", "X-Content-Type-Options": "nosniff"}
 
-@app.middleware("http")
-async def _security_mw(request: Request, call_next):
-    """Launch FINAL A-5: the duplicate Render host redirects to mbangai.com; every HTML response carries frame (SAMEORIGIN: the app previews its own pages in frames), referrer and
-    permissions headers (a page that already set its own value keeps it)."""
-    host = (request.headers.get("host") or "").split(":")[0].lower()
-    if host.endswith(".onrender.com") and request.url.path not in ("/health", "/healthz", "/ready", "/readyz"):
-        from fastapi.responses import RedirectResponse as _RR
-        q = ("?" + request.url.query) if request.url.query else ""
-        r = _RR("https://mbangai.com" + request.url.path + q, status_code=301)
-    else: r = await call_next(request)
-    html = (r.headers.get("content-type") or "").startswith("text/html")
-    if html or r.status_code >= 300:   # Launch ONE A-5 / NR-93: redirects and error pages carry the headers too
-        csp = r.headers.get("content-security-policy") or ""
-        if not csp and r.status_code >= 300:
-            r.headers["Content-Security-Policy"] = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'"
-            csp = r.headers["Content-Security-Policy"]
-        for k, v in _SEC_HTML.items():
-            if k == "X-Frame-Options" and "frame-ancestors" in csp: r.headers.setdefault(k, "SAMEORIGIN"); continue
-            if k not in r.headers: r.headers[k] = v
-    else:   # F-102: every other 2xx too (JSON such as a logged-out /api/me, text, files). A response that set its own value keeps it.
-        ct = (r.headers.get("content-type") or "").lower()
-        if "content-security-policy" not in r.headers and ct.startswith(("application/json", "text/plain")):
-            r.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
-        for k, v in _SEC_HTML.items():
-            if k not in r.headers: r.headers[k] = v
-    return r
+class _SecurityHeaders:
+    """Apply the header policy once at response start, including on streams and redirects."""
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        from starlette.datastructures import MutableHeaders
+        request = Request(scope)
+        host = (request.headers.get("host") or "").split(":")[0].lower()
+
+        async def start(message):
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                if message["status"] >= 300:
+                    headers.setdefault("Content-Security-Policy",
+                                       "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'")
+                elif headers.get("content-type", "").lower().startswith(("application/json", "text/plain")):
+                    headers.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+                for name, value in _SEC_HTML.items():
+                    headers.setdefault(name, value)
+            await send(message)
+
+        if host.endswith(".onrender.com") and request.url.path not in ("/health", "/healthz", "/ready", "/readyz"):
+            from fastapi.responses import RedirectResponse
+            query = ("?" + request.url.query) if request.url.query else ""
+            redirect = RedirectResponse("https://mbangai.com" + request.url.path + query, status_code=301)
+            return await redirect(scope, receive, start)
+        return await self.app(scope, receive, start)
+
+
+app.add_middleware(_SecurityHeaders)
+
 
 class _FirstResponseMetrics:
     """Measure until the response starts, including for long-running chat streams."""
@@ -571,9 +603,9 @@ class _FirstResponseMetrics:
 app.add_middleware(_FirstResponseMetrics)
 
 from . import source_names as _srcnames   # J7/D12: owner setting show_source_names (neutral labels on owner-only source pages when false)
-app.middleware("http")(_srcnames.middleware)   # registered before _bind_db, so it runs inside the bound database
+app.add_middleware(_WhenApplicable, applies=lambda scope: _srcnames.applies(scope["path"]), dispatch=_srcnames.middleware)   # registered before _bind_db, so it runs inside the bound database
 from . import member_surface as _msurface   # L-07: member workspaces get the member-safe view of every /api/* body (no internal labels)
-app.middleware("http")(_msurface.middleware)
+app.add_middleware(_WhenApplicable, applies=lambda scope: scope["path"].startswith("/api/"), dispatch=_msurface.middleware)
 
 @app.get("/api/owner/command/env")
 def owner_env(u=Depends(auth.require("usage_admin"))):   # P2: names present/missing per connector; never values
@@ -781,6 +813,33 @@ def me(request: Request):
     return out
 
 
+@app.get("/api/clients")
+def clients(u=Depends(auth.require("fulfilment"))):
+    """Client fulfilment data (fix-all P0-1). The signed-in member's own clients (client_profiles, the My clients page) each with their
+    build board (fulfilment_state: tasks, state, deliverable links). The legacy academy `clients` table is shown only outside member
+    workspaces, so a member never sees another business's records or "No client records" while My clients lists theirs."""
+    from . import client_memory as CM, client_build as CB, tenancy
+    t = tenancy.current(); member = bool(t) and t.get("kind") == "client"
+    out = []
+    try:
+        mine = CM.list_clients(u)
+        boards = CB.boards([c["name"] for c in mine], u)
+    except Exception as exc:
+        raise HTTPException(503, "We couldn't load your clients. Please try again.") from exc
+    for c in mine:
+        b = boards[c["name"]]
+        out.append({"id": c["id"], "name": c["name"], "niche": c.get("profile", {}).get("niche", {}).get("user", ""), "offer": c.get("offer") or "", "student": "", "source": "my_clients",
+                    "website": c.get("website"), "board": {"tasks": b.get("tasks") or [], "summary": b.get("summary") or {}}})
+    if not member:
+        try: out += [{**r, "source": "academy"} for r in db.q("SELECT c.*, s.name student FROM clients c JOIN students s ON s.id=c.student_id LIMIT 50")]
+        except Exception: pass
+    return out
+
+
+@app.get("/api/settings")
+def get_settings(u=Depends(auth.require("settings"))): return settings.form_values(u)
+
+
 @app.api_route("/health", methods=["GET", "HEAD"])   # F-110: uptime monitors probe with HEAD (was 405)
 async def health():
     from . import readiness as _rd
@@ -810,6 +869,11 @@ async def ready_route():   # P0-07: answers on the event loop from the last "rea
     return JSONResponse(body, status_code=code)
 
 
+# Exact settings dependencies are among the first reads on workspace entry.
+from . import api_office as _office_api
+app.include_router(_office_api.router)   # Today, pulse, plan my day, suggestions, usage, playbooks, rules, pipeline, finance, exports (office.py)
+from . import autonomy as _autonomy
+app.include_router(_autonomy.router)   # launch v2 CP-03: autonomy setup, standing approval, kill switch
 from . import api_v3 as _v3
 app.include_router(_v3.router)
 from . import tenant_app as _tenant_app
@@ -908,8 +972,6 @@ from . import webinarrun as _webinarrun
 from . import paused_builds as _paused_builds
 app.include_router(_paused_builds.router)   # Phase 2: Go ahead / Cancel on a build's cost card (chat, Start/Ask, goals, Credits page)
 app.include_router(_webinarrun.router)   # webrun: done-for-you webinar (registration, confirmation, room, replay, reminder drafts, attendance, QA gate)
-from . import api_office as _office_api
-app.include_router(_office_api.router)   # Today, pulse, plan my day, suggestions, usage, playbooks, rules, pipeline, finance, exports (office.py)
 from . import api_browser as _browser_api, api_audio as _audio_api, api_ops as _ops_api
 _browser_api.install(app); app.include_router(_browser_api.router)   # embedded member browser with takeover/hand-back (api_browser.py)
 app.include_router(_audio_api.router)   # voice audio sessions (api_audio.py)
@@ -919,7 +981,6 @@ app.include_router(_ops_api.router)   # routes for previously unrouted build mod
 from . import api_flows as _flows_api
 from . import avatar_call as _avatar_call; app.include_router(_avatar_call.router)
 from . import auto_dial as _auto_dial; app.include_router(_auto_dial.router)   # t991u: standing-approval Auto-dial for the AI setters (never dials; guardrails in code)   # video call with MBang: labelled AI avatar page + gate (avatar_call.py)
-from . import autonomy as _autonomy; app.include_router(_autonomy.router)   # launch v2 CP-03: autonomy setup, standing approval, kill switch
 from . import member_sender as _member_sender; app.include_router(_member_sender.router)   # d1 GA-01: Settings > Sending, owner switch, unsubscribe
 app.include_router(_flows_api.router)   # automation flows: triggers, nodes, enrolment, history (api_flows.py)
 R = auth.require
@@ -1531,9 +1592,88 @@ def api_onb(p: dict = Body(...), u=Depends(R("onboarding"))):
     return {"run_id": launch(onboarding.run, p)}
 @app.post("/api/accountability")
 def api_acc(p: dict = Body(default={}), u=Depends(R("accountability"))): return {"run_id": launch(accountability.run, V.i(p, "limit", lo=1, hi=10000))}
+
+
+def _fulfilment_client(u, source, client_id):
+    """Resolve an exact, active client. Do not use the conversational fuzzy name matcher."""
+    from . import client_memory, tenancy
+    if source == "my_clients":
+        client_memory._init()
+        row = db.q("SELECT id, name, profile FROM client_profiles WHERE owner=? AND id=? AND status='active'",
+                   (u["username"], client_id), one=True)
+    elif source == "academy" and not tenancy.is_client():
+        row = db.q("SELECT id,name FROM clients WHERE id=?", (client_id,), one=True)
+    else:
+        row = None
+    if not row or str(row["id"]) != client_id:
+        raise HTTPException(404, "That client isn't available. Refresh your client list.")
+    return row
+
+
+@app.get("/api/fulfilment/latest")
+def latest_fulfilment(client_id: str, source: str, u=Depends(auth.require("fulfilment"))):
+    client = _fulfilment_client(u, source, client_id)
+    # New packs are bound to an immutable profile ID. For pre-ID work,
+    # use the saved name only when there is one unambiguous match.
+    legacy = False
+    if source == "my_clients":
+        names = db.q("SELECT owner FROM client_profiles WHERE name=? LIMIT 2", (client["name"],))
+        legacy = len(names) == 1 and names[0]["owner"] == u["username"]
+    else:
+        legacy = len(db.q("SELECT id FROM clients WHERE name=? LIMIT 2", (client["name"],))) == 1
+    row = db.q("""
+        SELECT id FROM runs WHERE agent='fulfilment' AND status='done'
+          AND json_valid(output) AND json_valid(input)
+          AND ((json_extract(input,'$.client_id')=? AND json_extract(input,'$.client_source')=?)
+            OR (? AND subject=? AND json_extract(input,'$.name')=? AND json_type(input,'$.client_id') IS NULL))
+        ORDER BY id DESC LIMIT 1""", (client_id, source, legacy, client["name"], client["name"]), one=True)
+    if not row:
+        return None
+    run = run_detail(row["id"], u)
+    # Never return the original request, prompts, trace, or retrieved evidence.
+    # The view needs the saved assumptions and the public sections of the pack.
+    result = {k: run.get(k) for k in ("id", "agent", "title", "status", "started", "finished")}
+    saved = run.get("input") or {}
+    figures = saved.get("model") if isinstance(saved, dict) else None
+    if isinstance(figures, dict):
+        from .client_forecast import DEFAULTS
+        result["input"] = {"model": {k: v for k, v in figures.items() if k in DEFAULTS and isinstance(v, (float, int))}}
+    output = run.get("output")
+    if not isinstance(output, dict):
+        raise HTTPException(503, "This saved pack could not be opened. Please try again.")
+    result["output"] = {k: output[k] for k in ("model", "pack", "queued", "report_id", "fallback") if k in output}
+    diagnosis = output.get("bottleneck")
+    if isinstance(diagnosis, dict) and diagnosis.get("next_step"):
+        result["output"]["bottleneck"] = {k: diagnosis.get(k) for k in ("stages", "bottleneck", "next_step")}
+    # The badge uses only whether the saved build used writing. Do not expose provider names.
+    result["llm"] = ["writing"] if run.get("llm") else []
+    return result
+
+
 @app.post("/api/fulfilment")
 def api_ful(p: dict = Body(...), u=Depends(R("fulfilment"))):
     V.scalars(p, ("name", "email", "offer", "niche", "goal", "monthly_goal", "price", "start"), maxlen=4000)
+    if "client_id" in p or "client_source" in p:
+        key = V.s(p, "client_id", maxlen=128, required=True)
+        profile = _fulfilment_client(u, V.s(p, "client_source", maxlen=25), key)
+        if p.get("name") != profile["name"]:
+            raise HTTPException(409, "This client changed. Refresh before building the pack.")
+        p = {**p, "client_id": key}
+        if "profile" in profile:
+            from . import client_pack
+            try:
+                saved = json.loads(profile["profile"] or "{}")
+            except ValueError:
+                saved = None
+            if not isinstance(saved, dict):
+                raise HTTPException(503, "The saved brief is unavailable. Please check this client in My clients.")
+            for field in client_pack.FIELDS:
+                p.pop(field, None)
+            p.update(client_pack.confirmed(saved))
+    try:
+        p = fulfilment.validated(p)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
     return {"run_id": launch(fulfilment.run, p)}
 # ---- diagnostic engine + self-critique (SPEC_MBANG_v2 M2/M3): deterministic, zero AI calls ----
 def _with_sources(o):
@@ -2104,8 +2244,6 @@ def journey_stage(p: dict = Body(...), u=Depends(R("checkin"))):
 def journey_targets(p: dict = Body(...), u=Depends(R("checkin"))):
     from . import member_journey as _mj
     return _mj.set_targets(u["username"], p)
-@app.get("/api/settings")
-def get_settings(u=Depends(R("settings"))): return settings.form_values(u)
 @app.post("/api/settings")
 def put_settings(p: dict = Body(...), u=Depends(R("settings"))):
     allowed = set(settings.DEFAULTS) - settings.BOX_ONLY
@@ -2277,25 +2415,6 @@ def leads(limit: int = 25, offset: int = 0, q: str = "", u=Depends(R("leads"))):
         try: r.update(_LS.lead_row_view(json.loads(r.get("answers") or "{}")))
         except Exception: pass
     return {"total": db.q("SELECT COUNT(*) n FROM leads" + w, args, one=True)["n"], "offset": offset, "limit": limit, "rows": rows}
-@app.get("/api/clients")
-def clients(u=Depends(R("fulfilment"))):
-    """Client fulfilment data (fix-all P0-1). The signed-in member's own clients (client_profiles, the My clients page) each with their
-    build board (fulfilment_state: tasks, state, deliverable links). The legacy academy `clients` table is shown only outside member
-    workspaces, so a member never sees another business's records or "No client records" while My clients lists theirs."""
-    from . import client_memory as CM, client_build as CB, tenancy
-    t = tenancy.current(); member = bool(t) and t.get("kind") == "client"
-    out = []
-    try: mine = CM.list_clients(u)
-    except Exception: mine = []
-    for c in mine:
-        try: b = CB.board(c["name"], u)
-        except Exception: b = {"client": c["name"], "tasks": [], "summary": {}}
-        out.append({"id": c["id"], "name": c["name"], "niche": "", "offer": c.get("offer") or "", "student": "", "source": "my_clients",
-                    "website": c.get("website"), "board": {"tasks": b.get("tasks") or [], "summary": b.get("summary") or {}}})
-    if not member:
-        try: out += [{**r, "source": "academy"} for r in db.q("SELECT c.*, s.name student FROM clients c JOIN students s ON s.id=c.student_id LIMIT 50")]
-        except Exception: pass
-    return out
 @app.get("/api/audit")
 def audit(limit: int = 200, u=Depends(R("audit"))):
     rows = db.q("SELECT * FROM audit ORDER BY id DESC LIMIT ?", (_page(limit, top=1000, default=200)[0],))

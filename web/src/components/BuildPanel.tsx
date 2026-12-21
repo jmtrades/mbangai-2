@@ -5,7 +5,7 @@ import { SiteCard } from "@/components/SiteCard";
    lands, then shows the finished deliverable inline with its downloads. Never a blank screen: every state has a visible message. */
 import * as React from "react";
 import { CheckCircle2, Download, Loader2 } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { creditsChanged } from "@/lib/credits";
 import { Badge, Button, Card, CardHeader, WorkspaceContext } from "@/components/ui";
 import { Md, NeedsInput } from "@/components/agent";
@@ -21,35 +21,104 @@ const LIVE = ["queued", "generating", "checking"];
 const SOFT = "Generation isn't available right now. The brief and prompt are ready above; try again in a minute.";
 
 export function BuildPanel({ skill, title, button, hint, defaultText, extra, onDone, match, client }: { client?: string; match?: string; skill: string; title: string; button: string; hint: string; defaultText: string; extra?: (d: Deliverable) => React.ReactNode; onDone?: (d: Deliverable) => void }) {
-  const [text, setText] = React.useState(defaultText);
-  React.useEffect(() => setText((t) => (match !== undefined ? defaultText : t || defaultText)), [defaultText, match]);
-  const [run, setRun] = React.useState<RunD | null>(null); const [doc, setDoc] = React.useState<Deliverable | null>(null);
-  const [msg, setMsg] = React.useState<string | null>(null); const [busy, setBusy] = React.useState(false); const [now, setNow] = React.useState(Date.now());
-  React.useEffect(() => { if (!busy) return; const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, [busy]);
-  React.useEffect(() => {   // show the latest one already built so the tab is never empty
-    setDoc(null);   // with `match` (e.g. a client name) only a deliverable built for that one is shown
-    api<{ items: { id: number; request?: string; title?: string }[] }>(`${ASK_API}/deliverables?skill=${skill}${client === undefined ? "" : "&for_client=" + encodeURIComponent(client)}`).then((r) => {
-      const m = match?.toLowerCase(); const it = m ? r.items.find((x) => `${x.request ?? ""} ${x.title ?? ""}`.toLowerCase().includes(m)) : r.items[0];
-      return it && api<Deliverable>(`${ASK_API}/deliverables/${it.id}`).then(setDoc);
-    }).catch(() => null);
+  const [draft, setDraft] = React.useState<string | null>(null);
+  const text = draft ?? defaultText;
+  const [run, setRun] = React.useState<RunD | null>(null);
+  const [doc, setDoc] = React.useState<Deliverable | null>(null);
+  const [msg, setMsg] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  const [now, setNow] = React.useState(Date.now());
+  const [pending, setPending] = React.useState<number | null>(null);
+  const active = React.useRef<AbortController | null>(null);
+  const restoring = React.useRef<AbortController | null>(null);
+  React.useEffect(() => { if (!busy) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [busy]);
+  React.useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    restoring.current = controller;
+    setDoc(null); setRun(null); setDraft(null); setBusy(false); setMsg(null); setPending(null);
+    const timer = setTimeout(() => controller.abort(), 12000);
+    const query = new URLSearchParams({ skill });
+    if (client !== undefined) query.set("for_client", client);
+    void api<{ items: { id: number; request?: string; title?: string }[] }>(`${ASK_API}/deliverables?${query}`, undefined, undefined, signal).then(async r => {
+      const m = match?.toLowerCase();
+      const it = m ? r.items.find(x => `${x.request ?? ""} ${x.title ?? ""}`.toLowerCase().includes(m)) : r.items[0];
+      if (!it || signal.aborted) return;
+      const saved = await api<Deliverable>(`${ASK_API}/deliverables/${it.id}`, undefined, undefined, signal);
+      if (!signal.aborted) setDoc(saved);
+    }).catch(() => null).finally(() => clearTimeout(timer));
+    return () => {
+      clearTimeout(timer); controller.abort();
+      active.current?.abort(); active.current = null;
+    };
   }, [skill, match, client]);
+
   const go = async () => {
+    if (active.current) return;
+    restoring.current?.abort();
+    const controller = new AbortController();
+    active.current = controller;
+    const { signal } = controller;
     setBusy(true); setMsg(null); setRun(null);
+    let runId = pending;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const request = async <T,>(url: string, body?: unknown) => {
+      timeout = setTimeout(() => controller.abort(), body ? 60000 : 15000);
+      try { return await api<T>(url, body, undefined, signal); }
+      finally { clearTimeout(timeout); }
+    };
     try {
-      const { run_id } = await api<{ run_id: number }>(`${ASK_API}/ask`, { text: text.trim() || defaultText, skills: [skill], for_client: client });
-      for (;;) {
-        await new Promise((z) => setTimeout(z, 900));
-        let r: RunD; try { r = await api<RunD>(`/api/runs/${run_id}`); } catch { continue; }
-        setRun(r);
-        if (r.status !== "running") {
-          const id = r.output?.deliverables?.[0]?.id;
-          if (id) { const d = await api<Deliverable>(`${ASK_API}/deliverables/${id}`); setDoc(d); onDone?.(d); }
-          else setMsg("The build didn't finish this time. Nothing was lost; press the button again.");
-          break;
-        }
+      if (!runId) {
+        const started = await request<{ run_id: number }>(`${ASK_API}/ask`, { text: text.trim() || defaultText, skills: [skill], for_client: client });
+        if (signal.aborted) return;
+        runId = started.run_id;
+        if (!runId) throw new Error("We couldn't confirm the build. Check Deliverables before starting again.");
+        setPending(runId);
       }
-    } catch (e) { setMsg(e instanceof Error && e.message ? `${e.message}. Press the button again in a moment.` : "Couldn't start the build. Press the button again in a moment."); }
-    setBusy(false); creditsChanged();   // B12: the header credit badge shows the balance after the build, not before
+      let misses = 0;
+      const until = Date.now() + 10 * 60 * 1000;
+      while (!signal.aborted && Date.now() < until) {
+        await new Promise(z => setTimeout(z, 900 * (1 + misses)));
+        if (signal.aborted) return;
+        let r: RunD;
+        try {
+          r = await request<RunD>(`/api/runs/${runId}`);
+          misses = 0;
+        } catch (error) {
+          if (signal.aborted || (error instanceof ApiError && error.status >= 400 && error.status < 500) || ++misses >= 3) throw error;
+          continue;
+        }
+        if (signal.aborted) return;
+        setRun(r);
+        if (r.status === "running" || r.status === "queued") continue;
+        const id = r.output?.deliverables?.[0]?.id;
+        if (id) {
+          const d = await request<Deliverable>(`${ASK_API}/deliverables/${id}`);
+          if (signal.aborted) return;
+          setDoc(d); onDone?.(d);
+        } else {
+          setMsg("The build ended without a new document. Your previous work is still saved.");
+        }
+        setPending(null);
+        return;
+      }
+      if (!signal.aborted) setMsg("This build is taking longer than usual. You can check it again without starting over.");
+    } catch (error) {
+      if (active.current !== controller) return;
+      if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
+        setPending(null);
+        setMsg("This build isn’t available in the current workspace. Check your sign-in and the selected client.");
+      } else if (runId) {
+        setMsg("We couldn’t confirm that this build finished. Check progress to resume without starting another build.");
+      } else {
+        setMsg(error instanceof Error ? error.message : "We couldn't confirm the build. Check Deliverables before trying again.");
+      }
+    } finally {
+      if (active.current === controller) {
+        active.current = null;
+        setBusy(false); creditsChanged();
+      }
+    }
   };
   const notes = run?.trace?.notes ?? []; const plan = run?.trace?.plan ?? [];
   const secs = run ? ((busy ? now / 1000 : run.finished ?? now / 1000) - run.started) : 0;
@@ -58,13 +127,13 @@ export function BuildPanel({ skill, title, button, hint, defaultText, extra, onD
     <div className="grid gap-4">
       <Card>
         <CardHeader title={title} subtitle={hint} />
-        <textarea aria-label="What to build" rows={client ? 5 : 2} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-[10px] bg-card p-2.5 text-[13.5px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+        <textarea aria-label="What to build" rows={client ? 5 : 2} value={text} onChange={(e) => setDraft(e.target.value)} className="w-full rounded-[10px] bg-card p-2.5 text-[13.5px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <Button variant="primary" disabled={busy} onClick={go}>{busy ? <><Loader2 size={14} className="mr-1.5 animate-spin" />Building… {secs.toFixed(0)}s</> : button}</Button>
+          <Button variant="primary" disabled={busy} onClick={go}>{busy ? <><Loader2 size={14} className="mr-1.5 animate-spin" />Building… {secs.toFixed(0)}s</> : pending ? "Check progress" : button}</Button>
           <span className="text-[12px] text-muted-foreground">Drafts only. Nothing is sent or published.</span>
         </div>
         {msg && <p role="status" className="mt-3 rounded-md border border-amber-300 bg-amber-50 p-2 text-[13px] text-amber-900">{msg}</p>}
-        {run && (busy || run.status !== "done") && <ul className="mt-4 grid gap-1.5 text-[12.5px]" aria-live="polite">
+        {run && busy && <ul className="mt-4 grid gap-1.5 text-[12.5px]" aria-live="polite">
           {plan.map((p, i) => <li key={`p${i}`} className="flex items-center gap-2">{p.status === "done" ? <CheckCircle2 size={13} className="text-[var(--ok,#16a34a)]" /> : p.status === "doing" ? <Loader2 size={13} className="animate-spin text-signal" /> : <span className="inline-block h-[13px] w-[13px] rounded-full border border-border" />}<span className={p.status === "todo" ? "text-muted-foreground" : ""}>{p.step}</span></li>)}
           {notes.map((n, i) => <li key={`n${i}`} className="pl-5 text-muted-foreground">· {n}</li>)}
         </ul>}

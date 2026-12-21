@@ -292,6 +292,7 @@ def _init():
                 mode TEXT, status TEXT, session_id TEXT, username TEXT, created REAL, paid REAL)""")
         db.x("""CREATE TABLE IF NOT EXISTS credit_holds(id TEXT PRIMARY KEY, ts REAL, kind TEXT, qty REAL, amount REAL, from_allow REAL,
                 from_topup REAL, cycle_start REAL, status TEXT, username TEXT, detail TEXT)""")
+        db.x("CREATE INDEX IF NOT EXISTS credit_holds_open ON credit_holds(ts) WHERE status='held'")
         db.x("CREATE TABLE IF NOT EXISTS credit_events(event_id TEXT PRIMARY KEY, type TEXT, ts REAL, result TEXT)")
         for tbl, col in (("credit_wallet", "sub_id TEXT"), ("credit_wallet", "sub_status TEXT"), ("credit_wallet", "sub_customer TEXT"),
                          ("credit_wallet", "interval TEXT"), ("credit_wallet", "term_end REAL"),
@@ -404,21 +405,65 @@ def _held_amounts(w):
     return h_a, h_t, reserved
 
 
+def _settled_snapshot():
+    """Read settled lots and outstanding reservations at the same SQLite snapshot.
+
+    For display only, under the normal credit lock. A new or legacy wallet, an
+    inconsistent cache or anything due for settlement still takes the existing
+    transactional path. Never use the displayed gross balance to approve work.
+    """
+    if not db.is_tenant_db() or not _v2():
+        return None
+    _init()
+    L.init()
+    now = time.time()
+    row = db.q("""
+        WITH lots AS (
+            SELECT COUNT(*) AS n,
+                   SUM(CASE WHEN source IN ('rollover','allowance') THEN remaining END) AS monthly,
+                   SUM(CASE WHEN source NOT IN ('rollover','allowance') THEN remaining END) AS extra,
+                   MIN(CASE WHEN remaining > 0.00001 THEN expires_at END) AS expiry
+            FROM credit_lots
+        ), holds AS (
+            SELECT SUM(from_allow) AS held_monthly, SUM(from_topup) AS held_extra,
+                   SUM(amount) AS reserved, MIN(ts) AS oldest
+            FROM credit_holds WHERE status='held'
+        )
+        SELECT w.*, monthly, extra, held_monthly, held_extra, reserved
+        FROM credit_wallet w CROSS JOIN lots CROSS JOIN holds
+        WHERE w.id=1 AND n>0 AND w.cycle_end>?
+          AND (expiry IS NULL OR expiry>?) AND (oldest IS NULL OR oldest>=?)
+    """, (now, now, now - HOLD_TTL), one=True)
+    if row:
+        monthly = round(row.pop("monthly") or 0, 4)
+        extra = round(row.pop("extra") or 0, 4)
+        if row["allowance_left"] == monthly and row["topup_left"] == extra:
+            held = (row.pop("held_monthly") or 0, row.pop("held_extra") or 0, round(row.pop("reserved") or 0, 2))
+            return row, held
+    return None
+
+
+def _display_snapshot():
+    ready = _settled_snapshot()
+    if ready is not None:
+        return ready
+    wallet = _wallet()
+    return wallet, _held_amounts(wallet)
+
+
 def limit_balance():
     """Current gross balance for configuring a limit, never for authorising a debit."""
     if not _charged():
         return {"charged": False}
     with _lock:
-        w = _wallet()
-        h_a, h_t, _ = _held_amounts(w)
+        w, (h_a, h_t, _) = _display_snapshot()
     return {"charged": True, "allowance": w["allowance"], "balance": round(_available(w) + h_a + h_t, 2)}
 
 
 def balance():
     if not _charged(): return {"charged": False, "message": "This workspace isn't charged credits."}
     with _lock:
-        w = _wallet()
-        h_a, h_t, reserved = _held_amounts(w)
+        w, (h_a, h_t, reserved) = _display_snapshot()
     c = config(); tot, low, out = _spendable(w, c)
     per = answer_cost(); left = max(0, int(tot // per))
     msg = (f"{OUT_MSG} Your allowance refreshes on {time.strftime('%d %b %Y', time.gmtime(w['cycle_end']))}.") if out else           (f"You've used most of this month's credits: about {left:,} answer{'' if left == 1 else 's'} left." if low else "")
@@ -504,7 +549,8 @@ def state():
             # The common header must not rebuild billing history, pack
             # listings, renewal messages and usage estimates on each miss.
             with _lock:
-                w = _wallet()
+                ready = _settled_snapshot()
+                w = ready[0] if ready is not None else _wallet()
             _, low, out = _spendable(w, config())
             v = "out" if out else ("low" if low else "")
         if len(_STATE_CACHE) > 20000: _STATE_CACHE.clear()

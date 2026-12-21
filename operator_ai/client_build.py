@@ -35,13 +35,27 @@ def _tasks():
 
 def _link(did): return f"#/deliverables?id={did}" if did else None
 
+def _board(client, rows):
+    from . import fulfilment_state as FS
+    tasks = []
+    for row in rows:
+        docs = row["artifacts"]
+        ref = next((a.get("ref") for a in docs if isinstance(a, dict) and a.get("kind") == "document" and a.get("ok")),
+                   None) if isinstance(docs, list) else None
+        task = {k: row[k] for k in ("id", "key", "title", "state", "blocked_reason")}
+        tasks.append({**task, "deliverable": ref, "link": _link(ref)})
+    return {"client": client, "tasks": tasks, "summary": FS.summarize_tasks(client, rows)}
+
+
 def board(client, user):
     from . import fulfilment_state as FS
-    rows = FS.tasks_for(client, user)
-    return {"client": client, "tasks": [{"id": t["id"], "key": t["key"], "title": t["title"], "state": t["state"], "blocked_reason": t["blocked_reason"],
-                                          "deliverable": next((a.get("ref") for a in t["artifacts"] if a.get("kind") == "document" and a.get("ok")), None),
-                                          "link": _link(next((a.get("ref") for a in t["artifacts"] if a.get("kind") == "document" and a.get("ok")), None))} for t in rows],
-            "summary": FS.summary(client, user)}
+    return _board(client, FS.tasks_for(client, user))
+
+
+def boards(clients, user):
+    from . import fulfilment_state as FS
+    return {name: _board(name, rows) for name, rows in FS.board_rows(clients, user).items()}
+
 
 def build(user, name, builder=None, step=None):
     """Run the whole client build. builder(request, user, skill) -> {"deliverables": [{"id": ...}], "ai": bool}; default mbang.run_chat.
