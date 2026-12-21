@@ -19,7 +19,7 @@ from __future__ import annotations
 import colorsys, hashlib, io, json, re, shutil, time, uuid, zipfile
 from pathlib import Path
 
-from . import ad_design as D, deck_design as DD
+from . import ad_design as D, brief_posters, deck_design as DD
 
 FLAG = "design.creatives"
 SCALE = 2.0                                  # scene points -> pixels (540 pt wide = 1080 px)
@@ -781,7 +781,8 @@ def build(username, copy, title="", request="", nonce=0, want=None, topic="", *,
     client = member_context.FOR_CLIENT.get()
     photos, visual = D.photo_story(kit, used=used_photos)
     ratios = {a.get("path"): (a.get("w") or 1) / (a.get("h") or 1) for a in kit.get("images") or []}
-    labels = {**ANGLES, **ART, **SPREADS, **EDITIONS}
+    posters = {}
+    labels = {**ANGLES, **ART, **SPREADS, **EDITIONS, **brief_posters.NAMES}
     if photos:
         order = list(ART) + [a for a in order if a not in ("promise", "note")]
         if nonce:
@@ -807,15 +808,22 @@ def build(username, copy, title="", request="", nonce=0, want=None, topic="", *,
         hk.update({angle: title for angle, (title, _) in options.items()})
     elif th.get("photo") and not client:
         order.insert(1, "photo")
+    elif not th.get("photo"):
+        posters = brief_posters.concepts(c, seed, nonce)
+        order = list(posters) + order
+        hk.update({angle: data[0] for angle, data in posters.items()})
     if previous_angles and not photos:
-        order.sort(key=lambda angle: (angle in previous_angles, angle == previous_angles[0]))
+        order.sort(key=lambda angle: (angle not in posters, angle in previous_angles, angle == previous_angles[0]))
     ads, dropped, seen = [], [], set()
     for a in order:
         if len(ads) >= want["n"]: break
         key = re.sub(r"\W+", " ", str(hk.get(a) or "").lower()).strip()
         if not key or (key in seen and a != "photo"): dropped.append({"what": labels[a], "why": "no separate hook for it"}); continue
         try:
-            if a in EDITIONS:
+            if a in posters:
+                scs = {s: brief_posters.draw(th, c, w, h, brand, a, *posters[a])
+                       for s, (w, h, _, _) in SIZES.items()}
+            elif a in EDITIONS:
                 primary = {"study": "demonstration", "contents": "invitation", "objection": "question",
                            "margin": "demonstration", "poster": "question", "diptych": "invitation"}[a]
                 paths = list(dict.fromkeys([visual.get(primary) or photos[0], *photos]))
