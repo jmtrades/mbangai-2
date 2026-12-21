@@ -5928,7 +5928,7 @@ def library(user, limit=300):
                 if ("creative", j.get("id")) in seen or j.get("status") in ("needs_key", "cap", "busy", "no_credits", "failed"): continue
                 seen.add(("creative", j.get("id")))
                 out.append({**base, "type": "creative", "id": j.get("id"), "title": ((j.get("copy") or {}).get("headline") if j.get("source") == "inhouse" else None) or creative_text(e.get("headline")) or f"Ad {j.get('kind')}", "kind": j.get("kind"),
-                            "status": j.get("status"), "url": j.get("url"), "aspect": j.get("aspect"), "spec": j.get("spec") or creative_text(e.get("spec")), "source": j.get("source") or "ai"})
+                            "status": j.get("status"), "url": j.get("url"), "poster": j.get("poster"), "aspect": j.get("aspect"), "spec": j.get("spec") or creative_text(e.get("spec")), "source": j.get("source") or "ai"})
     return [x for x in out if not _wk.is_test_row(x.get("title"))][:limit]
 
 _register_plus()

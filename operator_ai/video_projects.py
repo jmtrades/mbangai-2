@@ -493,6 +493,23 @@ def assemble_uploads(job, scenes):
               stills=stills, keep_clips=clips)
     duration = sum(s["duration_s"] for s in board)
     vl.verify(final, duration, job["aspect"], audio=sound)
+    # First frames are frequently black or blurred. Preview a frame inside the
+    # verified cut, without autoplaying every previous video in a conversation.
+    poster = final.with_suffix(".jpg")
+    try:
+        from PIL import Image, ImageStat
+        for second in (min(3.0, duration * .33), duration * .66):
+            vl._ff("-ss", second, "-i", final, "-frames:v", "1", "-vf",
+                   "scale=768:768:force_original_aspect_ratio=decrease", "-q:v", "3", poster, timeout=15)
+            with Image.open(poster) as frame:
+                stat = ImageStat.Stat(frame.convert("L"))
+                if 7 < stat.mean[0] < 248 and stat.stddev[0] >= 5:
+                    job["poster_file"] = poster.name
+                    break
+    except (OSError, subprocess.SubprocessError, ValueError):
+        pass  # an optional thumbnail must not invalidate a decoded, verified film
+    if not job.get("poster_file"):
+        poster.unlink(missing_ok=True)
     job.update(seconds=duration, scene_clips=list(map(str,clips)), storyboard={"scenes":board},
                music=False, captions=False)
     project = create_from_job(job, clips)

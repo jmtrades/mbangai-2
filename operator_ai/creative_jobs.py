@@ -113,6 +113,8 @@ def public(j):
     if j.get("placement"):
         out["aspect"] = j["placement"]
     if j.get("file"): out["url"] = f"/api/assistant/creatives/{j['file']}"
+    if j.get("poster_file") and j.get("poster_file") == f"{j.get('id')}.jpg" and j.get("status") == "done":
+        out["poster"] = f"/api/assistant/creatives/{j['poster_file']}"
     if isinstance(out.get("settings"), dict):
         settings = {k: v for k, v in out["settings"].items() if k != "model"}
         out["settings"] = settings
@@ -158,7 +160,7 @@ def owned_by_current(name_or_jid):
     from . import whitelabel as _wl
     cur = _load(); j = cur.get(m.group(1)) or cur.get(_wl.legacy_id(m.group(1))); tid = _tenant_id()
     if j and (j.get("shots") or j.get("reason") == "attached_media") and str(name_or_jid) != m.group(1):
-        if j.get("status") != "done" or (name_or_jid != j.get("file") and
+        if j.get("status") != "done" or (name_or_jid not in (j.get("file"), j.get("poster_file")) and
                 name_or_jid not in [v.get("file") for v in j.get("variants", [])]):
             return False
     return bool(j and tid and j.get("tenant") == tid)

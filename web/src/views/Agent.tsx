@@ -268,6 +268,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   }, [cur]);   // eslint-disable-line react-hooks/exhaustive-deps
   const scroller = React.useRef<HTMLDivElement>(null);
   const pinned = React.useRef(true);
+  const transcript = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => { api<Hello>(`${A}/hello`).then(setHello).catch(() => null); }, []);
   React.useEffect(() => { document.title = brand; }, [brand]);
@@ -453,6 +454,18 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
         language.t("Up to % credits per reply. Clarifications, pause and stop are free.").replace("%",String(credits.credits.chat_max)) : `Up to ${credits.credits.chat_max} credits per reply${credits.credits.web_max && credits.credits.web_max > credits.credits.chat_max ? `, ${credits.credits.web_max} with web search (I ask first)` : ""}. Clarifications, pause and stop are free.` : undefined))} />
   );
   const empty = !cur || (th.msgs !== null && th.msgs.length === 0 && !th.err);
+  React.useLayoutEffect(() => {
+    const viewport = scroller.current, body = transcript.current;
+    if (!viewport || !body || typeof ResizeObserver === "undefined") return;
+    // Media metadata and a growing composer can change layout after a reply
+    // settles. Only follow it if the member was already at the bottom.
+    const resize = new ResizeObserver(() => {
+      if (pinned.current) viewport.scrollTop = viewport.scrollHeight;
+    });
+    resize.observe(viewport);
+    resize.observe(body);
+    return () => resize.disconnect();
+  }, [cur, empty, share, showLib, panel]);
 
   const rail = (
     <div className="flex h-full min-h-0 flex-col">
@@ -554,7 +567,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
             <>{progress.tasks.length > 0 && <div className="mx-auto w-full max-w-[780px] px-4 pt-4 sm:px-6"><TaskProgressFeed progress={progress} onOpenComputer={() => setBrowserOpen(true)} /></div>}
             <Welcome simple={simple} hello={hello} brand={brand} onPick={(t) => (t.endsWith(": ") || /^@[^ ]+(?: [^ ]+)? $/.test(t) || t.endsWith("\u00a0") ? setDraft(t.replace(/\u00a0$/, " ")) : submit(t))} composer={composerFor(true)} note={notice} outCr={outCr} /></>
           ) : (
-            <div className="mx-auto w-full max-w-[780px] px-4 pt-8 pb-10 sm:px-6">
+            <div ref={transcript} className="mx-auto w-full max-w-[780px] px-4 pt-8 pb-10 sm:px-6">
               {th.err && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-[13.5px]">
                 <p className="min-w-0 flex-auto">{th.err}</p>
                 <button type="button" className="underline" onClick={() => cur && th.load(cur)}>{language.t("Try again")}</button>
@@ -930,7 +943,7 @@ function QuickReplies({ options, onPick, disabled }: { options: string[]; onPick
 
 type Variant = { label?: string; file?: string; url?: string; aspect?: string };
 type AdCopy = { headline?: string; sub?: string; cta?: string; offer?: string; bullets?: string[]; hook_lines?: string[]; vo?: string };
-type Job = { for_client?: string; preview?: boolean; id?: string; status?: string; message?: string; url?: string; kind?: string; progress?: number; stage?: string; aspect?: string; brief?: string; created?: number; updated?: number; file?: string;
+type Job = { poster?: string; for_client?: string; preview?: boolean; id?: string; status?: string; message?: string; url?: string; kind?: string; progress?: number; stage?: string; aspect?: string; brief?: string; created?: number; updated?: number; file?: string;
   ad_style?: string; style_label?: string; seconds?: number; captions?: boolean; hook?: string; cta?: string; custom_style?: string;
   source?: string; reason?: string; spec?: string; layout?: string; variants?: Variant[]; copy?: AdCopy; queue_position?: number; wait_label?: string;
   choice?: { buy_url?: string | null; preview?: boolean } };
@@ -1007,6 +1020,8 @@ function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
   const [note, setNote] = React.useState("");
   const [editing, setEditing] = React.useState(false);
   const live = LIVE_JOB.includes(String(j?.status));
+  const ratio = j.aspect?.match(/^(\d{1,2}):(\d{1,2})$/);
+  const dimensions = ratio ? {width: Number(ratio[1]) * 520, height: Number(ratio[2]) * 520} : {};
   const ext = (j.file ?? j.url ?? "").split(".").pop() || (j.kind === "video" ? "mp4" : "png");
   return (
     <div className="min-w-0">
@@ -1014,8 +1029,8 @@ function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
       {j.status === "done" && j.url ? (
         <>
           {j.kind === "video"
-            ? <video src={j.url} controls playsInline preload="metadata" className="max-h-[520px] w-auto max-w-full rounded-[10px] bg-black" />
-            : <a href={j.url} target="_blank" rel="noreferrer"><img loading="lazy" decoding="async" src={j.url} alt="Ad creative" className="max-h-[520px] w-auto max-w-full rounded-[10px] border border-border" /></a>}
+            ? <video src={j.url} poster={j.poster} controls playsInline preload={j.poster ? "none" : "metadata"} {...dimensions} className="max-h-[520px] w-auto max-w-full rounded-[10px] bg-black object-contain" />
+            : <a href={j.url} target="_blank" rel="noreferrer"><img loading="lazy" decoding="async" src={j.url} alt="Ad creative" {...dimensions} className="max-h-[520px] w-auto max-w-full rounded-[10px] border border-border object-contain" /></a>}
           <div className="mt-2 flex flex-wrap gap-1.5">
             <a href={j.url} download={`ad-${j.kind}-${j.id}.${ext}`} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30"><Download size={13} /> Download {j.kind === "video" ? "MP4" : ext.toUpperCase()}</a>
             <a href={j.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30"><ExternalLink size={13} /> Full size</a>
@@ -1296,7 +1311,7 @@ function LibraryView({ open }: { open: (id: number) => void }) {
             <div key={`${x.type}-${x.id}`} className="flex flex-col overflow-hidden rounded-[14px] border border-border bg-card">
               {x.type === "creative" ? (
                 <div className="grid aspect-[4/3] place-items-center bg-background">
-                  {x.status === "done" && x.url ? (x.kind === "video" ? <video src={x.url} muted playsInline controls preload="metadata" className="max-h-full max-w-full" /> : <img src={x.url} alt={x.title} className="max-h-full max-w-full object-contain" />)
+                  {x.status === "done" && x.url ? (x.kind === "video" ? <video src={x.url} poster={x.poster} muted playsInline controls preload={x.poster ? "none" : "metadata"} className="max-h-full max-w-full" /> : <img src={x.url} alt={x.title} className="max-h-full max-w-full object-contain" />)
                     : <span className="px-4 text-center text-[12.5px] text-muted-foreground">{x.status === "no_credits" ? "Not rendered: professional renders are out of credits." : x.status === "failed" ? "This render didn't finish. Ask me for another." : x.status === "blocked" ? "Held back by the quality check." : "Rendering…"}</span>}
                 </div>
               ) : x.type === "site" && x.url ? <a href={x.url} target="_blank" rel="noreferrer" aria-label={`Open ${x.title} (new tab)`} className="block"><PageThumb url={x.url} label={x.title} className="aspect-[4/3] rounded-none border-0 border-b" /></a>

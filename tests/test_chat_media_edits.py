@@ -149,6 +149,12 @@ def test_clip_edit_assembles_actual_saved_ad_with_audio(chat, tmp_path, monkeypa
     film = saved(chat, m)
     assert film["aspect"] == "1:1" and film["kind"] == "video"
     video_long.verify(jobs.C.path(film["file"]), 8.2, "1:1", audio=True)
+    thumbnail = chat.get(film["poster"])
+    assert thumbnail.status_code == 200
+    with Image.open(io.BytesIO(thumbnail.content)) as frame:
+        assert frame.size == (768,768) and frame.format == "JPEG"
+    library = chat.get(A+"/library").json()["items"]
+    assert next(x for x in library if x["id"] == film["id"])["poster"] == film["poster"]
     project = video_projects.by_job(film["id"])
     assert [s["source_type"] for s in project["scenes"]] == ["uploaded_clip", "uploaded_image"]
     assert str(tmp_path) not in json.dumps(project)
