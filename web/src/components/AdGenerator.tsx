@@ -6,7 +6,7 @@ import { Badge, Button, Card, CardHeader } from "@/components/ui";
 import { CtaLink } from "@/components/CtaLink";
 
 /** Scope both history and references to the selected client. Eligibility is checked again at submission. */
-interface Job { reusable?: boolean; source?: string; for_client?: string; id: string; kind: "image" | "video"; aspect: string; status: string; stage?: string; progress?: number; credit_estimate?: number; message?: string; url?: string; brief?: string; cta_url?: string; cta_label?: string }
+interface Job { choice?: { buy_url?: string }; reusable?: boolean; source?: string; for_client?: string; id: string; kind: "image" | "video"; aspect: string; status: string; stage?: string; progress?: number; credit_estimate?: number; message?: string; url?: string; brief?: string; cta_url?: string; cta_label?: string }
 const FALLBACK = "Couldn't reach the generator just now. Nothing was charged for a failed request; try again in a minute.";
 const LIVE = ["queued", "generating", "checking"];
 
@@ -16,6 +16,8 @@ export default function AdGenerator({ client, initialBrief }: { client: string; 
   const [brief, setBrief] = React.useState(initialBrief);
   const [aspect, setAspect] = React.useState<{ image: string; video: string }>({ image: "1:1", video: "9:16" });
   const [note, setNote] = React.useState<string | null>(null);
+  const [cinema, setCinema] = React.useState(false);
+  const [topUp, setTopUp] = React.useState<string>();
   const [configured, setConfigured] = React.useState<boolean | null>(null);
   const [loadError, setLoadError] = React.useState(false);
   const [revision, reload] = React.useReducer((n: number) => n + 1, 0);
@@ -25,8 +27,11 @@ export default function AdGenerator({ client, initialBrief }: { client: string; 
     api<{ jobs: Job[]; queued: Job[] }>(`${ASK_API}/creatives?for_client=${encodeURIComponent(client)}`).then(r => {
       if (active) setJobs([...(r.queued ?? []), ...(r.jobs ?? [])]);
     }).catch(() => { if (active) setLoadError(true); });
-    api<{ image_available: boolean; video_available: boolean }>(`${ASK_API}/creatives/limits`).then(r => {
-      if (active) setConfigured(r.image_available || r.video_available);
+    api<{ image_available: boolean; video_available: boolean; cinema_4k?: boolean }>(`${ASK_API}/creatives/limits`).then(r => {
+      if (active) {
+        setConfigured(r.image_available || r.video_available);
+        setCinema(!!r.cinema_4k);
+      }
     }).catch(() => { if (active) setConfigured(null); });
     return () => { active = false; };
   }, [client, revision]);
@@ -41,7 +46,7 @@ export default function AdGenerator({ client, initialBrief }: { client: string; 
     }, 3000);
     return () => window.clearTimeout(t);
   }, [jobs]);
-  const [quote, setQuote] = React.useState<{kind: "image" | "video"; amount: number; key: string}>();
+  const [quote, setQuote] = React.useState<{kind: "image" | "video"; amount: number; key: string; film: boolean}>();
   const [frames, setFrames] = React.useState<string[]>([]);
   const [permission, setPermission] = React.useState(false);
   const [duration, setDuration] = React.useState(5);
@@ -49,27 +54,29 @@ export default function AdGenerator({ client, initialBrief }: { client: string; 
   const [action, setAction] = React.useState("");
   const available = jobs.filter(j => j.reusable && j.status === "done" && j.url && (j.for_client ?? "") === client);
   const referenceJobs = frames.filter(id => available.some(j => j.id === id));
-  React.useEffect(() => { setFrames([]); setPermission(false); setQuote(undefined); }, [client]);
+  React.useEffect(() => { setFrames([]); setPermission(false); setQuote(undefined); setNote(null); setTopUp(undefined); }, [client]);
   const medium = available.find(j => j.id === referenceJobs[0])?.kind;
   const limit = medium === "video" ? 3 : 2;
   const requestKey = JSON.stringify([client, brief, aspect, referenceJobs, permission, headline, action, duration]);
   const canStart = !pending && !!brief.trim() && configured !== false && (!referenceJobs.length || permission);
-  const go = async (kind: "image" | "video", confirmed?: number) => {
+  const go = async (kind: "image" | "video", confirmed?: number, film = false) => {
     if (pending || !brief.trim() || (medium === "video" && kind === "image")) return;
     if (referenceJobs.length && !permission) {
       setNote("Confirm permission to use your references first.");
       return;
     }
-    setPending(true); setNote(null); setQuote(undefined);
+    setPending(true); setNote(null); setQuote(undefined); setTopUp(undefined);
     try {
       const j = await api<Job>(`${ASK_API}/creatives/generate`, {
-        kind, aspect: aspect[kind], prompt: brief, for_client: client || null,
+        kind, aspect: film ? "16:9" : aspect[kind], cinema_4k: film, prompt: brief, for_client: client || null,
         direction: kind === "image" ? {hook: headline, cta: action} : {},
         reference_jobs: referenceJobs, reference_permission: permission, confirmed_credits: confirmed,
-        seconds: medium === "video" ? duration : undefined,
+        seconds: film ? 15 : medium === "video" ? duration : undefined,
       });
       if (j.status === "needs_confirmation" && j.credit_estimate) {
-        setQuote({kind, amount: j.credit_estimate, key: requestKey});
+        setQuote({kind, amount: j.credit_estimate, key: requestKey, film});
+      } else if (j.status === "needs_credits" && j.choice?.buy_url === "#/credits") {
+        setTopUp(requestKey);
       }
       if (!j.id) { setNote(j.message || FALLBACK); return; }
       setJobs((cur) => [j, ...cur]);
@@ -122,8 +129,21 @@ export default function AdGenerator({ client, initialBrief }: { client: string; 
         <select aria-label="Video aspect ratio" className="rounded border px-1 py-1" value={aspect.video} onChange={(e) => setAspect({ ...aspect, video: e.target.value })}>{["9:16", "16:9", "1:1"].map((a) => <option key={a}>{a}</option>)}</select>
         <Button disabled={!canStart} onClick={() => go("video")}>Generate video ad</Button>
       </div>
-      {quote?.key === requestKey && <Button disabled={pending} onClick={() => go(quote.kind, quote.amount)}>Confirm up to {quote.amount} credits</Button>}
-      {note && <p role="status" className="mb-2 text-[13px] text-muted-foreground">{note}</p>}
+      {cinema && !referenceJobs.length && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-sm">
+          <div><p className="font-medium">4K film with sound</p>
+            <p className="text-muted-foreground">15 seconds · 16:9 widescreen · from your brief</p>
+          </div>
+          <Button variant="ghost" disabled={!canStart} onClick={() => go("video", undefined, true)}>Review cost</Button>
+        </div>
+      )}
+      {note && (!quote || quote.key === requestKey) && (!topUp || topUp === requestKey) &&
+        <p role="status" className="mb-2 text-[13px] text-muted-foreground">{note}</p>}
+      {topUp === requestKey && <a className="text-sm underline" href="#/credits">Review credit packs</a>}
+      {quote?.key === requestKey && <div className="mb-3 flex flex-wrap gap-2">
+        <Button disabled={pending} onClick={() => go(quote.kind, quote.amount, quote.film)}>Confirm up to {quote.amount.toLocaleString("en-US")} credits</Button>
+        <Button variant="ghost" disabled={pending} onClick={() => { setQuote(undefined); setNote(null); }}>Cancel</Button>
+      </div>}
       <div className="grid gap-3 sm:grid-cols-2">
         {jobs.filter((j) => (j.for_client ?? "") === client).slice(0, 8).map((j) => (
           <div key={j.id} className="rounded-md border p-2 text-[13px]">

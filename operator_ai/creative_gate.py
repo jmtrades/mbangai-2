@@ -85,6 +85,11 @@ def check(path, kind, aspect=None, job_status=None, **mins):
     if size < (50_000 if kind == "image" else 200_000): reasons.append(f"file too small ({size} bytes)")
     r, st = (check_image(p, aspect, mins.get("min_long")) if kind == "image" else check_video(p, aspect, mins.get("min_short"), mins.get("min_dur")))
     reasons += r; stats.update(st)
+    if kind == "video" and mins.get("cinema_delivery"):
+        if (st.get("width"), st.get("height")) != (3840, 2160):
+            reasons.append("The finished video was not 4K widescreen.")
+        if abs(st.get("duration", 0) - 15) > 0.5:
+            reasons.append("The finished video was not 15 seconds long.")
     if kind == "video" and mins.get("require_audio") and not reasons:
         from . import video_long
         try:

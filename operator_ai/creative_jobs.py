@@ -113,6 +113,8 @@ def public(j):
     if j.get("placement"):
         out["aspect"] = j["placement"]
     if j.get("file"): out["url"] = f"/api/assistant/creatives/{j['file']}"
+    if j.get("poster_file") and j.get("poster_file") == f"{j.get('id')}.jpg" and j.get("status") == "done":
+        out["poster"] = f"/api/assistant/creatives/{j['poster_file']}"
     if isinstance(out.get("settings"), dict):
         settings = {k: v for k, v in out["settings"].items() if k != "model"}
         out["settings"] = settings
@@ -157,8 +159,8 @@ def owned_by_current(name_or_jid):
     if not m: return False
     from . import whitelabel as _wl
     cur = _load(); j = cur.get(m.group(1)) or cur.get(_wl.legacy_id(m.group(1))); tid = _tenant_id()
-    if j and j.get("shots") and str(name_or_jid) != m.group(1):
-        if j.get("status") != "done" or (name_or_jid != j.get("file") and
+    if j and (j.get("shots") or j.get("reason") == "attached_media") and str(name_or_jid) != m.group(1):
+        if j.get("status") != "done" or (name_or_jid not in (j.get("file"), j.get("poster_file")) and
                 name_or_jid not in [v.get("file") for v in j.get("variants", [])]):
             return False
     return bool(j and tid and j.get("tenant") == tid)
@@ -694,6 +696,17 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
             **({"route": "member_pro", "source": "pro"} if member_pro else {}),
             "attempts_made": 0, "progress": 0, "tenant": _tenant_id(), **({"profile": profile} if profile else {}),
             **({"turn_mid": turn.get("mid"), "turn_credits": float(turn.get("credits") or 0)} if isinstance(turn, dict) and turn.get("mid") else {})}
+    cinema = quality == "cinema_4k"
+    if cinema:
+        from . import cinema_offer
+        if (ck != "video" or asked != "16:9" or want_secs != 15 or preview or inhouse or batch or style
+                or custom_style or film_take or reference_image or reference_jobs or studio_paths or studio_inputs
+                or (tid0 and not member_pro) or not M.configured() or not cinema_offer.available()):
+            raise NeedBrief("This 15-second 4K film is unavailable. Choose a standard video or try again later.")
+        # Never accept a route, price, resolution or fallback from the browser.
+        studio_paths = [cinema_offer.PATH]
+        studio_inputs = {"resolution": "4k", "sound": "on"}
+        base.update(cinema_delivery=True, require_audio=True)
     if chat_card and ck == "image" and isinstance(copy, dict):
         base["chat_still"] = True
     if ck == "image" and (base.get("copy") or {}).get("text_free"):
@@ -733,7 +746,11 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
     if reference_jobs:
         if inhouse or preview or style or custom_style or film_take or batch or ck=="carousel":
             raise NeedBrief("Use the image or video editor to work with saved images.")
-        studio_paths,studio_inputs = _library_inputs(base,reference_jobs,want_secs or (5 if member_pro else 10))
+        candidates, handles = _library_inputs(base, reference_jobs, want_secs or (5 if member_pro else 10))
+        if studio_paths and any(path not in candidates for path in studio_paths):
+            raise NeedBrief("That option cannot use these references. Review the available formats.")
+        studio_paths = studio_paths or candidates
+        studio_inputs = {**handles, **({"sound":studio_inputs["sound"]} if studio_inputs and "sound" in studio_inputs else {})}
     if not (inhouse or preview or style or custom_style or film_take or batch or ck=="carousel"):
         from . import higgsfield_registry as registry
         length = want_secs or (5 if member_pro else 10)
@@ -743,12 +760,25 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
             raise NeedBrief("For ultra-high resolution, choose a clip between 3 and 5 seconds.")
         if base.get("require_audio") and not routes:
             raise NeedBrief("This length or placement is unavailable with sound. Try a 5-second portrait clip.")
+        if kind == "video" and not routes and not reference_image and member_pro and length <= VL.SEGMENT_SECONDS:
+            from . import creative_requests
+            # Explicit chat orders get the same up-front quote and credit binding
+            # as an editor order. Preserve ordinary ad-set and studio defaults.
+            if creative_requests.request(ask or ""):
+                path = registry.MODES.get(("video", "std"))
+                if not path or path not in registry.ENTRIES:
+                    raise NeedBrief("This video format is temporarily unavailable.")
+                routes = [path]
         if routes and (kind=="image" or length<=15):
             from . import higgsfield, media_credits
             valid, _ = higgsfield.check_prompt(brief,user)
             if not valid:
                 raise NeedBrief("Use a fictional subject and leave out brands, testimonials and private details.")
             quote = registry.quote(routes[0],length)
+            if cinema:
+                review = cinema_offer.review(quote, confirmed_credits)
+                if review:
+                    return review
             if confirmed_credits != quote["credits"]:
                 return {"status":"needs_confirmation", "kind":kind, "charged":0, "credit_estimate":quote["credits"],
                         "message":f"Confirm up to {quote['credits']:g} credits for this render. Nothing was charged."}
@@ -761,7 +791,7 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
             base["fallback"] = False
             if kind == "video":
                 want_secs = quote["units"]
-                base["profile"] = "4k" if "/4k/" in routes[0] else "1080p"
+                base["profile"] = "4k" if cinema or "/4k/" in routes[0] else "1080p"
                 base["settings"].update(profile=base["profile"],duration=want_secs)
     if kind == "video" and not preview and not inhouse and not film_take and not base.get("studio_paths"):
         from . import ad_styles as AS
@@ -1640,7 +1670,8 @@ def _run_hf(jid):
             from . import media_approval as MA
             retries = 0 if j.get("smoke") else int(MA.record()["max_attempts_per_ad"]) - 1 if pro else C.HIGGSFIELD_QUALITY["max_retries"]
             r = run_with_retries(gen,kind,aspect,j.get("profile"),base_extra={"duration":j.get("requested_seconds",5)},
-                mins_extra={"min_long":1900} if kind=="image" else {"require_audio":j.get("require_audio")},
+                mins_extra={"min_long":1900} if kind=="image" else {"require_audio":j.get("require_audio"),
+                    "cinema_delivery":j.get("cinema_delivery")},
                 max_retries=retries,**finish_options)
         elif j.get("shots"):
             from . import media_approval as MA
@@ -1692,7 +1723,8 @@ def _run_hf(jid):
             from . import video_long
             fields = (_load().get(jid) or {}).get("sent_fields",{})
             try:
-                video_long.verify(r["path"],j["requested_seconds"],aspect,fields.get("sound")=="on")
+                video_long.verify(r["path"],j["requested_seconds"],aspect,
+                                  bool(j.get("cinema_delivery")) or fields.get("sound")=="on")
             except Exception:
                 r["ok"] = False
                 r["attempts"].append({"ok":False, "reasons":["The complete video did not match the requested length, audio or size."]})

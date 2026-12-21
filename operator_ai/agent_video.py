@@ -19,11 +19,17 @@ def _video_att(turn, user):
     import json
     for a in getattr(turn, "atts", None) or []:
         if (a.get("ext") or "").lower() in VA.VIDEO_EXT: return a
+    from . import footage_import
+    if getattr(turn, "atts", None) or footage_import.find_link(getattr(turn, "raw_text", "") or getattr(turn,"user_text","")):
+        return None
     try: rows = db.q("SELECT meta FROM messages WHERE thread_id=? AND role='user' ORDER BY id DESC LIMIT 20", (turn.tid,))
     except Exception: rows = []
     for m in rows:
-        for a in (json.loads(m["meta"] or "{}").get("attachments") or []):
-            if (a.get("ext") or "").lower() in VA.VIDEO_EXT and uploads.load(user["username"], a.get("id", "")): return a
+        meta = json.loads(m["meta"] or "{}")
+        if (meta.get("attachment_client") or None) != (member_context.FOR_CLIENT.get() or None):
+            continue
+        for a in meta.get("attachments") or []:
+            if (a.get("ext") or "").lower() in VA.VIDEO_EXT and a.get("owner", user["username"]) == user["username"] and uploads.load(user["username"], a.get("id", "")): return a
     return None
 
 def wants_cut(turn):

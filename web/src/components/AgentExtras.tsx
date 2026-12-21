@@ -2,7 +2,7 @@ import { ASK_API } from "@/lib/brand";
 /* Chat extras: voice (push-to-talk + hands-free conversation, spoken replies in a neutral stock voice), attachments, and the
    page / web-research / memory / suggestion cards. Everything degrades quietly: no mic or no voice service -> the button explains, typing still works. */
 import * as React from "react";
-import { AudioLines, FileText, Globe, ImageIcon, Loader2, Mic, MonitorSmartphone, Paperclip, Square, Volume2, VolumeX, X, Brain, ExternalLink, Film } from "lucide-react";
+import { AudioLines, Link2, FileText, Globe, ImageIcon, Loader2, Mic, MonitorSmartphone, Paperclip, Square, Volume2, VolumeX, X, Brain, ExternalLink, Film } from "lucide-react";
 import { api, send } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -182,59 +182,134 @@ export function MicButton({ mic, handsFree, setHandsFree, disabled }: { mic: Ret
 /* ---------------- attachments ---------------- */
 export interface Upload { id: string; name: string; ext: string; kind: string; bytes: number; words: number; note?: string; preview?: string | null; excerpt?: string }
 type Pending = Upload & { busy?: boolean; err?: string; key: string; pct?: number; source?: string };
-/** Phase 1B: upload with a real progress bar (fetch has no upload progress). Same endpoint, same body, same cookie. */
-function postWithProgress(url: string, f: File, onPct: (n: number) => void): Promise<{ ok: boolean; j: Record<string, unknown> }> {
-  return new Promise((resolve) => {
-    const x = new XMLHttpRequest(); x.open("POST", url); x.withCredentials = true; x.setRequestHeader("Content-Type", f.type || "application/octet-stream");
-    x.upload.onprogress = (e) => { if (e.lengthComputable) onPct(Math.round((e.loaded / e.total) * 100)); };
-    x.onload = () => { let j: Record<string, unknown> = {}; try { j = JSON.parse(x.responseText); } catch { /* not json */ } resolve({ ok: x.status >= 200 && x.status < 300, j }); };
-    x.onerror = () => resolve({ ok: false, j: { detail: "The upload stopped. Check your connection and try again." } });
-    x.send(f);
+type Task = { input: File | string; original: boolean; active?: AbortController; failed?: boolean; done?: boolean };
+export const ACCEPT = ".pdf,.docx,.txt,.md,.csv,.vtt,.srt,.html,.png,.jpg,.jpeg,.webp,.gif,.mp3,.m4a,.wav,.ogg,.webm,.mp4,.mov,.m4v,.mkv";
+
+function upload(input: File | string, original: boolean, signal: AbortSignal, progress: (n: number) => void): Promise<Upload> {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    const link = typeof input === "string";
+    if (!link) {
+      const video = /\.(mp4|mov|m4v|mkv|webm)$/i.test(input.name);
+      if (input.size > (video ? 1024 : 40) * 1024 * 1024) throw new Error(video ? "Choose a video under 1 GB." : "Choose a file under 40 MB.");
+      if (!input.size) throw new Error("This file is empty.");
+    }
+    x.open("POST", link ? `${A}/uploads/link` : `${A}/uploads?name=${encodeURIComponent(input.name)}${original ? "&original=true" : ""}`);
+    x.withCredentials = true;
+    x.setRequestHeader("Content-Type", link ? "application/json" : input.type || "application/octet-stream");
+    let last = -1;
+    if (!link) x.upload.onprogress = e => {
+      if (!e.lengthComputable || !e.total) return;
+      const pct = Math.floor(100 * e.loaded / e.total);
+      if (pct !== last) { last = pct; progress(pct); }
+    };
+    x.timeout = 15 * 60_000;
+    const lost = () => reject(new Error("Upload interrupted. Check your connection and retry."));
+    x.onerror = x.ontimeout = x.onabort = lost;
+    signal.addEventListener("abort", () => x.abort(), { once: true });
+    x.onload = () => {
+      let data;
+      try { data = JSON.parse(x.responseText); } catch { /* expired session or proxy page */ }
+      if (x.status === 401 || x.status === 403) return reject(new Error("Sign in again, then retry."));
+      if (x.status === 413) return reject(new Error("That file is too large. Choose a smaller version."));
+      if (x.status === 400 && typeof data?.detail === "string") return reject(new Error(data.detail));
+      if (x.status < 200 || x.status >= 300 || typeof data?.id !== "string" || !data.id || typeof data.name !== "string" || typeof data.kind !== "string") {
+        return reject(new Error("Couldn't attach this. Retry or choose another file."));
+      }
+      resolve({ ...data, words: Number(data.words) || 0 });
+    };
+    x.send(link ? JSON.stringify({ url: input, original }) : input);
   });
 }
-export const ACCEPT = ".pdf,.docx,.txt,.md,.csv,.vtt,.srt,.html,.png,.jpg,.jpeg,.webp,.gif,.mp3,.m4a,.wav,.ogg,.webm,.mp4,.mov,.m4v,.mkv";
-export function useAttachments() {
+
+export function useAttachments(original = false) {
   const [items, setItems] = React.useState<Pending[]>([]);
-  const add = React.useCallback(async (files: FileList | File[]) => {
-    for (const f of Array.from(files).slice(0, 6)) {
-      const key = `${f.name}-${f.size}-${Math.random()}`;
-      setItems((xs) => [...xs, { key, id: "", name: f.name, ext: "", kind: f.type.startsWith("image/") ? "image" : f.type.startsWith("audio/") || f.type.startsWith("video/") ? "recording" : "doc", bytes: f.size, words: 0, busy: true }]);
-      try {
-        const isVideo = /\.(mp4|mov|m4v|mkv)$/i.test(f.name);
-        if (isVideo && f.size > 1024 * 1024 * 1024) throw new Error("Over 1 GB. Export a smaller version (1080p H.264 is plenty).");
-        if (!isVideo && f.size > 40 * 1024 * 1024) throw new Error("Over 40 MB. Upload the audio or paste the transcript instead.");
-        const r = await postWithProgress(`${A}/uploads?name=${encodeURIComponent(f.name)}`, f, (pct) => setItems((xs) => xs.map((x) => (x.key === key ? { ...x, pct } : x))));
-        const j = r.j;
-        if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : "Couldn't attach that file.");
-        setItems((xs) => xs.map((x) => (x.key === key ? { ...(j as unknown as Upload), key } : x)));
-      } catch (e) { setItems((xs) => xs.map((x) => (x.key === key ? { ...x, busy: false, err: e instanceof Error ? e.message : "Couldn't attach that file." } : x))); }
+  const [notice, warn] = React.useState("");
+  const tasks = React.useRef(new Map<string, Task>());
+  const pump = React.useCallback(function start() {
+    const queue = tasks.current;
+    let active = [...queue.values()].filter(t => t.active).length;
+    for (const [key, task] of queue) {
+      if (active >= 2) break;
+      if (task.active || task.failed || task.done) continue;
+      active++;
+      const controller = task.active = new AbortController();
+      const patch = (partial: Partial<Pending>) => {
+        if (queue.get(key) === task) setItems(xs => xs.map(x => x.key === key ? { ...x, ...partial } : x));
+      };
+      patch({busy: true, pct: 0, err: undefined});
+      upload(task.input, task.original, controller.signal, pct => patch({pct})).then(data => {
+        task.done = true;
+        patch({ ...data, key, busy: false });
+      }).catch(e => {
+        task.failed = true;
+        patch({busy: false, err: e.message || "Couldn't attach this file."});
+      }).finally(() => { task.active = undefined; start(); });
     }
   }, []);
-  /** Phase 1B: a Google Drive / Dropbox / Vimeo / Loom / direct video link, downloaded into this member's own uploads. */
-  const addLink = React.useCallback(async (url: string) => {
-    const key = `link-${Math.random()}`;
-    setItems((xs) => [...xs, { key, id: "", name: url.replace(/^https?:\/\//, "").slice(0, 40), ext: "", kind: "recording", bytes: 0, words: 0, busy: true, source: "link" }]);
-    try {
-      const r = await fetch(`${A}/uploads/link`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : "Couldn't get the video from that link.");
-      setItems((xs) => xs.map((x) => (x.key === key ? { ...j, key } : x)));
-    } catch (e) { setItems((xs) => xs.map((x) => (x.key === key ? { ...x, busy: false, err: e instanceof Error ? e.message : "Couldn't get that video." } : x))); }
+  const enqueue = React.useCallback((inputs: (File | string)[]) => {
+    if (tasks.current.size + inputs.length > 6) { warn("Attach up to six files per message. The last selection wasn't added."); return false; }
+    const chips = inputs.map(input => {
+      const key = Math.random().toString(36).slice(2);
+      tasks.current.set(key, {input, original});
+      const link = typeof input === "string";
+      const kind = link ? "link" : input.type.startsWith("image/") ? "image" : /^(audio|video)\//.test(input.type) ? "recording" : "doc";
+      return {key, id:"", name:link ? "Linked file" : input.name, ext:"", kind, bytes:link ? 0 : input.size, words:0, busy:true, source: link ? "link" : ""};
+    });
+    warn(""); setItems(xs => [...xs, ...chips]); pump(); return true;
+  }, [original, pump]);
+  const retry = (key: string) => { const t = tasks.current.get(key); if (t?.failed) { t.failed = false; pump(); } };
+  const remove = (key: string) => {
+    const task = tasks.current.get(key);
+    tasks.current.delete(key); task?.active?.abort();
+    setItems(xs => xs.filter(x => x.key !== key)); warn(""); pump();
+  };
+  const cancel = React.useCallback(() => {
+    const queue = tasks.current;
+    const old = [...queue.values()]; queue.clear(); old.forEach(t => t.active?.abort());
   }, []);
-  const remove = (key: string) => setItems((xs) => xs.filter((x) => x.key !== key));
-  const clear = () => setItems([]);
-  return { items, add, addLink, remove, clear, ready: items.filter((x) => x.id && !x.err), busy: items.some((x) => x.busy) };
+  React.useEffect(() => cancel, [cancel]);
+  const clear = React.useCallback(() => { cancel(); setItems([]); warn(""); }, [cancel]);
+  return { items, notice, dismiss: () => warn(""), add: (files: FileList | File[]) => enqueue(Array.from(files)),
+    addLink: (url: string) => enqueue([url.trim()]), addLinks: (urls: string[]) => enqueue(urls),
+    retry, remove, clear, ready: items.filter(x => x.id && !x.err), busy: items.some(x => x.busy),
+    blocked: !!notice || items.some(x => !x.id || x.err) };
+}
+export function LinkAttachment({att, disabled}: {att: ReturnType<typeof useAttachments>; disabled?: boolean}) {
+  const [value, setValue] = React.useState("");
+  const [open, show] = React.useState(false);
+  const valid = /^https:\/\/[^\s]+$/i.test(value.trim());
+  const add = () => { if (valid && att.addLink(value)) { show(false); setValue(""); } };
+  return <div className="relative">
+    <button type="button" disabled={disabled} onClick={() => show(!open)} aria-label="Attach a link" aria-expanded={open} title="Attach a link" className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><Link2 size={17} /></button>
+    {open && <div className="absolute -left-10 bottom-10 z-20 w-[min(320px,75vw)] rounded-xl border border-border bg-card p-3 shadow-lg">
+      <label className="block text-sm font-medium">Attach a public file
+        <input autoFocus type="url" placeholder="https://…" value={value} onChange={e => setValue(e.target.value)} onKeyDown={e => {
+          if (e.key === "Enter") { e.preventDefault(); add(); }
+          if (e.key === "Escape") { e.preventDefault(); show(false); }
+        }} className="my-2 w-full rounded-lg border border-border bg-background p-2 text-base" />
+      </label>
+      <p className="text-xs text-muted-foreground">Link to an image, video or brief. Anyone with the link must be able to download it.</p>
+      <div className="mt-3 flex justify-end gap-4 text-sm"><button type="button" onClick={() => { show(false); setValue(""); }}>Cancel</button>
+        <button type="button" className="rounded-full bg-foreground px-3 py-1 text-background disabled:opacity-50" disabled={!valid || disabled} onClick={add}>Attach</button></div>
+    </div>}
+  </div>;
 }
 const kindIcon = (k: string) => (k === "image" ? ImageIcon : k === "recording" ? Film : FileText);
 export function AttachChips({ att }: { att: ReturnType<typeof useAttachments> }) {
-  if (!att.items.length) return null;
+  if (!att.items.length && !att.notice) return null;
   return (
-    <div className="flex flex-wrap gap-2 px-4 pt-3">
+    <div className="flex max-h-[26dvh] flex-wrap gap-2 overflow-y-auto px-4 pt-3">
+      {att.notice && <div role="alert" className="text-xs text-warn">{att.notice} <button type="button" onClick={att.dismiss} className="underline">Dismiss</button></div>}
       {att.items.map((x) => { const I = kindIcon(x.kind); return (
         <span key={x.key} className={cn("inline-flex max-w-[260px] items-center gap-2 rounded-[10px] border px-2.5 py-1.5 text-[12px]", x.err ? "border-warn/40 bg-warn/5" : "border-border bg-background")}>
           {x.busy && x.pct != null && x.pct < 100 ? <span className="relative size-6 shrink-0 overflow-hidden rounded bg-muted" role="progressbar" aria-valuenow={x.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Uploading ${x.name}`}><span className="absolute inset-x-0 bottom-0 bg-signal/60" style={{ height: `${x.pct}%` }} /></span> : x.preview ? <img src={x.preview} alt="" className="size-6 rounded object-cover" /> : x.busy ? <Loader2 size={14} className="animate-spin text-muted-foreground" /> : <I size={14} className="text-muted-foreground" />}
           <span className="min-w-0"><span className="block truncate font-medium">{x.name}</span>
-            <span className={cn("block truncate text-[11px]", x.err ? "text-warn" : "text-muted-foreground")}>{x.err ?? (x.busy ? (x.source === "link" ? "Downloading from the link + transcribing…" : x.kind === "recording" ? (x.pct != null && x.pct < 100 ? `Uploading ${x.pct}%` : "Uploading + transcribing…") : x.kind === "image" ? "Uploading + reading…" : "Uploading…") : x.note || `${x.kind} · ${x.words.toLocaleString()} words read`)}</span></span>
+            <span aria-live="polite" className={cn("block text-[11px] leading-snug", x.err ? "text-warn" : "text-muted-foreground")}>
+              {x.err ?? (x.busy ? x.pct == null ? "Queued…" : x.source === "link" ? "Importing…" : x.pct < 100 ? `Uploading ${x.pct}%` : "Processing…" :
+                x.note || (x.words ? `${x.words.toLocaleString()} words read` : "Ready"))}
+            </span></span>
+          {x.err && <button type="button" onClick={() => att.retry(x.key)} className="text-xs underline">Retry</button>}
           <button type="button" onClick={() => att.remove(x.key)} aria-label={`Remove ${x.name}`} className="rounded p-0.5 text-muted-foreground hover:text-foreground"><X size={12} /></button>
         </span>
       ); })}
@@ -247,7 +322,7 @@ export function AttachButton({ att, disabled }: { att: ReturnType<typeof useAtta
     <>
       <input ref={ref} type="file" multiple accept={ACCEPT} className="hidden" aria-label="Attach files" tabIndex={-1} onChange={(e) => { if (e.target.files) att.add(e.target.files); e.target.value = ""; }} />
       <button type="button" disabled={disabled} onClick={() => ref.current?.click()} aria-label="Attach a file" title="Attach a screenshot, PDF, transcript, call recording or your own video (MP4/MOV up to 1 GB, 15 minutes). Or paste a Drive, Dropbox, Vimeo or Loom link in your message."
-        className="grid size-9 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"><Paperclip size={17} /></button>
+        className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"><Paperclip size={17} /></button>
     </>
   );
 }
@@ -360,4 +435,4 @@ export function Suggest({ items, onPick, disabled }: { items: string[]; onPick: 
   );
 }
 export async function fetchLibrary() { return api<{ items: LibItem[] }>(`${A}/library`); }
-export interface LibItem { live?: boolean; type: "doc" | "creative" | "site"; pages?: { key: string; label: string; url: string }[]; zip?: string; submissions?: number; id: number | string; title: string; thread_id: number; thread_title: string; created: number; skill_title?: string; kind?: string; status?: string; url?: string; deck?: boolean; source?: string }
+export interface LibItem { poster?: string; live?: boolean; type: "doc" | "creative" | "site"; pages?: { key: string; label: string; url: string }[]; zip?: string; submissions?: number; id: number | string; title: string; thread_id: number; thread_title: string; created: number; skill_title?: string; kind?: string; status?: string; url?: string; deck?: boolean; source?: string }

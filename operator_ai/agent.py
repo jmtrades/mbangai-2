@@ -17,10 +17,14 @@ from .runtime import scrub, scrub_persona
 
 SOURCE = "agent"
 MAX_CALLS = 4
-_BUS, _BL = {}, threading.Lock()   # (tenant, assistant message id) -> live event list (SSE reads this; DB copy is the fallback)
+_BUS, _BL = {}, threading.Lock()   # ((tenant, database), assistant message id) -> live event list (SSE reads this; DB copy is the fallback)
 def _bk(mid):
-    """Message ids restart at 1 in every tenant database, so the live bus is keyed by tenant too (two members' turns never share one)."""
-    return ((tenancy.current() or {}).get("id") or "", mid)
+    """Each store starts its own message sequence. Even two requests with no
+    tenant id may be bound to different stores (the owner and demo databases).
+    Use the same scope for live events, cancellation and pending client choices.
+    """
+    workspace = (tenancy.current() or {}).get("id") or ""
+    return ((workspace, str(db.path())), mid)
 
 # ---------------- identity / safety ----------------
 def client(): 
@@ -1534,7 +1538,10 @@ def plan(text, tid, user):
     if measured_funnel.requests_calculation(t0):
         return {"action":"tools", "say":"Checking the figures you supplied.",
                 "calls":[{"tool":"build", "skill":"optimise", "request":t0}]}, "fast"
-    from . import film_story
+    from . import creative_requests, film_story
+    media_request = creative_requests.request(t0)
+    if media_request:
+        return {"action":"tools", "say":"Preparing the creative for review.", "calls":[media_request]}, "fast"
     if film_story.intent(t0):
         return {"action":"tools", "say":"Planning the scenes for your review.", "calls":[{"tool":"creative","kind":"video","prompt":t0}]}, "film"
     if re.search(r"\b(?:trim scene|real face|hook caption|re-?render|edit (?:this|the) video)\b", t0, re.I):
@@ -2456,9 +2463,12 @@ def _make_real(turn, sid, sk, dls, user, lock, req, launch=False):
     if out.get("site") and not str(out["site"].get("url") or "").startswith("https://"):   # t215u: never 'grab the link from your platform': give the link
         out["site"]["note"] += (f" The shareable link is {out['site']['url']} (registration/first page). Put that exact link in your reply on its own line, then the other pages by name.")
     if sk == "ads":
-        n = _render_ad_set(turn, sid + "r", dls[0]["id"], user)
+        from . import creative_requests
+        stills = creative_requests.static_spec(getattr(turn, "user_text", "") or "")
+        n = _render_ad_set(turn, sid + "r", dls[0]["id"], user, **({"stills": stills} if stills else {}))
         if isinstance(n, dict):   # F-145 (b): waiting for Go ahead on the cost card
-            out["renders_await_confirm"] = {"credits": n["credits"], "note": (f"The ad images and the motion ad are NOT rendered yet: they wait for the member to tap Go ahead on the cost card "
+            description = "The ad images" if stills else "The ad images and the motion ad"
+            out["renders_await_confirm"] = {"credits": n["credits"], "note": (f"{description} are NOT rendered yet: they wait for the member to tap Go ahead on the cost card "
                                             f"(about {n['credits']:g} credits, charged only per file delivered). Say that in one short line; never say they are ready or rendering.")}
         elif n: out["rendered"] = n
     return out
@@ -2656,7 +2666,8 @@ def run_confirmed_ad_set(user, answers, thread_id=None, **_):
     if mid is None: raise AdSetUndeliverable("no chat message to deliver the ad set to")
     cid = for_client(thread_id, user) if thread_id else member_context.FOR_CLIENT.get()
     with member_context.for_saved_client(user, cid):
-        n = _render_ad_set(_Headless(mid, user), "adset-confirmed", str((answers or {}).get("did") or ""), user, confirmed=True)
+        n = _render_ad_set(_Headless(mid, user), "adset-confirmed", str((answers or {}).get("did") or ""), user, confirmed=True,
+                           **({"stills": answers["stills"]} if answers.get("stills") else {}))
     return {"slug": None, "rendered": n}
 
 def _hf_route(user):
@@ -2695,7 +2706,7 @@ def _start_ad_creative(user, kind, aspect, prompt, cp, ask=None):
         j = creative_jobs.start(kind, aspect, None, user=user["username"], copy=cp, inhouse=True, defer=True, because=j.get("status") or "busy")
     return j
 
-def _render_ad_set(turn, sid, did, user, confirmed=False):
+def _render_ad_set(turn, sid, did, user, confirmed=False, stills=None):
     """Every ad set gets real creatives: one image per angle plus a motion ad. All of them go through Higgsfield when it is
     configured — the platform owner/coach on the owner tier, and an approved member workspace on the professional tier, inside
     that tier's caps. In-house is only the fallback (no key, approval off, cap exhausted, renderer down or busy).
@@ -2713,6 +2724,9 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
     from . import creative_sets
     picks = creative_sets.placements(pkg)
     vid = next((x for x in pkg if x.get("kind") == "video"), None) or (picks[0] if picks else None)
+    if stills:
+        vid = None
+        picks = [{**item, "aspect":stills["aspect"]} for item in picks[:stills["count"]]]
     on_hf, pro_hf, _why = _hf_route(user)
     priced_media = on_hf and pro_hf and tenancy.is_client() and bool(_render_credits())
     if priced_media:
@@ -2722,8 +2736,8 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
         total = 0.0 if (on_hf and not pro_hf) else _render_credits() * (len(picks) + (1 if vid else 0))
     if not confirmed and total:
         from . import cost_confirm, paused_builds
-        if total >= cost_confirm.THRESHOLD:   # F-145 (b): 100+ credits -> a cost card first; nothing renders or is held until Go ahead
-            row = paused_builds.request_confirm("ad_set_render", user, {"did": did}, thread_id=getattr(turn, "tid", None), need=total)
+        if total >= cost_confirm.THRESHOLD or (stills and len(picks) > 1):   # F-145 (b): 100+ credits -> a cost card first; nothing renders or is held until Go ahead
+            row = paused_builds.request_confirm("ad_set_render", user, {"did": did, **({"stills":{**stills, "count":len(picks)}} if stills else {})}, thread_id=getattr(turn, "tid", None), need=total)
             if row.get("status") == "awaiting_confirm": turn.emit(paused_builds.card(row))
             turn.step(sid, label=f"Ad set ready to render: about {total:g} credits", status="done",
                       detail=f"{len(picks)} ad image{'s' if len(picks) != 1 else ''}{' + a video cut' if vid else ''}. Nothing renders and no credits are used until you tap Go ahead on the card")
@@ -2732,12 +2746,12 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
     _cost = (f"Designed in-house: {_render_credits():g} credits per finished creative, about {_render_credits() * _ncred:g} in all. A render that fails costs nothing"
              if _render_credits() else "Designed in-house (no credits spent)")
     if on_hf and not pro_hf:
-        _detail = "Rendering the images and motion ad. Any fallback is labelled."
+        _detail = "Rendering the images." if stills else "Rendering the images and motion ad. Any fallback is labelled."
     elif on_hf:
         _detail = f"Up to {total:g} credits across all placements. Failed renders are free."
     else:
         _detail = _cost
-    turn.step(sid, label=f"Rendering the ad set: {len(picks)} ad image{'s' if len(picks) != 1 else ''} + a video cut", status="running", tool="build",
+    turn.step(sid, label=f"Rendering the ad set: {len(picks)} ad image{'s' if len(picks) != 1 else ''}{' + a video cut' if vid else ''}", status="running", tool="build",
               detail=_detail)
     jobs = []
     for it in picks:
@@ -3887,7 +3901,35 @@ def t_creative(turn, sid, c, user):
         turn.step(sid, label="Generation is owner-only", status="blocked", detail="Ask the workspace owner")
         return {"tool": "creative", "status": "not_allowed", "message": "Image and video generation is switched on for the workspace owner and coaches. "
                 "Ask for the ads package and I'll write the brief."}
-    if kind == "video":
+    from . import creative_requests
+    order = creative_requests.order(turn.user_text or "")
+    refs, selected = [], {}
+    if order:
+        from . import video_long
+        mode, kind = order["mode"], order["kind"]
+        if order.get("cinema_4k"):
+            selected["quality"] = "cinema_4k"
+        refs = creative_requests.thread_references(user, getattr(turn, "tid", None), mode)
+        def stop(status, message):
+            turn.step(sid, label="Review render options", status="done" if status == "options" else "blocked")
+            turn.say(message)
+            return {"tool":"creative", "kind":kind, "status":status, "credits":0, "message":message}
+        if mode in creative_requests.DIRECTIONS and not refs:
+            what = "one finished video" if mode == "video_reference" else "two images of the same shape" if mode == "keyframes" else "one finished image"
+            return stop("needs_reference", f"In Your ads, select {what} you have permission to use. Choose 9:16, 16:9 or square. Nothing was charged.")
+        if refs:
+            selected["reference_jobs"] = [ref["id"] for ref in refs]
+        if order["compare"] or order["number"] is not None:
+            duration = video_long.runtime(order["command"], default=5) if kind == "video" else None
+            placement = refs[0]["aspect"] if refs else _aspect(order["command"], kind)
+            paths = creative_requests.choices(order, duration, placement)
+            if order["compare"]:
+                return stop("options", creative_requests.menu(order, paths, duration, placement))
+            if not 1 <= order["number"] <= len(paths):
+                return stop("unavailable", "Choose an option from the current list. Nothing was charged.")
+            selected["studio_paths"] = [paths[order["number"] - 1]]
+            selected["studio_inputs"] = {"sound":"on" if "with sound" in order["command"].lower() else "off"}
+    if kind == "video" and not order:
         from . import film_plan, video_long
         if film_plan.requested(turn.user_text or "") and (video_long.runtime(turn.user_text) or 0) <= film_plan.MAX_STORYBOARD_SECONDS:
             if member and user.get("role") != "owner":
@@ -3907,7 +3949,7 @@ def t_creative(turn, sid, c, user):
             from . import media_approval
             seconds = _vl.runtime(turn.user_text, default=int(media_approval.params("ugc").get("duration") or 5))
         else:
-            seconds = _vl.runtime(turn.user_text, default=_ads.MIN_SECONDS if style else (5 if member else 10))
+            seconds = _vl.runtime(turn.user_text, default=_ads.MIN_SECONDS if style else (5 if member or selected else 10))
         try:
             from . import media_credits as _mc
             rc = _mc.video_credits(seconds)
@@ -3935,8 +3977,14 @@ def t_creative(turn, sid, c, user):
             turn.step(sid, label=f"The {kind} render needs {need:g} credits" + (f", you have {max(0.0, bal):g}" if why == "insufficient" and bal is not None else ""), status="blocked")
         return {"tool": "creative", "kind": kind, "status": "no_credits" if why == "insufficient" else "needs_quote", "credits": 0, "message": msg, "note": note}
     aspect = _aspect(turn.user_text + " " + str(c.get("prompt") or ""), kind)
+    if order and order.get("cinema_4k"):
+        aspect = "16:9"
+    if refs:
+        aspect = refs[0]["aspect"]
     turn.step(sid, label="Writing the creative brief from your profile", status="running")
     req = scrub(str(c.get("prompt") or turn.user_text))
+    if order:
+        req = order["command"]
     if kind == "video" and _vl.runtime(req) != seconds:
         req = f"{seconds}-second video. {scrub(turn.user_text) or req}"
     if kind == "video" and _aspect(req, kind) != aspect:
@@ -3960,6 +4008,8 @@ def t_creative(turn, sid, c, user):
             turn.say(message)
             return {"tool": "creative", "kind": kind, "status": "needs_script", "credits": 0, "message": message}
         brief = {"prompt": lines[0].strip(), "headline": "", "angle": ""}
+    elif refs:
+        brief = {"prompt":creative_requests.DIRECTIONS[mode], "headline":"", "angle":""}
     else:
         brief, _ = _creative_brief(kind, req, user)
     if brief.get("unavailable"):
@@ -3980,7 +4030,7 @@ def t_creative(turn, sid, c, user):
             image_copy["text_free"] = True
     prompt = mbang._de_before_after(scrub(brief["prompt"]))[:850]
     spec = f"{aspect} · with sound" if kind == "video" else f"{aspect} image · high detail"
-    if kind == "video" and not member and not presenter and not preview and seconds <= _vl.SEGMENT_SECONDS:   # the full 10-15 s ad: hook overlay, captions, VO script, 3 variations. Planning is free; rendering all shots is a separate owner press.
+    if kind == "video" and not member and not presenter and not preview and not order and seconds <= _vl.SEGMENT_SECONDS:   # the full 10-15 s ad: hook overlay, captions, VO script, 3 variations. Planning is free; rendering all shots is a separate owner press.
         from . import creative_cut
         try:
             try: prof = member_context.profile(user)   # P9 #13
@@ -3997,6 +4047,9 @@ def t_creative(turn, sid, c, user):
             pro = _ma.active() and creative_jobs.M.configured()
         except Exception: pro = False
         if pro: spec = f"Professional render · {seconds} s" if kind == "video" else f"Professional render · {aspect} image"
+    if selected and member and not pro:
+        usage.turn_side_spent(-need)
+        return stop("unavailable", "The creative studio is temporarily unavailable. Nothing was charged.")
     if member and kind == "video" and not preview and not pro and not creative_jobs._video_on():
         usage.turn_side_spent(-need)
         message = "AI video is unavailable. You can choose a motion preview using workspace credits."
@@ -4021,7 +4074,8 @@ def t_creative(turn, sid, c, user):
             j = creative_jobs.start(kind, aspect, prompt, user=user["username"], fallback=(kind != "video") or preview, ask=req,
                                     inhouse=(member and not pro) or preview, ai=True, preview=preview, copy=image_copy,
                                     turn={"mid": turn.mid, "credits": need} if need else None, pro=pro, chat_card=True,
-                                    style=style, custom_style=custom_style, seconds=seconds, hook=hook)
+                                    style=style, custom_style=custom_style, seconds=seconds, hook=hook,
+                                    **selected)
         except creative_jobs.NeedBrief as exc:
             j = {"status":"needs_brief", "message":creative_text(str(exc)) + " Nothing was charged."}
     if (j or {}).get("status") == "needs_confirmation" and not presenter:
@@ -4030,6 +4084,7 @@ def t_creative(turn, sid, c, user):
         amount = j["credit_estimate"]
         options = dict(aspect=aspect, prompt=prompt, ask=req, style=style, custom_style=custom_style,
                        hook=hook, seconds=seconds, copy=image_copy, confirmed_credits=amount)
+        options.update(selected)
         row = paused_builds.request_confirm("film_render", user, {"options":options,"kind":kind,
             "client":member_context.FOR_CLIENT.get(), "thread":turn.tid}, thread_id=turn.tid, need=amount)
         if row.get("status") == "awaiting_confirm":
@@ -4534,6 +4589,9 @@ def _run_turn(tid, mid, user, text):
     except Exception: traceback.print_exc()
     try:
         turn.emit({"t": "status", "text": "Reading your request"})
+        from . import attached_creative
+        if attached_creative.handle(turn, user):
+            return turn.finish()
         if getattr(turn, "assistant_test", None) and not getattr(turn, "att_kinds", None):   # C-4: "Test it: ..." is answered by that assistant, from its own rules
             from . import assistant_test as _astt
             _astt.answer(turn, turn.assistant_test, getattr(turn, "raw_text", None) or text); return turn.finish()
@@ -5518,7 +5576,7 @@ def _call_tool(turn, sid, c, user):
     try: return fn(turn, sid, c, user)
     finally: turn.user_text = shown
 
-def post(tid, user, text, attachments=None, regen=False):
+def post(tid, user, text, attachments=None, regen=False, *, edit_job=None):
     from . import uploads
     typed = (text or "").strip()[:20000]   # S2: what the member actually typed; action tools parse THIS (tags, names, links), never the filtered copy
     text = scrub(typed)[:20000]
@@ -5526,7 +5584,8 @@ def post(tid, user, text, attachments=None, regen=False):
         _sf = _single_flight(user, tid, text)
         if _sf: raise ValueError(_sf)
     atts = []
-    for fid in (attachments or [])[:6]:
+    if len(attachments or []) > 6: raise ValueError("Attach up to six files per message.")
+    for fid in attachments or []:
         a = uploads.load(user["username"], str(fid))
         if not a: raise ValueError("That attachment has expired. Attach it again.")
         atts.append({k: a.get(k) for k in ("id", "name", "ext", "kind", "bytes", "words", "note")} | {"owner": user["username"]})
@@ -5548,7 +5607,9 @@ def post(tid, user, text, attachments=None, regen=False):
         stop(busy[0]["id"]); busy = []              # the build halts at its next step; this STOP turn replies "Stopped." at 0 credits (A18)
     if busy: raise ValueError("Still working on the last one. Give it a moment.")
     if _WAIT["n"] >= QUEUE_MAX: raise ValueError(BUSY_MSG)   # A-14: global queue limit (checked before anything is saved)
-    if not regen: threads.add_message(tid, "user", text, meta={"attachments": atts} if atts else None)
+    if not regen:
+        upload_meta = {"attachments":atts, "attachment_client":for_client(tid,user), "edit_job":edit_job} if atts else None
+        threads.add_message(tid, "user", text, meta=upload_meta)
     if t["title"] in ("New chat", ""): threads.auto_title(tid, smart_title(text if not atts or len(text) > 14 else f"{text} {atts[0]['name']}"))
     mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running", "events": [], "w": WORKER_ID, **({"assistant": helper["name"]} if helper else {})})
     if not atts and not regen: _single_flight_mark(user, tid, text, mid)
@@ -5561,6 +5622,7 @@ def post(tid, user, text, attachments=None, regen=False):
     if typed != text:   # S2: only when the filter changed something
         try: turn.typed_text = agent_assistants.resolve(user["username"], tid, typed)[1] + full[len(run_text):]
         except Exception: turn.typed_text = None
+    turn.edit_job = edit_job
     turn.att_kinds = [a["kind"] for a in atts]; turn.atts = atts; turn.assistant = helper["name"] if helper else None
     tok = agent_assistants.ACTIVE.set(helper)
     ctx = contextvars.copy_context()
@@ -5803,9 +5865,11 @@ def regenerate(tid, user, mid):
     if not u: raise ValueError("There's nothing to answer again.")
     atts = [a.get("id") for a in (json.loads(u["meta"] or "{}").get("attachments") or []) if a.get("id")]
     m["superseded"] = True; db.x("UPDATE messages SET meta=? WHERE id=?", (json.dumps(m, default=str), mid))
-    try: return post(tid, user, u["text"], atts, regen=True)
+    try:
+        return post(tid, user, u["text"], atts, regen=True, edit_job=json.loads(u["meta"] or "{}").get("edit_job"))
     except ValueError:
-        if atts: return post(tid, user, u["text"], None, regen=True)   # an attachment that expired: answer from the text alone
+        m.pop("superseded",None)
+        db.x("UPDATE messages SET meta=? WHERE id=?", (json.dumps(m, default=str),mid))
         raise
 
 def feedback(tid, user, mid, rating, note=""):
@@ -5868,7 +5932,7 @@ def library(user, limit=300):
                 if ("creative", j.get("id")) in seen or j.get("status") in ("needs_key", "cap", "busy", "no_credits", "failed"): continue
                 seen.add(("creative", j.get("id")))
                 out.append({**base, "type": "creative", "id": j.get("id"), "title": ((j.get("copy") or {}).get("headline") if j.get("source") == "inhouse" else None) or creative_text(e.get("headline")) or f"Ad {j.get('kind')}", "kind": j.get("kind"),
-                            "status": j.get("status"), "url": j.get("url"), "aspect": j.get("aspect"), "spec": j.get("spec") or creative_text(e.get("spec")), "source": j.get("source") or "ai"})
+                            "status": j.get("status"), "url": j.get("url"), "poster": j.get("poster"), "aspect": j.get("aspect"), "spec": j.get("spec") or creative_text(e.get("spec")), "source": j.get("source") or "ai"})
     return [x for x in out if not _wk.is_test_row(x.get("title"))][:limit]
 
 _register_plus()

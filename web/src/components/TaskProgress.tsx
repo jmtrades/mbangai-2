@@ -36,6 +36,10 @@ export function useTaskProgress(active = true, threadId: number | null = null) {
             get<{ tasks: TaskProjection[]; server_time: number }>(`${P}/tasks?limit=8&thread=${encodeURIComponent(threadQ)}`),
           ]);
           if (stop) return;
+          // Validate here, before the deferred state updater runs outside this try/catch.
+          if (!Array.isArray(e?.events) || !Array.isArray(k?.tasks) || !Number.isFinite(k.server_time)) {
+            throw new Error("Incomplete progress response");
+          }
           setSt((s) => { const n = mergeEvents(s, e.events); lastSeq.current = n.lastSeq; return n; });
           setTasks(tasksForThread(k.tasks, threadId)); setSkew(k.server_time - Date.now() / 1000); setLost(false);
         } catch { if (!stop) setLost(true); }

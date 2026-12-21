@@ -1,0 +1,131 @@
+"""Narrow chat requests with explicit duration, placement or a saved image."""
+import re
+
+
+def static_spec(text):
+    found = re.fullmatch(
+        r"(?:please\s+)?(?:make|create|generate|render)(?: me)?\s+([1-3]|one|two|three)"
+        r"\s+static (?:ads?|ad images?)(?:\s+(?:in|at|for)\s+(4:5|9:16|1:1|16:9))?[.! ]*",
+        text.strip(), re.I)
+    if found:
+        value, aspect = found.groups()
+        return {"count": int(value) if value.isdigit() else
+                "zero one two three".split().index(value.lower()), "aspect": aspect or "4:5"}
+    return None
+
+
+def animate(text):
+    return bool(re.fullmatch(r"(?:please )?animate (?:this|the last|that) (?:image|photo|picture)"
+                             r"(?: (?:for |into (?:a )?)?\d{1,2}[- ]?(?:s|seconds?)(?: (?:clip|video))?)?[.! ]*",
+                             text.strip(), re.I))
+
+
+def order(text):
+    """Optional comparison and selection, with no endpoint names in either direction."""
+    if not text or len(text) > 180:
+        return None
+    parsed = re.fullmatch(
+        r"(?:(show(?: me)? render options (?:for|to)) )?(.+?)(?: using render option (\d{1,3}))?[.! ]*",
+        text.strip(), re.I)
+    if not parsed:
+        return None
+    show, phrase, number = parsed.groups()
+    command = phrase.lower()
+    if not (show or number) and re.fullmatch(
+            r"(?:please )?(?:make|create|generate|render)(?: me)? (?:a )?15[- ]?(?:seconds?|s) "
+            r"4k (?:video ad|film|video)(?: (?:in )?16:9)?(?: with sound)?", command):
+        return {"mode": "text_video", "kind": "video", "command": phrase,
+                "compare": False, "number": None, "cinema_4k": True}
+    if animate(command):
+        mode = "animate"
+    elif re.fullmatch(r"make (?:a )?variation of (?:this|the last) video", command):
+        mode = "video_reference"
+    elif command == "use this image as a style reference for a video":
+        mode = "reference"
+    elif command == "transition between my last two images":
+        mode = "keyframes"
+    elif re.fullmatch(r"make (?:a |an )?(?:static|image) ad", command) and (show or number):
+        mode = "static"
+    elif re.fullmatch(
+            r"(?:please )?(?:make|create|generate|render)(?: me)? (?:a |an )?\d{1,3}[- ]?(?:minutes?|mins?|seconds?|secs?|s)"
+            r" (?:vsl|video sales letter|video ad)(?: (?:with|without) sound)?", command):
+        mode = "text_video"
+    else:
+        return None
+    return {"mode": mode, "kind": "image" if mode == "static" else "video",
+            "command": phrase, "compare": bool(show), "number": int(number) if number else None}
+
+
+def request(text):
+    if not text or len(text) > 180:
+        return None
+    if static_spec(text):
+        return {"tool": "build", "skill": "ads", "request": text}
+    spec = order(text)
+    if spec:
+        return {"tool": "creative", "kind": spec["kind"], "prompt": text}
+    return None
+
+
+DIRECTIONS = {
+    "animate": "Animate the supplied image with a slow camera move and natural motion. Preserve the subject, lighting and composition.",
+    "reference": "Use the supplied image as a style reference. Match its colour, texture and light in an original scene.",
+    "video_reference": "Use the supplied clip as a reference. Create a new variation with the same subject and pacing.",
+    "keyframes": "Start on the first image and move smoothly to the second, with a continuous camera move.",
+}
+
+
+def thread_references(user, thread_id, mode):
+    """Only unambiguous, delivered media in this chat and the active client."""
+    from . import agent, creative_jobs, member_context
+    if not thread_id or mode not in DIRECTIONS:
+        return []
+    kind = "video" if mode == "video_reference" else "image"
+    media = [row for row in agent.library(user)
+             if row.get("type") == "creative" and row.get("kind") == kind
+             and str(row.get("thread_id")) == str(thread_id)]
+    count = 2 if mode == "keyframes" else 1
+    if len(media) < count:
+        return []
+    for row in media[:count]:
+        if (not row.get("message_id") or row.get("status") != "done"
+                or row.get("aspect") not in ("9:16", "16:9", "1:1")
+                or row["aspect"] != media[0]["aspect"]
+                or sum(r["message_id"] == row["message_id"] for r in media) != 1
+                or not creative_jobs.can_reference(row["id"], user["username"], member_context.FOR_CLIENT.get())):
+            return []
+    return list(reversed(media[:count]))
+
+
+def choices(spec, seconds, aspect):
+    """Only quote registered adapters with the requested input role, length and placement."""
+    from . import higgsfield_registry as registry
+    video_ref = spec["mode"] == "video_reference"
+    mode = "reference" if video_ref else spec["mode"]
+    if spec["kind"] == "video" and not 3 <= seconds <= 15:
+        return []
+    paths = registry.ranking(spec["kind"], mode, seconds or 1, aspect, premium=True,
+                             with_audio=registry.requests_audio(spec["command"]), video_input=video_ref)
+    if mode == "keyframes":
+        paths = [p for p in paths if registry.ENTRIES[p]["capabilities"][0] in ("animate", "keyframes")]
+    return paths
+
+
+def menu(spec, options, seconds, aspect):
+    from . import higgsfield_registry as registry
+    if not options:
+        return "No matching render option. Try a five-second vertical clip or a square image. Nothing was charged."
+    lines = [f"Choose a render for {aspect}" + (f" · {seconds} seconds" if seconds else "") + "."]
+    for i, path in enumerate(options, 1):
+        row = registry.ENTRIES[path]
+        quote = registry.quote(path, seconds or 1)
+        resolutions = row["fields"].get("resolution", {}).get("enum", [])
+        size = next((value for value in ("1080p", "2k", "4k", "720p") if value in resolutions), "")
+        if row.get("mode") in ("4k", "4k_i2v"):
+            size = "4K"
+        info = [f"Option {i}", size, f'{quote["credits"]:g} credits']
+        if spec["kind"] == "video" and "native_audio" in row["capabilities"] and row.get("mode") not in ("std", "std_i2v"):
+            info.insert(-1, "with sound" if registry.requests_audio(spec["command"]) else "sound available")
+        lines.append(" · ".join(x for x in info if x))
+    lines.append(f'For example, type “{spec["command"]} using render option 1”. You’ll review the cost before anything starts.')
+    return "\n\n".join(lines)

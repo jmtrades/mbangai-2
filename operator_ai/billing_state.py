@@ -121,7 +121,11 @@ def tick(now=None):
     if not _client(): return {"skipped": "not a client workspace"}
     _init(); now = now or time.time()
     try:
-        from . import billing_notices
+        from . import billing_notices, commas_billing, tenancy, whop_billing
+        # An already-paid account may not visit Billing again before renewal.
+        # Reconcile only from the local signed payment records, with no API call.
+        if whop_billing.provider() == "commas":
+            commas_billing.sync(tenancy.current()["id"])
         billing_notices.tick(now)   # B11: credits expiring in 7 days, annual renewal in 14 days
     except Exception:
         pass

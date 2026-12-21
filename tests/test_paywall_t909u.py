@@ -214,6 +214,16 @@ def test_unpaid_member_loads_membership_and_public_preview_shell(app, gate):  # 
     for path, needle in shell.items():
         r = c.get(path, follow_redirects=False)
         assert r.status_code == 200 and needle in r.content, (path, r.status_code, r.content[:60])
+    footer = c.get("/api/legal/business", follow_redirects=False)
+    assert footer.status_code == 200 and "draft" in footer.json()
+    assert set(footer.json()) <= {"draft", "trading_name", "entity", "address", "company_number", "vat_number"}
+    assert not paywall.member_may("/api/legal/business", "POST")
+    assert not paywall.member_may("/api/legal")
+    from operator_ai.app import client_path_ok
+    assert client_path_ok("/api/legal/business")
+    for private in ("/api/legal", "/api/legal/readiness", "/api/legal/business/private"):
+        assert not client_path_ok(private)
+        assert not paywall.member_may(private)
     home = c.get("/", headers={"accept": "text/html"}, follow_redirects=False)
     assert home.status_code == 303 and home.headers["location"] == "/membership"
     app_js = c.get("/preview/assets/app-member-bundle.js", follow_redirects=False)

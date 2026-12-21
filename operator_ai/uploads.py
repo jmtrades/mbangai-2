@@ -65,9 +65,9 @@ VISION_SYS = ("You read marketing images for a direct-response coach. Describe e
               "Transcribe every word of on-image text verbatim first, then describe layout, focal point, colours, the offer/claim being made, CTA, and anything that looks like an income claim, "
               "testimonial or before/after. Plain text, short sections: TEXT ON IMAGE, WHAT IT SHOWS, CLAIMS/CTA.")
 
-MOVIE_EXT = {"mp4", "mov", "m4v", "mkv"}          # videos: streamed to disk (up to 1 GB) and transcribed with word timings for the ad editor
+MOVIE_EXT = {"mp4", "mov", "m4v", "mkv", "webm"}          # videos: streamed to disk (up to 1 GB) and transcribed with word timings for the ad editor
 
-def save_video(user, name, src_path):
+def save_video(user, name, src_path, *, original=False):
     """A video already streamed to a temp file: moved in, checked, transcribed with word timings (cached for the video ad editor)."""
     from . import video_ads as VA
     src = Path(src_path); size = src.stat().st_size if src.exists() else 0
@@ -78,30 +78,31 @@ def save_video(user, name, src_path):
     fid = time.strftime("%Y%m%d") + secrets.token_hex(5)
     path = _dir(user) / f"{fid}.{ext}"; os.replace(src, path) if src.parent == path.parent else (path.write_bytes(src.read_bytes()), src.unlink(missing_ok=True))
     note, text = "", ""
-    try: info = VA.probe(path)
+    try: info = VA.probe(path, for_placement=True) if original else VA.probe(path)
     except VA.VideoError as e:
         if e.kind != "no_video": path.unlink(missing_ok=True); raise UploadError(f"{e.msg} {e.fix}".strip()) from None
         info = {"has_audio": True, "used": VA.MAX_SECS, "audio_only": True}
     try:
-        tr = VA.transcribe(path, info, path.with_suffix(".words.json"))
+        tr = {} if original else VA.transcribe(path, info, path.with_suffix(".words.json"))
         text = VA.plain_text(tr.get("words") or []) or tr.get("text") or ""
         if info.get("has_audio") is False: note = "Video saved. It has no sound, so there's nothing to transcribe."
     except VA.VideoError as e: note = f"Video saved. {e.msg}"
     except Exception: note = "Video saved, but I couldn't pull the words out of it."
-    if info.get("trimmed"): note = (note + " Only the first 15 minutes were transcribed.").strip()
+    if original: note = "Original ready for editing."
+    elif info.get("trimmed"): note = (note + " Only the first 15 minutes were transcribed.").strip()
     text = re.sub(r"[ \t]+", " ", text or "").strip()[:MAX_TEXT]
     meta = {"id": fid, "name": name, "ext": ext, "kind": "recording", "bytes": size, "words": len(text.split()), "note": note, "created": time.time(),
             "secs": info.get("duration"), "video": not info.get("audio_only")}
     (path.with_suffix(".json")).write_text(json.dumps({**meta, "text": text}))
     return {**meta, "preview": None, "excerpt": text[:280]}
 
-def save(user, name, data: bytes, content_type=""):
+def save(user, name, data: bytes, content_type="", *, original=False):
     if not data: raise UploadError("That file is empty.")
     _refuse_known_bad(data)   # before anything is written, parsed or sent to a model
     _n = _safe_name(name)
     if "." in _n and _n.rsplit(".", 1)[-1].lower() in MOVIE_EXT:
         tmp = _dir(user) / f".in-{secrets.token_hex(6)}"; tmp.write_bytes(data)
-        return save_video(user, name, tmp)
+        return save_video(user, name, tmp, original=original)
     if len(data) > MAX_BYTES: raise UploadError("That file is over 40 MB. For long videos, upload the audio (or paste the transcript) instead.")
     name = _safe_name(name); ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
     ct = (content_type or "").split(";")[0].lower()
@@ -134,7 +135,8 @@ def save(user, name, data: bytes, content_type=""):
         elif ext == "docx": text = _docx(data)
         elif ext in IMG_EXT:
             kind = "image"
-            if not llm.real_available(): note = "Image saved. Image reading needs the AI connection, which is off right now."
+            if original: note = "Original ready for editing."
+            elif not llm.real_available(): note = "Image saved. Image reading needs the AI connection, which is off right now."
             else:
                 try: text = llm.vision(VISION_SYS, f"File name: {name}. Read this image.", [(data, MIME.get(ext, "image/png"))], max_tokens=700)
                 except llm.LLMError: note = "Image saved, but I couldn't read it just now."

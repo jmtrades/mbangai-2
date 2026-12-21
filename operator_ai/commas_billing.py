@@ -96,6 +96,11 @@ def catalog():
                 continue
             title = f"{units:,} credits" if kind == "credits" else f"{units} Video Ad credit" + ("s" if units > 1 else "")
             items[code] = dict(title=title, cents=cents, units=units, kind=kind)
+        # Never replace a merchant-defined SKU or sell a second price for the same balance.
+        sizes = {item["units"] for item in items.values() if item["kind"] == "credits"}
+        for code, (units, cents) in price_book.COMMAS_WORKSPACE_PACKS.items():
+            if units not in sizes and code not in addons:
+                items[code] = dict(title=f"{units:,} credits", cents=cents, units=units, kind="credits")
     return items
 
 
@@ -337,6 +342,20 @@ def _time(value):
         return 0
 
 
+def _paid_through(order, sub, paid_at, *, checkout=False):
+    """Only a verified payment can supply a fallback date. Reject malformed dates."""
+    days = order["units"]
+    end = sub.get("end_date")
+    if checkout and end in (None, ""):
+        end = sub.get("next_renewal_date")
+    if end in (None, ""):
+        if checkout and order["sku"] != "yearly":
+            return 0  # monthly checkout still requires the provider renewal date
+        return paid_at + days * 86400
+    stamp = _time(end)
+    return stamp if paid_at < stamp <= paid_at + (days + 4) * 86400 else 0
+
+
 def _amount_ok(value, cents):
     try:
         return Decimal(str(value)) == Decimal(cents) / 100
@@ -401,8 +420,11 @@ def _record(c, row, kind, data, occurred):
             return "review"
         if data.get("payment_type", "subscription") != "subscription":
             return "review"
-        end = _time(sub.get("end_date")) or occurred + row["units"] * 86400
-        if end <= occurred or end > occurred + (row["units"] + 4) * 86400:
+        paid_at = _time(data["paid_at"]) if "paid_at" in data else occurred
+        if not row["created"] - 300 <= paid_at <= occurred + 300:
+            return "review"
+        end = _paid_through(row, sub, paid_at)
+        if not end:
             return "review"
         c.execute("""UPDATE commas_orders SET subscription=?, paid_until=max(paid_until,?),
                      paid=coalesce(paid,?),applied=0 WHERE ref=?""", (subid, end, payment, ref))
@@ -507,8 +529,12 @@ def _access(tid):
     with db.use(db.DB):
         if not db.q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='commas_orders'", one=True):
             return None
-        return db.q("""SELECT max(paid_until) AS expires FROM commas_orders
-                       WHERE tenant=? AND env=? AND kind='membership' AND paid IS NOT NULL GROUP BY tenant""", (tid,mode()), one=True)
+        # Pick the SKU and end from the same order. A newer active switch
+        # wins, but an expired or refunded order cannot cancel a paid term.
+        return db.q("""SELECT sku, paid_until AS expires, closed FROM commas_orders
+                       WHERE tenant=? AND env=? AND kind='membership' AND paid IS NOT NULL
+                       ORDER BY (paid_until>?) DESC, created DESC, paid_until DESC, rowid DESC LIMIT 1""",
+                    (tid, mode(), time.time()), one=True)
 
 
 def active(tid):
@@ -518,10 +544,14 @@ def active(tid):
 
 def sync(tid):
     """A missed cancellation cannot leave an indefinite paid plan. Honor other providers and owner grants."""
-    from . import whop_billing
+    from .membership_access import set_membership
     row = _access(tid)
     if row:
-        whop_billing._set(tid, row["expires"] > time.time(), "paid period", source="commas")
+        current = row["expires"] > time.time()
+        period = ("y", row["expires"]) if current and row["sku"] == "yearly" else ("m", None)
+        set_membership(tid, current, "paid period", source="commas", period=period)
+        if current:
+            return row
 
 
 def apply(ref):
@@ -628,8 +658,8 @@ def reconcile(tid, ref):
             buyers = {(r.get("fan") or {}).get("id") for r in rows}
             if len(buyers) != 1 or not all(buyers):
                 return {"confirmed": False}
-        sale = max(rows, key=lambda x: _time(x.get("transaction_date")))
-        when = _time(sale.get("transaction_date"))
+        sale = max(rows, key=lambda x: _time(x.get("transaction_date") or x.get("paid_at")))
+        when = _time(sale.get("transaction_date") or sale.get("paid_at"))
         if (not sale.get("id") or sale.get("refunds") != [] or not _amount_ok(sale.get("amount"), order["cents"])
                 or (sale.get("product") or {}).get("id") != order["item"]
                 or sale.get("currency", "USD") != "USD" or sale.get("status", "succeeded") not in ("success", "succeeded")
@@ -642,16 +672,26 @@ def reconcile(tid, ref):
                 return {"confirmed": False}
             if subs[0].get("user_id") and subs[0]["user_id"] != (sale.get("fan") or {}).get("id"):
                 return {"confirmed": False}
-            end = _time(subs[0].get("next_renewal_date"))
-            if not time.time() < end <= when + (order["units"] + 4) * 86400:
+            paid_at = _time(sale["paid_at"]) if "paid_at" in sale else when
+            if not order["created"] - 300 <= paid_at <= time.time() + 300:
+                return {"confirmed": False}
+            end = _paid_through(order, subs[0], paid_at, checkout=True)
+            if end <= time.time():
                 return {"confirmed": False}
         with _store() as c:
             if c.execute("SELECT 1 FROM commas_events WHERE ref=? AND kind IN ('refund.created','dispute.created','dispute.updated')", (ref,)).fetchone():
                 return {"confirmed": False}
+            transaction = "txn:" + str(sale["id"])
+            if c.execute("SELECT 1 FROM commas_orders WHERE env=? AND paid=? AND ref<>?",
+                         (order["env"], transaction, ref)).fetchone():
+                return {"confirmed": False}
             c.execute("""UPDATE commas_orders SET paid=coalesce(paid,?),paid_until=max(paid_until,?),applied=0
                       WHERE ref=? AND (paid IS NULL OR paid_until<?)""",
-                      ("txn:" + str(sale["id"]), end, ref, end))
-    apply(ref)
+                      (transaction, end, ref, end))
+    if order["kind"] == "membership" and order["applied"] and not lookup:
+        sync(tid)  # repair a pre-upgrade wallet on a previously confirmed return
+    else:
+        apply(ref)
     with db.use(db.DB):
         result = db.q("SELECT applied,kind,paid_until FROM commas_orders WHERE ref=?", (ref,), one=True)
     return {"confirmed": bool(result["applied"] and (result["kind"] != "membership" or result["paid_until"] > time.time()))}
@@ -709,6 +749,26 @@ def recent_order(tid, kind):
     return "/checkout/commas/return?order=" + r["ref"] if r else None
 
 
+def next_url(kind):
+    """Where a confirmed order sends the buyer. Membership opens setup; extras return to Credits."""
+    return "/#/agent" if kind == "membership" else "/#/credits"
+
+
+def order_next_url(tid, ref):
+    """Look up this workspace's order and return its post-payment path. Unknown or foreign orders stay on Credits."""
+    if not isinstance(ref, str) or not re.fullmatch("[0-9a-f]{32}", ref):
+        return "/#/credits"
+    try:
+        with db.use(db.DB):
+            if not db.q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='commas_orders'", one=True):
+                return "/#/credits"
+            row = db.q("SELECT kind FROM commas_orders WHERE ref=? AND tenant=? AND env=?",
+                       (ref, tid, mode()), one=True)
+        return next_url(row["kind"]) if row else "/#/credits"
+    except Exception:
+        return "/#/credits"
+
+
 def _workspace():
     if not tenancy.is_client():
         raise HTTPException(403, "Open your member workspace first.")
@@ -733,7 +793,8 @@ def check(p: dict, u=Depends(auth.require("usage_admin"))):
         raise HTTPException(422, "Check the order link and try again.")
     if not configured():
         raise HTTPException(503, "Payment verification is unavailable.")
-    return reconcile(_workspace(), order)
+    tid = _workspace()
+    return {**reconcile(tid, order), "next_url": order_next_url(tid, order)}
 
 
 def _page(title, content, script="", embedded=False):
@@ -777,7 +838,7 @@ async function go() {
     const data = await r.json();
     if (!r.ok) {msg.textContent = data.detail || 'Please sign in again.'; action.disabled=false; return;}
     if (checking) {
-      if (data.confirmed) {msg.textContent='Payment confirmed. Opening your workspace…'; location.replace('/#/credits'); return;}
+      if (data.confirmed) {msg.textContent='Payment confirmed. Opening your workspace…'; const next=data.next_url; location.replace(typeof next==='string'&&/^\\/#\\/[A-Za-z0-9][A-Za-z0-9_/?=&%-]*$/.test(next)?next:'/#/credits'); return;}
       msg.textContent = 'We’re checking your payment. Please don’t pay twice.';
       if (retries++ < 4) timer = setTimeout(go, 15000);
       else msg.textContent = 'Confirmation is taking longer than usual. Check again or contact support before retrying payment.';
@@ -877,4 +938,5 @@ def page(request: Request, item: str):
 def result_page(request: Request, order: str):
     if not auth.current(request) or not tenancy.is_client():
         return _page("Sign in to check your order", "<p><a class='btn' href='/#/signin'>Sign in</a></p>")
-    return _page("Check your payment", _button("status", order, "Check again") + "<a href='/#/credits'>Open workspace</a>", _SCRIPT)
+    href = order_next_url(tenancy.current()["id"], order)
+    return _page("Check your payment", _button("status", order, "Check again") + f"<a href='{href}'>Open workspace</a>", _SCRIPT)

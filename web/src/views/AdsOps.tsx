@@ -49,7 +49,7 @@ export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) 
         defaultText={client ? `Make ads for this client.\n${initialBrief}` : "Make ads for my main offer: cold traffic to the webinar / booked call"} extra={(d) => <AdCards did={d.id} client={client} />} /></div>
       {(me.user.role === "owner" || me.user.role === "coach") && <YourAds client={client} initialBrief={initialBrief} />}
       {(me.user.role === "owner" || (!ws && me.user.role === "coach")) && <details className="mb-4" onToggle={e => setShowEditor(e.currentTarget.open)}>
-        <summary className="cursor-pointer rounded-md border px-4 py-3 text-sm font-medium">Edit a saved image or use a video reference</summary>
+        <summary className="cursor-pointer rounded-md border px-4 py-3 text-sm font-medium">Create a film from a brief, edit an image or use a video reference</summary>
         {showEditor && <AdGenerator key={client} client={client} initialBrief={initialBrief} />}
       </details>}
       </>}</AdClient>

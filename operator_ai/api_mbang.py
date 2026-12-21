@@ -314,6 +314,10 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
         if kind == "image" and not (pro or (not member and creative_jobs.M.configured()) or creative_jobs.M.xai_image_on()):
             return {"kind": kind, "status": "not_available", "charged": 0, "message": "AI photography is unavailable. No render started."}
         options["direction"] = d
+    if body.get("cinema_4k") is True:
+        if not ai_video:
+            raise HTTPException(400, "Choose a 15-second video for this format.")
+        options["quality"] = "cinema_4k"
     if body.get("reference_jobs"):
         if body.get("reference_permission") is not True:
             raise HTTPException(400, "Confirm that you have permission to reuse these files.")
@@ -368,6 +372,9 @@ def creatives_limits(u=Depends(R("mbang"))):
     lim["image_credits"] = media_credits.image_credits()
     lim["video_credits_per_second"] = media_credits.video_credits(1)
     lim["rerender_credits"] = 0
+    from . import cinema_offer
+    lim["cinema_4k"] = bool((lim.get("on") if tenancy.is_client() else creative_jobs.M.configured())
+                            and cinema_offer.available())
     if tenancy.is_client():
         lim["presenter"] = {"consented": bool(creative_jobs.presenter_consent()), "consent_text": creative_jobs.PRESENTER_CONSENT,
                             "looks": list(creative_jobs.PRESENTER_LOOKS), "max_words": creative_jobs.PRESENTER_MAX_WORDS, "label": creative_jobs.PRESENTER_LABEL}
@@ -490,10 +497,20 @@ def video_project_edit(pid: str, body: dict = Body(default={}), u=Depends(R("mba
 @router.post("/api/mbang/video-projects/{pid}/scenes/{index}/attach")
 async def video_project_attach(pid: str, index: int, request: __import__("fastapi").Request, name: str = "clip.mp4",
                                source_type: str = "uploaded_clip", u=Depends(R("mbang"))):
-    from . import uploads, video_projects
-    data = await request.body()
+    from . import uploads, video_projects, api_agent
+    row = video_projects.get_raw(pid)
+    if not row or (row.get("username") and row["username"] != u["username"]):
+        raise HTTPException(404, "not found")
+    if not 0 <= index < len(row["scenes"]):
+        raise HTTPException(400, "Choose an existing scene.")
     try:
-        saved = uploads.save(u["username"], name[:200], data, request.headers.get("content-type", ""))
+        saved = await api_agent.upload(request, name=name, u=u, original=True)
+        if saved.get("kind") == "image":
+            source_type = "member_real_face" if source_type == "member_real_face" else "uploaded_image"
+        elif saved.get("video"):
+            source_type = "uploaded_clip"
+        else:
+            raise HTTPException(400, "Attach a photo or a video with a picture.")
         path = uploads.file_path(u["username"], saved.get("id") or saved.get("fid"))
         if not path:
             raise HTTPException(400, "The upload didn't save.")

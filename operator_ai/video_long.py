@@ -170,8 +170,15 @@ def last_frame(src, dest, aspect):
     from PIL import Image, ImageStat
     w, h = {"9:16": (1080, 1920), "16:9": (1920, 1080), "1:1": (1080, 1080)}[aspect]
     for offset in (.12, .4, .8, 1.3):
-        _ff("-sseof", -offset, "-i", src, "-frames:v", "1", "-vf",
-            f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1", "-threads", "1", dest)
+        # At low or variable frame rates the first seek can land past the
+        # last video frame. ffmpeg -xerror treats an empty output as a failure.
+        Path(dest).unlink(missing_ok=True)
+        try:
+            _ff("-sseof", -offset, "-i", src, "-frames:v", "1", "-vf",
+                f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1", "-threads", "1", dest)
+        except subprocess.CalledProcessError:
+            Path(dest).unlink(missing_ok=True)
+            continue
         if Path(dest).is_file():
             with Image.open(dest) as frame:
                 stats = ImageStat.Stat(frame.convert("L").resize((128, 128)))
@@ -192,7 +199,7 @@ def _audible(src):
     return float(peak[1]) > -90.0
 
 
-def stitch(paths, dest, *, fades=()):
+def stitch(paths, dest, *, fades=(), canvas=None, stills=None, keep_clips=None):
     """Encode constant-format segments first. Joining streams from unrelated encoders is unsafe."""
     import tempfile
     files = [Path(p) for p in paths]
@@ -200,15 +207,24 @@ def stitch(paths, dest, *, fades=()):
         raise ValueError("A requested clip is missing.")
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
-    streams = [probe(p) for p in files]
+    # For member uploads keep every edge, including captions and product packaging.
+    # One normalisation pass also produces the editor's reusable scene clips.
+    streams = [({}, {}, stills[i]) if stills and i in stills else probe(p) for i,p in enumerate(files)]
     v = streams[0][0]
-    w, h = v["width"] // 2 * 2, v["height"] // 2 * 2
+    w, h = canvas or (v["width"] // 2 * 2, v["height"] // 2 * 2)
     sound = any(a for _, a, _ in streams)
     with tempfile.TemporaryDirectory(dir=dest.parent) as td:
         work = Path(td)
         for i, (src, (_, audio, duration)) in enumerate(zip(files, streams)):
             vf = f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1,fps=30,format=yuv420p"
             args = ["-i", src]
+            if canvas:
+                args = ["-protocol_whitelist", "file", "-i", src]
+                vf = (f"scale={w}:{h}:force_original_aspect_ratio=decrease,"
+                      f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p,")
+                if stills and i in stills:
+                    vf += f"tpad=stop_mode=clone:stop_duration={duration},"
+                vf += "fps=30"
             if sound and not audio:
                 args += ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]
             args += ["-map", "0:v:0", "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-threads", "2", "-crf", "17"]
@@ -239,6 +255,11 @@ def stitch(paths, dest, *, fades=()):
         else:
             args += ["-c:v", "copy", "-c:a", "aac", "-af", "aresample=async=1:first_pts=0"] if sound else ["-c:v", "copy"]
         _ff(*args, "-movflags", "+faststart", dest, timeout=600)
+        if keep_clips:
+            if len(keep_clips) != len(files):
+                raise ValueError("Scene count changed")
+            for i, target in enumerate(keep_clips):
+                (work / f"{i}.mp4").replace(target)
     if abs(probe(dest)[2] - sum(s[2] for s in streams)) > .45:
         raise ValueError("Unexpected merged duration")
     return dest

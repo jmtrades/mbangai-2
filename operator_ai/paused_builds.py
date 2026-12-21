@@ -127,7 +127,22 @@ STATUS = {"paused": "paused_for_credits", "confirm": "awaiting_confirm"}
 def public(r):
     if not r: return None
     msg = message(r["need"]) if r["status"] == "paused" else confirm_message(r["action"], r["need"]) if r["status"] == "confirm" else None
-    return {"id": r["id"], "action": r["action"], "kind": LABEL.get(r["action"], r["action"]), "title": TITLE.get(r["action"], LABEL.get(r["action"], r["action"])),
+    info = {}
+    if r["action"] in ("ad_set_render", "film_render"):
+        try:
+            inputs = json.loads(r["answers"])
+            if inputs.get("stills"):
+                stills = inputs["stills"]
+                info["render_summary"] = f'{int(stills["count"])} static ads in {stills["aspect"]}. Only delivered images use credits.'
+            elif (inputs.get("options") or {}).get("quality") == "cinema_4k":
+                info["render_summary"] = ("15 seconds · 4K widescreen · sound included. Uses your workspace "
+                                          "balance only. No card payment or automatic top-up.")
+            elif (inputs.get("options") or {}).get("reference_jobs"):
+                info["render_summary"] = ("Use the selected media in this chat. By confirming, you agree you have permission "
+                                          "to use it for this video.")
+        except (ValueError, KeyError, TypeError, AttributeError):
+            pass
+    return {**info, "id": r["id"], "action": r["action"], "kind": LABEL.get(r["action"], r["action"]), "title": TITLE.get(r["action"], LABEL.get(r["action"], r["action"])),
             "status": STATUS.get(r["status"], r["status"]),
             "need_credits": r["need"], "message": msg, "slug": r["slug"], "created": r["created"], "thread_id": r["thread_id"]}
 
@@ -191,7 +206,7 @@ def card(row):
     except Exception: bal = 0.0
     need = float(row.get("need_credits") or 0)
     return {"t": "card", "kind": "cost_confirm", "id": row["id"], "action": row["action"], "credits": need, "balance": bal, "title": TITLE.get(row["action"], ""),
-            "balance_after": round(bal - need, 2), "short": bal < need, "what": WHAT.get(row["action"], ""), "status": row["status"],
+            "balance_after": round(bal - need, 2), "short": bal < need, "what": row.get("render_summary") or WHAT.get(row["action"], ""), "status": row["status"],
             "label": LABEL.get(row["action"], "build")}
 
 

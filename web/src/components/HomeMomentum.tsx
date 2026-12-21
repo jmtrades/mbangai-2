@@ -29,7 +29,9 @@ export function HomeMomentum({ onPick }: { onPick: (t: string) => void }) {
   const [said, setSaid] = React.useState("");
   const load = React.useCallback(() => { api<Home>(`${ASK_API}/home`).then(setD).catch(() => setD(null)); }, []);   // off or failing: the page is as it was
   React.useEffect(() => { load(); }, [load]);
-  if (!d) return null;
+  if (!d || !Array.isArray(d.milestones) || !Array.isArray(d.next) || !d.progress ||
+      !Array.isArray(d.momentum?.week) || !d.checkin || (d.checkin.due && !Array.isArray(d.checkin.options)) ||
+      (d.recap && !Array.isArray(d.recap.lines))) return null;
   const fresh = d.milestones.filter((m) => m.new);
   const seen = () => { api(`${ASK_API}/home/seen`, { ids: fresh.map((m) => m.id) }).then(load).catch(() => undefined); };
   const dismiss = (id: string) => { api(`${ASK_API}/home/dismiss`, { id }).then(load).catch(() => undefined); };
