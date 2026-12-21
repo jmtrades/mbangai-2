@@ -1,7 +1,7 @@
 """Rules-only teaching decks built from confirmed creator inputs."""
 import re
 
-from . import member_context
+from . import deck_action, member_context, workshop_activity
 
 
 def confirmed(user):
@@ -45,6 +45,8 @@ def workshop(facts, title=""):
     # testimonial, price or booking path to fill a missing field.
     lab = len(steps) >= 3
     clinic = not lab and bool(questions)
+    activities = [workshop_activity.exercise(step) for step in steps] if lab else []
+    first = activities[0] if activities else None
     title = title or (result if lab else questions[0] if clinic else pain)
     title = title[:1].upper() + title[1:]
     add("Live workshop" if lab else "Open clinic" if clinic else "Field study", title,
@@ -56,21 +58,31 @@ def workshop(facts, title=""):
                 f"Read the question aloud. {questions[0]} Ask for a show of hands and revisit the vote after the demonstration.")
         else:
             add("Opening poll", "What made you hesitate?", questions, "Let the room pick the first question. Save the others for the close.")
+    elif first:
+        add("Starting point", pain, [first.title], f"Take an example from {audience}. {first.revisit}")
     else:
         add("Starting point", pain if lab else "Where do you notice it first?",
             ["Recall the last time it happened.", "What did you try next?"], f"Take one example from {audience}. Keep their wording.")
-    add("Goal", "What would you like to see change?" if lab else result,
-        [result if lab else "What would count as progress in your example?"], "Describe an observable change without promising a result.")
-    add("Diagnosis", "Where did you lose the sequence?" if lab else "What gets in the way?" if clinic else "What else changed?", [pain, "Which part can you test today?"], "Ask for a specific moment when this becomes a problem.")
+    if first:
+        add("Goal", f"One task for {audience}", [result, *contents[:1]], "Show what the room will make or examine.")
+        add("Diagnosis", first.check, [*questions[:2], pain], first.revisit)
+    else:
+        add("Goal", "What would you like to see change?" if lab else result,
+            [result if lab else "What would count as progress in your example?"], "Describe an observable change without promising a result.")
+        add("Diagnosis", "Where did you lose the sequence?" if lab else "What gets in the way?" if clinic else "What else changed?", [pain, "Which part can you test today?"], "Ask for a specific moment when this becomes a problem.")
     if lab:
-        add("Walkthrough", "Follow the whole sequence", [f"Step {i}. {t}" for i, t in enumerate(steps, 1)],
+        add("Walkthrough", f"How {offer} works", [f"Step {i}. {t}" for i, t in enumerate(steps, 1)],
             "Run through the sequence once before pausing for practice.")
         for i, step in enumerate(steps, 1):
-            if i == 1:
-                prompts = ["Record your starting point.", "What would you need to repeat this step?"]
+            activity = activities[i - 1]
+            if activity and activity not in activities[:i - 1]:
+                prompts = list(activity.prompts)
+                note = f"{activity.check} {activity.revisit}"
+            elif i == 1:
+                prompts = [f"Start with {contents[0]}." if contents else pain, "What would you need to repeat this step?"]
                 note = f"Demonstrate the setup. Ask someone to point out where this can happen. {pain}"
             elif i == len(steps):
-                prompts = ["Compare your result with the starting point.", "What changed? What stayed the same?"]
+                prompts = [result, "What changed from your first attempt?"]
                 note = f"Ask for an observation that supports or challenges the goal. {result}"
             else:
                 prompts = [f"From step {i - 1} — {steps[i - 2]}", "What has to stay the same?" if i == 2 else
@@ -78,10 +90,10 @@ def workshop(facts, title=""):
                 note = f"Show how this step sets up the next one. {steps[i]}"
             add(f"Practice {i}", step, prompts, note)
             if i == 1:
-                add("Checkpoint", "Where could this go wrong?", [pain, "What can you check before moving on?"],
+                add("Checkpoint", "Where could this go wrong?", [pain, first.revisit if first else "What can you check before moving on?"],
                     f"Invite a volunteer to check the setup before the next action. {steps[i]}")
             elif i == len(steps) - 1:
-                add("Prediction", "What do you expect to see?", [result, "Write down one sign you could look for."],
+                add("Prediction", activities[-1].title if activities[-1] else "What do you expect to see?", [result, "Write down one sign you could look for."],
                     f"Collect predictions before you demonstrate the last step. {steps[-1]}")
         add("Rehearsal", "Rebuild the sequence from memory", ["Where did you start?", "Which step changed the outcome?"],
             f"Give the room a quiet minute. Then reveal the order. {' → '.join(steps)}")
@@ -112,8 +124,9 @@ def workshop(facts, title=""):
     add("Troubleshooting", "What if the problem comes back?", [pain, "Where would you restart?"], f"Return to the first action. {steps[0]}")
     add("Reflection", "How close did you get?", [result], "Ask for one observation that supports their answer.")
     add("Takeaway", "Your next practice session", steps, "Have each participant choose one thing to repeat independently.")
-    invitation = "Practise the sequence together" if lab else "Bring your question to the workshop" if clinic else "Take the experiment further"
-    add("Invitation", invitation, [offer, steps[-1]], "Explain the difference between independent practice and the offer.")
+    invitation = f"Inside {offer}" if lab else "Bring your question to the workshop" if clinic else "Take the experiment further"
+    invitation_body = [*contents[:1], steps[-1]] if lab else [offer, steps[-1]]
+    add("Invitation", invitation, invitation_body, "Explain the difference between independent practice and the offer.")
     add("Who it suits", audience, [pain, result], "Describe who could benefit and where the limits are.")
     if contents:
         add("Included", offer, contents, "Show one real item from the offer. Only describe what is included.")
@@ -123,7 +136,8 @@ def workshop(facts, title=""):
     add("Discussion", "What would you ask before joining?", discussion,
         "Answer using confirmed terms. Flag anything that still needs checking.")
     add("Decision", "Where will you start?" if lab else "Which question matters most?" if clinic else "What will you test next?", questions[:1] or [steps[0]], "Give the room time to decide if they want help.")
-    add("Next step", value("funnel") or "Ask about the next session", [offer], "Share the real sign-up details once and pause.")
+    action, target = deck_action.invitation(facts, f"Ask about {offer}")
+    add("Next step", _one_line(action, 100), [offer] if target or facts.get("funnel") else [result], "Share the real sign-up details once and pause.")
     return title, slides
 
 

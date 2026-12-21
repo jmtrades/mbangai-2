@@ -20,7 +20,7 @@ from __future__ import annotations
 import base64, colorsys, contextvars, hashlib, io, json, re, shutil, time, zlib
 from pathlib import Path
 
-from . import ad_design as D, brand_fonts, pdfout
+from . import ad_design as D, brand_fonts, deck_action, pdfout
 
 FLAG = "design.decks"
 W, H, M = 960.0, 540.0, 64.0
@@ -330,12 +330,11 @@ def _draw(th, s, i, n, title, k):
         y = S.text(110, y, W - 220, s["head"], (44, 38, 33, 28, 24), P["band_ink"], P["band"], True, True, "c", hmax=180, role="title") + 22
         S.rect(W / 2 - 36, y, 72, 5, P["band_accent"]); y += 28
         for b in s["body"][:4]: y = S.text(150, y, W - 300, b, (22, 20, 18, 16, 14), P["band_muted"], P["band"], align="c", hmax=62, role="bullet") + 10
-        from . import cta_dest
-        dest = cta_dest.pdf_uri()
-        label = "Book a call"
-        bw = 200.0
-        S.rect(W / 2 - bw / 2, min(y + 8, H - 90), bw, 40, P["accent"], r=10, role="cta", link=dest)
-        S.text(W / 2 - bw / 2, min(y + 18, H - 80), bw, label, 16, P["on_accent"], P["accent"], True, align="c", hmax=22, role="cta")
+        if th.get("closing_action"):
+            dest, label = th["closing_action"]
+            bw, by = 200.0, min(y + 8, H - 90)
+            S.rect(W / 2 - bw / 2, by, bw, 40, P["accent"], r=10, role="cta", link=dest)
+            S.text(W / 2 - bw / 2, by + 10, bw, label, 16, P["on_accent"], P["accent"], True, align="c", hmax=22, role="cta")
         S.text(M, H - 34, 520, pdfout._fit(title, 9, 500), 9, P["band_muted"], P["band"], role="foot")
         S.text(W - M - 80, H - 34, 80, f"{i + 1} / {n}", 9, P["band_muted"], P["band"], align="r", role="foot")
         return S
@@ -448,6 +447,8 @@ def build(slides, title, username=None, style=None, nonce=0, avoid=(), topic="")
         if _r and _ms.any_rule(_r): S = norm([dict(s, head=_ms.apply(s["head"], _r), body=[_ms.apply(x, _r) for x in s["body"]]) for s in S]); title = _ms.apply(title, _r) or title
     except Exception: pass
     th = theme(title, topic or " ".join(x["head"] for x in S[:3]), username, style, nonce, avoid)
+    if len(S) >= 3:
+        th["closing_action"] = deck_action.resolve(username, S[-1])
     fixed = []
     capped = []   # no layout draws more than a handful of points, so a longer slide continues on the next one: nothing is ever left off
     for i, s in enumerate(S):
@@ -536,6 +537,7 @@ def _pics(scenes):
 
 # ------------------------------------------------------------------ PowerPoint
 def to_pptx(deck, footer=""):
+    from . import design_system
     from pptx import Presentation
     from pptx.util import Pt, Emu
     from pptx.dml.color import RGBColor
@@ -559,6 +561,8 @@ def to_pptx(deck, footer=""):
                 if p.get("line"): sh.line.color.rgb = rgb(p["line"]); sh.line.width = Pt(1.25)
                 else: sh.line.fill.background()
                 sh.shadow.inherit = False
+                if p.get("role") == "cta" and deck_action.destination(p.get("link")):
+                    sh.click_action.hyperlink.address = p["link"]
             elif p["k"] == "image" and p.get("_pic"):
                 sl.shapes.add_picture(io.BytesIO(p["_pic"][0]), E(p["x"]), E(p["y"]), E(p["w"]), E(p["h"]))
             elif p["k"] == "text":
@@ -579,7 +583,7 @@ def to_pptx(deck, footer=""):
                 # text box. Budget for a wider bundled sans as well as the
                 # chosen face and preserve the approved breaks explicitly.
                 intact = " ".join(lines) == " ".join(p["t"].split())
-                reserve = brand_fonts.face("sora", bool(p["bold"])) if face and intact else None
+                reserve = brand_fonts.face(design_system.PAIR["modern"][1], bool(p["bold"])) if face and intact else None
                 if reserve and lines and all(face.width(line, size) and reserve.width(line, size) for line in lines):
                     widest = max(font.width(line, size) for line in lines for font in (face, reserve))
                     size *= min(1, p["w"] * .96 / widest)
@@ -605,6 +609,10 @@ def to_pptx(deck, footer=""):
                     f.bold = bool(p["bold"])
                     f.color.rgb = rgb(p["colour"])
                     f.name = face.family if face else p["font"]
+                if p.get("role") == "cta":
+                    target = _action(sc)
+                    if target:
+                        tb.click_action.hyperlink.address = target["link"]
         if title is not None: tree.remove(title._element)                          # no headline on this slide: no empty placeholder left behind
         notes = "\n\n".join(x for x in (sc.get("notes"), footer) if x)
         if notes: sl.notes_slide.notes_text_frame.text = notes
@@ -778,20 +786,31 @@ def to_pngs(scenes, scale=2.0, browser=True):
             from . import swallowed; swallowed.note("deck_design.png_browser", e)
     return [_png_plain(sc, scale) for sc in scenes], "plain"
 
+def _action(scene):
+    return next((p for p in scene["p"] if p.get("role") == "cta" and p["k"] == "rect"
+                 and deck_action.destination(p.get("link"))), None)
+
+
+def _action_overlay(scene):
+    button = _action(scene)
+    if not button:
+        return ""
+    label = next((p["t"] for p in scene["p"] if p.get("role") == "cta" and p["k"] == "text"), "View details")
+    coords = f'left:{button["x"]/W:.5%};top:{button["y"]/H:.5%};width:{button["w"]/W:.5%};height:{button["h"]/H:.5%}'
+    return (f'<a class="deck-action" href="{_e(button["link"])}" rel="noopener noreferrer" '
+            f'aria-label="{_e(label)}" style="{coords}"></a>')
+
+
 def to_html(deck, footer=""):
     scenes = _pics(deck["scenes"]); n = len(scenes); t = _e(deck["title"])
     words = lambda sc: f'<div class="sr"><h2>{_e(sc.get("head") or "")}</h2><ul>' + "".join(f"<li>{_e(x)}</li>" for x in sc.get("body") or []) + "</ul></div>"   # the slide's words for screen readers and copy/paste
     faces, fonts = _web_fonts(scenes)
-    cards = "".join(f'<section class="s" aria-label="Slide {i + 1} of {n}"><div class="f" aria-hidden="true">{slide_svg(sc, fonts=fonts)}</div>{words(sc)}' + (f'<aside><b>Speaker notes</b> {_e(sc["notes"])}</aside>' if sc.get("notes") else "") + "</section>" for i, sc in enumerate(scenes))
+    cards = "".join(f'<section class="s" aria-label="Slide {i + 1} of {n}"><div class="f"><div aria-hidden="true">{slide_svg(sc, fonts=fonts)}</div>{_action_overlay(sc)}</div>{words(sc)}' + (f'<aside><b>Speaker notes</b> {_e(sc["notes"])}</aside>' if sc.get("notes") else "") + "</section>" for i, sc in enumerate(scenes))
     css = (".sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}" "body{margin:0;background:#e9e6df;font:15px/1.5 -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#16181d}.top{text-align:center;font-size:13px;color:#555;margin:18px 12px 0}"
-           ".s{width:min(1100px,94vw);margin:22px auto}.f{aspect-ratio:16/9;border-radius:10px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.14);background:#fff}.f svg{display:block;width:100%;height:100%}"
+           ".s{width:min(1100px,94vw);margin:22px auto}.f{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.14);background:#fff}.f>div{height:100%}.deck-action{position:absolute}.deck-action:focus-visible{outline:3px solid currentColor;box-shadow:0 0 0 6px #fff}.f svg{display:block;width:100%;height:100%}"
            "aside{margin:8px 4px 0;font-size:13px;color:#555}@media print{@page{size:13.333in 7.5in;margin:0}body{background:#fff}.top,aside{display:none}.s{width:13.333in;margin:0;break-after:page}.f{border-radius:0;box-shadow:none}}")
-    from . import cta_dest
-    href = cta_dest.html_href()
-    cta = (f'<p class="top"><a class="btn" href="{_e(href)}">Book a call</a></p>' if href and href != "#cta-form"
-           else cta_dest.lead_form("Book a call", heading="Next step"))
-    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{t} · slides</title><style>{faces}{css}.btn{{display:inline-block;padding:10px 16px;border-radius:8px;background:#16181d;color:#fff;text-decoration:none}}</style></head>'
-            f'<body><p class="top">{t} · {n} slides' + (f" · {_e(footer)}, check before you present" if footer else "") + f" · Print to save as PDF</p>{cards}{cta}</body></html>")
+    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{t} · slides</title><style>{faces}{css}</style></head>'
+            f'<body><p class="top">{t} · {n} slides' + (f" · {_e(footer)}, check before you present" if footer else "") + f" · Print to save as PDF</p>{cards}</body></html>")
 
 
 # ------------------------------------------------------------------ files, versions, the member's recent styles
