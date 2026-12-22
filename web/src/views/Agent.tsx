@@ -707,7 +707,7 @@ function Composer({ value, set, onSend, onStop, busy, autoFocus, big, tools, top
       <div className="flex items-center justify-between gap-2 px-3 pt-1 pb-3 pl-3">
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
           {tools}
-          <span className={cn("ml-1 min-w-0 text-[11.5px]", status ? "order-last basis-full break-words text-signal leading-[1.35] sm:basis-0 sm:grow" : "hidden truncate text-muted-foreground sm:inline")} aria-live="polite">
+          <span className={cn("ml-1 min-w-0 text-[11.5px]", status ? "text-signal leading-[1.35] order-last basis-full break-words sm:basis-0 sm:grow" : "hidden truncate text-muted-foreground sm:inline")} aria-live="polite">
             {status ? status : busy ? <span className="inline-flex items-center gap-1.5"><Loader2 size={12} className="animate-spin" /> {code && code!=="en" ? t("Working…") : ov("On it…", "Working…")}</span> : t("Enter to send · drop files to attach")}</span>
         </span>
         {onStop ? <button type="button" onClick={onStop} aria-label="Stop generating" title="Stop" className="grid size-9 shrink-0 place-items-center rounded-full bg-foreground text-background transition hover:bg-signal"><span className="size-3 rounded-[3px] bg-current" /></button> :

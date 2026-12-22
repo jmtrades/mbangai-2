@@ -373,7 +373,7 @@ export function MsgAttachments({ items }: { items?: { id: string; name: string; 
   return (
     <div className="mb-1.5 flex flex-wrap justify-end gap-2">
       {items.map((x) => { const I = kindIcon(x.kind); return x.kind === "image"
-        ? <a key={x.id} href={`${A}/uploads/${x.id}`} target="_blank" rel="noreferrer"><PhotoPreview src={`${A}/uploads/${x.id}`} name={x.name} /></a>
+        ? <a key={x.id} aria-label={`Open photo ${x.name}`} href={`${A}/uploads/${x.id}`} target="_blank" rel="noreferrer"><PhotoPreview src={`${A}/uploads/${x.id}`} name={x.name} /></a>
         : <span key={x.id} className="inline-flex items-center gap-2 rounded-[10px] border border-border bg-card px-2.5 py-1.5 text-[12px]"><I size={14} className="text-muted-foreground" /><span className="max-w-[200px] truncate">{x.name}</span>{x.words ? <span className="text-muted-foreground">· {x.words.toLocaleString()} words</span> : null}</span>; })}
     </div>
   );
