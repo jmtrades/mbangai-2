@@ -82,7 +82,7 @@ _INTERNAL = re.compile(
     r"(?im)^[ \t>*_#-]*(?:S\d+(?:[–-]S?\d+)?\s*·|Lessons:|No sources cited|Archetype:\s*unknown|"
     r"price_status\s*:|hook:\s*(?:ok|fix)\s*/|Activation: commit |(?:\{.*?\"(?:price_status|price)\"\s*:))[^\n]*|"
     r"\[(?:worked out from your facts|illustrative figure[^\]\n]*|first step|first name|your method in 3 lines|"
-    r"top objection|to set|proof:[^\]\n]*)\]|\{\{?(?:name|date|booking_link)\}?\}|"
+    r"top objection|to set|proof:[^\]\n]*)\]|\{\{?(?:first[_ ]name|name|date|booking_link)\}?\}|"
     r"\(?\bmastering_vsls:[\d/]+\)?|/api/mbang/deliverables/\d+|(?<!\w)ad-\d{12,}\b")
 _DISPLAY = (
     (re.compile(r"\b(?:built by MBang AI on the programme['’]s method|built on the programme['’]s method|course playbook|programme['’]s frameworks|Answers cite them\.|cite)\b",re.I),""),
@@ -91,20 +91,30 @@ _DISPLAY = (
     (re.compile(r"\b(?:ElevenLabs|ffmpeg|Kling|Higgsfield)\b",re.I),"the media studio"),
     (re.compile(r"\bBuilt-in version \(no AI used, no credits\)",re.I),"Draft · no credits used"),
     (re.compile(r"\bthe people you serve\b",re.I),"your customers"),
-    (re.compile(r"(?im)^\s*(?:our team|your business)\s*$"),""),
+    (re.compile(r"(?im)^[ \t]*(?:our team|your business)[ \t]*$"),""),
+    (re.compile(r"\bour team\b",re.I),"we"),
+    (re.compile(r"\bYour business\b(?=\s*[-·|])"),""),
+    (re.compile(r"(?i)\b(?:lessons|training used):[^\n]*"),""),
+    (re.compile(r"\bS\d+(?:[–-]S?\d+)?\s*·\s*[^|\n]+?(?:\s*·\s*(?:lines?\s+[\d–-]+|reference\s+\d+)|(?=\n|$))",re.I),""),
+    (re.compile(r"\bActivation:\s*commit\s+\S+,\s*this deploy[^\n]+",re.I),""),
+    (re.compile(r"\b(?:a|the) (?:programme|course)['’]s (?:method|frameworks?)\b",re.I),"the approach"),
 )
 
-def presentation(value):
+def presentation(value, *, public_subjects=()):
     if not value or not isinstance(value,str): return value
+    # This fixed progress label is about a member upload, not a source
+    # attribution ("from the video" in generated prose is still filtered).
+    if value=="Pulling the audio from the video": return value
     from . import attribution
     value = re.sub(r"(?ms)^## Positioning check \(structured\).*?(?=^## Sources\b|^---$|\Z)", "",value)
+    value = re.sub(r"(?im)^_[^\n]*built by MBang AI on the programme['’]s method[._ \t]*$", "", value)
     s = _INTERNAL.sub("", value)
     for pattern,replacement in _DISPLAY:
         s = pattern.sub(replacement,s)
-    return assistant_text(attribution.no_lessons_text(s))
+    return assistant_text(attribution.no_lessons_text(s), public_subjects=public_subjects)
 
 
-_DISPLAY_FIELDS = frozenset("text message status_text label title summary hint subtitle error detail note reason description markdown body preview feedback answer reply what needs instructions content tooltip explanation subject gist caption stage feature source".split())
+_DISPLAY_FIELDS = frozenset("text message status_text label title summary hint subtitle error detail note reason description markdown body preview feedback member_text member_message display_name title_text answer reply what needs instructions content tooltip explanation subject gist caption stage feature source".split())
 
 def displayed(value,key=""):
     """Redact generated prose only. Never translate the keys used for connectors and callbacks."""
@@ -112,7 +122,24 @@ def displayed(value,key=""):
         return [displayed(x,key) for x in value if not (isinstance(x,dict) and x.get("kind")=="sources")]
     if isinstance(value,dict):
         if value.get("role")=="user": return value
-        return {k:displayed(v,k) for k,v in value.items() if k not in ("method_cites","related_lessons","sources_note")}
+        out = {k:displayed(v,k) for k,v in value.items() if k not in ("method_cites","related_lessons","sources_note")}
+        # Verified public web evidence must round-trip through the API with its
+        # actual links intact. The UI uses assistantProse for captions and copy.
+        meta = value.get("meta") or {}
+        if value.get("role") == "assistant" and isinstance(meta, dict) and isinstance(value.get("text"),str):
+            labels = set()
+            for event in meta.get("events") or ():
+                if not isinstance(event,dict) or event.get("kind") != "web": continue
+                for item in event.get("items") or ():
+                    if isinstance(item,dict) and str(item.get("url","")).startswith("https://"):
+                        labels.update(subjects(str(item.get("url"))+" "+str(item.get("title",""))))
+            if labels:
+                out["text"] = presentation(value["text"],public_subjects=labels)
+        # The user's own prompt is also used as the initial thread title.
+        if "id" in value and "updated" in value and isinstance(value.get("title"),str):
+            title = value["title"]
+            out["title"] = presentation(title, public_subjects=subjects(title))
+        return out
     if isinstance(value,str) and key in _DISPLAY_FIELDS and not value.startswith(("https://","http://","data:")):
         return presentation(value)
     return value

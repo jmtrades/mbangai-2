@@ -1,3 +1,4 @@
+import { draftText } from "@/lib/scrub";
 import * as React from "react";
 import { api, runAgent, type Me, type RunDetail } from "@/lib/api";
 import { ago } from "@/lib/format";
@@ -76,6 +77,7 @@ function CoverageDot({ covered }: { covered: null | "partly" | "not" }) {
 
 function AnswerView({ question, a }: { question: string; a: Answer }) {
   const showSources = useStaffSources();
+  const body = draftText(a.answer || "", "Built-in version (no AI used, no credits)");
   const sources = showSources ? (a.citations ?? []).map(toSource).sort((x, y) => x.index - y.index) : [];
   const known = new Set(sources.map((s) => s.id));
   const covered = a.covered === undefined || a.covered === "yes" ? null : a.covered === "no" ? "not" : "partly";   // members get no coverage field (F-022)
@@ -88,20 +90,20 @@ function AnswerView({ question, a }: { question: string; a: Answer }) {
       <div className="mb-4 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
         <CoverageDot covered={covered} />
         <span>{showSources && sources.length ? `Answered from ${m.src}` : "Coaching answer"}{showSources && covered !== null ? ` · ${sources.length ? "lessons + general expertise" : "general expertise (not cited)"}` : ""}</span>
-        {a.fallback ? <><span aria-hidden>·</span><span>Built-in version · no credits used</span></> : a.mode === "rules" ? <><span aria-hidden>·</span><span>Search-only answer</span></> : a.budget_note && !a.replayed ? <><span aria-hidden>·</span><span>AI answer</span></> : null}
+        {a.fallback ? <><span aria-hidden>·</span><span>Draft without AI · no credits used</span></> : a.mode === "rules" ? <><span aria-hidden>·</span><span>Search-only answer</span></> : a.budget_note && !a.replayed ? <><span aria-hidden>·</span><span>AI answer</span></> : null}
         {a.replayed ? <><span aria-hidden>·</span><span>Saved answer</span></> : null}
       </div>
       {showSources && sources.length ? (
           <SourceCitationRail sources={sources} layout="rail" title="Sources">
           {a.language && <p lang="und" className="border-l-2 border-rule pl-4 mb-3 py-2 text-[12.5px] leading-[1.5]"><span className="font-medium">{a.language.detected}</span> · {a.language.note} <span className="text-muted-foreground">(searched as “{a.language.searched_as}”)</span></p>}
-          <AnswerWithGap text={clean(a.answer)} known={known} />
+          <AnswerWithGap text={clean(body)} known={known} />
           {(a.citations ?? []).some((c) => c.group && c.label)
             ? <WhereFrom items={(a.citations ?? []).filter((c) => c.group && c.label) as Source[]} className="mt-5" />
             : <p className="mt-5 text-[12px] text-muted-foreground">Each marker opens the line it rests on.</p>}
         </SourceCitationRail>
       ) : (
         <>
-          <AnswerWithGap text={clean(a.answer).replace(/\s*\(Closest related:[\s\S]*$/, "")} known={showSources ? known : new Set()} />
+          <AnswerWithGap text={clean(body).replace(/\s*\(Closest related:[\s\S]*$/, "")} known={showSources ? known : new Set()} />
           {showSources && related.length > 0 && (
             <div className="mt-5">
               <p className="mb-2 text-[12px] font-medium text-muted-foreground">Closest passages</p>

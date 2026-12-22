@@ -1,3 +1,4 @@
+import { tell, refreshFailed, copyTextToClipboard } from "@/components/ActionNotice";
 import { ASK_API } from "@/lib/brand";
 /* Hand-built (31 Oct): richer agent cards. Ad video cut plans, the 90-day scaling plan, chat-made schedules and one-sentence assistants. */
 import * as React from "react";
@@ -12,7 +13,7 @@ export const shell = "rounded-[16px] border border-border bg-card px-5 py-4 shad
 
 export function CopyBtn({ text, label = "Copy" }: { text: string; label?: string }) {
   const [ok, setOk] = React.useState(false);
-  return <button type="button" onClick={() => { navigator.clipboard?.writeText(text).catch(() => null); setOk(true); setTimeout(() => setOk(false), 1400); }}
+  return <button type="button" onClick={() => { copyTextToClipboard(text, () => { setOk(true); setTimeout(() => setOk(false), 1400); }); }}
     className="inline-flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground">{ok ? <Check size={12} className="text-ok" /> : <Copy size={12} />}{ok ? "Copied" : label}</button>;
 }
 
@@ -26,7 +27,7 @@ export function CutPlanCard({ c, owner, onReply }: { c: Any; owner: boolean; onR
   const p = cut.plan;
   React.useEffect(() => {
     if (cut.status !== "rendering") return;
-    const t = setInterval(() => api<Cut>(`${ASK_API}/agent/cuts/${cut.id}`).then(setCut).catch(() => null), 5000);
+    const t = setInterval(() => api<Cut>(`${ASK_API}/agent/cuts/${cut.id}`).then(setCut).catch(() => refreshFailed("The edit status could not be refreshed. Retrying automatically.")), 5000);
     return () => clearInterval(t);
   }, [cut.status, cut.id]);
   const render = async () => {
@@ -429,13 +430,13 @@ export function NotificationBell() {
   const box = React.useRef<HTMLDivElement>(null);
   const close = React.useCallback(() => setOpen(false), []);
   useOutside(box, close, open);
-  const load = React.useCallback(() => { api<{ items: Note[]; unread: number }>(`${AG}/notifications`).then(setD).catch(() => null); }, []);
+  const load = React.useCallback(() => { api<{ items: Note[]; unread: number }>(`${AG}/notifications`).then(setD).catch(() => refreshFailed("Could not load notifications. Please try again.")); }, []);
   React.useEffect(() => {   // hidden tabs don't poll (each poll is a tunnel request); catch up the moment the tab is visible again
     load(); const t = setInterval(() => { if (document.visibilityState === "visible") load(); }, 60000);
     const vis = () => { if (document.visibilityState === "visible") load(); };
     document.addEventListener("visibilitychange", vis); return () => { clearInterval(t); document.removeEventListener("visibilitychange", vis); };
   }, [load]);
-  const toggle = () => { const o = !open; setOpen(o); if (o && d.unread) api(`${AG}/notifications/read`, {}).then(() => setD((x) => ({ ...x, unread: 0 }))).catch(() => null); };
+  const toggle = () => { const o = !open; setOpen(o); if (o && d.unread) api(`${AG}/notifications/read`, {}).then(() => setD((x) => ({ ...x, unread: 0 }))).catch(() => tell("Could not mark notifications as read. Please try again.")); };
   return (
     <div ref={box} className="relative">
       <button onClick={toggle} aria-label={d.unread ? `${d.unread} new notifications` : "Notifications"} className="relative grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
@@ -584,7 +585,7 @@ export function ChatList({ threads, heading, emptyText, renderItem, onChanged }:
   const restore = async (ids: number[]) => {
     try { await api(`${AG}/threads/unarchive`, { ids }); setUndo(null); onChanged(); if (arch) setArch(arch.filter((t) => !ids.includes(t.id))); } catch { /* quiet */ }
   };
-  const openArchived = () => { setArch([]); api<{ items: ThreadRowT[] }>(`${AG}/archived-threads`).then((r) => setArch(r.items)).catch(() => setArch([])); };
+  const openArchived = () => { setArch([]); api<{ items: ThreadRowT[] }>(`${AG}/archived-threads`).then((r) => setArch(r.items)).catch(() => { setArch(null); tell("Could not load archived chats. Please try again."); }); };
   const toggle = (id: number) => setSel((s) => { const n = new Set(s ?? []); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const list = threads ?? [];
   const groups = (["Today", "Yesterday", "Earlier"] as const).map((g) => ({ g, items: list.filter((t) => dayGroup(t.updated) === g) })).filter((x) => x.items.length);

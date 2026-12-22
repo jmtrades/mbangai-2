@@ -38,9 +38,16 @@ const KEEP: [RegExp, string][] = [[/\bMBang AI(?![A-Za-z0-9])/g, "\u0001A\u0001"
 /** Progress and trace lines a member can see. Lesson, SOP, citation and provider names are taken out. */
 // Keep the identity and AI disclosure in old and new conversations. Apply this
 // before laying out prose and before copying a response to the clipboard.
+// A verified link retains its destination. Only its visible label and body
+// copy are rewritten, including when the response came from a saved chat.
+export const visibleLabel = (s: string) => s
+  .replace(/\b(?:gohighlevel|highlevel|ghl)\b/gi, "CRM")
+  .replace(/\b(?:claude|gpt|grok|anthropic|openai|xai|higgsfield|kling|elevenlabs|ffmpeg|whop)\b/gi, "the service");
+
 export const assistantProse = (s: string) =>
   s.replace(/\s+built on the programme['’]s method\b/gi, "")
-   .replace(/\b(?:the )?programme['’]s method\b/gi, "the approach");
+   .replace(/\b(?:the )?programme['’]s method\b/gi, "the approach")
+   .split(/(\]\(https:\/\/[^)\s]+\))/).map((part, i) => i % 2 ? part : visibleLabel(part)).join("");
 
 export const memberProgress = (s?: string | null) => (s ?? "")
   /* 14 Dec real-user round: taking the word out left "Finding the right", and two trace notes read as internal jargon
@@ -68,3 +75,18 @@ export const neutralFor = (s: string | undefined | null, owner: boolean) => {
   for (const [rx, tok] of KEEP) t = t.replace(rx, tok);
   return neutral(t).replace(/\u0001A\u0001/g, "MBang AI").replace(/\u0001M\u0001/g, "MBang's method");
 };
+
+// Stored drafts may contain a legacy status as the first line of the answer.
+export function draftText(text: string, legacyLabel: string) {
+  const start = (text || "").trimStart();
+  for (const label of [legacyLabel, "_" + legacyLabel + "._", "**" + legacyLabel + "**"]) {
+    if (start.startsWith(label)) return start.slice(label.length).replace(/^\.?\s*/, "");
+  }
+  return text;
+}
+
+export function offlineStatus(label: string) {
+  return typeof label === "string" && label.startsWith("Built-in version")
+    ? "Draft without AI · no credits used"
+    : "Draft · no credits used";
+}

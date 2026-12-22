@@ -37,9 +37,10 @@ function CtaLink({ href, children, kind = "solid", className, id, onClick, tabIn
 export const GOOGLE_SIGNUP_HREF = "/api/auth/google/start?intent=signup";
 let googleOnce: Promise<boolean> | null = null;
 export const Trial = React.createContext("");
+const standardPlans = "$297 a month or $2,497 a year";
 export function Monthly() {
   const line = React.useContext(Trial);
-  return <span data-monthly="">{line || "$297 a month"}</span>;
+  return <span data-monthly="">{line || standardPlans.split(" or ")[0]}</span>;
 }
 function useGoogleOn() {
   const [on, setOn] = React.useState(false);

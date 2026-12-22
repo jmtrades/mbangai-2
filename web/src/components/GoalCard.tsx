@@ -1,3 +1,4 @@
+import { refreshFailed } from "@/components/ActionNotice";
 /** Goal run (E) + swarm team board (G): live progress of a long-running goal. Polls while active. Pause/resume/cancel.
  *  Outward items are only ever in the approval queue; this card links there and never sends anything itself. */
 import * as React from "react";
@@ -34,7 +35,7 @@ export function GoalCard({ c }: { c: Any }) {
   const id = String(c.run_id ?? "");
   const [r, setR] = React.useState<Run | null>(null);
   const [busy, setBusy] = React.useState(""); const [err, setErr] = React.useState("");
-  const load = React.useCallback(() => api<Run>(`${G}/${id}`).then(setR).catch(() => undefined), [id]);
+  const load = React.useCallback(() => api<Run>(`${G}/${id}`).then(setR).catch(() => refreshFailed("Could not check the goal status. Refresh to try again.")), [id]);
   React.useEffect(() => { load(); }, [load]);
   React.useEffect(() => { if (r && !ACTIVE.has(r.status)) return; const t = setInterval(load, 3000); return () => clearInterval(t); }, [r?.status, load]);   // eslint-disable-line react-hooks/exhaustive-deps
   const act = (a: string) => { setBusy(a); setErr(""); api<Run>(`${G}/${id}/${a}`, {}).then(setR).catch((e) => setErr(e instanceof ApiError ? e.message : "Try again.")).finally(() => setBusy("")); };

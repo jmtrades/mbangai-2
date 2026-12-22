@@ -1,3 +1,4 @@
+import { refreshFailed } from "@/components/ActionNotice";
 import { ChatLanguage, useChatLanguage } from "@/components/ChatLanguage";
 import { QuickTheme } from "@/components/shell";
 import { FunnelConnections } from "@/components/FunnelConnections";
@@ -14,7 +15,7 @@ import {
 } from "lucide-react";
 import { api, ApiError, newClientId, sendOnce, type Me } from "@/lib/api";
 import { BrandMark, ErrorBox, NeutralContext, WorkspaceContext } from "@/components/ui";
-import { assistantProse, memberProgress } from "@/lib/scrub";
+import { assistantProse, memberProgress, visibleLabel } from "@/lib/scrub";
 import { Md } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
 import { MetaActionCard, MetaConnectCard, MetaPerfCard } from "@/components/MetaCards";
@@ -151,7 +152,7 @@ function useThread(id: number | null, onTurnDone: () => void) {
       if (e.t === "done") {
         ended = true; es.close(); live.current = {}; onTurnDone(); if (!noteCreditEvent(e)) creditsChanged();   // P1-7: a charge refetches the shared balance
         // t936u (A): read the saved row once at the end; if it is somehow still running, keep polling it instead of showing an empty reply
-        api<Msg>(`${A}/threads/${t}/messages/${mid}`).then((m) => { if (request !== generation.current || live.current.mid) return; if (m.meta.status === "running") poll(t, mid); else if (m.text) patch(mid, (x) => ({ ...x, text: m.text, meta: { ...x.meta, ...m.meta } })); }).catch(() => null);
+        api<Msg>(`${A}/threads/${t}/messages/${mid}`).then((m) => { if (request !== generation.current || live.current.mid) return; if (m.meta.status === "running") poll(t, mid); else if (m.text) patch(mid, (x) => ({ ...x, text: m.text, meta: { ...x.meta, ...m.meta } })); }).catch(() => refreshFailed("The final reply could not be refreshed. Reopen the chat to check it."));
       }
     };
     es.onerror = () => { if (ended || live.current.es !== es) return; es.close(); poll(t, mid); };   // a buffering proxy or a dropped link: fall back to polling the saved state
@@ -241,8 +242,8 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const refresh = React.useCallback(() => {
     const request = ++listVersion.current;
     const p = new URLSearchParams(); if (qRef.current.q.trim()) p.set("q", qRef.current.q.trim()); if (qRef.current.folder) p.set("project", qRef.current.folder);
-    api<{ items: ThreadRow[] }>(`${A}/threads${p.toString() ? `?${p}` : ""}`).then((r) => { if (request === listVersion.current) setThreads(r.items); }).catch(() => { if (request === listVersion.current) setThreads(t => t ?? []); });
-    api<{ items: { name: string; threads: number }[] }>(`${A}/projects`).then((r) => { if (request === listVersion.current) setFolders(r.items); }).catch(() => null);
+    api<{ items: ThreadRow[] }>(`${A}/threads${p.toString() ? `?${p}` : ""}`).then((r) => { if (request === listVersion.current) setThreads(r.items.map(t => ({...t, title:visibleLabel(t.title ?? "")}))); }).catch(() => { if (request === listVersion.current) setThreads(t => t ?? []); });
+    api<{ items: { name: string; threads: number }[] }>(`${A}/projects`).then((r) => { if (request === listVersion.current) setFolders(r.items); }).catch(() => refreshFailed("Folders could not be loaded. Try reopening your chats."));
   }, []);
   React.useEffect(() => { const t = setTimeout(refresh, q ? 220 : 0); return () => clearTimeout(t); }, [q, folder, refresh]);
   // ui-search-fixes (2 Dec live check): the rail spinner kept spinning after a reply finished. The list's "running" comes from the server,
@@ -264,7 +265,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   }, [otherRunning, threads, refresh]);
   React.useEffect(() => {
     // an approval card settled: pull the rewritten reply text (only the text; cards keep their own live state)
-    const on = () => { if (!cur) return; api<{ messages: Msg[] }>(`${A}/threads/${cur}`).then((r) => { const byId = new Map(r.messages.map((m) => [m.id, m.text])); th.setMsgs((ms) => (ms ? ms.map((m) => (byId.has(m.id) && byId.get(m.id) ? { ...m, text: byId.get(m.id) as string } : m)) : ms)); }).catch(() => undefined); };
+    const on = () => { if (!cur) return; api<{ messages: Msg[] }>(`${A}/threads/${cur}`).then((r) => { const byId = new Map(r.messages.map((m) => [m.id, m.text])); th.setMsgs((ms) => (ms ? ms.map((m) => (byId.has(m.id) && byId.get(m.id) ? { ...m, text: byId.get(m.id) as string } : m)) : ms)); }).catch(() => refreshFailed("The saved reply could not be refreshed. Reopen the chat to try again.")); };
     window.addEventListener("opai:ex-settled", on); return () => window.removeEventListener("opai:ex-settled", on);
   }, [cur]);   // eslint-disable-line react-hooks/exhaustive-deps
   const scroller = React.useRef<HTMLDivElement>(null);
@@ -294,7 +295,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   };
   const shareCur = async () => {
     if (!cur) return;
-    try { const r = await api<{ token: string }>(`${A}/threads/${cur}/share`, {}); await navigator.clipboard?.writeText(shareUrl(r.token)).catch(() => null); setShareNote("Read-only link copied. Only people signed in to this workspace can open it."); refresh(); }
+    try { const r = await api<{ token: string }>(`${A}/threads/${cur}/share`, {}); try { await navigator.clipboard.writeText(shareUrl(r.token)); setShareNote("Read-only link copied. Only people signed in to this workspace can open it."); } catch { setShareNote("The read-only link was created, but copying failed. Check clipboard access."); } refresh(); }
     catch { setShareNote("Couldn't make a link. Try again."); }
     setTimeout(() => setShareNote(""), 4000);
   };
@@ -962,11 +963,26 @@ function useJob(initial: Job) {
   React.useEffect(() => { if (initial?.status && (initial.status !== job.status || initial.url !== job.url) && !(job.status === "done")) setJob(initial); }, [initial?.status, initial?.url]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     if (!job?.id || !LIVE_JOB.includes(String(job.status))) return;
-    let fails = 0;
-    const t = window.setInterval(async () => {
-      try { const n = await api<Job>(`${ASK_API}/creatives/jobs/${job.id}`); fails = 0; setJob(n); } catch { if (++fails > 20) clearInterval(t); }
-    }, 4000);
-    return () => clearInterval(t);
+    let fails = 0, stopped = false;
+    let timer: number;
+    const tick = async () => {
+      try {
+        const next = await api<Job>(`${ASK_API}/creatives/jobs/${job.id}`);
+        if (stopped) return;
+        fails = 0;
+        setJob(next);
+        if (!LIVE_JOB.includes(String(next.status))) {
+          window.dispatchEvent(new Event("opai:ex-settled"));
+          return;
+        }
+      } catch {
+        if (stopped) return;
+        if (++fails >= 2) refreshFailed("Could not check your render. Retrying automatically. You don’t need to start again.");
+      }
+      timer = window.setTimeout(tick, Math.min(30000, 4000 * (1 + fails)));
+    };
+    timer = window.setTimeout(tick, 4000);
+    return () => { stopped = true; window.clearTimeout(timer); };
   }, [job?.id, job?.status]);
   return [job, setJob] as const;
 }
@@ -989,7 +1005,11 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
     finally { setBusy(false); }
   };
   const anyLive = jobs.some((x) => LIVE_JOB.includes(String(x.status)));
-  const [cur] = useJob(j0);
+  const cur = jobs[0];
+  // Each tile owns one poller. Share its result so the header and retry button settle too.
+  const updateJob = React.useCallback((id: string, value: Job) => {
+    setJobs(js => js.map(j => j.id === id ? value : j));
+  }, []);
   const ownMedia = (cur?.reason ?? j0?.reason) === "attached_media";
   const inh = cur?.source === "inhouse" || j0?.source === "inhouse";
   return (
@@ -1007,15 +1027,15 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
         </div>
       </div>
       <div className={cn("grid gap-3 border-t border-border/70 px-5 py-4", jobs.length > 1 && "sm:grid-cols-2")}>
-        {jobs.map((j, i) => <CreativeJob key={`${j.id ?? "x"}-${i}`} job={j} n={jobs.length > 1 ? i + 1 : 0} />)}
+        {jobs.map((j, i) => <CreativeJob key={`${j.id ?? "x"}-${i}`} job={j} onUpdate={updateJob} n={jobs.length > 1 ? i + 1 : 0} />)}
       </div>
-      {!ownMedia && (jobs.some((x) => x.status === "done") || jobs.every((x) => !LIVE_JOB.includes(String(x.status)))) && j0?.id && !["needs_key", "cap", "no_credits"].includes(String(j0.status)) ? (
+      {!ownMedia && (jobs.some((x) => x.status === "done") || jobs.every((x) => !LIVE_JOB.includes(String(x.status)))) && j0?.id && !["needs_key", "cap", "no_credits"].includes(String(cur.status)) ? (
         <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 bg-background/40 px-4 py-2.5">
           <button onClick={again} disabled={busy || anyLive} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium text-foreground/85 transition hover:border-foreground/30 disabled:opacity-50">
             {busy ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />} {inh ? (j0?.kind === "video" ? "Make another cut" : "Try another layout") : "Generate another"}{!inh && card?.credits ? <span className="font-normal text-muted-foreground">· ~{String(card.credits)} credits</span> : null}
           </button>
           {err && <span className="text-[12px] text-warn">{err}</span>}
-          {j0?.kind === "video" && onPreview && ["failed", "no_credits", "unavailable"].includes(String(j0.status)) ? (
+          {j0?.kind === "video" && onPreview && ["failed", "no_credits", "unavailable"].includes(String(cur.status)) ? (
             <button type="button" onClick={onPreview} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium">Quick preview · workspace credits may apply</button>
           ) : null}
         </div>
@@ -1023,8 +1043,11 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
     </div>
   );
 }
-function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
+function CreativeJob({ job: j0, n, onUpdate }: { job: Job; n: number; onUpdate: (id: string, job: Job) => void }) {
   const [j, setJob] = useJob(j0);
+  React.useEffect(() => {
+    if (j0.id && j?.id && j !== j0 && (j.id !== j0.id || j.status !== j0.status || j.url !== j0.url || j.updated !== j0.updated)) onUpdate(j0.id, j);
+  }, [j, onUpdate]); // eslint-disable-line react-hooks/exhaustive-deps
   const [note, setNote] = React.useState("");
   const [editing, setEditing] = React.useState(false);
   const live = LIVE_JOB.includes(String(j?.status));

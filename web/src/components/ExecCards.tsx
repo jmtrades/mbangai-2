@@ -1,3 +1,4 @@
+import { refreshFailed } from "@/components/ActionNotice";
 /** Executor-hub chat cards (Google/TikTok ads, email, social, GHL, booking, Stripe, Sheets, notifications, publishing, scheduled posts).
  *  ex_connect: setup (exact login + fields, stored encrypted, never shown again), the "Run for real" switch and the optional standing permission.
  *  ex_action: one-tap approval for a send / spend / post, then the result. ex_table: results. */
@@ -43,7 +44,7 @@ export function ExConnectCard({ c }: { c: Any }) {
   const [busy, setBusy] = React.useState(""); const [err, setErr] = React.useState(""); const [msg, setMsg] = React.useState("");
   const run = async (k: string, f: () => Promise<unknown>) => { setBusy(k); setErr(""); setMsg(""); try { await f(); } catch (e) { setErr(errText(e)); } finally { setBusy(""); } };
   // the event snapshot can be stale after a reload or an OAuth round trip: read the current state once
-  React.useEffect(() => { const id = (c.area as Area)?.id; if (id) api<Area>(`${E}/areas/${id}`).then(setA).catch(() => undefined); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { const id = (c.area as Area)?.id; if (id) api<Area>(`${E}/areas/${id}`).then(setA).catch(() => refreshFailed("Could not check the connection status. Refresh to try again.")); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!a) return null;
   const missing = a.fields.filter((f) => f.required && !f.set && !f.hidden);
   const o = a.oauth;
@@ -150,7 +151,7 @@ export function ExActionCard({ c }: { c: Any }) {
   const [busy, setBusy] = React.useState(""); const [err, setErr] = React.useState("");
   const first = React.useRef(x?.status);
   // the event snapshot can be stale after a reload: read the current state once
-  React.useEffect(() => { if (x?.id && !TERMINAL.has(x.status)) api<Action>(`${E}/actions/${x.id}`).then(setX).catch(() => undefined); }, [x?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (x?.id && !TERMINAL.has(x.status)) api<Action>(`${E}/actions/${x.id}`).then(setX).catch(() => refreshFailed("Could not check the action status. Refresh to try again.")); }, [x?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   // once it settles, ask the chat to refresh the reply text under the card (the server rewrote "Tap Approve…")
   React.useEffect(() => {
     if (!x || !TERMINAL.has(x.status) || TERMINAL.has(first.current || "")) return;
@@ -160,7 +161,7 @@ export function ExActionCard({ c }: { c: Any }) {
   }, [x?.status, x?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     if (x?.status !== "running") return;
-    const t = setInterval(() => { api<Action>(`${E}/actions/${x.id}`).then(setX).catch(() => undefined); }, 1500); return () => clearInterval(t);
+    const t = setInterval(() => { api<Action>(`${E}/actions/${x.id}`).then(setX).catch(() => refreshFailed("Could not check the action status. Refresh to try again.")); }, 1500); return () => clearInterval(t);
   }, [x?.status, x?.id]);
   if (!x) return null;
   const decide = (d: "approved" | "rejected") => { setBusy(d); setErr(""); api<Action>(`${E}/actions/${x.id}/decide`, { decision: d }).then(setX).catch((e) => setErr(errText(e))).finally(() => setBusy("")); };

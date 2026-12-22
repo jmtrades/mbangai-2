@@ -1,3 +1,4 @@
+import { ActionNotice, tell } from "@/components/ActionNotice";
 import * as React from "react";
 import { setOwnerVoice } from "@/lib/brand";
 import { api, ApiError, sessionSignal, type Me } from "@/lib/api";
@@ -362,17 +363,18 @@ export default function App() {
   const cur = allowed.find((s) => s.key === hash) ?? (missing ? notHere(hash) : undefined) ?? first ?? allowed[0];
   const go = (k: string) => { location.hash = `/${k}`; };
   const logout = async () => {
-    await api("/api/auth/logout", {}).catch(() => null);
+    try { await api("/api/auth/logout", {}); } catch { tell("Sign-out could not be confirmed. Check your connection and try again."); return; }
     try { if ("caches" in window) for (const k of await caches.keys()) await caches.delete(k); } catch { /* no cache API */ }
     location.replace("/");   // the public door bundle (the proxy serves it to anyone signed out); the local door shows SignIn
   };
   setSearchScreens(allowed.filter((s) => s.key !== "ask").map((s) => ({ key: s.key, label: s.label, group: s.group, kw: SCREEN_KEYWORDS[s.key] })));   // launch 11 Dec: visible Search
   const neutral = !!me.tenant && !me.tenant.programme;   // t216u: programme members (community code) see MBang AI; buyers stay neutral
-  const staffSources = !me.tenant && (me.user.role === "owner" || me.user.role === "coach");
+  const staffSources = cur?.key === "kbimport" && !me.tenant && (me.user.role === "owner" || me.user.role === "coach");
   setOwnerVoice(!neutral);
   return (
     <DemoContext.Provider value={!!me.user.demo || !!me.tenant?.sample}><WorkspaceContext.Provider value={!!me.tenant}><StaffSourcesContext.Provider value={staffSources}><NeutralContext.Provider value={neutral}>
     <OAuthReturn />
+    <ActionNotice />
     <OfflineBanner />
     <CostConfirmHost />{/* mounted here, not in the Shell: the chat screen is outside the Shell and its live-web cost dialog never opened */}
     {alias && <Forward to={alias} />}

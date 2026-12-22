@@ -1,3 +1,4 @@
+import { refreshFailed } from "@/components/ActionNotice";
 /** Run-ads-in-Meta chat cards: Connect Meta, campaign builder preview + one-tap spend approval, live status, performance table.
  *  Spend, pauses and budget changes only happen after the owner's tap (the standing cap is locked off for launch). */
 import * as React from "react";
@@ -46,7 +47,7 @@ export function MetaConnectCard({ c }: { c: Any }) {
   const [pick, setPick] = React.useState({ account: "", page: "", pixel: "" });
   const [cap, setCap] = React.useState(String(s?.auto_cap || ""));
   const [busy, setBusy] = React.useState(""); const [err, setErr] = React.useState("");
-  React.useEffect(() => { api<Status>(`${M}/status`).then(setS).catch(() => undefined); }, []);
+  React.useEffect(() => { api<Status>(`${M}/status`).then(setS).catch(() => refreshFailed("Could not check the connection status. Refresh to try again.")); }, []);
   const run = async (k: string, f: () => Promise<unknown>) => { setBusy(k); setErr(""); try { await f(); } catch (e) { setErr(errText(e)); } finally { setBusy(""); } };
   const loadAssets = () => run("assets", async () => {
     const a = await api<NonNullable<typeof assets>>(`${M}/assets`); setAssets(a);

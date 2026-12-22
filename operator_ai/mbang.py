@@ -1379,7 +1379,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
             from . import creatives
             briefs = [str(x.get("body") if isinstance(x, dict) else x) for s in (d.get("sections") or []) if isinstance(s, dict) and re.search(r"brief", str(s.get("heading") or ""), re.I) for x in [s]]
             if briefs and not fb: meta["creative_jobs"] = creatives.queue(briefs, "image", r.id)
-            cs = None if fb else creatives.section()   # full builds carry their own creatives (ad package cards)
+            cs = None if fb else creatives.section(workspace=True)   # full builds carry their own creatives (ad package cards)
             if cs: md = md.replace("\n## Sources", "\n" + cs + "\n## Sources", 1) if "\n## Sources" in md else md.replace("\n---\n_AI-generated", "\n" + cs + "\n---\n_AI-generated", 1)
         if pb:
             from . import capmap

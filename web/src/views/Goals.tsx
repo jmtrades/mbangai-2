@@ -1,3 +1,4 @@
+import { refreshFailed } from "@/components/ActionNotice";
 /* Goals and swarms: every goal run, each agent on its team, the job it has, its live status and what it produced.
    Polls while a run is active. Outward steps only ever land in the approval queue; booking invites are approval-gated too. */
 import * as React from "react";
@@ -121,7 +122,7 @@ export default function Goals({ me }: { me: Me; go: (k: string) => void }) {
   const [run, setRun] = React.useState<Run | null>(null);
   const [goal, setGoal] = React.useState(""); const [busy, setBusy] = React.useState(false); const [msg, setMsg] = React.useState("");
   const list = React.useCallback(() => api<{ runs: Row[] }>(G).then((r) => { setRows(r.runs); setSel((s) => s || r.runs[0]?.id || ""); }).catch(setErr), []);
-  const one = React.useCallback(() => { if (sel) api<Run>(`${G}/${sel}`).then(setRun).catch(() => undefined); }, [sel]);
+  const one = React.useCallback(() => { if (sel) api<Run>(`${G}/${sel}`).then(setRun).catch(() => refreshFailed("Could not check the goal status. Refresh to try again.")); }, [sel]);
   React.useEffect(() => { list(); }, [list]);
   React.useEffect(() => { setRun(null); one(); }, [one]);
   React.useEffect(() => { if (run && !ACTIVE.has(run.status)) return; const t = setInterval(() => { one(); list(); }, 4000); return () => clearInterval(t); }, [run?.status, one, list]);   // eslint-disable-line react-hooks/exhaustive-deps

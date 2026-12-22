@@ -731,6 +731,7 @@ class Turn:
                 from . import reply_tidy as _rty, meaning_guard as _mgn
                 self.text = _mgn.drop_notes(_rty.tidy(self.text, brackets=not any(isinstance(e, dict) and e.get("t") == "deliverable" for e in self.events)))
             except Exception: traceback.print_exc()
+        self.text = render_summary(self.text, self.events)
         proof = self.__dict__.get("evidence")
         if proof:
             self.text = proof.check(self.text)
@@ -1584,7 +1585,10 @@ def plan(text, tid, user):
     owner = user.get("role") == "owner" and not client()
     from . import request_scope
     task = request_scope.purpose(text)
-    if task and task != "hooks":
+    # A generic outreach order still has the existing draft builder offline.
+    # A specific sender brief belongs to the writing path, never a queue.
+    needs_writer = task == "hooks" or (task == "cold email" and not re.search(r"\bfor\s+\S+", text, re.I))
+    if task and (not needs_writer or llm.real_available()):
         return {"action":"tools","calls":[{"tool":"answer","scope":task}]}, "scoped"
     if _member_facing(user) or re.search(r"\b(?:connected|linked)\b",text or "",re.I):
         read = turn_evidence.lookup(text)
@@ -2679,7 +2683,7 @@ def render_summary(text, events):
     success = sum(j.get("status")=="done" and bool(j.get("url") or j.get("file")) for j in jobs.values())
     status = ("Your ad is ready." if len(jobs)==1 else "Your ads are ready.") if success==len(jobs) else (
              "Some renders are incomplete. Check the cards below." if success else "The render didn’t finish. Check the card below.")
-    return re.sub(r"(?i)(?:listen[.,]\s*)?(?:your|the) (?:static |image |video |9:16 video )?(?:ad|cut) is rendering[^.\n]*\.(?: It usually takes[^.\n]*\.)?",status,text or "")
+    return re.sub(r"(?i)(?:listen[.,]\s*)?(?:your|the) (?:static |image |video |9:16 video )?(?:ad|cut) is rendering[^.\n]*\.(?: (?:It usually takes|It will appear|It[’\x27]ll appear|The (?:image|video) will appear)[^.\n]*\.)?(?: Keep going\.)?",status,text or "")
 
 
 def _late_event(mid, ev):
@@ -4816,7 +4820,7 @@ def _run_turn(tid, mid, user, text):
                     return turn.finish()
                 text = turn.user_text = rest
         from . import photo_placement, request_scope
-        task = request_scope.purpose(raw)
+        task = request_scope.purpose(text if getattr(turn, "corrected", False) else raw)
         if task and not getattr(turn, "att_kinds", None) and (
                 task == "constrained" or llm.available() or llm._proxied()):
             if tid and _ask_get(tid): _ask_clear(tid)

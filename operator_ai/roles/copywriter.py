@@ -120,15 +120,14 @@ def _rules(kind, f, n=None):
                 "There are three steps, and they run in the same order every week.", "The questions that come up most are about time, cost and fit.",
                 "A short plan on Monday, the work midweek and a check on Friday.", "Picking one thing and finishing it beats starting five.",
                 "It suits people who will follow a plan for a few weeks before judging it.", "The pattern in that list usually shows where to start.",
-                "If the timing is wrong, say so and I will stop writing.", "If you want a hand with this, the link is below."]
+                "If the timing is wrong, say so and I will stop writing.", "Is there anything you’d like to know before deciding?"]
         mids = (mids[:k - 1] + [mids[-1]])[:k]
         pres = [f"quick one about {pr}", "it usually isn't effort", "three steps, same order", "the honest answers", "Monday to Friday", "one thing at a time",
                 "who this suits", "a ten-minute job", "a quick check-in", "the last one from me"]
         pres = (pres[:k - 1] + [pres[-1]])[:k]
-        proof = lambda i: " [PROOF: add a real, consented result if you have one]" if i in (0, k - 2) else ""
-        body = "\n\n".join(f"## Email {i + 1} (day {d})\n**Subject:** {s}\n**Preview:** {pres[i]}\n\nHi {{first_name}},\n\n"
-                           f"{opens[i]} "
-                           f"{mids[i]}{proof(i)}\n\n**CTA:** Book a call -> {{booking_link}}"
+        action = f"Explore {o}" if f.get("store") else "Reply with your biggest question."
+        body = "\n\n".join(f"## Email {i + 1} (day {d})\n**Subject:** {s}\n**Preview:** {pres[i]}\n\nHi,\n\n"
+                           f"{opens[i]} {mids[i]}\n\n**CTA:** {action}"
                            for i, (d, s) in enumerate(zip(days, subs)))
     elif kind == "vsl":
         body = "\n".join(f"### {t} ({tm})\n{b}\n" for t, tm, b in [("Hook", "0:00-0:30", f"If you're {n} and want {pr}, the next few minutes show you exactly how."),

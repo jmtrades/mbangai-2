@@ -1,3 +1,4 @@
+import { draftText } from "@/lib/scrub";
 /* Hand-built: shared pieces for the agent screens (latest saved run, run label, AI-off note, simple markdown, evidence list). */
 import * as React from "react";
 import { api, ApiError, runAgent, type RunDetail } from "@/lib/api";
@@ -65,7 +66,7 @@ export function RunLabel({ run }: { run: RunDetail<unknown> }) {
   const out = (run.output ?? {}) as { replayed?: { label?: string }; fallback?: boolean };
   const used = (run.llm ?? []).length > 0;
   // P9 #36: a built-in fallback says so plainly: no AI used, no credits taken
-  const how = out.fallback ? ["Built-in version · no credits used", "ok"] : out.replayed ? ["Saved AI output shown again", "neutral"] : used ? ["Written with AI at the time", "neutral"] : ["Built-in version · no credits used", "ok"];
+  const how = out.fallback ? ["Draft without AI · no credits used", "ok"] : out.replayed ? ["Saved AI output shown again", "neutral"] : used ? ["Written with AI at the time", "neutral"] : ["Draft without AI · no credits used", "ok"];
   return (
     <span className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted-foreground">
       <span>{when(run.finished ?? run.started)}</span>
@@ -77,7 +78,7 @@ export function RunLabel({ run }: { run: RunDetail<unknown> }) {
 export function AiOffNote({ className, what = "Running it again" }: { className?: string; what?: string }) {
   const ai = useAi();
   if (ai.state && ai.state !== "disabled") return null;
-  return <p className={cn("text-[12px] text-muted-foreground", className)}>{what} uses saved output where there is one, otherwise a draft from your course materials and your profile (labelled).</p>;
+  return <p className={cn("text-[12px] text-muted-foreground", className)}>{what} uses saved output where there is one, otherwise a draft based on your profile.</p>;
 }
 
 export function RunButton({ label, busyLabel = "Working…", busy, onClick, disabled }: { label: string; busyLabel?: string; busy: boolean; onClick: () => void; disabled?: boolean }) {
@@ -90,7 +91,7 @@ export function Md({ text, className }: { text: string; className?: string }) {
   const blocks: MdBlock[] = [];
   const owner = !React.useContext(NeutralContext);   // owner instance keeps its own byline; buyer tenants scrub every name
   let code: MdBlock | undefined;
-  for (const raw of neutralFor(text, owner).split("\n")) {
+  for (const raw of neutralFor(draftText(text, "Built-in version (no AI used, no credits)"), owner).split("\n")) {
     if (/^\s*```/.test(raw)) {
       if (code) code = undefined;
       else { code = { kind: "code", lines: [] }; blocks.push(code); }
@@ -121,7 +122,7 @@ export function Md({ text, className }: { text: string; className?: string }) {
       {blocks.filter((b) => b.lines.length).map((b, i) => {
         if (b.kind === "code") return <pre key={i} className="max-w-full overflow-x-auto rounded-lg bg-muted p-3"><code>{b.lines.join("\n")}</code></pre>;
         if (b.kind === "ordered") return <ol key={i} className="grid list-decimal gap-1 pl-5">{b.lines.map((l,j) => <li key={j}><Inline text={l} /></li>)}</ol>;
-        if (b.kind === "h") return b.level === 1
+        if (b.kind === "h") return b.level === 1 || b.level === 3
           ? <h3 key={i} className="mt-1 text-[17px] font-semibold tracking-tight"><Inline text={b.lines[0]} /></h3>
           : <h4 key={i} className={cn("mt-3 font-semibold", b.level === 2 ? "text-[15px]" : "text-[14px]")}><Inline text={b.lines[0]} /></h4>;
         if (b.kind === "hr") return <hr key={i} className="my-1 border-border" />;

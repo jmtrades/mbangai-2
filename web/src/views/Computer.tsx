@@ -1,3 +1,4 @@
+import { refreshFailed } from "@/components/ActionNotice";
 /* agentpc-v1: the member's own computer. A private sandbox with their files, code, a read-only browser and the programme tools.
    Ask for a job here (it runs in a chat, so the steps show live) or straight in the normal chat. Files download from here. */
 import * as React from "react";
@@ -41,8 +42,8 @@ export default function Computer({ me, go }: { me: Me; go: (k: string) => void }
   const [text, setText] = React.useState(""); const [busy, setBusy] = React.useState(false); const [err, setErr] = React.useState("");
   const load = React.useCallback(() => {
     api<S>(`${A}/status`).then(setSt).catch((e) => setErr(e instanceof ApiError ? e.message : "Couldn't load your computer."));
-    api<{ items: F[] }>(`${A}/files`).then((r) => setFiles(r.items)).catch(() => {});
-    api<{ items: T[] }>(`${A}/tasks`).then((r) => setTasks(r.items)).catch(() => {});
+    api<{ items: F[] }>(`${A}/files`).then((r) => setFiles(r.items)).catch(() => refreshFailed("Could not refresh your files. Retrying automatically."));
+    api<{ items: T[] }>(`${A}/tasks`).then((r) => setTasks(r.items)).catch(() => refreshFailed("Could not refresh your tasks. Retrying automatically."));
   }, []);
   React.useEffect(() => { load(); const t = setInterval(load, 8000); return () => clearInterval(t); }, [load]);
   const start = (t: string) => { if (!t.trim()) return; setBusy(true); setErr("");
@@ -50,7 +51,7 @@ export default function Computer({ me, go }: { me: Me; go: (k: string) => void }
       .catch((e) => setErr(e instanceof ApiError ? e.message : "Try again.")).finally(() => setBusy(false)); };
   const upload = (f: File) => { if (f.size > 5 * 1048576) { setErr("Max 5 MB per file."); return; }
     const rd = new FileReader(); rd.onload = () => { const b64 = String(rd.result).split(",")[1] ?? "";
-      api(`${A}/files/upload`, { name: f.name, b64 }).then(load).catch((e) => setErr(e instanceof ApiError ? e.message : "Upload failed.")); }; rd.readAsDataURL(f); };
+      api(`${A}/files/upload`, { name: f.name, b64 }).then(load).catch((e) => setErr(e instanceof ApiError ? e.message : "Upload failed.")); }; rd.onerror = () => setErr("Could not read the file. Select it again."); rd.readAsDataURL(f); };
   const wipe = () => { if (!confirm("Wipe every file on your computer? This can't be undone.")) return; api(`${A}/wipe`, {}).then(load).catch(() => setErr("Couldn't wipe.")); };
   const owner = me.user.role === "owner" && !me.tenant;
   const L = st?.limits ?? {};

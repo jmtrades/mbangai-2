@@ -5,6 +5,7 @@ import * as React from "react";
 import { AudioLines, Link2, FileText, Globe, ImageIcon, Loader2, Mic, MonitorSmartphone, Paperclip, Square, Volume2, VolumeX, X, Brain, ExternalLink, Film } from "lucide-react";
 import { api, send } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { visibleLabel } from "@/lib/scrub";
 
 const A = `${ASK_API}/agent`;
 type Ev = { t: string; [k: string]: unknown };
@@ -429,11 +430,11 @@ export function WebCard({ c }: { c: Ev }) {
   const items = (c.items as { title: string; url: string; snippet: string }[]) ?? [];
   return (
     <details className="rounded-[12px] border border-border bg-card px-4 py-2.5 text-[13px]" open={items.length <= 3}>
-      <summary className="cursor-pointer text-muted-foreground"><Globe size={13} className="mr-1.5 inline text-signal" />{items.length} web source{items.length === 1 ? "" : "s"} for “{String(c.query ?? "").slice(0, 80)}”</summary>
+      <summary className="cursor-pointer text-muted-foreground"><Globe size={13} className="mr-1.5 inline text-signal" />{items.length} web source{items.length === 1 ? "" : "s"} for “{visibleLabel(String(c.query ?? "")).slice(0, 80)}”</summary>
       <ol className="mt-2 grid gap-2">
         {items.map((x, i) => { let h = x.url; try { h = new URL(x.url).hostname.replace(/^www\./, ""); } catch { /* */ } return (
-          <li key={i} className="min-w-0"><a href={x.url} target="_blank" rel="noreferrer noopener" className="font-medium underline decoration-rule underline-offset-2 hover:text-signal">{x.title || h}</a>
-            <span className="ml-1.5 text-[11.5px] text-muted-foreground">{h}</span>{x.snippet && <p className="line-clamp-2 text-[12.5px] text-muted-foreground">{x.snippet}</p>}</li>
+          <li key={i} className="min-w-0"><a href={x.url} target="_blank" rel="noreferrer noopener" className="font-medium underline decoration-rule underline-offset-2 hover:text-signal">{visibleLabel(x.title || h)}</a>
+            <span className="ml-1.5 text-[11.5px] text-muted-foreground">{visibleLabel(h)}</span>{x.snippet && <p className="line-clamp-2 text-[12.5px] text-muted-foreground">{visibleLabel(x.snippet)}</p>}</li>
         ); })}
       </ol>
     </details>

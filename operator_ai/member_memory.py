@@ -444,6 +444,7 @@ def after_turn(turn, status="done"):
     turn logs ONE line naming the kinds skipped and the chat, never the text."""
     refused = []
     def _auto(user, kind, text, source="auto", tid=None, key=None):
+        if kind == "deliverable" and scoped: source = PASTED_SOURCE
         try: return save(user, kind, text, source, tid, key)
         except SecretRefused: refused.append(kind)
         except ValueError: pass   # nothing worth keeping (too short): same as before for the extracted facts
@@ -458,12 +459,14 @@ def after_turn(turn, status="done"):
         if re.match(r"^\s*(?:remember|forget)\b", txt, re.I): return   # explicit memory commands are handled by agent_memory
         evs = getattr(turn, "events", []) or []
         tools = {e.get("tool") for e in evs if e.get("tool")}
-        if getattr(turn,"scoped_draft",False) or re.search(r"\b(?:draft|write|create|build|rewrite|critique|generate|brainstorm|make me|review this|design)\b",txt,re.I):
-            _auto(u,"conversation",_summary(turn),PASTED_SOURCE,turn.tid,key=f"thread:{turn.tid}")
-            return  # searchable via Past Chats, excluded from automatic retrieval
-        pasted = is_pasted(txt, tools)   # t988u live: a pasted call / email / ad under review is someone else's words ("Our programme is 12 weeks, it's $3,000"), never the member's facts
+        # A request about a named offer belongs in Past Chats and the Library. Keep
+        # those links discoverable without making them evidence for another chat.
+        scoped = bool(getattr(turn,"scoped_draft",False) or re.search(
+            r"\b(?:draft|write|create|build|rewrite|critique|generate|brainstorm|make me|review this|design|"
+            r"for (?:my |this |a )?(?:client|prospect)|give me \d+ (?:short )?(?:hooks?|headlines?))\b",txt,re.I))
+        pasted = scoped or is_pasted(txt, tools)
         for kind, t, key in ([] if pasted else extract(txt)): _auto(u, kind, t, "auto", turn.tid, key)
-        if "coach" in tools and turn.text:
+        if "coach" in tools and turn.text and not scoped:
             from . import member_face
             gist = _clean(re.sub(r"\[[A-Z]{1,2}\d+\]|[*#>`_]", "", member_face.presentation(turn.text)), 220)
             _auto(u, "coaching", f"Coaching ({time.strftime('%d %b %Y')}): you asked \"{_clean(txt, 140)}\". Gist: {gist}",

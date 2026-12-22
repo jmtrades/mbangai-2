@@ -3,6 +3,7 @@ variation), a variation set built from distinct hooks, and video concepts as sto
 Higgsfield is used only through the existing owner 'creative' tool when credits exist; this role never spends or buys credits.
 Uploaded footage goes through the existing video pipeline (video_ads) which cuts real hook variants."""
 from __future__ import annotations
+import re
 import time
 from .. import creative_jobs
 from . import core
@@ -70,11 +71,13 @@ def storyboard(user, secs=12, request=""):
     out = core.ai_json(_SBSYS, f"LENGTH: {secs}s\nBUSINESS: {f.get('business') or '-'}; offer={f['offer']}; audience={f['niche']}; promise={f['promise']}\nREQUEST: {str(request)[:400]}\n{ctx}", max_tokens=800)
     try:
         sh = [(str(x["time"])[:8], core.scrub(str(x["shot"]))[:140], core.scrub(str(x["text"]))[:120]) for x in (out or {}).get("shots") or []]
+        if f.get("store") and any(re.search(r"(?i)\b(?:invoices?|programme dashboard|book (?:a |your )?call|schedule a (?:quick )?demo)\b"," ".join(s)) for s in sh):
+            sh = []
         if len(sh) >= 3 and not (core.member() and any(core.NAMES.search(" ".join(r)) for r in sh)):
             md = (f"# Video concept + storyboard ({secs}s, 9:16)\n\n" + core.table(sh, ["Time", "Shot", "On-screen text / VO"]) +
                   f"\n\n**Variants to cut:** {core.scrub(str((out or {}).get('variants') or 'swap the first 2 seconds for each hook in your variation set'))[:200]}\n"
                   "**Real footage:** upload a clip in chat and say 'cut hooks from this' - the video pipeline cuts real hook variants from it.")
-            return md, {"hook": sh[0][2], "headline": sh[min(2, len(sh) - 1)][2], "sub": sh[1][2], "cta": sh[-1][2][:30] or "Book a call", "offer": f["offer"], "vo": " ".join(r[2] for r in sh)}
+            return md, {"hook": sh[0][2], "headline": sh[min(2, len(sh) - 1)][2], "sub": sh[1][2], "cta": sh[-1][2][:30] or ("Shop now" if f.get("store") else "Book a call"), "offer": f["offer"], "vo": " ".join(r[2] for r in sh)}
     except Exception: pass
     md, copy = _storyboard_rules(f, secs)
     return core.FALLBACK_NOTE + md, copy

@@ -158,10 +158,12 @@ def consistent_sources(prompt, sources):
     brand = quoted_name(prompt) or named_business(prompt)
     if not brand or len(brand.split()) > 6: return True
     def key(t): return re.sub(r"[^a-z0-9]", "", re.sub(r"\band\b","",t.lower()))
-    evidence = " ".join(str(s.get(k) or "") for s in sources for k in ("url","title","snippet","text"))
-    if key(brand) not in key(evidence): return False
     categories = re.findall(r"\b(?:ceramic|espresso|coffee|dental|skincare|leather|jewellery|fitness|shoe|cosmetic)s?\b",prompt.lower())
-    return not categories or any(c.rstrip("s") in evidence.lower() for c in categories)
+    for row in sources:
+        evidence = " ".join(str(row.get(k) or "") for k in ("url","title","snippet","text"))
+        if key(brand) in key(evidence) and (not categories or any(c.rstrip("s") in evidence.lower() for c in categories)):
+            return True
+    return False
 
 def t_research(turn, sid, c, user):
     from . import research, whitelabel as WL

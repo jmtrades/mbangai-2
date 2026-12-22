@@ -129,15 +129,14 @@ def message_post(tid: int, p: dict = Body(...), u=Depends(R("mbang"))):
     return {"message_id": mid}
 
 @router.get("/api/mbang/agent/threads/{tid}/messages/{mid}")
-def message_get(tid: int, mid: int, u=Depends(R("mbang"))):
+def message_get(tid: int, mid: int, request: Request, u=Depends(R("mbang"))):
     _t(tid, u)
     m = next((m for m in agent.thread_messages(tid) if m["id"] == mid), None)
     if not m: raise HTTPException(404, "not found")
     lv = agent.live_in(tid, mid)
     if lv and not lv.done: m = {**m, "text": lv.text, "meta": {**m["meta"], "events": [e for e in lv.events if e.get("t") != "delta"], "status": "running"}}
-    if agent._member_facing(u) or u.get("role") != "owner":
-        from . import member_face
-        return member_face.displayed(m)
+    # The response middleware performs the single projection for reads.
+    request.scope["staff_message"] = not agent._member_facing(u) and u.get("role") == "owner"
     return m
 
 TAIL_MAX_S = float(__import__("os").environ.get("OPERATOR_STREAM_TAIL_MAX_S", "1500"))   # t936u (A): longest a cross-worker stream tails a turn
@@ -507,7 +506,7 @@ def shared_view(tok: str, u=Depends(R("mbang"))):
         if meta.get("superseded") or meta.get("status") == "running": continue
         out.append({"role": m["role"], "text": presentation(m["text"]), "created": m["created"],
                     "deliverables": [{"title": presentation(d.get("title")), "kind": d.get("kind")} for d in (meta.get("deliverables") or []) if isinstance(d, dict)][:8]})
-    return {"title": t["title"], "created": t["created"], "mine": t["username"] == u["username"], "messages": out, "brand": agent.brand(), "disclosure": agent.disclosure()}
+    return {"title": presentation(t["title"]), "created": t["created"], "mine": t["username"] == u["username"], "messages": out, "brand": agent.brand(), "disclosure": presentation(agent.disclosure())}
 
 @router.post("/api/mbang/agent/threads/{tid}/messages/{mid}/stop")
 def message_stop(tid: int, mid: int, u=Depends(R("mbang"))):

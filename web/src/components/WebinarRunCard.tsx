@@ -1,3 +1,4 @@
+import { refreshFailed } from "@/components/ActionNotice";
 import { PhotoPlacement } from "./PhotoPlacement";
 import { FunnelConnections } from "./FunnelConnections";
 /* webrun: the done-for-you webinar. Intake card (two answers needed), then the webinar card: page preview, quality check, one
@@ -93,7 +94,7 @@ export function WebinarRunCard({ c }: { c: Any }) {
   const [slide, setSlide] = React.useState<number>(Number(c.photoPosition) || 0);
   const plan = `/s/${w.slug}/plan${slide ? "#slide-" + slide : ""}`;
   const [view, setView] = React.useState<"phone" | "desktop">("phone"); const [page, setPage] = React.useState(slide ? "plan" : "register");
-  React.useEffect(() => { api<Webinar>(`${API}/${w.slug}`).then((r) => { if (r && Array.isArray(r.pages)) setW(r); }).catch(() => null); }, [w.slug]);
+  React.useEffect(() => { api<Webinar>(`${API}/${w.slug}`).then((r) => { if (r && Array.isArray(r.pages)) setW(r); }).catch(() => refreshFailed("Showing the saved webinar. Reopen it to check for updates.")); }, [w.slug]);
   const run = async (k: string, p: () => Promise<Webinar>) => { setBusy(k); setErr(""); try { const r = await p(); if (r && Array.isArray(r.pages)) setW(r); else setW((o) => ({ ...o, ...(r as Partial<Webinar>), pages: o.pages })); } catch (e) { setErr((e as Error).message); } finally { setBusy(""); setRev((x) => x + 1); } };
   const live = !!w.live_url; const qa = w.qa; const src = page === "plan" ? plan : (w.pages ?? []).find((p) => p.key === page)?.url ?? w.preview;
   return (
@@ -177,7 +178,7 @@ export function WebinarRunCard({ c }: { c: Any }) {
 
 function Host({ w, busy, run }: { w: Webinar; busy: string; run: (k: string, p: () => Promise<Webinar>) => Promise<void> }) {
   const [chat, setChat] = React.useState<Chat[]>([]); const [reply, setReply] = React.useState("");
-  const load = React.useCallback(() => api<{ chat: Chat[] }>(`${API}/${w.slug}/chat`).then((r) => setChat(r.chat)).catch(() => null), [w.slug]);
+  const load = React.useCallback(() => api<{ chat: Chat[] }>(`${API}/${w.slug}/chat`).then((r) => setChat(r.chat)).catch(() => refreshFailed("Could not load the latest messages. Retrying automatically.")), [w.slug]);
   React.useEffect(() => { load(); const t = setInterval(load, 8000); return () => clearInterval(t); }, [load]);
   const act = (a: string, extra: Any = {}) => run(a, async () => { const r = await api<Webinar>(`${API}/${w.slug}/host`, { action: a, ...extra }); load(); return r; });
   if (!w.live_url) return <div className="border-t border-border/70 px-5 py-4 text-[12.5px]">Go live first. Then you run the day from here, or let me run it on the clock.</div>;
@@ -204,7 +205,7 @@ function Host({ w, busy, run }: { w: Webinar; busy: string; run: (k: string, p: 
 
 function People({ slug }: { slug: string }) {
   const [d, setD] = React.useState<{ regs: Reg[]; stats: Stats; note: string } | null>(null);
-  const load = React.useCallback(() => api<{ regs: Reg[]; stats: Stats; note: string }>(`${API}/${slug}/regs`).then(setD).catch(() => null), [slug]);
+  const load = React.useCallback(() => api<{ regs: Reg[]; stats: Stats; note: string }>(`${API}/${slug}/regs`).then(setD).catch(() => refreshFailed("Could not load registrations. Retrying automatically.")), [slug]);
   React.useEffect(() => { load(); const t = setInterval(load, 20000); return () => clearInterval(t); }, [load]);
   if (!d) return <div className="border-t border-border/70 px-5 py-4"><Loader2 size={14} className="animate-spin" /></div>;
   return (
@@ -416,7 +417,7 @@ interface LightWebinar { depth: "light"; id: string; title: string; build_label?
   room?: string; next_step?: string | null; api?: string }
 export function LightWebinarCard({ w }: { w: LightWebinar }) {
   const [d, setD] = React.useState<LightWebinar>(w);
-  React.useEffect(() => { api<LightWebinar>(w.api ?? `/api/webinar/${w.id}`).then((r) => r && setD((o) => ({ ...o, ...r, depth: "light" }))).catch(() => null); }, [w.id, w.api]);
+  React.useEffect(() => { api<LightWebinar>(w.api ?? `/api/webinar/${w.id}`).then((r) => r && setD((o) => ({ ...o, ...r, depth: "light" }))).catch(() => refreshFailed("Showing the saved webinar. Reopen it to check for updates.")); }, [w.id, w.api]);
   return (
     <div data-testid="webinar-light" className={cn(card, "px-5 py-4 text-[13px]")}>
       <p className={eyebrow}>Webinar · {d.build_label ?? "quick setup"}</p>

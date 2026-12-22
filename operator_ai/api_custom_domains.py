@@ -26,6 +26,7 @@ def _may(m, u):
 
 def _visible(d, u):
     if u.get("role") in ("owner", "coach"): return True
+    if _goal_site(d.get("slug"), u): return True
     try: return bool(sites._own(d.get("slug"), u))
     except HTTPException: return False
 

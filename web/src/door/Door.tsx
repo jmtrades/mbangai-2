@@ -511,6 +511,7 @@ function Verify({ token }: { token: string }) {
 type RC = { recovery_code?: string; recovery_note?: string; signed_in?: boolean };
 function Recovery({ rc }: { rc: RC }) {
   const [copied, setCopied] = React.useState(false); const [saved, setSaved] = React.useState(false);
+  const [copyError, setCopyError] = React.useState(false);
   const code = rc.recovery_code ?? "";
   const download = () => {
     const a = document.createElement("a");
@@ -527,7 +528,9 @@ function Recovery({ rc }: { rc: RC }) {
   }, [code, saved]);
   const copy = () => {
     const done = () => { setCopied(true); window.setTimeout(() => setCopied(false), 2000); };
-    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(code).then(done).catch(() => undefined);
+    setCopyError(false); setCopied(false);
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(code).then(done).catch(() => setCopyError(true));
+    else setCopyError(true);
   };
   return (
     <section ref={box} tabIndex={-1} aria-labelledby="rc-title" className="grid gap-4 outline-none" data-testid="recovery">
@@ -538,7 +541,7 @@ function Recovery({ rc }: { rc: RC }) {
         <Btn kind="ghost" type="button" data-testid="recovery-copy" onClick={copy}>{copied ? "Copied" : "Copy recovery code"}</Btn>
         <Btn kind="ghost" type="button" onClick={download}>Download</Btn>
       </div>
-      <p role="status" className="min-h-[1.25rem] text-[13px] text-[var(--ok)]" aria-live="polite">{copied ? "Copied" : ""}</p>
+      <p role="status" className="min-h-[1.25rem] text-[13px] text-[var(--ok)]" aria-live="polite">{copyError ? "Copy failed. Select the code above or use Download." : copied ? "Copied" : ""}</p>
       <label className="inline-flex items-center gap-2 text-[14px]"><input data-testid="recovery-saved" type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="size-4 accent-[var(--ink)]" />I've saved my recovery code</label>
       <Btn type="button" data-testid="recovery-continue" disabled={!saved} onClick={rc.signed_in === false ? () => go("signin") : () => { location.assign("/membership"); }} className="w-full">{rc.signed_in === false ? "Go to sign in" : "Continue"}</Btn>
     </section>

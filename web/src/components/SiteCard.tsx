@@ -1,3 +1,4 @@
+import { refreshFailed, shareFailed, copyTextToClipboard } from "@/components/ActionNotice";
 import { PhotoPlacement } from "./PhotoPlacement";
 import { FunnelConnections } from "./FunnelConnections";
 import * as React from "react";
@@ -21,11 +22,11 @@ const absUrl = (u: string) => (/^https?:\/\//.test(u) ? u : `${window.location.o
 export function LiveBar({ url, live, kind }: { url: string; live: boolean; kind?: string }) {
   const [copied, setCopied] = React.useState(false);
   const what = kind === "tool" ? "tool" : "funnel"; const href = absUrl(url);
-  const copy = () => navigator.clipboard?.writeText(href).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800); }).catch(() => undefined);
-  const share = () => (typeof navigator.share === "function" ? navigator.share({ url: href, title: `My ${what}` }).catch(() => undefined) : copy());
+  const copy = () => copyTextToClipboard(href, () => { setCopied(true); setTimeout(() => setCopied(false), 1800); });
+  const share = () => (typeof navigator.share === "function" ? navigator.share({ url: href, title: `My ${what}` }).catch(shareFailed) : copy());
   return (
     <div data-testid="site-live" className="flex flex-wrap items-center gap-2 bg-ok/5 px-5 py-3">
-      <p className="mr-1 flex items-center gap-1.5 text-[14px] font-semibold"><Globe size={14} className="text-ok" aria-hidden /> Your {what} is {live || kind === "tool" ? "live" : "ready"}</p>
+      <p className="mr-1 flex items-center gap-1.5 text-[14px] font-semibold"><Globe size={14} className="text-ok" aria-hidden /> Your {what} is {live ? "live" : "in preview"}</p>
       <a data-testid="site-open" href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-4 py-1.5 text-[13px] font-medium text-background hover:opacity-90"><ExternalLink size={13} aria-hidden /> Open your {what}</a>
       <button type="button" data-testid="site-share" onClick={share} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12.5px] font-medium hover:bg-muted"><Share2 size={13} aria-hidden /> Share</button>
       <button type="button" data-testid="site-copy" onClick={copy} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12.5px] font-medium hover:bg-muted">{copied ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />} {copied ? "Copied" : "Copy link"}</button>
@@ -243,7 +244,7 @@ export function SiteCard({ site: site0, label }: { site: Site; label?: string })
   }), [site.slug]);
   const loadSubs = () => (subs !== null ? setSubs(null) : fetchSubs().then(setSubs).catch(() => setSubs([])));
   React.useEffect(() => {   // live count: refresh when the owner comes back from testing the form in the other tab
-    const on = () => { if (document.visibilityState === "visible") fetchSubs().then((l) => setSubs((cur) => (cur === null ? cur : l))).catch(() => undefined); };
+    const on = () => { if (document.visibilityState === "visible") fetchSubs().then((l) => setSubs((cur) => (cur === null ? cur : l))).catch(() => refreshFailed("Could not refresh submissions. Reopen the page to try again.")); };
     on(); window.addEventListener("focus", on); document.addEventListener("visibilitychange", on);
     return () => { window.removeEventListener("focus", on); document.removeEventListener("visibilitychange", on); };
   }, [fetchSubs]);

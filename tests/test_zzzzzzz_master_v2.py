@@ -327,3 +327,292 @@ def test_retry(monkeypatch):
     monkeypatch.setattr(custom_domains, "public", lambda d: d)
     custom_domains.retry("demo.example", {})
     assert 0 < d["created"] == d["since"]
+
+
+def test_customer_terms_come_from_the_request():
+    from operator_ai import positioning, member_face
+
+    md, _ = positioning.finish(
+        "offer",
+        "Price £48.\nWe are the only local provider.\nWe offer a full refund guarantee.\nNice dental plan.\n",
+        "",
+        "Make a dental plan. Offer price is $48.",
+    )
+    shown = member_face.presentation(md)
+    assert "$48" in shown and "Nice dental plan" in shown
+    assert not any(
+        term in shown
+        for term in (
+            "£48",
+            "provider",
+            "refund",
+            "price_status",
+            "structured",
+            "mastering_vsls",
+            "{",
+        )
+    )
+    assert (
+        positioning.offer_terms(
+            "We offer a full refund.", "Our policy is a full refund.", {}
+        )
+        == "We offer a full refund."
+    )
+
+
+def test_memory_keeps_page_link_without_polluting_profile(monkeypatch):
+    from operator_ai import member_memory as memory
+
+    saved = []
+    monkeypatch.setattr(memory, "_summary", lambda t: "Saved this page.")
+    monkeypatch.setattr(memory, "save", lambda *args: saved.append(args))
+    turn = SimpleNamespace(
+        user={"username": "DEMO"},
+        tid=1,
+        user_text="Build a landing page for BrightSmile Dental.",
+        events=[
+            {
+                "t": "card",
+                "kind": "site",
+                "site": {
+                    "kind": "vsl",
+                    "pages": [{"url": "/landing"}],
+                    "title": "Demo store",
+                },
+            }
+        ],
+    )
+    memory.after_turn(turn)
+    assert {r[1] for r in saved} == {"deliverable", "conversation"}
+    assert all(r[3] == memory.PASTED_SOURCE for r in saved)
+    assert saved[0][2].startswith("Landing page:")
+
+
+def test_research_cannot_join_category_from_a_different_result():
+    assert not agent_web.consistent_sources(
+        'Compare "Clay & Crema" ceramic cups',
+        [{"title": "Clay & Crema leather belts"}, {"title": "Clayton ceramic cups"}],
+    )
+
+
+def test_csv_cannot_mix_money():
+    data = "spend,revenue,Currency\n40,90,USD\n"
+    assert "$40.00" in request_scope.csv_report(data)
+    assert not request_scope.csv_report(data + "50,30,GBP\n")
+    assert not request_scope.csv_report(data.replace("40", "£40"))
+
+
+def test_goal_domain_attach(monkeypatch):
+    from operator_ai import settings, api_custom_domains, goal_engine
+
+    state = {"ex_netlify_site_live_goal-42": "demo_site"}
+    monkeypatch.setattr(settings, "get", state.get)
+    monkeypatch.setattr(goal_engine, "_goal", lambda g: {"member": "DEMO"})
+    monkeypatch.setattr(goal_engine, "_who", lambda u: u["username"])
+    monkeypatch.setattr(goal_engine, "_is_owner", lambda u: False)
+    assert api_custom_domains._goal_site("goal-42", {"username": "DEMO"})
+    assert not api_custom_domains._goal_site("goal-42", {"username": "OTHER"})
+    monkeypatch.setattr(custom_domains, "_move", lambda d, *a, **k: d)
+    calls = []
+    net = SimpleNamespace(attach=lambda *a: calls.append(a) or {"name": "demo"})
+    result = custom_domains._attach(
+        {"path": "netlify", "slug": "goal-42", "domain": "demo.example"}, "DEMO", net
+    )
+    assert result["site_id"] == calls[0][0] == "demo_site"
+
+
+def test_netlify_oauth_retains_renewal_metadata(monkeypatch):
+    oc = oauth_connect
+    recorded = {}
+    monkeypatch.setattr(
+        oc,
+        "_post",
+        lambda *a, **k: dict(
+            access_token="temporary", refresh_token="fictional", expires_in=420
+        ),
+    )
+    monkeypatch.setattr(oc, "_get", lambda *a, **k: {"id": "demo"})
+    monkeypatch.setattr(oc, "_guard_scopes", lambda *a: [])
+    monkeypatch.setattr(oc, "_identity", lambda *a: None)
+    monkeypatch.setattr(oc.connections, "save", lambda *a: None)
+    monkeypatch.setattr(oc, "_meta", lambda *a, **k: recorded.update(k))
+    oc._netlify("", "", "", "", {}, "", "DEMO")
+    assert recorded["refresh_token"] == "fictional"
+    assert abs(recorded["expires_at"] - time.time() - 420) < 2
+
+
+def test_shared_view_and_document_downloads_filter_the_same_evidence(monkeypatch):
+    from operator_ai import api_agent, api_mbang
+
+    user = {"role": "owner", "username": "DEMO"}
+    unsafe = (
+        "Cups $48\nS4 · Private slide · lines 18-22\n"
+        + mbang.UNCITED
+        + "\n_"
+        + mbang.BYLINE
+        + "_\nGHL Higgsfield [worked out from your facts]"
+    )
+    with monkeypatch.context() as m:
+        m.setattr(
+            agent.db,
+            "q",
+            lambda *a, **k: dict(id=1, title=unsafe, created=0, username="DEMO"),
+        )
+        m.setattr(
+            agent,
+            "thread_messages",
+            lambda *a: [
+                dict(
+                    text=unsafe,
+                    created=1,
+                    role="assistant",
+                    meta={"deliverables": [{"title": unsafe}]},
+                )
+            ],
+        )
+        m.setattr(agent, "brand", lambda: "DEMO")
+        m.setattr(agent, "disclosure", lambda: unsafe)
+        shared = api_agent.shared_view("demo-not-a-link", u=user)
+    monkeypatch.setattr(
+        mbang,
+        "deliverable",
+        lambda *a: {
+            "title": unsafe,
+            "markdown": unsafe,
+            "sources": [unsafe],
+            "meta": {"sources_note": unsafe},
+        },
+    )
+    doc = api_mbang._get(1, user)
+    assert doc["sources"] == []
+    for s in [
+        json.dumps(shared),
+        json.dumps(doc),
+        mbang.to_html(doc["markdown"], doc["title"]),
+    ]:
+        assert "Cups $48" in s
+        for k in (
+            "GHL",
+            "Higgsfield",
+            "Private slide",
+            "S4 ·",
+            "worked out",
+            "programme's method",
+            "sources cited",
+        ):
+            assert k not in s
+
+
+def test_queue_has_no_unfilled_merge_fields():
+    from operator_ai import review_guard
+
+    clean = review_guard.no_merge_fields(
+        "Hi [first name],\n{date} {name} {{booking_link}}\n[first step]\nOur team\nCan I share the catalogue?"
+    )
+    assert (
+        "catalogue" in clean
+        and "{" not in clean
+        and "[" not in clean
+        and "Our team" not in clean
+    )
+
+
+def test_read_only_plan_cannot_reopen_builders(monkeypatch):
+    monkeypatch.setattr(llm, "real_available", lambda: True)
+    for noun in [
+        "script",
+        "rewrite",
+        "funnel",
+        "email",
+        "app",
+        "webinar",
+        "video",
+        "landing page",
+        "hook",
+        "image",
+        "checklist",
+        "DM",
+        "ad",
+    ]:
+        for no in [
+            "don't write a",
+            "do not build a",
+            "never create a",
+            "instead of a",
+            "without a",
+            "no",
+            "not a",
+        ]:
+            q = f"Give me strategic advice, {no} {noun}"
+            p, via = agent.plan(q, None, {"role": "owner"})
+            assert via == "scoped" and p["calls"] == [
+                {"tool": "answer", "scope": "constrained"}
+            ]
+    assert agent.plan("Give me 3 short ad hooks", None, {"role": "owner"})[0][
+        "calls"
+    ] == [{"tool": "answer", "scope": "hooks"}]
+
+
+def test_local_http_bad_colour_is_400(chat, monkeypatch):
+    monkeypatch.setattr(api_brand, "_on", lambda: None)
+    r = chat.patch("/api/assistant/brand", json={"colours": {"accent": "not-a-colour"}})
+    assert r.status_code == 400 and "colour" in r.json()["detail"]
+
+
+def test_final_response_for_uploaded_sheet(chat, monkeypatch):
+    from tests.test_chat_media_edits import upload
+
+    seen = []
+    monkeypatch.setattr(llm, "available", lambda: True)
+
+    def reply(guidance, system, question, **kwargs):
+        seen.append(json.loads(question))
+        return "Revenue was $900. ROAS was 9x.", {}
+
+    monkeypatch.setattr(member_method, "writer_chat", reply)
+    data = b"date,spend,revenue,Currency\n2026-12-15,100,200,USD\n2026-12-16,200,400,USD\n2026-12-17,105,312,USD\n"
+    fid = upload(chat, "DEMO.csv", data)
+    _, m = post(
+        chat, "What were my total spend, revenue and ROAS? Which day was best?", [fid]
+    )
+    assert "2026-12-16,200,400" in seen[-1]["attachment_data"]
+    assert all(k in m["text"] for k in ("$405.00", "$912.00", "2.25x", "2026-12-17"))
+    assert "$900" not in m["text"] and "9x" not in m["text"]
+
+
+def test_pasted_copy_is_data_and_draft_labels_are_safe():
+    assert not request_scope.purpose(
+        "What’s wrong with my landing page?\nSubheadline: results without cold outreach"
+    )
+    assert (
+        request_scope.purpose("Review my landing page without rewriting it")
+        == "constrained"
+    )
+    text = member_face.presentation("Hi {first_name}.\n{{first_name}}")
+    assert "{" not in text
+    email = copywriter._rules(
+        "email",
+        {
+            "store": True,
+            "offer": "Ceramic cups",
+            "niche": "shoppers",
+            "promise": "a morning espresso",
+        },
+        3,
+    )
+    assert "Ceramic cups" in email and "Book a call" not in email and "{" not in email
+
+
+def test_progress_and_inventory_are_readable(monkeypatch):
+    from operator_ai import creatives
+
+    for label in ("Pulling the audio from the video", "Planning the webinar"):
+        assert member_face.displayed({"label": label})["label"] == label
+    monkeypatch.setattr(
+        creatives,
+        "done",
+        lambda: [{"kind": "image", "model": "Higgsfield", "file": "ad.png"}],
+    )
+    monkeypatch.setattr(creatives, "pending", lambda: [])
+    doc = creatives.section(workspace=True)
+    assert "Higgsfield" not in doc and "[Open creative]" in doc

@@ -21,9 +21,23 @@ OPTION = re.compile(
 def purpose(text):
     """A read-only writing task never implicitly starts a build, sends, or queues."""
     t = (text or "").strip()
-    if not t or t.startswith("/") or "[Attached " in t:
+    if not t or re.match(r"^/\w+\b", t):
         return ""
+    # Negative promises inside pasted copy describe the product. Only
+    # interpret the member's directions as instructions to the router.
+    t = re.sub(r"(?im)^\s*(?:headline|subheadline|CTA|proof|body|ad copy):[^\n]*", "", t)
+    # A pasted ad can itself promise "without cold DMs". Its words are
+    # evidence for the reviewer, not a request to start or cancel a task.
+    t = re.sub(r"(?im)^((?:please\s+)?(?:review|critique|score|audit)\s+(?:my|this|the)\s+[^:\n]{0,55}\bad(?: copy)?):[^\n]*",r"\1",t)
     if NEGATIVE.search(t):
+        return "constrained"
+    if "[Attached " in t:
+        return ""
+    if re.search(
+        r"\b(?:no need to|do not|don['’]?t|without|instead of|rather than|never|not)\s+(?:\w+[- ]+){0,5}(?:re-?writ(?:e|ing)|scripts?|funnels?|e-?mails?|apps?|hooks?|checklists?|storyboards?|headlines?|videos?|research)\b",
+        t,
+        re.I,
+    ):
         return "constrained"
     if OPTION.search(t):
         return "revision"
@@ -37,6 +51,9 @@ def purpose(text):
     def has(pattern):
         return re.search(pattern, t, re.I)
 
+    # Multi-piece requests keep the planner's individual deliverables.
+    if has(r"\b(?:dms?|direct messages?)\b") and has(r"\be-?mails?\b"):
+        return ""
     if has(r"\b(?:write|draft|compose|create|give me|craft|make)\b"):
         if has(r"\b(?:DMs?|direct messages?|Instagram messages?)\b") and has(
             r"sequence|messages?|outreach|cold DMs? for"
@@ -87,7 +104,9 @@ def answer(turn, purpose, user, facts=""):
     from . import agent, llm, member_method, guardrails
 
     raw = getattr(turn, "raw_text", "") or turn.user_text
-    history = agent._prior_turns(turn.tid, 8)
+    if getattr(turn, "corrected", False):
+        raw = turn.user_text
+    history = [] if getattr(turn, "discard_context", False) else agent._prior_turns(turn.tid, 8)
     turn.scoped_draft = True
     turn.emit({"t": "plan", "how": "answer", "tools": ["answer"]})
     if purpose == "revision":
@@ -101,7 +120,27 @@ def answer(turn, purpose, user, facts=""):
             )
             return
         history = [{"role": "assistant", "text": item}]
+    business = ""
+    for message in [
+        raw,
+        *(h["text"] for h in reversed(history) if h["role"] == "user"),
+    ]:
+        for model, pattern in (
+            (
+                "store",
+                r"e-?comm?(?:erce)?|shopify|physical product|online store|shop now|cart|retail",
+            ),
+            ("local service", r"dentist|dental|clinic|local practice|salon"),
+            ("agency", r"agency|agen(?:cies|cy)"),
+            ("coaching", r"coach(?:es|ing)?|mentoring"),
+        ):
+            if re.search(r"\b(?:" + pattern + r")\b", message, re.I):
+                business = model
+                break
+        if business:
+            break
     context = {
+        "business_model_hint": business,
         "task": purpose,
         "earlier": [[x["role"], x["text"][:2600]] for x in history],
         "current_request": raw,
@@ -125,7 +164,17 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
     try:
         if not (llm.available() or llm._proxied()):
             raise ValueError()
-        guidance = member_method.writer_notes("ads", raw) if not facts else ()
+        topic = {
+            "cold email": "email",
+            "direct messages": "outreach",
+            "onboarding document": "onboarding",
+            "timed outline": "vsl",
+        }.get(purpose, "ads")
+        guidance = (
+            member_method.writer_notes(topic, raw)
+            if not facts and purpose != "attachment"
+            else ()
+        )
         reply, _ = member_method.writer_chat(
             guidance,
             system,
@@ -146,6 +195,23 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
             )
         if not reply.strip():
             raise ValueError()
+        if facts and re.search(
+            r"\b(?:spend|revenue|roas|return on ad spend|best day|highest|totals?)\b",
+            raw,
+            re.I,
+        ):
+            # Preserve verified figures even when the writer omits or changes them.
+            if re.search(r"\bROAS\s+[\d,.]+x", facts):
+                reply = "\n".join(
+                    line
+                    for line in reply.splitlines()
+                    if not re.search(
+                        r"\b(?:ROAS|spend|revenue|return on ad spend|best day|highest)\b.*\d|\d.*\b(?:ROAS|spend|revenue)\b",
+                        line,
+                        re.I,
+                    )
+                )
+                reply = (facts + "\n\n" + reply.strip()).strip()
         turn.step("writing", status="done", tool="answer")
         turn.say(agent.unbacked_claims(reply, [{"tool": "answer"}]), pace=False)
     except (llm.LLMError, ValueError):
@@ -209,7 +275,10 @@ def csv_report(text):
             if None in r:
                 return ""
             if r.get("Currency"):
-                codes.add(r["Currency"].strip().upper())
+                code = r["Currency"].strip().upper()
+                if not re.fullmatch("[A-Z]{3}", code):
+                    return ""
+                codes.add(code)
             x, y = number(r[cost]), number(r[revenue])
             spend += x
             sales += y
@@ -222,7 +291,11 @@ def csv_report(text):
                     dates[d] = (a + x, b + y)
         if not spend or len(money) > 1 or len(codes) > 1:
             return ""
-        unit = next(iter(money), next(iter(codes), ""))
+        code = next(iter(codes), "")
+        symbol = {"USD": "$", "GBP": "£", "EUR": "€"}.get(code, code)
+        if money and code and symbol not in money:
+            return ""
+        unit = next(iter(money), symbol)
         result = f"Spend {unit}{spend:,.2f} · Revenue {unit}{sales:,.2f} · ROAS {sales/spend:.2f}x"
         ranked = {d: b / a for d, (a, b) in dates.items() if a}
         if day and ranked:

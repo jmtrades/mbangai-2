@@ -92,14 +92,13 @@ def t_media_buyer(turn, sid, c, user):
 
 def t_copywriter(turn, sid, c, user):
     req = c.get("request") or turn.user_text
-    turn.step(sid, label="Pulling the playbook sections that fit and writing", status="running")
+    turn.step(sid, label="Writing your draft", status="running")
     kind, title, md, ev, ai = CW.write(req, user)
     did = core.save(user, "copywriter", f"{title}", req, md, ev, meta={"kind": kind, "ai": ai})
     core.emit_deliverable(turn, did, user)
-    _ok(turn, sid, f"{title} written", f"{len(ev)} playbook sources · {'AI' if ai else 'rules draft'}")
+    _ok(turn, sid, f"{title} written", "Draft saved" if did else "Draft")
     lab = _label(title)
-    turn.say(f"Here {'are' if lab.endswith('s') else 'is'} your {lab}:\n\n" + core.inline(core.scrub(md), did, lab) +   # fix4: shown inline, not only saved
-             f"\n\nSaved and marked as AI-written{(f', grounded in {len(ev)} source section' + ('s' if len(ev) != 1 else '')) if ev else ', written from the business details you gave me'}; no invented testimonials or income claims. Say 'editor' to score and tighten it.")
+    turn.say(f"Here {'are' if lab.endswith('s') else 'is'} your {lab}:\n\n" + core.inline(core.scrub(md), did, lab))
     return {"tool": "copywriter", "kind": kind, "ids": [did], "sources": len(ev), "final": True}
 
 def t_ad_designer(turn, sid, c, user):

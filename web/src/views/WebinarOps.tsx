@@ -1,3 +1,4 @@
+import { offlineStatus } from "@/lib/scrub";
 import { ov } from "@/lib/brand";
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
@@ -15,7 +16,7 @@ interface WebOut {
   forecast: Partial<Record<"conservative" | "expected" | "strong", Scen>> & { ask?: string; needs?: string; assumptions?: Record<string, string>; label?: string };
   pack: { run_of_show?: Msg[]; show_up_sequence?: Msg[]; chat_moderation?: Msg[]; offer_moment?: Msg[]; replay_sequence?: Msg[]; close_sequence?: Msg[]; notes?: string };
   queued: number[]; attendees: { name: string; minutes: number; chat_msgs: number; clicked_offer: boolean; applied: boolean; heat: number }[];
-  handoff: { contact: string | null; name: string; heat: number }[]; evidence: Evidence[]; external?: External[]; attendee_note?: string | null; crm_note?: string; ads_note?: string; ai?: boolean; ai_note?: string | null;
+  handoff: { contact: string | null; name: string; heat: number }[]; evidence: Evidence[]; external?: External[]; attendee_note?: string | null; crm_note?: string; ads_note?: string; ai?: boolean; fallback_label?: string; ai_note?: string | null;
 }
 const FIELDS: [string, string, string | number][] = [["title", "Webinar title", "DEMO: How coaches fill their calendar without discounting"], ["registrants", "Registered so far", 140], ["days_left", "Days to go", 6],
   ["daily_registrations", "New sign-ups a day", 30], ["show_rate", "Show rate (0-1)", 0.3], ["length_min", "Length (minutes)", 75]];
@@ -91,7 +92,7 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
               </Card>
               <Card>
                 <CardHeader title="Webinar pack" subtitle={`${n(o.queued.length)} messages drafted for approval`} actions={me.features.includes("queue") && o.queued.length ? <button className="text-[12.5px] underline underline-offset-2" onClick={() => go(`queue?item=${o.queued[0]}`)}>Open in queue</button> : undefined} />
-                {o.ai_note ? <p role="note" data-testid="fallback-notice" className="mb-3 rounded-[10px] border border-amber-300 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-900"><strong>Built-in version (no AI used, no credits).</strong> {o.ai_note}</p> : null}
+                {o.ai_note ? <p role="note" data-testid="fallback-notice" className="mb-3 rounded-[10px] border border-amber-300 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-900"><strong>{offlineStatus(o.fallback_label || "Built-in version (no AI used, no credits)")}.</strong> {o.ai_note}</p> : null}
                 <div data-testid="customise-ai" className="mb-4 rounded-[12px] p-3 ring-1 ring-[color-mix(in_oklab,var(--signal)_30%,transparent)]">
                   <p className="mb-1 text-[13px] font-semibold">Customise with AI</p>
                   <textarea aria-label="What to change in this pack" rows={2} maxLength={800} value={rev} onChange={(e) => setRev(e.target.value)} placeholder="e.g. make the offer moment more direct, add a text reminder 10 minutes before"

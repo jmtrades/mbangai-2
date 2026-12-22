@@ -423,6 +423,10 @@ def apply(queue_row):
     if act["action"] == "create_contact" and a.mode == "live" and isinstance(res, dict) and res.get("new") is False:   # S13: say it was linked, not created
         nm = " ".join(x for x in (res.get("firstName"), res.get("lastName")) if x).strip() or res.get("contactName") or res.get("email") or "an existing contact"
         return f"Applied on the LIVE CRM adapter: Already exists as {nm}; I linked that contact instead (no duplicate was created). Contact id {res.get('id')}."
-    return f"Applied on the {'LIVE' if a.mode == 'live' else 'MOCK'} CRM adapter: {act['action']} -> {json.dumps(res, default=str)[:200]}"
+    if a.mode != "live":
+        # Preserve the adapter name on the internal practice receipt. Its
+        # rendered label is a separate, neutral sentence (Queue).
+        return f"Applied on the MOCK GoHighLevel adapter: {act['action']}"
+    return "Your CRM confirmed the change."
 
 self_check()   # S8: fail at startup, not on the owner's tap

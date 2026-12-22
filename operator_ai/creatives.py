@@ -126,13 +126,19 @@ def path(name):
             if p.is_file(): return p
     return None
 
-def section(limit=6):
+def section(limit=6, *, workspace=False):
+    """The operator inventory includes model details. Workspace drafts only link to the finished files."""
     rows = done()[:limit]
     if not rows: return ""
-    md = ["## Sample creatives", "", "_Created for an example coaching offer. Not live, not uploaded to any ad account._", ""]
+    md = ["## Sample creatives" if workspace else "## Sample creatives · Higgsfield", "", "_Created for an example coaching offer. Not live, not uploaded to any ad account._", ""]
     for j in rows:
         tag = "quality-gated" if (j.get("gate") or {}).get("ok") else "draft made before the quality lock, not ad-ready"
+        if workspace:
+            from . import member_face
+            label = member_face.presentation(j.get("title") or j["kind"])
+            md.append(f"- **{label}** ({j['kind']}, {j.get('aspect','')}, {tag}) — [Open creative](/api/assistant/creatives/{j['file']})")
+            continue
         md.append(f"- **{j.get('title') or j['kind']}** ({j['kind']}, {j.get('aspect','')}, {j.get('model','')}, {tag}): `/api/assistant/creatives/{j['file']}`")
     q = pending()
-    if q: md += ["", f"_{_pl.n(len(q), 'more creative job')} queued for the box-side runner._"]
+    if q and not workspace: md += ["", f"_{_pl.n(len(q), 'more creative job')} queued for the box-side runner._"]
     return "\n".join(md) + "\n"

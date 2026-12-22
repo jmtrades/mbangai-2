@@ -133,7 +133,7 @@ export default function MemberCall({ modes }: { modes: Record<string, string> })
     played.current.add(t.id);
     const a = player.current ?? new Audio(); player.current = a;
     a.src = `${AUDIO}/sessions/${sid}/turns/${t.id}/audio`; playingRef.current = true; setPlaying(true);
-    a.onended = () => { playingRef.current = false; setPlaying(false); api<Session>(`${AUDIO}/sessions/${sid}/turns/${t.id}/played`, {}).then(setS).catch(() => undefined); };
+    a.onended = () => { playingRef.current = false; setPlaying(false); api<Session>(`${AUDIO}/sessions/${sid}/turns/${t.id}/played`, {}).then(setS).catch(setErr); };
     a.onerror = () => { playingRef.current = false; setPlaying(false); setErr(new Error("Couldn't play the reply. The text is shown instead.")); };
     a.play().catch(() => { playingRef.current = false; setPlaying(false); setErr(new Error("The browser blocked playback. The text is shown instead.")); });
   }, [sid, s]);
@@ -168,8 +168,8 @@ export default function MemberCall({ modes }: { modes: Record<string, string> })
         setCall(await api<Call>(`${CALLS}/${open.id}/fail`, { reason })); return;
       }
       stream.current = media;
-      media.getTracks().forEach((t) => { t.onended = () => { const x = latest.current; if (x && LIVE.includes(x.state)) api<Call>(`${CALLS}/${x.id}/fail`, { reason: "device_error" }).then(setCall).catch(() => undefined); }; });
-      if (kind === "video" && video.current) { video.current.srcObject = media; video.current.play().catch(() => undefined); }
+      media.getTracks().forEach((t) => { t.onended = () => { const x = latest.current; if (x && LIVE.includes(x.state)) api<Call>(`${CALLS}/${x.id}/fail`, { reason: "device_error" }).then(setCall).catch(setErr); }; });
+      if (kind === "video" && video.current) { video.current.srcObject = media; video.current.play().catch(() => setErr(new Error("Could not start the camera preview. Check your browser permissions."))); }
       const answered = await api<Call>(`${CALLS}/${open.id}/answer`, {});
       setCall(answered);
       const h = new HandsFree(media, () => { const x = latest.current; return !x || x.muted || x.capture_paused || x.state !== "answered"; }, () => playingRef.current,
@@ -177,7 +177,7 @@ export default function MemberCall({ modes }: { modes: Record<string, string> })
       h.start(); ears.current = h;
     } catch (e) {
       setErr(e); release();
-      if (open) api<Call>(`${CALLS}/${open.id}`).then(setCall).catch(() => undefined);
+      if (open) api<Call>(`${CALLS}/${open.id}`).then(setCall).catch(setErr);
     }
   };
   const act = async (path: string, body: object = {}) => {
