@@ -17,7 +17,7 @@ CLAIM = re.compile(r"\b(?:I|we)(?:['’]ve| have)?\s+(?:(?:just|already|successf
                    r"(checked|pulled|looked (?:at|up|through)|audited|researched|watched|listened to|scanned|"
                    r"updated|created|built|modified|edited|reviewed|read|fetched|analysed|analyzed|verified|inspected|accessed|queried)\b", re.I)
 OBSERVED = re.compile(
-    r"\b(?:your|our|their|the account|this campaign|the campaign|you(?:[’']ve)? (?:have|had|got|spent|booked|generated|made|closed)|"
+    r"\b(?:your|our|their|the crm|the account|this campaign|the campaign|you(?:[’']ve)? (?:have|had|got|spent|booked|generated|made|closed)|"
     r"we (?:got|spent|booked|generated)|competitors?)\b.{0,80}?\b(?:spen[td]|roas|cpl|cpc|ctr|cac|"
     r"(?:cost per|booked) (?:lead|call)|conver(?:sion|ting|ted)|leads?|bookings?|followers?|appointments?|show rate|"
     r"clicks?|impressions?|revenue|reach|sales|refunds?|contacts?|attendance|attended)\b|\b(?:roas|cpl|ctr|cpc|ad spend|conversion rate|show rate)\s*(?:was|is|of|:|=)|"
@@ -61,6 +61,16 @@ _CAUSE = re.compile(
     r"(?:your )?(?:leads|prospects|people|clients) (?:miss(?:ed)? (?:the |your )?calls?|didn['’]t (?:attend|show up)) because|"
     r"(?:the )?(?:reason|cause) (?:for|of|behind) (?:your |the )?(?:no[ -]?shows?|missed calls?|low attendance) is)\b", re.I)
 _MEDIA_REPORT = re.compile(r"\b(?:your|the) (?:audio|recording|voice note|video) (?:says|said|shows|showed|mentions|contains|reveals)\b", re.I)
+
+
+# The same assertions occur in prose, compact reports and JSON. Inspect scalar
+# fields individually so a known value in another column cannot authorise one.
+_FIELD = re.compile(r'(?P<head>"(?P<label>[a-z][a-z _-]{1,38})"\s*:\s*)'
+                    r'(?P<value>"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)', re.I)
+_SHORT_REPORT = re.compile(r"^\s*(?:[-•>]\s*)?(crm (?:count|contacts?)|contact count|audio summary|video summary|"
+                           r"recording summary|(?:reason|cause) (?:for|of) (?:the |your )?missed calls|missed (?:call )?cause)\s*[:=]\s*(.+)", re.I)
+_MEDIA_FIELDS = {"audio summary", "video summary", "recording summary", "audio transcript", "transcript"}
+_REASON_FIELDS = {"missed cause", "missed call cause", "no show reason", "reason for missed calls", "cause of missed calls"}
 
 
 def in_scope(text):
@@ -126,6 +136,7 @@ class Evidence:
         self.sources, self.values, self.ok = set(), set(), set()
         self.measured = {}
         self.reported_reasons = set()
+        self.no_script = False
         self.subjects = set()
         self.identity = False
         self.attachments, self.calls = [], []
@@ -138,6 +149,11 @@ class Evidence:
     def member_input(self, text, *, current=False):
         """Keep prior messages as evidence only for their stated facts. Compute simple
         rates from a single labelled period, never across messages or clients."""
+        if current and isinstance(text, str):
+            from . import question_gate
+            latest = re.split(r"\b(?:latest|current)(?: request| question)?\s*:\s*", text, flags=re.I)[-1]
+            correction = question_gate.correction(latest)
+            self.no_script = bool(correction and correction[0] == "script")
         scoped = in_scope(text)
         self.remember(scoped)
         for label in re.findall(r"\bzero (sales|refunds?|bookings?|leads?|contacts?)\b", scoped, re.I):
@@ -204,6 +220,8 @@ class Evidence:
             if name in READ or name == "site":
                 self.remember(facts)
                 if name in DATA and isinstance(facts, dict):
+                    if name == "crm_contacts" and type(facts.get("count")) is int:
+                        self.remember(f"{facts['count']} contacts")
                     for key, value in facts.items():
                         if type(value) not in (int, float): continue
                         if key.lower() == "roas": self.remember(f"ROAS {value:g}x")
@@ -240,7 +258,7 @@ class Evidence:
         if verb in ("updated", "created", "built", "modified", "edited"):
             return "" if self.ok & WRITE else "write"
         if re.search(r"\b(?:video|recording|audio|voice note)\b", target) and not re.search(r"\b(?:status|link|file size|campaign|account)\b", target):
-            return "" if self.ok & {"video_review", "audio_review", "review_call", "transcribe", "attachment"} else "media"
+            return "" if self._media_read() else "media"
         if re.search(r"\b(?:ads?|campaigns?|roas|ad account)\b", target):
             need = {"ads_analyse", "gads_perf", "ads_report", "analytics"}
         elif re.search(r"\b(?:crm|leads?|contacts?|pipeline)\b", target): need = {k for k in DATA if "crm" in k or "pipeline" in k}
@@ -250,10 +268,52 @@ class Evidence:
         else: need = READ
         return "" if self.ok & need else "tool"
 
+    def _media_read(self):
+        return bool(self.ok & {"audio_review", "video_review", "transcribe", "review_call"})
+
+    def _field_problem(self, key, value):
+        key = " ".join(key.lower().replace("_", " ").replace("-", " ").split())
+        value = value.strip(" .!").casefold()
+        if value in {"", "unknown", "unavailable", "not available", "not provided", "null", "n/a"}:
+            return ""
+        if key in _MEDIA_FIELDS:
+            return "" if self._media_read() else "media"
+        if key in _REASON_FIELDS:
+            return "" if value in self.reported_reasons else "cause"
+        if key in {"task", "intent", "action"} and self.no_script and re.search(r"\bscripts?\b", value.replace("_", " ")):
+            return "off_topic"
+        if key in {"crm count", "contact count", "crm contacts"}:
+            key = "contacts"
+        if not MEASURES.fullmatch(key): return ""
+        known = set().union(*(self.measured.get(k, ()) for k in measures(key)))
+        if value in known: return ""
+        # A JSON number can lack the currency or percentage suffix seen in the brief.
+        # Never convert a different currency, unit, metric or an unknown into zero.
+        if re.fullmatch(r"\d{1,16}(?:\.\d{1,8})?", value):
+            from decimal import Decimal
+            for observed in known:
+                num = observed.lstrip("$£€").rstrip("%x")
+                if re.fullmatch(r"\d{1,16}(?:\.\d{1,8})?", num) and Decimal(num) == Decimal(value):
+                    return ""
+        return "metric"
+
+    def _check_scalar(self, match):
+        raw = match["value"]
+        try: value = json.loads(raw)
+        except (ValueError, OverflowError): value = raw
+        if value is None: return match[0]
+        reason = self._field_problem(match["label"], str(value))
+        if not reason: return match[0]
+        if self.gate != "blocked":
+            self.gate, self.reason = "rewritten", reason
+        return match["head"] + "null"
+
     def check(self, text):
         if not self.member or not text or not text.strip(): return text
         from . import attribution, member_surface, member_face, voice_net, provider_scrub
         result = []
+        if '"' in text and ":" in text and not EXAMPLE.search(text):
+            text = _FIELD.sub(self._check_scalar, text)
         for part in SPLIT.split(text):
             reason = ""
             if urls(part) - self.sources: reason = "url"
@@ -261,11 +321,14 @@ class Evidence:
                 reason = reason or self._claim(match, part)
             stripped = URL.sub("", part).replace("*", "")
             if not reason and not EXAMPLE.search(stripped):
+                summary = _SHORT_REPORT.match(stripped)
+                if summary:
+                    field = re.sub(r" (?:the|your) ", " ", summary[1], flags=re.I)
+                    reason = self._field_problem(field, summary[2])
                 cause = _CAUSE.search(stripped)
                 if cause and stripped[cause.end():].strip(" .!").casefold() not in self.reported_reasons:
                     reason = "cause"
-                if _MEDIA_REPORT.search(stripped) and not (self.ok & {"audio_review", "video_review", "transcribe", "review_call"}
-                        or "attachment" in self.ok and not {"unheard", "unread", "partial"}.intersection(self.attachments)):
+                if _MEDIA_REPORT.search(stripped) and not self._media_read():
                     reason = "media"
             if not reason and OBSERVED.search(stripped) and not EXAMPLE.search(stripped):
                 stripped = re.sub(r"\bzero (?=sales|refunds?|leads?|bookings?|contacts?)", "0 ", stripped, flags=re.I)

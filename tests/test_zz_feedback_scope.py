@@ -224,3 +224,66 @@ def test_no_derived_rate_for_ambiguous_or_mismatched_groups(data):
     proof = te.Evidence(4)
     proof.member_input(data, current=True)
     assert "50%" not in proof.check("Your show rate was 50%.")
+
+
+@pytest.mark.parametrize("sales", [0, 9, 900])
+@pytest.mark.parametrize("style", ["compact", "multiline"])
+def test_dense_report_retains_verified_fields_only(sales, style):
+    from operator_ai import turn_evidence as te
+    e = te.Evidence(9)
+    e.member_input(DEMO_BRIEF, current=True)
+    e.record("attachment", "ok")
+    e.record("crm_contacts", "fail")
+    fields = dict(leads=40, sales=sales, cpl=4.5, refunds=0, attendance=50, crm_count=0,
+                  missed_cause="The team didn't follow up", audio_summary="They said yes", task="script")
+    raw = json.dumps(fields, indent=2 if style == "multiline" else None)
+    clean = e.check(raw)
+    assert json.loads(clean) == dict(leads=40, sales=None, cpl=4.5, refunds=0, attendance=50, crm_count=None,
+                                     missed_cause=None, audio_summary=None, task=None)
+    assert e.gate == "rewritten" and e.check(clean) == clean
+
+
+@pytest.mark.parametrize("claim", [
+    "CRM count: 0", "The CRM has 9 contacts.", "Audio summary: Interested in buying.",
+    "Reason for missed calls: They forgot.", "**CRM count:** 40",
+])
+def test_labels_are_not_an_escape_from_evidence_checks(claim):
+    from operator_ai import turn_evidence as te
+    e = te.Evidence(10)
+    e.member_input(DEMO_BRIEF, current=True)
+    assert claim not in e.check(claim)
+    assert e.gate == "blocked"
+
+
+def test_verified_zero_and_successful_tool_data_are_preserved_in_json():
+    from operator_ai import turn_evidence as te
+    e = te.Evidence(10)
+    e.member_input("We had zero sales.", current=True)
+    e.record("crm_contacts", "ok", {"count": 12})
+    e.record("transcribe", "ok", "Try an earlier time.")
+    raw = json.dumps(dict(sales=0, crm_count=12, audio_summary="Try an earlier time.", task="advice"))
+    assert e.check(raw) == raw
+    assert e.gate == "pass"
+
+
+@pytest.mark.parametrize("width", [1, 17, 512])
+def test_dense_fields_in_stream(width, monkeypatch):
+    from operator_ai import llm
+    from tests.audit596_kit import model_off
+    model_off(monkeypatch)
+    event = agent.Turn(515, -55125, {"role": "student", "username": "student"})
+    event.evidence.member_input(DEMO_BRIEF, current=True)
+    event.evidence.attachments = ["unheard"]
+    event.evidence.record("crm_contacts", "fail")
+    monkeypatch.setattr(event, "persist", lambda *a: None)
+    text=json.dumps(dict(leads=40,sales=9,crm_count=0,refunds=0,cpl=4.5,attendance=50,task="script",
+                         audio_summary="They discussed pricing",missed_cause="No reminders"))
+    monkeypatch.setattr(llm, "stream", lambda *a, **k: iter(text[i:i+width] for i in range(0,len(text),width)))
+    try:
+        event.stream("", "", "")
+        event.finish()
+        for received in [event.text, "".join(item["text"] for item in event.events if item["t"]=="delta")]:
+            assert json.loads(received) == dict(leads=40,sales=None,crm_count=None,refunds=0,cpl=4.5,attendance=50,
+                                                task=None,audio_summary=None,missed_cause=None)
+    finally:
+        agent._BUS.pop(event.bk, None)

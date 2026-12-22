@@ -5814,6 +5814,10 @@ def post(tid, user, text, attachments=None, regen=False, *, edit_job=None):
         try: turn.typed_text = agent_assistants.resolve(user["username"], tid, typed)[1] + full[len(run_text):]
         except Exception: turn.typed_text = None
     turn.evidence.attachments = statuses
+    # Reading a PDF or image in a mixed upload is never evidence of speech.
+    audio_states = [status for a, status in zip(atts or [], statuses) if a.get("kind") in ("recording", "audio", "video")]
+    if audio_states and all(status == "read" for status in audio_states):
+        turn.evidence.record("transcribe", "ok")
     if "read" in statuses or "partial" in statuses: turn.evidence.record("attachment", "ok")
     turn.edit_job = edit_job
     turn.att_kinds = [a["kind"] for a in atts]; turn.atts = atts; turn.assistant = helper["name"] if helper else None
