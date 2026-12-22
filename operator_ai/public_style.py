@@ -28,6 +28,7 @@ LEGAL_CSS = (
     _BASE
     + "body{max-width:760px;margin:0 auto;padding:28px 22px 64px}"
     + "nav.muted{display:flex;flex-wrap:wrap;gap:4px 2px;padding:10px 0 18px;border-bottom:1px solid var(--bd);margin-bottom:28px;font-size:13px}"
+    + "@media(max-width:540px){body{padding:14px 18px 48px}nav.muted{flex-wrap:nowrap;align-items:center;gap:16px;overflow-x:auto;white-space:nowrap;padding:0;margin:0 0 12px}nav.muted a{flex:none;display:flex;align-items:center;min-height:44px;margin:0}}"
     + "nav a,footer a{margin-right:14px;display:inline-block;min-height:24px;color:var(--mut);text-decoration:none}nav a:hover,footer a:hover{color:var(--fg)}"
     + "h1{font-size:34px;margin:8px 0 6px}h2{font-size:19px;margin:36px 0 10px;padding-top:20px;border-top:1px solid var(--bd)}"
     + "p,li{color:#d6d0c4}main>p.muted:first-child{display:flex;flex-wrap:wrap;gap:2px 0}"

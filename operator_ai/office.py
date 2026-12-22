@@ -168,7 +168,7 @@ def _work_section(user):
 
 def _pipeline_section(user):
     ds = deals(user)
-    if not ds: return {"status": "empty", "note": "No deals in your pipeline yet. Add them on the Pipeline page (or keep using GoHighLevel)."}
+    if not ds: return {"status": "empty", "note": "No deals in your pipeline yet. Add them on the Pipeline page (or keep using CRM)."}
     now = time.time(); openv = [d for d in ds if d["stage"] not in ("won", "lost")]
     won30 = [d for d in ds if d["stage"] == "won" and (d.get("closed") or 0) >= now - 30 * DAY]
     moved7 = [d for d in ds if (d.get("stage_changed") or 0) >= now - 7 * DAY]

@@ -9,7 +9,7 @@ MAX_BYTES = 40 * 1024 * 1024
 MAX_TEXT = 60000
 TEXT_EXT = {"txt", "md", "vtt", "srt", "csv", "json", "html", "htm"}
 IMG_EXT = {"png", "jpg", "jpeg", "webp", "gif", "heic", "heif", "avif"}
-AV_EXT = {"mp3", "wav", "m4a", "ogg", "webm", "mp4", "mov", "aac", "mkv"}
+AV_EXT = {"mp3", "wav", "m4a", "ogg", "webm", "mp4", "mov", "m4v", "aac", "mkv"}
 DOC_EXT = {"pdf", "docx"}
 MIME = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp", "gif": "image/gif", "heic": "image/heic", "heif": "image/heif", "avif": "image/avif"}
 
@@ -184,9 +184,31 @@ def save(user, name, data: bytes, content_type="", *, original=False):
     except voice.VoiceError: note = "Audio saved. I couldn't transcribe it. Paste the transcript to review the words."
     except UploadError: raise
     except Exception: note = "Saved, but I couldn't pull the text out of it."
-    _refuse_known_bad(text, drop=(path,))   # the same signature inside a container (docx, PDF text layer): the stored file goes too
-    text = re.sub(r"[ \t]+", " ", text or "").strip()[:MAX_TEXT]
-    meta = {"id": fid, "name": name, "ext": ext, "kind": kind, "bytes": len(data), "words": len(text.split()), "note": note, "created": time.time()}
+    _refuse_known_bad(text, drop=(path,))
+    extra = {}
+    if ext == "csv":
+        import csv
+        try:
+            records = csv.reader(io.StringIO(text.lstrip("\ufeff")), strict=True)
+            columns = len(next(records, []))
+            rows = sum(1 for r in records if r)
+            extra.update(rows=rows, columns=columns, label=f"CSV · {rows} rows, {columns} columns")
+        except csv.Error:
+            note = "I couldn't read every row. Check the CSV format and try again."
+            extra["partial"] = True
+        if len(text)>MAX_TEXT: extra["partial"] = True
+        text = text[:MAX_TEXT]
+    else:
+        text = re.sub(r"[ \t]+", " ", text or "").strip()[:MAX_TEXT]
+    if kind=="image":
+        from PIL import Image
+        extra["label"]="Image attached"
+        try:
+            with Image.open(io.BytesIO(data)) as im:
+                w,h=im.size
+                extra.update(width=w,height=h,label=f"Image attached · {w}×{h}")
+        except (ValueError,OSError): pass
+    meta = {"id": fid, "name": name, "ext": ext, "kind": kind, "bytes": len(data), "words": len(text.split()), "note": note, "created": time.time(), **extra}
     (path.parent / f"{fid}.json").write_text(json.dumps({**meta, "text": text}))
     return {**meta, "preview": f"/api/assistant/agent/uploads/{fid}" if ext in IMG_EXT else None, "excerpt": text[:280]}
 

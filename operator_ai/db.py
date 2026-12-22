@@ -240,6 +240,9 @@ def enqueue(run_id, agent, kind, channel, recipient, subject, body, meta=None, d
             body = nb; meta["claims_removed"] = gaps
     meta.setdefault("report", (kind or "").lower() == "client report")
     from . import recipients as _rcp   # audit 596beae5 item 3: a send addressed to "[client name]", "{first_name}" or nobody is never queued
+    if agent == "sales" and channel == "email" and _rcp.invalid_name(recipient):
+        recipient = "New lead"
+        meta["needs_recipient"] = True
     if _rcp.is_send({"kind": kind, "channel": channel, "meta": meta}) and _rcp.placeholder(recipient) and not _rcp.real(recipient, meta):
         audit(agent, "not_queued_no_recipient", f"{kind} -> {str(recipient)[:60]!r}", "no real recipient: the draft is kept, nothing is queued until it names who it is for")
         return None
@@ -285,6 +288,12 @@ def decide(qid, decision, by="owner", note="", body=None):
     if not item: return None
     if item.get("status") not in OPEN: return _already(item, decision, by)
     from .guardrails import check_item
+    if decision == "approved" and item.get("agent") == "weekly_report" and item.get("kind") == "weekly report":
+        # The queue stores the ledger's original metric identifiers for
+        # audit. Use the same projection as the approval preview, including
+        # on already-saved reports, before the existing copy checks and send gate.
+        from . import member_face
+        body = member_face.presentation(item["body"] if body is None else body)
     if body is not None:
         if xn("UPDATE queue SET body=? WHERE id=? AND status IN ('pending','blocked_guardrail')", (body, qid)) == 0:
             return _already(q("SELECT * FROM queue WHERE id=?", (qid,), one=True), decision, by)

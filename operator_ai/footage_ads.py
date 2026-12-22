@@ -364,18 +364,18 @@ def filming_script(profile=None, angle="mistake"):
     topic = str(p.get("niche") or p.get("offer") or "this")[:50]; offer = str(p.get("offer") or "my programme")[:80]
     pain = str(p.get("pain") or "the same thing keeps going wrong")[:80]
     title, brief = ANGLES[angle]; title = title.format(who=who, result=result, topic=topic)
-    script = {
-        "mistake": [f"Most {who} make one mistake with {topic}.", f"They {pain}.", "Here's why that keeps them stuck: [say it in one sentence].",
-                    "Instead, do this: [your fix, in plain words].", f"If you want help with that, {offer} is how I do it with clients. Tap the link."],
-        "story": [f"A year ago, [you or a client, only if true] couldn't {result}.", f"The problem was {pain}.", "What changed was [the one thing].",
-                  "Here's what that looked like day to day: [one detail].", f"That's what {offer} is built around. Link below."],
-        "myth": [f"Everyone tells {who} that [common belief about {topic}].", "It sounds right, but it's wrong because [reason].", "What actually works: [your way].",
-                 "Try it this week: [one small step].", f"More on this in {offer}. Link below."],
-        "steps": [f"Three steps to {result}.", "Step one: [first step].", "Step two: [second step].", "Step three: [third step].",
-                  f"Want me to walk you through it? That's {offer}. Tap the link."],
-        "objection": [f"\"I don't have time for {topic}.\" I hear this every week.", "Here's the honest answer: [your answer].", "It takes [real time it takes], not hours.",
-                      "Start with this: [one small step].", f"If you want it done with you, that's {offer}."],
+    # Shot directions need no invented testimony, claims or placeholders.
+    opening = {
+        "mistake": f"Show the decision that leads to this problem: {pain}.",
+        "story": f"Open with a real moment from your work on {topic}.",
+        "myth": f"Ask what {who} usually assume about {topic}.",
+        "steps": f"Show how to start working towards {result}.",
+        "objection": f"Open with a question about the time needed for {topic}.",
     }[angle]
+    script = [opening, f"Show {offer} in use, close enough to see the detail.",
+              "Pause on the first decision and explain why it matters.",
+              "Demonstrate the next action in real time.",
+              f"End with one way to explore {offer}."]
     return {"angle": angle, "title": title, "brief": brief, "script": script,
             "shots": [{"n": 1, "shot": "Talking head, phone at eye level, framed chest up", "line": script[0], "secs": "3-4"},
                       {"n": 2, "shot": "Same framing, lean in slightly for the main point", "line": " ".join(script[1:3]), "secs": "10-20"},

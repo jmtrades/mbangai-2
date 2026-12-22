@@ -51,16 +51,10 @@ MONEY = {"spend", "cash_collected", "target_cpl", "target_cpa"}
 
 def reported_metrics(text):
     """An audit with pasted figures is a calculation, even if the ad account is in practice mode."""
-    if not text or not re.search(r"\d", text):
+    if not text or re.search(r"\b(?:connected|linked)\b.{0,60}\b(?:account|meta|google|crm|ads?)\b|\[Attached|\b(?:csv|spreadsheet|xlsx)\b", text, re.I):
         return False
-    return bool(
-        re.search(
-            r"\b(?:booked|bookings?|shows?|closed|showed|clicks?|impressions|sales|spent|spend|purchases|visitors|"
-            r"attendees|registrations|leads|outreach|conversations?|cash collected|messages sent|opened|links? sent)\b",
-            text,
-            re.I,
-        )
-    )
+    clean = re.sub(r"\b(?:\d+[- ](?:days?|weeks?|months?|years?)|Q[1-4]|(?<![$£€])20\d\d)\b", " ", text, flags=re.I)
+    return bool(re.search(r"\d",clean) and from_message(clean))
 
 
 def requests_calculation(text):

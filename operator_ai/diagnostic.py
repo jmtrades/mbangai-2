@@ -293,7 +293,7 @@ def prescribe(bn, k=5):
     except Exception as e:   # index not ready: the rules-only text still stands
         ev = []; fx = {**fx, "retrieval_error": type(e).__name__}
     return {"basis": BASIS, "rules_only_fix": fx["text"], "fix_cite": fx["cite"], "evidence": ev,
-            "ai_prescription": {"status": "inactive", "reason": "no AI budget approved (zero xAI spend); the rules-only fix above is the answer"}}
+            "ai_prescription": {"status": "inactive", "reason": "No budget approved. The recommendation above used no credits."}}
 
 @_mm.applies(kind='bottleneck', text=0)
 def diagnose(inp, retrieve=True):

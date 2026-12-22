@@ -1379,7 +1379,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
             from . import creatives
             briefs = [str(x.get("body") if isinstance(x, dict) else x) for s in (d.get("sections") or []) if isinstance(s, dict) and re.search(r"brief", str(s.get("heading") or ""), re.I) for x in [s]]
             if briefs and not fb: meta["creative_jobs"] = creatives.queue(briefs, "image", r.id)
-            cs = None if fb else creatives.section()   # full builds carry their own creatives (ad package cards)
+            cs = None if fb else creatives.section(workspace=True)   # full builds carry their own creatives (ad package cards)
             if cs: md = md.replace("\n## Sources", "\n" + cs + "\n## Sources", 1) if "\n## Sources" in md else md.replace("\n---\n_AI-generated", "\n" + cs + "\n---\n_AI-generated", 1)
         if pb:
             from . import capmap
@@ -1600,8 +1600,27 @@ def _inline(s):
 def to_html(md, title):
     import html
     out, lst = [], None
-    for line in md.split("\n"):
-        m = re.match(r"^(#{1,3})\s+(.*)", line); b = re.match(r"^\s*[-*]\s+(.*)", line); n = re.match(r"^\s*\d+[.)]\s+(.*)", line)
+    from .member_face import presentation
+    title = presentation(title)
+    lines = iter(enumerate(presentation(member_plain(md)).splitlines()))
+    for i,line in lines:
+        if line.lstrip().startswith("```"):
+            if lst: out.append(f"</{lst}>"); lst=None
+            code=[]
+            for _,raw in lines:
+                if raw.lstrip().startswith("```"): break
+                code.append(html.escape(raw))
+            out.append("<pre><code>"+"\n".join(code)+"</code></pre>")
+            continue
+        if re.fullmatch(r"\s*\|.*\|\s*",line):
+            if lst: out.append(f"</{lst}>"); lst=None
+            if not out or not out[-1].endswith("</table>"): out.append("<table></table>")
+            if re.fullmatch(r"[\s|:\-]+",line): continue
+            tag = "th" if out[-1]=="<table></table>" else "td"
+            cells = "".join(f"<{tag}>{_inline(x.strip())}</{tag}>" for x in line.strip()[1:-1].split("|"))
+            out[-1] = out[-1][:-8]+"<tr>"+cells+"</tr></table>"
+            continue
+        m = re.match(r"^\s*(#{1,4})\s+(.*)", line); b = re.match(r"^\s*[-*]\s+(.*)", line); n = re.match(r"^\s*\d+[.)]\s+(.*)", line)
         if lst and not ((lst == "ul" and b) or (lst == "ol" and n)): out.append(f"</{lst}>"); lst = None
         if m: out.append(f"<h{len(m.group(1))}>{_inline(m.group(2))}</h{len(m.group(1))}>")
         elif b or n:
@@ -1616,12 +1635,9 @@ def to_html(md, title):
            "h2{font:600 13px/1.4 -apple-system,Segoe UI,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#555;margin:32px 0 8px;border-top:1px solid #ddd;padding-top:18px}"
            "sup.c{font:600 10px sans-serif;color:#9a5b00}li{margin:4px 0}hr{border:0;border-top:1px solid #ddd;margin:32px 0}blockquote{border-left:3px solid #ccc;margin:0;padding-left:14px;color:#444}"
            "@media print{body{margin:0 auto}.noprint{display:none}}")
-    from . import cta_dest
-    href = cta_dest.html_href()
-    cta = (f'<p class=noprint><a href="{html.escape(href, quote=True)}" style="display:inline-block;padding:10px 16px;background:#16181d;color:#fff;text-decoration:none;border-radius:8px">Book a call</a></p>'
-           if href and href != "#cta-form" else cta_dest.lead_form("Book a call", heading="Next step"))
+    css += "table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:.4rem;text-align:left}pre{white-space:pre-wrap;overflow-wrap:anywhere}th{background:#f4f4f4}"
     return (f"<!doctype html><html lang=en><head><meta charset=utf-8><title>{html.escape(title)}</title><style>{css}</style></head><body>"
-            f"<p class=noprint style='font:13px sans-serif;color:#666'>Use your browser's Print → Save as PDF.</p>{''.join(out)}{cta}"
+            f"<p class=noprint style='font:13px sans-serif;color:#666'>Use your browser's Print → Save as PDF.</p>{''.join(out)}"
             "<script>if(location.search.indexOf('print=1')>=0)setTimeout(function(){print()},300)</script></body></html>")
 
 import contextvars as _cv

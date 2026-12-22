@@ -3,6 +3,7 @@ variation), a variation set built from distinct hooks, and video concepts as sto
 Higgsfield is used only through the existing owner 'creative' tool when credits exist; this role never spends or buys credits.
 Uploaded footage goes through the existing video pipeline (video_ads) which cuts real hook variants."""
 from __future__ import annotations
+import re
 import time
 from .. import creative_jobs
 from . import core
@@ -27,8 +28,15 @@ def _ai_variations(f, n, request):
 def variations(user, n=2, request=""):
     """t211: AI-written variations for this business; the rules set below is only the fallback (marked ai False)."""
     f = core.facts(user["username"], request)
+    from .. import offer_scope
+    product = offer_scope.CURRENT.get() or offer_scope.resolve(request)
+    if product and product.get("offer"): f.update(offer=product["offer"],niche=product.get("audience") or "shoppers")
     got = _ai_variations(f, n, request)
     if got: return got
+    if product and product.get("offer"):
+        title = product["offer"]
+        return [{"angle":a,"copy":{"hook":h,"headline":h,"sub":title,"cta":"Shop now","offer":title},"ai":False}
+                for a,h in [("Detail",f"A closer look at {title}"),("Use",f"{title} in use"),("Choice",f"Why choose {title}?")][:n]]
     hooks = [(f"Still guessing where your next client comes from?", f"{f['offer']}: a clear weekly process", "Pain"),
              (f"The one change behind {f['promise']}", f"How {f['niche']} fix it in 3 steps", "Curiosity"),
              ("More leads won't fix this.", "Follow-up will. Here's the system", "Contrarian"),
@@ -55,15 +63,21 @@ _SBSYS = ("You storyboard a short 9:16 video ad for THIS business. Reply JSON {\
 def storyboard(user, secs=12, request=""):
     """t211: AI storyboard for this business, the rules storyboard only as the labelled fallback. Returns (md, copy)."""
     f = core.facts(user["username"], request)
+    from .. import offer_scope
+    product = offer_scope.CURRENT.get() or offer_scope.resolve(request)
+    if product and product.get("offer"):
+        f.update(store=True,offer=product["offer"],niche=product.get("audience") or "shoppers",promise="")
     ns, ctx = core.method_context((request or "") + " video ad storyboard hook", [])
     out = core.ai_json(_SBSYS, f"LENGTH: {secs}s\nBUSINESS: {f.get('business') or '-'}; offer={f['offer']}; audience={f['niche']}; promise={f['promise']}\nREQUEST: {str(request)[:400]}\n{ctx}", max_tokens=800)
     try:
         sh = [(str(x["time"])[:8], core.scrub(str(x["shot"]))[:140], core.scrub(str(x["text"]))[:120]) for x in (out or {}).get("shots") or []]
+        if f.get("store") and any(re.search(r"(?i)\b(?:invoices?|programme dashboard|book (?:a |your )?call|schedule a (?:quick )?demo)\b"," ".join(s)) for s in sh):
+            sh = []
         if len(sh) >= 3 and not (core.member() and any(core.NAMES.search(" ".join(r)) for r in sh)):
             md = (f"# Video concept + storyboard ({secs}s, 9:16)\n\n" + core.table(sh, ["Time", "Shot", "On-screen text / VO"]) +
                   f"\n\n**Variants to cut:** {core.scrub(str((out or {}).get('variants') or 'swap the first 2 seconds for each hook in your variation set'))[:200]}\n"
                   "**Real footage:** upload a clip in chat and say 'cut hooks from this' - the video pipeline cuts real hook variants from it.")
-            return md, {"hook": sh[0][2], "headline": sh[min(2, len(sh) - 1)][2], "sub": sh[1][2], "cta": sh[-1][2][:30] or "Book a call", "offer": f["offer"], "vo": " ".join(r[2] for r in sh)}
+            return md, {"hook": sh[0][2], "headline": sh[min(2, len(sh) - 1)][2], "sub": sh[1][2], "cta": sh[-1][2][:30] or ("Shop now" if f.get("store") else "Book a call"), "offer": f["offer"], "vo": " ".join(r[2] for r in sh)}
     except Exception: pass
     md, copy = _storyboard_rules(f, secs)
     return core.FALLBACK_NOTE + md, copy
@@ -73,8 +87,16 @@ def _storyboard_rules(f, secs):
              ("2-5s", "Problem: 3 quick cuts of the daily grind", f"Most {f['niche']} work harder on the wrong thing"),
              ("5-9s", "Mechanism: 3-step graphic builds on screen", f"{f['offer']}: 3 steps, every week"),
              ("9-12s", "CTA card with brand colours", "Book a call. Link below.")]
+    if f.get("store"):
+        name=f["offer"]
+        shots = [("", "Close on the product in a real setting",name),
+                 ("", "Rotate it slowly for a detail shot","Take a closer look"),
+                 ("", "Show one real use from start to finish",f"{name} in use"),
+                 ("", "End on an unobstructed product shot","Shop now")]
+    cuts = [0, min(3,secs//4),int(secs*.4),int(secs*.8),secs]
+    shots = [(f"{cuts[i]}-{cuts[i+1]}s",s,h) for i,(_,s,h) in enumerate(shots)]
     md = (f"# Video concept + storyboard ({secs}s, 9:16)\n\n" + core.table(shots, ["Time", "Shot", "On-screen text / VO"]) +
           "\n\n**Variants to cut:** swap the first 2 seconds for each hook in the variation set (Pain / Curiosity / Contrarian).\n"
           "**Real footage:** upload a clip in chat and say 'cut hooks from this' - the video pipeline cuts real hook variants from it.")
-    copy = {"hook": shots[0][2], "headline": shots[2][2], "sub": shots[1][2], "cta": "Book a call", "offer": f["offer"], "vo": " ".join(s[2] for s in shots)}
+    copy = {"hook": shots[0][2], "headline": shots[2][2], "sub": shots[1][2], "cta": "Shop now" if f.get("store") else "Book a call", "offer": f["offer"], "vo": " ".join(s[2] for s in shots)}
     return md, copy

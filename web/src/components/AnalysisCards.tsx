@@ -1,3 +1,4 @@
+import { refreshFailed } from "@/components/ActionNotice";
 /** W2 chat cards: ad-account analysis (goal I) and per-user client memory (goal J).
  *  ads_analysis: every platform's pull status, the bottlenecks with evidence + fix, and one-tap fixes.
  *  "Prepare" only creates a gated action (ExActionCard); nothing changes until the owner approves it. */
@@ -97,7 +98,7 @@ function Profile({ cl: c0 }: { cl: Client }) {
   const [cl, setCl] = React.useState<Client>(c0);
   React.useEffect(() => {
     if (cl.research_status !== "running" && cl.research_status !== "queued") return;
-    const t = setInterval(() => api<Client>(`${C}/${cl.id}`).then(setCl).catch(() => undefined), 2000); return () => clearInterval(t);
+    const t = setInterval(() => api<Client>(`${C}/${cl.id}`).then(setCl).catch(() => refreshFailed("Could not check the analysis status. Refresh to try again.")), 2000); return () => clearInterval(t);
   }, [cl.id, cl.research_status]);
   const p = cl.profile ?? {};
   const notes = Array.isArray(p.notes) ? (p.notes as { text?: string }[]).map((n) => typeof n === "string" ? n : n.text ?? "") : [];

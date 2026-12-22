@@ -152,6 +152,31 @@ def say_sourced(turn, text, sourced):
         with _ps.sourced(str(sourced or "") + "\n" + str(text or "")): return turn.say(text)
     finally: _sg.MEMBER_TEXT.reset(tok)
 
+def consistent_sources(prompt, sources):
+    """Do not accept an answer composed for a different, similarly spelled entity."""
+    from .deep_research import quoted_name, named_business
+    brand = quoted_name(prompt) or named_business(prompt)
+    if not brand or len(brand.split()) > 6: return True
+    from urllib.parse import urlsplit
+    def words(t):
+        return [w for w in re.findall(r"[^\W_]+",t.casefold()) if w!="and"]
+    names = words(brand)
+    if not names: return False
+    categories = {c.rstrip("s") for c in re.findall(
+        r"\b(?:ceramic|espresso|coffee|dental|skincare|leather|jewellery|fitness|shoe|cosmetic)s?\b", prompt.lower())}
+    for row in sources:
+        try:
+            domain = urlsplit(str(row.get("url") or "")).hostname or ""
+        except ValueError:
+            domain = ""
+        evidence = " ".join(str(row.get(k) or "") for k in ("title","snippet","text"))
+        primary = set(words(evidence))
+        exact = ("".join(names) in domain.replace("-", "").split(".")
+                 or " "+" ".join(names)+" " in " "+" ".join(words(evidence))+" ")
+        if exact and (not categories or any(w.rstrip("s") in categories for w in primary)):
+            return True
+    return False
+
 def t_research(turn, sid, c, user):
     from . import research, whitelabel as WL
     A = _agent()
@@ -167,7 +192,7 @@ def t_research(turn, sid, c, user):
         try:
             lr = bs.run_in_thread(grok_web.ask, str(c.get("query") or turn.user_text or q))
             src = lr["sources"]
-            if not src or not (lr.get("text") or "").strip():
+            if not src or not consistent_sources(turn.user_text, src) or not (lr.get("text") or "").strip():
                 raise ValueError("No usable web sources")
             from . import turn_evidence
             turn_evidence.record("research", "ok", src)
@@ -190,6 +215,10 @@ def t_research(turn, sid, c, user):
     except bs.BrowseError as e:
         turn.step(sid, label="Research didn't run", status="blocked", detail=A.safe(str(e))[:140]); turn.say(A.safe(str(e)) if "minute" in str(e) else f"{A.safe(str(e))} Try again in a minute."); return {"tool": "research", "final": True}
     src = r["sources"]
+    if src and not consistent_sources(turn.user_text,src):
+        turn.step(sid,label="Business unconfirmed",status="blocked")
+        turn.say("I couldn’t verify that these results describe the same business and products. Share their website so I can compare the right ones.")
+        return {"tool":"research","sources":[],"blocked":True,"final":True}
     from . import turn_evidence
     if src: turn_evidence.record("research", "ok", src)
     if not src and A._member_facing(user):

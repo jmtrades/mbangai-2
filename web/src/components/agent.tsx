@@ -1,3 +1,4 @@
+import { draftText } from "@/lib/scrub";
 /* Hand-built: shared pieces for the agent screens (latest saved run, run label, AI-off note, simple markdown, evidence list). */
 import * as React from "react";
 import { api, ApiError, runAgent, type RunDetail } from "@/lib/api";
@@ -65,7 +66,7 @@ export function RunLabel({ run }: { run: RunDetail<unknown> }) {
   const out = (run.output ?? {}) as { replayed?: { label?: string }; fallback?: boolean };
   const used = (run.llm ?? []).length > 0;
   // P9 #36: a built-in fallback says so plainly: no AI used, no credits taken
-  const how = out.fallback ? ["Built-in version (no AI used, no credits)", "ok"] : out.replayed ? ["Saved AI output shown again", "neutral"] : used ? ["Written with AI at the time", "neutral"] : ["Built-in version (no AI used, no credits)", "ok"];
+  const how = out.fallback ? ["Draft without AI · no credits used", "ok"] : out.replayed ? ["Saved AI output shown again", "neutral"] : used ? ["Written with AI at the time", "neutral"] : ["Draft without AI · no credits used", "ok"];
   return (
     <span className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted-foreground">
       <span>{when(run.finished ?? run.started)}</span>
@@ -77,7 +78,7 @@ export function RunLabel({ run }: { run: RunDetail<unknown> }) {
 export function AiOffNote({ className, what = "Running it again" }: { className?: string; what?: string }) {
   const ai = useAi();
   if (ai.state && ai.state !== "disabled") return null;
-  return <p className={cn("text-[12px] text-muted-foreground", className)}>{what} uses saved output where there is one, otherwise a draft from your course materials and your profile (labelled).</p>;
+  return <p className={cn("text-[12px] text-muted-foreground", className)}>{what} uses saved output where there is one, otherwise a draft based on your profile.</p>;
 }
 
 export function RunButton({ label, busyLabel = "Working…", busy, onClick, disabled }: { label: string; busyLabel?: string; busy: boolean; onClick: () => void; disabled?: boolean }) {
@@ -85,14 +86,21 @@ export function RunButton({ label, busyLabel = "Working…", busy, onClick, disa
 }
 
 /** Very small markdown: paragraphs, "- " bullets, **bold**; [E1]/[X2] refs become quiet superscripts. */
-type MdBlock = { kind: "p" | "list" | "h" | "hr" | "table" | "em" | "slot"; lines: string[]; level?: number };
+type MdBlock = { kind: "p" | "list" | "ordered" | "code" | "h" | "hr" | "table" | "em" | "slot"; lines: string[]; level?: number };
 export function Md({ text, className }: { text: string; className?: string }) {
   const blocks: MdBlock[] = [];
   const owner = !React.useContext(NeutralContext);   // owner instance keeps its own byline; buyer tenants scrub every name
-  for (const raw of neutralFor(text, owner).split("\n")) {
+  let code: MdBlock | undefined;
+  for (const raw of neutralFor(draftText(text, "Built-in version (no AI used, no credits)"), owner).split("\n")) {
+    if (/^\s*```/.test(raw)) {
+      if (code) code = undefined;
+      else { code = { kind: "code", lines: [] }; blocks.push(code); }
+      continue;
+    }
+    if (code) { code.lines.push(raw); continue; }
     const line = raw.trimEnd(); const last = blocks[blocks.length - 1];
     if (!line.trim()) { blocks.push({ kind: "p", lines: [] }); continue; }
-    const h = /^(#{1,4})\s+(.*)$/.exec(line);
+    const h = /^\s*(#{1,4})\s+(.*)$/.exec(line);
     if (h) { blocks.push({ kind: "h", level: h[1].length, lines: [h[2]] }); continue; }
     if (/^\s*(?:-{3,}|\*{3,})\s*$/.test(line)) { blocks.push({ kind: "hr", lines: [""] }); continue; }
     if (/^\s*\|.*\|\s*$/.test(line)) {
@@ -103,16 +111,18 @@ export function Md({ text, className }: { text: string; className?: string }) {
     if (sl) { blocks.push({ kind: "slot", lines: [sl] }); continue; }
     const em = /^_\(add /.test(line.trim()) ? null : /^_([^_].*)_$/.exec(line.trim());
     if (em) { blocks.push({ kind: "em", lines: [em[1]] }); continue; }
-    const li = /^\s*(?:[-*]|\d+\.)\s+/.test(line);
-    const body = li ? line.replace(/^\s*(?:[-*]|\d+\.)\s+/, "") : line;
-    const kind = li ? "list" : "p";
+    const li = /^\s*(?:[-*]|\d+[.)])\s+/.test(line);
+    const body = li ? line.replace(/^\s*(?:[-*]|\d+[.)])\s+/, "") : line;
+    const kind = li ? (/^\s*\d/.test(line) ? "ordered" : "list") : "p";
     if (last && last.kind === kind && last.lines.length) last.lines.push(body); else blocks.push({ kind, lines: [body] });
   }
   const cells = (l: string) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
   return (
     <div className={cn("grid gap-2.5 text-[13.5px] leading-[1.6]", className)}>
       {blocks.filter((b) => b.lines.length).map((b, i) => {
-        if (b.kind === "h") return b.level === 1
+        if (b.kind === "code") return <pre key={i} className="max-w-full overflow-x-auto rounded-lg bg-muted p-3"><code>{b.lines.join("\n")}</code></pre>;
+        if (b.kind === "ordered") return <ol key={i} className="grid list-decimal gap-1 pl-5">{b.lines.map((l,j) => <li key={j}><Inline text={l} /></li>)}</ol>;
+        if (b.kind === "h") return b.level === 1 || b.level === 3
           ? <h3 key={i} className="mt-1 text-[17px] font-semibold tracking-tight"><Inline text={b.lines[0]} /></h3>
           : <h4 key={i} className={cn("mt-3 font-semibold", b.level === 2 ? "text-[15px]" : "text-[14px]")}><Inline text={b.lines[0]} /></h4>;
         if (b.kind === "hr") return <hr key={i} className="my-1 border-border" />;
@@ -165,8 +175,10 @@ export function Inline({ text }: { text: string }) {
   // security-audit S-05: a markdown link may point in-app (#/, /path) or to https://; never protocol-relative //host or /\host (an
   // off-site page that looks like an in-app link and opens in this tab).
   // system-builder (live 2 Dec): bare https links (web answer sources, older messages) are clickable too, not plain text.
-  const parts = text.split(/(_\(add [^)\n]{1,120}\)_|\[your story[^\]\n]{0,120}\]|\*\*[^*]+\*\*|\[[^\]\n]{1,80}\]\((?:#\/|\/(?![\/\\])|https:\/\/)[^\s)]*\)|\[(?:[ESX]\d+(?:\]\[|,\s*)?)+\]|https:\/\/[^\s<>()[\]"']*[^\s<>()[\]"'.,;:!?])/g);
+  const parts = text.split(/(`[^`\n]+`|\*(?!\*)[^*\n]+\*|_\(add [^)\n]{1,120}\)_|\[your story[^\]\n]{0,120}\]|\*\*[^*]+\*\*|\[[^\]\n]{1,80}\]\((?:#\/|\/(?![\/\\])|https:\/\/)[^\s)]*\)|\[(?:[ESX]\d+(?:\]\[|,\s*)?)+\]|https:\/\/[^\s<>()[\]"']*[^\s<>()[\]"'.,;:!?])/g);
   return <>{parts.map((p, i) => /^_\(add /.test(p) || /^\[your story/.test(p) ? null   // fix-all P0-2: never a chip mid-sentence; the banner lists it
+    : p.startsWith("`") ? <code key={i} className="rounded bg-muted px-1">{p.slice(1,-1)}</code>
+    : /^\*[^*]/.test(p) ? <em key={i}>{p.slice(1,-1)}</em>
     : /^\*\*/.test(p) ? <strong key={i} className="font-semibold">{p.slice(2, -2)}</strong>
     : /^\[[^\]]+\]\(/.test(p) ? (() => { const m = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(p);
         if (!m) return p;   // QA 8 Dec: plain text that only starts like a link ("[name](not a link) and more") crashed the whole screen (Goals and swarms)

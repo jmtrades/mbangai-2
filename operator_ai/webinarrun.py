@@ -77,7 +77,9 @@ def faq_for(pr):
             {"q": "Can I ask questions?", "a": ("Yes, live, at the end." if pr["live_qa"] else "Yes, in the chat. " + pr["qa_line"][0].upper() + pr["qa_line"][1:] + ".")},
             {"q": "Will there be a replay?", "a": "Yes, for registered people, for a limited number of hours after it finishes. You'll get the link by email."}]
 
-def _plain(s, n=300): return V._plain(s, n)
+def _plain(s, n=300):
+    import textwrap
+    return textwrap.shorten(V._plain(s, max(n+200,400)), width=n,placeholder="…")
 def _cap(s): return V._cap(s)
 
 EXTRA_VERBS = {"raise", "sell", "fill", "sleep", "stop", "run", "hire", "price", "charge", "feel", "eat", "train", "write", "create", "attract", "keep",
@@ -242,7 +244,8 @@ def slides_for(a, c, priv=None, pr=None):
     """The deck the room shows, timed to the SOP run of show. 'say' is public-safe (the spoken notes in the slides mode); 'tip' is for the host only.
     pr: promises(event): the spoken Q&A promise follows the real mode/staffing, the length follows duration_min."""
     who = a.get("who") or "people like you"; r = _res(a.get("result")); offer = a.get("offer") or ""; price = a.get("price") or ""
-    brand = c.get("brand") or "Your business"; title = c["web"]["title"]; P = c["web"].get("pillars") or default_pillars(a)
+    if r.casefold().startswith(("get "+who+" ").casefold()): r=r[len(who)+5:]
+    brand = a.get("business_name") or c.get("brand") or "the host"; title = c["web"]["title"]; P = c["web"].get("pillars") or default_pillars(a)
     vo = V_(a); pain = a.get("pain") or ""; dl = _deliv(a); priv = priv or {}; pr = pr or promises({"mode": a.get("mode"), "duration_min": a.get("duration_min"), "qa_staffed": a.get("qa_staffed")})
     qa_end = "then answer your questions live" if pr["live_qa"] else "then go through the questions people ask most"
     S = []; W_ = c.get("web") or {}; AI = W_.get("slides") or []
@@ -278,7 +281,7 @@ def slides_for(a, c, priv=None, pr=None):
         add(4, 42, "How we can help", ["A short application, then a call to check it's the right fit"],
             "If you want help doing this, there's a short application below the video. Fill it in and we'll have a call to see whether it's the right fit.",
             "Add your offer and price in the card so this slide says exactly what they get.")
-    add(4, 46, "How to apply", ["Tap the button under the video", "Answer a few short questions (about 2 minutes)", "Pick a time for a call"],
+    add(4, 46, "How to apply", ["Open the application link" if a.get("mode","slides")=="slides" else "Tap the button under the video", "Answer a few short questions (about 2 minutes)", "Pick a time for a call"],
         "To apply, tap the button under the video. It takes about two minutes, then you pick a time for a call.", "")
     OB = W_.get("objections") or []
     add(5, 50, "Your questions", [o["q"] for o in OB] or ["Will this work for me?", "Do I have the time?", "Is it worth the investment?"],
@@ -405,7 +408,7 @@ def parse_free(text):
     return out
 
 def parse_lines(text):
-    keys = {"what will people learn": "topic", "topic": "topic", "learn": "topic", "who": "who", "who is it for": "who", "when": "when", "offer": "offer",
+    keys = {"brand":"business_name","business name":"business_name","business":"business_name","what will people learn": "topic", "topic": "topic", "learn": "topic", "who": "who", "who is it for": "who", "when": "when", "offer": "offer",
             "what do you sell at the end": "offer", "price": "price", "its price": "price", "mode": "mode", "how will you present": "mode", "present": "mode",
             "stream": "stream", "link": "stream", "your youtube or zoom link": "stream"}
     out = {}
@@ -417,6 +420,8 @@ def parse_lines(text):
 def merge(text, pre):
     a = dict(pre)
     got = parse_lines(text) if ANSWERS_HDR.match(text or "") else parse_free(text)
+    stated = parse_lines(text).get("business_name")
+    if stated: got["business_name"] = stated
     for k, v in got.items():
         if k == "mode": a["mode"] = v if v in MODES else _mode_of(v)
         elif k == "when":

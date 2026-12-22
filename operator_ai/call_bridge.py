@@ -51,7 +51,7 @@ class Provider(Protocol):
 
 
 class HighLevelProvider:
-    name, label, can_dial = "highlevel", "HighLevel", True
+    name, label, can_dial = "highlevel", "CRM", True
 
     def __init__(self, adapter):
         self.a = adapter
@@ -82,7 +82,7 @@ class HighLevelProvider:
 
     def place_call(self, contact_id, workflow_id):
         j = self.a._req("POST", f"/contacts/{contact_id}/workflow/{workflow_id}", json={})
-        if not (j.get("succeeded") or j.get("succeded")): raise RuntimeError("HighLevel didn't accept the workflow enrolment")
+        if not (j.get("succeeded") or j.get("succeded")): raise RuntimeError("CRM didn't accept the workflow enrolment")
         return f"{contact_id}:{workflow_id}"
 
     def call_result(self, contact_id, since):
@@ -153,11 +153,11 @@ def readiness(refresh=False, p=None):
     from . import auto_dial as AD
     p = p if p is not None else provider()
     items = []
-    crm_detail = "HighLevel connected" if p else ("HubSpot is connected, but its API can't place calls; connect HighLevel to dial"
-                                                   if _hubspot_connected() else "Connect your HighLevel sub-account in Connections")
+    crm_detail = "CRM connected" if p else ("HubSpot is connected, but its API can't place calls; connect CRM to dial"
+                                                   if _hubspot_connected() else "Connect your CRM sub-account in Connections")
     wf, ag = settings.get(WORKFLOW_KEY, "") or "", settings.get(AGENT_KEY, "") or ""
     crm_ok = bool(p and wf and ag)
-    if p and not (wf and ag): crm_detail = "HighLevel connected: pick the workflow with the Voice AI Outbound Call action and its voice agent"
+    if p and not (wf and ag): crm_detail = "CRM connected: pick the workflow with the Voice AI Outbound Call action and its voice agent"
     items.append({"key": "crm", "label": "CRM connected", "ok": crm_ok, "detail": crm_detail})
     num_ok, last4 = (_number_ok(p, refresh) if p else (False, None))
     items.append({"key": "number", "label": "A phone number on it", "ok": num_ok,
@@ -165,7 +165,7 @@ def readiness(refresh=False, p=None):
     items.append({"key": "consent", "label": "Consent capture on", "ok": settings.get(CAPTURE_KEY, False) is True,
                   "detail": "Your forms and booking pages ask leads to opt in to calls; texts and messages saying \"call me\" count too"})
     st = AD.standing()
-    items.append({"key": "autodial", "label": "Auto-dial on", "ok": st["on"], "detail": "Turned on " + ("" if st["on"] else "(it's off)")})
+    items.append({"key": "autodial", "label": "Auto-dial on", "ok": st["on"], "detail": "Auto-dial is on." if st["on"] else "Turn on auto-dial when you’re ready."})
     if settings.get(SMS_KEY, False) is True:
         a2p = settings.get("sms_a2p_registration") or {}
         items.append({"key": "a2p", "label": "A2P registration (the setter also texts)", "ok": isinstance(a2p, dict) and str(a2p.get("status") or "").lower() == "approved",

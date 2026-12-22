@@ -97,7 +97,7 @@ def chat(X):
         if OPS.search(text) and not re.search(r"\b(?:new|another|second)\s+webinar\b|\bwebinar\s+(?:on|about)\b", text, re.I):
             r = _ops(turn, sid, user, text)
             if r: return r
-        turn.step(sid, label="Planning the webinar from the course method", status="running", tool="webinar")
+        turn.step(sid, label="Planning the webinar", status="running", tool="webinar")
         try:
             prof = member_context.profile(user["username"])
         except Exception: prof = {}

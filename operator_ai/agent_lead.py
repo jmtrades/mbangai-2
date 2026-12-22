@@ -46,6 +46,8 @@ def parse_lead(text):
         name = named.group(1).strip()
     else:
         name = nm.group(1) if nm else (re.split(r",|\.|\bowner\b|\bfrom\b", body.strip(), maxsplit=1)[0].strip()[:60] or "New lead")
+    from .recipients import invalid_name
+    if invalid_name(name): name = "New lead"
     em = EMAIL.search(t)
     low = t.lower()
     from .agents.sales import money
@@ -61,7 +63,7 @@ def parse_lead(text):
     want = want or PAIN_RX.search(t)   # fix5q: 'I'm working 60-hour weeks fixing client issues' is a stated bottleneck
     answers = {"revenue": rev or (spend.group(0) if spend else ""), "capital": capital, "timeline": timeline, "decision": decision,
                "bottleneck": (next((g for g in want.groups() if g), "").strip() if want else "")}
-    return {"name": name, "email": em.group(0) if em else "", "source": "chat", "message": t[:1500], "answers": answers}
+    return {"name": name, "needs_recipient": name == "New lead" and not em, "email": em.group(0) if em else "", "source": "chat", "message": t[:1500], "answers": answers}
 
 # ---------------------------------------------------------------- P9 addendum L4: "draft outreach to <lead>" in a member workspace
 # used to fall through to the generic builders (two template documents, no draft for that lead, nothing queued). Now: one opener for

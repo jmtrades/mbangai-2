@@ -43,10 +43,10 @@ export default function DayOne({ me, go }: { me: Me; go: (k: string) => void }) 
   const B = PRODUCT_BRAND; /* platform name (addendum section 1): the stored brand setting can be the member's own business name */ const dm = me.user.demo ? "demo " : ""; const dt = me.user.demo ? " (demo)" : "";
   return (
     <>
-      <PageHeader title={`Day one with ${B}`} subtitle={`From the first day, ${B} works through your follow-through: students, leads, onboarding, check-ins and ad tests, using your own course and SOPs. Everything it writes waits for your approval.`} actions={<Demo title="Counts from the fictional demo workspace" />} />
+      <PageHeader title={`Day one with ${B}`} subtitle={`From the first day, ${B} works through your follow-through: students, leads, onboarding, check-ins and ad tests, using your own guidance. Everything it writes waits for your approval.`} actions={<Demo title="Counts from the fictional demo workspace" />} />
       <Card className="mb-4">
         <div className="flex flex-wrap gap-1.5">
-          <Badge tone="ok" className="h-auto py-0.5 whitespace-normal">Your library: {n(d.library.lessons)} lessons and {n(d.library.sops)} SOPs ({n(d.library.passages)} passages), searchable with line citations</Badge>
+          <Badge tone="ok" className="h-auto py-0.5 whitespace-normal">Your reference materials are searchable</Badge>
           <Badge tone="ok" className="h-auto py-0.5 whitespace-normal">Nothing is sent without your approval</Badge>
           <Badge className="h-auto py-0.5 whitespace-normal">{me.user.demo ? "Ads: practice account only, no real ad account connected" : "Ads: needs Meta Business Manager admin login (Connections)"}</Badge>
         </div>
@@ -58,8 +58,8 @@ export default function DayOne({ me, go }: { me: Me; go: (k: string) => void }) 
       </Card>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Lane who="Student Coach + Work Reviewer" title="Students get unstuck without waiting for a call" go={go} open={can("coach") ? "coach" : undefined}
-          what="Answers from your lessons and SOPs, showing the line behind them where one applies, fills thin spots in the same method, and scores student work against your rules."
-          stats={[[n(d.coach.answered), `questions asked${dt}`], [pc(d.coach.hit5), "right lesson in top 5 (tested)"], [pc(d.coach.nc), "off-course questions flagged, not guessed"]]}
+          what="Answers use your materials and give specific feedback on student work."
+          stats={[[n(d.coach.answered), `questions asked${dt}`], [pc(d.coach.hit5), "relevant guidance found"], [pc(d.coach.nc), "off-course questions flagged, not guessed"]]}
           control="answers show their source where a passage backs them; coaches can check it in one click." />
         <Lane who="Sales Agent" title="Every enquiry answered, scored and routed" go={go} open={can("sales") ? "sales" : undefined}
           what="Scores each lead on your criteria, drafts a short reply in your voice, and routes it: hot to closers, warm to setters, the rest to nurture."
@@ -86,7 +86,7 @@ export default function DayOne({ me, go }: { me: Me; go: (k: string) => void }) 
         <Card>
           <CardHeader title="The handover" />
           <ol className="grid gap-4 sm:grid-cols-3">
-            {[["Day one", `Your course and SOPs loaded and searchable. Logins for your team: setters, closers, coaches, students. Your brand name on it (${B}).`],
+            {[["Day one", `Your materials loaded and searchable. Logins for your team: setters, closers, coaches, students. Your brand name on it (${B}).`],
               ["First weeks", "The agents draft, you decide. Messages wait in the approval queue; ad changes wait in Actions with a one-tap roll back."],
               ["Every week", "A weekly report, the risk list for each coach, and answer quality re-tested on 113 questions from your material (Evals)."]].map(([h, t], i) => (
               <li key={h} className="text-[13px] leading-[1.55]"><p className="mb-1 flex items-center gap-2 font-medium"><span className="grid h-5 w-5 place-items-center rounded-full bg-foreground text-[11px] text-background">{i + 1}</span>{h}</p><p className="text-muted-foreground">{t}</p></li>

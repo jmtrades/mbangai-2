@@ -16,13 +16,14 @@ ASSETS = {
 
 def kind_of(t):
     t = (t or "").lower()
+    if re.search(r"\bdms?\b|direct messages?",t) and not re.search(r"\be-?mails?\b",t): return "dm"
     for k, rx in (("vsl", r"\bvsl|video sales"), ("email", r"\bemails?|sequence|newsletter"), ("landing", r"landing|opt[- ]?in page|sales page|page copy"),
                   ("webinar", r"webinar"), ("dm", r"\bdms?\b|direct message|outreach|opener"), ("hooks", r"\bhooks?\b"), ("ads", r"\bads?\b|ad copy|headline")):
         if re.search(rx, t): return k
     return "ads"
 
-SYS = ("You are a direct-response copywriter for a coaching/agency business. Write the requested asset in plain British English, specific to the business. "
-       "Use the playbook excerpts for structure. Never invent testimonials, results, income figures or guarantees; mark where real proof goes as [PROOF: ...]. "
+SYS = ("You are a direct-response copywriter for the business in this request. Match the business model, buyer, product, price, currency and channel. A shop sells products, never coaching calls. Direct messages have no subject lines or generic signatures. Write the requested asset in plain British English, specific to the business. "
+       "Use the playbook excerpts for structure. Never invent testimonials, results, income figures or guarantees; omit missing proof and merge fields. "
        "Do NOT state numbers of clients, members, percentages, kg/lbs, money or time-bound results unless they appear in BUSINESS or MEMBER MEMORY; "
        "do not write 'my clients' or case stories unless given. Write for the audience named in the REQUEST. Plain, specific, no hype words (amazing, insane, life-changing). "
        "Never mention any course author by name. " + "{HONEST}" + "Reply as JSON {\"title\": str, \"markdown\": str}.")
@@ -63,6 +64,9 @@ def how_many(kind, request):
     if kind not in DEFAULT_N: return None
     hi = {"hooks": 30, "ads": 8, "email": 10, "dm": 10}[kind]
     n = core.count(request, NOUN[kind], DEFAULT_N[kind], hi=hi)
+    if kind=="dm":
+        count=re.search(r"\b(\d{1,2})[- ]messages?\b",request,re.I)
+        if count: return max(1,min(hi,int(count[1])))
     if kind == "dm" and n == DEFAULT_N[kind]: n = core.count(request, "dm", n, hi=hi)
     return n
 
@@ -116,21 +120,22 @@ def _rules(kind, f, n=None):
                 "There are three steps, and they run in the same order every week.", "The questions that come up most are about time, cost and fit.",
                 "A short plan on Monday, the work midweek and a check on Friday.", "Picking one thing and finishing it beats starting five.",
                 "It suits people who will follow a plan for a few weeks before judging it.", "The pattern in that list usually shows where to start.",
-                "If the timing is wrong, say so and I will stop writing.", "If you want a hand with this, the link is below."]
+                "If the timing is wrong, say so and I will stop writing.", "Is there anything you’d like to know before deciding?"]
         mids = (mids[:k - 1] + [mids[-1]])[:k]
         pres = [f"quick one about {pr}", "it usually isn't effort", "three steps, same order", "the honest answers", "Monday to Friday", "one thing at a time",
                 "who this suits", "a ten-minute job", "a quick check-in", "the last one from me"]
         pres = (pres[:k - 1] + [pres[-1]])[:k]
-        proof = lambda i: " [PROOF: add a real, consented result if you have one]" if i in (0, k - 2) else ""
-        body = "\n\n".join(f"## Email {i + 1} (day {d})\n**Subject:** {s}\n**Preview:** {pres[i]}\n\nHi {{first_name}},\n\n"
-                           f"{opens[i]} "
-                           f"{mids[i]}{proof(i)}\n\n**CTA:** Book a call -> {{booking_link}}"
+        action = f"Explore {o}" if f.get("store") else "Reply with your biggest question."
+        body = "\n\n".join(f"## Email {i + 1} (day {d})\n**Subject:** {s}\n**Preview:** {pres[i]}\n\nHi,\n\n"
+                           f"{opens[i]} {mids[i]}\n\n**CTA:** {action}"
                            for i, (d, s) in enumerate(zip(days, subs)))
     elif kind == "vsl":
         body = "\n".join(f"### {t} ({tm})\n{b}\n" for t, tm, b in [("Hook", "0:00-0:30", f"If you're {n} and want {pr}, the next few minutes show you exactly how."),
             ("Problem", "0:30-2:00", "Name the 3 symptoms they feel daily, in their words."), ("Story", "2:00-4:00", "How the process was found; one honest turning point."),
             ("Mechanism", "4:00-7:00", f"{o}: the 3 steps and why each works."), ("Proof-of-process", "7:00-9:00", "[PROOF: real screenshots or consented case study]"),
             ("Offer stack", "9:00-11:00", f"What's inside {o}, who it's for and not for."), ("Close", "11:00-12:00", "One clear CTA: book a call. No fake scarcity.")])
+    elif kind=="landing" and f.get("store"):
+        body = f"# {o}\n\nFor {n}.\n\n## Product details\n{o} {f.get('price') or ''}\n\n**Shop {o}**"
     elif kind == "landing":
         body = (f"# {pr.capitalize()} for {n}, without the guesswork\n_{o} gives you a simple process you can run every week._\n\n" +
                 "\n".join(f"- {b}" for b in ["A clear weekly plan", "Scripts you can use today", "Numbers you can track", "Support when you get stuck", "No long contracts"]) +
@@ -169,11 +174,16 @@ ROOM = {"vsl": 3000, "landing": 2400, "email": 2400}
 
 def write(request, user, kind=None):
     kind = kind or kind_of(request); title, qs, _ = ASSETS[kind]; f = core.facts(user["username"], request)
+    from .. import offer_scope
+    brief=offer_scope.CURRENT.get() or offer_scope.resolve(request)
+    if brief and brief.get("offer"):
+        f.update(store=True,offer=brief["offer"],niche=brief.get("audience") or "shoppers",price=brief.get("price") or "")
     n = how_many(kind, request); spec = _spec(kind, n)
     ev = core.ground(request, qs + [f["niche"]]); mem = core.memory_lines(user["username"])
     _ns, ctx = core.method_context(request + " " + title, ev)   # members: private method notes (no names/quotes); owner: cited excerpts
     from .. import gen_guard
-    f = {**f, "price": gen_guard.fmt_money(f["price"])}
+    stated = re.search(r"[$£€]\s?\d[\d,.]*[kK]?", request)
+    f = {**f, "price": stated[0].rstrip(".,") if stated else gen_guard.fmt_money(f["price"])}
     prompt = (f"ASSET: {spec}\n" + (EMAIL_RULES + "\n" if kind == "email" else "") +
               f"BUSINESS: {f.get('business') or '-'}; offer={_given(f, 'offer')}; niche={_given(f, 'niche')}; promise={_given(f, 'promise')}; price={_given(f, 'price')}\n"
               f"MEMBER MEMORY: {'; '.join(mem) or '-'}\nREQUEST: {request[:800]}\n{ctx}")

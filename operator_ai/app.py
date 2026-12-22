@@ -1146,7 +1146,8 @@ def _readyz_refresh():
     _READYZ.update(at=time.time(), body=body if code == 200 else None)
 @app.get("/api/door")
 def door():   # the locked public front door (public_proxy) answers this itself with public=true; direct/local access gets false
-    return {"public": False}
+    from .commas_billing import public_offer
+    return {"public": False, **public_offer()}
 
 _API_HEALTH = {}   # c87 E-18: the readiness payload (index size, model status) is cached per workspace for 15 s; uptime monitors use /healthz
 def _health_detail_allowed(request):
@@ -1761,6 +1762,11 @@ def queue_revise(qid: int, p: dict = Body(...), u=Depends(_queue_user)):
     try: nb = _clean_keep_refs(nb, "outreach") or nb
     except Exception: pass
     meta = json.loads(item["meta"] or "{}")
+    # Persist what the member is reviewing. Keep the previous version for undo.
+    from . import review_guard, member_face
+    nb = member_face.presentation(review_guard.no_merge_fields(nb)).strip()
+    if not nb:
+        raise HTTPException(503, "The revision was incomplete. Your earlier draft is still available.")
     vs = meta.get("versions") or []; vs.append({"at": time.time(), "body": item.get("body") or "", "by": u["username"], "instruction": instr}); meta["versions"] = vs[-10:]
     meta["ai_revised"] = {"instruction": instr, "summary": str((o or {}).get("summary") or "")[:300], "at": time.time()}
     if db.xn("UPDATE queue SET body=?, meta=? WHERE id=? AND status IN ('pending','blocked_guardrail')", (nb, json.dumps(meta), qid)) == 0:   # decided while AI was rewriting:
@@ -2231,6 +2237,16 @@ def preview(path: str = "", request: Request = None):
     h = dict(_PREVIEW_HEADERS)
     if "/assets/" in Path(f).as_posix(): h["Cache-Control"] = "public, max-age=31536000, immutable"
     elif "/media/" in Path(f).as_posix(): h["Cache-Control"] = "public, max-age=604800"   # Higgsfield stills/loops (docs/MEDIA.md)
+    if Path(f).name == "door.html":
+        from .commas_billing import public_offer
+        offer = public_offer()
+        if offer["trial_days"]:
+            from fastapi.responses import HTMLResponse
+            from html import escape
+            line = escape(offer["trial_line"])
+            content = Path(f).read_text(encoding="utf-8").replace('<span data-monthly="">$297 a month</span>',f'<span data-monthly="">{line}</span>')
+            content = content.replace("<head>",f'<head><meta name="membership-trial" content="{line}">',1)
+            return HTMLResponse(content,headers=h)
     return FileResponse(f, headers=h)
 
 # Neutral alias: the web UI calls /api/assistant/... so no buyer ever sees the owner's name in a URL (network tab, image links).
@@ -2240,6 +2256,7 @@ ASSIST_ROOT = "/api/assistant"
 async def _assist_alias(request: Request, call_next):
     p = request.scope.get("path", "")
     if p == ASSIST_ROOT or p.startswith(ASSIST_ROOT + "/"):
+        request.scope["workspace_ui"] = True
         np_ = "/api/mbang" + p[len(ASSIST_ROOT):]
         request.scope["path"] = np_; request.scope["raw_path"] = np_.encode()
     elif p == "/api/goals" or p.startswith("/api/goals/"):

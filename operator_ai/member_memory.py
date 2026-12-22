@@ -306,6 +306,10 @@ def list_(user, kinds=None, limit=500):
         if r["source"] == "auto" and r["kind"] in ABOUT and scenario(r["text"]): continue
         x = _row(r); t = scrub(x["text"])
         if t is None: continue
+        if x.get("source") == "auto":
+            from . import member_face
+            t = member_face.presentation(_shown(t))
+            if not t.strip(): continue
         x["text"] = x["fact"] = t; out.append(x)
     return out
 
@@ -424,7 +428,8 @@ def _summary(turn):
     if mixed or scenario(title): title = "Chat"
     first = _clean(re.sub(r"\[Attached[^\]]*\][\s\S]*", "", us[0] if us else turn.user_text or ""), 140)
     last = _clean(turn.user_text, 140)
-    reply = _clean(re.sub(r"[*#>`_]", "", turn.text or ""), 160)
+    from . import member_face
+    reply = _clean(member_face.presentation(turn.text or ""), 480)
     d = time.strftime("%d %b %Y", time.localtime())
     s = f"Chat \"{_clean(title, 60)}\" ({d}, {len(us)} message{'s' if len(us) != 1 else ''} from you): you asked \"{first}\""
     if last and last != first: s += f"; latest: \"{last}\""
@@ -439,6 +444,7 @@ def after_turn(turn, status="done"):
     turn logs ONE line naming the kinds skipped and the chat, never the text."""
     refused = []
     def _auto(user, kind, text, source="auto", tid=None, key=None):
+        if kind == "deliverable" and scoped: source = PASTED_SOURCE
         try: return save(user, kind, text, source, tid, key)
         except SecretRefused: refused.append(kind)
         except ValueError: pass   # nothing worth keeping (too short): same as before for the extracted facts
@@ -453,24 +459,27 @@ def after_turn(turn, status="done"):
         if re.match(r"^\s*(?:remember|forget)\b", txt, re.I): return   # explicit memory commands are handled by agent_memory
         evs = getattr(turn, "events", []) or []
         tools = {e.get("tool") for e in evs if e.get("tool")}
-        pasted = is_pasted(txt, tools)   # t988u live: a pasted call / email / ad under review is someone else's words ("Our programme is 12 weeks, it's $3,000"), never the member's facts
+        # A request about a named offer belongs in Past Chats and the Library. Keep
+        # those links discoverable without making them evidence for another chat.
+        scoped = bool(getattr(turn,"scoped_draft",False) or re.search(
+            r"\b(?:draft|write|create|build|rewrite|critique|generate|brainstorm|make me|review this|design|"
+            r"for (?:my |this |a )?(?:client|prospect)|give me \d+ (?:short )?(?:hooks?|headlines?))\b",txt,re.I))
+        pasted = scoped or is_pasted(txt, tools)
         for kind, t, key in ([] if pasted else extract(txt)): _auto(u, kind, t, "auto", turn.tid, key)
-        if "coach" in tools and turn.text:
-            refs = []
-            for e in evs:
-                if e.get("t") == "card" and e.get("kind") == "sources":
-                    refs = [_clean(i.get("title") or i.get("file") or "", 60) for i in (e.get("items") or [])][:3]
-            gist = _clean(re.sub(r"\[[A-Z]{1,2}\d+\]|[*#>`_]", "", turn.text), 220)
-            _auto(u, "coaching", f"Coaching ({time.strftime('%d %b %Y')}): you asked \"{_clean(txt, 140)}\". Gist: {gist}" + (f" Lessons: {'; '.join(r for r in refs if r)}." if refs else ""),
+        if "coach" in tools and turn.text and not scoped:
+            from . import member_face
+            gist = _clean(re.sub(r"\[[A-Z]{1,2}\d+\]|[*#>`_]", "", member_face.presentation(turn.text)), 220)
+            _auto(u, "coaching", f"Coaching ({time.strftime('%d %b %Y')}): you asked \"{_clean(txt, 140)}\". Gist: {gist}",
                  "auto", turn.tid)
         for e in evs:
             if e.get("t") == "deliverable" and e.get("id"):
-                _auto(u, "deliverable", f"{_clean(e.get('title') or (str(e.get('skill') or 'deliverable').replace('_', ' ').title()), 90)} (deliverable #{e['id']}, /api/mbang/deliverables/{e['id']})",
+                _auto(u, "deliverable", f"{_clean(e.get('title') or (str(e.get('skill') or 'deliverable').replace('_', ' ').title()), 90)} ([open it](#/deliverables?id={e['id']}))",
                      "auto", turn.tid, key=f"dl:{e['id']}"); continue
             if e.get("t") != "card": continue
             if e.get("kind") == "site" and isinstance(e.get("site"), dict):
                 s = e["site"]; link = ((s.get("published") or {}).get("url")) or s.get("url") or s.get("preview") or (f"/sites/{s['slug']}" if s.get("slug") else "")
-                _auto(u, "deliverable", f"{s.get('kind') or 'Page'}: {_clean(s.get('title') or s.get('name') or s.get('slug') or 'funnel page', 80)} {link}".strip(), "auto", turn.tid,
+                label = "Landing page" if s.get("kind")=="vsl" and "landing" in str((s.get("pages") or [{}])[0]).lower() else s.get("kind") or "Page"
+                _auto(u, "deliverable", f"{label}: {_clean(s.get('title') or s.get('name') or s.get('slug') or 'funnel page', 80)} {link}".strip(), "auto", turn.tid,
                      key="site:" + str(s.get("slug") or link))
             elif e.get("kind") in ("creative_set", "deck_design") and e.get("id"):   # upgrade round D: the new builders write to memory too
                 what = "Ad creative set" if e["kind"] == "creative_set" else "Slide deck design"

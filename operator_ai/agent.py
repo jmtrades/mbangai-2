@@ -731,6 +731,7 @@ class Turn:
                 from . import reply_tidy as _rty, meaning_guard as _mgn
                 self.text = _mgn.drop_notes(_rty.tidy(self.text, brackets=not any(isinstance(e, dict) and e.get("t") == "deliverable" for e in self.events)))
             except Exception: traceback.print_exc()
+        self.text = render_summary(self.text, self.events)
         proof = self.__dict__.get("evidence")
         if proof:
             self.text = proof.check(self.text)
@@ -1582,9 +1583,19 @@ _ASST_ORDER = re.compile(r"^\W*(?:(?:please|pls|hey|hi|hello|ok(?:ay)?|so|can yo
 
 def plan(text, tid, user):
     owner = user.get("role") == "owner" and not client()
-    if _member_facing(user):
+    from . import request_scope
+    task = request_scope.purpose(text)
+    # A generic outreach order still has the existing draft builder offline.
+    # A specific sender brief belongs to the writing path, never a queue.
+    needs_writer = task == "hooks" or (task == "cold email" and not re.search(r"\bfor\s+\S+", text, re.I))
+    if task and (not needs_writer or llm.real_available()):
+        return {"action":"tools","calls":[{"tool":"answer","scope":task}]}, "scoped"
+    if _member_facing(user) or re.search(r"\b(?:connected|linked)\b",text or "",re.I):
         read = turn_evidence.lookup(text)
-        if read: return {"action": "tools", "calls": [{"tool": read}]}, "read"
+        if read:
+            calls = [{"tool":read}]
+            if read=="ads_analyse" and re.search(r"\bCRM\b", text,re.I): calls.append({"tool":"crm_read"})
+            return {"action":"tools","calls":calls}, "read"
     if tid and _awaiting_consent(tid):
         if YES.search(text or "") or CONSENT_YES.search(text or ""):
             url = None
@@ -2665,6 +2676,16 @@ def saved_creative(mid, jid, username, expected=None):
     return False
 
 
+def render_summary(text, events):
+    """Only change the status sentence, and only after all jobs on the card have stopped."""
+    jobs = {e["job"]["id"]:e["job"] for e in events if e.get("kind")=="creative" and (e.get("job") or {}).get("id")}
+    if not jobs or any(j.get("status") in LIVE_JOB for j in jobs.values()): return text
+    success = sum(j.get("status")=="done" and bool(j.get("url") or j.get("file")) for j in jobs.values())
+    status = ("Your ad is ready." if len(jobs)==1 else "Your ads are ready.") if success==len(jobs) else (
+             "Some renders are incomplete. Check the cards below." if success else "The render didn’t finish. Check the card below.")
+    return re.sub(r"(?i)(?:listen[.,]\s*)?(?:your|the) (?:static |image |video |9:16 video )?(?:ad|cut) is rendering[^.\n]*\.(?: (?:It usually takes|It will appear|It[’\x27]ll appear|The (?:image|video) will appear)[^.\n]*\.)?(?: Keep going\.)?",status,text or "")
+
+
 def _late_event(mid, ev):
     """Put one card on a chat message outside its turn: on the live turn while it still runs, otherwise appended to the saved message
     (the chat on reload and the Library both read creative cards from there). Returns the saved event, None when there is no message."""
@@ -2699,7 +2720,8 @@ def _late_event(mid, ev):
         encoded = json.dumps(m, default=str)
         if len(encoded)>400000:
             return None
-        db.x("UPDATE messages SET meta=? WHERE id=?", (encoded, mid))
+        text = render_summary(row["text"],events) if jid else row["text"]
+        db.x("UPDATE messages SET meta=?, text=? WHERE id=?", (encoded,text,mid))
         if dest_user and not saved_creative(mid, jid, dest_user, out["job"]):
             return None
         if lv: lv.events.append(out)
@@ -4797,8 +4819,15 @@ def _run_turn(tid, mid, user, text):
                     turn.say("I’ve stopped drafting. I’ll answer your next question directly.")
                     return turn.finish()
                 text = turn.user_text = rest
-        from . import photo_placement
-        if photo_placement.handle(turn,user): return turn.finish()
+        from . import photo_placement, request_scope
+        task = request_scope.purpose(text if getattr(turn, "corrected", False) else raw)
+        if task and not getattr(turn, "att_kinds", None) and (
+                task == "constrained" or llm.available() or llm._proxied()):
+            if tid and _ask_get(tid): _ask_clear(tid)
+            request_scope.answer(turn,task,user)
+            return turn.finish()
+        constrained_file = bool(task == "constrained" and getattr(turn,"att_kinds",None))
+        if not constrained_file and photo_placement.handle(turn,user): return turn.finish()
         if scope:
             if tid and _ask_get(tid):
                 _ask_clear(tid)
@@ -4820,12 +4849,12 @@ def _run_turn(tid, mid, user, text):
                     turn.say(offer_scope.draft(scope))
                     return turn.finish()
         from . import attachment_review
-        if attachment_review.handle(turn, user) or attached_creative.handle(turn, user):
+        if not constrained_file and (attachment_review.handle(turn, user) or attached_creative.handle(turn, user)):
             return turn.finish()
         failed_files = [i for i, value in enumerate(turn.evidence.attachments, 1) if value in ("unread", "unheard")]
         if failed_files:
             from . import agent_video
-            if not agent_video.wants_cut(turn):
+            if constrained_file or not agent_video.wants_cut(turn):
                 turn.step("read", label="Attachment unavailable", tool="attachment", status="blocked")
                 turn.evidence.record("attachment", "fail")
                 notes = []
@@ -4839,6 +4868,11 @@ def _run_turn(tid, mid, user, text):
                     elif state == "read":
                         notes.append(f"Attachment {i} has readable content.")
                 turn.say(" ".join(notes))
+                return turn.finish()
+        if getattr(turn, "att_kinds", None):
+            route = None if constrained_file else _attachment_plan(turn)
+            if constrained_file or (route and route[1] == "file_question"):
+                request_scope.answer(turn,"attachment",user,request_scope.csv_facts(turn,user))
                 return turn.finish()
         if getattr(turn, "assistant_test", None) and not getattr(turn, "att_kinds", None):   # C-4: "Test it: ..." is answered by that assistant, from its own rules
             from . import assistant_test as _astt
@@ -5241,6 +5275,10 @@ def _attachment_plan(turn):
     if attachment_review.review_intent(turn.raw_text) and any(a.get("video") for a in turn.atts):
         return {"action": "tools", "calls": [{"tool": "review_work"}], "say": ""}, "attachment"
     if agent_video.wants_cut(turn): return {"action": "tools", "calls": [{"tool": "video_ads"}], "say": ""}, "attachment"
+    t = turn.raw_text or ""
+    docs = any(a.get("ext") in ("png","jpg","jpeg","heic","webp","pdf","docx","csv") or a.get("kind")=="image" for a in turn.atts)
+    if docs and not re.search(r"\b(?:review|score|audit|critique)\b.{0,35}\b(?:call|funnel|landing page|sales page)\b|\b(?:brief|run code|python|computer)\b", t, re.I):
+        return {"action":"tools","calls":[{"tool":"answer","scope":"attachment"}]}, "file_question"
     try:   # agentpc-v1: "analyse these ad stats" with a CSV runs real code on the member's computer
         from .agentpc import chat as _apc
         ar = _apc.attachment_route(turn)
@@ -5250,8 +5288,8 @@ def _attachment_plan(turn):
     from . import brief_doc as _bd   # audit 596 item 17: "read my brief and do what it says" is summarised and proposed, never scored as ad copy
     if _bd.attachment_route(turn): return _bd.attachment_route(turn)
     if t and (mbang.route_rules(t)[0] or creative_intent(t) or EDIT_INTENT.search(t)): return None
-    speakers = len(re.findall(r"(?m)^\s*(?:\[?[\d:]+\]?\s*)?[A-Z][\w .'-]{0,30}:\s", turn.user_text or ""))
-    if any(k in ("recording", "transcript") for k in kinds) or (re.search(r"\bcall\b", t, re.I) and kinds) or speakers >= 6:
+    speakers = 0 if docs else len(re.findall(r"(?m)^\s*(?:\[?[\d:]+\]?\s*)?[A-Z][\w .'-]{0,30}:\s", turn.user_text or ""))
+    if any(k in ("recording", "transcript") for k in kinds) or (re.search(r"\b(?:review|score|analyse|analyze)\b.{0,30}\bcall\b", t, re.I) and "image" not in kinds) or speakers >= 6:
         return {"action": "tools", "calls": [{"tool": "review_call"}], "say": ""}, "attachment"
     return {"action": "tools", "calls": [{"tool": "review_work"}], "say": ""}, "attachment"
 
@@ -5884,7 +5922,7 @@ def post(tid, user, text, attachments=None, regen=False, *, edit_job=None):
     for fid in attachments or []:
         a = uploads.load(user["username"], str(fid))
         if not a: raise ValueError("That attachment has expired. Attach it again.")
-        atts.append({k: a.get(k) for k in ("id", "name", "ext", "kind", "bytes", "words", "note", "video", "secs", "has_audio", "partial")} | {"owner": user["username"]})
+        atts.append({k: a.get(k) for k in ("id", "name", "ext", "kind", "bytes", "words", "note", "video", "secs", "has_audio", "partial", "width", "height", "rows", "columns", "label")} | {"owner": user["username"]})
     if not text and not atts: raise ValueError("Type a message")
     if not text and any(a.get("video") for a in atts): text = "Review this video."
     if not text: text = "Review this call." if any(a["kind"] in ("recording", "transcript") for a in atts) else "Review this."
@@ -6175,7 +6213,7 @@ def regenerate(tid, user, mid):
     m["superseded"] = True; db.x("UPDATE messages SET meta=? WHERE id=?", (json.dumps(m, default=str), mid))
     try:
         return post(tid, user, u["text"], atts, regen=True, edit_job=json.loads(u["meta"] or "{}").get("edit_job"))
-    except ValueError:
+    except Exception:
         m.pop("superseded",None)
         db.x("UPDATE messages SET meta=? WHERE id=?", (json.dumps(m, default=str),mid))
         raise

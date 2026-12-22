@@ -2,7 +2,7 @@
 its exports (markdown download, print-ready HTML for Save-as-PDF). Nothing here sends: outward items land in the approval queue."""
 import re
 from .config import brand as _brand
-from fastapi import APIRouter, Body, Depends, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from . import auth, db, mbang, runtime, tenancy
 from . import validate as V
@@ -16,11 +16,24 @@ def init():
         with db.use(p): mbang.init()
 
 def _owner(u): return None if u["role"] in ("owner", "coach") else u["username"]
-def _get(did, u):
+def _get(did, u, *, request=None):
     try: d = mbang.deliverable(did, _owner(u))
     except KeyError: raise HTTPException(404, "not found")
     from . import brand_copy as _bcv   # audit 596 item 12: the .md / print / export downloads are not JSON, so the member name net never saw them
-    return _bcv.deliverable_view(d, u)
+    from . import member_face
+    view = dict(_bcv.deliverable_view(d, u))
+    # Keep the existing internal owner practice and positioning audits (including source
+    # evidence). Downloads, shared links and /api/assistant never use this.
+    if (request is not None and not request.scope.get("workspace_ui")
+            and u.get("role")=="owner" and not member_face.for_member(u)
+            and any((view.get("meta") or {}).get(k) for k in ("practice_build","positioning"))):
+        request.scope["practice_audit"] = True
+        return view
+    view["markdown"] = member_face.presentation(mbang.member_plain(view.get("markdown")))
+    view["title"] = member_face.presentation(view.get("title"))
+    view["sources"] = []
+    view["meta"] = {k:v for k,v in (view.get("meta") or {}).items() if k not in ("sources_note","citations","method_cites")}
+    return view
 def _fname(t): return (re.sub(r"[^a-z0-9]+", "-", (t or "deliverable").lower()).strip("-") or "deliverable")[:60]
 
 @router.get("/api/mbang/capabilities")
@@ -94,8 +107,8 @@ def lib(skill: str = "", show_test: int = 0, u=Depends(R("mbang")), for_client: 
     return {"items": items, "stages": [{"key": s["key"], "stage": s["stage"], "title": s["title"]} for s in mbang.capabilities()]}
 
 @router.get("/api/mbang/deliverables/{did}")
-def one(did: int, u=Depends(R("mbang"))):
-    d = _get(did, u)
+def one(did: int, u=Depends(R("mbang")), request: Request = None):
+    d = _get(did, u, request=request)
     try:   # build1: the real pages + download pack built from this piece (chat or Start/Watch path)
         from . import sites
         slug = ((d.get("meta") or {}).get("site") or {}).get("slug") or sites.for_deliverable(did)

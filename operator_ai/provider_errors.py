@@ -75,20 +75,20 @@ def ghl(status, body, path="", method="GET"):
         return ProviderError(f"Already exists as {name}" + (f" (matched on {meta['matchingField']})" if meta.get("matchingField") else "") + ". No second contact was created." + quoted,
                              "Use the existing contact; retrying would be refused again.", False, status, "duplicate", pm, {"contact_id": meta.get("contactId"), "contact_name": meta.get("contactName")})
     if "standard field" in low:
-        return ProviderError("GoHighLevel refused the custom field: that name belongs to one of its standard contact fields." + quoted,
+        return ProviderError("CRM refused the custom field: that name belongs to one of its standard contact fields." + quoted,
                              "Use the standard field instead; retrying would be refused again.", False, status, "invalid", pm)
     if re.search(r"contact with id .* not found|contact not found", low):
-        return ProviderError("GoHighLevel couldn't find that contact in this location." + quoted,
+        return ProviderError("CRM couldn't find that contact in this location." + quoted,
                              "Check the contact still exists (it may have been deleted or merged), then ask again. Retrying as it is won't help.", False, status, "not_found", pm)
     if "slot" in low and ("no longer" in low or "not available" in low or "unavailable" in low):
         return ProviderError("That slot is no longer free." + quoted, "Ask for free slots and pick another; retrying the same time won't help.", False, status, "slot_taken", pm)
     if "calendar not found" in low:
-        return ProviderError("GoHighLevel couldn't find that calendar in this location." + quoted, "Pick a calendar that exists in this location.", False, status, "not_found", pm)
+        return ProviderError("CRM couldn't find that calendar in this location." + quoted, "Pick a calendar that exists in this location.", False, status, "not_found", pm)
     if status in RETRY_STATUS:
-        return ProviderError(f"GoHighLevel is busy or unavailable right now (HTTP {status})." + quoted, "Nothing was changed; trying again in a minute can help.", True, status, "busy", pm)
+        return ProviderError(f"CRM is busy or unavailable right now (HTTP {status})." + quoted, "Nothing was changed; trying again in a minute can help.", True, status, "busy", pm)
     if status == 404:
-        return ProviderError("GoHighLevel couldn't find that item." + quoted, "Check it still exists in this location. Retrying as it is won't help.", False, status, "not_found", pm)
-    return ProviderError(f"GoHighLevel refused the request (HTTP {status})." + quoted, "Fix the detail it names, then ask again. Retrying as it is won't help.", False, status, "invalid", pm)
+        return ProviderError("CRM couldn't find that item." + quoted, "Check it still exists in this location. Retrying as it is won't help.", False, status, "not_found", pm)
+    return ProviderError(f"CRM refused the request (HTTP {status})." + quoted, "Fix the detail it names, then ask again. Retrying as it is won't help.", False, status, "invalid", pm)
 
 
 def from_live_error(e, path="", method="GET"):

@@ -175,7 +175,17 @@ def conn_status(u=Depends(R("connectors"))): return connectors.status()
 @router.get("/api/connectors/{cid}/{what}")
 def conn_read(cid: str, what: str, u=Depends(R("connectors"))):
     if cid not in connectors.CONNECTORS: raise HTTPException(404)
-    return _e(connectors.read, cid, what)
+    try:
+        return _e(connectors.read, cid, what)
+    except HTTPException as exc:
+        # The owner API documents the exact login separately. The UI displays
+        # only detail, including on the admin workspace.
+        from . import member_face
+        if cid != "ghl" or exc.status_code != 409 or member_face.for_member(u):
+            raise
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"detail": "Connect your CRM with an administrator login.",
+                             "operator_login": "GHL agency or sub-account admin login"}, status_code=409)
 @router.get("/api/mcp/tokens")
 def mcp_tokens(u=Depends(R("mcp"))): return {"tokens": mcp_server.tokens(), "endpoint": "/mcp", "tools": [t["name"] for t in mcp_server.TOOLS]}
 @router.post("/api/mcp/tokens")
@@ -565,6 +575,9 @@ def live_summary(u=Depends(LIVE)):
     from . import live_data as L
     from . import server_paths
     s = L.summary(); L.audit(u["username"], "summary", s["prospects"])
+    # The operator inventory identifies the exact administrator login. The
+    # workspace displays the generic service label instead.
+    s["logins"] = [{**row, "feature": re.sub(r"^CRM ", "GoHighLevel ", row["feature"])} for row in s["logins"]]
     return {**s, "sources": [{**x, "path": server_paths.show(x.get("path"))} for x in s.get("sources") or []]}   # item 13: the file, not the host's folders
 @router.get("/api/live/prospects")
 def live_prospects(u=Depends(LIVE)):

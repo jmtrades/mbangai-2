@@ -56,7 +56,15 @@ def _stored_contact(name):
     return False
 
 
+def invalid_name(value):
+    s = str(value or "").strip()
+    if EMAIL.fullmatch(s) or PHONE.fullmatch(s) or HANDLE.fullmatch(s): return False
+    return bool(not s or s[0] in "'\"‘“" or "?" in s or len(s.split())>5
+                or re.match(r"(?i)^(?:are you|is your|do you|can you|would you|how to|new lead(?:$|:))",s))
+
+
 def real(r, meta=None):
+    if (meta or {}).get("needs_recipient"): return False
     meta = meta or {}
     if any(meta.get(k) not in (None, "", 0) and not placeholder(meta.get(k)) for k in ("lead_id", "contact_id", "student_id", "registrant_id", "to_email")):
         return True   # the row carries the id / address of who it is for, whatever the display label says

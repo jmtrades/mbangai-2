@@ -129,12 +129,14 @@ def message_post(tid: int, p: dict = Body(...), u=Depends(R("mbang"))):
     return {"message_id": mid}
 
 @router.get("/api/mbang/agent/threads/{tid}/messages/{mid}")
-def message_get(tid: int, mid: int, u=Depends(R("mbang"))):
+def message_get(tid: int, mid: int, request: Request, u=Depends(R("mbang"))):
     _t(tid, u)
     m = next((m for m in agent.thread_messages(tid) if m["id"] == mid), None)
     if not m: raise HTTPException(404, "not found")
     lv = agent.live_in(tid, mid)
     if lv and not lv.done: m = {**m, "text": lv.text, "meta": {**m["meta"], "events": [e for e in lv.events if e.get("t") != "delta"], "status": "running"}}
+    # The response middleware performs the single projection for reads.
+    request.scope["staff_message"] = not agent._member_facing(u) and u.get("role") == "owner"
     return m
 
 TAIL_MAX_S = float(__import__("os").environ.get("OPERATOR_STREAM_TAIL_MAX_S", "1500"))   # t936u (A): longest a cross-worker stream tails a turn
@@ -176,8 +178,10 @@ async def message_stream(tid: int, mid: int, request: Request, after: int = 0, u
     _prog = agent.programme()   # resolved here, while the tenant is bound: programme members keep the MBang name, buyers never see it
     from . import attribution as _at
     _mf = agent._member_facing(u)
-    _nl = _at.no_lessons_event if _mf else (lambda e: e)
-    _nlt = _at.no_lessons_text if _mf else (lambda t: t)
+    from . import member_face
+    def _nl(event):
+        return member_face.displayed(_at.no_lessons_event(event))
+    _nlt = member_face.presentation
     from . import member_data_guard as _mdg
     _keep = set()   # t961u: what this member typed in the thread, and every executor card so far: their own words, never netted
     try: _keep |= _mdg.spans_from_obj([{"role": m.get("role"), "text": m.get("text"), "meta": m.get("meta")} for m in await asyncio.to_thread(agent.thread_messages, tid)]) if _mf else set()
@@ -369,7 +373,7 @@ def cut_get(cid: str, u=Depends(R("mbang"))):
 def cut_render(cid: str, u=Depends(R("mbang"))):
     import threading
     from . import creative_cut
-    if agent.client() or u["role"] not in ("owner", "coach"): raise HTTPException(403, "Rendering spends Higgsfield credits, so it's for the workspace owner.")
+    if agent.client() or u["role"] not in ("owner", "coach"): raise HTTPException(403, "Only the workspace owner can approve this render.")
     c = creative_cut.get(cid)
     if not c or c["user"] != u["username"]: raise HTTPException(404, "not found")
     if c["status"] == "rendering": return creative_cut.public(c)
@@ -496,12 +500,13 @@ def shared_view(tok: str, u=Depends(R("mbang"))):
     t = agent.db.q("SELECT id, title, username, created FROM threads WHERE share_token=? AND source=? AND archived=0", (tok, agent.SOURCE), one=True)
     if not t: raise HTTPException(404, "This link isn't valid in your workspace, or sharing was turned off.")
     out = []
+    from .member_face import presentation
     for m in agent.thread_messages(t["id"]):
         meta = m.get("meta") or {}
         if meta.get("superseded") or meta.get("status") == "running": continue
-        out.append({"role": m["role"], "text": m["text"], "created": m["created"],
-                    "deliverables": [{"title": d.get("title"), "kind": d.get("kind")} for d in (meta.get("deliverables") or []) if isinstance(d, dict)][:8]})
-    return {"title": t["title"], "created": t["created"], "mine": t["username"] == u["username"], "messages": out, "brand": agent.brand(), "disclosure": agent.disclosure()}
+        out.append({"role": m["role"], "text": presentation(m["text"]), "created": m["created"],
+                    "deliverables": [{"title": presentation(d.get("title")), "kind": d.get("kind")} for d in (meta.get("deliverables") or []) if isinstance(d, dict)][:8]})
+    return {"title": presentation(t["title"]), "created": t["created"], "mine": t["username"] == u["username"], "messages": out, "brand": agent.brand(), "disclosure": presentation(agent.disclosure())}
 
 @router.post("/api/mbang/agent/threads/{tid}/messages/{mid}/stop")
 def message_stop(tid: int, mid: int, u=Depends(R("mbang"))):

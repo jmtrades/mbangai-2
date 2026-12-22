@@ -32,7 +32,13 @@ def kit(client: str = "", u=Depends(R("mbang"))):
 @router.patch(P)
 def save(p: dict = Body(...), client: str = "", u=Depends(R("mbang"))):
     _on(); s = _subject(u, client)
-    BK.set_fields(u["username"], p if isinstance(p, dict) else {}, s)
+    colours = p.get("colours", {})
+    if not isinstance(colours, dict) or any(
+        k not in BK.COLOUR_KEYS or (v is not None and (not isinstance(v, str) or (v.strip() and not BK.norm_hex(v))))
+        for k,v in colours.items()
+    ):
+        raise HTTPException(400, "Enter a valid colour, such as #1D385A.")
+    BK.set_fields(u["username"], p, s)
     return BK.public_view(u["username"], s)
 
 

@@ -49,6 +49,12 @@ def trial_days():
     return int(raw) if re.fullmatch("[0-9]{1,2}", raw) and 1 <= int(raw) <= 30 else 0
 
 
+def public_offer():
+    from . import whop_billing
+    days = trial_days() if whop_billing.provider() == "commas" else 0
+    return {"trial_days":days, "trial_line":trial_line(days)}
+
+
 def trial_allowance():
     """OPERATOR_COMMAS_TRIAL_CREDITS: the credit allowance of a workspace on trial. 3,000 unless set."""
     raw = os.getenv("OPERATOR_COMMAS_TRIAL_CREDITS", "").strip()

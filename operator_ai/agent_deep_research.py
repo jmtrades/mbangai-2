@@ -22,8 +22,11 @@ def wants_deep(text):
     t = EMAIL_RX.sub(" ", (text or "")).strip()
     if not t or len(t) > 1500 or "[Attached " in t: return False
     if not DEEP_VERB.search(t) or NOT_DEEP.search(t): return False
-    if DR.has_target(t): return True
-    return bool(DEEP_CUE.search(t)) and bool(re.search(r"\b[A-Z][\w&'.-]{2,}", t[1:]))
+    if re.search(r"\b(?:quick|brief|conversion audit|conversion review|single page)\b",t,re.I): return False
+    if DR.has_target(t):
+        return bool(re.search(r"\b(?:research|investigate|look into|deep[ -]?dive|before (?:my|the) (?:call|meeting)|full (?:report|audit|breakdown))\b",t,re.I))
+    name = DR.quoted_name(t) or DR.named_business(t)
+    return bool(DEEP_CUE.search(t) and DR.specific_business(name))
 
 
 # ---------------------------------------------------------------- automatic web in any chat

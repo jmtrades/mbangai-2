@@ -1,3 +1,4 @@
+import { refreshFailed } from "@/components/ActionNotice";
 import { ChatLanguage, useChatLanguage } from "@/components/ChatLanguage";
 import { QuickTheme } from "@/components/shell";
 import { FunnelConnections } from "@/components/FunnelConnections";
@@ -13,9 +14,9 @@ import {
   ShieldCheck, Sparkles, Target, Users, X, Globe, type LucideIcon,
 } from "lucide-react";
 import { api, ApiError, newClientId, sendOnce, type Me } from "@/lib/api";
-import { BrandMark, ErrorBox, NeutralContext, WorkspaceContext, useStaffSources } from "@/components/ui";
-import { assistantProse, memberProgress } from "@/lib/scrub";
-import { Md, EvidenceList, type Evidence } from "@/components/agent";
+import { BrandMark, ErrorBox, NeutralContext, WorkspaceContext } from "@/components/ui";
+import { assistantProse, memberProgress, visibleLabel } from "@/lib/scrub";
+import { Md } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
 import { MetaActionCard, MetaConnectCard, MetaPerfCard } from "@/components/MetaCards";
 import { ExActionCard, ExConnectCard, ExTableCard } from "@/components/ExecCards";
@@ -151,7 +152,7 @@ function useThread(id: number | null, onTurnDone: () => void) {
       if (e.t === "done") {
         ended = true; es.close(); live.current = {}; onTurnDone(); if (!noteCreditEvent(e)) creditsChanged();   // P1-7: a charge refetches the shared balance
         // t936u (A): read the saved row once at the end; if it is somehow still running, keep polling it instead of showing an empty reply
-        api<Msg>(`${A}/threads/${t}/messages/${mid}`).then((m) => { if (request !== generation.current || live.current.mid) return; if (m.meta.status === "running") poll(t, mid); else if (m.text) patch(mid, (x) => ({ ...x, text: m.text, meta: { ...x.meta, ...m.meta } })); }).catch(() => null);
+        api<Msg>(`${A}/threads/${t}/messages/${mid}`).then((m) => { if (request !== generation.current || live.current.mid) return; if (m.meta.status === "running") poll(t, mid); else if (m.text) patch(mid, (x) => ({ ...x, text: m.text, meta: { ...x.meta, ...m.meta } })); }).catch(() => refreshFailed("The final reply could not be refreshed. Reopen the chat to check it."));
       }
     };
     es.onerror = () => { if (ended || live.current.es !== es) return; es.close(); poll(t, mid); };   // a buffering proxy or a dropped link: fall back to polling the saved state
@@ -241,8 +242,8 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const refresh = React.useCallback(() => {
     const request = ++listVersion.current;
     const p = new URLSearchParams(); if (qRef.current.q.trim()) p.set("q", qRef.current.q.trim()); if (qRef.current.folder) p.set("project", qRef.current.folder);
-    api<{ items: ThreadRow[] }>(`${A}/threads${p.toString() ? `?${p}` : ""}`).then((r) => { if (request === listVersion.current) setThreads(r.items); }).catch(() => { if (request === listVersion.current) setThreads(t => t ?? []); });
-    api<{ items: { name: string; threads: number }[] }>(`${A}/projects`).then((r) => { if (request === listVersion.current) setFolders(r.items); }).catch(() => null);
+    api<{ items: ThreadRow[] }>(`${A}/threads${p.toString() ? `?${p}` : ""}`).then((r) => { if (request === listVersion.current) setThreads(r.items.map(t => ({...t, title:visibleLabel(t.title ?? "")}))); }).catch(() => { if (request === listVersion.current) setThreads(t => t ?? []); });
+    api<{ items: { name: string; threads: number }[] }>(`${A}/projects`).then((r) => { if (request === listVersion.current) setFolders(r.items); }).catch(() => refreshFailed("Folders could not be loaded. Try reopening your chats."));
   }, []);
   React.useEffect(() => { const t = setTimeout(refresh, q ? 220 : 0); return () => clearTimeout(t); }, [q, folder, refresh]);
   // ui-search-fixes (2 Dec live check): the rail spinner kept spinning after a reply finished. The list's "running" comes from the server,
@@ -264,7 +265,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   }, [otherRunning, threads, refresh]);
   React.useEffect(() => {
     // an approval card settled: pull the rewritten reply text (only the text; cards keep their own live state)
-    const on = () => { if (!cur) return; api<{ messages: Msg[] }>(`${A}/threads/${cur}`).then((r) => { const byId = new Map(r.messages.map((m) => [m.id, m.text])); th.setMsgs((ms) => (ms ? ms.map((m) => (byId.has(m.id) && byId.get(m.id) ? { ...m, text: byId.get(m.id) as string } : m)) : ms)); }).catch(() => undefined); };
+    const on = () => { if (!cur) return; api<{ messages: Msg[] }>(`${A}/threads/${cur}`).then((r) => { const byId = new Map(r.messages.map((m) => [m.id, m.text])); th.setMsgs((ms) => (ms ? ms.map((m) => (byId.has(m.id) && byId.get(m.id) ? { ...m, text: byId.get(m.id) as string } : m)) : ms)); }).catch(() => refreshFailed("The saved reply could not be refreshed. Reopen the chat to try again.")); };
     window.addEventListener("opai:ex-settled", on); return () => window.removeEventListener("opai:ex-settled", on);
   }, [cur]);   // eslint-disable-line react-hooks/exhaustive-deps
   const scroller = React.useRef<HTMLDivElement>(null);
@@ -279,7 +280,8 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
 
   React.useLayoutEffect(() => { att.clear(); setEdit(null); }, [cur, newClient, att.clear]);
   const open = (id: number | null) => { att.clear(); setEdit(null); setCur(id); setNewClient(""); setTid(id); setDrawer(false); setNote(null); setShowLib(false); setPanel(""); setShare(null); pinned.current = true; };
-  const stopRun = () => { const r = th.msgs?.find((m) => m.role === "assistant" && m.meta.status === "running"); if (r && cur) api(`${A}/threads/${cur}/messages/${r.id}/stop`, {}).catch(() => null); };
+  React.useEffect(() => { if (mic.msg && !mic.listening && !mic.busy) setHandsFree(false); }, [mic.msg,mic.listening,mic.busy]);
+  const stopRun = () => { const r = th.msgs?.find((m) => m.role === "assistant" && m.meta.status === "running"); if (r && cur) api(`${A}/threads/${cur}/messages/${r.id}/stop`, {}).catch(() => setNote("Couldn’t confirm that the task stopped. Try Stop again.")); };
   const regen = async (mid: number) => {
     if (!cur || th.running || sending) return;
     setSending(true);
@@ -293,7 +295,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   };
   const shareCur = async () => {
     if (!cur) return;
-    try { const r = await api<{ token: string }>(`${A}/threads/${cur}/share`, {}); await navigator.clipboard?.writeText(shareUrl(r.token)).catch(() => null); setShareNote("Read-only link copied. Only people signed in to this workspace can open it."); refresh(); }
+    try { const r = await api<{ token: string }>(`${A}/threads/${cur}/share`, {}); try { await navigator.clipboard.writeText(shareUrl(r.token)); setShareNote("Read-only link copied. Only people signed in to this workspace can open it."); } catch { setShareNote("The read-only link was created, but copying failed. Check clipboard access."); } refresh(); }
     catch { setShareNote("Couldn't make a link. Try again."); }
     setTimeout(() => setShareNote(""), 4000);
   };
@@ -423,6 +425,8 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
       {/* Draft files for the next question while the last reply streams. Submission stays locked. */}
       <AttachButton att={att} disabled={sending || loadingClient} />
       <LinkAttachment key={JSON.stringify([cur, forClient])} att={att} disabled={sending || loadingClient} />
+      {mic.msg && <span role="alert" className="text-xs text-warn">{mic.msg}</span>}
+      {mic.listening && <span role="status" className="text-xs text-signal">● Listening</span>}
       {speech.transcription && mic.state !== "unsupported"
         ? <MicButton mic={mic} handsFree={handsFree} setHandsFree={setHandsFree} disabled={busyAll} />
         : <BrowserDictation key={JSON.stringify([cur, forClient])} disabled={busyAll}
@@ -452,7 +456,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
         <button type="button" disabled={sending} className="p-2 underline" onClick={() => setEdit(null)}>Cancel</button>
       </div>}
       <AttachChips att={att} /></>}
-      canEmpty={att.ready.length > 0 && !att.busy} onFiles={(f) => { if (!sending && !loadingClient) att.add(f); else setNote("Wait for the chat to finish loading, then attach your file."); }} status={att.busy ? "Preparing files…" : att.blocked ? "Check your attachments before sending." : mic.listening ? (handsFree ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : (mic.msg || (metered && credits.credits?.chat_max ? language.code && language.code!=="en" && !(credits.credits.web_max && credits.credits.web_max>credits.credits.chat_max) ?
+      canEmpty={att.ready.length > 0 && !att.busy} onFiles={(f) => { if (!sending && !loadingClient) att.add(f); else setNote("Wait for the chat to finish loading, then attach your file."); }} status={att.busy ? "Preparing files…" : att.blocked ? "Check your attachments before sending." : mic.listening ? (handsFree ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : (mic.msg ? undefined : (metered && credits.credits?.chat_max ? language.code && language.code!=="en" && !(credits.credits.web_max && credits.credits.web_max>credits.credits.chat_max) ?
         language.t("Up to % credits per reply. Clarifications, pause and stop are free.").replace("%",String(credits.credits.chat_max)) : `Up to ${credits.credits.chat_max} credits per reply${credits.credits.web_max && credits.credits.web_max > credits.credits.chat_max ? `, ${credits.credits.web_max} with web search (I ask first)` : ""}. Clarifications, pause and stop are free.` : undefined))} />
   );
   const empty = !cur || (th.msgs !== null && th.msgs.length === 0 && !th.err);
@@ -484,7 +488,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
       <ChatFilters q={q} setQ={setQ} folder={folder} setFolder={setFolder} folders={folders} reload={refresh} />
       <ChatList threads={threads} heading={q ? "Results" : folder || "Chats"} onChanged={refresh}
         emptyText={q ? `No chats match “${q}”.` : folder ? "Nothing in this folder yet. Use a chat's ⋯ menu to move it here." : "Your chats show up here. Each one keeps its work, so you can come back and say \"make it punchier\"."}
-        renderItem={(t) => <ThreadItem t={liveRow(t)} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={refresh} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
+        renderItem={(t) => <ThreadItem t={liveRow(t)} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={title => { if (title) setThreads(rows => rows?.map(row => row.id === t.id ? {...row,title} : row) ?? null); refresh(); }} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
       <div className="grid gap-px border-t border-sidebar-border px-3 py-3">
         <a href="#/start" className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><LayoutGrid size={15} className="text-sidebar-muted" /> Quick start <ChevronRight size={14} className="ml-auto text-sidebar-muted" /></a>
         <button onClick={() => { setShowLib(true); setPanel(""); setDrawer(false); history.replaceState(null, "", "#/agent?lib=1"); }} className={cn("flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]", showLib && "bg-sidebar-hover")}><Library size={15} className="text-sidebar-muted" /> Everything I've made</button>
@@ -523,7 +527,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
       </div>
       <ChatList threads={threads} heading={q ? "Results" : language.t("Recent")} onChanged={refresh}
         emptyText={q ? `No chats match “${q}”.` : "Your chats show up here."}
-        renderItem={(t) => <ThreadItem t={liveRow(t)} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={refresh} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
+        renderItem={(t) => <ThreadItem t={liveRow(t)} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={title => { if (title) setThreads(rows => rows?.map(row => row.id === t.id ? {...row,title} : row) ?? null); refresh(); }} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
       <div className="shrink-0 border-t border-border px-2 py-2">{/* hotfix: always visible at the bottom of the rail; only the chat list above scrolls */}
         <ChatLanguage />
         <SimpleMenu can={can ?? (() => true)} videoCall={videoCallOk(me)} name={me.user.display || me.user.username} onLogout={logout} speak={{ on: speakOn, set: setSpeakOn }}
@@ -819,7 +823,7 @@ function AssistantMsg({ m, brand, onReply, busy, last, tid: thread, onRegen }: {
 const Shimmer = ({ text }: { text: string }) => <span className="inline-flex items-center gap-2"><span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-signal/60" /><span className="relative inline-flex size-2 rounded-full bg-signal" /></span><span className="animate-pulse">{text}…</span></span>;
 const Prose = ({ text, caret }: { text: string; caret?: boolean }) => text.trim() ? <div className="agent-prose text-[15px] leading-[1.7]"><Md text={text.trim()} />{caret && <span className="ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[3px] animate-pulse bg-signal" />}</div> : null;
 function AnswerChip({ ms, first, sources }: { ms: number; first?: number | null; sources: number }) {
-  const showSources = useStaffSources();
+  const showSources = false;
   return <span title={first ? `First words in ${secs(first)}` : undefined} className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-card px-2.5 py-[3px] text-[11px] text-muted-foreground tabular-nums">
     <span className="size-1.5 rounded-full bg-ok" />Answered in {secs(ms)}{showSources && sources ? <> · {sources} source{sources === 1 ? "" : "s"}</> : null}</span>;
 }
@@ -831,7 +835,7 @@ function CopyBtn({ text }: { text: string }) {
 const TOOL_ICON: Record<string, LucideIcon> = { browse: Globe, research: Search,  build: FileText, coach: Sparkles, review_work: Search, review_call: PhoneCall, edit: PenLine, creative: Clapperboard, ads_check: Megaphone, find_leads: Users };
 const TOOL_NAME: Record<string, string> = { browse: "Browser", research: "Web research", build: "Builder", coach: "Coach", review_work: "Reviewer", review_call: "Call review", edit: "Editor", creative: "Ad studio", ads_check: "Ads check", find_leads: "Lead finder", quick_answer: "Quick answer", answer: "Answer" };
 function Steps({ steps, running, ms }: { steps: Ev[]; running: boolean; ms?: number }) {
-  const showSources = useStaffSources();
+  const showSources = false;
   const say = (s: string) => (showSources ? s : memberProgress(s));
   const [open, setOpen] = React.useState<boolean | null>(null);
   const done = steps.filter((s) => s.status === "done").length;
@@ -952,18 +956,33 @@ type Job = { poster?: string; for_client?: string; preview?: boolean; id?: strin
   ad_style?: string; style_label?: string; seconds?: number; captions?: boolean; hook?: string; cta?: string; custom_style?: string;
   source?: string; reason?: string; spec?: string; layout?: string; variants?: Variant[]; copy?: AdCopy; queue_position?: number; wait_label?: string;
   choice?: { buy_url?: string | null; preview?: boolean } };
-const INHOUSE_WHY: Record<string, string> = { no_credits: "Professional renders are out of credits", cap: "Today's professional render limit is reached", needs_key: "Professional renders aren't switched on", failed: "The professional render didn't pass the check", timeout: "The professional render took too long" };
+const INHOUSE_WHY: Record<string, string> = { no_credits: "Professional renders are temporarily unavailable", cap: "Today's professional render limit is reached", needs_key: "Professional renders aren't switched on", failed: "The professional render didn't pass the check", timeout: "The professional render took too long" };
 const LIVE_JOB = ["queued", "generating", "checking"];
 function useJob(initial: Job) {
   const [job, setJob] = React.useState<Job>(initial);
   React.useEffect(() => { if (initial?.status && (initial.status !== job.status || initial.url !== job.url) && !(job.status === "done")) setJob(initial); }, [initial?.status, initial?.url]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     if (!job?.id || !LIVE_JOB.includes(String(job.status))) return;
-    let fails = 0;
-    const t = window.setInterval(async () => {
-      try { const n = await api<Job>(`${ASK_API}/creatives/jobs/${job.id}`); fails = 0; setJob(n); } catch { if (++fails > 20) clearInterval(t); }
-    }, 4000);
-    return () => clearInterval(t);
+    let fails = 0, stopped = false;
+    let timer: number;
+    const tick = async () => {
+      try {
+        const next = await api<Job>(`${ASK_API}/creatives/jobs/${job.id}`);
+        if (stopped) return;
+        fails = 0;
+        setJob(next);
+        if (!LIVE_JOB.includes(String(next.status))) {
+          window.dispatchEvent(new Event("opai:ex-settled"));
+          return;
+        }
+      } catch {
+        if (stopped) return;
+        if (++fails >= 2) refreshFailed("Could not check your render. Retrying automatically. You don’t need to start again.");
+      }
+      timer = window.setTimeout(tick, Math.min(30000, 4000 * (1 + fails)));
+    };
+    timer = window.setTimeout(tick, 4000);
+    return () => { stopped = true; window.clearTimeout(timer); };
   }, [job?.id, job?.status]);
   return [job, setJob] as const;
 }
@@ -986,7 +1005,11 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
     finally { setBusy(false); }
   };
   const anyLive = jobs.some((x) => LIVE_JOB.includes(String(x.status)));
-  const [cur] = useJob(j0);
+  const cur = jobs[0];
+  // Each tile owns one poller. Share its result so the header and retry button settle too.
+  const updateJob = React.useCallback((id: string, value: Job) => {
+    setJobs(js => js.map(j => j.id === id ? value : j));
+  }, []);
   const ownMedia = (cur?.reason ?? j0?.reason) === "attached_media";
   const inh = cur?.source === "inhouse" || j0?.source === "inhouse";
   return (
@@ -995,7 +1018,7 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
         <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-[11px] bg-foreground text-background"><Clapperboard size={18} /></span>
         <div className="min-w-0 flex-1">
           <p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">
-            {inh ? <>{j0?.kind === "video" ? "Motion ad" : "Image ad"} · Made in-house{cur?.aspect ? ` · ${cur.aspect}` : ""}{Number(card?.credits ?? 0) > 0 ? ` · ${Number(card?.credits)} credits when it's delivered` : ""}</> : ["xai", "ai"].includes(String(cur?.source ?? j0?.source)) ? <>AI image{j0?.aspect ? ` · ${j0.aspect}` : ""}</> : <>Ad {j0?.kind ?? "creative"} · Professional render{card?.spec ? ` · ${String(card.spec)}` : ""}{j0?.aspect ? ` · ${j0.aspect}` : ""}</>}
+            {inh ? <>{j0?.kind === "video" ? "Motion ad" : "Image ad"} · Made in-house{cur?.aspect ? ` · ${cur.aspect}` : ""} · 0 credits (in-house design)</> : ["xai", "ai"].includes(String(cur?.source ?? j0?.source)) ? <>AI image{j0?.aspect ? ` · ${j0.aspect}` : ""}</> : <>Ad {j0?.kind ?? "creative"} · Professional render{card?.spec ? ` · ${String(card.spec)}` : ""}{j0?.aspect && !String(card?.spec || "").includes(j0.aspect) ? ` · ${j0.aspect}` : ""}</>}
           </p>
           {(inh ? cur?.copy?.headline : null) || card?.headline ? <p className="font-display mt-0.5 text-[20px] leading-[1.2] text-balance">“{String((inh ? cur?.copy?.headline : null) || card?.headline)}”</p> : null}
           {ownMedia ? <p className="mt-1 text-xs text-muted-foreground">Made with your files · 0 render credits</p> : inh ? <p className="mt-1 text-[12.5px] leading-snug text-muted-foreground">{String(cur?.reason ?? j0?.reason) === "inhouse" ? "Designed in-house from your copy with real type, no stock photo needed." : `${INHOUSE_WHY[String(cur?.reason ?? j0?.reason)] ?? "The professional render didn't finish"}, so this one was built in-house from your copy with real type.`}</p>
@@ -1004,15 +1027,15 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
         </div>
       </div>
       <div className={cn("grid gap-3 border-t border-border/70 px-5 py-4", jobs.length > 1 && "sm:grid-cols-2")}>
-        {jobs.map((j, i) => <CreativeJob key={`${j.id ?? "x"}-${i}`} job={j} n={jobs.length > 1 ? i + 1 : 0} />)}
+        {jobs.map((j, i) => <CreativeJob key={`${j.id ?? "x"}-${i}`} job={j} onUpdate={updateJob} n={jobs.length > 1 ? i + 1 : 0} />)}
       </div>
-      {!ownMedia && (jobs.some((x) => x.status === "done") || jobs.every((x) => !LIVE_JOB.includes(String(x.status)))) && j0?.id && !["needs_key", "cap", "no_credits"].includes(String(j0.status)) ? (
+      {!ownMedia && (jobs.some((x) => x.status === "done") || jobs.every((x) => !LIVE_JOB.includes(String(x.status)))) && j0?.id && !["needs_key", "cap", "no_credits"].includes(String(cur.status)) ? (
         <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 bg-background/40 px-4 py-2.5">
           <button onClick={again} disabled={busy || anyLive} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium text-foreground/85 transition hover:border-foreground/30 disabled:opacity-50">
             {busy ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />} {inh ? (j0?.kind === "video" ? "Make another cut" : "Try another layout") : "Generate another"}{!inh && card?.credits ? <span className="font-normal text-muted-foreground">· ~{String(card.credits)} credits</span> : null}
           </button>
           {err && <span className="text-[12px] text-warn">{err}</span>}
-          {j0?.kind === "video" && onPreview && ["failed", "no_credits", "unavailable"].includes(String(j0.status)) ? (
+          {j0?.kind === "video" && onPreview && ["failed", "no_credits", "unavailable"].includes(String(cur.status)) ? (
             <button type="button" onClick={onPreview} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium">Quick preview · workspace credits may apply</button>
           ) : null}
         </div>
@@ -1020,8 +1043,11 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
     </div>
   );
 }
-function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
+function CreativeJob({ job: j0, n, onUpdate }: { job: Job; n: number; onUpdate: (id: string, job: Job) => void }) {
   const [j, setJob] = useJob(j0);
+  React.useEffect(() => {
+    if (j0.id && j?.id && j !== j0 && (j.id !== j0.id || j.status !== j0.status || j.url !== j0.url || j.updated !== j0.updated)) onUpdate(j0.id, j);
+  }, [j, onUpdate]); // eslint-disable-line react-hooks/exhaustive-deps
   const [note, setNote] = React.useState("");
   const [editing, setEditing] = React.useState(false);
   const live = LIVE_JOB.includes(String(j?.status));
@@ -1037,7 +1063,7 @@ function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
             ? <video src={j.url} poster={j.poster} controls playsInline preload={j.poster ? "none" : "metadata"} {...dimensions} className="max-h-[520px] w-auto max-w-full rounded-[10px] bg-black object-contain" />
             : <a href={j.url} target="_blank" rel="noreferrer"><img loading="lazy" decoding="async" src={j.url} alt="Ad creative" {...dimensions} className="max-h-[520px] w-auto max-w-full rounded-[10px] border border-border object-contain" /></a>}
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <a href={j.url} download={`ad-${j.kind}-${j.id}.${ext}`} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30"><Download size={13} /> Download {j.kind === "video" ? "MP4" : ext.toUpperCase()}</a>
+            <a href={j.url} download={`ad-${j.kind === "video" ? "video" : "image"}${n ? "-" + n : ""}.${ext}`} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30"><Download size={13} /> Download {j.kind === "video" ? "MP4" : ext.toUpperCase()}</a>
             <a href={j.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30"><ExternalLink size={13} /> Full size</a>
             {j.id && <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("opai:edit-ad", {detail:j}))} className="rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30">Edit with files</button>}
             {j.kind === "video" && j.id ? <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium">Edit Video</button> : null}
@@ -1223,11 +1249,7 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
     );
   }
   if (c.kind === "stills") return <StillStrip urls={(c.urls as string[] | undefined) ?? []} />;   // P9 #1: stills with no citation card
-  if (c.kind === "sources") {
-    const its = (c.items as Evidence[]) ?? [];
-    if (its.some((e) => e && e.group && e.label)) return <EvidenceList items={its} max={12} />;   // attribution-v1: chips + "Where this comes from"
-    return <details className="rounded-[12px] border border-border bg-card px-4 py-2.5 text-[13px]"><summary className="cursor-pointer text-muted-foreground">Grounded in {its.length} source{its.length === 1 ? "" : "s"} from {c.covered === true || c.covered === "yes" || c.covered === "partial" ? "the knowledge base" : "the method"}</summary><EvidenceList items={its} className="mt-2" /></details>;
-  }
+  if (c.kind === "sources") return null;
   if (c.kind === "review") {
     const all = (c.criteria as { label: string; score: number | null; fix: string; status?: string }[]) ?? [];
     const crit = all.filter((x) => x.score != null) as { label: string; score: number; fix: string }[];

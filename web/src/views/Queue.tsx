@@ -225,7 +225,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
       const r = await api<Decided>(`/api/queue/${item.id}/decide`, { decision, note: note || undefined, ...(edited && !isChange(item) ? { body } : {}) });
       if (r.status === "blocked_guardrail") setResult({ tone: "bad", text: "Still held: the copy rules flagged the edited text. Change the highlighted wording and try again." });
       else if (decision === "rejected") setResult({ tone: "neutral", text: "Rejected. The draft stays here for the record." });
-      else if (r.delivery && !isChange(item)) setResult({ tone: r.delivery_ok === false ? "bad" : r.delivery_sent ? "ok" : "neutral", text: `Approved. ${scrub(r.delivery)}` });
+      else if (r.delivery && !isChange(item)) setResult({ tone: r.delivery_ok === false ? "bad" : r.delivery_sent ? "ok" : "neutral", text: `Approved. ${scrub(r.delivery).replace(/Applied on the MOCK [^:]+: .*/i, "Practice action completed. Nothing was sent.")}` });
       else setResult({ tone: "ok", text: isGoalChange(item) ? "Approved. Running now: the goal carries out exactly this change and reads it back; see Goals for the result." : isChange(item) ? "Approved. The change ran on the practice account and can be reverted from Actions." : "Approved. Nothing was sent: the message is ready to send by hand." });
       onDone();
     } catch (e) { setErr(e instanceof ApiError && e.status === 403 ? new Error("Only the owner can approve changes to an ad account.") : e); }
@@ -247,7 +247,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
 
       <dl className="grid grid-cols-1 gap-x-6 gap-y-2 border-b border-border px-5 py-3 text-[13px] sm:grid-cols-2">
         <Field k="To" v={scrub(item.recipient)} wide />
-        <Field k="Channel" v={item.channel} />
+        <Field k="Channel" v={item.channel?.replace(/_/g," ").replace(/^./, c => c.toUpperCase())} />
         <Field k="Drafted" v={when(ts(item.created))} />
         {item.decided ? <Field k="Decided" v={`${when(ts(item.decided))}${item.decided_by ? ` by ${item.decided_by}` : ""}`} /> : <Field k="Decided" v="Waiting for you" />}
         {item.meta.depends_on ? <Field k="Comes after" v="An earlier draft in this queue" /> : null}

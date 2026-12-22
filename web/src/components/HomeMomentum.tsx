@@ -1,3 +1,4 @@
+import { tell } from "@/components/ActionNotice";
 import { useChatLanguage } from "@/components/ChatLanguage";
 /* The home panel (upgrade round F): one calm card on the member's landing page.
    A first win for a brand-new member, pick up where you left off, today's next steps (each with the reason), progress and the
@@ -33,9 +34,9 @@ export function HomeMomentum({ onPick }: { onPick: (t: string) => void }) {
       !Array.isArray(d.momentum?.week) || !d.checkin || (d.checkin.due && !Array.isArray(d.checkin.options)) ||
       (d.recap && !Array.isArray(d.recap.lines))) return null;
   const fresh = d.milestones.filter((m) => m.new);
-  const seen = () => { api(`${ASK_API}/home/seen`, { ids: fresh.map((m) => m.id) }).then(load).catch(() => undefined); };
-  const dismiss = (id: string) => { api(`${ASK_API}/home/dismiss`, { id }).then(load).catch(() => undefined); };
-  const answer = (id: string) => { api<{ reply: string }>(`${ASK_API}/home/checkin`, { answer: id }).then((r) => { setSaid(r.reply); load(); }).catch(() => undefined); };
+  const seen = () => { api(`${ASK_API}/home/seen`, { ids: fresh.map((m) => m.id) }).then(load).catch(() => tell("Could not save your progress. Please try again.")); };
+  const dismiss = (id: string) => { api(`${ASK_API}/home/dismiss`, { id }).then(load).catch(() => tell("Could not dismiss this step. Please try again.")); };
+  const answer = (id: string) => { api<{ reply: string }>(`${ASK_API}/home/checkin`, { answer: id }).then((r) => { setSaid(r.reply); load(); }).catch(() => tell("Could not save your check-in. Please try again.")); };
   const go = (a: { prompt?: string; href?: string }) => { if (a.href) location.hash = a.href.replace(/^#/, ""); else if (a.prompt) onPick(a.prompt); };
   const quiet = !d.first_win && !d.resume && d.next.length === 0 && !d.recap && !d.checkin.due && fresh.length === 0;
   if (quiet) return null;

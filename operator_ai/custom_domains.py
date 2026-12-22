@@ -222,7 +222,10 @@ def _attach(d, who, netlify=None):
         try:
             nc = netlify or NetlifyClient.for_member()
             from . import settings
-            sid = d.get("site_id") or settings.get(f"ex_netlify_site_live_{d['slug']}", None)
+            slug = str(d["slug"])
+            sid = settings.get(f"ex_netlify_site_live_{slug}", None)
+            if not sid and slug.isdecimal(): sid = settings.get(f"ex_netlify_site_live_goal-{slug}",None)
+            sid = sid or d.get("site_id")
             if not sid: return _move(d, "provider_error", "That funnel isn't published to your Netlify account yet. Publish it to Netlify first, then retry.", who)
             apex_ = d["domain"]; www = f"www.{apex_}" if _is_apex(apex_) else None
             primary, alias = (www, apex_) if (d.get("primary_host") == "www" and www) else (apex_, www)
@@ -246,6 +249,7 @@ def _remove(d, who, netlify=None):
 def retry(domain, user):
     d = _own(domain)
     if d["state"] not in ("verification_timeout", "ssl_failed", "provider_error", "dns_mismatch"): raise DomainError("Nothing to retry.", "state", 409)
+    d["created"] = d["since"] = time.time()
     if d["state"] == "provider_error" and not d.get("records"):
         d["pending_op"] = "attach"; d["pending_hash"] = _hash(d, "attach")
         return public(_move(d, "awaiting_approval", "Waiting for your approval.", (user or {}).get("username")))

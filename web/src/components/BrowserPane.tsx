@@ -1,3 +1,4 @@
+import { refreshFailed } from "@/components/ActionNotice";
 /* Package 39 / addendum s.9: the member's own computer beside the chat (a browser, or a Linux desktop app where the server supports
    it). Live view (needs a short-lived viewer token, re-minted before it expires), state badge, sign-in and permission requests,
    Take control, Hand back, Approve step, Cancel, and after the end: Keep for review / Delete artifacts. The student's lease token lives in sessionStorage for this tab only (a reload reconnects to the same session and gets
@@ -76,7 +77,7 @@ export function useBrowserSession(open: boolean) {
     const timeout = setTimeout(() => current.abort(), 12000);
     call<{ session: BrowserSession | null }>(`${B}/session`, undefined, undefined, current.signal)
       .then(r => { if (!current.signal.aborted) setS(r.session); })
-      .catch(() => null)
+      .catch(() => { if (!current.signal.aborted) refreshFailed("Could not reconnect to your browser session."); })
       .finally(() => { clearTimeout(timeout); if (pending.current === current) pending.current = null; });
   }, [stop]);
   React.useEffect(() => {
@@ -173,7 +174,7 @@ export function BrowserPane({ open, onClose, bs }: { open: boolean; onClose: () 
   const retain = () => act(async () => { if (s) await call(`${B}/sessions/${s.id}/retain`, { days: 7 }); });
   const forget = () => act(async () => { if (s) await call(`${B}/sessions/${s.id}/artifacts/delete`, {}); });
   const [caps, setCaps] = React.useState<Caps | null>(null);
-  React.useEffect(() => { if (open && !caps) call<Caps>(`${B}/capabilities`).then(setCaps).catch(() => null); }, [open, caps]);
+  React.useEffect(() => { if (open && !caps) call<Caps>(`${B}/capabilities`).then(setCaps).catch(() => refreshFailed("Could not check which browser actions are available.")); }, [open, caps]);
   const desk = caps?.capabilities?.native_desktop_apps;
 
   const send = React.useCallback((ev: Record<string, unknown>) => {

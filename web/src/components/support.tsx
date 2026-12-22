@@ -1,3 +1,4 @@
+import { Md } from "@/components/agent";
 /* attribution-v1: member help (operator_ai/support.py). The "I'm stuck" button opens a small panel: ask for help, talk to a person or
    report something broken, and read the replies the team approved. Known issues show as a status banner so nobody has to ask. */
 import * as React from "react";
@@ -44,7 +45,7 @@ export function SupportAssistant({ endpoint = "/api/support/chat" }: { endpoint?
     <div data-testid="support-assistant" className="grid grid-cols-1 gap-2 rounded-[12px] border border-rule p-3">
       <p className="flex items-center gap-1.5 text-[13px] font-semibold"><Bot size={14} aria-hidden /> MBang AI Support Assistant</p>
       <div className="grid max-h-[38vh] grid-cols-1 gap-2 overflow-y-auto" aria-live="polite">
-        {turns.map((m, i) => <p key={i} className={m.role === "user" ? "ml-6 whitespace-pre-wrap break-words rounded-[10px] bg-foreground px-3 py-2 text-[13px] text-background" : "mr-6 whitespace-pre-wrap break-words rounded-[10px] bg-muted px-3 py-2 text-[13px]"}>{m.text}</p>)}
+        {turns.map((m, i) => <div key={i} className={m.role === "user" ? "ml-6 whitespace-pre-wrap break-words rounded-[10px] bg-foreground px-3 py-2 text-[13px] text-background" : "mr-6 whitespace-pre-wrap break-words rounded-[10px] bg-muted px-3 py-2 text-[13px]"}>{m.role === "user" ? m.text : <Md text={m.text} />}</div>)}
         {busy && <p className="mr-6 rounded-[10px] bg-muted px-3 py-2 text-[13px] text-muted-foreground">Thinking…</p>}
         <div ref={end} />
       </div>

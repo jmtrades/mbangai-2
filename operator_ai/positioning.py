@@ -640,6 +640,25 @@ def extract_member_hints(request: str) -> dict:
     if urls: out["research"] = urls[:10]
     return out
 
+_STATED_PRICE = re.compile(r"[$£€]\s*\d[\d,]*(?:\.\d{1,2})?[kK]?(?!\w)")
+def offer_terms(md: str, request: str, facts: dict) -> str:
+    """Guard customer copy before adding the internal positioning report."""
+    # Do not infer a selling price from an outcome, a budget or a competitor comparison.
+    named = re.search(r"(?:\b(?:offer price|price|priced|sell(?:s)? (?:it )?for|charge|costs?)\s*(?:is|at|of|:|=)?\s*)"
+                      r"([$£€]\s*\d[\d,]*(?:\.\d{1,2})?[kK]?)(?!\w)", request or "", re.I)
+    if named:
+        price = named[1].rstrip(".,")
+        facts["price"] = price
+        facts["currency"] = price[0]
+        facts.setdefault("_prov", {})["price"] = "member"
+        md = _STATED_PRICE.sub(lambda m: price if _fig_num(m[0]) == _fig_num(price) else m[0], md)
+    if not re.search(r"\b(?:guarantee\w*|refund\w*|money.back)\b",request or "",re.I) or re.search(r"\b(?:no|without|never)\b.{0,20}\b(?:guarantee|refund)",request or "",re.I):
+        md = re.sub(r"(?im)^.*\b(?:money.back guarantee|(?:we|I) guarantee|(?:full |partial |your |a )refund|refund guarantee|money back if)\b.*$", "", md)
+    if not re.search(r"\b(?:the only|exclusive)\b",request or "",re.I):
+        md = re.sub(r"(?im)^.*\b(?:we(?: are|['’]re)|i(?: am|['’]m)|is)\s+the only\s+.*$", "", md)
+    return md
+
+
 def finish(skill: str, md: str, subject: str, request: str = "", extra: Optional[dict] = None) -> tuple[str, dict]:
     """Structure + validate a rendered icp / offer deliverable: (markdown with the positioning section, meta). Idempotent on the text's facts;
     never contacts the network; never changes the member's approved terms."""
@@ -648,6 +667,8 @@ def finish(skill: str, md: str, subject: str, request: str = "", extra: Optional
     m = member_facts(subject, hints)
     research = hints.pop("research", None)
     cpo = cpo_profile(m, research)
+    if skill == "offer":
+        md = offer_terms(md, request, m)
     body, guard = facts_guard(md, m)
     offer = offer_draft(m, cpo) if skill == "offer" else None
     vsl = validate_vsl_usp(re.sub(r"\n## Sources.*", "", body, flags=re.S)) if skill == "offer" else None

@@ -14,7 +14,7 @@ EMAIL = re.compile(r"[\w.+'-]+@[\w-]+(?:\.[\w-]+)+")
 def _t(c):
     h = hub.Http("ghl_full", "live"); j = api(h, c, "GET", f"/locations/{c['location_id']}")
     if not ghl_http.matches_location(j, c["location_id"]):
-        return False, "GoHighLevel did not confirm the selected sub-account."
+        return False, "CRM did not confirm the selected sub-account."
     return True, f"sub-account '{(j.get('location') or {}).get('name', '?')}' reachable"
 
 # S9: there is ONE GoHighLevel card ("ghl" in connections.CONN). This area uses it; "ghl_full" is only an alias of the same vault entry.
@@ -181,7 +181,7 @@ def shown_book(h, p, ctx):
     out = []
     cals = api(h, ctx["conn"], "GET", "/calendars/", params={"locationId": _loc(ctx)}).get("calendars") or []
     cal = next((c for c in cals if c.get("id") == p.get("calendar_id")), None)
-    if not cal: raise hub.ExError("That calendar isn't in this GoHighLevel location, so nothing was booked or queued.", "Pick one of: " + ", ".join(c.get("name") or "?" for c in cals)[:200], "invalid")
+    if not cal: raise hub.ExError("That calendar isn't in this CRM location, so nothing was booked or queued.", "Pick one of: " + ", ".join(c.get("name") or "?" for c in cals)[:200], "invalid")
     s, e = _book_times(p)
     # S12: the slot must still be free in GoHighLevel's own answer before a card is made (a taken slot is refused here, not after the tap)
     day = api(h, ctx["conn"], "GET", f"/calendars/{p['calendar_id']}/free-slots",
@@ -241,7 +241,7 @@ def practice(method, url, body):
     if p.startswith("/calendars/events/appointments"): return {"id": f"ap_{uuid.uuid4().hex[:8]}"}
     return {}
 
-hub.area("ghl_full", "GoHighLevel", "ghl", {
+hub.area("ghl_full", "CRM", "ghl", {
     "upsert_contact": {"gate": None, "run": run_upsert, "verify": verify_upsert, "describe": lambda p: f"Add/update contact {p.get('email') or p.get('phone')}" + (f" tagged {', '.join(p.get('tags') or [])}" if p.get("tags") else "")},
     "tag": {"gate": "send", "run": run_tag, "verify": verify_tag, "validate": v_tag, "shown": shown_contact, "describe": lambda p: f"Tag contact {p.get('contact_id')} with {', '.join(p.get('tags') or [])}"},
     "pipeline": {"gate": None, "run": run_pipeline, "describe": lambda p: "Read pipelines and open deals by stage"},
@@ -276,17 +276,17 @@ def chat(X):
         ok = [a for a in out if a["status"] == "done"]; wait = [a for a in out if a["status"] == "awaiting"]
         if wait:   # S9: on the live account an internal CRM change waits for one tap (unless standing permission for internal changes is on)
             turn.step(sid, label=f"{_pl.n(len(wait), 'contact change')} waiting for your approval", status="done")
-            turn.say((f"Added {len(ok)} to GoHighLevel. " if ok else "") + f"{len(wait)} contact{'s are' if len(wait) != 1 else ' is'} ready to add and waiting for your approval "
-                     f"(an internal CRM change on your live GoHighLevel: nothing is added until you tap Approve). Nobody is messaged either way. {X.mode_line('ghl_full', pending=True)}")
+            turn.say((f"Added {len(ok)} to CRM. " if ok else "") + f"{len(wait)} contact{'s are' if len(wait) != 1 else ' is'} ready to add and waiting for your approval "
+                     f"(an internal CRM change on your live CRM: nothing is added until you tap Approve). Nobody is messaged either way. {X.mode_line('ghl_full', pending=True)}")
             return {"tool": "ghl_add", "status": "awaiting", "final": True}
-        turn.step(sid, label=f"Added {_pl.n(len(ok), 'contact')} to GoHighLevel", status="done" if len(ok) == len(out) else "blocked")
-        turn.say(f"Added {len(ok)} of {len(out)} to GoHighLevel. Nobody was messaged. {X.mode_line('ghl_full')}"); return {"tool": "ghl_add", "final": True}
+        turn.step(sid, label=f"Added {_pl.n(len(ok), 'contact')} to CRM", status="done" if len(ok) == len(out) else "blocked")
+        turn.say(f"Added {len(ok)} of {len(out)} to CRM. Nobody was messaged. {X.mode_line('ghl_full')}"); return {"tool": "ghl_add", "final": True}
 
     def t_pipe(turn, sid, c, user):
         a = hub.propose("ghl_full", "pipeline", {}, user, turn.tid)
         if a["status"] != "done": X.action_card(turn, a, user); turn.say((a.get("error") or {}).get("message") or "Couldn't read the pipeline."); return {"tool": "ghl_pipeline", "final": True}
         rows = a["result"]["rows"]
-        X.table_card(turn, "ghl_full", "GoHighLevel pipeline · open deals", [["pipeline", "Pipeline"], ["stage", "Stage"], ["deals", "Deals"], ["value", "Value"]], rows, X.mode_line("ghl_full"))
+        X.table_card(turn, "ghl_full", "CRM pipeline · open deals", [["pipeline", "Pipeline"], ["stage", "Stage"], ["deals", "Deals"], ["value", "Value"]], rows, X.mode_line("ghl_full"))
         top = max(rows, key=lambda r: r["deals"]) if rows else None
         turn.step(sid, label=f"Pipeline: {sum(r['deals'] for r in rows)} open deals", status="done")
         turn.say(f"{sum(r['deals'] for r in rows)} open deals. Most are sitting in '{top['stage']}'." if top else "No pipelines found."); return {"tool": "ghl_pipeline", "final": True}
@@ -310,10 +310,10 @@ def chat(X):
             elif a["status"] == "awaiting": held += 1; X.action_card(turn, a, user)
         if not ids:
             turn.step(sid, label="Nobody to enrol yet", status="done")
-            turn.say((f"{held} contact{'s are' if held != 1 else ' is'} not in GoHighLevel yet: adding them is waiting for your approval. Approve that first, then ask me to enrol them. "
-                      if held else "I couldn't find or add those contacts in GoHighLevel, so there is nobody to enrol. ") + "Nobody was enrolled or messaged.")
+            turn.say((f"{held} contact{'s are' if held != 1 else ' is'} not in CRM yet: adding them is waiting for your approval. Approve that first, then ask me to enrol them. "
+                      if held else "I couldn't find or add those contacts in CRM, so there is nobody to enrol. ") + "Nobody was enrolled or messaged.")
             return {"tool": "ghl_enroll", "status": "awaiting" if held else "failed", "final": True}
-        a = X.propose_and_report(turn, sid, user, "ghl_full", "enroll", {"contact_ids": ids, "workflow_name": m.group(1).strip()}, "GHL workflow",
+        a = X.propose_and_report(turn, sid, user, "ghl_full", "enroll", {"contact_ids": ids, "workflow_name": m.group(1).strip()}, "CRM workflow",
                                  lambda a: f"Enrolled under your standing permission. {X.mode_line('ghl_full')}")
         return {"tool": "ghl_enroll", "status": a["status"], "final": True}
 

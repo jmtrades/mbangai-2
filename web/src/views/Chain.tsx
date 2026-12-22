@@ -40,7 +40,7 @@ export default function ChainView({ me, go }: { me: Me; go: (k: string) => void 
   return (
     <>
       <PageHeader title="Webinar chain"
-        subtitle="One student's webinar built end to end from your SOPs, rulebook and lessons: offer and hook, slide script, registration page, thank-you page, show-up sequence, replay and follow-up. Each step is checked against your standards and waits in the approval queue. Nothing is published or sent."
+        subtitle="One student's webinar built end to end from your materials: offer and hook, slide script, registration page, thank-you page, show-up sequence, replay and follow-up. Each step is checked against your standards and waits in the approval queue. Nothing is published or sent."
         actions={<Button size="sm" onClick={again} disabled={busy}>{busy ? "Building…" : me.user.demo ? "Run again for the DEMO student" : "Build it for my offer"}</Button>} />
       {err !== undefined && <div className="mb-4"><ErrorBox error={err} /></div>}
       {runs.loading && !runs.data ? <Skeleton className="h-96" /> : !latest && !o ? (

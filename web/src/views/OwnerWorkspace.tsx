@@ -4,7 +4,7 @@ import { ASK_API } from "@/lib/brand";
 import * as React from "react";
 import { CheckCircle2, Circle } from "lucide-react";
 import { api, type Me } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, LoadingOrSlow, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, LoadingOrSlow, PageHeader, Skeleton, LoadingBlock, ErrorBox, useAsync } from "@/components/ui";
 import { PersonaliseCard } from "@/components/Personalise";
 import { n } from "@/lib/format";
 
@@ -40,11 +40,15 @@ export function OwnerSetup({ go }: { me: Me; go: (k: string) => void }) {
     { done: !!caps.data && !caps.data.defaults, title: "Set your spending limits", hint: caps.data ? (caps.data.defaults ? "Not set yet: every action waits for your approval." : `Ad cap ${caps.data.ad_cap_month ?? 0}/month · credits cap ${caps.data.credits_cap ?? 0}.`) : "…", action: "Settings → Autonomy", go: () => go("settings/autonomy") },
     { done: personal === 5, title: "Personalise your builds", hint: `${personal} of 5 filled (business name, niche, offer, price, tone). Below.`, action: "Edit below", go: () => document.getElementById("personalise")?.scrollIntoView({ behavior: "smooth" }) },
     { done: !!p && p.filled >= Math.ceil(p.total * 0.6), title: "Fill in the business profile", hint: p ? `${p.filled} of ${p.total} fields. Real numbers, real math, real forecasts.` : "…", action: "Open profile", go: () => go("profile") },
-    { done: docs > 0, title: "Load your knowledge", hint: `${n(docs)} documents live across ${(kb.data ?? []).filter((c) => c.enabled).length} sources. Answers cite them.`, action: "Your knowledge", go: () => go("kbimport") },
-    { done: conns > 0, title: "Connect your tools (read-only first)", hint: `${conns} of ${(con.data ?? []).length} connected. Meta, CRM and calendar unlock live numbers. Ones not set up yet say "Coming soon"; the Channels page is a simulator, not a connection.`, action: "Connections", go: () => go("connections") },
+    { done: docs > 0, title: "Load your knowledge", hint: docs ? "Your reference materials are ready." : "Add the materials you want to use in your workspace.", action: "Your knowledge", go: () => go("kbimport") },
+    { done: conns > 0, title: "Connect your tools (read-only first)", hint: `${conns} of ${(con.data ?? []).length} connected. Meta, CRM and calendar unlock live numbers. Ones not set up yet say "Coming soon".`, action: "Connections", go: () => go("connections") },
     { done: h.data?.llm === "available", title: "AI is on", hint: h.data ? h.data.ai.label : "…", action: "Settings", go: () => go("settings") },
     { done: built > 0, title: "Build your first full deliverable", hint: built ? `${built} webinar or ad package${built === 1 ? "" : "s"} built. Build another any time.` : "A webinar (script, slides, emails) or an ad package. About a minute.", action: "Build my webinar", go: () => go("webinar") },
   ];
+  const setup = [prof, kb, con, h, dl, caps];
+  const failed = setup.find(x => x.error);
+  if (failed) return <><PageHeader title="Get started" /><ErrorBox error={failed.error} onRetry={failed.reload} /></>;
+  if (setup.some(x => x.loading && !x.data)) return <><PageHeader title="Get started" /><LoadingBlock label="Checking your setup…" /></>;
   const doneN = steps.filter((s) => s.done).length;
   return (
     <>
