@@ -313,6 +313,7 @@ def _keep_client(user, tgt, text, brief, srcs, failed=False):
     from . import client_memory as _CM
     site = None if tgt.get("no_website") else (tgt.get("site") or None)
     cl, _created = _CM.add(user, tgt["name"], site, research=False)
+    if not failed and not brief and not srcs: return _CM.mark_research_empty(user, cl["id"])
     if failed: return _CM.mark_research_failed(user, cl["id"], "The research stopped before it finished. Nothing from it was saved as fact.")
     return _CM.attach_dossier(user, cl["id"], brief, [{"title": s.get("title"), "url": s.get("url"), "kind": s.get("kind") or "web"} for s in srcs[:12]])
 
@@ -345,14 +346,16 @@ def t_deep_research(turn, sid, c, user):
         with usage.billed(DR.ACTION, detail=f"Deep research: {lab}"[:120]):
             r = bs.run_in_thread(DR.run, text, step, None, None, None, live)
             if A._member_facing(user) and not DR.relevant_sources(r["sources"], r.get("target") or tgt):
-                raise ValueError("No verified public results")
+                from . import fallback
+                fallback.void_charge()
+                r = {**r, "sources": []}
     except usage.OutOfCredits:
         turn.step(sid, label="Not enough credits", status="blocked")
         turn.say(f"That research costs {est.get('credits')} credits and you don't have enough left. Top up and ask again; nothing was charged.")
         return {"tool": "deep_research", "blocked": "credits", "final": True}
     except Exception as e:
-        import logging, traceback as _tb
-        logging.getLogger(__name__).warning("deep research stopped: %s: %s", type(e).__name__, str(e)[:200]); _tb.print_exc()
+        import logging
+        logging.getLogger(__name__).warning("deep research stopped: %s", type(e).__name__)
         turn.step(sid, label="Research stopped", status="blocked", detail="Nothing was charged")
         kept = None
         try: kept = _keep_client(user, tgt, text, "", [], failed=True)
@@ -369,6 +372,17 @@ def t_deep_research(turn, sid, c, user):
     from . import whitelabel as WL, agent_web as AW, attribution as AT
     turn.emit({"t": "card", "kind": "web", "query": f"Research: {lab}", "items": [{"title": f"[{s['n']}] " + WL.cited(A.safe(s["title"])[:150]), "url": s["url"], "snippet": WL.cited(A.safe(s.get("snippet") or "")[:200])} for s in srcs[:40]]})
     k = r["counts"]
+    if not srcs and A._member_facing(user):
+        turn.step(sid, label="No matching public sources", status="done")
+        try: kept = _keep_client(user, tgt, text, "", [])
+        except Exception:
+            import logging
+            logging.getLogger(__name__).warning("deep research: empty search status not saved")
+            kept = None
+        turn.say("No public page matched this business by name or website. Nothing was charged. "
+                 + (f"{kept['name']} is on your Clients page. " if kept else "")
+                 + "Share a direct website or profile link so I can check the right business.")
+        return {"tool": "deep_research", "sources": 0, "final": True}
     turn.step(sid, label=f"Brief ready: {k['sources']} sources, {len(r['profiles'])} social profiles", status="done",
               detail=f"{r['secs']}s · " + ("live web + page reads" if k.get("live") else "search engine + page reads"))
     refs = AW.source_lines(srcs, A.safe)

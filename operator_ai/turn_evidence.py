@@ -11,7 +11,7 @@ import time
 CURRENT = contextvars.ContextVar("chat_evidence", default=None)
 LOG = logging.getLogger("uvicorn.error.grounding")
 LOG.setLevel(logging.INFO)
-URL = re.compile(r"""https?://[^\s<>"'\]\x60]+""", re.I)
+URL = re.compile(r"""https?://[^\s<>"'\[\]\x60]+""", re.I)
 NUMBER = re.compile(r"(?<!\w)(?:[$£€]\s*)?\d[\d,]*(?:\.\d+)?(?:%|[xk])?", re.I)
 CLAIM = re.compile(r"\b(?:I|we)(?:['’]ve| have)?\s+(?:(?:just|already|successfully)\s+)?"
                    r"(checked|pulled|looked (?:at|up|through)|audited|researched|watched|listened to|scanned|"
@@ -87,6 +87,8 @@ class Evidence:
         self.member = member
         self.sources, self.values, self.ok = set(), set(), set()
         self.measured = {}
+        self.subjects = set()
+        self.identity = False
         self.attachments, self.calls = [], []
         self.gate, self.reason = "pass", ""
         self.route, self.coverage = "planner_reply", "none"
@@ -194,7 +196,13 @@ class Evidence:
                 part = (" " if part[:1].isspace() else "") + MISSING[reason] + ("\n" if part.endswith("\n") else "")
             result.append(part)
         clean = member_surface.text(voice_net.clean(attribution.no_lessons_text("".join(result))))
-        clean = member_face.assistant_text(provider_scrub.scrub(clean))
+        # A sourced news subject and verified links keep their spelling.
+        # The product's own supplier names still pass through the self-reference rules.
+        clean = provider_scrub.scrub(clean)
+        if provider_scrub.SOURCED.get() and self.ok.intersection(WEB):
+            clean = member_face.assistant_text(clean, public_subjects=self.subjects)
+        else:
+            clean = member_face.assistant_text(clean, identity=self.identity)
         if clean != text and self.gate == "pass":
             self.gate, self.reason = "rewritten", "surface"
         return clean

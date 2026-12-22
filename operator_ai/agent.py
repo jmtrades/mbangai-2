@@ -4617,6 +4617,8 @@ def run_turn(tid, mid, user, text):
     proof = turn.evidence
     token = turn_evidence.CURRENT.set(proof)
     try:
+        from . import member_face
+        proof.subjects = member_face.subjects(text)
         proof.remember(text)
         return _run_turn(tid, mid, user, text)
     finally:
@@ -4746,6 +4748,7 @@ def _run_turn(tid, mid, user, text):
             _nvh.answer(turn, f"open {_th}" if _th else "", user, _nvp.do_instead(_th) if _th else None); return turn.finish()
         _idq = (text or "").replace("[course author]", "MBang")   # post() scrubs the name out of the user's text; "are you really MBang?" must still be heard
         from . import identity_q as _iq, action_claims as _acl
+        turn.evidence.identity = not getattr(turn, "att_kinds", None) and _iq.is_identity(_idq)
         if not getattr(turn, "att_kinds", None) and _acl.asks_approvals_off(text):   # audit 596beae5 item 2: free, no model, nothing changes
             from . import automation as _aul
             turn.emit({"t": "plan", "how": "locked", "tools": []})

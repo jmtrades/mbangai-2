@@ -294,3 +294,29 @@ def test_successful_read_cannot_launder_unrelated_numbers():
     empty_spend = te.Evidence(7)
     empty_spend.result("ads_analyse", {"spend": 0})
     assert empty_spend.check("I checked your ads. Your ad spend was 0.") == "I checked your ads. Your ad spend was 0."
+
+
+def test_only_sourced_public_subject_keeps_its_links():
+    from operator_ai import member_face, provider_scrub
+    proof = te.Evidence(1)
+    proof.subjects = member_face.subjects("What's in the news about OpenAI?")
+    links = "[1](https://openai.com/news/)[2](https://example.org/news)"
+    proof.result("research", {"sources": [{"url": "https://openai.com/news/"}, {"url": "https://example.org/news"}]})
+    with provider_scrub.sourced("OpenAI announced news. I run on OpenAI. Claude."):
+        assert proof.check(links) == links
+        assert "OpenAI" in proof.check("OpenAI announced news.")
+        assert "Claude" not in proof.check("Claude.")
+        assert "OpenAI" not in proof.check("I run on OpenAI.")
+    assert "OpenAI" not in proof.check("I run on OpenAI.")
+
+
+def test_signup_never_uses_an_existing_workspace_on_slug_collision(monkeypatch):
+    from operator_ai import buyer
+    ids = iter(["demo-used", "demo-used", "demo-new"])
+    monkeypatch.setattr(buyer, "_slug", lambda _: next(ids))
+    monkeypatch.setattr(buyer.tenancy, "get", lambda tid: {"id": tid} if tid == "demo-used" else None)
+    assert buyer._new_workspace_id("DEMO") == "demo-new"
+    monkeypatch.setattr(buyer, "_slug", lambda _: "demo-used")
+    with pytest.raises(buyer.HTTPException) as exc:
+        buyer._new_workspace_id("DEMO")
+    assert exc.value.status_code == 409

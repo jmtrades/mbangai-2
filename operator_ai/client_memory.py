@@ -380,6 +380,18 @@ def attach_dossier(user, key, brief, sources=None):
     add_history(user, c["id"], "research", "Research dossier saved on this client")
     return get(user, c["id"])
 
+def mark_research_empty(user, key):
+    """A completed search with zero matches must not replace an offer or prior dossier."""
+    o = _who(user); c = _get(o, key)
+    if not c: raise KeyError(key)
+    if research_state(c) != "done":
+        db.x("UPDATE client_profiles SET research_status='done', research_gen=research_gen+1, sources='[]', updated=? "
+             "WHERE owner=? AND id=? AND status='active' AND research_status!='done'",
+             (time.time(), o, c["id"]))
+    add_history(user, c["id"], "research", "No matching public source found.")
+    return get(user, c["id"])
+
+
 def mark_research_failed(user, key, why):
     """The research for this client stopped: say so on the record (never 'running' for ever, never an empty 'done')."""
     o = _who(user); c = _get(o, key)
