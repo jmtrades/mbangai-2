@@ -413,3 +413,16 @@ def test_fallback_letter_never_invents_a_history_or_exposes_editing_notes():
     for content in (draft["letter"], draft["script"], draft["faq"]):
         for phrase in ("treat the symptom", "have tried to", "Tell people the real weekly time"):
             assert phrase not in str(content)
+
+
+def test_photo_funnel_real_brief_preserves_actions_in_headlines_and_body():
+    import json
+
+    a = dict(offer="Earth observation workshop", who="sky watchers", price="$200")
+    for outcome in ("identify the Moon in a telescope", "to triangulate positions", "calibrate their lenses"):
+        copy = v.rules_copy(dict(a, result=outcome), "Orbit Workshop")
+        action = outcome.removeprefix("to ")
+        assert copy["headline"] == f"We help sky watchers {action}."
+        assert "get " + action not in json.dumps(copy)
+    for noun in ("more sales", "a clear view", "50 leads", "better photos"):
+        assert v._res(noun) == "get " + noun

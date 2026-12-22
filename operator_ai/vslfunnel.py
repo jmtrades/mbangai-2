@@ -379,11 +379,25 @@ def _clear_pending(tid):
 # ---------------------------------------------------------------- copy (AI with a rules fallback) ---------------------------------------------
 VERBS = {"throw", "brew", "roast", "bake", "draw", "paint", "design", "craft", "train", "increase", "generate", "lower", "raise", "convert", "acquire", "retain", "recruit", "hire", "teach", "master", "shoot", "photograph", "cook", "lose", "get", "build", "grow", "make", "sign", "land", "book", "fix", "scale", "find", "start", "hit", "reach", "double", "add", "win", "close", "launch",
          "earn", "save", "reduce", "stop", "become", "feel", "sleep", "run", "sell", "attract", "create", "replace", "quit", "buy", "pass", "move", "turn", "keep", "gain", "cut", "learn", "hold", "speak", "write", "deliver", "complete", "improve", "manage", "lead", "return", "use"}
+VERBS.update({"identify", "choose", "recognise", "recognize", "understand", "spot", "compare", "discover",
+              "optimise", "optimize", "customise", "customize", "simplify", "organise", "organize", "plan",
+              "price", "measure", "diagnose", "repair", "automate", "prepare", "practice", "practise",
+              "select", "navigate", "qualify", "track", "protect", "test", "read", "edit", "publish"})
+
 def _res(result):
+    """Keep an explicit infinitive even for a specialised verb outside VERBS."""
     r = (result or "").strip().rstrip(".")
-    r = re.sub(r"^to\s+(?=\w)", "", r, flags=re.I)
-    w = (r.split() or [""])[0].lower()
-    return r if (w in VERBS or not r) else f"get {r}"
+    if re.match(r"^to\s+(?=\w)", r, re.I):
+        return r.split(None, 1)[1]
+    words = r.split()
+    if not words:
+        return ""
+    if words[0].lower() in VERBS or (
+        len(words) > 1 and words[0].isalpha() and words[1].lower() in
+        {"the", "a", "an", "their", "your", "our", "this", "these"}
+    ):
+        return r
+    return f"get {r}"
 def _cap(s): s = (s or "").strip(); return s[:1].upper() + s[1:]
 def _short(s, n=60):
     s = _plain(s, 200)
