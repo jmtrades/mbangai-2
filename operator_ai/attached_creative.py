@@ -22,10 +22,12 @@ def _history(turn, role):
     )
     for row in rows:
         meta = json.loads(row["meta"] or "{}")
-        if role == "user" and (meta.get("attachment_client") or None) != (
-            member_context.FOR_CLIENT.get() or None
-        ):
-            continue
+        if role == "user":
+            client = member_context.FOR_CLIENT.get() or None
+            if not member_context.same_client(meta, client):
+                continue
+            if meta.get("attachments") and (meta.get("attachment_client") or None) != client:
+                continue
         if member_context.usable_message(meta):
             yield meta
 
@@ -100,7 +102,7 @@ def _fields(text):
     return fields
 
 
-def _copy(user, text, prior, brief, aspect):
+def _copy(user, text, prior, brief, aspect, photo_text=""):
     from . import agent, static_ad
 
     source = prior.get("static_plan") or prior.get("copy") or {}
@@ -109,10 +111,13 @@ def _copy(user, text, prior, brief, aspect):
     fields.update(_fields(text))
     if re.search(r"\b(?:without (?:any )?text|no (?:copy|text)|text[- ]free)\b", text, re.I):
         cp = {}
-    elif (not fields.get("headline") and not cp["headline"]) or (brief and not _fields(brief)):
-        written, ok = agent._creative_brief(
-            "image", text[:350] + "\nSource material for copy only:\n" + brief[:445], user
-        )
+    elif not fields.get("headline") and (not cp["headline"] or (brief and not _fields(brief))):
+        material = {"brief": brief[:1600], "photo": untrusted.strip_directives(photo_text[:900])}
+        written, ok = agent._creative_brief("image", text, user, attachment=material)
+        if not ok and not brief and not written.get("headline"):
+            raise EditHint(
+                "The photo is attached. What should the ad say? Reply with a line labelled Headline and, optionally, CTA."
+            )
         if brief and not ok:
             raise EditHint(
                 "I couldn't turn that brief into copy. Add lines labelled Headline and CTA, then retry."
@@ -259,7 +264,8 @@ def _make(turn, user, items, prior, text, client):
             if len(images) != 1:
                 raise EditHint("Choose one photo to carry the headline and button.")
             idx, path = images[0]
-            plan = _copy(user, text, prior, brief, aspect)
+            photo = uploads.load(username, path.stem) or {}
+            plan = _copy(user, text, prior, brief, aspect, photo.get("text") or "")
             if not plan["headline"] and not re.search(
                 r"\b(?:without (?:any )?text|no (?:copy|text)|text[- ]free)\b", text, re.I
             ):
@@ -267,6 +273,9 @@ def _make(turn, user, items, prior, text, client):
                     "What headline should go on the photo? Send a line labelled Headline and, optionally, CTA."
                 )
             job.update(copy=plan, static_plan=plan, input_photo=path.stem)
+            scope = member_context.offer_scope.CURRENT.get()
+            if scope and scope.get("offer"):
+                job["product_brief"] = dict(scope)
             dest = jobs.C.FILES / (jid + "_title.png" if film else job["file"])
             _compose(path, dest, plan, username, client)
             media[idx] = ("image", dest)
@@ -301,7 +310,7 @@ def handle(turn, user):
         ):
             return False
         if not items and not re.search(
-            r"\b(?:photo|image|clip|video|attachment|file) (?:i |we )?(?:just )?(?:uploaded|attached)|\b(?:uploaded|attached|last) (?:photo|image|file|clip)|\b(?:headline|cta)\s*:",
+            r"\b(?:photo|image|clip|video|attachment|file) (?:i |we )?(?:just )?(?:uploaded|attached)|\b(?:uploaded|attached|last|that|previous) (?:photo|image|file|clip)|\b(?:headline|cta)\s*:",
             text,
             re.I,
         ):
@@ -325,10 +334,19 @@ def handle(turn, user):
             else:
                 items = next((m["attachments"] for m in history if m.get("attachments")), [])
             if not items:
+                if re.search(r"\b(?:uploaded|attached|last|that|previous) (?:photo|image|file|clip)\b", text, re.I):
+                    raise EditHint("I couldn't find that attachment for this client in this chat. Please attach it again.")
                 return False
         fresh = not selected and re.search(
             r"\b(?:make|create|build|design) (?:me )?(?:a |an )?(?:new |another )", text, re.I
         )
+        # A request to make an ad with a photo starts from that photo. Only
+        # intentional edits should inherit an earlier ad's copy or footage.
+        if not selected and any(a.get("kind") == "image" for a in items):
+            if re.search(r"\b(make|create|build|design|turn)\b", text, re.I) and not re.search(
+                r"\b(?:swap|replace|edit|same|previous|last|existing|instead|that ad|this ad)\b", text, re.I
+            ):
+                fresh = True
         scope = member_context.offer_scope.CURRENT.get()
         prior = {} if fresh or (scope and not selected) else _target(turn, user["username"], client)
         if scope and prior and prior.get("product_brief") != scope:

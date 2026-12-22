@@ -278,11 +278,11 @@ async def upload(request: Request, name: str = "file", u=Depends(R("mbang")), or
                     n += len(chunk)
                     if n > video_ads.MAX_BYTES: raise HTTPException(413, "That video is over 1 GB. Export a smaller version (1080p H.264 is plenty).")
                     f.write(chunk)
-            return await asyncio.to_thread(uploads.save_video, u["username"], name[:200], tmp, original=original)
+            return await asyncio.to_thread(uploads.save_video, u["username"], uploads._safe_name(name), tmp, original=original)
         except uploads.UploadError as e: raise HTTPException(400, str(e))
         finally: tmp.unlink(missing_ok=True)
     data = await _body(request, uploads.MAX_BYTES + 1)
-    try: return await asyncio.to_thread(uploads.save, u["username"], name[:200], data, request.headers.get("content-type", ""), original=original)
+    try: return await asyncio.to_thread(uploads.save, u["username"], uploads._safe_name(name), data, request.headers.get("content-type", ""), original=original)
     except uploads.UploadError as e: raise HTTPException(400, str(e))
 
 @router.get("/api/mbang/agent/uploads/{fid}")

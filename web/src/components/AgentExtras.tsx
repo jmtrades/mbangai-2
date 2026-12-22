@@ -183,7 +183,7 @@ export function MicButton({ mic, handsFree, setHandsFree, disabled }: { mic: Ret
 export interface Upload { id: string; name: string; ext: string; kind: string; bytes: number; words: number; note?: string; preview?: string | null; excerpt?: string }
 type Pending = Upload & { busy?: boolean; err?: string; key: string; pct?: number; source?: string };
 type Task = { input: File | string; original: boolean; active?: AbortController; failed?: boolean; done?: boolean };
-export const ACCEPT = ".pdf,.docx,.txt,.md,.csv,.vtt,.srt,.html,.png,.jpg,.jpeg,.webp,.gif,.mp3,.m4a,.wav,.ogg,.webm,.mp4,.mov,.m4v,.mkv";
+export const ACCEPT = ".pdf,.docx,.txt,.md,.csv,.json,.vtt,.srt,.html,.htm,.png,.jpg,.jpeg,.webp,.gif,.heic,.heif,.avif,.mp3,.m4a,.aac,.wav,.ogg,.webm,.mp4,.mov,.m4v,.mkv,image/*,video/*,audio/*,application/pdf,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 function upload(input: File | string, original: boolean, signal: AbortSignal, progress: (n: number) => void): Promise<Upload> {
   return new Promise((resolve, reject) => {
@@ -203,16 +203,23 @@ function upload(input: File | string, original: boolean, signal: AbortSignal, pr
       const pct = Math.floor(100 * e.loaded / e.total);
       if (pct !== last) { last = pct; progress(pct); }
     };
-    x.timeout = 15 * 60_000;
+    x.timeout = !link && /\.(png|jpe?g|webp|gif|heic|heif|avif|txt|md|csv|json)$/i.test(input.name) ? 3 * 60_000 : 15 * 60_000;
     const lost = () => reject(new Error("Upload interrupted. Check your connection and retry."));
     x.onerror = x.ontimeout = x.onabort = lost;
     signal.addEventListener("abort", () => x.abort(), { once: true });
     x.onload = () => {
       let data;
       try { data = JSON.parse(x.responseText); } catch { /* expired session or proxy page */ }
-      if (x.status === 401 || x.status === 403) return reject(new Error("Sign in again, then retry."));
+      if (x.status >= 500) return reject(new Error("The upload service is temporarily unavailable. Retry in a moment."));
+      if (x.status === 401) return reject(new Error("Sign in again, then retry."));
+      if (x.status === 403) return reject(new Error("Check workspace access or refresh the page and reattach the file."));
+      if (x.status === 402) return reject(new Error("Check your membership and available credits, then retry."));
+      if (x.status === 429) return reject(new Error("Uploads are busy. Wait a moment and retry."));
       if (x.status === 413) return reject(new Error("That file is too large. Choose a smaller version."));
-      if (x.status === 400 && typeof data?.detail === "string") return reject(new Error(data.detail));
+      if (x.status === 400) {
+        const reason = typeof data?.detail === "string" ? data.detail : data?.detail?.message;
+        if (typeof reason === "string") return reject(new Error(reason));
+      }
       if (x.status < 200 || x.status >= 300 || typeof data?.id !== "string" || !data.id || typeof data.name !== "string" || typeof data.kind !== "string") {
         return reject(new Error("Couldn't attach this. Retry or choose another file."));
       }
@@ -279,7 +286,7 @@ export function LinkAttachment({att, disabled}: {att: ReturnType<typeof useAttac
   const [value, setValue] = React.useState("");
   const [open, show] = React.useState(false);
   const valid = /^https:\/\/[^\s]+$/i.test(value.trim());
-  const add = () => { if (valid && att.addLink(value)) { show(false); setValue(""); } };
+  const add = () => { if (!disabled && valid && att.addLink(value)) { show(false); setValue(""); } };
   return <div className="relative">
     <button type="button" disabled={disabled} onClick={() => show(!open)} aria-label="Attach a link" aria-expanded={open} title="Attach a link" className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><Link2 size={17} /></button>
     {open && <div className="absolute -left-10 bottom-10 z-20 w-[min(320px,75vw)] rounded-xl border border-border bg-card p-3 shadow-lg">
@@ -296,42 +303,68 @@ export function LinkAttachment({att, disabled}: {att: ReturnType<typeof useAttac
   </div>;
 }
 const kindIcon = (k: string) => (k === "image" ? ImageIcon : k === "recording" ? Film : FileText);
+// A dropped preview GET should not require another upload or a second image read.
+function PhotoPreview({src, name, compact = false}: {src: string; name: string; compact?: boolean}) {
+  const [attempt, setAttempt] = React.useState(0);
+  const [failed, setFailed] = React.useState(false);
+  React.useEffect(() => {
+    if (!failed || attempt >= 2) return;
+    const timer = window.setTimeout(() => { setAttempt(n => n + 1); setFailed(false); }, attempt ? 2400 : 600);
+    return () => window.clearTimeout(timer);
+  }, [attempt, failed]);
+  if (failed) return <span className="text-xs text-muted-foreground">{attempt < 2 ? "Retrying preview…" : "Preview unavailable"}</span>;
+  return <img src={attempt ? `${src}?preview=${attempt}` : src} alt={compact ? "" : name}
+    onError={() => setFailed(true)}
+    className={compact ? "size-10 shrink-0 rounded object-cover" : "max-h-40 max-w-[220px] rounded-[12px] border border-border object-cover"} />;
+}
 export function AttachChips({ att }: { att: ReturnType<typeof useAttachments> }) {
   if (!att.items.length && !att.notice) return null;
   return (
-    <div className="flex max-h-[26dvh] flex-wrap gap-2 overflow-y-auto px-4 pt-3">
+    <div className="flex max-h-[26dvh] flex-wrap gap-2 overflow-y-auto px-4 pt-3" aria-label="Attachments" role="group">
       {att.notice && <div role="alert" className="text-xs text-warn">{att.notice} <button type="button" onClick={att.dismiss} className="underline">Dismiss</button></div>}
       {att.items.map((x) => { const I = kindIcon(x.kind); return (
-        <span key={x.key} className={cn("inline-flex max-w-[260px] items-center gap-2 rounded-[10px] border px-2.5 py-1.5 text-[12px]", x.err ? "border-warn/40 bg-warn/5" : "border-border bg-background")}>
-          {x.busy && x.pct != null && x.pct < 100 ? <span className="relative size-6 shrink-0 overflow-hidden rounded bg-muted" role="progressbar" aria-valuenow={x.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Uploading ${x.name}`}><span className="absolute inset-x-0 bottom-0 bg-signal/60" style={{ height: `${x.pct}%` }} /></span> : x.preview ? <img src={x.preview} alt="" className="size-6 rounded object-cover" /> : x.busy ? <Loader2 size={14} className="animate-spin text-muted-foreground" /> : <I size={14} className="text-muted-foreground" />}
+        <span key={x.key} className={cn("inline-flex max-w-full sm:max-w-[320px] items-center gap-2 rounded-[10px] border px-2.5 py-1.5 text-[12px]", x.err ? "border-warn/40 bg-warn/5" : "border-border bg-background")}>
+          {x.busy && x.pct != null && x.pct < 100 ? <span className="relative size-6 shrink-0 overflow-hidden rounded bg-muted" role="progressbar" aria-valuenow={x.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Uploading ${x.name}`}><span className="absolute inset-x-0 bottom-0 bg-signal/60" style={{ height: `${x.pct}%` }} /></span> : x.preview ? <PhotoPreview src={x.preview} name={x.name} compact /> : x.busy ? <Loader2 size={14} className="animate-spin text-muted-foreground" /> : <I size={14} className="text-muted-foreground" />}
           <span className="min-w-0"><span className="block truncate font-medium">{x.name}</span>
             <span aria-live="polite" className={cn("block text-[11px] leading-snug", x.err ? "text-warn" : "text-muted-foreground")}>
-              {x.err ?? (x.busy ? x.pct == null ? "Queued…" : x.source === "link" ? "Importing…" : x.pct < 100 ? `Uploading ${x.pct}%` : "Processing…" :
+              {x.err ?? (x.busy ? x.pct == null ? "Queued…" : x.source === "link" ? "Importing…" : x.pct < 100 ? `Uploading ${x.pct}%` : "Uploaded · reading file…" :
                 x.note || (x.words ? `${x.words.toLocaleString()} words read` : "Ready"))}
             </span></span>
-          {x.err && <button type="button" onClick={() => att.retry(x.key)} className="text-xs underline">Retry</button>}
-          <button type="button" onClick={() => att.remove(x.key)} aria-label={`Remove ${x.name}`} className="rounded p-0.5 text-muted-foreground hover:text-foreground"><X size={12} /></button>
+          {x.err && <button type="button" onClick={() => att.retry(x.key)} className="min-h-10 shrink-0 px-2 text-xs font-medium underline">Retry</button>}
+          <button type="button" onClick={() => att.remove(x.key)} aria-label={`Remove ${x.name}`} className="grid size-8 shrink-0 place-items-center rounded text-muted-foreground hover:text-foreground"><X size={15} /></button>
         </span>
       ); })}
     </div>
   );
 }
 export function AttachButton({ att, disabled }: { att: ReturnType<typeof useAttachments>; disabled?: boolean }) {
-  const ref = React.useRef<HTMLInputElement>(null);
-  return (
-    <>
-      <input ref={ref} type="file" multiple accept={ACCEPT} className="hidden" aria-label="Attach files" tabIndex={-1} onChange={(e) => { if (e.target.files) att.add(e.target.files); e.target.value = ""; }} />
-      <button type="button" disabled={disabled} onClick={() => ref.current?.click()} aria-label="Attach a file" title="Attach a screenshot, PDF, transcript, call recording or your own video (MP4/MOV up to 1 GB, 15 minutes). Or paste a Drive, Dropbox, Vimeo or Loom link in your message."
-        className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"><Paperclip size={17} /></button>
-    </>
-  );
+  // Keep a native input under the whole hit area. Mobile pickers and embedded
+  // browsers need a direct gesture. A hidden input clicked from JS is unreliable.
+  const picker = (photos: boolean) => {
+    const label = photos ? "Add photos" : "Attach a file";
+    return (
+      <label className={cn("relative grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground transition focus-within:ring-2 focus-within:ring-foreground",
+        disabled ? "opacity-50" : "hover:bg-muted hover:text-foreground")}
+        title={photos ? "Choose photos from your library" : "Choose files, including photos, documents, audio or video"}>
+        {photos ? <ImageIcon aria-hidden size={18} /> : <Paperclip aria-hidden size={18} />}
+        <input type="file" multiple accept={photos ? "image/*" : ACCEPT} disabled={disabled}
+          aria-label={label} className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-wait"
+          onChange={(e) => {
+            const files = Array.from(e.currentTarget.files ?? []);
+            e.currentTarget.value = "";
+            if (files.length) att.add(files);
+          }} />
+      </label>
+    );
+  };
+  return <>{picker(false)}{picker(true)}</>;
 }
 export function MsgAttachments({ items }: { items?: { id: string; name: string; kind: string; words?: number; ext?: string }[] }) {
   if (!items?.length) return null;
   return (
     <div className="mb-1.5 flex flex-wrap justify-end gap-2">
       {items.map((x) => { const I = kindIcon(x.kind); return x.kind === "image"
-        ? <a key={x.id} href={`${A}/uploads/${x.id}`} target="_blank" rel="noreferrer"><img src={`${A}/uploads/${x.id}`} alt={x.name} className="max-h-40 max-w-[220px] rounded-[12px] border border-border object-cover" /></a>
+        ? <a key={x.id} href={`${A}/uploads/${x.id}`} target="_blank" rel="noreferrer"><PhotoPreview src={`${A}/uploads/${x.id}`} name={x.name} /></a>
         : <span key={x.id} className="inline-flex items-center gap-2 rounded-[10px] border border-border bg-card px-2.5 py-1.5 text-[12px]"><I size={14} className="text-muted-foreground" /><span className="max-w-[200px] truncate">{x.name}</span>{x.words ? <span className="text-muted-foreground">· {x.words.toLocaleString()} words</span> : null}</span>; })}
     </div>
   );

@@ -8,3 +8,4 @@ numpy
 pytest
 playwright
 python-pptx
+pillow-heif

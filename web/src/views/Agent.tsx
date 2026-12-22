@@ -304,7 +304,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
     else if (loadingClient || (!t && !files.length) || sending || th.running || att.blocked) return;
     // Import signed download links before a message can enter history. Ordinary pages stay in the text.
     const links = t.match(/https:\/\/[^\s<>"']+/gi)?.map(url => url.replace(/[).,;!]+$/, "")).filter(url =>
-      /\.(?:mp4|mov|m4v|webm|mkv|png|jpe?g|webp|gif|docx|pdf|txt|md|csv|srt|vtt)(?:[?#]|$)/i.test(url)
+      /\.(?:mp4|mov|m4v|webm|mkv|png|jpe?g|webp|gif|heic|heif|avif|docx|pdf|txt|md|csv|srt|vtt)(?:[?#]|$)/i.test(url)
       || /https:\/\/(?:(?:drive|docs)\.google\.com\/(?:file|open|uc)|(?:www\.)?dropbox\.com\/(?:s|scl)\/)/i.test(url));
     if (links?.length && (edit || links.includes(t) || /\b(?:use|attach|add|cut|edit|make|create|replace|swap|insert|include|put|design|turn|import)\b/i.test(t))) {
       if (att.addLinks([...new Set(links)])) {
@@ -420,8 +420,9 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   }, [cur, busyAll]);
   const tools = (
     <>
-      <AttachButton att={att} disabled={busyAll} />
-      <LinkAttachment key={JSON.stringify([cur, forClient])} att={att} disabled={busyAll} />
+      {/* Draft files for the next question while the last reply streams. Submission stays locked. */}
+      <AttachButton att={att} disabled={sending || loadingClient} />
+      <LinkAttachment key={JSON.stringify([cur, forClient])} att={att} disabled={sending || loadingClient} />
       {speech.transcription && mic.state !== "unsupported"
         ? <MicButton mic={mic} handsFree={handsFree} setHandsFree={setHandsFree} disabled={busyAll} />
         : <BrowserDictation key={JSON.stringify([cur, forClient])} disabled={busyAll}
@@ -704,9 +705,9 @@ function Composer({ value, set, onSend, onStop, busy, autoFocus, big, tools, top
         placeholder={code && code !== "en" && !drag ? t("What can I help with?") : drag ? "Drop it here: screenshot, PDF, transcript or call recording" : big ? ov("One thing: build my webinar, make a video ad, review this page…", "Make me a video ad, build my webinar, review this page…") : ov("Reply, or tell me what to change: “make the hook punchier”", "Reply, or ask for a change: “make the hook punchier”")}
         className={cn("ask-input block w-full resize-none bg-transparent px-5 pt-4 text-[15px] leading-[1.55] outline-none placeholder:text-muted-foreground/80", big ? "min-h-[64px]" : "min-h-[28px]")} />
       <div className="flex items-center justify-between gap-2 px-3 pt-1 pb-3 pl-3">
-        <span className="flex min-w-0 items-center gap-1">
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
           {tools}
-          <span className={cn("ml-1 min-w-0 text-[11.5px]", status ? "text-signal leading-[1.35]" : "hidden truncate text-muted-foreground sm:inline")} aria-live="polite">
+          <span className={cn("ml-1 min-w-0 text-[11.5px]", status ? "order-last basis-full break-words text-signal leading-[1.35] sm:basis-0 sm:grow" : "hidden truncate text-muted-foreground sm:inline")} aria-live="polite">
             {status ? status : busy ? <span className="inline-flex items-center gap-1.5"><Loader2 size={12} className="animate-spin" /> {code && code!=="en" ? t("Working…") : ov("On it…", "Working…")}</span> : t("Enter to send · drop files to attach")}</span>
         </span>
         {onStop ? <button type="button" onClick={onStop} aria-label="Stop generating" title="Stop" className="grid size-9 shrink-0 place-items-center rounded-full bg-foreground text-background transition hover:bg-signal"><span className="size-3 rounded-[3px] bg-current" /></button> :
