@@ -22,6 +22,27 @@ Membership prices come from the MBang price book. Monthly is USD 297 every 30 da
 {"creative_pack":{"kind":"credits","units":5000,"amount_cents":2900},"extra_video":{"kind":"video","units":1,"amount_cents":4900}}
 ```
 
+## Free trial on the monthly membership
+
+`OPERATOR_COMMAS_TRIAL_DAYS` (off unless set to 1 to 30) adds `subscription.free_trial_days` to each new **monthly** checkout session. Commas documents the field under [Create a Session](https://commasdocs.com/#create-checkout). Yearly, credit and video checkouts never change. With the setting off the request body is identical to the paid checkout.
+
+| Step | Commas event | What MBang does |
+| --- | --- | --- |
+| Trial starts, nothing charged | `subscription.created` with `subscription.is_free_trial: true` (`payment_id` may be null) | The workspace goes onto the membership plan, marked as a trial that ends after the trial days, with `OPERATOR_COMMAS_TRIAL_CREDITS` (3,000) as its allowance. |
+| First charge | `subscription.renewed` (and `payment.succeeded`) for the exact membership price | The trial mark ends and the normal allowance is granted through the usual paid path. The amount, currency and status checks are unchanged. |
+| Charge fails | `subscription.past_due` | The workspace returns to Free at once. A later successful charge restores it through the paid path. |
+| Canceled or completed before a payment | `subscription.canceled`, `subscription.completed` | The workspace returns to Free at once. Data is kept. |
+| No event arrives | none | Access ends six hours after the last trial day. For two days after it the recovery loop asks the Commas ledger for the first charge. |
+
+Rules the code enforces:
+
+- One trial per workspace, and none for a workspace that has paid for a membership before. Such a workspace gets the normal paid checkout.
+- One trial per Commas buyer. Commas events and the documented API responses carry the buyer's ID and email but no card fingerprint, so the check uses those. A second trial by the same buyer on another workspace is refused when its event arrives: no access is granted, the new subscription is canceled through the API before any charge, and the order check tells the buyer to join from the membership page. A failed cancel is written to the audit log as `commas_trial_refused` with "cancel needs review".
+- A payment event on a trial order that arrives more than a day before the trial's last day stays in review. The provider ledger settles a genuine early charge.
+- A lost trial event is recovered from the session's subscription list: exactly one `active` subscription, created for this checkout, with `next_renewal_date` on the trial's last day, and no transactions yet.
+
+Before turning the setting on in production, run one sandbox trial checkout and confirm these three points, which the Commas documentation does not state: the hosted page requires a card for a trial, the `subscription.created` trial event arrives with `is_free_trial: true`, and the session's subscription shows `subscription_status: "active"` with `next_renewal_date` on the trial's last day.
+
 ## Delivery
 
 Register **one active** [webhook subscription](https://commasdocs.com/#wh-create) at the public origin plus `/api/webhooks/commas`. Select all events below. The production URL is `https://mbangai.com/api/webhooks/commas`. The endpoint must be deployed before sending a test event.
