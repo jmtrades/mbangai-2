@@ -4820,6 +4820,8 @@ def _run_turn(tid, mid, user, text):
                     return turn.finish()
                 text = turn.user_text = rest
         from . import photo_placement, request_scope
+        from . import static_review
+        if static_review.handle(turn, user): return turn.finish()
         task = request_scope.purpose(text if getattr(turn, "corrected", False) else raw)
         if task and not getattr(turn, "att_kinds", None) and (
                 task == "constrained" or llm.available() or llm._proxied()):
