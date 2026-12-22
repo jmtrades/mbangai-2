@@ -2816,106 +2816,102 @@ def _render_ad_set(turn, sid, did, user, confirmed=False, stills=None):
     if brief and (d.get("meta") or {}).get("built_for_client") != member_context.FOR_CLIENT.get():
         raise AdSetUndeliverable("Reopen the original client brief to confirm this ad set.")
     with offer_scope.bound(brief):
-        return _render_package(turn, sid, did, d, user, confirmed, stills)
-
-
-def _render_package(turn, sid, did, d, user, confirmed, stills):
-    from . import creative_jobs, full_build
-    key = ((d.get("meta") or {}).get("ad_package") or {}).get("dir")
-    pkg = full_build.ad_package(key) if key else []
-    try: prof = member_context.profile(user)   # P9 #13
-    except Exception: prof = {}
-    scope = offer_scope.CURRENT.get()
-    if scope and (not scope.get("offer") or not pkg or offer_scope.conflicts(json.dumps(pkg, ensure_ascii=False), scope)):
-        turn.step(sid, label="Review the product brief before rendering", status="blocked")
-        return 0
-    if not pkg:   # outline-only build (AI off): still hand over real creatives, from plain lines built on the profile
-        niche = str(__import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners")); result = str(prof.get("result") or ""); offer = str(prof.get("offer") or "the programme")
-        pkg = [{"angle": "The problem", "hook": "One clear plan beats ten random tactics.", "headline": f"{niche[:1].upper() + niche[1:]}: stop guessing what works", "aspect": "4:5"},
-               {"angle": "The plan", "hook": "Simple steps, in the right order, built for your week.", "headline": f"The step-by-step plan for {result}" if result else "The step-by-step plan, built around your week", "aspect": "1:1"},
-               {"angle": "Next step", "hook": "Watch the free training and decide for yourself.", "headline": f"See how {offer} works", "aspect": "9:16"}]
-    from . import creative_sets
-    picks = creative_sets.placements(pkg)
-    vid = next((x for x in pkg if x.get("kind") == "video"), None) or (picks[0] if picks else None)
-    if stills:
-        vid = None
-        picks = [{**item, "aspect":stills["aspect"]} for item in picks[:stills["count"]]]
-    on_hf, pro_hf, _why = _hf_route(user)
-    priced_media = on_hf and pro_hf and tenancy.is_client() and bool(_render_credits())
-    if priced_media:
-        from . import media_credits
-        total = media_credits.image_credits()*len(picks) + (media_credits.video_credits(5) if vid else 0)
-    else:
-        total = 0.0 if (on_hf and not pro_hf) else _render_credits() * (len(picks) + (1 if vid else 0))
-    if not confirmed and total:
-        from . import cost_confirm, paused_builds
-        if total >= cost_confirm.THRESHOLD or (stills and len(picks) > 1):   # F-145 (b): 100+ credits -> a cost card first; nothing renders or is held until Go ahead
-            row = paused_builds.request_confirm("ad_set_render", user, {"did": did, **({"stills":{**stills, "count":len(picks)}} if stills else {})}, thread_id=getattr(turn, "tid", None), need=total)
-            if row.get("status") == "awaiting_confirm": turn.emit(paused_builds.card(row))
-            turn.step(sid, label=f"Ad set ready to render: about {total:g} credits", status="done",
-                      detail=f"{len(picks)} ad image{'s' if len(picks) != 1 else ''}{' + a video cut' if vid else ''}. Nothing renders and no credits are used until you tap Go ahead on the card")
-            return {"awaiting_confirm": True, "credits": total, "id": row.get("id")}
-    _ncred = len(picks) + (1 if vid else 0)
-    _cost = (f"Designed in-house: {_render_credits():g} credits per finished creative, about {_render_credits() * _ncred:g} in all. A render that fails costs nothing"
-             if _render_credits() else "Designed in-house (no credits spent)")
-    if on_hf and not pro_hf:
-        _detail = "Rendering the images." if stills else "Rendering the images and motion ad. Any fallback is labelled."
-    elif on_hf:
-        _detail = f"Up to {total:g} credits across all placements. Failed renders are free."
-    else:
-        _detail = _cost
-    turn.step(sid, label=f"Rendering the ad set: {len(picks)} ad image{'s' if len(picks) != 1 else ''}{' + a video cut' if vid else ''}", status="running", tool="build",
-              detail=_detail)
-    jobs = []
-    for it in picks:
-        cp = _ad_copy(it, prof); asp = it.get("aspect") if it.get("aspect") in ("1:1", "4:5", "9:16", "16:9") else "4:5"
-        prompt = _ad_set_prompt(it, cp, prof, "image")
-        jobs.append((_start_ad_creative(user, "image", asp, prompt, cp, str(it.get("hook") or "")[:300]), cp, it))
-    if vid:
-        cp = _ad_copy(vid, prof)
-        jobs.append((_start_ad_creative(user, "video", "9:16", _ad_set_prompt(vid, cp, prof, "video"), cp, str(vid.get("hook") or "")[:300]), cp, vid))
-    cards = []
-    for j, cp, it in jobs:
-        _kind = j.get("kind") if j.get("kind") in creative_jobs.C.HIGGSFIELD_QUALITY else "image"
-        if j.get("source") in ("inhouse", "pro") or client():
-            _cred = _render_credits()
-            _spec = "Designed in-house" if j.get("source") == "inhouse" else "Professional render"
+        from . import creative_jobs, full_build
+        key = ((d.get("meta") or {}).get("ad_package") or {}).get("dir")
+        pkg = full_build.ad_package(key) if key else []
+        try: prof = member_context.profile(user)   # P9 #13
+        except Exception: prof = {}
+        scope = offer_scope.CURRENT.get()
+        if scope and (not scope.get("offer") or not pkg or offer_scope.conflicts(json.dumps(pkg, ensure_ascii=False), scope)):
+            turn.step(sid, label="Review the product brief before rendering", status="blocked")
+            return 0
+        if not pkg:   # outline-only build (AI off): still hand over real creatives, from plain lines built on the profile
+            niche = str(__import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners")); result = str(prof.get("result") or ""); offer = str(prof.get("offer") or "the programme")
+            pkg = [{"angle": "The problem", "hook": "One clear plan beats ten random tactics.", "headline": f"{niche[:1].upper() + niche[1:]}: stop guessing what works", "aspect": "4:5"},
+                   {"angle": "The plan", "hook": "Simple steps, in the right order, built for your week.", "headline": f"The step-by-step plan for {result}" if result else "The step-by-step plan, built around your week", "aspect": "1:1"},
+                   {"angle": "Next step", "hook": "Watch the free training and decide for yourself.", "headline": f"See how {offer} works", "aspect": "9:16"}]
+        from . import creative_sets
+        picks = creative_sets.placements(pkg)
+        vid = next((x for x in pkg if x.get("kind") == "video"), None) or (picks[0] if picks else None)
+        if stills:
+            vid = None
+            picks = [{**item, "aspect":stills["aspect"]} for item in picks[:stills["count"]]]
+        on_hf, pro_hf, _why = _hf_route(user)
+        priced_media = on_hf and pro_hf and tenancy.is_client() and bool(_render_credits())
+        if priced_media:
+            from . import media_credits
+            total = media_credits.image_credits()*len(picks) + (media_credits.video_credits(5) if vid else 0)
         else:
-            _cred = creative_jobs.C.HIGGSFIELD_QUALITY[_kind]["credits"]
-            _spec = "Professional render" if j.get("kind") == "video" else "Generated image"
-        if priced_media and j.get("source") != "inhouse":
-            _cred = media_credits.video_credits(5) if _kind == "video" else media_credits.image_credits()
-        card = {"t": "card", "kind": "creative", "job": j, "headline": safe(cp.get("headline") or ""), "angle": safe(str(it.get("angle") or "")),
-                "spec": _spec, "credits": _cred}
-        ev = turn.emit(card); cards.append((card, ev["at"]))
-        if j.get("source") != "inhouse" and ev.get("at") is not None and (turn.mid or getattr(turn,"card_mid",None)):
-            creative_jobs.release_card(j["id"], turn.mid or turn.card_mid, ev["at"])
-    queued = [c["job"]["id"] for c, _ in cards if c["job"].get("source") == "inhouse" and c["job"].get("status") == "queued"]
-    if turn.mid is None:   # confirmed after the turn (_Headless): render here, in this background thread, then report done
-        lost = set(getattr(turn, "unsaved", None) or [])   # a card that could not be saved: that render is never charged
-        for jid in lost:
-            try: creative_jobs.undeliverable(jid)
-            except Exception: traceback.print_exc()
-        cmid = getattr(turn, "card_mid", None)
-        if cmid is not None:   # each saved card follows its render to the finished file (in-house and professional alike)
-            for card, at in cards:
-                if card["job"]["id"] in lost: continue
-                threading.Thread(target=contextvars.copy_context().run, args=(_watch_creative, cmid, card, at), daemon=True, name=f"watch-{card['job']['id']}").start()
-        for jid in queued:
-            if jid in lost: continue
-            try: creative_jobs.run_inhouse(jid)
-            except Exception: traceback.print_exc()
+            total = 0.0 if (on_hf and not pro_hf) else _render_credits() * (len(picks) + (1 if vid else 0))
+        if not confirmed and total:
+            from . import cost_confirm, paused_builds
+            if total >= cost_confirm.THRESHOLD or (stills and len(picks) > 1):   # F-145 (b): 100+ credits -> a cost card first; nothing renders or is held until Go ahead
+                row = paused_builds.request_confirm("ad_set_render", user, {"did": did, **({"stills":{**stills, "count":len(picks)}} if stills else {})}, thread_id=getattr(turn, "tid", None), need=total)
+                if row.get("status") == "awaiting_confirm": turn.emit(paused_builds.card(row))
+                turn.step(sid, label=f"Ad set ready to render: about {total:g} credits", status="done",
+                          detail=f"{len(picks)} ad image{'s' if len(picks) != 1 else ''}{' + a video cut' if vid else ''}. Nothing renders and no credits are used until you tap Go ahead on the card")
+                return {"awaiting_confirm": True, "credits": total, "id": row.get("id")}
+        _ncred = len(picks) + (1 if vid else 0)
+        _cost = (f"Designed in-house: {_render_credits():g} credits per finished creative, about {_render_credits() * _ncred:g} in all. A render that fails costs nothing"
+                 if _render_credits() else "Designed in-house (no credits spent)")
+        if on_hf and not pro_hf:
+            _detail = "Rendering the images." if stills else "Rendering the images and motion ad. Any fallback is labelled."
+        elif on_hf:
+            _detail = f"Up to {total:g} credits across all placements. Failed renders are free."
+        else:
+            _detail = _cost
+        turn.step(sid, label=f"Rendering the ad set: {len(picks)} ad image{'s' if len(picks) != 1 else ''}{' + a video cut' if vid else ''}", status="running", tool="build",
+                  detail=_detail)
+        jobs = []
+        for it in picks:
+            cp = _ad_copy(it, prof); asp = it.get("aspect") if it.get("aspect") in ("1:1", "4:5", "9:16", "16:9") else "4:5"
+            prompt = _ad_set_prompt(it, cp, prof, "image")
+            jobs.append((_start_ad_creative(user, "image", asp, prompt, cp, str(it.get("hook") or "")[:300]), cp, it))
+        if vid:
+            cp = _ad_copy(vid, prof)
+            jobs.append((_start_ad_creative(user, "video", "9:16", _ad_set_prompt(vid, cp, prof, "video"), cp, str(vid.get("hook") or "")[:300]), cp, vid))
+        cards = []
+        for j, cp, it in jobs:
+            _kind = j.get("kind") if j.get("kind") in creative_jobs.C.HIGGSFIELD_QUALITY else "image"
+            if j.get("source") in ("inhouse", "pro") or client():
+                _cred = _render_credits()
+                _spec = "Designed in-house" if j.get("source") == "inhouse" else "Professional render"
+            else:
+                _cred = creative_jobs.C.HIGGSFIELD_QUALITY[_kind]["credits"]
+                _spec = "Professional render" if j.get("kind") == "video" else "Generated image"
+            if priced_media and j.get("source") != "inhouse":
+                _cred = media_credits.video_credits(5) if _kind == "video" else media_credits.image_credits()
+            card = {"t": "card", "kind": "creative", "job": j, "headline": safe(cp.get("headline") or ""), "angle": safe(str(it.get("angle") or "")),
+                    "spec": _spec, "credits": _cred}
+            ev = turn.emit(card); cards.append((card, ev["at"]))
+            if j.get("source") != "inhouse" and ev.get("at") is not None and (turn.mid or getattr(turn,"card_mid",None)):
+                creative_jobs.release_card(j["id"], turn.mid or turn.card_mid, ev["at"])
+        queued = [c["job"]["id"] for c, _ in cards if c["job"].get("source") == "inhouse" and c["job"].get("status") == "queued"]
+        if turn.mid is None:   # confirmed after the turn (_Headless): render here, in this background thread, then report done
+            lost = set(getattr(turn, "unsaved", None) or [])   # a card that could not be saved: that render is never charged
+            for jid in lost:
+                try: creative_jobs.undeliverable(jid)
+                except Exception: traceback.print_exc()
+            cmid = getattr(turn, "card_mid", None)
+            if cmid is not None:   # each saved card follows its render to the finished file (in-house and professional alike)
+                for card, at in cards:
+                    if card["job"]["id"] in lost: continue
+                    threading.Thread(target=contextvars.copy_context().run, args=(_watch_creative, cmid, card, at), daemon=True, name=f"watch-{card['job']['id']}").start()
+            for jid in queued:
+                if jid in lost: continue
+                try: creative_jobs.run_inhouse(jid)
+                except Exception: traceback.print_exc()
+            return len(cards)
+        ctx = contextvars.copy_context()
+        def _render_all():
+            for jid in queued:
+                try: creative_jobs.run_inhouse(jid)
+                except Exception: traceback.print_exc()
+        threading.Thread(target=ctx.run, args=(_render_all,), daemon=True, name=f"adset-{did}").start()
+        for card, at in cards:
+            threading.Thread(target=contextvars.copy_context().run, args=(_watch_creative, turn.mid, card, at), daemon=True, name=f"watch-{card['job']['id']}").start()
+        turn.step(sid, label=f"Ad set rendering: {len(cards)} creatives", status="done", detail="Each lands in its card here and in your library as it finishes")
         return len(cards)
-    ctx = contextvars.copy_context()
-    def _render_all():
-        for jid in queued:
-            try: creative_jobs.run_inhouse(jid)
-            except Exception: traceback.print_exc()
-    threading.Thread(target=ctx.run, args=(_render_all,), daemon=True, name=f"adset-{did}").start()
-    for card, at in cards:
-        threading.Thread(target=contextvars.copy_context().run, args=(_watch_creative, turn.mid, card, at), daemon=True, name=f"watch-{card['job']['id']}").start()
-    turn.step(sid, label=f"Ad set rendering: {len(cards)} creatives", status="done", detail="Each lands in its card here and in your library as it finishes")
-    return len(cards)
 
 def _lock_line(lock):
     bits = []
