@@ -214,3 +214,120 @@ def test_profile_target_is_not_an_achieved_result():
     e.member_input("Did we reach our goal?", current=True)
     e.remember({"goal": "30 sales"}, background=True)
     assert e.checked_report({"sales": 30}) == {"sales": None}
+
+
+@pytest.mark.parametrize(("area", "op", "text"), [
+    ("ghl_full", "upsert_contact", "I updated your CRM."),
+    ("close", "create_contact", "I created the contact."),
+    ("google_ads", "budget", "I updated your campaign budget."),
+    ("booking", "book", "I created an appointment."),
+])
+def test_receipt_must_match_connected_write(area, op, text):
+    from operator_ai import exec_hub
+    exec_hub.load_areas()  # registration only, never propose or run any action
+    event = dict(area=area, op=op, mode="live", status="done", summary={"gate": "write"})
+    e = Evidence(7)
+    e.record("deliverable", "ok")
+    for invalid in [dict(mode="practice"), dict(status="awaiting"), dict(status="unknown"),
+                    dict(duplicate=True), dict(error="failed"), dict(op="missing"),
+                    dict(area="ghl_full", op="pipeline"), dict(area="booking", op="slots")]:
+        e.receipt({**event, **invalid})
+        assert e.check(text) != text
+    e.receipt(event)
+    assert e.check(text) == text
+    assert e.check("I updated your CRM and calendar.") != "I updated your CRM and calendar."
+
+
+class NeedOutcome(Exception):
+    """A previously unobserved success bit requires exploring both branches."""
+
+
+class PartialSuccessSet:
+    def __init__(self, fixed, universe):
+        self.fixed = fixed
+        self.universe = universe
+
+    def __contains__(self, key):
+        assert key in self.universe
+        if key not in self.fixed:
+            raise NeedOutcome(key)
+        return self.fixed[key]
+
+    def __and__(self, group):
+        # _claim uses intersections in boolean contexts only.
+        return any(key in self for key in sorted(group))
+
+
+def proof_partitions():
+    """Compare the real claim predicate with independent task contracts.
+
+    A leaf fixes only the bits inspected by the code AND the oracle. Changing
+    any other bit cannot affect their control flow or verdict. The two children
+    partition the remaining assignments disjointly. This counts logical states,
+    never users, messages, model requests, or full application executions.
+    """
+    from operator_ai import turn_evidence as te
+    universe = te.READ | te.WRITE | te.CONNECTED_WRITES | {"audio_review", "video_review"}
+    agenda = {"calendar", "booking_events", "crm_week", "crm_slots"}
+    contacts = {"crm_contacts"}
+    deals = {"crm_pipeline", "ghl_pipeline", "pipeline"}
+    ads = {"ads_analyse", "gads_perf", "ads_report", "analytics"}
+    pages = {"research", "browse", "web_search", "web", "deep_research"}
+    cases = {
+        "I checked your calendar.": [agenda],
+        "I scanned your CRM contacts.": [contacts],
+        "I looked at your pipeline.": [deals],
+        "I pulled your CRM.": [contacts | deals],
+        "I checked your CRM contacts and calendar.": [contacts, agenda],
+        "I checked your CRM contacts and pipeline.": [contacts, deals],
+        "I audited your ad account.": [ads],
+        "I checked your ad account and calendar.": [ads, agenda],
+        "I researched their website.": [pages],
+        "I researched your competitors' ads.": [pages],
+        "I checked your website and ad account.": [pages, ads],
+        "I reviewed the landing page.": [{"browse", "review_work", "asset_lookup"}],
+        "I watched your video.": [{"video_review"}],
+        "I listened to your recording.": [{"audio_review"}],
+        "I reviewed your audio.": [{"audio_review", "video_review", "review_call", "transcribe"}],
+        "I updated your deal.": [{"crm_write"}],
+        "I edited the appointment.": [{"calendar_write"}],
+        "I updated your ad budget.": [{"ads_write"}],
+        "I updated your CRM and calendar.": [{"crm_write"}, {"calendar_write"}],
+        "I created a booking page.": [{"build", "create", "edit", "deliverable", "funnel", "site",
+                                      "webapp", "page", "update"}],
+    }
+    e = Evidence(8)
+    leaves = witnesses = 0
+    for text, expected_groups in cases.items():
+        match = te.CLAIM.search(text)
+        assert match
+        paths = [{}]
+        covered = 0
+        while paths:
+            fixed = paths.pop()
+            e.ok = PartialSuccessSet(fixed, universe)
+            try:
+                actual = not e._claim(match, text)
+                expected = all(e.ok & group for group in expected_groups)
+            except NeedOutcome as unresolved:
+                key = unresolved.args[0]
+                paths.extend([{**fixed, key: False}, {**fixed, key: True}])
+                continue
+            assert actual == expected, (text, fixed)
+            leaves += 1
+            free = universe - fixed.keys()
+            covered += 2**len(free)
+            success = {k for k, v in fixed.items() if v}
+            for complete in (success, success | free):
+                e.ok = complete
+                assert (e.check(text) == text) == expected, (text, complete)
+                witnesses += 1
+        assert covered == 2**len(universe)
+    return dict(bits=len(universe), logical_states=2**len(universe), tasks=len(cases),
+                partitions=leaves, concrete_reply_checks=witnesses)
+
+
+def test_tool_claims_for_every_success_subset():
+    summary = proof_partitions()
+    print(json.dumps(summary))
+    assert summary["bits"] >= 40 and summary["tasks"] >= 20

@@ -108,6 +108,7 @@ DATA = {"ads_analyse", "crm_contacts", "crm_pipeline", "ghl_pipeline", "pipeline
         "numbers_summary", "funnel_metrics", "analytics", "booking_events", "gads_perf", "crm_week", "crm_slots", "ads_report"}
 WEB = {"research", "browse", "deep_research", "web_search", "web"}
 WRITE = {"edit", "build", "create", "site", "funnel", "page", "update", "deliverable", "webapp"}
+CONNECTED_WRITES = {"crm_write", "calendar_write", "ads_write"}
 READ = DATA | WEB | {"state_answer", "review_work", "review_call", "read_file", "transcribe", "asset_lookup", "attachment"}
 MISSING = {
     "url": "I couldn't verify that link. Please share the original URL.",
@@ -379,25 +380,71 @@ class Evidence:
             type(v) in (int, float) and measures(k) for k, v in data.items() if isinstance(k, str)))
         self.record(name, "ok" if found else "empty", data)
 
+    def receipt(self, action):
+        """Observe a completed action card. Never execute an operation or treat
+        a proposal, a duplicate card or an unrelated saved draft as a write.
+        """
+        if (action.get("status") != "done" or action.get("mode") != "live" or action.get("duplicate")
+                or action.get("error") or (action.get("summary") or {}).get("practice")):
+            return
+        from . import exec_hub
+        area, op = action.get("area"), action.get("op")
+        if not isinstance(area, str) or not isinstance(op, str): return
+        if op not in exec_hub.AREAS.get(area, {}).get("ops", {}) or exec_hub.is_read(area, op, action.get("payload")):
+            return
+        if area in {"booking", "microsoft_calendar"} or (area == "ghl_full" and op == "book"):
+            self.record("calendar_write", "ok")
+        elif area in {"ghl_full", "close", "pipedrive", "salesforce", "keap", "activecampaign"}:
+            if area != "ghl_full" or exec_hub.ghl_class(op) == "internal":
+                self.record("crm_write", "ok")
+        elif area in exec_hub.AD_AREAS:
+            self.record("ads_write", "ok")
+        elif (action.get("summary") or {}).get("gate") in ("write", "change"):
+            self.record("update", "ok")
+
     def _claim(self, match, sentence):
         verb = match[1].lower()
         target = sentence[match.end():].lower()
-        if verb in ("watched", "listened to"):
-            required = "video_review" if verb == "watched" else "audio_review"
-            return "" if required in self.ok else "media"
+        next_claim = CLAIM.search(target)
+        if next_claim: target = target[:next_claim.start()]
+        crm = re.search(r"\b(?:crm|pipeline)\b", target)
+        contacts = re.search(r"\b(?:leads?|contacts?)\b", target)
+        calendar = re.search(r"\b(?:calendar|booking|appointment)\b", target)
         if verb in ("updated", "created", "built", "modified", "edited"):
+            # A draft for a calendar or campaign is a local artefact.
+            if re.search(r"\b(?:content calendar|booking page|appointment script|campaign (?:plan|draft)|crm guide)\b", target):
+                return "" if self.ok & WRITE else "write"
+            required_writes = set()
+            if crm or re.search(r"\b(?:contact|deal)\b", target): required_writes.add("crm_write")
+            if calendar: required_writes.add("calendar_write")
+            if re.search(r"\b(?:ad account|live campaign|campaign budget|ad budget)\b", target):
+                required_writes.add("ads_write")
+            if required_writes:
+                return "" if all(k in self.ok for k in required_writes) else "write"
             return "" if self.ok & WRITE else "write"
-        if re.search(r"\b(?:video|recording|audio|voice note)\b", target) and not re.search(r"\b(?:status|link|file size|campaign|account)\b", target):
-            return "" if self._media_read() else "media"
-        # A calendar read can't vouch for a CRM read in the same sentence.
+
+        # Each named read must have succeeded on this turn. Checking a CRM
+        # calendar never proves that contacts or the deal pipeline were read.
         required = []
-        if re.search(r"\b(?:ads?|campaigns?|roas|ad account)\b", target):
+        if verb in ("watched", "listened to"):
+            required_media = "video_review" if verb == "watched" else "audio_review"
+            if required_media not in self.ok: return "media"
+            required.append({required_media})
+        elif re.search(r"\b(?:video|recording|audio|voice note)\b", target) and not re.search(
+                r"\b(?:status|link|file size|campaign|account)\b", target):
+            if not self._media_read(): return "media"
+            required.append({"audio_review", "video_review", "transcribe", "review_call"})
+        public = verb == "researched" or re.search(r"\b(?:site|website|web|competitors?|instagram)\b", target)
+        if public: required.append(WEB)
+        if re.search(r"\b(?:ad account|roas|(?:your|our|my) (?:ads?|campaigns?))\b", target) or (
+                not public and re.search(r"\b(?:ads?|campaigns?)\b", target)):
             required.append({"ads_analyse", "gads_perf", "ads_report", "analytics"})
-        if re.search(r"\b(?:crm|pipeline)\b", target) or not required and re.search(r"\b(?:leads?|contacts?)\b", target):
-            required.append({k for k in DATA if "crm" in k or "pipeline" in k})
-        if "calendar" in target: required.append({"calendar", "booking_events", "crm_slots", "crm_week"})
-        if verb == "researched" or re.search(r"\b(?:site|website|web|competitor|instagram)\b", target):
-            required.append(WEB)
+        pipeline = re.search(r"\bpipeline\b", target)
+        if pipeline: required.append({"crm_pipeline", "ghl_pipeline", "pipeline"})
+        if contacts and (crm or not required): required.append({"crm_contacts"})
+        if crm and not (pipeline or contacts or calendar):
+            required.append({"crm_contacts", "crm_pipeline", "ghl_pipeline", "pipeline"})
+        if calendar: required.append({"calendar", "booking_events", "crm_slots", "crm_week"})
         if not required and "page" in target: required.append({"browse", "review_work", "asset_lookup"})
         return "" if all(self.ok & group for group in required or [READ]) else "tool"
 

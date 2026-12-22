@@ -394,9 +394,7 @@ class Turn:
         proof = self.__dict__.get("evidence")
         if proof:
             if ev.get("t") == "card" and ev.get("kind") == "ex_action":
-                act = ev.get("action") or {}
-                if act.get("status") == "done" and act.get("mode") == "live" and (act.get("summary") or {}).get("gate") in ("write", "change"):
-                    proof.record("update", "ok")
+                proof.receipt(ev.get("action") or {})
             if ev.get("t") == "deliverable" and ev.get("id") and ev.get("chars"):
                 proof.record("deliverable", "ok")
             if ev.get("t") == "card" and ev.get("kind") == "site":
