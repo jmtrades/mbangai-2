@@ -184,12 +184,34 @@ def main_html(htm):
     body = m.group(1) if m else (htm or "")
     return re.sub(r"(?is)<(nav|header|footer|aside|form|dialog)\b[^>]*>.*?</\1>", " ", body)
 
+def _require_page(status, headers, text=""):
+    """An error document is neither evidence nor a billable page read.
+
+    The connection guard can return its own 403. Chromium can also surface its
+    short refusal as ordinary body text when a navigation fails.
+    """
+    pin = (headers or {}).get("x-mbang-pin", "")
+    if pin == "refused":
+        raise BrowseError("That address was refused. Please share a public page.", "blocked")
+    if pin or str(text).lstrip().startswith("Refused by the page reader:"):
+        raise BrowseError("I couldn't reach that site. Paste the text or attach a screenshot.", "network")
+    if status in (401, 403):
+        raise BrowseError("That site restricted access. Paste the text or attach a screenshot.", "restricted")
+    if status in (404, 410):
+        raise BrowseError("That page wasn't found. Check the link and try again.", "not_found")
+    if status == 429:
+        raise BrowseError("That site is limiting requests. Try later or paste the text.", "rate_limit")
+    if not 200 <= status < 300 or status in (204, 205):
+        raise BrowseError("That page didn't load. Try again or paste the text.", "network")
+
+
 def fetch(url, tenant=None, max_bytes=MAX_BYTES, timeout=12, main_only=False):
     """Guarded, metered, robots-respecting GET without a browser. -> {final_url, status, title, text, meta, links}.
     main_only=True (research): the text is the page's main content when it has enough of it."""
     _charge(tenant, 1)
     t0 = time.time()
     r = _get(url, max_bytes=max_bytes, timeout=timeout)
+    _require_page(r["status"], r.get("headers"), r.get("text", ""))
     if r.get("raw"):   # deep-research: a public PDF (report, deck, price list) is read as text, never run
         text = pdf_text(r["raw"])
         _meter(tenant, "fetch", r["final_url"], int((time.time() - t0) * 1000))
@@ -227,7 +249,7 @@ def fetch_readable(url, tenant=None, timeout=12):
         page = fetch(url)   # a test double may only accept the URL
     except BrowseError as e:
         err = e
-        if e.kind in ("robots", "blocked", "input"): raise
+        if e.kind in ("robots", "blocked", "input", "restricted", "rate_limit"): raise
     if page and not _needs_browser(page):
         page["via"] = "plain"
         return page
@@ -299,6 +321,48 @@ def _pdf_text_plain(raw, max_streams=400, max_out=2_000_000):
         printable = sum(1 for c in text if c.isprintable() or c in "\n\t")
         return text if printable / len(text) >= 0.9 else ""
     except Exception: return ""
+
+# Keep link discovery separate from the 80-link navigation/crawl budget. Many
+# stores put their social links after hundreds of product and category links.
+_PROFILE = re.compile(
+    r"https://(?:www\.)?(?:(?:instagram|facebook|twitter|x)\.com/|tiktok\.com/@|"
+    r"youtube\.com/(?:@|user/|channel/)?|linkedin\.com/(?:in|company)/)"
+    r"[a-z0-9_][a-z0-9._-]{0,63}/?", re.I | re.ASCII)
+_NON_PROFILES = {"share", "sharer.php", "intent", "explore", "reel", "reels", "watch",
+                 "shorts", "login", "accounts", "home", "hashtag", "search", "p", "feed"}
+
+
+def linked_profiles(hrefs):
+    """Only links the site actually shows. No tracking parameters, extra fetches,
+    verification of account ownership or inference about audiences."""
+    found = []
+    for href in hrefs:
+        if not isinstance(href, str) or not _PROFILE.fullmatch(href):
+            continue
+        if href.rstrip("/").rsplit("/", 1)[-1].casefold() in _NON_PROFILES:
+            continue
+        if href not in found:
+            found.append(href)
+        if len(found) == 12:
+            break
+    return found
+
+
+def html_profiles(htm):
+    from html.parser import HTMLParser
+
+    class Anchors(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            if tag == "a" and len(hrefs) < 500:
+                hrefs.append(dict(attrs).get("href"))
+
+    hrefs = []
+    try:
+        Anchors().feed(htm[:2_000_000])
+    except (ValueError, AssertionError):
+        return []
+    return linked_profiles(hrefs)
+
 
 def parse_html(htm, base=""):
     t = re.search(r"<title[^>]*>(.*?)</title>", htm or "", re.S | re.I)
@@ -520,6 +584,8 @@ class Session:
                 if "timeout" in low: raise BrowseError("That page took too long to answer.", "timeout") from None
                 if "resolve" in low or "name not resolved" in low: raise BrowseError("That address doesn't resolve.", "dns") from None
                 raise BrowseError("I couldn't reach that site.", "network") from None
+            status = int(getattr(nav, "status", 0) or 0)
+            _require_page(status, getattr(nav, "headers", {}))
             try: pg.wait_for_load_state("networkidle", timeout=5000)
             except Exception: pass
             pg.wait_for_timeout(wait_ms)
@@ -527,13 +593,17 @@ class Session:
             if not safe(final): raise BrowseError("That page redirected somewhere I won't open.", "redirect")
             title = (pg.title() or "")[:200]
             text = re.sub(r"\n\s*\n+", "\n", pg.evaluate("() => (document.body && document.body.innerText) || ''")[:MAX_TEXT]).strip()
-            links = pg.evaluate("() => Array.from(document.querySelectorAll('a[href]')).slice(0, 500).map(a => [a.innerText.trim().slice(0, 80), a.href]).filter(x => x[1].startsWith('http')).slice(0, 80)")
+            links = pg.evaluate("() => Array.from(document.querySelectorAll('a[href]')).slice(0, 500).map(a => [a.innerText.trim().slice(0, 80), a.href]).filter(x => x[1].startsWith('http'))")
+            profiles = linked_profiles(link[1] for link in links)
+            links = links[:80]
             meta = pg.evaluate("() => Object.fromEntries(Array.from(document.querySelectorAll('meta[name],meta[property]')).map(m => [(m.getAttribute('property')||m.getAttribute('name')||'').toLowerCase(), (m.getAttribute('content')||'').slice(0,600)]).filter(x => /^(description|og:|twitter:|keywords)/.test(x[0])))")
             vids = pg.evaluate("() => document.querySelectorAll('video, iframe[src*=youtube], iframe[src*=vimeo], iframe[src*=wistia], iframe[src*=loom], iframe[src*=vidalytics]').length")
             forms = pg.evaluate("() => document.querySelectorAll('form, input[type=email]').length")
-            status = int(getattr(nav, "status", 0) or 0)
+            _require_page(status, {}, text)
             out = {"url": url, "final_url": final, "title": title, "text": text, "words": len(text.split()), "links": links, "meta": meta, "videos": vids, "forms": forms,
                    "wall": wall_kind(title, text, final), "context": self.context_id, "tenant": self.tenant, "status": status}
+            if profiles and not out["wall"]:
+                out["linked_profiles"] = profiles
             if shots:
                 key = hashlib.sha1(f"{self.tenant}{final}{time.time()}".encode()).hexdigest()[:16]
                 pg.screenshot(path=str(shots_dir() / f"{key}_desk.jpg"), type="jpeg", quality=70)
@@ -542,7 +612,8 @@ class Session:
                     pg.set_viewport_size({"width": 390, "height": 844}); pg.wait_for_timeout(600)
                     pg.screenshot(path=str(shots_dir() / f"{key}_phone.jpg"), type="jpeg", quality=70)
                     out["shots"]["phone"] = f"/api/assistant/agent/shots/{key}_phone.jpg"
-            self.read_ok += 1   # AG-19: only a page actually read makes the session billable
+            if not out["wall"] and (text or vids or forms):
+                self.read_ok += 1   # AG-19: error and access pages are never billable
             return out
         except BrowseError: raise
         except Exception as e: raise BrowseError("I couldn't open that page just now.", "error") from e
