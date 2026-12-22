@@ -15,8 +15,21 @@ _ASK = re.compile(
     r"does (?:it|this) work|would (?:these|you|this)|which .{0,24}(?:run|win|test|use)|or (?:nah|not)|worth (?:using|running))\b",
     re.I,
 )
+# A review may start with a question about a visual instead of a review verb.
+# Descriptive questions (e.g. "what colour...?") stay on the file reader.
+_JUDGEMENT = re.compile(
+    r"\b(?:roast|tear apart|weigh in|any changes|be honest|gut check|"
+    r"(?:does|do|would|will|could|can|is|are|which|how|should)\b[^?.!\n]{0,95}\b"
+    r"(?:work|working|perform|convert|clear|convincing|trustworthy|persuasive|professional|effective|"
+    r"busy|crowded|strong|weak|improve|make sense|look|like|worth|test|run|use|launch|stack up|stand out|choose|pick))\b",
+    re.I,
+)
 _ACTION = re.compile(
-    r"\b(?:make|build|design|create|generate|rewrite|cut|turn|swap|place|add|replace|put|insert|edit|render|use|publish|send)\b",
+    r"\b(?:make|build|design|create|generate|write|rewrite|cut|turn|swap|place|add|replace|put|insert|edit|render|use|publish|send|attach|apply|upload)\b",
+    re.I,
+)
+_REQUEST = re.compile(
+    r"\b(?:can|could|would|will) you (?:please )?(?:make|build|design|create|generate|write|rewrite|cut|turn|swap|place|add|replace|put|insert|edit|render|publish|send|attach|apply|upload)\b",
     re.I,
 )
 _CUE = re.compile(
@@ -45,29 +58,38 @@ _COMMON = re.compile(
 
 
 def intent(q):
-    match = _ASK.search(q)
-    if not match or q.startswith("/"):
+    if not q or q.startswith("/"):
         return False
-    # “satic add” is a noun, “add this to my page” is an action.
-    prefix = re.sub(
-        r"\b(?:static|satic|staic|staitc) adds?\b", "ad", q[: match.start()], flags=re.I
-    )
+    # Read only the directions. A headline, OCR output or a mis-spelled noun
+    # such as “satic add” cannot start an edit or select a script reviewer.
+    q = re.sub(r"\b(?:static|satic|staic|staitc) adds?\b", "static ad", q, flags=re.I)
     if (
-        re.search(
-            r"\b(?:add|place|attach|put|insert|apply|upload|publish|make|build|design|turn|use|create)\b",
-            prefix,
-            re.I,
-        )
-        and re.search(
-            r"\b(?:slide|deck|webinar|funnel|banner|ads?|page|video|app|website|landing|logo|cover)\b",
+        _REQUEST.search(q)
+        or re.search(r"\b(?:can|could|will) you (?:please )?use\b", q, re.I)
+        or re.search(
+            r"\b(?:do not|don['’]?t|skip|no|never)\s+(?:a |the )?(?:review|rate|critique|analysis|audit|feedback|score)\b",
             q,
             re.I,
         )
-        and not re.search(r"\b(?:should|would|how|do|does|did|is|are)\b", prefix, re.I)
     ):
         return False
-    if _ACTION.search(prefix) and not re.search(
-        r"\b(?:should|would|could|can|how|do|does|did|is|are)\b", prefix, re.I
+    match = _ASK.search(q)
+    judgement = _JUDGEMENT.search(q)
+    if (
+        judgement
+        and not match
+        and re.search(
+            r"\b(?:how (?:do|can) (?:i|we|you) (?:use|make|build|launch|create)|where (?:can|do|should)|what (?:is|are|does))\b",
+            q,
+            re.I,
+        )
+    ):
+        return False
+    if not match and not judgement:
+        return False
+    start = min(m.start() for m in (match, judgement) if m)
+    if _ACTION.search(q[:start]) and not re.search(
+        r"\b(?:should|would|how|do|does|did|is|are)\b", q[:start], re.I
     ):
         return False
     if re.search(
@@ -87,6 +109,12 @@ def intent(q):
         return False
     return bool(
         _AD.search(q)
+        or (
+            judgement
+            and re.search(
+                r"\b(?:it|this|these|them|pictures?|photos?|stills?|images?)\b", q, re.I
+            )
+        )
         or re.search(
             r"\b(?:good|bad|review|critique|feedback|thoughts|improve|stronger|better|rate|assess|compare|what do you think)\b",
             q,

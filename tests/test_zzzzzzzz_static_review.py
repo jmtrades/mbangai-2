@@ -381,3 +381,65 @@ def test_contact_details_and_names_not_dispatched():
 
     assert sr.targets("I like Jordan Lee. Is this ad good?") == []
     assert sr.targets("Is this ad good? It looks like Jordan Lee.") == []
+
+
+def test_mobile_question_variants_and_action_boundaries():
+    from operator_ai import static_review as sr
+    from itertools import product
+
+    variants = (
+        "Does this {} work?",
+        "Is this {} clear?",
+        "Is this a good {} or nah?",
+        "Would you run this {}?",
+        "Which {} would you launch?",
+        "Can you give me feedback on this {}?",
+        "Compare this {} to Nova Lake and Luna Park",
+        "How do you rate this {}?",
+        "Thoughts on this {}?",
+        "Is this {} too busy?",
+        "Is this {} worth testing?",
+        "How can I improve this {}?",
+        "Do you like this {}?",
+        "Should I run this {}?",
+        "How does this {} stack up against Nova Lake and Luna Park?",
+        "What do you think of my {}?",
+        "Does this {} make sense?",
+        "Is this {} strong enough?",
+        "Roast this {}",
+        "Would this {} perform?",
+        "Does this {} look professional?",
+        "Which {} is more convincing?",
+    )
+    subjects = (
+        "static ad",
+        "ad",
+        "photo ad",
+        "satic add",
+        "static add",
+        "creative",
+        "poster",
+        "ad creative",
+    )
+    starts = (
+        "",
+        "Hey, ",
+        "In your view, ",
+        "Please, ",
+        "For a DFY AI agency, ",
+        "For our coffee shop, ",
+    )
+    for start, variant, subject in product(starts, variants, subjects):
+        q = start + variant.format(subject)
+        assert sr.intent(q), q
+    for subject in subjects:
+        for request in (
+            "Can you use this {} for my funnel?",
+            "What colour is the {}?",
+            "Do not review this {}.",
+            "Can you edit this {}?",
+            "How can I use this {}?",
+            "Put the {} in my slides",
+        ):
+            q = request.format(subject)
+            assert not sr.intent(q), q
