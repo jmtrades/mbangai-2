@@ -157,11 +157,23 @@ def consistent_sources(prompt, sources):
     from .deep_research import quoted_name, named_business
     brand = quoted_name(prompt) or named_business(prompt)
     if not brand or len(brand.split()) > 6: return True
-    def key(t): return re.sub(r"[^a-z0-9]", "", re.sub(r"\band\b","",t.lower()))
-    categories = re.findall(r"\b(?:ceramic|espresso|coffee|dental|skincare|leather|jewellery|fitness|shoe|cosmetic)s?\b",prompt.lower())
+    from urllib.parse import urlsplit
+    def words(t):
+        return [w for w in re.findall(r"[^\W_]+",t.casefold()) if w!="and"]
+    names = words(brand)
+    if not names: return False
+    categories = {c.rstrip("s") for c in re.findall(
+        r"\b(?:ceramic|espresso|coffee|dental|skincare|leather|jewellery|fitness|shoe|cosmetic)s?\b", prompt.lower())}
     for row in sources:
-        evidence = " ".join(str(row.get(k) or "") for k in ("url","title","snippet","text"))
-        if key(brand) in key(evidence) and (not categories or any(c.rstrip("s") in evidence.lower() for c in categories)):
+        try:
+            domain = urlsplit(str(row.get("url") or "")).hostname or ""
+        except ValueError:
+            domain = ""
+        evidence = " ".join(str(row.get(k) or "") for k in ("title","snippet","text"))
+        primary = set(words(evidence))
+        exact = ("".join(names) in domain.replace("-", "").split(".")
+                 or " "+" ".join(names)+" " in " "+" ".join(words(evidence))+" ")
+        if exact and (not categories or any(w.rstrip("s") in categories for w in primary)):
             return True
     return False
 

@@ -258,6 +258,9 @@ def csv_report(text):
         day = column(r"date|day|reporting starts")
         if not cost or not revenue:
             return ""
+        currency = column(r"(?:account )?currency(?: code)?")
+        if len({f.strip().casefold() for f in fields}) != len(fields):
+            return ""
         money = set()
         codes = set(re.findall(r"\(([A-Z]{3})\)", (cost + revenue).upper()))
 
@@ -274,8 +277,8 @@ def csv_report(text):
         for r in data:
             if None in r:
                 return ""
-            if r.get("Currency"):
-                code = r["Currency"].strip().upper()
+            if currency:
+                code = (r.get(currency) or "").strip().upper()
                 if not re.fullmatch("[A-Z]{3}", code):
                     return ""
                 codes.add(code)
@@ -303,5 +306,5 @@ def csv_report(text):
                 d for d, v in ranked.items() if v == max(ranked.values())
             )
         return result
-    except (InvalidOperation, ValueError, AttributeError, csv.Error):
+    except (KeyError, InvalidOperation, ValueError, AttributeError, csv.Error):
         return ""

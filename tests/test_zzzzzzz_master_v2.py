@@ -616,3 +616,95 @@ def test_progress_and_inventory_are_readable(monkeypatch):
     monkeypatch.setattr(creatives, "pending", lambda: [])
     doc = creatives.section(workspace=True)
     assert "Higgsfield" not in doc and "[Open creative]" in doc
+
+
+def test_text_and_upload_obey_the_same_negative_constraint(chat, monkeypatch):
+    from tests.test_chat_media_edits import upload
+    from operator_ai import attached_creative, photo_placement
+
+    monkeypatch.setattr(llm, "available", lambda: True)
+    seen = []
+
+    def writer(notes, system, question, **kw):
+        seen.append(json.loads(question))
+        return "Use a tighter crop on the cup.", {}
+
+    def forbidden(*args):
+        pytest.fail("Negative constraint reached an edit action")
+
+    monkeypatch.setattr(member_method, "writer_chat", writer)
+    monkeypatch.setattr(attached_creative, "handle", forbidden)
+    monkeypatch.setattr(photo_placement, "handle", forbidden)
+    fid = upload(chat, "DEMO.txt", b"Shot: Ceramic cup beside the lamp.")
+    _, m = post(chat, "How should I film this? Do not write a script.", [fid])
+    assert "tighter crop" in m["text"] and "Ceramic cup" in seen[0]["attachment_data"]
+
+
+def test_specific_entity_and_category_needed():
+    for title in ("UK B2B SaaS Market", "Meta Ads Trends", "TEST", "Q4"):
+        assert not agent_deep_research.wants_deep(f'Research competitor "{title}"')
+    q = 'Compare "Clay & Crema" ceramic cups'
+    assert not agent_web.consistent_sources(
+        q,
+        [
+            {
+                "title": "Ceramic cups by Clay and Cremation",
+                "url": "https://example.org/?q=clayandcrema",
+            }
+        ],
+    )
+    assert agent_web.consistent_sources(
+        q, [{"title": "Ceramic cups", "url": "https://claycrema.example"}]
+    )
+
+
+def test_old_reports_and_render_metadata_are_projected_without_renaming_internal_metrics():
+    from operator_ai import weekly_report as wr, creative_cut
+
+    metric = {"name": "GoHighLevel bookings", "source": "GHL", "value": 0}
+    raw = {"numbers": [metric], "markdown": "GoHighLevel bookings 0"}
+    shown = wr.workspace_report(raw)
+    assert "CRM bookings" in shown["markdown"] and "GoHighLevel" not in json.dumps(
+        shown
+    )
+    assert (
+        metric["name"] == "GoHighLevel bookings" and shown["numbers"][0]["value"] == 0
+    )
+    assert member_face.displayed(raw)["numbers"][0]["name"] == "CRM bookings"
+    cut = creative_cut.public(
+        {
+            "status": "blocked",
+            "capabilities": {"ffmpeg": "unavailable"},
+            "estimate": {"provider": "higgsfield", "credits_total": 45},
+            "plan": {"shots": []},
+            "message": "ffmpeg: unavailable",
+        }
+    )
+    shown = member_face.displayed(cut)
+    assert "charged" in shown["message"] and shown["estimate"] == {"credits_total": 45}
+    assert "ffmpeg" not in json.dumps(shown) and "higgsfield" not in json.dumps(shown)
+    assert (
+        member_face.presentation("[See it](/api/mbang/deliverables/73)")
+        == "[See it](#/deliverables?id=73)"
+    )
+
+
+def test_currency_headers_ignore_case_and_refuse_mixed_codes():
+    mixed = "date,spend,revenue,currency\n2026-12-17,10,20,usd\n2026-12-18,20,30,gbp\n"
+    assert not request_scope.csv_report(mixed)
+    assert "$30.00" in request_scope.csv_report(mixed.replace("gbp", "USD"))
+
+
+@pytest.mark.parametrize(
+    "topic", ["no-shows", "reminders", "old leads", "onboarding", "enquiries"]
+)
+def test_text_message_copy_has_no_missing_greeting_or_dropped_opt_out(topic):
+    from operator_ai import job_noun
+
+    _, rows = job_noun.sms_sequence(
+        "Write a 5-message SMS sequence for " + topic, "DEMO Shop"
+    )
+    assert "STOP" in rows[0]["text"]
+    for row in rows:
+        t = row["text"]
+        assert len(t) <= 160 and t[0].isalpha() and "{" not in t and "}" not in t

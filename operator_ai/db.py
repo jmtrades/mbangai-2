@@ -288,6 +288,12 @@ def decide(qid, decision, by="owner", note="", body=None):
     if not item: return None
     if item.get("status") not in OPEN: return _already(item, decision, by)
     from .guardrails import check_item
+    if decision == "approved" and item.get("agent") == "weekly_report" and item.get("kind") == "weekly report":
+        # The queue stores the ledger's original metric identifiers for
+        # audit. Use the same projection as the approval preview, including
+        # on already-saved reports, before the existing copy checks and send gate.
+        from . import member_face
+        body = member_face.presentation(item["body"] if body is None else body)
     if body is not None:
         if xn("UPDATE queue SET body=? WHERE id=? AND status IN ('pending','blocked_guardrail')", (body, qid)) == 0:
             return _already(q("SELECT * FROM queue WHERE id=?", (qid,), one=True), decision, by)

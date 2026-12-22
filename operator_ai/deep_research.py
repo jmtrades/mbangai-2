@@ -50,12 +50,19 @@ TECH = [("Kajabi", r"kajabi-cdn|kajabi-storefronts|\.mykajabi\.com|kajabi\.com/(
 
 
 # ---------------------------------------------------------------- target
+def specific_business(name):
+    """A market, platform, timeframe or reporting label is not a company brief."""
+    generic = {"uk","us","usa","b2b","b2c","saas","meta","demo","test","ads","google","for","the","in",
+               "q1","q2","q3","q4","brands","companies","businesses","competitors","competitor","market",
+               "industry","research","marketing","strategy","analysis","advertising","trends","reports"}
+    return any(w.casefold() not in generic and not w.isdecimal() for w in re.findall(r"\w+", name or ""))
+
+
 def named_business(text):
     m = re.search(r"(?i:\b(?:client|prospect|company|brand|competitor|business|deep dive on|research)\s+(?:called |named )?)([A-Z][\w'.-]*(?:(?:\s+&)?\s+[A-Z][\w'.-]*){0,5})",text or "")
     if not m: return ""
     token = re.sub(r"\s+Q[1-4]$", "", m[1]).strip(" .")
-    ignore = {"uk","us","usa","b2b","b2c","saas","meta","demo","test","q1","q2","q3","q4","ads","google","for","the","in"}
-    return token if any(w.lower() not in ignore and w!="&" for w in token.split()) else ""
+    return token if specific_business(token) else ""
 
 def parse_target(text):
     t = text or ""

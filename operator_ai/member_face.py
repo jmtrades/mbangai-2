@@ -108,13 +108,14 @@ def presentation(value, *, public_subjects=()):
     from . import attribution
     value = re.sub(r"(?ms)^## Positioning check \(structured\).*?(?=^## Sources\b|^---$|\Z)", "",value)
     value = re.sub(r"(?im)^_[^\n]*built by MBang AI on the programme['’]s method[._ \t]*$", "", value)
+    value = re.sub(r"(?<=\]\()/api/mbang/deliverables/(\d+)(?=\))", r"#/deliverables?id=\1", value)
     s = _INTERNAL.sub("", value)
     for pattern,replacement in _DISPLAY:
         s = pattern.sub(replacement,s)
     return assistant_text(attribution.no_lessons_text(s), public_subjects=public_subjects)
 
 
-_DISPLAY_FIELDS = frozenset("text message status_text label title summary hint subtitle error detail note reason description markdown body preview feedback member_text member_message display_name title_text answer reply what needs instructions content tooltip explanation subject gist caption stage feature source".split())
+_DISPLAY_FIELDS = frozenset("text message status_text label title summary hint fallback_label subtitle error detail note reason description markdown body preview feedback member_text member_message display_name title_text answer reply what needs instructions content tooltip explanation subject gist caption stage feature source".split())
 
 def displayed(value,key=""):
     """Redact generated prose only. Never translate the keys used for connectors and callbacks."""
@@ -123,6 +124,10 @@ def displayed(value,key=""):
     if isinstance(value,dict):
         if value.get("role")=="user": return value
         out = {k:displayed(v,k) for k,v in value.items() if k not in ("method_cites","related_lessons","sources_note")}
+        if isinstance(value.get("estimate"),dict) and isinstance(value.get("plan"),dict) and "shots" in value["plan"] and "jobs" in value:
+            # Keep the complete quote, never the renderer or local binary inventory.
+            out["estimate"].pop("provider", None)
+            out.pop("capabilities", None)
         # Verified public web evidence must round-trip through the API with its
         # actual links intact. The UI uses assistantProse for captions and copy.
         meta = value.get("meta") or {}
@@ -135,6 +140,8 @@ def displayed(value,key=""):
                         labels.update(subjects(str(item.get("url"))+" "+str(item.get("title",""))))
             if labels:
                 out["text"] = presentation(value["text"],public_subjects=labels)
+        if "name" in value and "source" in value and "value" in value and isinstance(value["name"], str):
+            out["name"] = presentation(value["name"])
         # The user's own prompt is also used as the initial thread title.
         if "id" in value and "updated" in value and isinstance(value.get("title"),str):
             title = value["title"]

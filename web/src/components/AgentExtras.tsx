@@ -355,7 +355,7 @@ export function AttachChips({ att }: { att: ReturnType<typeof useAttachments> })
             {x.video && x.id && <ClipPreview item={x} compact />}
             <span aria-live="polite" className={cn("block text-[11px] leading-snug", x.err ? "text-warn" : "text-muted-foreground")}>
               {x.err ?? (x.busy ? x.pct == null ? "Queued…" : x.source === "link" ? "Importing…" : x.pct < 100 ? `Uploading ${x.pct}%` : "Uploaded · reading file…" :
-                ([x.label, x.note].filter(Boolean).join(" · ")) || (x.words ? `${x.words.toLocaleString()} words read` : "Ready"))}
+                ([x.label, x.label && x.note ? x.note.replace(/^Photo attached for editing\. /, "") : x.note].filter(Boolean).join(" · ")) || (x.words ? `${x.words.toLocaleString()} words read` : "Ready"))}
             </span></span>
           {x.err && <button type="button" onClick={() => att.retry(x.key)} className="min-h-10 shrink-0 px-2 text-xs font-medium underline">Retry</button>}
           <button type="button" onClick={() => att.remove(x.key)} aria-label={`Remove ${x.name}`} className="grid size-8 shrink-0 place-items-center rounded text-muted-foreground hover:text-foreground"><X size={15} /></button>

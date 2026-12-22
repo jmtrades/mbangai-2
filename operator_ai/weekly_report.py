@@ -152,6 +152,14 @@ def build(username, now=None):
     return {"title": f"{TITLE}: {label}", "markdown": "\n".join(lines), "numbers": nums, "period": {"start": _iso(s), "end": _iso(e), "label": label}}
 
 
+def workspace_report(rep):
+    """Keep CRM keys for internal accounting, project prose before saving or sharing."""
+    from . import member_face
+    return {**rep, "markdown": member_face.presentation(rep["markdown"]),
+            "numbers": [{**n, **{k: member_face.presentation(n[k]) for k in ("name","note","source") if k in n}}
+                        for n in rep["numbers"]]}
+
+
 def _member_email(username):
     if _EMAIL.match(str(username or "")): return username
     try:
@@ -171,7 +179,8 @@ def deliver(user_row, now=None, manual=False):
     iso = dt.datetime.fromtimestamp(e, TZ).isocalendar(); wk = f"{iso[0]}-W{iso[1]:02d}"
     if not manual and not AS.once(f"weekly_report:{username}:{wk}", KIND):
         return {"deliverable_id": None, "queue_id": None, "skipped": "already built this week"}
-    rep = build(username, now)
+    raw = build(username, now)
+    rep = workspace_report(raw)
     mbang.init()
     did = db.x("INSERT INTO deliverables(owner,skill,title,request,markdown,sources,meta,run_id,created,demo) VALUES(?,?,?,?,?,?,?,?,?,0)",
                (username, "report", rep["title"][:160], "Scheduled weekly report", rep["markdown"], "[]",
@@ -180,7 +189,7 @@ def deliver(user_row, now=None, manual=False):
     to = _member_email(username)
     if to:
         body = (f"Your weekly report for {label} is ready in the app (Deliverables).\n\n" +
-                "\n".join(f"- {x['name']}: {x['value']} ({x['source']})" for x in rep["numbers"]) +
+                "\n".join(f"- {x['name']}: {x['value']} ({x['source']})" for x in raw["numbers"]) +
                 "\n\n\"No record\" means nothing was recorded, not zero.")
         qid = db.enqueue(None, KIND, "weekly report", "email", to, f"{TITLE}: {label}"[:160], body,
                          {"prospect_facing": False, "opener": False, "to_self": True, "deliverable_id": did, "transactional": True, "report": True, "provenance": rep["numbers"],

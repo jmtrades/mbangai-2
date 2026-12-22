@@ -665,7 +665,8 @@ def v_ful_state(ctx, out):
 def h_rep_numbers(ctx):
     from . import weekly_report as WR
     nums = WR.numbers(_member(ctx), _GE().now())
-    nr = [x["name"] for x in nums if x["value"] == WR.NO_RECORD]
+    from . import member_face
+    nr = [member_face.presentation(x["name"]) for x in nums if x["value"] == WR.NO_RECORD]
     return {"numbers": len(nums), "no_record": nr, "unsourced": [x["name"] for x in nums if not x.get("source")],
             "note": f"{_pl.n(len(nums), 'number')} read from your workspace; {len(nr)} have no record this week (shown as 'no record', not 0)."}
 

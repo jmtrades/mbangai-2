@@ -25,7 +25,8 @@ def wants_deep(text):
     if re.search(r"\b(?:quick|brief|conversion audit|conversion review|single page)\b",t,re.I): return False
     if DR.has_target(t):
         return bool(re.search(r"\b(?:research|investigate|look into|deep[ -]?dive|before (?:my|the) (?:call|meeting)|full (?:report|audit|breakdown))\b",t,re.I))
-    return bool(DEEP_CUE.search(t) and (DR.named_business(t) or DR.quoted_name(t)))
+    name = DR.quoted_name(t) or DR.named_business(t)
+    return bool(DEEP_CUE.search(t) and DR.specific_business(name))
 
 
 # ---------------------------------------------------------------- automatic web in any chat

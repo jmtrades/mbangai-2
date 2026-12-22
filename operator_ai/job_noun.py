@@ -356,8 +356,8 @@ SMS_PURPOSE = [   # (match, label, the messages in order); {b} = business name, 
     (r"no[\s-]?shows?|missed (?:call|appointment|session)|didn't show|did not show", "No-show recovery", [
         "Hi {{first_name}}, it's {b}. We missed you today. No problem, things come up. Want me to send a couple of new times?",
         "Hi {{first_name}}, just checking you saw my last text. Reply with a day that suits and I'll hold a slot for you.",
-        "{{first_name}}, a slot opened up this week. Reply YES and I'll book it in, or tell me a better time.",
-        "Hi {{first_name}}, I don't want you to lose your place. Reply with a time and it's yours.",
+        "Would another day suit you better? Reply with a time and I'll check availability.",
+        "Should I keep looking for a time, or would you prefer to leave it here?",
         "Last one from me, {{first_name}}. If now isn't right, no worries. Reply BOOK any time and I'll sort a new slot."]),
     (r"remind|reminder|before (?:the|their|your) (?:call|appointment|session)|appointment|booking confirm", "Appointment reminders", [
         "Hi {{first_name}}, you're booked in with {b}. Reply C to confirm or R to rearrange.",
@@ -368,11 +368,11 @@ SMS_PURPOSE = [   # (match, label, the messages in order); {b} = business name, 
     (r"re-?activat|win[\s-]?back|old leads?|cold leads?|past clients?|dormant|re-?engag", "Lead reactivation", [
         "Hi {{first_name}}, it's {b}. You asked about working with us a while back. Is that still something you want help with?",
         "{{first_name}}, quick one: what's the main thing stopping you right now? Reply with one word and I'll send something useful.",
-        "Hi {{first_name}}, we've opened a few spots this month. Want me to send the details?",
+        "Hi {{first_name}}, would it help to see what’s involved before you decide?",
         "{{first_name}}, happy to answer any questions by text. What would you like to know?",
         "Last check-in from me, {{first_name}}. Reply YES if you'd like a quick call, or STOP and I won't text again."]),
     (r"welcome|onboard|new (?:client|member|customer)s?", "Welcome / onboarding", [
-        "Welcome to {b}, {{first_name}}! Your first step is in your email. Reply here if anything's unclear.",
+        "Welcome to {b}, {{first_name}}! What would you like to work on first? Reply here if anything's unclear.",
         "Hi {{first_name}}, did the welcome pack land OK? Reply YES and I'll send your next step.",
         "{{first_name}}, a quick tip for week one: book your first session in the next 48 hours so we can start strong.",
         "Hi {{first_name}}, how's it going so far? Reply 1-10 and tell me one thing to improve.",
@@ -382,7 +382,7 @@ SMS_DEFAULT = ("Enquiry follow-up", [
     "Hi {{first_name}}, it's {b}. Thanks for getting in touch. What's the main thing you'd like help with?",
     "Hi {{first_name}}, just following up. Would a quick 15-minute call this week help? Reply with a day.",
     "{{first_name}}, here's what most people ask us first: how fast they'll see a change. Happy to explain on a call. Reply CALL.",
-    "Hi {{first_name}}, a couple of slots are free this week. Want one? Reply YES and I'll send times.",
+    "Hi {{first_name}}, would this week work for you? Reply with a day and I’ll check times.",
     "Last nudge from me, {{first_name}}. If now isn't right, no problem. Reply any time and we'll pick it up."])
 
 def sms_sequence(text, biz=""):
@@ -394,8 +394,14 @@ def sms_sequence(text, biz=""):
     for i in range(n):
         body = msgs[i % len(msgs)].replace("{b}", b)
         if i >= len(msgs): body = f"Hi {{{{first_name}}}}, just checking in again from {b}. Reply here whenever suits."
-        if i == 0: body += " Reply STOP to opt out."
-        out.append({"n": i + 1, "day": days[i], "text": body[:160]})
+        # These are copyable drafts. Count the actual visible text, with
+        # opt-out space reserved, instead of counting CRM template tokens.
+        body = body.replace("Hi {{first_name}}", "Hi there").replace(", {{first_name}}", "")
+        body = re.sub(r"^\{\{first_name\}\}, (\w)", lambda m: m[1].upper(), body)
+        suffix = " Reply STOP to opt out." if i == 0 else ""
+        if len(body) + len(suffix) > 160:
+            body = "Hi, could you reply with a time that works for you?"
+        out.append({"n": i + 1, "day": days[i], "text": body + suffix})
     return label, out
 
 def t_write_sms(turn, sid, c, user):
@@ -404,13 +410,13 @@ def t_write_sms(turn, sid, c, user):
     turn.step(sid, label="Writing the text messages", status="running", detail="short texts, saved as a draft; nothing is sent")
     label, msgs = sms_sequence(turn.user_text, biz)
     md = "\n".join([f"# SMS sequence: {label}" + (f" ({biz})" if biz else ""), "",
-                    "Each text is under 160 characters (one SMS). {{first_name}} is your CRM's first-name merge field.", ""]
+                    "Each draft is 160 characters or fewer.", ""]
                    + [f"**Text {m['n']} (day {m['day']}, {len(m['text'])} chars):** {m['text']}" for m in msgs]
                    + ["", "Only text people who agreed to receive texts. The first text carries the opt-out line; STOP replies are honoured. Nothing has been sent."])
     did = core.save(user, "sms_sequence", f"SMS sequence: {label}", turn.user_text, md, meta={"ai": False, "channel": "sms", "count": len(msgs)})
     core.emit_deliverable(turn, did, user)
     turn.step(sid, label=f"{len(msgs)} text messages written and saved", status="done", detail="Not sent")
-    turn.say(f"Here's your {len(msgs)}-text {label.lower()} SMS sequence. Each one fits in a single SMS. It's saved as a draft and nothing was sent.\n\n"
+    turn.say(f"Here's your {len(msgs)}-text {label.lower()} SMS sequence. It’s saved as a draft and nothing was sent.\n\n"
              + core.inline(core.scrub(md), did, "SMS sequence")
              + "\n\nNothing was switched on. If you want these to go out on a schedule, connect texting under Connections and say \"build me a follow-up system\".")
     return {"tool": "write_sms", "ids": [did], "count": len(msgs), "final": True}

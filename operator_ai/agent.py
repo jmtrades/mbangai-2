@@ -4826,7 +4826,8 @@ def _run_turn(tid, mid, user, text):
             if tid and _ask_get(tid): _ask_clear(tid)
             request_scope.answer(turn,task,user)
             return turn.finish()
-        if photo_placement.handle(turn,user): return turn.finish()
+        constrained_file = bool(task == "constrained" and getattr(turn,"att_kinds",None))
+        if not constrained_file and photo_placement.handle(turn,user): return turn.finish()
         if scope:
             if tid and _ask_get(tid):
                 _ask_clear(tid)
@@ -4848,12 +4849,12 @@ def _run_turn(tid, mid, user, text):
                     turn.say(offer_scope.draft(scope))
                     return turn.finish()
         from . import attachment_review
-        if attachment_review.handle(turn, user) or attached_creative.handle(turn, user):
+        if not constrained_file and (attachment_review.handle(turn, user) or attached_creative.handle(turn, user)):
             return turn.finish()
         failed_files = [i for i, value in enumerate(turn.evidence.attachments, 1) if value in ("unread", "unheard")]
         if failed_files:
             from . import agent_video
-            if not agent_video.wants_cut(turn):
+            if constrained_file or not agent_video.wants_cut(turn):
                 turn.step("read", label="Attachment unavailable", tool="attachment", status="blocked")
                 turn.evidence.record("attachment", "fail")
                 notes = []
@@ -4869,8 +4870,8 @@ def _run_turn(tid, mid, user, text):
                 turn.say(" ".join(notes))
                 return turn.finish()
         if getattr(turn, "att_kinds", None):
-            route = _attachment_plan(turn)
-            if route and route[1] == "file_question":
+            route = None if constrained_file else _attachment_plan(turn)
+            if constrained_file or (route and route[1] == "file_question"):
                 request_scope.answer(turn,"attachment",user,request_scope.csv_facts(turn,user))
                 return turn.finish()
         if getattr(turn, "assistant_test", None) and not getattr(turn, "att_kinds", None):   # C-4: "Test it: ..." is answered by that assistant, from its own rules
