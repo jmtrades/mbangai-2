@@ -151,7 +151,12 @@ _NEGATED_EDIT = re.compile(
     r"\b(?:not|never|no|didn['’]t|couldn['’]t|haven['’]t|hasn['’]t|isn['’]t|wasn['’]t|if you|once you|you (?:can|could|should)|how to|to be)\b", re.I)
 
 def _photo_claim(text, receipts):
-    if not (_PHOTO.search(text) and _DESTINATION.search(text) and _PLACED.search(text)):
+    if not _PHOTO.search(text):
+        return False
+    # A public page used to source a brand photo isn't a placement. Only
+    # remove the source phrase, so another destination still needs a receipt.
+    text = re.sub(r"\bfrom (?:the |your |a )?public pages?\b", "", text, flags=re.I)
+    if not (_DESTINATION.search(text) and _PLACED.search(text)):
         return False
     if _NEGATED_EDIT.search(text) or text.rstrip().endswith("?"):
         return False

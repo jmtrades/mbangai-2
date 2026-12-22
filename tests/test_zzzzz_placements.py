@@ -375,3 +375,17 @@ def test_rejected_variants_do_not_promote_disqualifiers_or_cut_headlines_in_half
     )
     j["headlines"].insert(2, "Throw your first espresso cup.")
     assert v._merge_ai(base, j, a)["headline"] == "Throw your first espresso cup."
+
+
+def test_a_source_page_is_not_a_destination_or_an_edit_receipt():
+    from operator_ai.turn_evidence import Evidence
+
+    ev = Evidence(1)
+    source = "Your brand kit is saved from the public pages with your photo."
+    assert ev.check(source) == source
+    for claim in (
+        "I added the photo from your public page to slide 2.",
+        "I added the image to your public page.",
+        "I saved the photo from a public page on the landing page.",
+    ):
+        assert "couldn't confirm" in ev.check(claim)
