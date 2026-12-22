@@ -219,6 +219,7 @@ def status(probe=True):
 def spend_block_reason(purpose="chat"):
     """Plain reason paid AI calls are blocked right now (ledger missing/corrupt, not activated, pricing not verified, no approval,
     cap used up), or None. Read-only. The load-test stub spends nothing and is never blocked."""
+    if production_test_modes(): return "AI answers paused by an incompatible test configuration"
     if _stub_on(): return None
     try:
         from . import ai_ledger
@@ -235,6 +236,7 @@ def _status_core(probe):
     item 26): "disabled" only when switched off by config, "no_key" when no key is set, "unreachable" when the endpoint cannot be
     reached (also when the budget is 0 or spend is blocked: an endpoint that is down is not 'disabled')."""
     _probe = _probe_bg if probe else (lambda: None)
+    if production_test_modes(): return {"state": "disabled", "ready": "disabled", "label": "AI answers are paused right now"}
     if config.DISABLE_LLM: return {"state": "disabled", "ready": "disabled", "label": "AI offline (switched off in this server's settings) · saved AI runs replayed"}
     if not _load_key(): return {"state": "disabled", "ready": "no_key", "label": "AI offline (no AI key set) · saved AI runs replayed"}
     with _stl: st = dict(_ST)
@@ -314,10 +316,22 @@ AI_OFF_PLAIN = {   # member-facing reasons: plain words, never a provider, a fil
     "used_up": "AI answers are paused: the AI allowance is used up",
     "meter": "this workspace has reached today's usage limit",
 }
+def production_test_modes():
+    """Neither play back answers nor send a paid request from a misconfigured test process."""
+    modes = []
+    if _stub_on(): modes.append("OPERATOR_LLM_STUB")
+    if _cache_dir(): modes.append("OPERATOR_LLM_CACHE")
+    if os.environ.get("OPERATOR_LLM_CACHE_ONLY", "").strip() == "1": modes.append("OPERATOR_LLM_CACHE_ONLY")
+    if not modes: return ()
+    from .live_ops import production
+    return tuple(modes) if production() else ()
+
+
 def ai_state(purpose="chat"):
     """A1: the single 'is AI on for this member right now' answer, with a plain reason. Same inputs as the real call path:
     DISABLE_LLM / offline(), the key, the spend ledger (block_reason: activation or standing approval, caps) and the usage meter.
     Returns {"on": bool, "code": str, "reason": str|None (member-facing), "detail": str|None (owner-facing)}."""
+    if production_test_modes(): return {"on": False, "code": "paused", "reason": AI_OFF_PLAIN["paused"], "detail": "test configuration in production"}
     if config.DISABLE_LLM or getattr(_OFF, "on", False): return {"on": False, "code": "disabled", "reason": AI_OFF_PLAIN["disabled"], "detail": "DISABLE_LLM/offline"}
     if not _load_key(): return {"on": False, "code": "no_key", "reason": AI_OFF_PLAIN["no_key"], "detail": "no AI key source"}
     try:
@@ -334,7 +348,7 @@ def _meter_over():
     try:
         from . import usage as _um; return _um.over("tokens") or _um.over("llm_call")
     except Exception: return False
-def _off(): return config.DISABLE_LLM or getattr(_OFF, "on", False) or budget_zero() or _meter_over()
+def _off(): return config.DISABLE_LLM or getattr(_OFF, "on", False) or bool(production_test_modes()) or budget_zero() or _meter_over()
 
 _DEMO = threading.local()
 class demo_proxy:
@@ -656,8 +670,21 @@ STREAM_TRIES = max(1, int(os.environ.get("OPERATOR_LLM_STREAM_TRIES", "2")))
 STREAM_BACKOFF_S = float(os.environ.get("OPERATOR_LLM_STREAM_BACKOFF_S", "1.5"))
 
 def stream(system, user, temperature=0.4, max_tokens=900, model=None):
-    """Token stream for the chat-first agent (fast first token). Same gates as chat(): offline / budget 0 / demo proxy / credits
-    cooldown. Anything that can't stream (proxy, error mid-stream) falls back to one chat() call yielded whole. Yields text pieces."""
+    """One independently gated backup only after a confirmed unbilled failure before output."""
+    from contextlib import closing
+    started = False
+    try:
+        with closing(_stream_one(system, user, temperature, max_tokens, model)) as source:
+            for piece in source:
+                started = True
+                yield piece
+    except LLMError as exc:
+        if started or model or not exc.unbilled or not BACKUP_MODEL or BACKUP_MODEL == config.LLM_MODEL:
+            raise
+        yield from _stream_one(system, user, temperature, max_tokens, BACKUP_MODEL)
+
+
+def _stream_one(system, user, temperature, max_tokens, model):
     if _proxied() or _off():
         text, _ = chat(system, user, temperature=temperature, max_tokens=max_tokens); yield text; return
     if _stub_on():
@@ -704,13 +731,15 @@ def stream(system, user, temperature=0.4, max_tokens=900, model=None):
                 for ch in j.get("choices") or []:
                     piece = (ch.get("delta") or {}).get("content")
                     if piece:
-                        if not got:
-                            from . import turn_evidence
-                            turn_evidence.model_used(body.get("model"))
+                        if not got: _record_model(body["model"])
                         got = True
                         yield piece
-        _record(True)
         _ledger_end(_rid, body, usage=_usage, status=200 if _usage is not None else None)   # no usage frame -> UNKNOWN until reconciled
+        _rid = None
+        if not got:
+            _record(False, "empty response")
+            raise LLMError("empty response")
+        _record(True)
         return
       except _Retry:
         time.sleep(STREAM_BACKOFF_S * (2 ** attempt)); continue
@@ -727,7 +756,9 @@ def stream(system, user, temperature=0.4, max_tokens=900, model=None):
         if got: return
         if attempt + 1 < STREAM_TRIES and not sent:
             time.sleep(STREAM_BACKOFF_S * (2 ** attempt)); continue
-        raise LLMError(redact(f"{type(e).__name__}: {e}") + (UNKNOWN_NOTE if sent else "")) from None
+        err = LLMError(redact(f"{type(e).__name__}: {e}") + (UNKNOWN_NOTE if sent else ""))
+        err.unbilled = not sent
+        raise err from None
 
 
 def vision(system, prompt, images, max_tokens=900, temperature=0.2):

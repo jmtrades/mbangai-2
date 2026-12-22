@@ -299,13 +299,16 @@ def pricing_sha256():
         return None
 
 
-def prices_fingerprint(path=None):
+def prices_fingerprint(path=None, *, before_rest_meter=False):
     """A1 (20 Nov): sha256 of the PRICES only (currency, units, every model row without its 'verification' block), so a byte-different
     copy of the same table (ai_activate.py re-writes /data/ai_activation/pricing.json with verified_by/verified_at and sorted keys)
     still matches. A real price change still changes it. None when the file can't be read."""
     try:
         d = json.loads(Path(path or _pricing_path()).read_text(encoding="utf-8"))
         rows = {m: {k: v for k, v in (r or {}).items() if k != "verification"} for m, r in (d.get("models") or {}).items()}
+        if before_rest_meter:
+            # Only reconstruct the pre-upgrade table. Never omit a named chat, vision or media rate.
+            rows.pop("grok-voice-transcribe-2.0#rest", None)
         return hashlib.sha256(_canon({"currency": d.get("currency"), "units": d.get("units"), "models": rows}).encode()).hexdigest()
     except Exception:
         _sw.note("ai_ledger.prices_fingerprint")
@@ -317,7 +320,18 @@ def _standing_pricing_ok(rec) -> bool:
     if str(rec.get("pricing_sha256")) == str(pricing_sha256()): return True
     cur = prices_fingerprint()
     if cur is None: return False
-    if rec.get("pricing_prices_sha256"): return str(rec["pricing_prices_sha256"]) == cur
+    expected = rec.get("pricing_prices_sha256")
+    if expected == cur: return True
+    # The b05601cb standing approval covers chat, stream, vision and probe only.
+    # An additive, separately approved REST speech meter must not turn off those calls.
+    # Require an exact match of EVERY previous price and never grant the new meter.
+    meter = "grok-voice-transcribe-2.0#rest"
+    if "stt" not in STANDING_PURPOSES and isinstance(rec.get("models"), list) and meter not in rec["models"]:
+        if not expected and rec.get("pricing_sha256") == "0b7c89c640e1ad08132ec1bd2068945d563b74df0a6144a40b02f478a4b9b878":
+            # Legacy approval with only the byte digest of b05601cb's shipped file.
+            expected = "8140cd2ebf360257349c39d3b540cb794e89147f178c796fa26133748fc4e3c8"
+        if expected and expected == prices_fingerprint(before_rest_meter=True): return True
+    if expected: return False
     try: shipped_sha = hashlib.sha256(PRICING_FILE.read_bytes()).hexdigest()
     except Exception: _sw.note("ai_ledger._standing_pricing_ok"); return False
     return str(rec.get("pricing_sha256")) == shipped_sha and prices_fingerprint(PRICING_FILE) == cur   # older records bound the shipped file
@@ -1317,7 +1331,8 @@ def block_reason(provider=PROVIDER, model=None, unit="tokens", purpose="chat", t
             if pp: return pp[1]
             ap = _find_approval(act["approvals"], b["tenant"], b["member"], b["purpose"], provider, model) if act["state"] == "ACTIVE" else None
             if not ap and st["state"] == "ACTIVE":
-                sp = _standing_problem(st, Decimal(0), b["purpose"], provider, model, b["tenant"], _state())
+                # A zero-sized probe fits an exhausted budget. Require room for the smallest ledger unit.
+                sp = _standing_problem(st, Decimal(0), b["purpose"], provider, model, b["tenant"], _state(), hold=USD_QUANTUM)
                 if sp: return sp[1]
                 if provider == PROVIDER and supplier()["source"] == "none": return "no xAI key source (supplier missing)"
                 return None
@@ -1340,6 +1355,7 @@ def chat_real_ok():
     has been verified by a real (not stubbed, not cached) call. Model availability, mocks or placeholder pricing never count."""
     if os.environ.get("OPERATOR_LLM_STUB") == "1": return False, "load-test stub is on (no real model)"
     if os.environ.get("OPERATOR_LLM_CACHE_ONLY") == "1": return False, "cache-only replay mode (no real model)"
+    if os.environ.get("OPERATOR_LLM_CACHE", "").strip(): return False, "reply replay cache configured"
     why = block_reason(purpose="chat", tenant="owner", member="owner")
     if why: return False, why
     if not supplier()["verified"]: return False, "supplier unverified: no real xAI call has succeeded since the last failure"
