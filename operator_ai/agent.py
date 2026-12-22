@@ -4692,7 +4692,9 @@ def _run_turn(tid, mid, user, text):
         member_context.FOR_CLIENT.set(turn.chat_client)
     except Exception: member_context.FOR_CLIENT.set(None)
     raw = getattr(turn, "raw_text", None) or text
+    from . import attached_creative
     previous = None
+    photo_reply = False
     try:
         if tid:
             row = db.q("SELECT meta FROM messages WHERE thread_id=? AND role='assistant' AND id < ? ORDER BY id DESC LIMIT 1",
@@ -4701,7 +4703,13 @@ def _run_turn(tid, mid, user, text):
             if (meta.get("status") == "done" and member_context.usable_message(meta)
                     and member_context.same_client(meta, member_context.FOR_CLIENT.get())):
                 previous = meta.get("product_brief")
-        scope = offer_scope.resolve(raw, previous, lambda: member_context.profile(user))
+        # A labelled answer to the editor is copy for the pending photo,
+        # never a product name to use in a new campaign.
+        photo_reply = bool(previous and not previous.get("offer") and attached_creative._fields(raw))
+        if photo_reply:
+            scope = dict(previous)
+        else:
+            scope = offer_scope.resolve(raw, previous, lambda: member_context.profile(user))
     except (LookupError, ValueError, TypeError):
         scope = offer_scope.resolve(raw)
     if scope:
@@ -4769,7 +4777,7 @@ def _run_turn(tid, mid, user, text):
     except Exception: traceback.print_exc()
     try:
         turn.emit({"t": "status", "text": "Reading your request"})
-        from . import attached_creative, question_gate
+        from . import question_gate
         if not getattr(turn, "att_kinds", None):
             reset = question_gate.correction(text)
             if reset or (tid and _ask_get(tid) and question_gate.interrupts_intake(text)):
@@ -4797,6 +4805,8 @@ def _run_turn(tid, mid, user, text):
                 _ask_clear(tid)
             if not getattr(turn, "att_kinds", None):
                 if not scope.get("offer"):
+                    if photo_reply and attached_creative.handle(turn, user):
+                        return turn.finish()
                     turn.emit({"t": "plan", "how": "question", "tools": []})
                     turn.say(offer_scope.QUESTION, pace=False)
                     return turn.finish()

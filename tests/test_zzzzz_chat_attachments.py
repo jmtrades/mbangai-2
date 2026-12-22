@@ -262,3 +262,19 @@ def test_mixed_upload_names_only_the_unreadable_attachment(chat):
         "Attachment 1 has readable content" in msg["text"]
         and "couldn't read attachment 2" in msg["text"]
     )
+
+
+def test_eco_ask_then_copy(chat, monkeypatch):
+    monkeypatch.setattr(llm, "available", lambda: False)
+    monkeypatch.setattr(llm, "_proxied", lambda: False)
+    monkeypatch.setattr(
+        member_context, "profile", lambda *a, **kw: {"offer": "Fitness coaching"}
+    )
+    tid, msg = post(chat, "Make an ecom ad with my photo", [upload(chat)])
+    assert "headline" in msg["text"].lower()
+    _, msg = post(chat, "Headline: Stoneware mugs\nCTA: Browse mugs", [], tid)
+    new = saved(chat, msg)
+    assert (
+        new["copy"]["headline"] == "Stoneware mugs"
+        and new["copy"]["cta"] == "Browse mugs"
+    )

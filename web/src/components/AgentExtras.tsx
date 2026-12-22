@@ -318,12 +318,21 @@ function PhotoPreview({src, name, compact = false}: {src: string; name: string; 
     className={compact ? "size-10 shrink-0 rounded object-cover" : "max-h-40 max-w-[220px] rounded-[12px] border border-border object-cover"} />;
 }
 export function AttachChips({ att }: { att: ReturnType<typeof useAttachments> }) {
+  const group = React.useRef<HTMLDivElement>(null);
+  const firstError = att.items.find(item => item.err)?.key;
+  // On phones the draft can be scrolled behind the header when the picker closes.
+  // Bring the first failed file into reach without focusing the keyboard.
+  React.useLayoutEffect(() => {
+    if (!group.current) return;
+    const target = group.current.querySelector("[role=alert], [data-upload-error]") ?? group.current;
+    target.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [firstError, att.items.length, att.notice]);
   if (!att.items.length && !att.notice) return null;
   return (
-    <div className="flex max-h-[26dvh] flex-wrap gap-2 overflow-y-auto px-4 pt-3" aria-label="Attachments" role="group">
+    <div ref={group} className="flex max-h-[26dvh] flex-wrap gap-2 overflow-y-auto px-4 pt-3" aria-label="Attachments" role="group">
       {att.notice && <div role="alert" className="text-xs text-warn">{att.notice} <button type="button" onClick={att.dismiss} className="underline">Dismiss</button></div>}
       {att.items.map((x) => { const I = kindIcon(x.kind); return (
-        <span key={x.key} className={cn("inline-flex max-w-full sm:max-w-[320px] items-center gap-2 rounded-[10px] border px-2.5 py-1.5 text-[12px]", x.err ? "border-warn/40 bg-warn/5" : "border-border bg-background")}>
+        <span key={x.key} data-upload-error={x.err ? true : undefined} className={cn("inline-flex max-w-full sm:max-w-[320px] items-center gap-2 rounded-[10px] border px-2.5 py-1.5 text-[12px]", x.err ? "border-warn/40 bg-warn/5" : "border-border bg-background")}>
           {x.busy && x.pct != null && x.pct < 100 ? <span className="relative size-6 shrink-0 overflow-hidden rounded bg-muted" role="progressbar" aria-valuenow={x.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Uploading ${x.name}`}><span className="absolute inset-x-0 bottom-0 bg-signal/60" style={{ height: `${x.pct}%` }} /></span> : x.preview ? <PhotoPreview src={x.preview} name={x.name} compact /> : x.busy ? <Loader2 size={14} className="animate-spin text-muted-foreground" /> : <I size={14} className="text-muted-foreground" />}
           <span className="min-w-0"><span className="block truncate font-medium">{x.name}</span>
             <span aria-live="polite" className={cn("block text-[11px] leading-snug", x.err ? "text-warn" : "text-muted-foreground")}>
