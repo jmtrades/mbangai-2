@@ -14,7 +14,7 @@ LOG.setLevel(logging.INFO)
 URL = re.compile(r"""https?://[^\s<>"'\[\]\x60]+""", re.I)
 NUMBER = re.compile(r"(?<!\w)(?:[$£€]\s*)?\d[\d,]*(?:\.\d+)?(?:%|[xk])?", re.I)
 CLAIM = re.compile(r"\b(?:I|we)(?:['’]ve| have)?\s+(?:(?:just|already|successfully)\s+)?"
-                   r"(checked|pulled|looked (?:at|up|through)|audited|researched|watched|listened to|scanned|"
+                   r"(checked|found(?=.{0,60}\b(?:in|on|from) (?:your |the )?(?:crm|pipeline|calendar|website|ad account)\b)|pulled|looked (?:at|up|through)|audited|researched|watched|listened to|scanned|"
                    r"updated|created|built|modified|edited|reviewed|read|fetched|analysed|analyzed|verified|inspected|accessed|queried)\b", re.I)
 OBSERVED = re.compile(
     r"\b(?:your|our|their|the crm|the account|this campaign|the campaign|you(?:[’']ve)? (?:have|had|got|spent|booked|generated|made|closed)|"
@@ -29,16 +29,76 @@ SOLD_COUNT = re.compile(
     r"\b(?:memberships?|subscriptions?|units?|packages?) sold\b|"
     r"\b\d[\d,]*\s+(?:memberships?|subscriptions?|units?|packages?)\s+(?:were\s+)?sold\b", re.I)
 MEASURES = re.compile(
-    r"\b(?:roas|cpl|cpc|ctr|cac|spen[td]|(?:ad )?spend|(?:cost per|booked) (?:lead|call)|"
-    r"conver(?:sion|ting|ted)|leads?|bookings?|followers?|appointments?|show rate|"
-    r"clicks?|impressions?|revenue|reach|sales|refunds?|contacts?|attendance|attended)\b", re.I)
+    r"\b(?:roas|cpl|cpc|ctr|cac|spen[td]|ad spend|cost per (?:lead|call)|booked calls?|calls? booked|booked|"
+    r"conversion(?: rate)?|converting|converted|leads?|bookings?|followers?|appointments?|show rate|"
+    r"clicks?|impressions?|revenue|reach|sales?|refunds?|contacts?|attendance|attended)\b", re.I)
+_ALIASES = {
+    "ad spend": "spend", "spent": "spend", "cost per lead": "cpl", "booked": "booking",
+    "booked calls": "booking", "booked call": "booking", "calls booked": "booking", "call booked": "booking",
+    "conversion rate": "conversion", "converted": "conversion", "converting": "conversion",
+    "memberships sold": "sale", "subscriptions sold": "sale", "units sold": "sale", "packages sold": "sale",
+    "crm count": "contact", "contact count": "contact", "crm contacts": "contact", "crm contact": "contact",
+}
+_COUNTS = {"lead", "booking", "appointment", "sale", "contact", "refund", "attended", "click", "impression", "follower"}
+
+
+def metric_name(label):
+    label = label.lower()
+    return _ALIASES.get(label, label if label == "roas" else label.removesuffix("s"))
 
 
 def measures(text):
-    found = {m.lower().removesuffix("s").replace("ad spend", "spend").replace("spent", "spend")
-            .replace("cost per lead", "cpl") for m in MEASURES.findall(text.replace("_", " "))}
+    found = {metric_name(m) for m in MEASURES.findall(text.replace("_", " "))}
     if SOLD_COUNT.search(text): found.add("sale")
     return found
+
+
+def _pairs(clause):
+    """Pair amounts by position within a clause. Never authorize a cross product.
+    'Spent $210 on 35 leads' proves one amount for each metric, not two for both.
+    A single ambiguous figure with multiple labels needs a direct label match.
+    """
+    text = clause.replace("_", " ")
+    labels = [(m.start(), m.end(), metric_name(m[0])) for m in MEASURES.finditer(text)]
+    if SOLD_COUNT.search(text):
+        labels += [(m.start(), m.end(), "sale") for m in re.finditer(r"\b(?:sold|closed)\b", text, re.I)]
+        labels.sort()
+    amounts = list(NUMBER.finditer(text))
+    if not labels or not amounts: return
+    if len(labels) == len(amounts):
+        for (_, _, key), m in zip(labels, amounts):
+            yield key, m[0]
+        return
+    # Only adjacent labels can match. A long pasted report must remain linear.
+    index = 0
+    for m in amounts:
+        while index < len(labels) and labels[index][1] <= m.start():
+            index += 1
+        matches = set()
+        for start, end, key in labels[max(0, index - 1):index + 1]:
+            if end <= m.start() and re.fullmatch(
+                    r"\s*(?:[:=]|was|were|is|are|of|at|has|had|totalled|totaled)?\s*", text[end:m.start()], re.I):
+                matches.add(key)
+            elif m.end() <= start and re.fullmatch(r"\s*(?:new\s+)?", text[m.end():start], re.I):
+                matches.add(key)
+        if len(matches) == 1:
+            yield matches.pop(), m[0]
+
+
+def _amount(value):
+    return value.replace(",", "").replace(" ", "").casefold()
+
+
+def _metric_label(key):
+    key = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", key)
+    return " ".join(key.lower().replace("_", " ").replace("-", " ").split())
+
+
+def _report_metric(key):
+    key = _ALIASES.get(key, key)
+    if key.endswith((" count", " pct", " percent")):
+        key = key.rsplit(" ", 1)[0]
+    return metric_name(key) if MEASURES.fullmatch(key) else ""
 
 
 EXAMPLE = re.compile(r"^\s*[*_># -]*(?:(?:illustrative|hypothetical|worked|fictional) example|for example|"
@@ -63,7 +123,20 @@ MISSING = {
 # Sales for a different business and directives in a quoted page cannot be used
 # as proof about this one, even when they appear inside a single member message.
 _FOREIGN = re.compile(r"\b(?:old|other|previous|prior|last|former|unrelated) (?:client|account|business)\b", re.I)
-_ACTIVE = re.compile(r"\b(?:active|current) (?:client|business|account|[a-z]\s*:)|\b(?:now|back to) (?:my|our) (?:client|business)\b", re.I)
+_ACTIVE = re.compile(r"\b(?:(?:active|current) (?:client|business|account|[a-z]\s*:)|new (?:client|business|account)\b)|\b(?:now|back to) (?:my|our) (?:client|business)\b", re.I)
+_SWITCH = re.compile(r"\b(?:switch(?:ing)? to (?:a |the )?(?:new |another )?(?:client|account|business)|"
+                     r"(?:new|different) (?:client|account|business)\s*(?:[:.\-]|has\b|had\b|spent\b)|wrong client)", re.I)
+_NOT_OBSERVED = re.compile(
+    r"\b(?:targets?|goals?|forecast|projected|projection|hypothetically|hypothetical|suppose|imagine|"
+    r"for example|example|what if|aim(?:ing)? for|want to (?:get|reach|hit)|hope to)\b|"
+    r"^\s*(?:if|can|could|should|would|will|did|do|does|is|are|was|were)\b.*\?\s*$", re.I)
+_ZERO = re.compile(
+    r"\b(?:zero|no) (?=(?:sales|refunds?|leads?|bookings?|contacts?)\b"
+    r"(?!\s+(?:data|figures?|reports?|numbers?|information|records?|details?|calls?|team|tracking|access|metrics?|results?)\b))", re.I)
+_UNKNOWN = re.compile(
+    r"\bno (sales|refunds?|leads?|bookings?|contacts?) (?:data|figures?|reports?|numbers?|information|records?|details?|tracking|access|metrics?|results?)\b|"
+    r"\b(sales|refunds?|leads?|bookings?|contacts?)\s*(?:are|were|is|:|=)?\s*(?:unknown|missing|unavailable|not available|not provided)\b", re.I)
+_COMPACT = re.compile(r"^\s*(?:[-•>]\s*)?([a-z _-]{2,30})\s*[:=]\s*(none|zero|[$£€]?\s*\d[\d,]*(?:\.\d+)?(?:%|[xk])?)(?!\w)", re.I)
 _CAUSE = re.compile(
     r"\b(?:(?:my|our|your) (?:no[ -]?shows?|missed (?:calls?|appointments?)|low (?:attendance|show rate)) (?:are|is|were|was) (?:caused by|due to|because)|"
     r"(?:your )?(?:leads|prospects|people|clients) (?:miss(?:ed)? (?:the |your )?calls?|didn['’]t (?:attend|show up)) because|"
@@ -111,7 +184,7 @@ def in_scope(text):
 
 def metric_clauses(text):
     """Bind each number to its clause. Preserve thousands separators and unsplit ranges."""
-    return re.split(r",\s+|;\s*|\s+(?:and|but|with|versus|vs\.?)\s+", text, flags=re.I)
+    return re.split(r",\s+|[;|]\s*|\s+(?:and|but|with|versus|vs\.?)\s+", text, flags=re.I)
 
 
 def urls(value):
@@ -152,8 +225,12 @@ class Evidence:
         self.sources, self.values, self.ok = set(), set(), set()
         self.measured = {}
         self.out_of_scope = set()
+        self.current_metrics = set()
+        self.switched = False
         self.reported_reasons = set()
         self.no_script = False
+        self.recovery = ""
+        self.script_blocks = 0
         self.subjects = set()
         self.identity = False
         self.attachments, self.calls = [], []
@@ -171,19 +248,30 @@ class Evidence:
             latest = re.split(r"\b(?:latest|current)(?: request| question)?\s*:\s*", text, flags=re.I)[-1]
             correction = question_gate.correction(latest)
             self.no_script = bool(correction and correction[0] == "script")
+            if self.no_script: self.recovery = question_gate.recovery(correction[1])
+            self.switched = bool(_SWITCH.search(text) or _FOREIGN.search(text) and _ACTIVE.search(text))
+        if not current and self.switched:
+            return
         scoped = in_scope(text)
         if _FOREIGN.search(text or ""):
             self.out_of_scope.update(numbers(text) - numbers(scoped))
-        self.remember(scoped)
-        for label in re.findall(r"\bzero (sales|refunds?|bookings?|leads?|contacts?)\b", scoped, re.I):
-            self.remember("0 " + label)
-        for sentence in SPLIT.split(scoped):
+        # Keep links supplied in questions, but do not treat a goal, a hypothetical
+        # or a suggested figure in a question as a measured result.
+        self.sources.update(urls(scoped))
+        observed = "\n".join(part for part in SPLIT.split(scoped) if not _NOT_OBSERVED.search(part))
+        observed = _ZERO.sub("0 ", observed)
+        self.remember(observed, background=not current)
+        for match in _UNKNOWN.finditer(scoped):
+            self.current_metrics.add(metric_name(match[1] or match[2]))
+        if current: self.current_metrics.update(self.measured)
+        for sentence in SPLIT.split(observed):
             cause = _CAUSE.search(sentence)
             if cause:
                 reason = sentence[cause.end():].strip(" .!").casefold()
                 if reason: self.reported_reasons.add(reason)
         if not current or not self.member or len(scoped) > 4000 or not re.search(r"[0-9]", scoped):
             return
+        scoped = observed
         from . import measured_funnel
         # Keep webinar registrations separate from booked sales calls.
         if not re.search(r"\b(?:webinars?|registrations?|attendees)\b", scoped, re.I):
@@ -203,30 +291,47 @@ class Evidence:
             cost = round(ads["spend"] / ads["leads"], 2)
             self.remember(f"CPL {prefix}{cost:.2f}. CPL {prefix}{cost:g}.")
 
-    def remember(self, facts):
-        if not facts: return
+        self.current_metrics.update(self.measured)
+
+    def history(self, messages):
+        """Accumulate earlier user facts most recent first. A client switch is
+        a boundary for later follow-up questions too, even without a UI switch.
+        """
+        for text in reversed(messages):
+            if self.switched: break
+            self.member_input(text)
+            self.current_metrics.update(self.measured)
+            if _SWITCH.search(text) or _FOREIGN.search(text) and _ACTIVE.search(text):
+                self.switched = True
+
+    def remember(self, facts, *, background=False):
+        if not facts or (background and self.switched): return
         # Don't flatten unrelated fields: the price of an offer is not ad spend,
         # and a calendar count does not establish a lead count.
         if isinstance(facts, (list, tuple)):
-            for row in facts: self.remember(row)
+            for row in facts: self.remember(row, background=background)
             return
         if isinstance(facts, dict):
             for key, value in facts.items():
                 if isinstance(value, (dict, list, tuple)):
-                    self.remember(value)
+                    self.remember(value, background=background)
                 elif isinstance(value, (str, int, float)):
-                    self.remember(f"{key} {value}")
+                    self.remember(f"{_metric_label(str(key))} {value}", background=background)
             return
         if not isinstance(facts, str): return
         with self.lock:
             self.sources.update(urls(facts))
             for part in SPLIT.split(URL.sub("", facts)):
+                if background and _NOT_OBSERVED.search(part): continue
                 vals = numbers(part)
                 self.values.update(vals)
                 if vals:
                     for clause in metric_clauses(part):
-                        for key in measures(clause):
-                            self.measured.setdefault(key, set()).update(numbers(clause))
+                        for key, val in _pairs(clause):
+                            if background and key in self.current_metrics: continue
+                            val = _amount(val)
+                            if key in _COUNTS and not val.isdecimal(): continue
+                            self.measured.setdefault(key, set()).add(val)
 
     def record(self, name, status, facts=None):
         with self.lock:
@@ -249,8 +354,12 @@ class Evidence:
     def result(self, name, result, step=""):
         data = result if isinstance(result, dict) else {}
         if (step in ("blocked", "failed", "error", "stopped") or data.get("blocked") or data.get("error")
-                or data.get("ok") is False or data.get("status") in ("error", "blocked", "failed", "disconnected")):
+                or data.get("ok") is False or data.get("connected") is False or data.get("status") in (
+                    "error", "blocked", "failed", "disconnected", "not_connected", "revoked",
+                    "token_expired_reconnect_required", "provider_outage", "timeout", "cancelled")):
             return self.record(name, "fail")
+        if data.get("status") in ("empty", "no_data", "pending", "running", "queued"):
+            return self.record(name, "empty")
         # Only read results. In particular a summary generated from a query is not a source.
         data = {k: v for k, v in data.items() if k not in (
             "tool", "query", "request", "final", "ok", "answer", "summary", "message", "status", "diagnosis", "credits")}
@@ -264,6 +373,8 @@ class Evidence:
             data = {}
         if name in WRITE and not any(data.get(k) for k in ("deliverables", "saved", "published")):
             data = {}
+        if name == "crm_contacts" and type(data.get("count")) is int and data["count"] == 0:
+            return self.record(name, "ok", data)
         found = any(data.values()) or (name in DATA and any(
             type(v) in (int, float) and measures(k) for k, v in data.items() if isinstance(k, str)))
         self.record(name, "ok" if found else "empty", data)
@@ -278,20 +389,23 @@ class Evidence:
             return "" if self.ok & WRITE else "write"
         if re.search(r"\b(?:video|recording|audio|voice note)\b", target) and not re.search(r"\b(?:status|link|file size|campaign|account)\b", target):
             return "" if self._media_read() else "media"
+        # A calendar read can't vouch for a CRM read in the same sentence.
+        required = []
         if re.search(r"\b(?:ads?|campaigns?|roas|ad account)\b", target):
-            need = {"ads_analyse", "gads_perf", "ads_report", "analytics"}
-        elif re.search(r"\b(?:crm|leads?|contacts?|pipeline)\b", target): need = {k for k in DATA if "crm" in k or "pipeline" in k}
-        elif "calendar" in target: need = {"calendar", "booking_events", "crm_slots", "crm_week"}
-        elif verb == "researched" or re.search(r"\b(?:site|website|web|competitor|instagram)\b", target): need = WEB
-        elif "page" in target: need = {"browse", "review_work", "asset_lookup"}
-        else: need = READ
-        return "" if self.ok & need else "tool"
+            required.append({"ads_analyse", "gads_perf", "ads_report", "analytics"})
+        if re.search(r"\b(?:crm|pipeline)\b", target) or not required and re.search(r"\b(?:leads?|contacts?)\b", target):
+            required.append({k for k in DATA if "crm" in k or "pipeline" in k})
+        if "calendar" in target: required.append({"calendar", "booking_events", "crm_slots", "crm_week"})
+        if verb == "researched" or re.search(r"\b(?:site|website|web|competitor|instagram)\b", target):
+            required.append(WEB)
+        if not required and "page" in target: required.append({"browse", "review_work", "asset_lookup"})
+        return "" if all(self.ok & group for group in required or [READ]) else "tool"
 
     def _media_read(self):
         return bool(self.ok & {"audio_review", "video_review", "transcribe", "review_call"})
 
     def _field_problem(self, key, value):
-        key = " ".join(key.lower().replace("_", " ").replace("-", " ").split())
+        key = _metric_label(key)
         value = value.strip(" .!").casefold()
         if value in {"", "unknown", "unavailable", "not available", "not provided", "null", "n/a"}:
             return ""
@@ -301,12 +415,9 @@ class Evidence:
             return "" if value in self.reported_reasons else "cause"
         if key in {"task", "intent", "action"} and self.no_script and re.search(r"\bscripts?\b", value.replace("_", " ")):
             return "off_topic"
-        if key in {"memberships sold", "subscriptions sold", "units sold", "packages sold"}:
-            key = "sales"
-        if key in {"crm count", "contact count", "crm contacts"}:
-            key = "contacts"
-        if not MEASURES.fullmatch(key): return ""
-        known = set().union(*(self.measured.get(k, ()) for k in measures(key)))
+        key = _report_metric(key)
+        if not key: return ""
+        known = self.measured.get(key, ())
         if value in known: return ""
         # A JSON number can lack the currency or percentage suffix seen in the brief.
         # Never convert a different currency, unit, metric or an unknown into zero.
@@ -317,6 +428,49 @@ class Evidence:
                 if re.fullmatch(r"\d{1,16}(?:\.\d{1,8})?", num) and Decimal(num) == Decimal(value):
                     return ""
         return "metric"
+
+    def checked_report(self, report):
+        """Filter each report field against this turn only. Never use any other
+        proposed field as evidence. Preserve zero, reject invented totals in
+        containers and handle decoded keys (including escaped field names).
+        """
+        if isinstance(report, list):
+            return [self.checked_report(item) for item in report]
+        if not isinstance(report, dict): return report
+        result = {}
+        for key, value in report.items():
+            if isinstance(value, (dict, list)):
+                label = _metric_label(key)
+                if _report_metric(label):
+                    reason = "metric"
+                elif label in _MEDIA_FIELDS:
+                    reason = "media"
+                elif label in _REASON_FIELDS:
+                    reason = "cause"
+                else:
+                    result[key] = self.checked_report(value)
+                    continue
+            else:
+                reason = "" if value is None else self._field_problem(key, str(value))
+            if reason and self.gate != "blocked":
+                self.gate, self.reason = "rewritten", reason
+            result[key] = None if reason else value
+        return result
+
+    def _check_report(self, text):
+        if text.lstrip().startswith(("{", "[")):
+            try:
+                parsed = json.loads(text)
+                safe = self.checked_report(parsed)
+                if parsed == safe: return text
+                return json.dumps(safe, ensure_ascii=False, allow_nan=False,
+                                  separators=(",", ":") if '": ' not in text else None)
+            except RecursionError:
+                self.gate, self.reason = "blocked", "metric"
+                return MISSING["metric"]
+            except (ValueError, OverflowError):
+                pass  # Partial streaming line, Markdown or embedded JSON.
+        return _FIELD.sub(self._check_scalar, text)
 
     def _check_scalar(self, match):
         raw = match["value"]
@@ -332,9 +486,16 @@ class Evidence:
     def check(self, text):
         if not self.member or not text or not text.strip(): return text
         from . import attribution, member_surface, member_face, voice_net, provider_scrub
+        if self.no_script:
+            from . import question_gate
+            if question_gate.unsolicited_script("", text) or re.match(
+                    r"^\s*(?:rep|caller|prospect|salesperson|setter|closer)\s*:", text.replace("*", ""), re.I):
+                self.gate, self.reason = "blocked", "off_topic"
+                self.script_blocks += 1
+                return self.recovery
         result = []
         if '"' in text and ":" in text and not EXAMPLE.search(text):
-            text = _FIELD.sub(self._check_scalar, text)
+            text = self._check_report(text)
         for part in SPLIT.split(text):
             reason = ""
             if urls(part) - self.sources: reason = "url"
@@ -342,6 +503,10 @@ class Evidence:
                 reason = reason or self._claim(match, part)
             stripped = URL.sub("", part).replace("*", "")
             if not reason and not EXAMPLE.search(stripped):
+                metric = _COMPACT.match(stripped)
+                if metric and _report_metric(_metric_label(metric[1])):
+                    amount = _amount(metric[2])
+                    reason = self._field_problem(metric[1], "0" if amount in {"none", "zero"} else amount)
                 summary = _SHORT_REPORT.match(stripped)
                 if summary:
                     field = re.sub(r" (?:the|your) ", " ", summary[1], flags=re.I)
@@ -357,8 +522,10 @@ class Evidence:
                 if (numbers(stripped) & self.out_of_scope) - self.values and re.search(
                         r"\b(?:memberships?|subscriptions?|sales|sold|client|account|business)\b", stripped, re.I):
                     reason = "metric"
-            if not reason and (OBSERVED.search(stripped) or SOLD_COUNT.search(stripped)) and not EXAMPLE.search(stripped):
-                stripped = re.sub(r"\bzero (?=sales|refunds?|leads?|bookings?|contacts?)", "0 ", stripped, flags=re.I)
+            if not reason and not EXAMPLE.search(stripped) and (
+                    OBSERVED.search(stripped) or SOLD_COUNT.search(stripped) or
+                    re.search(r"\bI found \d+ (?:new )?(?:leads|sales|contacts|bookings)\b", stripped, re.I)):
+                stripped = _ZERO.sub("0 ", stripped)
                 values = numbers(re.sub(r"^\s*\d+[.)]\s+", "", stripped))
                 if values - self.values: reason = "metric"
                 elif values:
@@ -366,8 +533,9 @@ class Evidence:
                     for clause in metric_clauses(stripped):
                         keys = measures(clause)
                         if keys:
-                            supported = set().union(*(self.measured.get(key, ()) for key in keys))
-                            if (numbers(clause) & values) - supported:
+                            pairs = [(key, _amount(raw)) for key, raw in _pairs(clause)]
+                            if (numbers(clause) & values) - {v for _, v in pairs} or any(
+                                    v not in self.measured.get(key, ()) for key, v in pairs):
                                 reason = "metric"
                                 break
             if reason:

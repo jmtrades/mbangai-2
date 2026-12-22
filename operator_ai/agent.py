@@ -558,6 +558,7 @@ class Turn:
 
     def _put(self, g, out, save=True):
         """Emit guarded text; the first piece of a new say()/stream() starts a new paragraph."""
+        if getattr(g, "_off_topic", False): return
         if not getattr(g, "_started", False):
             g._started = True
             if getattr(self, "text", "") and not self.text.endswith("\n\n"): self.emit({"t": "delta", "text": "\n" if self.text.endswith("\n") else "\n\n"}, save=False)
@@ -567,7 +568,13 @@ class Turn:
         except Exception: pass
         try: out = Turn._renumber(self, out)   # C-19: a streamed list a guard took an item out of still counts 1, 2, 3
         except Exception: pass
+        proof = self.__dict__.get("evidence")
+        before = proof.script_blocks if proof else 0
         self.emit({"t": "delta", "text": out}, save=save)
+        if proof and proof.script_blocks > before:
+            # Drop the rest of this unwanted script, even when the model streams
+            # the next line separately. A fresh say/stream gets a fresh guard.
+            g._off_topic = True
 
     def say(self, text, pace=True, facts="", post=None):
         """Show a line as a stream (pacing only). Every segment passes the meaning guard before it is emitted. -> the text shown."""
@@ -4638,15 +4645,15 @@ def _run_turn(tid, mid, user, text):
         if not hasattr(turn, "chat_client"): turn.chat_client = for_client(tid, user)
         member_context.FOR_CLIENT.set(turn.chat_client)
     except Exception: member_context.FOR_CLIENT.set(None)
-    if turn.evidence.member:
-        try: turn.evidence.remember(member_context.profile(user))
-        except Exception: turn.evidence.record("profile", "fail")
     try: member_data_guard.start(member_data_guard.spans_from_text(text) | {s for h in _hist(tid, 30) if h["role"] == "user" for s in member_data_guard.spans_from_text(h["text"])})   # t961u
     except Exception: member_data_guard.start()
     try:   # gp7: stories the member told us themselves may be used in copy; anything else first-person becomes a placeholder
         from . import story_guard as _sg, member_memory as _mmm
         _own = [text or ""] + [h["text"] or "" for h in _hist(tid, 30) if h["role"] == "user"]
-        for _prior_text in _own[1:]: turn.evidence.member_input(_prior_text)
+        turn.evidence.history(_own[1:])
+        if turn.evidence.member:
+            try: turn.evidence.remember(member_context.profile(user), background=True)
+            except Exception: turn.evidence.record("profile", "fail")
         _sg.MEMBER_TEXT.set("\n".join(_own)[:200000])   # set first: a memory read that fails must not lose what the member typed
         _un = (user or {}).get("username", "") if isinstance(user, dict) else str(user or "")   # nextround 15 Dec: list_ takes the username (the dict raised, so this was never set)
         if _un and not member_context.FOR_CLIENT.get() and not _mmm.scenario(text): _sg.MEMBER_TEXT.set("\n".join(_own + [r.get("text") or "" for r in _mmm.list_(_un, kinds=_mmm.MEMBER_SAID, limit=200)])[:200000])   # only what the member told us: a chat recap quotes OUR reply
