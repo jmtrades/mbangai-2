@@ -129,8 +129,11 @@ def _run_student(question, history=None, student=None, _started=None, no_budget=
                 elif empty_honest(out.get("answer")) or out.get("answer") in _NOT_COVERED_I18N.values():   # C-09: nothing said -> 0 in chat too
                     _fb.void_charge(); _fb.void_reason(NOT_COVERED_CHARGE_NOTE)
                 else:   # inside a chat turn's charge (agent chat): the turn's one row is labelled a short answer, not a coach answer
-                    try: usage.relabel("Short answer"); usage.cap_open(usage.chat_quick_price())   # E-11: at most the chat_quick price
-                    except Exception: pass
+                    usage.relabel("Short answer")
+                    if usage.one_charge_active() and not usage.cap_open(usage.chat_quick_price()):
+                        # cap_open only accepts positive caps. A free quick reply must not
+                        # fall through to the normal metered turn charge.
+                        _fb.void_charge()
                 out["cost_credits"] = 0; out["charge"] = "no_charge"
                 try: db.x("UPDATE runs SET output=json_set(output,'$.cost_credits',0,'$.charge','no_charge') WHERE id=? AND json_valid(output)", (out.get("_run_id"),))
                 except Exception: pass

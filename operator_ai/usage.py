@@ -270,10 +270,13 @@ def turn_side_spent(n):
     with _ONE_LOCK: box["side"] = float(box.get("side") or 0) + float(n or 0)
 
 def chat_quick_price():
+    """The short-answer cap is an action price. Keep the old ceiling even if a new book charges more."""
     try:
         from . import price_book
-        return float(price_book.estimate("chat_quick")["credits"])
-    except Exception: _sw.note("usage.chat_quick_price"); return 12.0
+        return min(12.0, float(price_book.action_credits("chat_quick")))
+    except Exception:
+        _sw.note("usage.chat_quick_price")
+        return 0.0   # never guess a price when the active book is unreadable
 
 CHAT_TURN_MAX_CREDITS = 30.0
 
