@@ -478,6 +478,9 @@ def rules_copy(a, brand):
     h1 = f"We help {who} {r}" + (f" using the {mech}" if mech else "") + (f" in {tf}" if tf else "") + "."
     h2 = f"The {_short(offer, 50)} that helps {who} {r}, even if you've tried before."
     h3 = f"How {who} can {r}."
+    start = f"What would help you {r}?"
+    discussion = start + (f" On the call we'll walk through {mech} using your example." if mech
+                          else f" Bring one example to the call and we'll see where {offer} could help.")
     sub = f"Watch this short video to see how it works, who it's for, and what happens next, so you can decide if a call makes sense."
     script = {}
     for L in ("short", "long"):
@@ -485,8 +488,7 @@ def rules_copy(a, brand):
         say = [
             f"If you're one of the {who} who wants to {r}, this video is for you. In the next few minutes I'll show you how it works, who it's for, and how to get started.",
             f"I'm the person behind {brand}. I work with {who} on exactly this. [Add one real, specific credibility point here: years doing it, who you've worked with, what you've done yourself.]",
-            f"Most {who} have tried to {r} before. The usual fixes fail because they treat the symptom, not the cause." + (f" That's why I built the {mech}." if mech else "") +
-            (" Walk through the three biggest mistakes you see, and why now is the right time to fix them." if more else ""),
+            discussion + (" Think about what you've tried so far and the part you still need help with." if more else ""),
             f"Here's the offer: {offer}." + (f" It's {price}." if price else " [Say your price here: the page states it too.]") + " I'll walk you through exactly what you get and how it works, step by step.",
             "You might be thinking: will this work for me, do I have the time, is it worth the money? " + ("[Take each one in turn and answer it honestly, using the real questions people ask you on calls.]" if more else "[Answer each one in a sentence, honestly.]"),
             f"This is for {who} who are ready to put the work in. It's not for {not_for}.",
@@ -497,16 +499,16 @@ def rules_copy(a, brand):
         script[L] = [{"n": i + 1, "section": s, "time": TIMES[L][i], "say": say[i]} for i, s in enumerate(SECTIONS)]
     return {
         "headlines": [h1, h2, h3], "headline": h1, "sub": sub, "eyebrow": f"For {who}",
-        "chapters": [f"Why most {who} stay stuck", "How it works, step by step", "What you get and what it costs", "Who it's for (and who it isn't)"],
+        "chapters": [f"Where to begin with {offer}", "How it works, step by step", "What you get and what it costs", "Who it's for (and who it isn't)"],
         "bullets": [f"A clear plan to {r}", "What to stop doing straight away", "How the programme works week by week", "Exactly what happens on the call"],
         "for": [f"{_cap(who)} who want to {r}", "You can make time each week to do the work", "You want a plan, not more information"],
         "not_for": [_cap(not_for)] + (["Anyone after a quick fix"] if "quick fix" not in not_for.lower() else []) + ["Anyone not ready to start in the next 90 days"],
         "letter": [{"h": "Is this for you?", "p": f"If you're one of the {who} who wants to {r}, this page is for you. It shows how it works, who it's for, and how to get started."},
-                   {"h": "Why the usual fixes don't stick", "p": f"Most {who} have tried to {r} before. The usual fixes fail because they treat the symptom, not the cause." + (f" That's why we built the {mech}." if mech else "")},
+                   {"h": "What to bring to the call", "p": discussion},
                    {"h": "What we do", "p": f"{_cap(offer)}." + (f" The investment is {price}." if price else "") + " On a short call we walk you through exactly what you get, how it works week by week, and whether it's the right fit."},
                    {"h": "Will it work for me?", "p": f"That's what the call is for. We'll look at where you are now and tell you straight if it isn't the right fit, and point you somewhere better."}],
         "faq": [{"q": "What happens on the call?", "a": "We look at where you are now, whether this is the right fit, the price and when you'd start. No pressure either way."},
-                {"q": "How much time does it take?", "a": "Tell people the real weekly time it takes here."},
+                {"q": "How much time does it take?", "a": "Bring your weekly schedule to the call. We can check what fits before you decide."},
                 {"q": "What if it isn't right for me?", "a": "Then we'll say so on the call, and point you somewhere better."}],
         "cta": "Apply for a call", "script": script,
         "confirm": {"headline": "Your call is booked: 2 quick steps before we speak",

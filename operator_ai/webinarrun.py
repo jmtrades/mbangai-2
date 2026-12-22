@@ -85,6 +85,11 @@ EXTRA_VERBS = {"raise", "sell", "fill", "sleep", "stop", "run", "hire", "price",
 def _res(r):
     if not r: return "get the result they want"
     w = (str(r).strip().split() or [""])[0].lower()
+    # A topic can be a noun phrase, not an outcome. Preserve its meaning
+    # rather than attaching a second verb ("get Choosing a glaze").
+    if len(w) >= 5 and w.endswith("ing") and w not in EXTRA_VERBS and w not in V.VERBS:
+        topic = str(r).strip().rstrip(".")
+        return "learn about " + (topic[:1].lower() + topic[1:] if not topic[:2].isupper() else topic)
     return str(r).strip().rstrip(".") if w in EXTRA_VERBS else V._res(r)
 def _works(x): return f"{x} work" if re.search(r"[^s]s$", (x or "").strip()) else f"{x} works"
 
@@ -195,7 +200,7 @@ def ads_for(a, c, pr=None):
     niche = a.get("niche") or ""; pr = pr or promises({"mode": a.get("mode"), "duration_min": a.get("duration_min"), "qa_staffed": a.get("qa_staffed")})
     ask = "ask your own questions live" if pr["live_qa"] else "send your questions in the chat"; qa_tail = " Live Q&A at the end." if pr["live_qa"] else " Your questions answered by " + ("the team." if pr["chat_qa"] else "email afterwards.")
     hooks = {"plain": (f"For {who}: a free training on how to {r}.", f"Tired of {pain}?" if pain else f"Still trying to {r}?", f"How {mech} works, explained step by step." if mech else "The steps, in order."),
-             "direct": (f"{_cap(who)}: stop guessing. Here's how to {r}.", f"{_cap(pain)} isn't a willpower problem." if pain else f"You don't need more information to {r}.", f"{_cap(mech)}. No fluff. One hour." if mech else "One hour. The method. Your questions."),
+             "direct": (f"For {who} who want to {r}.", f"{_cap(pain)} isn't a willpower problem." if pain else f"You don't need more information to {r}.", f"{_cap(mech)}. No fluff. One hour." if mech else "One hour. The method. Your questions."),
              "warm": (f"If you're one of the {who} who wants to {r}, this is for you.", f"If {pain} has been weighing on you, you're not alone." if pain else "You don't have to work this out alone.", f"Come and see how {mech} could fit your week." if mech else "A gentle, step-by-step session."),
              "playful": (f"Calling all {who}! Want to {r}?", f"Bye bye, {pain}." if pain else "Less faff, more progress.", f"Meet {mech}: your new favourite plan." if mech else "Three parts. Zero boring bits.")}[v if v in VOICES else "plain"]
     angles = ("outcome", "pain", "method")
@@ -224,6 +229,13 @@ def default_pillars(a):
     if mech: p2 = {"t": f(t2), "b": [f(x) for x in b2]}
     else: p2 = {"t": "The approach that works instead", "b": ["The steps, in order", "What to focus on first and what to ignore", f"How it fits a normal week for {who}"]}
     p3 = {"t": f"Your first {tf}" if tf else "Your first month", "b": [f(x) for x in b3]}
+    if not pain and not mech and not tf and a.get("topic"):
+        # No claim that the audience has already tried something or failed.
+        return [
+            {"t": "Decide what matters", "b": [_cap(a["topic"]), "Which detail would change your choice?", "What can you check before you commit?"]},
+            {"t": "Compare two options", "b": ["Use one example for both", "Change one thing at a time", "Look for a difference you can repeat"]},
+            {"t": "Plan a small test", "b": ["Pick the option you want to try", "Write down what you expect", "Compare that with what actually happened"]},
+        ]
     return [p1, p2, p3]
 
 def slides_for(a, c, priv=None, pr=None):
@@ -245,9 +257,10 @@ def slides_for(a, c, priv=None, pr=None):
     add(0, 2, "What you'll walk away with", [p["t"] for p in P[:3]],
         vo["agenda"],
         "Keep this short: the agenda builds the reason to stay.")
-    add(1, 5, "Why this matters now", [f"Most {who} have tried to {r} before", f"{_cap(pain)} usually comes back when the fix treats the symptom" if pain else "The usual fixes treat the symptom, not the cause", "What's changed, and why now is a good time to fix it"],
-        f"Most {who} have tried before." + (f" If {pain} sounds familiar, you're in the right place." if pain else "") + " The usual fixes don't stick because they treat the symptom, not the cause. Let's look at why, and what's different now.",
-        "Macro opportunity: explain the bigger shift that makes this the right time. Use facts you can stand behind, nothing invented.")
+    focus = _cap(pain or a.get("topic") or f"How to {r}")
+    add(1, 5, "Start with one decision", [focus, "What would you change first?", "How would you tell if it helped?"],
+        f"Think about this in your own work: {focus.rstrip('.')}. Pick one decision you face and one detail that could change your mind. Keep that example as we go.",
+        "Show one real example from your work. Ask the audience which detail made the difference.")
     add(2, 12, f"Why I teach this", [f"I'm the person behind {brand}", f"I work with {who} on exactly this"],
         f"Quickly, who am I? I'm the person behind {brand}, and I work with {who} on exactly this." + (f" {W_['story']}" if W_.get("story") else ""),
         ("Personal authority: tell your story in your own words" + (f" (from what you told me: \"{priv['story']}\")" if priv.get("story") else "") + ", plus one real credibility point. Leave out anything you can't prove."))
@@ -484,6 +497,11 @@ def rules_web(a, brand, pr=None):
                 "warm": f"Let's work out how to {t}, together", "playful": f"Ready to {t}?"}[v]
         if len(title) > 120: title = _cap(f"Free training for {who}: {topic}")
         title = title[:140]; head = head[:120]
+    why = f"In this free training you'll see exactly how {who} {t}"
+    if not re.match(r"(?i)^how\b", topic) and _res(topic).startswith("learn about "):
+        head = _cap(topic)
+        title = _cap(f"Free training for {who}: {topic}") if len(topic) + len(who) < 115 else head
+        why = f"We'll explore this topic together ({topic})"
     return {"title": title, "headline": head,
             "sub": f"A free online training for {who}" + (f" who are done with {a['pain']}" if a.get("pain") else "") + f". {_sub_tail(a, pr)}",
             "learn": [f"Why {a['pain']} keeps coming back, and what to do instead" if a.get("pain") else "Why the usual approach stalls, and what to do instead",
@@ -492,7 +510,7 @@ def rules_web(a, brand, pr=None):
             "learn_head": V_(a)["learn_head"],
             "for": [f"{_cap(who)}", "You want a clear plan, not more information", "You can give it an hour, start to finish"],
             "not_for": [_cap(a.get("not_for") or "Anyone after a quick fix"), "Anyone not willing to put the work in"],
-            "why_line": f"In this free training you'll see exactly how {who} {t}, and you can " + ("ask your own questions at the end." if pr["live_qa"] else "send your questions in the chat."),
+            "why_line": why + ", and you can " + ("ask your own questions at the end." if pr["live_qa"] else "send your questions in the chat."),
             "faq": faq_for(pr),
             "pillars": default_pillars(a)}
 
@@ -1933,7 +1951,12 @@ def refresh_promises(m):
          "duration_min": ev.get("duration_min"), "qa_staffed": ev.get("qa_staffed")}
     c["web"]["faq"] = faq_for(pr)
     c["web"]["why_line"] = re.sub(r", and you can .*$", ", and you can " + ("ask your own questions at the end." if pr["live_qa"] else "send your questions in the chat."), c["web"].get("why_line") or "")
+    previous = m.get("slides") or []
     m["slides"] = slides_for(a, c, m.get("persona"), pr)
+    # The teaching example has no timing or Q&A promises. A schedule
+    # change must not rewrite a slide the presenter has already rehearsed.
+    if len(previous) > 2 and previous[2].get("seg") == 1:
+        m["slides"][2] = previous[2]
     m["ads"] = ads_for(a, c, pr)
     return pr
 

@@ -389,3 +389,27 @@ def test_a_source_page_is_not_a_destination_or_an_edit_receipt():
         "I saved the photo from a public page on the landing page.",
     ):
         assert "couldn't confirm" in ev.check(claim)
+
+
+def test_topic_only_slides_do_not_guess_a_buyers_history_or_rewrite_saved_examples(files):
+    a = w.fill_defaults(dict(topic="Choosing a glaze", who="ceramic artists"), U)
+    draft = w.build(U, a, thread_id=15, demo=True)
+    assert draft["copy"]["web"]["headline"] == "Choosing a glaze"
+    assert draft["slides"][2]["bullets"][0] == "Choosing a glaze"
+    for artifact in (draft["slides"], draft["ads"], draft["copy"]["web"]):
+        words = str(artifact).casefold()
+        for claim in ("get choosing", "artists choosing", "have tried to", "treat the symptom", "stop guessing"):
+            assert claim not in words
+    draft["slides"][2]["say"] = "Compare the two test tiles under the same light."
+    w.refresh_promises(draft)
+    assert draft["slides"][2]["say"] == "Compare the two test tiles under the same light."
+
+
+def test_fallback_letter_never_invents_a_history_or_exposes_editing_notes():
+    draft = v.rules_copy(
+        dict(who="potters", offer="Glaze workshop", result="choose a glaze", price="$140"),
+        "Clay Works",
+    )
+    for content in (draft["letter"], draft["script"], draft["faq"]):
+        for phrase in ("treat the symptom", "have tried to", "Tell people the real weekly time"):
+            assert phrase not in str(content)
