@@ -159,7 +159,7 @@ def notes(question, k=5, maxc=520):
     """Up to k scrubbed method passages for a member question ([] when off, off-topic or nothing relevant). Prompt-only."""
     return [n["text"] for n in notes_meta(question, k, maxc)]
 
-def notes_meta(question, k=5, maxc=520):
+def notes_meta(question, k=8, maxc=4096):
     """notes() with each passage's lesson/SOP title and kind ("lesson" | "SOP"), for programme members' citations (fix7)."""
     if not on() or not is_business(question): return []
     try:

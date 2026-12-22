@@ -63,18 +63,34 @@ _ASSUME = re.compile(r"\b(?P<lead>[Aa]ssuming|[Aa]ssume|[Ii]f we assume|[Ss]ay)\
 _AT_RATE = re.compile(r"\b(?P<lead>[Aa]t)\s+(?:(?:a|an|about|roughly|around)\s+)?(?P<n>\d{1,3}(?:\.\d+)?)\s*%\s*(?P<k>close|show|show-up|conversion|booking|opt-?in|reply|response)(?P<r>\s+rate)?\b")
 
 
+def profile_rates(profile):
+    """The numeric fields store percentage points. Keep the metric attached."""
+    rates = []
+    for key, value in (profile or {}).items():
+        if key not in ("close_rate", "show_rate", "booking_rate", "conversion_rate", "response_rate", "reply_rate"): continue
+        number = str(value).strip().rstrip("%")
+        if re.fullmatch(r"\d{1,3}(?:\.\d+)?", number):
+            rates.append(f"{key.replace('_', ' ')}: {float(number):g}%")
+    return " ".join(rates)
+
+
 def label_assumptions(ans, own_text=""):
     """'Assuming a 25% close rate' with no such rate in the member's own words becomes 'if your close rate were 25% (an example only: replace it with
     your real one)'. A rate they did give is left alone."""
     if not ans or "%" not in ans: return ans
-    own = set(re.findall(r"\d{1,3}(?:\.\d+)?", str(own_text or "")))
+    def provided(m):
+        # A count, price or a percentage on a different metric isn't evidence.
+        number = rf"(?<![\d.]){re.escape(m['n'])}\s*%"
+        metric = re.sub(r"\s+rate$", "", m["k"], flags=re.I)
+        metric = r"\b" + re.escape(metric) + r"(?:\s+rate)?\b"
+        return re.search(rf"{number}\s*{metric}|{metric}\s*(?:is|was|of|at|=|:)?\s*{number}", own_text or "", re.I)
     def fix(m):
-        if m.group("n") in own: return m.group(0)
+        if provided(m): return m.group(0)
         k = m.group("k"); k = k if re.search(r"rate$", k, re.I) else k + " rate"
         out = f"if your {k.lower()} were {m.group('n')}% (an example only: replace it with your real one)"
         return out[:1].upper() + out[1:] if m.group(0)[:1].isupper() else out
     def fix_at(m):   # "at 25% close you need 28 booked calls"
-        if m.group("n") in own: return m.group(0)
+        if provided(m): return m.group(0)
         return f"at an example {m.group('n')}% {m.group('k').lower()} rate (replace it with your real one)"
     return _AT_RATE.sub(fix_at, _ASSUME.sub(fix, ans))
 

@@ -26,7 +26,7 @@ def _history(turn, role):
             member_context.FOR_CLIENT.get() or None
         ):
             continue
-        if not meta.get("superseded"):
+        if member_context.usable_message(meta):
             yield meta
 
 

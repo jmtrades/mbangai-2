@@ -616,6 +616,9 @@ def control_turn(turn, text, user):
     except Exception: pass
     db.audit(who, "autopilot_control", who, f"op={op} area={area or 'all'} kill={int(bool(c.get('kill')))} jobs={len(changed)} goals={len(goals_stopped)}")
     label = f"{area} jobs" if area else "Autopilot jobs"   # C-20: "none of your ads jobs are"
+    if changed or goals_stopped:
+        from . import action_claims
+        action_claims.back(turn, {"pause": "paused", "resume": "resumed", "stop": "cancelled"}[op])
     g = len(goals_stopped)
     _gv = {"pause": "paused", "resume": "resumed"}.get(op)
     gs = ((f" I {_gv} {g} goal{'s' if g != 1 else ''}" + (" that " + ("were" if g != 1 else "was") + " running; nothing more runs until you say \"resume autopilot\"." if op == "pause" else ", so it picks up where it left off."))

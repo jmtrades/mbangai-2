@@ -36,6 +36,12 @@ export const neutral = (s?: string | null) => scrub((s ?? "")
     (NAME above), so buyer tenants also read the product name; every other mention of the person is still scrubbed. */
 const KEEP: [RegExp, string][] = [[/\bMBang AI(?![A-Za-z0-9])/g, "\u0001A\u0001"], [/\bMBang['’]s method(?![A-Za-z0-9])/g, "\u0001M\u0001"]];
 /** Progress and trace lines a member can see. Lesson, SOP, citation and provider names are taken out. */
+// Keep the identity and AI disclosure in old and new conversations. Apply this
+// before laying out prose and before copying a response to the clipboard.
+export const assistantProse = (s: string) =>
+  s.replace(/\s+built on the programme['’]s method\b/gi, "")
+   .replace(/\b(?:the )?programme['’]s method\b/gi, "the approach");
+
 export const memberProgress = (s?: string | null) => (s ?? "")
   /* 14 Dec real-user round: taking the word out left "Finding the right", and two trace notes read as internal jargon
      ("AI off: ... (s) checked at the cited line.", "Programme method: ... (provenance: method), charged as a coach answer."). */

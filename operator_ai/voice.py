@@ -7,7 +7,8 @@ from pathlib import Path
 from . import config, llm
 
 BASE = "https://api.x.ai/v1"
-STT_MODEL = "grok-voice-transcribe-2.0"   # pricing-table keys (operator_ai/ai_pricing.json)
+STT_WIRE_MODEL = "grok-voice-transcribe-2.0"
+STT_MODEL = STT_WIRE_MODEL + "#rest"   # pricing-table keys (operator_ai/ai_pricing.json)
 TTS_MODEL = "xai-tts-stock-voice"
 STOCK_VOICES = ("eve", "ara", "rex", "sal", "leo")   # xAI stock voices only. /v1/custom-voices is never used.
 VOICE = os.environ.get("AGENT_TTS_VOICE", "eve") if os.environ.get("AGENT_TTS_VOICE", "eve") in STOCK_VOICES else "eve"
@@ -106,7 +107,7 @@ def stt(data: bytes, content_type: str = "audio/webm"):
             ch.sent()
             try:
                 r = httpx.post(f"{BASE}/stt", headers={"Authorization": f"Bearer {llm._load_key()}"}, timeout=120,
-                               data={"model": STT_MODEL, **({"keyterm": list(STT_TERMS), "vad_threshold":"0.25"} if prompt else {})},
+                               data={"model": STT_WIRE_MODEL, **({"keyterm": list(STT_TERMS), "vad_threshold":"0.25"} if prompt else {})},
                                files={"file": (f"voice.{e}", blob, c)})
             except (httpx.ConnectError, httpx.ConnectTimeout) as ex:
                 ch.not_billed(f"connection never established ({type(ex).__name__})"); raise

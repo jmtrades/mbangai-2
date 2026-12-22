@@ -30,7 +30,7 @@ VALUE = {"conversation": 0, "coaching": 1, "deliverable": 2, "progress": 3, "fac
 PROTECTED_KINDS = ("goal",)
 MEMBER_SAID = ("fact", "preference", "goal", "progress")   # kinds taken from the member's own words; the rest (chat recaps, coaching, deliverables, advice) quote what the assistant wrote
 TOMBSTONE_TTL = 900.0             # seconds a deletion keeps cancelling automatic writes for that key (a long research/agent turn)
-EXPLICIT_SOURCES = ("remembered", "added", "edited", "manual")   # the member said it in so many words: overrides a tombstone and clears it
+EXPLICIT_SOURCES = ("remembered", "added", "edited", "manual", "your feedback")   # the member said it in so many words: overrides a tombstone and clears it
 _READY, _RL = set(), threading.Lock()
 SCHEMA = ["CREATE TABLE IF NOT EXISTS member_memory(id INTEGER PRIMARY KEY, username TEXT NOT NULL, kind TEXT NOT NULL, key TEXT, text TEXT NOT NULL, "
           "source TEXT, thread_id INTEGER, created REAL, updated REAL)",
@@ -303,6 +303,7 @@ def list_(user, kinds=None, limit=500):
     rows = db.q(f"SELECT * FROM member_memory WHERE username=? AND kind IN ({','.join('?' * len(kinds))}) AND {LIVE} ORDER BY updated DESC, id DESC LIMIT ?", (user, *kinds, limit))
     out = []
     for r in rows:   # never surface a template slot (rows saved before the save-time filter)
+        if r["source"] == "auto" and r["kind"] in ABOUT and scenario(r["text"]): continue
         x = _row(r); t = scrub(x["text"])
         if t is None: continue
         x["text"] = x["fact"] = t; out.append(x)
@@ -377,10 +378,18 @@ def _sentences(t):
     t = re.sub(r"\[Attached[^\]]*\][\s\S]*", "", t or "")
     return [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", t) if 6 < len(s.strip()) < 260]
 
+_EXAMPLE = re.compile(r"\b(?:hypothetical(?:ly)?|for (?:example|instance)|as an example|(?:test|sample|example) (?:scenario|brief|case)|suppose (?:i|we)|imagine (?:i|we))\b", re.I)
+_THIRD_PARTY = re.compile(r"\b(?:(?:my|our|a|this|the) (?:new |potential )?(?:client|prospect)(?:['’]s)?\b|(?:for|about) (?:a |my |our )?prospect\b)", re.I)
+
+
+def scenario(text):
+    return bool(_THIRD_PARTY.search(text or "") or _EXAMPLE.search(text or ""))
+
+
 def extract(text):
     """[(kind, text, key)] picked up from what the member said about themselves. Questions and requests are skipped."""
     out = []
-    if not text or len(text) > 4000: return out
+    if not text or len(text) > 4000 or scenario(text): return out
     style_only = None
     for s in _sentences(text):
         if s.endswith("?") or _Q.match(s) or _QMID.search(s) or _secret(s): continue
@@ -404,9 +413,15 @@ def extract(text):
     return out[:6]
 
 def _summary(turn):
-    msgs = db.q("SELECT role, text FROM messages WHERE thread_id=? ORDER BY id", (turn.tid,))
+    msgs = db.q("SELECT role, text, meta FROM messages WHERE thread_id=? ORDER BY id", (turn.tid,))
+    from . import member_context
+    msgs = [m for m in msgs if member_context.usable_message(json.loads(m["meta"] or "{}"))]
+    personal = [m for m in msgs if member_context.same_client(json.loads(m["meta"] or "{}"), None)]
+    mixed = len(personal) != len(msgs)
+    msgs = [m for m in personal if not scenario(m["text"])]
     us = [m["text"] for m in msgs if m["role"] == "user" and m["text"]]
     title = (db.q("SELECT title FROM threads WHERE id=?", (turn.tid,), one=True) or {}).get("title") or "Chat"
+    if mixed or scenario(title): title = "Chat"
     first = _clean(re.sub(r"\[Attached[^\]]*\][\s\S]*", "", us[0] if us else turn.user_text or ""), 140)
     last = _clean(turn.user_text, 140)
     reply = _clean(re.sub(r"[*#>`_]", "", turn.text or ""), 160)
@@ -431,7 +446,10 @@ def after_turn(turn, status="done"):
     try:
         u = (turn.user or {}).get("username") if isinstance(turn.user, dict) else None
         if not u or status == "stopped" or not getattr(turn, "tid", None): return
+        from . import member_context
+        if member_context.FOR_CLIENT.get() or getattr(turn, "discard_context", False): return
         txt = getattr(turn, "user_text", "") or ""
+        if scenario(txt): return
         if re.match(r"^\s*(?:remember|forget)\b", txt, re.I): return   # explicit memory commands are handled by agent_memory
         evs = getattr(turn, "events", []) or []
         tools = {e.get("tool") for e in evs if e.get("tool")}
@@ -537,6 +555,11 @@ def context_for(user, text, tid=None, limit=1600):
             l = f"- [{c['kind']} #{c['id']}] {c['text'][:200]}"
             if rn + len(l) > min(RULES_LIMIT, limit): break
             rules.append((c["id"], l)); rule_rows.append(c); rn += len(l) + 1
+        from . import member_context
+        if member_context.FOR_CLIENT.get() or scenario(text):
+            if not rules: return empty
+            return {"block": "MEMBER RULES (standing limits only):\n" + "\n".join(l for _, l in rules),
+                    "ids": [i for i, _ in rules], "constraints": [r["text"] for r in rule_rows], "provenance": rule_rows}
         rule_ids = {i for i, _ in rules}
         about = [r for r in relevant(user, text, ABOUT, k=6) if r["id"] not in rule_ids]
         goals = [r for r in list_(user, ["goal"], 2) if r not in about and r["id"] not in rule_ids]

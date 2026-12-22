@@ -340,7 +340,20 @@ def t_quick_answer(turn, sid, c, user):
     prog = bool(r.get("programme"))
     turn.step(sid, label=("Found what's relevant" if _ten.is_client() else f"Found {len(ev)} {'lessons' if prog else 'passages'}") + (" (cached)" if cached else ""), status="done",
               detail="Writing your answer" if _ten.is_client() else "Answering from the lessons")   # live-fixes-4: a member's step never counts or names lessons
-    src = "\n\n".join(f"[{e['ref']}] {e['title']}\n{(e.get('quote') or '')[:700]}" for e in ev)
+    from . import turn_evidence, member_context
+    n_course = len(ev) if prog else 0
+    if prog and _ten.is_client() and not member_context.FOR_CLIENT.get():
+        try:
+            from . import index
+            matches = [h for h in index.get_index().search(q, k=4) if h.get("coverage", 0) >= 0.34]
+            matches, _ = guardrails.screen_results(matches)
+            extra = [item for item in tools.evidence_from(matches, query=[q]) if item.get("quality") != "garbled"]
+            if extra:
+                # The full coach handles conflicts, licensing and attribution across both pools.
+                return agent.t_coach(turn, sid, {"question": q}, user)
+        except Exception: turn_evidence.record("member_docs", "fail")
+    turn_evidence.retrieval(n_course, len(ev)-n_course, "ok")
+    src = "\n\n".join(f"[{e['ref']}] {e['title']}\n{(e.get('quote') or '')[:4096]}" for e in ev)
     start = len(turn.text)
     mem = agent_memory.block(user["username"], q)
     cited = set()
@@ -363,7 +376,7 @@ def t_quick_answer(turn, sid, c, user):
         if prog: x = _co.deattribute(x)   # a programme member's answer never says "the course teaches" or names a person
         x = agent._no_invented_deadline(x, q)   # fix7: no made-up day-count window or past close date here either
         return _fit_seg(x) if _nsent else x
-    got = turn.stream(tools.persona() + QUICK_SYS + (PROG_QUICK if prog else ""), f"QUESTION: {q}\n\n" + (mem + "\n\n" if mem else "") + f"SOURCES:\n{src}", "", max_tokens=340, model=config.FAST_MODEL, post=_post)
+    got = turn.stream(tools.persona() + (_co.GROUNDING if _ten.is_client() else "") + QUICK_SYS + (PROG_QUICK if prog else "") + "\nAnswer the current question directly, in the requested format. Do not turn advice into a script or repeat a previous task.", f"QUESTION: {q}\n\n" + (mem + "\n\n" if mem else "") + f"SOURCES:\n{src}", "", max_tokens=340, model=config.FAST_MODEL, post=_post)
     if not (got or "").strip():
         turn.text = turn.text[:start]
         return agent.t_coach(turn, sid, {"question": q}, user)

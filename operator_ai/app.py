@@ -994,6 +994,7 @@ def _ready_blockers():
         from . import live_ops as _lo
         if _lo.production():
             on = [n for n in TEST_SWITCHES if (os.environ.get(n) or "").strip() == "1"]
+            on.extend(n for n in llm.production_test_modes() if n not in on)
             if on: out.append(("test_switch_on", "test switch on in production: " + ", ".join(on) + " must be unset (it opens draft previews "
                                "to anyone / swaps the real model for a canned one). Remove it from the environment and restart."))
     except Exception: pass

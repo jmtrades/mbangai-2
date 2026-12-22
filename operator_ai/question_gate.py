@@ -11,7 +11,7 @@ Two helpers, both rules only (no model):
 import re
 
 _LEAD = re.compile(r"^\W*(?:(?:hi+|hey+|hello+|hiya|yo|sup|morning|evening|afternoon|good\s+(?:morning|afternoon|evening)|alright|ok(?:ay)?\s+so|ok(?:ay)?|so|right|"
-                   r"quick\s+one|quick\s+q(?:uestion)?|question|urgent)\b(?:\s+(?:there|mate|team|guys))?[\s,:;.!\-]*)+", re.I)
+                   r"(?:please|pls|plz)(?=[\s,:;.!-]+(?:why|how|what|which|when|should|explain|tell me|can you explain|could you explain)\b)|quick\s+one|quick\s+q(?:uestion)?|question|urgent)\b(?:\s+(?:there|mate|team|guys))?[\s,:;.!\-]*)+", re.I)
 _TAIL = re.compile(r"[\s,.\-]*(?:\b(?:cheers|thanks(?:\s+(?:a\s+lot|so\s+much))?|thank\s+you|thx|ty)\b|-\s*help)[\s.!]*$", re.I)
 
 
@@ -107,3 +107,119 @@ def to_coach(p, text, quick=False):
         return {"action": "tools", "say": "", "calls": [{"tool": "quick_answer"} if quick else {"tool": "coach", "question": text}]}
     except Exception:
         return p
+
+
+# A refusal belongs to the conversation, never to an outstanding intake field.
+# Strip only an explicit correction, preserving any new question or new request.
+_RESET = re.compile(
+    r"^\W*(?:(?:no|please|actually|sorry|hey|bro)\b[\s,!.]*)*"
+    r"(?:(?:(?:stop|quit|don['’]?t|do not|never)\s+(?:keep\s+)?(?:do|writ\w*|giv\w*|mak\w*|send\w*|generat\w*|draft\w*|show\w*)"
+    r"|(?:i['’]?m|i am) not asking for|i never asked (?:you )?for"
+    r"|i\s+(?:did(?:n['’]?t| not)\s+ask\s+(?:you\s+)?for|don['’]?t\s+(?:want|need)|do not\s+(?:want|need))"
+    r"|no(?:\s+more)?|stop|skip|quit|avoid|(?:why\s+(?:do|are)\s+)?you(?:['’]re| are)?\s+keep\s+(?:giving|writing|sending))"
+    r"\s+(?:(?:me|us|any|more|a|the|another|that|these|sales|call|dm|video|ad|vsl|same)\s+){0,7}scripts?\b)"
+    r"|^\W*(?:(?:no|please|actually)\b[\s,!.]*)*(?:stop repeating (?:yourself|that)|"
+    r"(?:just )?answer my question|(?:that['’]?s )?not what i asked|you (?:sent|gave) me this before|stop going (?:round )?in circles|"
+    r"(?:you(?:['’]re| are)|we(?:['’]re| are)) going (?:round )?in circles|"
+    r"you(?:['’]re| are) repeating yourself|(?:that['’]s |this is |you(?:['’]re| are) using )?(?:the )?(?:wrong|different) (?:client|offer|conversation|business))\b",
+    re.I,
+)
+
+
+def correction(text):
+    t = (text or "").strip()
+    m = _RESET.match(t)
+    if not m:
+        # A correction can follow a paragraph of figures. Keep those facts, and
+        # don't treat a quoted line in a script or transcript as an instruction.
+        for boundary in re.finditer(r"(?:^|(?<=[.!?])\s+|\n[ \t]*)(?:I (?:need|want) you to )?(?=[a-z])", t, re.I):
+            start = boundary.end()
+            if not start: continue
+            inline = _RESET.match(t[start:start + 256])
+            if not inline or "script" not in inline[0].lower(): continue
+            prefix = t[:boundary.start()].strip()
+            if prefix.count('"') % 2 or prefix.count("“") > prefix.count("”"): continue
+            after = t[start + inline.end():]
+            if after and not re.match(r"^[.!?,;:\s-]", after): continue
+            suffix = re.sub(r"^[\s,;:.!?-]*(?:(?:just|instead|please|and|but|now)\b[\s,;:.!?-]*)*", "", after, flags=re.I)
+            return "script", " ".join(part for part in (prefix, suffix) if part)
+        veto = re.search(r"[,\s]+(?:not|without)\s+(?:(?:a|any|another|more|sales|call|ad|dm|video)\s+){0,4}scripts?[!.?]*$", t, re.I)
+        if veto and t[:veto.start()].strip(): return "script", t[:veto.start()].strip()
+        return None
+    rest = re.sub(r"^[\s,;:.!?-]*(?:(?:just|instead|please|and|but|now)\b[\s,;:.!?-]*)*", "", t[m.end():], flags=re.I)
+    kind = "client" if re.search(r"\b(?:wrong|different) ", m[0], re.I) else "script" if "script" in m[0].lower() else "repeat"
+    return kind, rest
+
+
+def interrupts_intake(text):
+    """Short question fragments needn't be punctuated. Preserve descriptive replies."""
+    t = strip_fill(text).strip()
+    return bool(correction(t) or coach_question(t) or t.endswith("?") or re.match(
+        r"^(?:please\s+)?(?:what|why|who|where|which|when|how|should (?:i|we)|can (?:you|we|i)|could (?:you|we|i)|"
+        r"(?:am|are|is|does|did|do|would|will) (?:you|this|that|it|we|i|they|my|our|the)|"
+        r"tell me|explain|never mind|nevermind|cancel|stop|new topic|different question|forget (?:it|that)|"
+        r"let['’]?s start over|i(?:['’]?ve| have) already told you|"
+        r"i (?:already told you|asked (?:you |about )|meant)|i['’]?m asking|that['’]?s not what i asked)\b", t, re.I))
+
+
+def unsolicited_script(text, answer):
+    """Protect advice turns from an off-topic script even if the planner replies inline."""
+    if not answer or re.search(r"\b(?:example|wording|say|phrasing|sound like|how to write|script|dialogue|template)\b", text, re.I):
+        return False
+    return bool(re.search(r"^\s*(?:here(?:['’]s| is) (?:your |a |the )?)?(?:(?:sales|video|call|cold|outreach|ad|vsl|dm|phone|discovery|follow.up)\s+){0,3}script(?:\s*[:\n]|\s+for\b)",
+                          re.sub(r"[*#_]", "", answer), re.I) or
+                len(re.findall(r"(?im)^\s*(?:rep|caller|prospect|salesperson|setter|closer|you|lead)\s*:", answer)) >= 3)
+
+
+def bad_advice(text, answer, previous, corrected=False):
+    if not (corrected or coach_question(text)): return False
+    if unsolicited_script(text, answer) or (corrected and unsolicited_script("", answer)): return True
+    if not previous or re.search(r"\b(?:repeat|remind|again|same answer)\b", text, re.I) and not corrected:
+        return False
+    # The same answer with a different greeting or one extra sentence is still a loop.
+    # Compare short contiguous phrases, not just shared business vocabulary. A changed
+    # number can be a legitimate recalculation. Keep it even when the prose is similar.
+    def words(s):
+        return re.findall(r"\w+", (s or "").lower()[:20000])
+    def phrases(tokens):
+        return set(zip(tokens, tokens[1:], tokens[2:], tokens[3:]))
+    current = words(answer)
+    if len(" ".join(current)) <= 100: return False
+    for old in previous[-2:]:
+        prior = words(old)
+        if current == prior: return True
+        if min(len(current), len(prior)) < 28: continue
+        if re.findall(r"\d+", old or "") != re.findall(r"\d+", answer or ""): continue
+        a, b = phrases(current), phrases(prior)
+        if len(a) >= 20 and len(a & b) >= 0.90 * max(len(a), len(b)):
+            return True
+    return False
+
+
+def recovery(text):
+    if re.search(r"\b(?:show[ -]?up|attendance|no[ -]?shows?|show rate|showing up|calls? (?:are )?missed|miss(?:ing|ed) calls?)\b", text, re.I):
+        return ("Compare booked calls with attended calls for the same week. Split them by how long people waited "
+                "between booking and the call. If people who wait longer miss more calls, test offering an earlier slot first.")
+    if re.search(r"\b(?:price|pricing|charge)\b", text, re.I):
+        return ("Start with what it costs to deliver one sale, including your time. Divide that cost by one minus "
+                "your target gross margin to get a price floor. What does one sale cost you to fulfil?")
+    return "I couldn’t ground a new answer in this chat. Which decision do you want help with?"
+
+
+def protect_answer(plan, text, previous, corrected=False):
+    """A new advice question cannot be turned back into an edit by a stale plan."""
+    if not (corrected or coach_question(text)): return plan
+    calls = plan.get("calls") or []
+    fresh = corrected or bool(previous and unsolicited_script("", previous[-1]))
+    deliberate = re.search(r"^(?:(?:can|could|would) you |please )?(?:write|build|create|draft|make|generate|edit|rewrite)\b", text, re.I)
+    if deliberate and not any(c.get("tool") in ("ad_script", "video_script") or c.get("skill") == "sales_call" for c in calls):
+        return plan
+    if (plan.get("action") == "reply" and bad_advice(text, str(plan.get("reply") or ""), previous, corrected)
+            or any(c.get("tool") == "edit" for c in calls)
+            or fresh and any(c.get("tool") in BUILD_TOOLS | {"quick_answer"} for c in calls)
+            or any(c.get("tool") in {"ad_script", "video_script"} for c in calls) and
+            not re.search(r"\b(?:film|record|shoot|shot list|script)\b", text, re.I)):
+        return {"action": "tools", "calls": [{"tool": "coach", "question": text}]}
+    if len(calls) == 1 and calls[0].get("tool") == "coach":
+        calls[0]["question"] = text
+    return plan

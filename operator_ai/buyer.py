@@ -308,8 +308,17 @@ def _provision_member(username, password, display, business, via, hint="", after
     except Exception: pass
     return out
 
+def _new_workspace_id(business):
+    # Same business names can collide on a short random suffix. Never reuse a
+    # workspace or repeat provisioning after a partial signup.
+    for _ in range(5):
+        tid = _slug(business)
+        if not tenancy.get(tid): return tid
+    raise HTTPException(409, "Couldn't create a new workspace. Please try again.")
+
+
 def _provision_claimed(username, password, display, business, via, hint="", after=None):
-    tid = _slug(business)
+    tid = _new_workspace_id(business)
     t = tenancy.provision(tid, business, kind="client", kb_scope="own", owner_username=username, owner_password=password, brand=business, by="signup")
     with tenancy.use(t):
         from . import schema

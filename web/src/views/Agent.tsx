@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { api, ApiError, newClientId, sendOnce, type Me } from "@/lib/api";
 import { BrandMark, ErrorBox, NeutralContext, WorkspaceContext, useStaffSources } from "@/components/ui";
-import { memberProgress } from "@/lib/scrub";
+import { assistantProse, memberProgress } from "@/lib/scrub";
 import { Md, EvidenceList, type Evidence } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
 import { MetaActionCard, MetaConnectCard, MetaPerfCard } from "@/components/MetaCards";
@@ -764,7 +764,7 @@ function AssistantMsg({ m, brand, onReply, busy, last, tid: thread, onRegen }: {
     else if (e.t === "card" && e.kind === "plan") { const id = String(e.id ?? "p"); if (planFirst.get(id) === e) anchors.push({ at: Number(e.at ?? 0), key: `plan-${id}`, node: <InfoCard c={plans.get(id) as Ev} /> }); }
     else if (e.t === "card") anchors.push({ at: Number(e.at ?? 0), key: k, node: <InfoCard c={e} onReply={busy || running ? undefined : onReply} /> });
   });
-  const text = m.text;
+  const text = assistantProse(m.text);
   // after the final safety pass the text can shrink a little: scale each offset, then snap it to the nearest paragraph break
   const fin = evs.find((e) => e.t === "final_text");
   const ratio = fin && Number(fin.orig) > 0 ? text.length / Number(fin.orig) : 1;

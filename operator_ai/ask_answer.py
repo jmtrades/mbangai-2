@@ -14,7 +14,8 @@ _QUESTION = re.compile(r"^\W*(?:how|why|what|when|where|who|which|can\s+you|coul
 
 def is_new_request(text):
     t = str(text or "").strip()
-    return bool(_NEW.match(t) or _QUESTION.match(t))
+    from . import question_gate
+    return bool(_NEW.match(t) or _QUESTION.match(t) or question_gate.interrupts_intake(t))
 
 
 _LEAD = re.compile(r"^\s*(?:it'?s|it is|they(?:'re| are)|this is|mostly|mainly|my (?:ideal client|audience|avatar|niche|target(?: market)?) (?:is|are)|(?:it'?s )?for|i (?:sell|offer|help|work with|serve)|we (?:sell|offer|help|work with|serve))\s+", re.I)

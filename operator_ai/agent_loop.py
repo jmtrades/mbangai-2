@@ -107,12 +107,12 @@ def after_round(turn, text, user, p, how, calls, results):
             nxt = [c for c in nxt if c.get("tool") not in BROWSER_TOOLS]
         nxt = [c for c in nxt if not _same(c, ran)][:max(0, min(A.MAX_CALLS, MAX_STEPS - steps))]
         if not nxt: break
-        if say: turn.say(A._no_jargon(A.safe(say))[:300])
+        if say and not A._member_facing(user): turn.say(A._no_jargon(A.safe(say))[:300])
         new = []
         for i, c in enumerate(nxt):
             sid = f"r{rnd + 1}s{i + 1}"
             turn.step(sid, label=A._lab(c["tool"]), tool=c["tool"], status="running")
-            try: r = A.TOOLS[c["tool"]](turn, sid, c, user)
+            try: r = A._call_tool(turn, sid, c, user)
             except A.Stopped: raise
             except Exception:
                 traceback.print_exc()

@@ -86,7 +86,7 @@ def save_video(user, name, src_path, *, original=False):
         tr = {} if original else VA.transcribe(path, info, path.with_suffix(".words.json"))
         text = VA.plain_text(tr.get("words") or []) or tr.get("text") or ""
         if info.get("has_audio") is False: note = "Video saved. It has no sound, so there's nothing to transcribe."
-    except VA.VideoError as e: note = f"Video saved. {e.msg}"
+    except VA.VideoError: note = "Video saved. I couldn't transcribe it. Paste the transcript to review the words."
     except Exception: note = "Video saved, but I couldn't pull the words out of it."
     if original: note = "Original ready for editing."
     elif info.get("trimmed"): note = (note + " Only the first 15 minutes were transcribed.").strip()
@@ -144,7 +144,7 @@ def save(user, name, data: bytes, content_type="", *, original=False):
             kind = "recording"
             mp3 = voice._to_mp3(data, ext)
             text = voice.stt(mp3, "audio/mpeg")["text"]
-    except voice.VoiceError as e: note = str(e)
+    except voice.VoiceError: note = "Audio saved. I couldn't transcribe it. Paste the transcript to review the words."
     except UploadError: raise
     except Exception: note = "Saved, but I couldn't pull the text out of it."
     _refuse_known_bad(text, drop=(path,))   # the same signature inside a container (docx, PDF text layer): the stored file goes too

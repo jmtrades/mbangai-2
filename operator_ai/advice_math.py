@@ -161,11 +161,12 @@ def _num(s): return float(str(s).replace(",", ""))
 
 def figures(user=None, question=""):
     """The member's own figures: saved profile first, then what they told us (newest wins), then this message (it wins over both)."""
-    from . import settings
-    try: b = settings.get("business", {}) or {}
+    from . import settings, member_context, member_memory
+    scoped = member_context.FOR_CLIENT.get() or member_memory.scenario(question)
+    try: b = {} if scoped else settings.get("business", {}) or {}
     except Exception: b = {}
     told = []
-    if user:
+    if user and not scoped:
         try:
             from . import member_memory as MM
             told = [(r.get("at") or 0, r["text"]) for r in reversed(MM.list_(user, list(MM.ABOUT), 200))]   # oldest first, so newer facts override
@@ -173,7 +174,9 @@ def figures(user=None, question=""):
     # live fix A1: the Business profile screen is the member's source of truth. It was never read here (only the older Get started
     # answers), so a saved price/goal change didn't reach the coach. Chat facts older than the last profile save don't override it.
     prof, prof_at = {}, 0
-    if user:
+    if user and member_context.FOR_CLIENT.get():
+        prof = member_context.profile(user)
+    elif user and not scoped:
         try:
             from . import workers
             gp = workers.get_profile(user if isinstance(user, str) else (user or {}).get("username"))
@@ -377,7 +380,9 @@ def block(user, q, tid=None):
     if p.get("status") == "invalid":
         return "ADVICE MATHS: the member's figures are not usable yet: " + "; ".join(e["problem"] for e in p["errors"]) + ". Ask for the corrected figure; do not assume one.", p
     p["figs"] = f
-    fp = fingerprint(f); lines = describe(p, f); prev = _recall(user, t); note = ""
+    from . import member_memory, member_context
+    personal = not (member_context.FOR_CLIENT.get() or member_memory.scenario(q))
+    fp = fingerprint(f); lines = describe(p, f); prev = _recall(user, t) if personal else None; note = ""
     if prev and prev["source"] == "edited":   # the member edited it themselves: their version stands
         note = f"\nTHE MEMBER SET THIS THEMSELVES (keep it exactly): {prev['text']}"
         p["pinned"] = prev["text"]
@@ -385,7 +390,7 @@ def block(user, q, tid=None):
         note = "\nYou gave this same recommendation before and their figures haven't changed: give the same figures again (say it's the same call as before)."
     elif prev:
         note = f"\nTHEIR FIGURES CHANGED since your last recommendation ({prev['text'][:220]}). Give the new figures and say in one line what changed."
-    if not p.get("pinned") and t != "ad_check": _save(user, t, f"{'Ad budget' if t == 'ad_budget' else 'Weekly metric'} ({time.strftime('%d %b %Y')}): " + " ".join(lines[:2]), fp, tid)
+    if personal and not p.get("pinned") and t != "ad_check": _save(user, t, f"{'Ad budget' if t == 'ad_budget' else 'Weekly metric'} ({time.strftime('%d %b %Y')}): " + " ".join(lines[:2]), fp, tid)
     head = ("ADVICE MATHS (worked out from THIS member's own figures and the method: work back from the goal, judge on cost per booking, cut losers fast, scale slowly). "
             "Use THESE exact figures as your one recommendation, never different ones; show the reasoning in 2 to 4 short lines with the maths; say which figures are "
             + ("assumptions they can change and that you'll redo it if they give you their real numbers (budget, margin, close rate). " if t == "ad_budget" else

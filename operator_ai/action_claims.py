@@ -102,25 +102,22 @@ def evidence(turn, queue_before=None):
     have = set(getattr(turn, "backed", None) or ())
     events = getattr(turn, "events", None) or []
     d = getattr(turn, "__dict__", {}) or {}
-    st, tl, labs = d.get("_step_status") or {}, d.get("_step_tools") or {}, d.get("_step_labels") or {}
-    tools_done = set()
+    st, labs = d.get("_step_status") or {}, d.get("_step_labels") or {}
     for sid, status in st.items():
-        if status in ("done", "running") and tl.get(sid) and tl[sid] not in READ_ONLY: tools_done.add(tl[sid])
         lab = (labs.get(sid) or "").lower()
         if status == "done" and not re.search(r"\b(?:not|didn't|failed|stopped|waiting|couldn't|refused|blocked)\b", lab):
             for k, (pp, ing) in VERBS.items():
                 if k not in STRICT and re.search(rf"\b(?:{pp})\b", lab): have.add(k)
     for e in events:
         if not isinstance(e, dict): continue
-        if e.get("t") == "plan" and e.get("how") == "control": have |= {"paused", "resumed", "cancelled", "updated"}
         if e.get("t") != "card": continue
         k = e.get("kind")
         if k == "ex_action":
             a = e.get("action") or {}; gate = (a.get("summary") or {}).get("gate")
             if a.get("status") == "awaiting": have.add("queued")
             if a.get("status") == "done":
-                have |= {"send": {"sent"}, "post": {"published"}, "publish": {"published"}, "spend": {"launched", "updated"}, "change": {"paused", "resumed", "updated"},
-                         "write": {"updated", "booked"}}.get(gate, {"updated"})
+                have |= {"send": {"sent"}, "post": {"published"}, "publish": {"published"}, "spend": {"launched", "updated"}, "change": {"updated"},
+                         "write": {"updated"}}.get(gate, set())
                 if a.get("area") in ("booking", "calendly"): have.add("booked")
         elif k == "site" and ((e.get("site") or {}).get("published") or {}).get("url"): have.add("published")
         elif k == "schedule": have |= {"scheduled"} | set(e.get("did") or ())
@@ -130,7 +127,6 @@ def evidence(turn, queue_before=None):
             from . import db
             if int((db.q("SELECT COALESCE(MAX(id),0) n FROM queue", one=True) or {}).get("n") or 0) > queue_before: have.add("queued")
         except Exception: pass
-    if tools_done: have |= {k for k in VERBS if k not in STRICT}   # a real tool ran: its own words about what it changed stand
     return have
 
 

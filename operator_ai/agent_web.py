@@ -98,6 +98,10 @@ def t_browse(turn, sid, c, user):
                         "page_text": _ut.strip_directives(got.get("text") or "")[:6000]}
         turn.step(sid, label="Couldn't open the page", status="blocked", detail=A.safe(str(e))[:160])
         turn.say(f"{A.safe(str(e))} If it's behind a login, paste the copy or drop a screenshot here instead."); return {"tool": "browse", "blocked": True, "final": True}
+    if A._member_facing(user) and (pg.get("wall") or not (pg.get("text") or "").strip() and not pg.get("shots")):
+        turn.step(sid, label="Page unavailable", status="blocked")
+        turn.say("I couldn't read that page. Paste the text or share a screenshot for a review.")
+        return {"tool": "browse", "blocked": True, "final": True, "credits": 0}
     design = ""
     if pg.get("shots") and A.llm.real_available():
         try:
@@ -161,6 +165,10 @@ def t_research(turn, sid, c, user):
         try:
             lr = bs.run_in_thread(grok_web.ask, str(c.get("query") or turn.user_text or q))
             src = lr["sources"]
+            if not src or not (lr.get("text") or "").strip():
+                raise ValueError("No usable web sources")
+            from . import turn_evidence
+            turn_evidence.record("research", "ok", src)
             if src:
                 from . import provider_scrub as _ps
                 with _ps.sourced("\n".join(str(s.get("title") or "") for s in src)):
@@ -171,13 +179,21 @@ def t_research(turn, sid, c, user):
             from . import member_face as _mf
             say_sourced(turn, _mf.scrub_if_member(WL.cited(lr["text"]), user) + (f"\n\nSources:\n{refs}" if refs else ""), lr["text"])
             return {"tool": "research", "query": q, "sources": [{"n": s["n"], "title": s["title"], "url": s["url"]} for s in src], "summary": lr["text"][:4000], "mode": "live_web", "final": True}
-        except Exception as e:   # falls back to the search engine + headless reader below
-            turn.step(sid, label="Live web didn't answer, using the search engine", status="running", detail=A.safe(str(e))[:120])
+        except Exception:   # no upstream error text in progress events
+            from . import turn_evidence
+            turn_evidence.record("web_search", "fail")
+            turn.step(sid, label="Trying another search", status="running", detail="No usable sources on the first attempt.")
     step = lambda kind, d: turn.step(sid, label="Searching the web" if kind == "search" else "Reading sources", status="running", detail=A.safe(d)[:140])
     try: r = bs.run_in_thread(research.run, q, 4, 5, True, None, step, None, 1)
     except bs.BrowseError as e:
         turn.step(sid, label="Research didn't run", status="blocked", detail=A.safe(str(e))[:140]); turn.say(A.safe(str(e)) if "minute" in str(e) else f"{A.safe(str(e))} Try again in a minute."); return {"tool": "research", "final": True}
     src = r["sources"]
+    from . import turn_evidence
+    if src: turn_evidence.record("research", "ok", src)
+    if not src and A._member_facing(user):
+        turn.step(sid, label="No readable sources", status="blocked")
+        turn.say("I couldn't read a public source for that search. Share a direct link or paste the relevant text and I'll review it.")
+        return {"tool": "research", "sources": [], "blocked": True, "final": True}
     turn.emit({"t": "card", "kind": "web", "query": q, "items": [{"title": f"[{s['n']}] " + WL.cited(A.safe(s["title"])[:150]), "url": s["url"], "snippet": WL.cited(A.safe(s["snippet"])[:240])} for s in src]
                or [{"title": A.safe(h["title"]), "url": h["url"], "snippet": A.safe(h["snippet"])} for h in r["results"][:6]]})
     if src and src[0].get("shots"):

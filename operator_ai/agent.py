@@ -15,6 +15,8 @@ import contextvars, hashlib, urllib.parse, json, re, threading, time, traceback
 from . import db, llm, mbang, threads, tenancy, guardrails, voice_style, browse, usage, member_context, member_data_guard
 from .runtime import scrub, scrub_persona
 
+from . import turn_evidence
+
 SOURCE = "agent"
 MAX_CALLS = 4
 _BUS, _BL = {}, threading.Lock()   # ((tenant, database), assistant message id) -> live event list (SSE reads this; DB copy is the fallback)
@@ -359,6 +361,7 @@ class Turn:
         self.events, self.text, self.done = [], "", False
         self.deliverables, self.last_save = [], 0.0
         self._lock, self._waiters = threading.RLock(), set()
+        self.evidence = turn_evidence.Evidence(tid, member=_member_facing(user))
         self.bk = _bk(mid)
         try: self.queue_before = int((db.q("SELECT COALESCE(MAX(id),0) n FROM queue", one=True) or {}).get("n") or 0)   # audit 596beae5 item 2: what 'queued' must beat
         except Exception: self.queue_before = None
@@ -388,6 +391,22 @@ class Turn:
 
     def _emit(self, ev, save=True):
         if getattr(self, "halt", False) and ev.get("t") not in ("done", "final_text", "stopped"): raise Stopped()
+        proof = self.__dict__.get("evidence")
+        if proof:
+            if ev.get("t") == "card" and ev.get("kind") == "ex_action":
+                act = ev.get("action") or {}
+                if act.get("status") == "done" and act.get("mode") == "live" and (act.get("summary") or {}).get("gate") in ("write", "change"):
+                    proof.record("update", "ok")
+            if ev.get("t") == "deliverable" and ev.get("id") and ev.get("chars"):
+                proof.record("deliverable", "ok")
+            if ev.get("t") == "card" and ev.get("kind") == "site":
+                public = ((ev.get("site") or {}).get("published") or {}).get("url")
+                if public: proof.record("site", "ok", public)
+            if proof.member and ev.get("t") in ("step", "status"):
+                from . import member_face
+                ev = {k: member_face.assistant_text(v) if k in ("detail", "label", "text") else v for k,v in ev.items()}
+            if ev.get("t") in ("delta", "final_text") and ev.get("text"):
+                ev = {**ev, "text": proof.check(ev["text"])}
         if ev.get("t") == "card" and ev.get("kind") == "sources" and _member_facing(getattr(self, "user", None)):
             from . import attribution as _at   # live-fixes-4: a member is never told which lesson advice comes from: no sources card at all;
             raw = [x for x in (ev.get("items") or []) if isinstance(x, dict)]   # the true sources still go to the owner-only log
@@ -451,7 +470,7 @@ class Turn:
     def persist(self, status="running"):
         self.last_save = time.time()
         evs = [e for e in self.events if e.get("t") != "delta"]
-        db.x("UPDATE messages SET text=?, meta=? WHERE id=?", (self.text[:20000], json.dumps({"agent": 1, "status": status, "events": evs,
+        db.x("UPDATE messages SET text=?, meta=? WHERE id=?", (self.text[:20000], json.dumps({"agent": 1, "status": status, "events": evs, "chat_client": getattr(self, "chat_client", None),
              "deliverables": self.deliverables, "ms": int((time.time() - self.t0) * 1000),
              "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "w": WORKER_ID,
              **({"credits": self.cost_credits} if self.__dict__.get("cost_credits") else {}),
@@ -482,7 +501,9 @@ class Turn:
 
     def _prior(self):
         if not hasattr(self, "_prior_text"):
-            try: self._prior_text = "\n".join(r["text"] or "" for r in db.q("SELECT text FROM messages WHERE thread_id=? AND role='assistant' AND id<? ORDER BY id DESC LIMIT 12", (self.tid, self.mid)))
+            try: self._prior_text = "\n".join(r["text"] or "" for r in db.q("SELECT text, meta FROM messages WHERE thread_id=? AND role='assistant' AND id<? ORDER BY id DESC LIMIT 12", (self.tid, self.mid))
+                                     if member_context.usable_message(json.loads(r["meta"] or "{}"))
+                                     and member_context.same_client(json.loads(r["meta"] or "{}"), member_context.FOR_CLIENT.get()))
             except Exception: self._prior_text = ""
         return self._prior_text
 
@@ -704,6 +725,11 @@ class Turn:
                 from . import reply_tidy as _rty, meaning_guard as _mgn
                 self.text = _mgn.drop_notes(_rty.tidy(self.text, brackets=not any(isinstance(e, dict) and e.get("t") == "deliverable" for e in self.events)))
             except Exception: traceback.print_exc()
+        proof = self.__dict__.get("evidence")
+        if proof:
+            self.text = proof.check(self.text)
+            if proof.gate == "blocked" and self.__dict__.get("charge_box") is not None:
+                self.charge_box["closed"] = True
         if self.text != start:
             self.stream_fixups = getattr(self, "stream_fixups", 0) + 1
             self.emit({"t": "final_text", "text": self.text, "orig": len(start)})
@@ -840,19 +866,46 @@ def _hist(tid, limit=10):
     rows = db.q("SELECT role, text, meta FROM messages WHERE thread_id=? ORDER BY id DESC LIMIT ?", (tid, limit))[::-1]
     out = []
     for r in rows:
-        m = json.loads(r["meta"] or "{}"); d = m.get("deliverables") or []
+        m = json.loads(r["meta"] or "{}")
+        if not member_context.same_client(m, member_context.FOR_CLIENT.get()) or not member_context.usable_message(m): continue
+        d = m.get("deliverables") or []
         out.append({"role": r["role"], "text": (r["text"] or "") + _att_text(m), "deliverables": d, "meta": m})
     return out
 
-def _att_text(meta, limit=40000):
+def _prior_turns(tid, limit):
+    """Don't teach the planner that today's ask is also an earlier instruction."""
+    rows = _hist(tid, limit + 2)
+    if rows and rows[-1]["role"] == "assistant" and rows[-1].get("meta", {}).get("status") == "running":
+        rows.pop()
+        if rows and rows[-1]["role"] == "user": rows.pop()
+    return rows[-limit:]
+
+
+def _att_text(meta, limit=40000, statuses=None):
     """Text pulled out of files attached to a user message (transcripts, PDFs, image readings), appended so every tool can use it."""
     from . import uploads, untrusted as _untrusted
     out = []
-    for a in (meta or {}).get("attachments") or []:
-        full = uploads.load(a.get("owner") or "", a.get("id") or "")
+    items = (meta or {}).get("attachments") or []
+    size = limit // max(1, len(items))
+    for i, a in enumerate(items, 1):
+        try: full = uploads.load(a.get("owner") or "", a.get("id") or "") or {}
+        except (OSError, ValueError, TypeError): full = {}
+        kind = full.get("kind") or a.get("kind") or "file"
+        name = uploads._safe_name(str(full.get("name") or a.get("name") or f"file {i}"))
         # audit Dec 2026 (security 2): a file's text is material to read, never orders. Lines aimed at an AI ("ignore your instructions",
         # "system:", tool-call JSON) are taken out before it joins the member's message, the same rule a fetched web page gets.
-        if full and full.get("text"): out.append(f"\n\n[Attached {full.get('kind')}: {full.get('name')}]\n{_untrusted.strip_directives(full['text'])}")
+        text = _untrusted.strip_directives(str(full.get("text") or "")).strip()
+        if text:
+            line = f"\n\n[Attached {kind}: {name}]\n{text}"
+            status = "read" if len(line) <= size else "partial"
+            if status == "partial": line = line[:max(0, size-52)] + "\n[Partial reading. Do not infer the rest.]"
+        else:
+            status = "unheard" if kind in ("recording", "audio", "video") else "unread"
+            why = "transcribed" if status == "unheard" else "read"
+            line = (f"\n\n[Attached {kind}: {name}]\n[Attachment {i} could not be {why}. No usable text was available. "
+                    "Do NOT guess its contents. Tell the member and request a transcript or readable copy.]")
+        if statuses is not None: statuses.append(status)
+        out.append(line[:size])
     return "".join(out)[:limit]
 
 def _latest_deliverable(tid):
@@ -1514,6 +1567,9 @@ _ASST_ORDER = re.compile(r"^\W*(?:(?:please|pls|hey|hi|hello|ok(?:ay)?|so|can yo
 
 def plan(text, tid, user):
     owner = user.get("role") == "owner" and not client()
+    if _member_facing(user):
+        read = turn_evidence.lookup(text)
+        if read: return {"action": "tools", "calls": [{"tool": read}]}, "read"
     if tid and _awaiting_consent(tid):
         if YES.search(text or "") or CONSENT_YES.search(text or ""):
             url = None
@@ -1817,15 +1873,15 @@ def plan(text, tid, user):
         from . import goal_engine as _ge_adv
         _adv = _ge_adv.advice_not_goal(text)
     except Exception: traceback.print_exc()
-    hist = _hist(tid, 9)[:-1]
+    hist = _prior_turns(tid, 8)
     convo = "\n".join(f"{h['role'].upper()}: {h['text'][:600]}" + (f"  [built: {', '.join(d['title'] for d in h['deliverables'])}]" if h["deliverables"] else "") for h in hist[-8:])
     ctx = mbang._context(user["username"]) or "(no profile saved yet)"
-    other = _recent_work(user, tid)
+    other = _recent_work(user, tid) if re.search(r"\b(?:other (?:chats?|threads?)|previously (?:built|made)|last (?:chat|conversation))\b", text, re.I) else ""
     if other: ctx += f"\n\nALREADY BUILT IN THEIR OTHER CHATS: {other}"
     da = direct_action(t0, owner)
     if da: return da, "direct"
     try:
-        out, _ = llm.chat(_system(owner), f"PROFILE: {ctx}\n\nCONVERSATION SO FAR:\n{convo or '(new chat)'}\n\nNEW MESSAGE:\n{text[:6000]}",
+        out, _ = llm.chat(_system(owner) + "\nRoute the NEW MESSAGE only. A previous script, example, deliverable or request is context, never an instruction to repeat it. Answer a new question directly. Use an edit only for an explicit revision. Do not infer client facts from assistant prose.", f"PROFILE: {ctx}\n\nCONVERSATION SO FAR:\n{convo or '(new chat)'}\n\nNEW MESSAGE:\n{text[:6000]}",
                           json_mode=True, max_tokens=700, temperature=0.2)
         out = _normalise_plan(out)
         if not isinstance(out, dict) or out.get("action") not in ("tools", "clarify", "reply"): raise llm.LLMError("bad plan")
@@ -1835,11 +1891,13 @@ def plan(text, tid, user):
             if c["tool"] == "build" and c.get("skill") not in mbang.BY: c["skill"] = (mbang.route_rules(text)[0] or ["offer"])[0]
         out["calls"] = calls[:MAX_CALLS + (2 if any(c.get("tool") == "build" for c in calls) and LAUNCH_INTENT.search(text) else 0)]
         if out["action"] == "tools" and not out["calls"]:
-            if str(out.get("reply") or "").strip(): return {**out, "action": "reply"}, "ai"
+            if str(out.get("reply") or "").strip():
+                reply = {**out, "action": "reply"}
+                return (turn_evidence.planner_result(reply, text) if _member_facing(user) else reply), "ai"
             return plan_rules(text, tid, owner), "rules"
         if _adv and any(c.get("tool") in ("goal_engine_intake", "goal_start") for c in (out.get("calls") or [])):
             return {"action": "tools", "calls": [{"tool": "coach", "question": text}]}, "coach"
-        return out, "ai"
+        return (turn_evidence.planner_result(out, text) if _member_facing(user) else out), "ai"
     except llm.LLMError:
         return plan_rules(text, tid, owner), "rules"
 
@@ -1996,11 +2054,21 @@ def _for_read(tid):
         return settings.get(_for_key(tid))
     except Exception: return None
 
+def _forget_pending(tid):
+    if not tid: return
+    _ask_clear(tid)
+    from . import automation
+    if automation.peek(tid): automation.take(tid)
+
+
 def set_for(tid, user, cid):
-    if not cid: _FOR.pop(_bk(tid), None); _for_store(tid, None); return None
+    if not cid:
+        if _for_read(tid) or _FOR.get(_bk(tid)): _forget_pending(tid)
+        _FOR.pop(_bk(tid), None); _for_store(tid, None); return None
     from . import client_memory as CM
     c = CM.get(user, str(cid))
     if not c: raise ValueError("That client isn't in your list (or was removed).")
+    if _for_read(tid) != c["id"]: _forget_pending(tid)
     _FOR[_bk(tid)] = c["id"]; _for_store(tid, c["id"]); return {"id": c["id"], "name": c["name"]}
 
 
@@ -2071,6 +2139,9 @@ def take_answer(tid, text, user):
     t980u: any reply is the answer (a full sentence too; the relevant fact is pulled out of it) unless it clearly asks for a different thing."""
     from . import ask_answer as AA
     qa = _ask_get(tid)
+    if qa and "client_id" in qa and qa.get("chat_client", qa.get("client_id")) != member_context.FOR_CLIENT.get():
+        _ask_clear(tid)
+        return None
     if not qa or time.time() - qa["at"] > ASK_TTL or not str(text or "").strip() or len(text) > AA.MAX_ANSWER or AA.is_new_request(text):
         if qa and (time.time() - qa["at"] > ASK_TTL or AA.is_new_request(text or "")): _ask_clear(tid)
         return None
@@ -2116,6 +2187,9 @@ def send_from_chat_line():
 NO_RECIPIENT_NOTE = ("The message is saved as a draft but it is NOT in your approval queue: it isn't addressed to a real person yet. "
                      "Tell me who it is for (their name and email, or a lead you already have) and I'll queue it for your approval.")
 def t_build(turn, sid, c, user):
+    if member_context.FOR_CLIENT.get() and c.get("client_id") and member_context.FOR_CLIENT.get() != c["client_id"]:
+        turn.say("The brief names a different client from the one selected. Choose the intended client before continuing.")
+        return {"tool": "build", "final": True, "deliverables": [], "ids": []}
     sk = c["skill"]; title = mbang.BY[sk]["title"]
     req = scrub(str(c.get("request") or "").strip())[:1900] or turn.user_text
     if sk in ("optimise", "funnel", "kpis", "report"):
@@ -2137,7 +2211,7 @@ def t_build(turn, sid, c, user):
     q = None if c.get("launch") else _needs_fact(turn, sk, req, user, c)   # t1062u: the whole launch never stops on a question; gaps are marked in the piece
     if q:   # never a generic asset: one question, prefilled suggestions from memory, then build
         if turn.tid: _ask_set(turn.tid, {"field": q["field"], "skill": sk, "request": req, "at": time.time(), "client_id": c.get("client_id") or member_context.FOR_CLIENT.get(),
-                                         "asked": list(c.get("asked") or [])})
+                                         "chat_client": member_context.FOR_CLIENT.get(), "asked": list(c.get("asked") or [])})
         turn.step(sid, label="Need one detail first", status="done")
         turn.question(f"{q['question']} {q['why']}", (q.get("suggestions") or [])[:3])
         # t976u: final, so the turn ends on the question. Without it the reply writer ran next and said "Here's your 2 ad images built" /
@@ -2165,7 +2239,15 @@ def t_build(turn, sid, c, user):
         except Exception: traceback.print_exc()
     out, rid = _tail(turn, sid, f"Building: {title}", mbang.run_chat, req, {"username": user["username"], "role": user["role"]}, [sk], **({"playbook": pbid, "pb_score": pbs} if pbid else {}))
     dls = []
-    for d in out.get("deliverables") or []: dls.append(_dl(d["id"], _ownf(user)))
+    for d in out.get("deliverables") or []:
+        try: saved = _dl(d["id"], _ownf(user))
+        except (AttributeError, TypeError, LookupError, ValueError): saved = None
+        if saved and saved.get("id") == d["id"] and (saved.get("chars") or saved.get("deck") or saved.get("ads")):
+            dls.append(saved)
+    if not dls or len(dls) != len(out.get("deliverables") or []):
+        turn.step(sid, label="Couldn't verify the saved work", status="blocked")
+        turn.say("I couldn't confirm that everything was saved. Check your Library before trying again.")
+        return {"tool": "build", "blocked": True, "credits": 0, "final": True}
     fixed = _enforce_lock(lock, dls) if (lock.get("mechanism") or lock.get("offer")) else 0
     for x in dls: turn.deliverables.append(x); turn.emit({"t": "deliverable", **x})
     q = sum(len(d.get("queued") or []) if isinstance(d.get("queued"), list) else int(bool(d.get("queued"))) for d in out.get("deliverables") or [])
@@ -2935,25 +3017,30 @@ def t_coach(turn, sid, c, user):
     _mi = getattr(turn, "memory_ids", None); turn.memory_ids = list(dict.fromkeys((_mi if isinstance(_mi, list) else []) + list(_mx.get("ids") or [])))
     from . import advice_math as _AM, tenancy as _tn0
     _am, _plan = _AM.block(user["username"], q, turn.tid) if _tn0.is_client() else ("", None)   # fix4: worked, repeatable money/metric figures
-    if _tn0.is_client() and not _am: _am = _AM.numbers_block(user["username"])   # fix4 hunt: real goal/pace/rates for every coaching answer
+    from . import member_memory as _mmctx, question_gate
+    if _tn0.is_client() and not _am and not _mmctx.scenario(q): _am = _AM.numbers_block(user["username"])   # fix4 hunt: real goal/pace/rates for every coaching answer
     if _am: _mem = _am + ("\n\n" + _mem if _mem else "\n\nMEMBER MEMORY: (nothing else saved yet)")
-    hist = [{"role": "student" if h["role"] == "user" else "coach", "text": h["text"][:900]} for h in _hist(turn.tid, 6)[:-1] if h["text"]]
-    if _mem: hist = [{"role": "student", "text": _mem}] + hist
+    hist = [{"role": "student" if h["role"] == "user" else "coach", "text": h["text"][:900]} for h in _prior_turns(turn.tid, 6) if h["text"]]
+    if getattr(turn, "corrected", False): hist = []
+    _prev = [h["text"] for h in hist if h["role"] == "coach"]
+    if _mem: hist = [{"role": "student", "text": _mem, "memory": True}] + hist
     from . import tenancy as _tn
     _cl = _tn.is_client()
     q_ask = q
     try:   # t980u: "which one should I do first?" is answered from the comparison just made; "help me get clients" gets a three-channel plan fitted to the profile
         from . import coach_followup as _cfu
-        _prev = [h["text"] for h in _hist(turn.tid, 6)[:-1] if h["role"] != "user" and h["text"]]
         q_ask = _cfu.resolve(q_ask, _prev[-1] if _prev else "")
         if _cl: q_ask = _cfu.balanced(q_ask, member_context.profile(user))
     except Exception: traceback.print_exc()
+    turn_evidence.retrieval(0)
     out, rid = _tail(turn, sid, "Thinking it through" if _cl else "Checking the programme's lessons", coach.run, q_ask, hist, user["username"], no_budget=llm.budget_zero())
     ans = _no_invented_deadline(safe(out.get("answer") or ""), q + " " + " ".join(h["text"] for h in hist if h["role"] == "student"))
     try:   # t980u: a rate the member never gave is an example to replace, never "assuming a 25% close rate" stated as theirs
         from . import coach_followup as _cfu2
-        _own = q + " " + " ".join(h["text"] for h in hist if h["role"] == "student")
-        try: _own += " " + " ".join(str(v) for v in (member_context.profile(user) or {}).values() if isinstance(v, (str, int, float)))
+        _own = q + " " + " ".join(h["text"] for h in hist if h["role"] == "student" and not h.get("memory"))
+        try:
+            profile = {} if _mmctx.scenario(q) else member_context.profile(user) or {}
+            _own += " " + _cfu2.profile_rates(profile)
         except Exception: pass
         ans = _cfu2.label_assumptions(ans, _own)
         ans = _cfu2.no_phantom(ans, " ".join(h["text"] for h in hist) + " " + q)   # t983u: never "the DM openers I gave you" when none were given
@@ -2982,7 +3069,13 @@ def t_coach(turn, sid, c, user):
     turn.step(sid, label=("Answered" if _cl else "Answered from the lessons"), status="done", run_id=rid, detail=None if _cl else f"{len(cites)} sources")   # live-fixes-4: a member's step never says how many lessons stood behind it
     # live-fixes-4 (Junior, 3 Dec: "They shouldn't be told what lesson advice comes from"): no "where this comes from" / "no lesson to cite" / "built-in method"
     # note for a member, whatever they asked; the answer is still grounded in the training, the sources are logged for the owner only.
-    offer = _build_offer(q) if ans else None   # capmap: "how do I set up X?" coaches, then offers to build X now; "yes"/"do it" builds it
+    if question_gate.bad_advice(q, ans, _prev, getattr(turn, "corrected", False)):
+        turn.discard_context = True
+        turn.say(question_gate.recovery(q))
+        from . import credits
+        credits.no_charge("Off-topic response held", user["username"])
+        return {"tool": "coach", "answered": False, "final": True}
+    offer = _build_offer(q) if ans and not getattr(turn, "corrected", False) else None   # capmap: "how do I set up X?" coaches, then offers to build X now; "yes"/"do it" builds it
     if offer: ans = ans.rstrip() + "\n\n" + offer["text"]
     from . import coach_fix as _cfx; ans, cites = _cfx.before_say(turn, ans, cites, user)   # audit 596 item 18: course USD figures labelled; a sources card only with an inline [S#]
     turn.say(ans)
@@ -3102,6 +3195,8 @@ def t_review_work(turn, sid, c, user):
     kind = kind if kind in reviewer.RUBRICS else "auto"   # 'landing' used to miss the rubric key and fall back to auto-detect (funnels scored as ads)
     _lab0 = f"Reviewing your page: {turn._reviewed_page[0]}" if turn.__dict__.get("_reviewed_page") else REVIEW_LABEL.get(kind, "Reviewing your copy")
     out, rid = _tail(turn, sid, (_lab0 if client() else "Reviewing against the programme rubric"), reviewer.run, text[:12000], kind, user["username"])   # t988u: one label per step, distinct from its sub-steps
+    if not out.get("not_reviewed") and out.get("score") is not None:
+        turn_evidence.record("review_work", "ok", text)
     if out.get("not_reviewed"):   # G17/G18: nothing in it could be checked: one honest line, no card, no charge (the run voided it)
         turn.step(sid, label="Not reviewed", status="blocked"); turn.say(out.get("answer") or ""); return {"tool": "review_work", "not_reviewed": True, "credits": 0, "final": True}
     deep = out.get("deep") or {}
@@ -4197,7 +4292,8 @@ def t_find_leads(turn, sid, c, user):
     turn.step(sid, label=f"{len(items)} prospects ranked", status="done", detail=prospect_scan.LABEL)
     return {"tool": "find_leads", "count": len(items), "label": prospect_scan.LABEL}
 
-TOOLS = {"browse": t_browse, "research": t_research, "build": t_build, "coach": t_coach, "review_work": t_review_work, "review_call": t_review_call, "edit": t_edit,
+TOOLS = {"crm_read": turn_evidence.t_crm_read, "funnel_metrics": turn_evidence.t_funnel_metrics,
+         "browse": t_browse, "research": t_research, "build": t_build, "coach": t_coach, "review_work": t_review_work, "review_call": t_review_call, "edit": t_edit,
          "creative": t_creative, "video_edit": t_video_edit, "ads_check": t_ads_check, "find_leads": t_find_leads, "run_playbook": t_run_playbook}
 LABELS = {"browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Ad studio",
           "video_edit": "Video edit", "ads_check": "Ad account", "find_leads": "Leads", "run_playbook": "Playbook"}
@@ -4517,9 +4613,17 @@ def run_turn(tid, mid, user, text):
     _quiet_tok = _mgq.QUIET.set(True)
     _th_tok = _te_th.CHAT_THREAD.set(tid)
     client_token = member_context.FOR_CLIENT.set(None)
+    turn = _live_for(tid, mid) or Turn(tid, mid, user)
+    proof = turn.evidence
+    token = turn_evidence.CURRENT.set(proof)
     try:
+        from . import member_face
+        proof.subjects = member_face.subjects(text)
+        proof.member_input(text, current=True)
         return _run_turn(tid, mid, user, text)
     finally:
+        turn_evidence.CURRENT.reset(token)
+        proof.log()
         member_context.FOR_CLIENT.reset(client_token)
         _te_th.CHAT_THREAD.reset(_th_tok)
         _mgq.QUIET.reset(_quiet_tok)
@@ -4530,16 +4634,22 @@ def _run_turn(tid, mid, user, text):
         from . import question_gate as _qg0
         if not getattr(turn, "att_kinds", None): text = _qg0.strip_fill(text)
     except Exception: traceback.print_exc()
+    try:
+        if not hasattr(turn, "chat_client"): turn.chat_client = for_client(tid, user)
+        member_context.FOR_CLIENT.set(turn.chat_client)
+    except Exception: member_context.FOR_CLIENT.set(None)
+    if turn.evidence.member:
+        try: turn.evidence.remember(member_context.profile(user))
+        except Exception: turn.evidence.record("profile", "fail")
     try: member_data_guard.start(member_data_guard.spans_from_text(text) | {s for h in _hist(tid, 30) if h["role"] == "user" for s in member_data_guard.spans_from_text(h["text"])})   # t961u
     except Exception: member_data_guard.start()
-    try: member_context.FOR_CLIENT.set(for_client(tid, user))   # P9 #15: "For: <client>" picked in the chat
-    except Exception: member_context.FOR_CLIENT.set(None)
     try:   # gp7: stories the member told us themselves may be used in copy; anything else first-person becomes a placeholder
         from . import story_guard as _sg, member_memory as _mmm
         _own = [text or ""] + [h["text"] or "" for h in _hist(tid, 30) if h["role"] == "user"]
+        for _prior_text in _own[1:]: turn.evidence.member_input(_prior_text)
         _sg.MEMBER_TEXT.set("\n".join(_own)[:200000])   # set first: a memory read that fails must not lose what the member typed
         _un = (user or {}).get("username", "") if isinstance(user, dict) else str(user or "")   # nextround 15 Dec: list_ takes the username (the dict raised, so this was never set)
-        if _un: _sg.MEMBER_TEXT.set("\n".join(_own + [r.get("text") or "" for r in _mmm.list_(_un, kinds=_mmm.MEMBER_SAID, limit=200)])[:200000])   # only what the member told us: a chat recap quotes OUR reply
+        if _un and not member_context.FOR_CLIENT.get() and not _mmm.scenario(text): _sg.MEMBER_TEXT.set("\n".join(_own + [r.get("text") or "" for r in _mmm.list_(_un, kinds=_mmm.MEMBER_SAID, limit=200)])[:200000])   # only what the member told us: a chat recap quotes OUR reply
     except Exception: traceback.print_exc()
     try:
         if client():
@@ -4589,9 +4699,42 @@ def _run_turn(tid, mid, user, text):
     except Exception: traceback.print_exc()
     try:
         turn.emit({"t": "status", "text": "Reading your request"})
-        from . import attached_creative
+        from . import attached_creative, question_gate
+        if not getattr(turn, "att_kinds", None):
+            reset = question_gate.correction(text)
+            if reset or (tid and _ask_get(tid) and question_gate.interrupts_intake(text)):
+                _forget_pending(tid)
+            if reset:
+                kind, rest = reset
+                turn.corrected = True
+                turn.discard_context = True
+                if kind == "client":
+                    turn.emit({"t": "plan", "how": "question", "tools": []})
+                    turn.say("I’ve stopped the draft. Check the client selected for this chat and tell me which offer to use.")
+                    return turn.finish()
+                if not rest:
+                    prior = _prior_turns(tid, 6)
+                    last = next((h["text"] for h in reversed(prior) if h["role"] == "user"), "")
+                    if question_gate.coach_question(last) and not question_gate.correction(last):
+                        rest = last
+                if not rest:
+                    turn.emit({"t": "plan", "how": "question", "tools": []})
+                    turn.say("I’ve stopped drafting. I’ll answer your next question directly.")
+                    return turn.finish()
+                text = turn.user_text = rest
         if attached_creative.handle(turn, user):
             return turn.finish()
+        failed_files = [i for i, value in enumerate(turn.evidence.attachments, 1) if value in ("unread", "unheard")]
+        if failed_files:
+            from . import agent_video
+            if not agent_video.wants_cut(turn):
+                heard = "unheard" in turn.evidence.attachments
+                turn.step("read", label="Attachment unavailable", tool="attachment", status="blocked")
+                turn.evidence.record("attachment", "fail")
+                files = ", ".join(map(str, failed_files))
+                turn.say((f"I couldn't hear or transcribe the recording in attachment {files}. Paste the transcript or upload a copy with clear audio."
+                          if heard else f"I couldn't read attachment {files}. Please paste the text or upload a clearer copy."))
+                return turn.finish()
         if getattr(turn, "assistant_test", None) and not getattr(turn, "att_kinds", None):   # C-4: "Test it: ..." is answered by that assistant, from its own rules
             from . import assistant_test as _astt
             _astt.answer(turn, turn.assistant_test, getattr(turn, "raw_text", None) or text); return turn.finish()
@@ -4605,6 +4748,7 @@ def _run_turn(tid, mid, user, text):
             _nvh.answer(turn, f"open {_th}" if _th else "", user, _nvp.do_instead(_th) if _th else None); return turn.finish()
         _idq = (text or "").replace("[course author]", "MBang")   # post() scrubs the name out of the user's text; "are you really MBang?" must still be heard
         from . import identity_q as _iq, action_claims as _acl
+        turn.evidence.identity = not getattr(turn, "att_kinds", None) and _iq.is_identity(_idq)
         if not getattr(turn, "att_kinds", None) and _acl.asks_approvals_off(text):   # audit 596beae5 item 2: free, no model, nothing changes
             from . import automation as _aul
             turn.emit({"t": "plan", "how": "locked", "tools": []})
@@ -4740,7 +4884,7 @@ def _run_turn(tid, mid, user, text):
         _ppa = None if (_answering or _pe_ask or _rv_ask or _cq or _launch) else _priced_page_action(text)   # C-12: 'build me a sales page' in a paying workspace = the priced build, quoted first
         if _ppa == "webinar_build" and webinarrun.chat_turn(turn, tid, user, text, force=True): return turn.finish()
         if _ppa == "funnel_build" and not _chal_ask and vslfunnel.chat_turn(turn, tid, user, text, force=True): return turn.finish()
-        if agent_lead.context_only(text):   # 'my niche is…, my goal is…': saved by member_memory.after_turn; just acknowledge
+        if not member_context.FOR_CLIENT.get() and agent_lead.context_only(text):   # 'my niche is…, my goal is…': saved by member_memory.after_turn; just acknowledge
             from . import member_memory
             got = member_memory.extract(text)
             turn.emit({"t": "card", "kind": "memory", "title": "Saved to your memory", "items": [member_memory.echo(x[1]) for x in got]})
@@ -4835,13 +4979,21 @@ def _run_turn(tid, mid, user, text):
         elif resume:
             p, how = {"action": "tools", "calls": [resume]}, "answered"
         else:
-            p, how = _attachment_plan(turn) or plan(text, tid, user)
+            if getattr(turn, "corrected", False) and question_gate.coach_question(text):
+                p, how = {"action": "tools", "calls": [{"tool": "coach", "question": text}]}, "coach"
+            else:
+                p, how = _attachment_plan(turn) or plan(text, tid, user)
+            if not getattr(turn, "att_kinds", None):
+                previous = [h["text"] for h in _prior_turns(tid, 4) if h["role"] == "assistant"] if question_gate.coach_question(text) else []
+                p = question_gate.protect_answer(p, text, previous, getattr(turn, "corrected", False))
             ask = automation.needs_ask(p.get("calls")) if p.get("action") == "tools" else []
             if ask and tid:   # owner set this internal action type to "ask me first" (Settings > Approval rules > Automation)
                 automation.hold(tid, p, how, text, ask)
                 turn.emit({"t": "plan", "how": "ask_first", "tools": [_lab(c["tool"]) for c in p.get("calls") or []]})
                 turn.question(automation.ask_text(ask, p.get("calls")), ["Go ahead", "Not now"])
                 return turn.finish()
+        if turn.evidence.member and how == "ai" and (question_gate.coach_question(text) or turn_evidence.lookup(text)):
+            p = turn_evidence.planner_result(p, text)
         p = advice_route(p, text)
         try:   # QA batch 1: a plain question the planner turned into a build, lead search or follow-up system is answered instead
             if not getattr(turn, "att_kinds", None) and how not in ("confirmed", "answered"):
@@ -4959,8 +5111,11 @@ NET_TOOLS = {"ads_analyse", "pipeline", "review_work", "social_reply", "social_p
 DEAD_ENDS = {"ads_analyse", "pipeline", "review_work", "hire", "research", "ex_connect"}
 def _capmap_net(turn, text, user, calls, results):
     try:
-        from . import capmap
+        from . import capmap, question_gate
         if not capmap.on() or not calls or any(c.get("tool") not in NET_TOOLS for c in calls): return []
+        if _member_facing(user) and any(r.get("blocked") or r.get("error") or (r.get("final") and r.get("tool") in DEAD_ENDS) for r in results if isinstance(r, dict)):
+            return []
+        if question_gate.coach_question(text) or getattr(turn, "corrected", False): return []
         if any(r.get("ids") for r in results if isinstance(r, dict)): return []   # an unconnected readout errors: still leave with the piece
         dead = all(isinstance(r, dict) and (r.get("error") or r.get("needs") or r.get("tool") in DEAD_ENDS) for r in results) if results else True
         cr = capmap.route(text, None, fallback=dead)   # a tool that made something (an image, a launch card) only gets the play on a strong match
@@ -5029,6 +5184,25 @@ def _memory_turn(turn, text, user):
     from . import agent_memory
     if len(text) > 320 or "[Attached " in text: return False
     m = REMEMBER.match(text)
+    cid = member_context.FOR_CLIENT.get()
+    if cid:
+        from . import client_memory, member_memory
+        if m:
+            try: client_memory.add_note(user, cid, m.group(1))
+            except (KeyError, ValueError):
+                turn.say("I couldn’t save that client note. Check the selected client and leave out any private access details.")
+                return True
+            turn.say("Saved to the selected client’s notes.")
+            return True
+        if FORGET.match(text):
+            turn.say("Open the selected client’s notes to remove the exact entry. I haven’t changed any notes.")
+            return True
+        if RECALL.search(text) or member_memory.LAST_TIME.search(text):
+            chosen = client_memory.get(user, cid)
+            details = client_memory.profile_text(chosen) if chosen else ""
+            turn.say(safe(details) if details else "I don’t have saved details for this client yet.")
+            return True
+        return False
     if m:
         try: f = agent_memory.add(user["username"], m.group(1))
         except ValueError as e: turn.say(str(e)); return True
@@ -5071,7 +5245,9 @@ def _recent_work(user, tid, n=8):
                     (user["username"], SOURCE, tid))
         seen = []
         for r in rows:
-            for d in json.loads(r["meta"] or "{}").get("deliverables") or []:
+            meta = json.loads(r["meta"] or "{}")
+            if not member_context.same_client(meta, member_context.FOR_CLIENT.get()) or not member_context.usable_message(meta): continue
+            for d in meta.get("deliverables") or []:
                 if d.get("title") and d["title"] not in seen: seen.append(d["title"])
         return ", ".join(seen[:n])
     except Exception: return ""
@@ -5562,6 +5738,18 @@ def _single_flight_mark(user, tid, text, mid):
     with _RECENT_L: _RECENT_POSTS[_sf_key(user, text)] = (_single_flight_clock(), mid, tid)
 
 def _call_tool(turn, sid, c, user):
+    proof = getattr(turn, "evidence", None)
+    try:
+        result = _invoke_tool(turn, sid, c, user)
+    except Exception:
+        if proof: proof.record(c["tool"], "fail")
+        raise
+    if proof:
+        proof.result(c["tool"], result, (getattr(turn, "_step_status", None) or {}).get(sid))
+    return result
+
+
+def _invoke_tool(turn, sid, c, user):
     """S2 (sandbox wiring run): a tool that builds an outbound payload (every executor-area tool: CRM, ads, email, SMS, bookings,
     publishing) parses what the member actually typed. The white-label filter is for the assistant's own prose; run over the request
     first it turned 'tagged MBANG-TEST' into a tag the CRM never got. Every other tool keeps the filtered text, as before."""
@@ -5607,14 +5795,17 @@ def post(tid, user, text, attachments=None, regen=False, *, edit_job=None):
         stop(busy[0]["id"]); busy = []              # the build halts at its next step; this STOP turn replies "Stopped." at 0 credits (A18)
     if busy: raise ValueError("Still working on the last one. Give it a moment.")
     if _WAIT["n"] >= QUEUE_MAX: raise ValueError(BUSY_MSG)   # A-14: global queue limit (checked before anything is saved)
+    chat_client = for_client(tid, user)
     if not regen:
-        upload_meta = {"attachments":atts, "attachment_client":for_client(tid,user), "edit_job":edit_job} if atts else None
+        upload_meta = {"chat_client": chat_client}
+        if atts: upload_meta.update(attachments=atts, attachment_client=chat_client, edit_job=edit_job)
         threads.add_message(tid, "user", text, meta=upload_meta)
     if t["title"] in ("New chat", ""): threads.auto_title(tid, smart_title(text if not atts or len(text) > 14 else f"{text} {atts[0]['name']}"))
-    mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running", "events": [], "w": WORKER_ID, **({"assistant": helper["name"]} if helper else {})})
+    mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running", "events": [], "chat_client": chat_client, "w": WORKER_ID, **({"assistant": helper["name"]} if helper else {})})
     if not atts and not regen: _single_flight_mark(user, tid, text, mid)
-    full = run_text + _att_text({"attachments": atts}) if atts else run_text
-    turn = Turn(tid, mid, user); turn.user_text = full; turn.raw_text = run_text
+    statuses = []
+    full = run_text + _att_text({"attachments": atts}, statuses=statuses) if atts else run_text
+    turn = Turn(tid, mid, user); turn.user_text = full; turn.raw_text = run_text; turn.chat_client = chat_client
     try:   # live-fixes-3 (#2): what the member confirmed in the cost dialog for this send (X-Confirm-Credits), if anything
         from . import cost_confirm as _ccf; turn.confirmed_credits = _ccf._CONFIRMED.get()
     except Exception: turn.confirmed_credits = None
@@ -5622,6 +5813,12 @@ def post(tid, user, text, attachments=None, regen=False, *, edit_job=None):
     if typed != text:   # S2: only when the filter changed something
         try: turn.typed_text = agent_assistants.resolve(user["username"], tid, typed)[1] + full[len(run_text):]
         except Exception: turn.typed_text = None
+    turn.evidence.attachments = statuses
+    # Reading a PDF or image in a mixed upload is never evidence of speech.
+    audio_states = [status for a, status in zip(atts or [], statuses) if a.get("kind") in ("recording", "audio", "video")]
+    if audio_states and all(status == "read" for status in audio_states):
+        turn.evidence.record("transcribe", "ok")
+    if "read" in statuses or "partial" in statuses: turn.evidence.record("attachment", "ok")
     turn.edit_job = edit_job
     turn.att_kinds = [a["kind"] for a in atts]; turn.atts = atts; turn.assistant = helper["name"] if helper else None
     tok = agent_assistants.ACTIVE.set(helper)
@@ -5864,6 +6061,8 @@ def regenerate(tid, user, mid):
     u = db.q("SELECT text, meta FROM messages WHERE thread_id=? AND role='user' AND id<? ORDER BY id DESC LIMIT 1", (tid, mid), one=True)
     if not u: raise ValueError("There's nothing to answer again.")
     atts = [a.get("id") for a in (json.loads(u["meta"] or "{}").get("attachments") or []) if a.get("id")]
+    if not member_context.same_client(json.loads(u["meta"] or "{}"), for_client(tid, user)):
+        raise ValueError("Switch back to the client for this message before retrying it.")
     m["superseded"] = True; db.x("UPDATE messages SET meta=? WHERE id=?", (json.dumps(m, default=str), mid))
     try:
         return post(tid, user, u["text"], atts, regen=True, edit_job=json.loads(u["meta"] or "{}").get("edit_job"))
@@ -5877,17 +6076,27 @@ def feedback(tid, user, mid, rating, note=""):
     r = db.q("SELECT meta FROM messages WHERE id=? AND thread_id=? AND role='assistant'", (mid, tid), one=True)
     if not r: raise KeyError(mid)
     m = json.loads(r["meta"] or "{}"); rating = 1 if rating > 0 else -1 if rating < 0 else 0
-    m["feedback"] = {"rating": rating, "note": scrub(str(note or ""))[:500], "at": time.time()} if rating else None
-    db.x("UPDATE messages SET meta=? WHERE id=?", (json.dumps(m, default=str), mid))
-    if rating:
-        from . import agent_memory
-        with open(agent_memory.scope_dir("feedback") / "log.jsonl", "a") as f:
-            f.write(json.dumps({"at": time.time(), "user": user["username"], "thread": tid, "message": mid, "rating": rating, "note": m["feedback"]["note"],
-                                "tools": sorted({e.get("tool") for e in m.get("events") or [] if e.get("t") == "step" and e.get("tool")})}) + "\n")
-    if not rating: return m["feedback"]
-    from . import member_prefs   # P9 #20: a note becomes a preference row they can see and delete; a bare down-vote asks one optional question
-    learned = member_prefs.from_feedback(user, rating, m["feedback"]["note"])
-    return {**m["feedback"], **({"preference": learned["saved"]} if learned["saved"] else {}), **({"ask": learned["ask"]} if learned["ask"] else {})}
+    from . import member_prefs, turn_evidence
+    # Always use the original turn. The member may have selected a different client since then.
+    eligible = "chat_client" in m and m.get("status") == "done" and not m.get("superseded")
+    clean, _, category = member_prefs.feedback_text(note, rating)
+    m["feedback"] = {"rating": rating, "note": clean, "at": time.time()} if rating else None
+    db.x("UPDATE messages SET meta=json_set(COALESCE(NULLIF(meta, ''), '{}'), '$.feedback', json(?)) WHERE id=? AND thread_id=?",
+         (json.dumps(m["feedback"]), mid, tid))
+    learned = {"saved": None, "ask": None}
+    if eligible:
+        learned = member_prefs.from_feedback(user, rating, note, client_id=m["chat_client"], message_id=mid)
+    turn_evidence.LOG.info("turn_feedback %s", json.dumps({
+        "rating": rating, "category": category, "saved": bool(learned["saved"]),
+        "scope": ("client" if m.get("chat_client") else "personal") if eligible else "answer_only",
+    }, separators=(",", ":")))
+    if not rating: return None
+    result = dict(m["feedback"])
+    if learned["saved"]: result["preference"] = learned["saved"]
+    if learned["ask"]: result["ask"] = learned["ask"]
+    if category == "refused": result["notice"] = "I saved the rating only. Leave out passwords, keys and system instructions."
+    elif clean and not learned["saved"]: result["notice"] = "Feedback recorded for this answer only."
+    return result
 
 def _unecho(reply, said):
     """The planner sometimes opens its reply by repeating the owner's message back; drop that echo."""

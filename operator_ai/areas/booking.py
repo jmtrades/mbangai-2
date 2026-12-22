@@ -408,6 +408,8 @@ def chat(X):
             X.action_card(turn, a, user); turn.step(sid, label="Couldn't read the calendar", status="failed")
             turn.say((a.get("error") or {}).get("message") or "I couldn't read your calendar just now. Nothing was changed."); return {"tool": "booking_events", "final": True}
         rows = a["result"]["rows"]
+        from .. import turn_evidence
+        turn_evidence.record("calendar", "ok" if rows else "empty", {"count": len(rows)})
         X.table_card(turn, "booking", f"Your calendar {label}", [["when", "When"], ["title", "What"]], rows, X.mode_line("booking"))
         turn.step(sid, label=f"Read {len(rows)} event{'s' if len(rows) != 1 else ''} {label}", status="done")
         if not rows: turn.say(f"Nothing on your Google Calendar {label}. Nothing was changed.")

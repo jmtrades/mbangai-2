@@ -260,6 +260,8 @@ def t_meta_perf(turn, sid, c, user):
         turn.say("Nothing is running from here yet. Make some ads and say 'launch these ads', or 'make me ads and run them at £20/day'. " + _mode_line(ma))
         turn.emit({"t": "suggest", "items": ["Make me ads and run them at £20/day", "Connect Meta"]})
         return {"tool": "meta_perf", "rows": 0, "final": True}
+    from . import turn_evidence
+    turn_evidence.record("ads_report", "ok" if p.get("mode") == "live" else "empty", p["totals"])
     t = p["totals"]; cur = p["currency"]
     from .meta_graph import money
     turn.step(sid, label=f"{_pl.n(len(p['rows']), 'ad set')}: {money(t['spend'], cur)} spent, {_res(t['results'], p['rows'][0]['result_label'])}", status="done",
@@ -270,7 +272,7 @@ def t_meta_perf(turn, sid, c, user):
     sing = {"keep": "to keep", "rotate": "to rotate", "hold": "on hold", "learning": "still learning"}
     bits = [f"{n} {PLURAL.get(k, k) if n != 1 else sing.get(k, k)}" for k, n in v.items()]
     turn.say(f"So far: {money(t['spend'], cur)} spent for {_res(t['results'], p['rows'][0]['result_label'])}" + (f" at {money(t['cpr'], cur)} each" if t["cpr"] else "") +
-             f". Verdicts by the course rules: {', '.join(bits)}." + (" " + _mode_line(ma) if p["mode"] == "practice" else ""))
+             f". Recommendations: {', '.join(bits)}." + (" " + _mode_line(ma) if p["mode"] == "practice" else ""))
     sug = (["Pause the losers"] if v.get("loser") else []) + (["Scale the winner"] if v.get("winner") else []) + ["Check my ads every day"]
     turn.emit({"t": "suggest", "items": sug})
     return {"tool": "meta_perf", "rows": len(p["rows"]), "verdicts": v, "final": True}

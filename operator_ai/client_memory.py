@@ -178,6 +178,31 @@ def _save_notes(o, cid, prof):
     db.x("UPDATE client_profiles SET profile=json_set(profile, '$.notes', json(?)), updated=? WHERE owner=? AND id=?",
          (json.dumps(prof.get("notes", [])), time.time(), o, cid))
 
+def feedback_note(user, cid, mid, text):
+    """Replace or withdraw only this answer's preference. Never resolve a name or evict a manual note."""
+    from contextlib import closing
+    _init()
+    owner = _who(user)
+    if text and _secret(text): return False
+    with closing(db.conn()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("SELECT profile FROM client_profiles WHERE owner=? AND id=? AND status='active'",
+                           (owner, cid)).fetchone()
+        if not row: return False
+        p = json.loads(row["profile"])
+        before = p.get("notes") or []
+        notes = [n for n in before if n.get("feedback_message") != mid]
+        now = time.time()
+        if text:
+            notes.append({"at": now, "text": text, "source": "feedback", "by": owner, "feedback_message": mid})
+        if notes == before: return True
+        if text and (len(notes) > MAX_NOTES or len(json.dumps({**p, "notes": notes})) > PROFILE_BYTES):
+            return False
+        conn.execute("UPDATE client_profiles SET profile=json_set(profile,'$.notes',json(?)), updated=? WHERE owner=? AND id=?",
+                     (json.dumps(notes), now, owner, cid))
+        return True
+
+
 def add_note(user, key, text):
     o = _who(user); c = _get(o, key)
     if not c: raise KeyError(key)
@@ -380,6 +405,18 @@ def attach_dossier(user, key, brief, sources=None):
     add_history(user, c["id"], "research", "Research dossier saved on this client")
     return get(user, c["id"])
 
+def mark_research_empty(user, key):
+    """A completed search with zero matches must not replace an offer or prior dossier."""
+    o = _who(user); c = _get(o, key)
+    if not c: raise KeyError(key)
+    if research_state(c) != "done":
+        db.x("UPDATE client_profiles SET research_status='done', research_gen=research_gen+1, sources='[]', updated=? "
+             "WHERE owner=? AND id=? AND status='active' AND research_status!='done'",
+             (time.time(), o, c["id"]))
+    add_history(user, c["id"], "research", "No matching public source found.")
+    return get(user, c["id"])
+
+
 def mark_research_failed(user, key, why):
     """The research for this client stopped: say so on the record (never 'running' for ever, never an empty 'done')."""
     o = _who(user); c = _get(o, key)
@@ -570,7 +607,9 @@ def profile_text(c, limit=900):
 def context_for(user, text):
     """Profile-to-generator interface: {'block': <what block() returns>, 'ids': ['client:<id>', 'client:<id>:<field>' ...], 'client': {id, name} | None}.
     The ids name the client and the fields/notes the block used, so a generator can log where its client facts came from."""
-    m = match_in_text(user, text)
+    from . import member_context
+    selected = member_context.FOR_CLIENT.get()
+    m = {"id": selected} if selected else match_in_text(user, text)
     if not m: return {"block": "", "ids": [], "client": None}
     c = get(user, m["id"])
     if not c: return {"block": "", "ids": [], "client": None}
