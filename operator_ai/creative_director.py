@@ -33,6 +33,9 @@ def direct(job):
         kit=brand_kit.get(user,brand_kit.subject_key(job.get("for_client"))) or {}
     except Exception:
         kit={}
+    if job.get("product_brief"):
+        profile = job["product_brief"]
+        kit = {}  # don't import a different business's audience or visual directions
     medium=job["kind"]
     aspect=job.get("want_aspect") or job["aspect"]
     audience=profile.get("avatar") or profile.get("niche") or kit.get("audience") or cp.get("audience")

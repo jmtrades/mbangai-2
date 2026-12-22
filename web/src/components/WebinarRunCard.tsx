@@ -1,3 +1,4 @@
+import { PhotoPlacement } from "./PhotoPlacement";
 import { FunnelConnections } from "./FunnelConnections";
 /* webrun: the done-for-you webinar. Intake card (two answers needed), then the webinar card: page preview, quality check, one
    "Approve & go live" tap, the live registration link, host controls on the day (open the room, slides, show the offer, end, replay),
@@ -89,16 +90,20 @@ export function WebinarRunCard({ c }: { c: Any }) {
   const setW = (v: Webinar | ((o: Webinar) => Webinar)) => setW0((o) => safeWebinar(typeof v === "function" ? (v as (o: Webinar) => Webinar)(o) : v));
   const [busy, setBusy] = React.useState(""); const [err, setErr] = React.useState(""); const [tab, setTab] = React.useState<"" | "media" | "host" | "people" | "setup" | "slides">("");
   const [rev, setRev] = React.useState(0);
-  const [view, setView] = React.useState<"phone" | "desktop">("phone"); const [page, setPage] = React.useState("register");
+  const [slide, setSlide] = React.useState<number>(Number(c.photoPosition) || 0);
+  const plan = `/s/${w.slug}/plan${slide ? "#slide-" + slide : ""}`;
+  const [view, setView] = React.useState<"phone" | "desktop">("phone"); const [page, setPage] = React.useState(slide ? "plan" : "register");
   React.useEffect(() => { api<Webinar>(`${API}/${w.slug}`).then((r) => { if (r && Array.isArray(r.pages)) setW(r); }).catch(() => null); }, [w.slug]);
   const run = async (k: string, p: () => Promise<Webinar>) => { setBusy(k); setErr(""); try { const r = await p(); if (r && Array.isArray(r.pages)) setW(r); else setW((o) => ({ ...o, ...(r as Partial<Webinar>), pages: o.pages })); } catch (e) { setErr((e as Error).message); } finally { setBusy(""); setRev((x) => x + 1); } };
-  const live = !!w.live_url; const qa = w.qa; const src = (w.pages ?? []).find((p) => p.key === page)?.url ?? w.preview;
+  const live = !!w.live_url; const qa = w.qa; const src = page === "plan" ? plan : (w.pages ?? []).find((p) => p.key === page)?.url ?? w.preview;
   return (
     <div data-testid="webinar-run" className={card}>
       <div className="px-5 pt-4">
         <p className={eyebrow}>Webinar{w.demo ? " · demo" : ""} · run for you · {PHASE[w.phase] ?? w.phase}</p>
         <p className="mt-1 text-[15px] font-semibold">{w.title}</p>
         <p className="mt-0.5 flex items-center gap-1.5 text-[12.5px] text-muted-foreground"><CalendarClock size={13} /> {[w.event.starts_label === "Not scheduled yet" ? "No date set yet" : w.event.starts_label, w.event.duration_min ? `${w.event.duration_min} min` : "", w.event.mode_label].filter(Boolean).join(" · ")}</p>
+        {!live && <PhotoPlacement key={w.slug} target={`site:${w.slug}`} initialPosition={slide} slides={w.slides.length} labels={w.slides.map(s=>s.title)} disabled={!!busy}
+          onSaved={pos => {setSlide(pos);setPage(pos ? "plan" : "register");setRev(n=>n+1);}} />}
         {live && <div className="mt-3"><LiveBar url={w.live_url} /></div>}
         {/* launch 11 Dec (Junior, t1054u): how to go live is impossible to miss: the status, one Publish live button, and the downloads */}
         <div data-testid="webinar-publish-bar" className="mt-3 flex flex-wrap items-center gap-2 rounded-[12px] border border-border bg-muted/40 px-3 py-2.5">
@@ -107,7 +112,8 @@ export function WebinarRunCard({ c }: { c: Any }) {
             className="inline-flex items-center gap-2 rounded-full bg-foreground px-4 py-1.5 text-[13.5px] font-semibold text-background disabled:opacity-40">
             {busy === "pub" ? <Loader2 size={14} className="animate-spin" /> : <Rocket size={14} />} Publish live</button>}
           {live && <a className="text-[12.5px] font-medium underline underline-offset-2 break-all" href={w.live_url} target="_blank" rel="noreferrer">{w.live_url}</a>}
-          <a className={pill} href={`${API}/${w.slug}/slides.txt`} download><FileDown size={13} /> Download slides</a>
+          <a className={pill} href={`${API}/${w.slug}/slides.txt`} download><FileDown size={13} /> Download speaker notes</a>
+          {!live && <a className={pill} href={plan} target="_blank" rel="noreferrer">View slides</a>}
           <a className={pill} href={`${API}/${w.slug}/regs.csv`} download><FileDown size={13} /> Download registrants</a>
           <p className="w-full text-[12px] text-muted-foreground">{live ? "Your registration page is live on this link. Registrations save straight to your Leads automatically." : qa.can_publish ? "Press Publish live and your registration page goes live on your own MBang AI link. Registrations save straight to your Leads automatically." : "Publish live unlocks when the quality check passes (it runs when the full webinar is built). Registrations then save straight to your Leads automatically."}</p>
         </div>

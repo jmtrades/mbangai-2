@@ -83,7 +83,7 @@ def t_browse(turn, sid, c, user):
         pg = bs.run_in_thread(bs.read_page, url)
     except Exception as e:   # t919u: a browser that fails to LAUNCH raises Playwright's TargetClosedError, not BrowseError, so the
         # guarded plain read below never ran and the member saw "Browser didn't finish". Any launch/renderer failure now falls back.
-        if isinstance(e, bs.BrowseError) and getattr(e, "kind", "") in ("blocked", "credits"): raise_blocked = True
+        if isinstance(e, bs.BrowseError) and getattr(e, "kind", "") in ("blocked", "credits", "rate_limit", "restricted", "robots"): raise_blocked = True
         else: raise_blocked = False
         if not isinstance(e, bs.BrowseError):
             import traceback; traceback.print_exc()
@@ -95,6 +95,7 @@ def t_browse(turn, sid, c, user):
                 from . import untrusted as _ut
                 turn.step(sid, label=f"Read {got['words']} words (plain read; screenshots weren't available)", status="done", detail=(got.get("title") or "")[:120])
                 return {"tool": "browse", "url": got.get("final_url"), "title": got.get("title"), "words": got.get("words"),
+                        "linked_profiles": got.get("linked_profiles", []),
                         "page_text": _ut.strip_directives(got.get("text") or "")[:6000]}
         turn.step(sid, label="Couldn't open the page", status="blocked", detail=A.safe(str(e))[:160])
         turn.say(f"{A.safe(str(e))} If it's behind a login, paste the copy or drop a screenshot here instead."); return {"tool": "browse", "blocked": True, "final": True}
@@ -117,6 +118,7 @@ def t_browse(turn, sid, c, user):
     else:
         turn.step(sid, label=f"Read {pg.get('words', 0)} words and took desktop + phone screenshots", status="done", detail=(pg.get("title") or "")[:120])
     return {"tool": "browse", "url": pg.get("final_url"), "title": pg.get("title"), "words": pg.get("words"), "design": pg.get("design"),
+            "linked_profiles": pg.get("linked_profiles", []) if not pg.get("wall") else [],
             "page_text": (pg.get("text") or "")[:3500], "videos": pg.get("videos"), "forms": pg.get("forms"), "wall": pg.get("wall")}
 
 def md_link(title, url):

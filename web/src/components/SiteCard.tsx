@@ -1,3 +1,4 @@
+import { PhotoPlacement } from "./PhotoPlacement";
 import { FunnelConnections } from "./FunnelConnections";
 import * as React from "react";
 import { CalendarClock, Check, Copy, Download, ExternalLink, FileText, Globe, Inbox, Loader2, Pencil, Rocket, Share2, Sparkles } from "lucide-react";
@@ -255,6 +256,7 @@ export function SiteCard({ site: site0, label }: { site: Site; label?: string })
         </div>
       </div>
       <div className="mt-3"><LiveBar url={site.published?.url ?? site.pages[0]?.url ?? site.url} live={!!site.published?.url} kind={site.kind} /></div>
+      {!site.published && site.kind !== "tool" && <div className="px-5"><PhotoPlacement key={site.slug} target={`site:${site.slug}`} onSaved={()=>{setSel(0);setVer(n=>n+1);}} /></div>}
       {site.kind === "webinar" && when && <WhenRow slug={site.slug} when={when} onSaved={(w) => { setWhen(w); setVer((v) => v + 1); }} />}
       <div className="mt-3 flex gap-1.5 overflow-x-auto px-5">
         {site.pages.map((p, i) => (

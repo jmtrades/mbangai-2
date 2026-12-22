@@ -3,15 +3,15 @@ audio/video (call recordings, VSLs). Each becomes text the reviewers can work on
 data dir, never sent anywhere except the AI read (vision for images, speech-to-text for audio)."""
 import json, os, re, secrets, subprocess, tempfile, time, zipfile, io
 from pathlib import Path
-from . import llm, voice, upload_guard
+from . import llm, voice, upload_guard, upload_photo
 
 MAX_BYTES = 40 * 1024 * 1024
 MAX_TEXT = 60000
 TEXT_EXT = {"txt", "md", "vtt", "srt", "csv", "json", "html", "htm"}
-IMG_EXT = {"png", "jpg", "jpeg", "webp", "gif"}
+IMG_EXT = {"png", "jpg", "jpeg", "webp", "gif", "heic", "heif", "avif"}
 AV_EXT = {"mp3", "wav", "m4a", "ogg", "webm", "mp4", "mov", "aac", "mkv"}
 DOC_EXT = {"pdf", "docx"}
-MIME = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp", "gif": "image/gif"}
+MIME = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp", "gif": "image/gif", "heic": "image/heic", "heif": "image/heif", "avif": "image/avif"}
 
 class UploadError(Exception): pass
 
@@ -28,7 +28,12 @@ def _refuse_known_bad(*parts, path=None, drop=()):
 def _dir(user):
     from .agent_memory import scope_dir
     d = scope_dir("agent_uploads") / re.sub(r"[^a-zA-Z0-9_.-]", "_", user)[:60]; d.mkdir(parents=True, exist_ok=True); return d
-def _safe_name(n): return (re.sub(r"[^\w .()-]", "_", (n or "file").split("/")[-1].split("\\")[-1]).strip() or "file")[:120]
+def _safe_name(n):
+    name = re.sub(r"[^\w .()-]", "_", (n or "file").split("/")[-1].split("\\")[-1]).strip() or "file"
+    suffix = Path(name).suffix
+    if len(name) > 120 and 1 < len(suffix) <= 10:
+        return name[:120-len(suffix)] + suffix
+    return name[:120]
 
 def _vtt(t):
     t = re.sub(r"^(WEBVTT.*|NOTE.*|\d+)\s*$", "", t, flags=re.M)
@@ -65,9 +70,17 @@ VISION_SYS = ("You read marketing images for a direct-response coach. Describe e
               "Transcribe every word of on-image text verbatim first, then describe layout, focal point, colours, the offer/claim being made, CTA, and anything that looks like an income claim, "
               "testimonial or before/after. Plain text, short sections: TEXT ON IMAGE, WHAT IT SHOWS, CLAIMS/CTA.")
 
+MOVIE_MIME = {"video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm", "video/x-m4v": "m4v", "video/x-matroska": "mkv"}
+
+def movie_name(name, content_type):
+    # Some phone share sheets give the browser a blob with no extension.
+    ext = MOVIE_MIME.get((content_type or "").split(";")[0].strip().lower())
+    return name + "." + ext if ext and "." not in name else name
+
+
 MOVIE_EXT = {"mp4", "mov", "m4v", "mkv", "webm"}          # videos: streamed to disk (up to 1 GB) and transcribed with word timings for the ad editor
 
-def save_video(user, name, src_path, *, original=False):
+def save_video(user, name, src_path, *, original=False, review=False):
     """A video already streamed to a temp file: moved in, checked, transcribed with word timings (cached for the video ad editor)."""
     from . import video_ads as VA
     src = Path(src_path); size = src.stat().st_size if src.exists() else 0
@@ -78,9 +91,10 @@ def save_video(user, name, src_path, *, original=False):
     fid = time.strftime("%Y%m%d") + secrets.token_hex(5)
     path = _dir(user) / f"{fid}.{ext}"; os.replace(src, path) if src.parent == path.parent else (path.write_bytes(src.read_bytes()), src.unlink(missing_ok=True))
     note, text = "", ""
-    try: info = VA.probe(path, for_placement=True) if original else VA.probe(path)
+    # The minimum for an ad cut does not apply to reviewing a phone clip.
+    try: info = VA.probe(path, for_placement=original or review)
     except VA.VideoError as e:
-        if e.kind != "no_video": path.unlink(missing_ok=True); raise UploadError(f"{e.msg} {e.fix}".strip()) from None
+        if e.kind != "no_video" or "only sound" not in e.msg: path.unlink(missing_ok=True); raise UploadError(f"{e.msg} {e.fix}".strip()) from None
         info = {"has_audio": True, "used": VA.MAX_SECS, "audio_only": True}
     try:
         tr = {} if original else VA.transcribe(path, info, path.with_suffix(".words.json"))
@@ -89,16 +103,20 @@ def save_video(user, name, src_path, *, original=False):
     except VA.VideoError: note = "Video saved. I couldn't transcribe it. Paste the transcript to review the words."
     except Exception: note = "Video saved, but I couldn't pull the words out of it."
     if original: note = "Original ready for editing."
-    elif info.get("trimmed"): note = (note + " Only the first 15 minutes were transcribed.").strip()
+    elif info.get("trimmed") and text.strip(): note = "Only the first 15 minutes were transcribed."
+    elif info.get("has_audio") and not text.strip() and not note:
+        note = "Recording saved. No speech was transcribed."
     text = re.sub(r"[ \t]+", " ", text or "").strip()[:MAX_TEXT]
     meta = {"id": fid, "name": name, "ext": ext, "kind": "recording", "bytes": size, "words": len(text.split()), "note": note, "created": time.time(),
-            "secs": info.get("duration"), "video": not info.get("audio_only")}
-    (path.with_suffix(".json")).write_text(json.dumps({**meta, "text": text}))
+            "secs": info.get("duration"), "video": not info.get("audio_only"), "has_audio": info.get("has_audio"),
+            "partial": bool(info.get("trimmed") or len(text) >= MAX_TEXT)}
+    (path.parent / f"{fid}.json").write_text(json.dumps({**meta, "text": text}))
     return {**meta, "preview": None, "excerpt": text[:280]}
 
 def save(user, name, data: bytes, content_type="", *, original=False):
     if not data: raise UploadError("That file is empty.")
     _refuse_known_bad(data)   # before anything is written, parsed or sent to a model
+    name = movie_name(name, content_type)
     _n = _safe_name(name)
     if "." in _n and _n.rsplit(".", 1)[-1].lower() in MOVIE_EXT:
         tmp = _dir(user) / f".in-{secrets.token_hex(6)}"; tmp.write_bytes(data)
@@ -107,15 +125,23 @@ def save(user, name, data: bytes, content_type="", *, original=False):
     name = _safe_name(name); ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
     ct = (content_type or "").split(";")[0].lower()
     if not ext:
-        ext = {"application/pdf": "pdf", "text/plain": "txt", **{v: k for k, v in MIME.items()}}.get(ct, "")
+        ext = {"application/pdf": "pdf", "text/plain": "txt", "text/csv":"csv",
+               "application/vnd.openxmlformats-officedocument.wordprocessingml.document":"docx",
+               **{v: k for k, v in MIME.items()}}.get(ct, "")
     if ext not in TEXT_EXT | IMG_EXT | AV_EXT | DOC_EXT: raise UploadError("I can read PDFs, Word docs, text/transcripts (txt, vtt, srt), images and audio/video. That file type isn't one of them.")
-    if ext in IMG_EXT:   # a renamed non-image would waste a vision call and show a broken preview
+    if ext in IMG_EXT:
         try:
-            from PIL import Image; import io
-            Image.open(io.BytesIO(data)).verify()
-        except Exception: raise UploadError("That image looks damaged or isn't really an image. Try exporting it again as PNG or JPG.") from None
+            data, actual, reading = upload_photo.prepare(data, ext, analyse=not original)
+        except Exception:
+            raise UploadError("I couldn't open that photo. Try a JPEG or PNG export.") from None
+        if actual != ext or "." not in name:
+            name = _safe_name(Path(name).stem + "." + actual)
+        ext = actual
+        if len(data) > MAX_BYTES: raise UploadError("Choose a photo under 40 MB.")
     fid = time.strftime("%Y%m%d") + secrets.token_hex(5)
-    path = _dir(user) / f"{fid}.{ext}"; path.write_bytes(data)
+    # A JSON attachment must not overwrite its own sidecar or serve metadata as the file.
+    path = _dir(user) / (f"{fid}.source.json" if ext == "json" else f"{fid}.{ext}")
+    path.write_bytes(data)
     kind, text, note = "doc", "", ""
     try:
         if ext in TEXT_EXT:
@@ -135,11 +161,22 @@ def save(user, name, data: bytes, content_type="", *, original=False):
         elif ext == "docx": text = _docx(data)
         elif ext in IMG_EXT:
             kind = "image"
-            if original: note = "Original ready for editing."
-            elif not llm.real_available(): note = "Image saved. Image reading needs the AI connection, which is off right now."
+            if original:
+                note = "Original ready for editing."
             else:
-                try: text = llm.vision(VISION_SYS, f"File name: {name}. Read this image.", [(data, MIME.get(ext, "image/png"))], max_tokens=700)
-                except llm.LLMError: note = "Image saved, but I couldn't read it just now."
+                if llm.real_available():
+                    try:
+                        mime = MIME[ext] if reading is data else "image/jpeg"
+                        text = llm.vision(VISION_SYS, f"File name: {name}. Read this image.", [(reading, mime)], max_tokens=700)
+                    except llm.LLMError:
+                        pass
+                if not (text or "").strip():
+                    text = upload_photo.screenshot_text(reading)
+                    if text:
+                        text = "Visible text only. The scene was not analysed.\n" + text
+                        note = "Text extracted. I couldn't check the visual details."
+                    else:
+                        note = "Photo attached for editing. I couldn't analyse its contents."
         elif ext in AV_EXT:
             kind = "recording"
             mp3 = voice._to_mp3(data, ext)
@@ -150,7 +187,7 @@ def save(user, name, data: bytes, content_type="", *, original=False):
     _refuse_known_bad(text, drop=(path,))   # the same signature inside a container (docx, PDF text layer): the stored file goes too
     text = re.sub(r"[ \t]+", " ", text or "").strip()[:MAX_TEXT]
     meta = {"id": fid, "name": name, "ext": ext, "kind": kind, "bytes": len(data), "words": len(text.split()), "note": note, "created": time.time()}
-    (path.with_suffix(".json")).write_text(json.dumps({**meta, "text": text}))
+    (path.parent / f"{fid}.json").write_text(json.dumps({**meta, "text": text}))
     return {**meta, "preview": f"/api/assistant/agent/uploads/{fid}" if ext in IMG_EXT else None, "excerpt": text[:280]}
 
 def load(user, fid):
@@ -161,4 +198,5 @@ def load(user, fid):
 def file_path(user, fid):
     m = load(user, fid)
     if not m: return None
-    p = _dir(user) / f"{fid}.{m['ext']}"; return p if p.exists() else None
+    p = _dir(user) / (f"{fid}.source.json" if m["ext"]=="json" else f"{fid}.{m['ext']}")
+    return p if p.is_file() and not p.is_symlink() else None

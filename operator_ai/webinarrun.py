@@ -85,6 +85,11 @@ EXTRA_VERBS = {"raise", "sell", "fill", "sleep", "stop", "run", "hire", "price",
 def _res(r):
     if not r: return "get the result they want"
     w = (str(r).strip().split() or [""])[0].lower()
+    # A topic can be a noun phrase, not an outcome. Preserve its meaning
+    # rather than attaching a second verb ("get Choosing a glaze").
+    if len(w) >= 5 and w.endswith("ing") and w not in EXTRA_VERBS and w not in V.VERBS:
+        topic = str(r).strip().rstrip(".")
+        return "learn about " + (topic[:1].lower() + topic[1:] if not topic[:2].isupper() else topic)
     return str(r).strip().rstrip(".") if w in EXTRA_VERBS else V._res(r)
 def _works(x): return f"{x} work" if re.search(r"[^s]s$", (x or "").strip()) else f"{x} works"
 
@@ -195,7 +200,7 @@ def ads_for(a, c, pr=None):
     niche = a.get("niche") or ""; pr = pr or promises({"mode": a.get("mode"), "duration_min": a.get("duration_min"), "qa_staffed": a.get("qa_staffed")})
     ask = "ask your own questions live" if pr["live_qa"] else "send your questions in the chat"; qa_tail = " Live Q&A at the end." if pr["live_qa"] else " Your questions answered by " + ("the team." if pr["chat_qa"] else "email afterwards.")
     hooks = {"plain": (f"For {who}: a free training on how to {r}.", f"Tired of {pain}?" if pain else f"Still trying to {r}?", f"How {mech} works, explained step by step." if mech else "The steps, in order."),
-             "direct": (f"{_cap(who)}: stop guessing. Here's how to {r}.", f"{_cap(pain)} isn't a willpower problem." if pain else f"You don't need more information to {r}.", f"{_cap(mech)}. No fluff. One hour." if mech else "One hour. The method. Your questions."),
+             "direct": (f"For {who} who want to {r}.", f"{_cap(pain)} isn't a willpower problem." if pain else f"You don't need more information to {r}.", f"{_cap(mech)}. No fluff. One hour." if mech else "One hour. The method. Your questions."),
              "warm": (f"If you're one of the {who} who wants to {r}, this is for you.", f"If {pain} has been weighing on you, you're not alone." if pain else "You don't have to work this out alone.", f"Come and see how {mech} could fit your week." if mech else "A gentle, step-by-step session."),
              "playful": (f"Calling all {who}! Want to {r}?", f"Bye bye, {pain}." if pain else "Less faff, more progress.", f"Meet {mech}: your new favourite plan." if mech else "Three parts. Zero boring bits.")}[v if v in VOICES else "plain"]
     angles = ("outcome", "pain", "method")
@@ -224,6 +229,13 @@ def default_pillars(a):
     if mech: p2 = {"t": f(t2), "b": [f(x) for x in b2]}
     else: p2 = {"t": "The approach that works instead", "b": ["The steps, in order", "What to focus on first and what to ignore", f"How it fits a normal week for {who}"]}
     p3 = {"t": f"Your first {tf}" if tf else "Your first month", "b": [f(x) for x in b3]}
+    if not pain and not mech and not tf and a.get("topic"):
+        # No claim that the audience has already tried something or failed.
+        return [
+            {"t": "Decide what matters", "b": [_cap(a["topic"]), "Which detail would change your choice?", "What can you check before you commit?"]},
+            {"t": "Compare two options", "b": ["Use one example for both", "Change one thing at a time", "Look for a difference you can repeat"]},
+            {"t": "Plan a small test", "b": ["Pick the option you want to try", "Write down what you expect", "Compare that with what actually happened"]},
+        ]
     return [p1, p2, p3]
 
 def slides_for(a, c, priv=None, pr=None):
@@ -245,9 +257,10 @@ def slides_for(a, c, priv=None, pr=None):
     add(0, 2, "What you'll walk away with", [p["t"] for p in P[:3]],
         vo["agenda"],
         "Keep this short: the agenda builds the reason to stay.")
-    add(1, 5, "Why this matters now", [f"Most {who} have tried to {r} before", f"{_cap(pain)} usually comes back when the fix treats the symptom" if pain else "The usual fixes treat the symptom, not the cause", "What's changed, and why now is a good time to fix it"],
-        f"Most {who} have tried before." + (f" If {pain} sounds familiar, you're in the right place." if pain else "") + " The usual fixes don't stick because they treat the symptom, not the cause. Let's look at why, and what's different now.",
-        "Macro opportunity: explain the bigger shift that makes this the right time. Use facts you can stand behind, nothing invented.")
+    focus = _cap(pain or a.get("topic") or f"How to {r}")
+    add(1, 5, "Start with one decision", [focus, "What would you change first?", "How would you tell if it helped?"],
+        f"Think about this in your own work: {focus.rstrip('.')}. Pick one decision you face and one detail that could change your mind. Keep that example as we go.",
+        "Show one real example from your work. Ask the audience which detail made the difference.")
     add(2, 12, f"Why I teach this", [f"I'm the person behind {brand}", f"I work with {who} on exactly this"],
         f"Quickly, who am I? I'm the person behind {brand}, and I work with {who} on exactly this." + (f" {W_['story']}" if W_.get("story") else ""),
         ("Personal authority: tell your story in your own words" + (f" (from what you told me: \"{priv['story']}\")" if priv.get("story") else "") + ", plus one real credibility point. Leave out anything you can't prove."))
@@ -484,6 +497,11 @@ def rules_web(a, brand, pr=None):
                 "warm": f"Let's work out how to {t}, together", "playful": f"Ready to {t}?"}[v]
         if len(title) > 120: title = _cap(f"Free training for {who}: {topic}")
         title = title[:140]; head = head[:120]
+    why = f"In this free training you'll see exactly how {who} {t}"
+    if not re.match(r"(?i)^how\b", topic) and _res(topic).startswith("learn about "):
+        head = _cap(topic)
+        title = _cap(f"Free training for {who}: {topic}") if len(topic) + len(who) < 115 else head
+        why = f"We'll explore this topic together ({topic})"
     return {"title": title, "headline": head,
             "sub": f"A free online training for {who}" + (f" who are done with {a['pain']}" if a.get("pain") else "") + f". {_sub_tail(a, pr)}",
             "learn": [f"Why {a['pain']} keeps coming back, and what to do instead" if a.get("pain") else "Why the usual approach stalls, and what to do instead",
@@ -492,7 +510,7 @@ def rules_web(a, brand, pr=None):
             "learn_head": V_(a)["learn_head"],
             "for": [f"{_cap(who)}", "You want a clear plan, not more information", "You can give it an hour, start to finish"],
             "not_for": [_cap(a.get("not_for") or "Anyone after a quick fix"), "Anyone not willing to put the work in"],
-            "why_line": f"In this free training you'll see exactly how {who} {t}, and you can " + ("ask your own questions at the end." if pr["live_qa"] else "send your questions in the chat."),
+            "why_line": why + ", and you can " + ("ask your own questions at the end." if pr["live_qa"] else "send your questions in the chat."),
             "faq": faq_for(pr),
             "pillars": default_pillars(a)}
 
@@ -607,7 +625,7 @@ def _index_set(slug, tenant):
 
 def _save(m):
     if content_changed(m): return revoke_publish(m, "system", "the content changed after it was approved")   # an edit after approval goes back to private preview until it is approved again
-    with _LOCK: (sites.root() / m["slug"] / "site.json").write_text(json.dumps(m))
+    with _LOCK: sites._save_site(sites.root() / m["slug"] / "site.json",m)
 def load(slug):
     m = sites._meta(slug)
     if m.get("kind") != KIND: raise HTTPException(404, "not found")
@@ -1045,6 +1063,11 @@ XCSS = """
 .wr-form textarea{height:84px;padding:10px 14px}.wr-form .btn{width:100%;border:0;cursor:pointer}.wr-hp{position:absolute;left:-9999px}
 .wr-steps{counter-reset:s;display:grid;gap:12px}.wr-steps>div{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
 .wr-steps>div:before{content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700}
+.stage:has(.slide-photo){aspect-ratio:auto;min-height:260px}
+.stage .slide.slide-photo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,40%);column-gap:5%;align-content:center;position:relative;padding:5%}
+.slide.slide-photo>img{grid-column:2;grid-row:1/4;align-self:center;margin:auto!important;max-height:340px!important}
+.slide.slide-photo>*:not(img){grid-column:1;overflow-wrap:anywhere}
+@media(max-width:650px){.stage .slide.slide-photo{display:flex}.slide.slide-photo>img{order:1;max-height:195px!important}}
 .stage{position:relative;background:#0d1117;border-radius:16px;overflow:hidden;aspect-ratio:16/9;color:#fff}
 .stage iframe,.stage video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
 .slide{position:absolute;inset:0;padding:6% 7%;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(135deg,#0d1117,#1b2333)}
@@ -1152,7 +1175,8 @@ def render(m, page, ctx):
                 f'{_testi_block(m)}'
                 f'<section><div class="wrap"><h2>Who\'s running it</h2><p>{e(w.get("host_line") or ("The training is run by " + c["brand"] + ", working with " + (c.get("who") or "people like you") + " on exactly this."))}</p></div></section>'
                 f'<section><div class="wrap"><h2>Questions</h2><div class="faq">{faq}</div></div></section>')
-        return _shell(m, ctx, w["title"], body, reg_cta)
+        from . import photo_placement
+        return _shell(m, ctx, w["title"], photo_placement.page(m, "register", body), reg_cta)
     if page == "registered":
         L = {"ics": f"/s/{s}/ics?r={tok}", "room": f"/s/{s}/room?r={tok}"}
         st = dt.datetime.fromtimestamp(ev["starts"], dt.timezone.utc); en = st + dt.timedelta(minutes=int(ev.get("duration_min") or DURATION))
@@ -1188,14 +1212,18 @@ def render(m, page, ctx):
     if page == "plan": return render_plan(m, ctx)
     raise HTTPException(404, "not found")
 
-def _slide_html(sl, i, n):
+def _slide_html(sl, i, n, m=None):
+    from . import photo_placement
+    pic = photo_placement.tag(m,i+1) if m else ""
+    style = " slide-photo" if pic else ""
     b = "".join(f"<li>{e(x)}</li>" for x in sl.get("bullets") or [])
-    return f'<div class="slide" data-i="{i}"><div class="seg">{e(SEGMENTS[sl["seg"]][0])} · {i + 1}/{n}</div><h2>{e(sl["title"])}</h2><ul>{b}</ul></div>'
+    return f'<div class="slide{style}" id="slide-{i+1}" data-i="{i}" style="scroll-margin-top:84px">{pic}<div class="seg">{e(SEGMENTS[sl["seg"]][0])} · {i + 1}/{n}</div><h2>{e(sl["title"])}</h2><ul>{b}</ul></div>'
 
 def _cfg(m, ctx, view):
+    from . import photo_placement
     ev = m["event"]; r = ctx.get("reg") or {}; vs = viewer_starts(m, r if r.get("token") else None)
     return {"slug": m["slug"], "r": r.get("token", ""), "view": view, "starts": vs, "ends": ends_at(m) if ev.get("schedule_kind") != "on_demand" else vs + int(ev.get("duration_min") or DURATION) * 60, "now": time.time(), "mode": ev["mode"],
-            "slides": [{"title": x["title"], "bullets": x["bullets"], "say": x["say"], "at": x["at"], "seg": SEGMENTS[x["seg"]][0]} for x in m["slides"]],
+            "slides": [{"title": x["title"], "bullets": x["bullets"], "say": x["say"], "at": x["at"], "seg": SEGMENTS[x["seg"]][0], "picture": photo_placement.data(m, i+1)} for i,x in enumerate(m["slides"])],
             "preview": ctx.get("force") or "", "host": bool(ctx.get("host")), "k": ctx.get("k") or ""}
 
 def render_room(m, ctx):
@@ -1221,10 +1249,10 @@ def render_room(m, ctx):
     elif ev["mode"] == "recording" and ev.get("recording_file") and MEDIA_RX.match(ev["recording_file"]):
         stage = f'<div class="stage"><video id="rec" playsinline preload="auto" src="/s/{s}/{e(ev["recording_file"])}"></video><button id="snd" class="btn" style="position:absolute;left:16px;bottom:16px" hidden>Tap for sound</button></div>'
     else:
-        stage = f'<div class="stage" id="slides">{_slide_html(m["slides"][slide_at(m)], slide_at(m), len(m["slides"]))}</div>'
+        stage = f'<div class="stage" id="slides">{_slide_html(m["slides"][slide_at(m)], slide_at(m), len(m["slides"]), m)}</div>'
     wait = (f'<div class="stage" id="wait"><div class="wait"><div><p>{e(w["title"])}</p><p>Starts in</p><b id="cd">--:--</b><p class="fine" style="color:#cfd6e4">{e(_tz_line(m))}. '
             f'Say hello in the chat while you wait.</p></div></div></div>')
-    deck = "".join(_slide_html(x, i, len(m["slides"])) for i, x in enumerate(m["slides"])) if ev["mode"] != "slides" else ""
+    deck = "".join(_slide_html(x, i, len(m["slides"]), m) for i, x in enumerate(m["slides"])) if ev["mode"] != "slides" else ""
     if m.get("cancelled"):
         body = (f'<header class="hero2"><div class="wrap center"><span class="badge">Cancelled</span><h1>This training was cancelled</h1>'
                 f'<p class="sub">It is not running and there is no replay. If a new date is set you will hear from {e(c["brand"])} by email.</p></div></header>')
@@ -1274,7 +1302,7 @@ def render_replay(m, ctx):
         return _shell(m, ctx, "Replay", body)
     vid = _vid_block(m, "replay", ctx)
     if not vid or 'class="ph2"' in vid:
-        n = len(m["slides"]); deck = "".join('<div class="stage">' + _slide_html(x, i, n) + '</div><p class="say">' + e(x["say"]) + "</p>" for i, x in enumerate(m["slides"]))
+        n = len(m["slides"]); deck = "".join('<div class="stage">' + _slide_html(x, i, n, m) + '</div><p class="say">' + e(x["say"]) + "</p>" for i, x in enumerate(m["slides"]))
         vid = (vid or "") + f'<div style="display:grid;gap:14px">{deck}</div>'
     recap = "".join(f"<li>{e(p['t'])}</li>" for p in w.get("pillars") or [])
     faq = "".join(f"<details><summary>{e(q['q'])}</summary><p>{e(q['a'])}</p></details>" for q in (c.get("faq") or [])[:4])
@@ -1294,7 +1322,7 @@ def render_plan(m, ctx):
     c = m["copy"]; w = c["web"]; s = m["slug"]
     if not ctx.get("reg") and m.get("published"): return RedirectResponse(f"/s/{s}/register", status_code=303)
     steps = "".join(f"<div><span><b>{e(p['t'])}</b><br>{'<br>'.join(e(x) for x in p.get('b') or [])}</span></div>" for p in w.get("pillars") or [])
-    n = len(m["slides"]); deck = "".join('<div class="stage" style="margin:12px 0">' + _slide_html(x, i, n) + "</div>" for i, x in enumerate(m["slides"]))
+    n = len(m["slides"]); deck = "".join('<div class="stage" style="margin:12px 0">' + _slide_html(x, i, n, m) + "</div>" for i, x in enumerate(m["slides"]))
     body = (f'<section><div class="wrap"><h1>Your action plan</h1><p class="sub">From: {e(w["title"])}</p><div class="wr-steps" style="margin-top:18px">{steps}</div>'
             f'<h2 style="margin-top:28px">The slides</h2>{deck}<p class="fine">Tip: use your browser\'s Print to save this page as a PDF.</p></div></section>')
     return _shell(m, ctx, "Action plan", body)
@@ -1306,7 +1334,18 @@ function $(i){return document.getElementById(i)}
 function api(a,body){var u='/s/'+C.slug+'/x/'+a+'?r='+encodeURIComponent(C.r||'')+(C.k?'&k='+encodeURIComponent(C.k):'')+'&since='+since+(C.preview?'&preview='+C.preview:'');
  return fetch(u,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'same-origin'}:{credentials:'same-origin'}).then(function(r){return r.json()})}
 function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML}
-function renderSlide(i,el){if(!el||i<0||!S[i])return;var s=S[i];el.innerHTML='<div class="slide"><div class="seg">'+esc(s.seg)+' · '+(i+1)+'/'+S.length+'</div><h2>'+esc(s.title)+'</h2><ul>'+s.bullets.map(function(b){return '<li>'+esc(b)+'</li>'}).join('')+'</ul></div>';}
+function renderSlide(i,el){
+ if(!el||i<0||!S[i])return;
+ var s=S[i],slide=document.createElement('div');slide.className='slide';
+ function add(node,tag,value){var c=document.createElement(tag);c.textContent=value;node.appendChild(c);return c}
+ if(s.picture&&s.picture.indexOf('data:image/jpeg;base64,')===0){
+   var pic=document.createElement('img');pic.alt='';pic.src=s.picture;pic.style.maxWidth='100%';pic.style.borderRadius='12px';
+   slide.appendChild(pic);slide.classList.add('slide-photo');
+ }
+ add(slide,'div',s.seg+' \u00b7 '+(i+1)+'/'+S.length).className='seg';
+ add(slide,'h2',s.title);var ul=add(slide,'ul','');
+ s.bullets.forEach(function(b){add(ul,'li',b)});el.replaceChildren(slide);
+}
 function cd(){var el=$('cd');if(!el)return;var d=Math.max(0,Math.round(C.starts-now()));var h=Math.floor(d/3600),m=Math.floor(d%3600/60),s=d%60;el.textContent=(h?h+':':'')+(m<10&&h?'0':'')+m+':'+(s<10?'0':'')+s}
 function sync(){var v=$('rec');if(!v||phase!=='live')return;var t=now()-C.starts;if(v.duration&&t>v.duration){v.pause();return}if(Math.abs(v.currentTime-t)>4){try{v.currentTime=Math.max(0,t)}catch(e){}}
  if(v.paused){v.muted=true;var p=v.play();if(p&&p.catch)p.catch(function(){});var b=$('snd');if(b)b.hidden=false}}
@@ -1848,7 +1887,7 @@ async def upload_video(slug, u, which, name, ct, request):
 def content_hash(m):
     """What the approval covered: the member-facing words and the commercial terms. Stream links and run state change during an event and are not part of it."""
     ev = m.get("event") or {}
-    return hashlib.sha256(json.dumps({"copy": m.get("copy"), "terms": {k: ev.get(k) for k in ("offer", "price", "brand", "headline", "offer_expiry", "booking_url")}}, sort_keys=True, default=str).encode()).hexdigest()
+    return hashlib.sha256(json.dumps({"copy": m.get("copy"), **({"photos":m["member_photos"]} if m.get("member_photos") else {}), "terms": {k: ev.get(k) for k in ("offer", "price", "brand", "headline", "offer_expiry", "booking_url")}}, sort_keys=True, default=str).encode()).hexdigest()
 
 def content_changed(m):
     want = (m.get("published") or {}).get("content_hash")
@@ -1912,7 +1951,12 @@ def refresh_promises(m):
          "duration_min": ev.get("duration_min"), "qa_staffed": ev.get("qa_staffed")}
     c["web"]["faq"] = faq_for(pr)
     c["web"]["why_line"] = re.sub(r", and you can .*$", ", and you can " + ("ask your own questions at the end." if pr["live_qa"] else "send your questions in the chat."), c["web"].get("why_line") or "")
+    previous = m.get("slides") or []
     m["slides"] = slides_for(a, c, m.get("persona"), pr)
+    # The teaching example has no timing or Q&A promises. A schedule
+    # change must not rewrite a slide the presenter has already rehearsed.
+    if len(previous) > 2 and previous[2].get("seg") == 1:
+        m["slides"][2] = previous[2]
     m["ads"] = ads_for(a, c, pr)
     return pr
 

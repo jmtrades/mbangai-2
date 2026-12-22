@@ -159,6 +159,7 @@ FIELDS = [
     {"key": "price", "q": 1, "label": "What does it cost?", "ph": "e.g. £3,000", "required": True},
     {"key": "who", "q": 1, "label": "Who is it for?", "ph": "e.g. busy dads over 35", "required": True},
     {"key": "result", "q": 1, "label": "What result do they get?", "ph": "e.g. lose 10 kg and keep it off", "required": True},
+    {"key": "business_name", "q": 1, "label": "Business name", "ph": "Name shown on your pages"},
     {"key": "not_for", "q": 2, "label": "Who is it NOT for?", "ph": "Leave blank and I'll suggest it", "default": "I'll suggest it from your answer above"},
     {"key": "proof", "q": 3, "label": "Real client results we can show (name or initials, what changed, how long). Or 'not yet'.", "ph": "e.g. Sam R., lost 9 kg in 14 weeks", "default": "Not yet: marked placeholders, no proof written for you"},
     {"key": "booking", "q": 4, "label": "Your booking link (Calendly, Cal.com, Google, or your booking page)", "ph": "https://calendly.com/you/call", "default": "I'll collect 3 preferred times for you to confirm (earliest 48 h out)"},
@@ -173,6 +174,7 @@ def _profile(user):
 
 def prefill(user, text=""):
     p = _profile(user); out = {}
+    if p.get("business_name"): out["business_name"] = _plain(p["business_name"], 48)
     if p.get("offer"): out["offer"] = _plain(p["offer"], 160)
     if p.get("price"):   # P1-3: the offer currency (this message's symbol, else the profile's), never an assumed £
         try:
@@ -207,16 +209,54 @@ def pick_price(text):
     at £5k/month'). Candidates inside quotes, followed by 'months'/'a month', or after 'stuck at / from / to / scale to …' plus a month
     word are skipped. A plain '£297/month' subscription price still counts. Returns the matched text or None."""
     t = text or ""
+    # The explicitly named price wins even after a larger revenue target.
+    price = re.search(r"\b(?:offer price|priced at|purchase price)\s*(?:is|of|:|=)?\s*([£$€]\s?\d[\d,]*(?:\.\d+)?\s?[kK]?(?:\s?(?:/|per)\s?(?:mo|month|week|year)\w*)?)", t, re.I)
     quoted = [(m.start(), m.end()) for m in _QUOTED.finditer(t)]
+    if price and not any(a <= price.start(1) < b for a,b in quoted): return price[1].strip().rstrip(",")
     for m in _MONEY_RX.finditer(t):
         if any(a <= m.start() < b for a, b in quoted): continue
         after = t[m.end():m.end() + 20]; before = t[max(0, m.start() - 20):m.start()]
+        if re.search(r"\b(?:add(?:ing)?|generat(?:e|ing)|extra|additional)\s*$", before, re.I): continue
         month_in = bool(re.search(r"(?:/|per)\s?(?:mo|month)", m.group(0), re.I))
         if _INCOME_AFTER.match(after) and not month_in: continue          # '£20k months', '£5k a month'
         if (_INCOME_AFTER.match(after) or month_in) and _INCOME_BEFORE.search(before): continue   # 'stuck at £5k/month'
         if _INCOME_BEFORE.search(before) and re.match(r"^\s*(?:to|-|\u2013)\s*[£$€]", after): continue   # 'from £5k to £20k'
         return m.group(0).strip()
     return None
+
+def _business(value):
+    """A workspace label is not part of the public trading name."""
+    from . import name_scrub
+    from .member_memory import _secret
+    if not isinstance(value, str) or not value.strip() or _secret(value): return ""
+    value = re.sub(r"^DEMO(?:\s*[-:–]\s*|\s+|$)", "", value.strip())
+    if len(value) > 48 or re.search(r"[/<>@]|https?:|www\.", value, re.I): return ""
+    if not value or name_scrub.scrub(value) != value or REAL_PERSON.search(value): return ""
+    return _plain(value, 48)
+
+
+def _named_offer(t):
+    # Only capture a proper name bounded on both sides. Bare "for coaches"
+    # is an audience, not a business. A target is not a price or a result story.
+    m = re.search(r"(?i:\b(?:funnel|page) for )(?P<name>[A-Z][\w'& -]{1,55}?)"
+                  r"(?i:\s*,?\s+helping\s+)(?P<who>[\w' -]{3,78}?)\s+"
+                  r"(?P<result>(?i:add|generate|grow|build|make|sell|launch|reduce|learn|book|land|improve|increase|save|create|win|throw|reach)\b[^.\n;!?]{1,120})",t)
+    if not m: return {}
+    name = _business(m["name"])
+    if not name or not (m["name"].startswith("DEMO ") or sum(w[0].isupper() for w in name.split()) >= 2): return {}
+    result = m["result"].strip().rstrip(",")
+    result = re.split(r"(?i),?\s+(?:with (?:an? )?(?:offer )?price|(?:offer )?price is|priced at|and (?:make|give) (?:it|me))\b",result)[0]
+    out = {"business_name": name, "who": m["who"].strip()}
+    if re.search(r"\b(?:coaching|programme|program|workshop|masterclass|course|membership)$",name,re.I):
+        out["offer"] = name
+    if _MONEY_RX.search(result):
+        out["client_outcome_revenue"] = _MONEY_RX.search(result)[0].strip()
+        if re.search(r"\b(?:add|generate|grow|increase|reach)\b",result,re.I):
+            out["result"] = "grow monthly revenue" if re.search(r"(/|per |a )mo",result,re.I) else "grow revenue"
+    else:
+        out["result"] = result
+    return out
+
 
 def parse_free(text):
     """Rules extraction from free text (no AI): price, booking link, video link, 'for X', 'not for X', 'not yet'."""
@@ -232,7 +272,9 @@ def parse_free(text):
     if m: out["offer"] = m.group(1).strip()   # F-142: "My offer is 'Scale to £20k months' at £3,000"
     m = re.search(r"\b(?:for|to|helps?|help) ((?:busy |new |first[- ]time |aspiring |experienced |established )?[a-z][a-z \-']{3,80}?(?: stuck (?:at|on) [£$€]?\d[\d,.]*[kK]?(?:\s?(?:/|a |per )\s?(?:mo|month|year)\w*)?)?)(?: who| that|,| to | so | get| lose| grow| build| make| land| sign|\.|$)", t, re.I)
     if m and not re.match(r"(?:my|me|you|the|a|an|it|this|people who)\b", m.group(1).strip(), re.I) and not re.search(r"\bnot for\b", t[max(0, m.start() - 4):m.start() + 4], re.I):
-        out["who"] = m.group(1).strip()
+        if not re.fullmatch(r"share|build|launch|sell|use|publish|make|start|download|send",m[1].strip(),re.I):
+            out["who"] = m.group(1).strip()
+    out.update(_named_offer(t))
     if re.search(r"\bproof\b[^.\n]*\bnot yet\b|\bno (?:proof|results|testimonials)(?: yet)?\b|\bnot yet\b", t, re.I): out["proof_none"] = True
     if re.search(r"\btext[- ]only\b|\bno video\b|\bwithout (?:a )?video\b", t, re.I): out["video"] = "text"
     elif re.search(r"\brecord\b", t, re.I): out["video"] = "record"
@@ -240,7 +282,7 @@ def parse_free(text):
 
 def parse_lines(text):
     """The intake card posts 'Key: value' lines under 'VSL funnel answers'."""
-    keys = {"offer": "offer", "what you sell": "offer", "price": "price", "cost": "price", "for": "who", "who": "who", "who it's for": "who", "result": "result",
+    keys = {"business name": "business_name", "brand": "business_name", "offer": "offer", "what you sell": "offer", "price": "price", "cost": "price", "for": "who", "who": "who", "who it's for": "who", "result": "result",
             "not for": "not_for", "proof": "proof", "results": "proof", "booking": "booking", "booking link": "booking", "video": "video", "video link": "video_url"}
     out = {}
     for line in (text or "").splitlines():
@@ -253,7 +295,7 @@ def parse_lines(text):
 def ai_extract(text, pre):
     if llm.budget_zero() or not (llm.available() or llm._proxied()): return {}
     try:
-        j, _ = llm.chat("Extract a coach/consultant's offer details from their message. Reply JSON with keys offer, price, who, result, not_for, mechanism, timeframe, "
+        j, _ = llm.chat("Extract a coach/consultant's offer details from their message. Reply JSON with keys business_name (only if explicitly named), offer, price (purchase price only, never an income goal), who, result, not_for, mechanism, timeframe, "
                         "proof (array of {name, outcome, timeframe} ONLY if they literally gave real client results, else []), booking (a URL or ''), video ('text','record','link' or ''), "
                         "video_url. Copy their own words. Never invent a price, result or proof. Empty string when not stated.",
                         f"Already known: {json.dumps(pre)[:1500]}\n\nTheir message:\n{text[:3000]}", json_mode=True, max_tokens=500, temperature=0)
@@ -268,7 +310,15 @@ def merge_answers(text, pre):
     elif DEFAULTS.match(text or ""): got = {}
     else:
         got = {k: v for k, v in ai_extract(text, pre).items() if v not in (None, "", [])}
-        for k, v in parse_free(text).items(): got.setdefault(k, v)
+        parsed = parse_free(text)
+        if got.get("business_name"):
+            name = _business(got["business_name"])
+            if not name or name.casefold() not in text.casefold(): got.pop("business_name", None)
+        for k, v in parsed.items():
+            if parsed.get("business_name") and k in {"business_name", "offer", "who", "price", "result"}: got[k] = v
+            else: got.setdefault(k, v)
+        if "client_outcome_revenue" in parsed and not parsed.get("price"):
+            got.pop("price", None)
         first = re.split(r"[.\n]", text or "")[0]
         if (not got.get("offer") and len((text or "").split()) >= 4 and not a.get("offer")
                 and not re.match(r"(?i)^\s*(?:hey|hi|ok|okay|so|please|can you|could you|i want you to|i need you to)?[,\s]*(?:build|make|create|set up|run|do|write|launch)\b", first)):
@@ -288,6 +338,7 @@ def merge_answers(text, pre):
         if k == "booking" and isinstance(v, str):
             mm = re.search(r"https?://\S+", v); a["booking"] = mm.group(0) if mm else ""; continue
         a[k] = v if not isinstance(v, str) else _plain(v, 300)
+    if "business_name" in a: a["business_name"] = _business(a["business_name"])
     if a.get("price"): a["price"] = _norm_price(a["price"]) or ""
     return a
 
@@ -326,12 +377,27 @@ def _clear_pending(tid):
     _ensure(); db.x("DELETE FROM vsl_intake WHERE thread_id=?", (str(tid),))
 
 # ---------------------------------------------------------------- copy (AI with a rules fallback) ---------------------------------------------
-VERBS = {"lose", "get", "build", "grow", "make", "sign", "land", "book", "fix", "scale", "find", "start", "hit", "reach", "double", "add", "win", "close", "launch",
+VERBS = {"throw", "brew", "roast", "bake", "draw", "paint", "design", "craft", "train", "increase", "generate", "lower", "raise", "convert", "acquire", "retain", "recruit", "hire", "teach", "master", "shoot", "photograph", "cook", "lose", "get", "build", "grow", "make", "sign", "land", "book", "fix", "scale", "find", "start", "hit", "reach", "double", "add", "win", "close", "launch",
          "earn", "save", "reduce", "stop", "become", "feel", "sleep", "run", "sell", "attract", "create", "replace", "quit", "buy", "pass", "move", "turn", "keep", "gain", "cut", "learn", "hold", "speak", "write", "deliver", "complete", "improve", "manage", "lead", "return", "use"}
+VERBS.update({"identify", "choose", "recognise", "recognize", "understand", "spot", "compare", "discover",
+              "optimise", "optimize", "customise", "customize", "simplify", "organise", "organize", "plan",
+              "price", "measure", "diagnose", "repair", "automate", "prepare", "practice", "practise",
+              "select", "navigate", "qualify", "track", "protect", "test", "read", "edit", "publish"})
+
 def _res(result):
+    """Keep an explicit infinitive even for a specialised verb outside VERBS."""
     r = (result or "").strip().rstrip(".")
-    w = (r.split() or [""])[0].lower()
-    return r if (w in VERBS or not r) else f"get {r}"
+    if re.match(r"^to\s+(?=\w)", r, re.I):
+        return r.split(None, 1)[1]
+    words = r.split()
+    if not words:
+        return ""
+    if words[0].lower() in VERBS or (
+        len(words) > 1 and words[0].isalpha() and words[1].lower() in
+        {"the", "a", "an", "their", "your", "our", "this", "these"}
+    ):
+        return r
+    return f"get {r}"
 def _cap(s): s = (s or "").strip(); return s[:1].upper() + s[1:]
 def _short(s, n=60):
     s = _plain(s, 200)
@@ -425,7 +491,10 @@ def rules_copy(a, brand):
     r = _res(result)
     h1 = f"We help {who} {r}" + (f" using the {mech}" if mech else "") + (f" in {tf}" if tf else "") + "."
     h2 = f"The {_short(offer, 50)} that helps {who} {r}, even if you've tried before."
-    h3 = f"Not for {_short(not_for, 60)}. For {who} ready to {r}."
+    h3 = f"How {who} can {r}."
+    start = f"What would help you {r}?"
+    discussion = start + (f" On the call we'll walk through {mech} using your example." if mech
+                          else f" Bring one example to the call and we'll see where {offer} could help.")
     sub = f"Watch this short video to see how it works, who it's for, and what happens next, so you can decide if a call makes sense."
     script = {}
     for L in ("short", "long"):
@@ -433,8 +502,7 @@ def rules_copy(a, brand):
         say = [
             f"If you're one of the {who} who wants to {r}, this video is for you. In the next few minutes I'll show you how it works, who it's for, and how to get started.",
             f"I'm the person behind {brand}. I work with {who} on exactly this. [Add one real, specific credibility point here: years doing it, who you've worked with, what you've done yourself.]",
-            f"Most {who} have tried to {r} before. The usual fixes fail because they treat the symptom, not the cause." + (f" That's why I built the {mech}." if mech else "") +
-            (" Walk through the three biggest mistakes you see, and why now is the right time to fix them." if more else ""),
+            discussion + (" Think about what you've tried so far and the part you still need help with." if more else ""),
             f"Here's the offer: {offer}." + (f" It's {price}." if price else " [Say your price here: the page states it too.]") + " I'll walk you through exactly what you get and how it works, step by step.",
             "You might be thinking: will this work for me, do I have the time, is it worth the money? " + ("[Take each one in turn and answer it honestly, using the real questions people ask you on calls.]" if more else "[Answer each one in a sentence, honestly.]"),
             f"This is for {who} who are ready to put the work in. It's not for {not_for}.",
@@ -445,16 +513,16 @@ def rules_copy(a, brand):
         script[L] = [{"n": i + 1, "section": s, "time": TIMES[L][i], "say": say[i]} for i, s in enumerate(SECTIONS)]
     return {
         "headlines": [h1, h2, h3], "headline": h1, "sub": sub, "eyebrow": f"For {who}",
-        "chapters": [f"Why most {who} stay stuck", "How it works, step by step", "What you get and what it costs", "Who it's for (and who it isn't)"],
+        "chapters": [f"Where to begin with {offer}", "How it works, step by step", "What you get and what it costs", "Who it's for (and who it isn't)"],
         "bullets": [f"A clear plan to {r}", "What to stop doing straight away", "How the programme works week by week", "Exactly what happens on the call"],
         "for": [f"{_cap(who)} who want to {r}", "You can make time each week to do the work", "You want a plan, not more information"],
         "not_for": [_cap(not_for)] + (["Anyone after a quick fix"] if "quick fix" not in not_for.lower() else []) + ["Anyone not ready to start in the next 90 days"],
         "letter": [{"h": "Is this for you?", "p": f"If you're one of the {who} who wants to {r}, this page is for you. It shows how it works, who it's for, and how to get started."},
-                   {"h": "Why the usual fixes don't stick", "p": f"Most {who} have tried to {r} before. The usual fixes fail because they treat the symptom, not the cause." + (f" That's why we built the {mech}." if mech else "")},
+                   {"h": "What to bring to the call", "p": discussion},
                    {"h": "What we do", "p": f"{_cap(offer)}." + (f" The investment is {price}." if price else "") + " On a short call we walk you through exactly what you get, how it works week by week, and whether it's the right fit."},
                    {"h": "Will it work for me?", "p": f"That's what the call is for. We'll look at where you are now and tell you straight if it isn't the right fit, and point you somewhere better."}],
         "faq": [{"q": "What happens on the call?", "a": "We look at where you are now, whether this is the right fit, the price and when you'd start. No pressure either way."},
-                {"q": "How much time does it take?", "a": "Tell people the real weekly time it takes here."},
+                {"q": "How much time does it take?", "a": "Bring your weekly schedule to the call. We can check what fits before you decide."},
                 {"q": "What if it isn't right for me?", "a": "Then we'll say so on the call, and point you somewhere better."}],
         "cta": "Apply for a call", "script": script,
         "confirm": {"headline": "Your call is booked: 2 quick steps before we speak",
@@ -486,7 +554,7 @@ usual fixes fail), 4 Offer (what they get and how it works; state the price exac
 for me, time, money), 6 Who it's for / not for, 7 CTA ('click below to apply', short form then pick a time), 8 Proof (ONLY a [bracketed placeholder] telling the member
 to add a real client result), 9 Recap + final CTA (mention a refund policy only if one is given).
 Spoken lines, short sentences, no lead-in. One video, one action. Headlines: 3 variants: F1 "We help [who] get [result] (without [pain]) (using [mechanism]) (in [timeframe])",
-F2 "The only [category] that [outcome] even if [objection]", F3 "Not for [wrong person]. For [ICP] who are tired of [pain] and ready for [outcome]". Specific and believable,
+F2 "The only [category] that [outcome] even if [objection]", F3 "How [ICP] can [outcome]". Each headline must be positive, at most 18 words and 110 characters. Put exclusions only in not_for. Specific and believable,
 no ranges, no hype words, no guarantee.
 NEVER: invent testimonials, client results, statistics, numbers, income figures or credentials; mention any price other than the one given; fake scarcity, deadlines or
 'limited spots'; guarantees; loans/credit/borrowing; name any real person or other company; shame the reader; pretend automation is a human.
@@ -519,7 +587,16 @@ def _merge_ai(base, j, c):
         xs = [x for x in xs if x]
         return xs[:n] if len(xs) >= min(n, 2) else cur
     out = dict(base)
-    hs = [h for h in (L(x, 140) for x in (j.get("headlines") or []) if isinstance(x, str)) if h and not re.search(r"\d+\s?(?:-|–|to)\s?\d+", h)]
+    hs = []
+    for raw in j.get("headlines") if isinstance(j.get("headlines"), list) else []:
+        if not isinstance(raw, str): continue
+        h = " ".join(raw.split())
+        # Never cut an overlong sentence to fit. Reject the whole candidate
+        # before any length-limited cleaning can turn a fragment into a title.
+        if not h or len(h)>110 or len(h.split())>18: continue
+        if re.match(r"""^[\s*_"'“‘#-]*not\s+for\b""", h, re.I) or re.search(r"\d+\s?(?:-|–|to)\s?\d+", h): continue
+        if re.search(r"\b(?:and|or|with|the|a|an|to|for|using|without|in)[.!?]*$|[,…-]$|\.\.\.$", h, re.I): continue
+        if L(h,110) == h: hs.append(h)
     if hs: out["headlines"] = (hs + base["headlines"])[:3]; out["headline"] = out["headlines"][0]
     for k, n in (("sub", 220), ("eyebrow", 48), ("cta", 32)):
         v = L(j.get(k) or "", n)
@@ -587,14 +664,17 @@ def _proof_from(a):
 
 def _brand(user, a):
     if member_context.FOR_CLIENT.get():
-        return _plain(member_context.profile(user)["business_name"], 48)
+        current = member_context.profile(user).get("business_name") or ""
+        return _business(current) or "Your business"
+    explicit = _business(a.get("business_name"))
+    if explicit: return explicit
     b = sites._signup_name() if hasattr(sites, "_signup_name") else ""
     p = _profile(user)
     if not b: b = _plain(p.get("business_name") or "", 48)
     b = b or _plain(a.get("brand") or "", 48) or _plain(p.get("brand") or "", 48)
     if not b and tenancy.is_client():   # the workspace was opened under the member's business name: still their own onboarding, never invented
         b = _plain(str((tenancy.current() or {}).get("name") or ""), 48)
-    return b or "Your business"   # placeholder: QA hard-fails (gate_brand) and the intake card asks for the name
+    return _business(b) or "Your business"   # placeholder: QA hard-fails (gate_brand) and the intake card asks for the name
 
 def _client_copy(base, a):
     """Build the text-only pitch around the actual method and contents. Never
@@ -677,7 +757,7 @@ def build(user, a, thread_id=None):
         if emb: c["video"] = emb
     slug = secrets.token_hex(6)
     d = sites.root() / slug; d.mkdir(parents=True, exist_ok=False)
-    m = {"slug": slug, "kind": KIND, "market_review": report, "title": f"{brand}: VSL funnel", "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id, "created": time.time(),
+    m = {"slug": slug, "kind": KIND, "for_client": member_context.FOR_CLIENT.get(), "market_review": report, "title": f"{brand}: VSL funnel", "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id, "created": time.time(),
          "pages": list(PAGES), "copy": c, "ai": bool(j), "brand": brand, "intake": {k: v for k, v in a.items() if isinstance(v, (str, bool, int, float))},
          "grounding": [({"title": x.get("title"), "path": x.get("path"), "lines": x.get("lines")} if owner else {"title": x.get("title")}) for x in g[:6]],
          **({"design": design} if design else {})}
@@ -1043,7 +1123,8 @@ def render_page(m, page, ctx):
                    + '</p></div></section>' if c.get("price") else "")
                 + (f'<section><div class="wrap narrow"><h2>Questions</h2>{faq}</div></section>' if faq else "")
                 + band("Ready to see if it's a fit?"))
-        return _shell(m, ctx, c["headline"], body, (cta, apply))
+        from . import photo_placement
+        return _shell(m, ctx, c["headline"], photo_placement.page(m, "watch", body), (cta, apply))
     if page == "apply": return _apply_page(m, ctx)
     if page == "book": return _book_page(m, ctx)
     if page == "confirm": return _confirm_page(m, ctx)

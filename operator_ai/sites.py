@@ -1396,7 +1396,8 @@ def zip_bytes(m):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for p in m["pages"]:
-            h = finish(m, render(m["kind"], p, m["copy"], act))
+            from . import photo_placement
+            h = photo_placement.page(m,p,finish(m, render(m["kind"], p, m["copy"], act)))
             if not slug and p in ("register", "apply", "optin"): h = h.replace('action="#"', f'action="{names["watch" if p == "optin" else "confirm"]}"').replace('method="post"', 'method="get"')
             z.writestr(names[p], h)
         z.writestr("README.txt", "Built in your MBang AI workspace. Upload these files to any host (your own domain, Netlify, WordPress, anywhere).\n"
@@ -1481,9 +1482,11 @@ def _site_page(slug, page, request, e=""):
     if m.get("engine") and page in ("register", "confirm"):
         f = _dir(slug) / "engine" / f"{page}.html"
         if f.is_file():
-            return HTMLResponse(f.read_text(encoding="utf-8"), headers={**_HDR, "Content-Security-Policy": ENGINE_CSP + f"; frame-src {FRAME_SRC}"})
+            from . import photo_placement
+            return HTMLResponse(photo_placement.page(m,page,f.read_text(encoding="utf-8")), headers={**_HDR, "Content-Security-Policy": ENGINE_CSP + f"; frame-src {FRAME_SRC}"})
     def act(p): return f"/s/{slug}/{p}"
-    h = finish(m, _render_as_site(m, page, act))
+    from . import photo_placement
+    h = photo_placement.page(m,page,finish(m, _render_as_site(m, page, act)))
     if page == "confirm" and m.get("webinar"):   # webinar_system: calendar file + the registrant's own room link
         from . import webinar_system as _W
         h = h.replace('<div class="steps">', _W.confirm_block(m["webinar"], request.query_params.get("r", "")) + '<div class="steps">', 1)

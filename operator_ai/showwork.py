@@ -94,6 +94,9 @@ def research(skill_key, request, ctx_line, prof=None):
             out, _ = llm.chat(PROMPT.format(kind=kind), f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given'}\n"
                               + (f"PUBLIC PAGE ({page['url']}, title '{page['title']}'):\n{page['text']}" if page else "PUBLIC PAGE: none given"),
                               json_mode=True, max_tokens=1400, temperature=0.4)
+            from . import offer_scope
+            if offer_scope.conflicts(str(out), offer_scope.CURRENT.get()):
+                raise llm.LLMError("market mismatch")
             out = _shaped(out, prof)
             out["page"] = {k: page[k] for k in ("url", "title")} if page else None
             return _tidy(out), True

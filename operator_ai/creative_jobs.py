@@ -670,6 +670,10 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
     asked = aspect   # fix 13 Nov v2: the in-house render honours what was asked (4:5 stays 4:5), even where Higgsfield can't
     aspect = aspect if aspect in M.API_ASPECTS[kind] and aspect in q["aspects"] else ("1:1" if kind == "image" else "9:16")
     brief = (prompt or "").strip() or _brief_from_copy(copy, kind)
+    from . import offer_scope
+    scope = offer_scope.CURRENT.get()
+    if scope and (not scope.get("offer") or offer_scope.conflicts(f"{brief} {copy} {direction}", scope)):
+        raise NeedBrief("Check the product and buyer before rendering this ad.")
     if not brief: raise NeedBrief(NEED_BRIEF)   # stress test 12 Nov: never a random shared demo brief ("$50k-$100k/month") for a member
     jid = f"ad-{int(time.time()*1000)}{random.randint(100, 999)}"   # master prompt I-4: product ids, no vendor prefix
     want = asked if asked in (("1:1", "4:5") if ck == "carousel" else ("1:1", "4:5", "9:16", "16:9") if kind == "image" else ("9:16", "1:1", "4:5", "16:9")) else         ("1:1" if ck == "carousel" else aspect)
@@ -688,7 +692,7 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
     if kind == "video" and seconds is not None and not (style or custom_style):
         want_secs = VL.clamp(seconds)
     directed = isinstance(direction, dict) and ck in ("image", "video") and not preview
-    base = {**({"direction": direction} if directed else {}), "allow_motion_fallback": allow_motion_fallback, "for_client": member_context.FOR_CLIENT.get(), "preview": bool(preview), "id": jid, "kind": ck, "aspect": want if ck == "carousel" else aspect, "brief": C._BANNED.sub("", brief)[:900], "user": user, "created": time.time(), "fallback": bool(fallback),
+    base = {**({"product_brief": dict(scope)} if scope else {}), **({"direction": direction} if directed else {}), "allow_motion_fallback": allow_motion_fallback, "for_client": member_context.FOR_CLIENT.get(), "preview": bool(preview), "id": jid, "kind": ck, "aspect": want if ck == "carousel" else aspect, "brief": C._BANNED.sub("", brief)[:900], "user": user, "created": time.time(), "fallback": bool(fallback),
             "copy": copy if isinstance(copy, dict) else None, "want_aspect": want, "ask": C._BANNED.sub("", str(ask or ""))[:600],
             "settings": _inhouse_settings(want) if inhouse else
                         ({k: v for k, v in (C.locked(kind, aspect, profile) if kind == "video" else C.locked(kind, aspect)).items() if k != "use_unlim" and not (member_pro and k == "model")}
@@ -1880,6 +1884,12 @@ def run_xai_video(jid):
 def _copy_for(j):
     """The written copy for an in-house ad: the job's own copy, or written now from the brief + saved profile."""
     from . import inhouse_ad as I
+    if j.get("product_brief"):
+        profile = j["product_brief"]
+        base = I.brief_copy(profile, I.default_copy(profile["offer"], profile["niche"]))
+        if not base.get("grounded"):
+            raise I.RenderFailed("needs_brief", "Check the product name and try again.")
+        return I.norm_copy(j.get("copy") or {}, base)
     if j.get("chat_still") and j.get("copy", {}).get("headline"):
         # Chat supplies only the display lines. A generic default for the other
         # fields would change the offer on the progress card and the export.

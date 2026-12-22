@@ -286,6 +286,8 @@ def _profile_text(subject):
 
 def _context(subject):
     from . import member_context as _mc   # P9 #13: the one member-context contract (profile + standing rules)
+    if _mc.offer_scope.CURRENT.get():
+        return _mc.get(subject, "chat")["block"]
     if _mc.FOR_CLIENT.get():   # P9 #15: building for one of the member's clients: the CLIENT's facts, the member only as the provider
         try:
             cx = _mc.get(subject, "chat")
@@ -1126,6 +1128,13 @@ def _fb_prof(user):
 def save(owner, skill, title, request, md, used, meta, run_id, demo):
     init()
     from . import member_context
+    from . import offer_scope
+    brief = offer_scope.CURRENT.get()
+    if brief:
+        from . import outbound_filter
+        if offer_scope.conflicts(f"{title} {md}", brief):
+            raise outbound_filter.NoDraft("The draft didn't match the product brief. Nothing was saved.")
+        meta = {**(meta or {}), "product_brief": brief}
     if member_context.FOR_CLIENT.get():
         meta = {**(meta or {}), "built_for_client": member_context.FOR_CLIENT.get()}
     from . import outbound_filter as _of

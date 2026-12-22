@@ -20,6 +20,7 @@ get(user, purpose, client_id=None, text="") returns, for THIS member in the boun
 
 Nothing here calls a model, writes anything, or reads another member's rows. Every part degrades to empty rather than raising, except an
 unknown or removed client, which is an error the caller shows ("That client isn't in your list")."""
+from . import offer_scope
 import contextvars, re
 from contextlib import contextmanager
 
@@ -199,6 +200,12 @@ def usable_message(meta):
         "stopped", "cancelled", "canceled", "aborted", "error", "failed", "superseded")
 
 
+def usable_answer(meta):
+    """Keep downvoted text out of prompt history. Do not delete or unlink saved work."""
+    feedback = (meta or {}).get("feedback")
+    return usable_message(meta) and not (isinstance(feedback, dict) and feedback.get("rating") == -1)
+
+
 def same_client(meta, client_id):
     """Old unscoped messages are usable only in personal mode."""
     return (meta or {}).get("chat_client", (meta or {}).get("attachment_client")) == client_id
@@ -210,6 +217,11 @@ def profile(user, settings_fallback=True):
     settings_fallback=False: the profile alone (mbang._context labels the Get started answers itself).
     P9 #15: while the chat builds for one of the member's clients (FOR_CLIENT), the builders get the CLIENT's facts here, with the
     member's own only where it is about them as the provider (currency, stage, offer type, capacity, team)."""
+    brief = offer_scope.CURRENT.get()
+    if brief:
+        if FOR_CLIENT.get():
+            _client(_who(user), FOR_CLIENT.get())  # removed clients still fail closed
+        return dict(brief)
     own = with_currency(_own_profile(user, settings_fallback))   # P1-3: this message's offer currency
     cid = FOR_CLIENT.get()
     if not cid: return own
@@ -314,6 +326,15 @@ def get(user, purpose="chat", client_id=None, text=""):
     ctx = {"purpose": purpose, "user": u, "profile": {}, "stage": None, "goals": {}, "voice": {"tone": "", "samples": []}, "proof": [],
            "past_outputs": [], "feedback": [], "results": [], "limits": [], "client": None, "used": [], "missing": [], "question": None}
     client = _client(u, client_id) if client_id else None
+    brief = offer_scope.CURRENT.get()
+    if brief:
+        # A one-off product brief cannot inherit profile results, proof, goals or past drafts.
+        ctx.update(profile=dict(brief), limits=limits(u), last_results=[], turn_line="", used=list(brief))
+        if client:
+            ctx["client"] = {"id": client["id"], "name": client["name"], "unverified": [], "notes": []}
+        ctx["block"] = offer_scope.context(brief) + "\n" + block(ctx)
+        ctx["built_from"] = built_from(ctx)
+        return ctx
     if client:
         # building for one of the member's clients: the CLIENT's facts; the member's own only as the provider (currency, stage, limits)
         base = _client_profile(prof, client)

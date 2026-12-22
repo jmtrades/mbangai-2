@@ -18,7 +18,7 @@ route() runs first in agent.plan(): it finds that thing (last_artefact) and send
 Every change is a new version or a recorded change with the parent's title; none of these tools sends, posts or books anything."""
 import json, re, time
 from datetime import datetime, timedelta
-from . import db
+from . import db, member_context
 
 DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 _LEAD_IN = r"^\s*(?:(?:ok(?:ay)?|great|thanks|perfect|nice|cool|right|now|then|actually|and|also|so|please|can you|could you|would you)[,.!]?\s+)*"
@@ -461,6 +461,7 @@ def made_anything(tid):
     for r in rows:
         try: m = json.loads(r["meta"] or "{}")
         except Exception: continue
+        if not member_context.same_client(m, member_context.FOR_CLIENT.get()) or not member_context.usable_message(m): continue
         if m.get("deliverables"): return True
         for e in m.get("events") or []:
             if not isinstance(e, dict): continue
@@ -470,17 +471,20 @@ def made_anything(tid):
 
 
 def _has_reply(tid):
-    try: return bool(db.q("SELECT id FROM messages WHERE thread_id=? AND role='assistant' AND COALESCE(text,'')<>'' LIMIT 1", (tid,), one=True))
-    except Exception: return False
+    return bool(_last_reply(tid))
 
 
 def _last_reply(tid, before=None):
     """The first sentence of the last finished reply in this chat (what was said when nothing was made), or ''."""
     try:
-        rows = db.q("SELECT id, text FROM messages WHERE thread_id=? AND role='assistant' AND COALESCE(text,'')<>'' ORDER BY id DESC LIMIT 3", (tid,))
+        rows = db.q("SELECT id, text, meta FROM messages WHERE thread_id=? AND role='assistant' AND COALESCE(text,'')<>'' ORDER BY id DESC LIMIT 40", (tid,))
     except Exception: return ""
     for r in rows:
         if before and r["id"] >= before: continue
+        try: meta = json.loads(r["meta"] or "{}")
+        except (TypeError, ValueError): continue
+        if not member_context.same_client(meta, member_context.FOR_CLIENT.get()): continue
+        if not member_context.usable_answer(meta) or meta.get("status") == "running": continue
         t = re.sub(r"[*_`#>]+", "", str(r["text"] or "")).strip()
         first = re.split(r"(?<=[.!?])\s+|\n", t, maxsplit=1)[0].strip()
         if first: return first[:220]

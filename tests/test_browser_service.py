@@ -141,3 +141,56 @@ def test_shots_dir_per_tenant():
     with tenancy.use(a): da = bs.shots_dir(); ka = bs._tenant_key()
     with tenancy.use(b): db_ = bs.shots_dir(); kb = bs._tenant_key()
     assert da != db_ and ka == a and kb == b
+
+
+@pytest.mark.parametrize("status,headers,kind", [
+    (403, {"X-MBang-Pin": "unreachable"}, "network"),
+    (403, {"X-MBang-Pin": "refused"}, "blocked"),
+    (401, {}, "restricted"), (403, {}, "restricted"), (404, {}, "not_found"),
+    (429, {}, "rate_limit"), (503, {}, "network"), (204, {}, "network"),
+])
+def test_failed_page_not_research_evidence(site, monkeypatch, status, headers, kind):
+    monkeypatch.setitem(PAGES, "/failed", (status, headers, "Read the rest of the page " * 90))
+    with pytest.raises(bs.BrowseError) as e:
+        bs.fetch(site + "/failed")
+    assert e.value.kind == kind
+
+
+def test_rate_limit_is_not_a_prompt_to_retry_in_browser(monkeypatch):
+    from operator_ai import link_reader as lr
+    monkeypatch.setattr(lr, "get", lambda u: lr.Resp(429, u, "Please try again"))
+    monkeypatch.setattr(lr, "RENDER", lambda u: pytest.fail("must respect the limit"))
+    with pytest.raises(lr.LinkError) as e:
+        lr.read_page("https://example.com/products")
+    assert e.value.reason == "rate_limit"
+
+
+@chrome
+def test_rejected_documents_cannot_settle_or_generate_screenshots(site, monkeypatch):
+    refusal = "Refused by the page reader: the site could not be reached"
+    monkeypatch.setitem(PAGES, "/missed", (403, {"X-MBang-Pin": "unreachable"}, refusal))
+    monkeypatch.setitem(PAGES, "/proxy-text", (200, {}, refusal))
+    monkeypatch.setitem(PAGES, "/unavailable", (503, {}, "An error occurred while loading this page. " * 20))
+    monkeypatch.setattr(bs, "shots_dir", lambda: pytest.fail("an error page is not a screenshot"))
+    with bs.Session("failed-pages", max_pages=4) as session:
+        for path in ("/missed", "/proxy-text", "/unavailable"):
+            with pytest.raises(bs.BrowseError) as e:
+                session.read(site + path)
+            assert e.value.kind == "network"
+            assert session.read_ok == 0
+        assert session.read(site + "/ok", shots=False)["title"] == "Fixture Coach"
+        assert session.read_ok == 1
+
+
+def test_only_explicit_profile_links_survive_large_navigation(monkeypatch):
+    from operator_ai import link_reader as lr
+    href = "https://www.instagram.com/gymshark/"
+    body = '<a href="/shop">shop</a>' * 390
+    body += '<script>const src = \'<a href="https://x.com/script">x</a>\'</script>'
+    body += '<!-- <a href="https://x.com/comment">x</a> -->'
+    for url in [href, href, "https://instagram.com.evil.example/other", "https://instagram.com/p/id",
+                "https://x.com/share", "https://x.com/example?tracking=1", "https://www.tiktok.com/@gymshark"]:
+        body += f'<a href="{url}">profile</a>'
+    monkeypatch.setattr(lr, "get", lambda u: lr.Resp(200, u, body))
+    assert lr._plain("https://example.com")["linked_profiles"] == [href, "https://www.tiktok.com/@gymshark"]
+    assert len(bs.linked_profiles([f"https://x.com/test{i}" for i in range(40)])) == 12
