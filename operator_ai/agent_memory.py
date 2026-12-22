@@ -7,7 +7,7 @@ from . import config
 
 _L = threading.Lock()
 MAX = 40
-SECRETY = re.compile(r"\b(?:password|passcode|api[ _-]?key|secret|token|card number|cvv|pin)\b|\b(?:xai|sk|hf|pk|ghp)[-_][A-Za-z0-9_\-]{8,}|\b\d{12,19}\b", re.I)
+SECRETY = re.compile(r"\b(?:password(?! manager\b(?!\s*(?:is|=|:)))|passcode|api[ _-]?key|secret|token(?! (?:pricing|budget|usage|costs?|limits?)\b(?!\s*[:=]))|card number|cvv|pin)\b|\b(?:xai|sk|hf|pk|ghp)[-_][A-Za-z0-9_\-]{8,}|\b(?:\d[ -]?){11,18}\d\b|\bBearer\s+\S+", re.I)
 
 def scope_dir(name):
     """Per-workspace folder: a client tenant's files live beside its own database, never in the owner's; the DEMO db gets its own too."""

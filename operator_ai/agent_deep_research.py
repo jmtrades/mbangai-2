@@ -344,6 +344,8 @@ def t_deep_research(turn, sid, c, user):
     try:
         with usage.billed(DR.ACTION, detail=f"Deep research: {lab}"[:120]):
             r = bs.run_in_thread(DR.run, text, step, None, None, None, live)
+            if A._member_facing(user) and not DR.relevant_sources(r["sources"], r.get("target") or tgt):
+                raise ValueError("No verified public results")
     except usage.OutOfCredits:
         turn.step(sid, label="Not enough credits", status="blocked")
         turn.say(f"That research costs {est.get('credits')} credits and you don't have enough left. Top up and ask again; nothing was charged.")
@@ -362,6 +364,8 @@ def t_deep_research(turn, sid, c, user):
         # handled: the member has been told what happened and what to do, so nothing re-plans this paid research with a made-up target
         return {"tool": "deep_research", "error": True, "handled": True, "final": True}
     srcs = DR.relevant_sources(r["sources"], r.get("target") or tgt)   # belt and braces: nothing off-target reaches the member or the client record
+    from . import turn_evidence
+    turn_evidence.record("deep_research", "ok" if srcs else "empty", srcs)
     from . import whitelabel as WL, agent_web as AW, attribution as AT
     turn.emit({"t": "card", "kind": "web", "query": f"Research: {lab}", "items": [{"title": f"[{s['n']}] " + WL.cited(A.safe(s["title"])[:150]), "url": s["url"], "snippet": WL.cited(A.safe(s.get("snippet") or "")[:200])} for s in srcs[:40]]})
     k = r["counts"]

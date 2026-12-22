@@ -71,6 +71,8 @@ def t_pipeline(turn, p, text):
     report = bool(R_REPORT.search(text))
     turn.step("crm", label=f"Reading your pipeline from {p.label}", tool="crm_pipeline", status="running")
     out, rows = pipeline_text(p, report)
+    from . import turn_evidence
+    turn_evidence.record("crm_pipeline", "ok" if rows else "empty", rows)
     turn.step("crm", label=f"Pipeline from {p.label}: {sum(r['deals'] for r in rows)} open deals", status="done")
     turn.emit({"t": "card", "kind": "ex_table", "area": "ghl_full", "title": f"{p.label} pipeline · open deals", "mode": "live",
                "cols": [["pipeline", "Pipeline"], ["stage", "Stage"], ["deals", "Deals"], ["value", "Value"]], "rows": rows, "note": f"Source: {p.label}"})
@@ -164,7 +166,10 @@ def t_contacts(turn, p, text):
         c = p.find(email=em[0]); turn.step("crm", status="done")
         turn.say(f"From {p.label}: " + (f"{p.display(c)} <{c.get('email')}>, tags: {', '.join(c.get('tags') or []) or 'none'}." if c else f"no contact with the email {em[0]}.") + " Nothing was changed.")
         return True
-    rows = p.contacts(limit=500); real = [c for c in rows if not p.is_example(c)]
+    rows = p.contacts(limit=500)
+    from . import turn_evidence
+    turn_evidence.record("crm_contacts", "ok" if rows else "empty", {"count": len(rows)})
+    real = [c for c in rows if not p.is_example(c)]
     turn.step("crm", label=f"{len(rows)} contacts in {p.label}", status="done")
     turn.say(f"From {p.label}: {len(rows)} contact{'s' if len(rows) != 1 else ''}" + (f" ({len(rows) - len(real)} are the CRM's own example contacts)" if len(real) != len(rows) else "")
              + ". " + ("Most recent: " + ", ".join(p.display(c) for c in real[:5]) + ". " if real else "") + "Nothing was changed.")

@@ -1,0 +1,298 @@
+"""Turn-local provenance. Never use a draft, a previous assistant reply, a plan,
+an approval request or a successful HTTP envelope as proof of its own contents."""
+import contextvars
+import hashlib
+import json
+import logging
+import re
+import threading
+import time
+
+CURRENT = contextvars.ContextVar("chat_evidence", default=None)
+LOG = logging.getLogger("uvicorn.error.grounding")
+LOG.setLevel(logging.INFO)
+URL = re.compile(r"""https?://[^\s<>"'\]\x60]+""", re.I)
+NUMBER = re.compile(r"(?<!\w)(?:[$£€]\s*)?\d[\d,]*(?:\.\d+)?(?:%|[xk])?", re.I)
+CLAIM = re.compile(r"\b(?:I|we)(?:['’]ve| have)?\s+(?:(?:just|already|successfully)\s+)?"
+                   r"(checked|pulled|looked (?:at|up|through)|audited|researched|watched|listened to|scanned|"
+                   r"updated|created|built|modified|edited|reviewed|read|fetched|analysed|analyzed)\b", re.I)
+OBSERVED = re.compile(
+    r"\b(?:your|our|their|the account|this campaign|you (?:have|had|got|spent|booked|generated)|"
+    r"we (?:got|spent|booked|generated)|competitors?)\b.{0,80}?\b(?:spen[td]|roas|cpl|cpc|ctr|cac|"
+    r"(?:cost per|booked) (?:lead|call)|conver(?:sion|ting|ted)|leads?|bookings?|followers?|appointments?|show rate|"
+    r"clicks?|impressions?|revenue|reach|sales)\b|\b(?:roas|cpl|ad spend|conversion rate)\s*(?:was|is|of|:|=)|"
+    r"\b(?:you|they|we) (?:spent|booked|generated)\b|\d[\d,]* (?:new )?(?:leads|bookings|followers) (?:yesterday|today|last|this)\b", re.I)
+MEASURES = re.compile(
+    r"\b(?:roas|cpl|cpc|ctr|cac|spen[td]|(?:ad )?spend|(?:cost per|booked) (?:lead|call)|"
+    r"conver(?:sion|ting|ted)|leads?|bookings?|followers?|appointments?|show rate|"
+    r"clicks?|impressions?|revenue|reach|sales)\b", re.I)
+
+
+def measures(text):
+    return {m.lower().removesuffix("s").replace("ad spend", "spend").replace("spent", "spend")
+            .replace("cost per lead", "cpl") for m in MEASURES.findall(text.replace("_", " "))}
+
+
+EXAMPLE = re.compile(r"^\s*[*_># -]*(?:(?:illustrative|hypothetical|worked|fictional) example|for example|"
+                     r"example[: ]|suppose |imagine |if |demo\b|target[: ])", re.I)
+SPLIT = re.compile(r"(?<=[.!?])(?=\s)|(?<=\n)")
+DATA = {"ads_analyse", "crm_contacts", "crm_pipeline", "ghl_pipeline", "pipeline", "calendar",
+        "numbers_summary", "funnel_metrics", "analytics", "booking_events", "gads_perf", "crm_week", "crm_slots", "ads_report"}
+WEB = {"research", "browse", "deep_research", "web_search", "web"}
+WRITE = {"edit", "build", "create", "site", "funnel", "page", "update", "deliverable", "webapp"}
+READ = DATA | WEB | {"state_answer", "review_work", "review_call", "read_file", "transcribe", "asset_lookup", "attachment"}
+MISSING = {
+    "url": "I couldn't verify that link. Please share the original URL.",
+    "tool": "I couldn't verify that from the available information. Share the source or connect the account so I can check.",
+    "media": "I couldn't verify the contents of that recording. Please paste a transcript or upload a readable copy.",
+    "write": "I couldn't confirm that change was saved. Check the workspace before relying on it.",
+    "metric": "I don't have verified figures for that. Please share the report and date range or connect the account.",
+}
+
+
+def urls(value):
+    return {s.rstrip(".,;:!?)*") for s in URL.findall(str(value or ""))}
+
+
+def numbers(value):
+    return {n.lower().replace(",", "").replace(" ", "") for n in NUMBER.findall(str(value))}
+
+
+def retrieval(course, docs=None, coverage=None):
+    ev = CURRENT.get()
+    if ev:
+        ev.course = max(ev.course, course)
+        if docs is not None: ev.docs = docs
+        ev.coverage = coverage or ev.coverage
+        if ev.course and ev.coverage == "none": ev.coverage = "method"
+        ev.route = "coach_grounded" if ev.course or ev.docs and ev.coverage != "none" else "coach_fallback"
+
+
+def record(name, status, facts=None):
+    ev = CURRENT.get()
+    if ev: ev.record(name, status, facts)
+
+
+def identifier(value):
+    # Tenant keys can include member names. A stable digest supports correlation without PII.
+    return hashlib.sha256(str(value).encode()).hexdigest()[:16]
+
+
+class Evidence:
+    def __init__(self, thread_id, *, member=True):
+        from . import tenancy
+        self.start = time.monotonic()
+        self.thread_id = thread_id if type(thread_id) is int else identifier(thread_id)
+        self.workspace = identifier((tenancy.current() or {}).get("id", "owner"))
+        self.member = member
+        self.sources, self.values, self.ok = set(), set(), set()
+        self.measured = {}
+        self.attachments, self.calls = [], []
+        self.gate, self.reason = "pass", ""
+        self.route, self.coverage = "planner_reply", "none"
+        self.course = self.docs = 0
+        self.model = "none"
+        self.lock = threading.RLock()
+
+    def remember(self, facts):
+        if not facts: return
+        # Don't flatten unrelated fields: the price of an offer is not ad spend,
+        # and a calendar count does not establish a lead count.
+        if isinstance(facts, (list, tuple)):
+            for row in facts: self.remember(row)
+            return
+        if isinstance(facts, dict):
+            for key, value in facts.items():
+                if isinstance(value, (dict, list, tuple)):
+                    self.remember(value)
+                elif isinstance(value, (str, int, float)):
+                    self.remember(f"{key} {value}")
+            return
+        if not isinstance(facts, str): return
+        with self.lock:
+            self.sources.update(urls(facts))
+            for part in SPLIT.split(URL.sub("", facts)):
+                vals = numbers(part)
+                self.values.update(vals)
+                if vals:
+                    for key in measures(part): self.measured.setdefault(key, set()).update(vals)
+
+    def record(self, name, status, facts=None):
+        with self.lock:
+            if not re.fullmatch("[a-z][a-z0-9_]{0,47}", str(name)): name = "other"
+            if status not in ("ok", "fail", "empty"): status = "fail"
+            self.calls.append({"name": name, "status": status})
+            if self.route == "planner_reply": self.route = "coach_fallback" if name == "coach" else "tool_loop"
+            if status != "ok": return
+            self.ok.add(name)
+            if name in READ or name == "site":
+                self.remember(facts)
+                if name in DATA and isinstance(facts, dict):
+                    for key, value in facts.items():
+                        if type(value) not in (int, float): continue
+                        if key.lower() == "roas": self.remember(f"ROAS {value:g}x")
+                        if key.lower().endswith("_pct"): self.remember(f"{key} {value:g}%")
+
+    def result(self, name, result, step=""):
+        data = result if isinstance(result, dict) else {}
+        if (step in ("blocked", "failed", "error", "stopped") or data.get("blocked") or data.get("error")
+                or data.get("ok") is False or data.get("status") in ("error", "blocked", "failed", "disconnected")):
+            return self.record(name, "fail")
+        # Only read results. In particular a summary generated from a query is not a source.
+        data = {k: v for k, v in data.items() if k not in (
+            "tool", "query", "request", "final", "ok", "answer", "summary", "message", "status", "diagnosis", "credits")}
+        if name == "ads_analyse" and not any(k in data for k in ("spend", "roas", "platforms", "totals")):
+            # A run id or practice result alone is never proof of live data.
+            return
+        if name == "coach" and step == "done": return self.record("coach", "ok")
+        if name in WEB and not any(data.get(k) for k in ("sources", "read", "page_text", "text", "items")):
+            data = {}
+        if name in WRITE and not any(data.get(k) for k in ("deliverables", "saved", "published")):
+            data = {}
+        found = any(data.values()) or (name in DATA and any(
+            type(v) in (int, float) and measures(k) for k, v in data.items() if isinstance(k, str)))
+        self.record(name, "ok" if found else "empty", data)
+
+    def _claim(self, match, sentence):
+        verb = match[1].lower()
+        target = sentence[match.end():].lower()
+        if verb in ("watched", "listened to"):
+            required = "video_review" if verb == "watched" else "audio_review"
+            return "" if required in self.ok else "media"
+        if verb in ("updated", "created", "built", "modified", "edited"):
+            return "" if self.ok & WRITE else "write"
+        if re.search(r"\b(?:ads?|campaigns?|roas|ad account)\b", target):
+            need = {"ads_analyse", "gads_perf", "ads_report", "analytics"}
+        elif re.search(r"\b(?:crm|leads?|contacts?|pipeline)\b", target): need = {k for k in DATA if "crm" in k or "pipeline" in k}
+        elif "calendar" in target: need = {"calendar", "crm_slots", "crm_week"}
+        elif verb == "researched" or re.search(r"\b(?:site|website|web|competitor|instagram)\b", target): need = WEB
+        elif "page" in target: need = {"browse", "review_work", "asset_lookup"}
+        else: need = READ
+        return "" if self.ok & need else "tool"
+
+    def check(self, text):
+        if not self.member or not text or not text.strip(): return text
+        from . import attribution, member_surface, member_face, voice_net, provider_scrub
+        result = []
+        for part in SPLIT.split(text):
+            reason = ""
+            if urls(part) - self.sources: reason = "url"
+            for match in CLAIM.finditer(part):
+                reason = reason or self._claim(match, part)
+            stripped = URL.sub("", part).replace("*", "")
+            if not reason and OBSERVED.search(stripped) and not EXAMPLE.search(stripped):
+                values = numbers(re.sub(r"^\s*\d+[.)]\s+", "", stripped))
+                if values - self.values: reason = "metric"
+                elif values:
+                    # A known price, date or earlier question is not a measured account result.
+                    supported = set()
+                    for key in measures(stripped): supported.update(self.measured.get(key, ()))
+                    if not measures(stripped): supported = self.values
+                    if values - supported: reason = "metric"
+            if reason:
+                self.gate, self.reason = "blocked", reason
+                part = (" " if part[:1].isspace() else "") + MISSING[reason] + ("\n" if part.endswith("\n") else "")
+            result.append(part)
+        clean = member_surface.text(voice_net.clean(attribution.no_lessons_text("".join(result))))
+        clean = member_face.assistant_text(provider_scrub.scrub(clean))
+        if clean != text and self.gate == "pass":
+            self.gate, self.reason = "rewritten", "surface"
+        return clean
+
+    def report(self):
+        return dict(workspace_id=self.workspace, thread_id=self.thread_id, route=self.route, model=self.model,
+                    course_hits=self.course, member_doc_hits=self.docs, coverage=self.coverage,
+                    tools_called=self.calls, attachments_status=self.attachments, grounding_gate=self.gate,
+                    reason=self.reason, latency_ms=round((time.monotonic()-self.start)*1000))
+
+    def log(self):
+        LOG.info("turn_grounding %s", json.dumps(self.report(), separators=(",", ":")))
+
+
+def model_used(model):
+    ev = CURRENT.get()
+    if ev and model:
+        from . import ai_ledger
+        ev.model = model if model in ai_ledger.pricing().get("models", {}) else "other"
+
+
+def lookup(text):
+    """Classify explicit, single read requests only. Never infer a write."""
+    t = (text or "").strip().lower().replace("’", "'")
+    if len(t) > 400 or "[attached" in t or re.search(
+            r"\b(?:write|create|draft|build|generate|add|edit|send|launch|schedule a|book a|pause|should|would|could i|improve|how (?:to|can i|do i))\b", t):
+        return None
+    if not re.search(r"\b(?:my|our|i|we|me)\b", t): return None
+    if not re.search(r"\b(?:how|what|which|when|show|tell|check|fetch|pull|list|audit|analyse|analyze|review|read|report|give)\b", t): return None
+    if re.search(r"\b(?:target|ideal|benchmark|reasonable|good|aim for|reduce|lower|increase)\b", t): return None
+    if re.search(r"\b(?:ad spend|ad performance|campaign results|ad results|roas|cpl|cpm|ctr|cpc)\b", t):
+        return "ads_analyse"
+    if re.search(r"\b(?:ads?|campaigns?|roas|cpl|ad spend)\b", t) and re.search(
+            r"\b(?:perform\w*|spen[dt]|roas|cpl|results?|stats?|numbers?|metrics|ad account|did (?:my|our) ads? do|are (?:my|our) ads? doing)\b", t):
+        return "ads_analyse"
+    if re.search(r"\b(?:my|our) (?:funnel |site |landing page )?conversion rate\b", t): return "funnel_metrics"
+    if re.search(r"\b(?:funnel|landing page|website|site)\b.*\b(?:conver\w*|perform\w*|metrics|numbers|stats)\b", t): return "funnel_metrics"
+    if re.search(r"\b(?:review|audit)\b.*\b(?:my|our) (?:landing page|website|sales page)\b", t): return "review_work"
+    if re.search(r"\bcrm\b", t) and re.search(r"\b(?:contacts?|leads?|pipeline)\b", t): return "crm_read"
+    if re.search(r"\b(?:what(?:'s| is) on|read|show|check|list)\b.*\b(?:my|our) calendar\b", t): return "booking_events"
+    return None
+
+
+def planner_result(plan, text):
+    """The model can choose a tool, not declare its results."""
+    if plan.get("action") == "tools" and plan.get("calls"):
+        return {**plan, "say": ""}
+    t = str(text or "").strip()
+    if re.fullmatch(r"(?i)(?:hi|hey|hello|thank(?:s| you)|ok(?:ay)?|bye)[!. ]*", t):
+        return {"action": "reply", "reply": "You're welcome." if t.lower().startswith("thank") else "How can I help?"}
+    read = lookup(t)
+    if read: call = {"tool": read}
+    elif re.search(r"\b(?:look up|research|web search|search (?:for|the web)|competitors?|current (?:prices?|pricing|policies))\b", t, re.I):
+        call = {"tool": "research", "query": t}
+    elif plan.get("action") == "clarify" and re.fullmatch(
+            r"(?i)(?:what|which|when|where|who|how many|can you (?:share|paste|provide)) [a-z '\-]{2,115}\?", str(plan.get("question") or "")):
+        return {"action": "clarify", "question": plan["question"], "options": []}
+    else:
+        call = {"tool": "coach", "question": t}
+    return {"action": "tools", "calls": [call]}
+
+
+def t_crm_read(turn, sid, c, user):
+    from . import auth, crm, crm_chat, provider_errors
+    end = {"tool": "crm_read", "final": True}
+    if not auth.allowed(user, "office"):
+        turn.step(sid, label="Access needed", status="blocked")
+        turn.say("Only a workspace owner or coach can read your CRM.")
+        return end
+    try:
+        provider = crm.provider()
+        if provider is None:
+            turn.step(sid, label="Connect your CRM", status="blocked")
+            crm_chat._not_connected(turn, "contacts")
+            return end
+        fn = crm_chat.t_pipeline if "pipeline" in turn.user_text.lower() else crm_chat.t_contacts
+        fn(turn, provider, turn.user_text)
+        turn.step(sid, label="Read your CRM", status="done")
+    except Exception as exc:
+        turn.step(sid, label="Couldn't read your CRM", status="blocked")
+        turn.say(provider_errors.plain(exc, "your CRM") + " Check your CRM in Connections and try again.")
+    return end
+
+
+def t_funnel_metrics(turn, sid, c, user):
+    from . import auth, bottleneck_scan, measured_funnel
+    end = {"tool": "funnel_metrics", "final": True}
+    if not auth.allowed(user, "office"):
+        turn.step(sid, label="Access needed", status="blocked")
+        turn.say("Ask your workspace owner to share the visitor and conversion counts for the same dates.")
+        return end
+    scan = bottleneck_scan.gather(user, message=turn.user_text)
+    if not scan.get("measurement_sources") or not (scan.get("diagnosis") or {}).get("stages"):
+        turn.step(sid, label="Missing conversion data", status="blocked")
+        turn.say("I couldn't verify a conversion rate for this funnel. Share visits and completed sign-ups for the same date range.")
+        return end
+    report = measured_funnel.explain(scan)
+    record("funnel_metrics", "ok", report)
+    turn.step(sid, label="Checked measured funnel steps", status="done")
+    turn.say(report)
+    return {**end, "measured": True}

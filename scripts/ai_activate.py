@@ -124,7 +124,7 @@ def main(argv=None):
     ap.add_argument("--per-call", type=float, default=0.25, help="max USD for one call")
     ap.add_argument("--candidate", default="", help="fixed candidate label (also set OPERATOR_AI_CANDIDATE_COMMIT to it)")
     ap.add_argument("--expect-ledger", default="", help="refuse unless the ledger id on disk is this one")
-    ap.add_argument("--backup-model", default=os.environ.get("OPERATOR_LLM_BACKUP_MODEL", "grok-4"), help="same-provider backup model (\"\" for none)")
+    ap.add_argument("--backup-model", default=os.environ.get("OPERATOR_LLM_BACKUP_MODEL", "grok-4.20-0309-reasoning"), help="same-provider backup model (\"\" for none)")
     a = ap.parse_args(argv)
     if a.cap is None:
         if a.single_use: sys.exit("--single-use needs an explicit --cap (the run total, e.g. 0.80)")

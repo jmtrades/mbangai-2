@@ -520,8 +520,14 @@ def _stub_chat(json_mode, max_tokens):
         except Exception: pass
     return ({} if json_mode else _STUB_TEXT), 0.0
 
-BACKUP_MODEL = os.environ.get("OPERATOR_LLM_BACKUP_MODEL", "grok-4").strip()   # launch v2 CP-02: same xAI key, second model; "" = none
+BACKUP_MODEL = os.environ.get("OPERATOR_LLM_BACKUP_MODEL", "grok-4.20-0309-reasoning").strip()   # launch v2 CP-02: same xAI key, second model; "" = none
 _LAST_MODEL = threading.local()
+def _record_model(name):
+    from . import turn_evidence
+    _LAST_MODEL.m = name
+    turn_evidence.model_used(name)
+
+
 def last_model():
     """The model that answered the last chat() on this thread (primary or backup), for labels and the run trace."""
     return getattr(_LAST_MODEL, "m", None)
@@ -531,7 +537,7 @@ def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe
     outcome the provider cannot have billed -> the caller's labelled cached / knowledge-base answer (LLMError reaches the caller)."""
     m = model or config.LLM_MODEL
     try:
-        out = _chat_one(system, user, json_mode, temperature, max_tokens, _probe, m); _LAST_MODEL.m = m
+        out = _chat_one(system, user, json_mode, temperature, max_tokens, _probe, m); _record_model(m)
         if json_mode or _probe or not isinstance(out, tuple) or not broken(out[0], max_tokens): return out
         try:   # F-025/F-027 rest: one regenerate (same chat-turn charge, F-141) with more room; else close what was left open
             out2 = _chat_one(system, user, json_mode, temperature, min(4000, int(max_tokens * 1.6) + 1), _probe, m)
@@ -543,7 +549,7 @@ def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe
     except LLMError as e:
         if _probe or model or not BACKUP_MODEL or BACKUP_MODEL == m or not getattr(e, "unbilled", False): raise
         try:
-            out = _chat_one(system, user, json_mode, temperature, max_tokens, False, BACKUP_MODEL); _LAST_MODEL.m = BACKUP_MODEL
+            out = _chat_one(system, user, json_mode, temperature, max_tokens, False, BACKUP_MODEL); _record_model(BACKUP_MODEL)
             print(f"[llm] primary {m} unavailable ({str(e)[:60]}); answered by backup {BACKUP_MODEL}", flush=True)
             return out
         except LLMError:
@@ -697,7 +703,12 @@ def stream(system, user, temperature=0.4, max_tokens=900, model=None):
                     except Exception: pass
                 for ch in j.get("choices") or []:
                     piece = (ch.get("delta") or {}).get("content")
-                    if piece: got = True; yield piece
+                    if piece:
+                        if not got:
+                            from . import turn_evidence
+                            turn_evidence.model_used(body.get("model"))
+                        got = True
+                        yield piece
         _record(True)
         _ledger_end(_rid, body, usage=_usage, status=200 if _usage is not None else None)   # no usage frame -> UNKNOWN until reconciled
         return

@@ -198,6 +198,17 @@
         "source": null
       }
     },
+    "grok-voice-transcribe-2.0#rest": {
+      "provider": "xai",
+      "unit": "audio_second",
+      "per_unit": 0.00002777777777777778,
+      "verification": {
+        "verified": true,
+        "verified_by": "Codex, published Speech to Text REST rate ($0.10 per hour), POST /v1/stt only",
+        "verified_at": "2026-12-22",
+        "source": "https://docs.grok.com/developers/pricing"
+      }
+    },
     "grok-voice-transcribe-2.0": {
       "provider": "xai",
       "unit": "audio_second",

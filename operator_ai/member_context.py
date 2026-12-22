@@ -194,6 +194,11 @@ def _t(v, n=600): return re.sub(r"\s+", " ", str(v if v is not None else "")).st
 def _filled(v): return v not in (None, "") and not (isinstance(v, str) and not v.strip())
 
 
+def usable_message(meta):
+    return not (meta or {}).get("superseded") and (meta or {}).get("status") not in (
+        "stopped", "cancelled", "canceled", "aborted", "error", "failed", "superseded")
+
+
 def same_client(meta, client_id):
     """Old unscoped messages are usable only in personal mode."""
     return (meta or {}).get("chat_client", (meta or {}).get("attachment_client")) == client_id

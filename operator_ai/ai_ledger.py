@@ -347,7 +347,9 @@ def _row(model):
     # Production keeps a disk copy of the table from activation day. If that copy still has an
     # unverified Higgsfield placeholder, use the shipped verified row so a deploy can unblock ads
     # without rewriting the activation hash. Tests and any other pricing path stay on the active file.
-    if key.startswith("higgsfield:") and _production_pricing_copy() and not _verified_row(row):
+    # Only the new REST-specific meter can be absent from a pre-upgrade disk copy.
+    # The general speech placeholder stays unverified. Approval checks still apply.
+    if (key.startswith("higgsfield:") or (key == "grok-voice-transcribe-2.0#rest" and row is None)) and _production_pricing_copy() and not _verified_row(row):
         shipped = _shipped_models().get(key)
         if _verified_row(shipped):
             return shipped

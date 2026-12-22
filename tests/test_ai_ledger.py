@@ -307,6 +307,11 @@ def test_shipped_pricing_table_is_unverified_except_the_owner_checked_rows():
         if k in OWNER_VERIFIED:
             assert v["verified"] is True and "Junior" in v["verified_by"] and v["verified_at"] and "docs.x.ai" in v["source"], k
             assert L.price_problem(k) is None, k
+        elif k == "grok-voice-transcribe-2.0#rest":
+            assert v["verified"] is True and v["verified_at"] == "2026-12-22"
+            assert v["source"] == "https://docs.grok.com/developers/pricing"
+            assert row["per_unit"] * 3600 == pytest.approx(0.10)
+            assert L.price_problem(k, "audio_second") is None
         elif k in HIGGSFIELD_QUOTES_20261221:
             assert v["verified"] is True and v["verified_by"] and v["verified_at"] == "2026-12-21", k
             assert "dash.higgsfield.ai/api/v2/pricing/models" in v["source"], k

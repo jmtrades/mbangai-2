@@ -326,6 +326,9 @@ def chat(X):
             if r["status"] in ("reconnect", "disconnected") or (r["mode"] == "practice" and not r["connected"]):
                 aid = {"meta": None, "google": "google_ads", "tiktok": "tiktok_ads"}[r["platform"]]
                 if aid and r["status"] in ("reconnect", "disconnected"): X.connect_card(turn, aid, user, r.get("message") or "")
+        from .. import turn_evidence
+        live = [r for r in res["platforms"] if r.get("mode") == "live" and r.get("status") in ("ok", "partial", "zero")]
+        turn_evidence.record("ads_analyse", "ok" if live else "empty", live)
         say = res["headline"]
         if res["demo"]:
             say = "DEMO: " + say + " These numbers come from a simulated practice account, not yours. Connect Meta, Google or TikTok and switch it live, and I'll pull your real account the same way."

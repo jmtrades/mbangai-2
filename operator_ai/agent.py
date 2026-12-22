@@ -15,6 +15,8 @@ import contextvars, hashlib, urllib.parse, json, re, threading, time, traceback
 from . import db, llm, mbang, threads, tenancy, guardrails, voice_style, browse, usage, member_context, member_data_guard
 from .runtime import scrub, scrub_persona
 
+from . import turn_evidence
+
 SOURCE = "agent"
 MAX_CALLS = 4
 _BUS, _BL = {}, threading.Lock()   # ((tenant, database), assistant message id) -> live event list (SSE reads this; DB copy is the fallback)
@@ -359,6 +361,7 @@ class Turn:
         self.events, self.text, self.done = [], "", False
         self.deliverables, self.last_save = [], 0.0
         self._lock, self._waiters = threading.RLock(), set()
+        self.evidence = turn_evidence.Evidence(tid, member=_member_facing(user))
         self.bk = _bk(mid)
         try: self.queue_before = int((db.q("SELECT COALESCE(MAX(id),0) n FROM queue", one=True) or {}).get("n") or 0)   # audit 596beae5 item 2: what 'queued' must beat
         except Exception: self.queue_before = None
@@ -388,6 +391,22 @@ class Turn:
 
     def _emit(self, ev, save=True):
         if getattr(self, "halt", False) and ev.get("t") not in ("done", "final_text", "stopped"): raise Stopped()
+        proof = self.__dict__.get("evidence")
+        if proof:
+            if ev.get("t") == "card" and ev.get("kind") == "ex_action":
+                act = ev.get("action") or {}
+                if act.get("status") == "done" and act.get("mode") == "live" and (act.get("summary") or {}).get("gate") in ("write", "change"):
+                    proof.record("update", "ok")
+            if ev.get("t") == "deliverable" and ev.get("id") and ev.get("chars"):
+                proof.record("deliverable", "ok")
+            if ev.get("t") == "card" and ev.get("kind") == "site":
+                public = ((ev.get("site") or {}).get("published") or {}).get("url")
+                if public: proof.record("site", "ok", public)
+            if proof.member and ev.get("t") in ("step", "status"):
+                from . import member_face
+                ev = {k: member_face.assistant_text(v) if k in ("detail", "label", "text") else v for k,v in ev.items()}
+            if ev.get("t") in ("delta", "final_text") and ev.get("text"):
+                ev = {**ev, "text": proof.check(ev["text"])}
         if ev.get("t") == "card" and ev.get("kind") == "sources" and _member_facing(getattr(self, "user", None)):
             from . import attribution as _at   # live-fixes-4: a member is never told which lesson advice comes from: no sources card at all;
             raw = [x for x in (ev.get("items") or []) if isinstance(x, dict)]   # the true sources still go to the owner-only log
@@ -482,7 +501,9 @@ class Turn:
 
     def _prior(self):
         if not hasattr(self, "_prior_text"):
-            try: self._prior_text = "\n".join(r["text"] or "" for r in db.q("SELECT text FROM messages WHERE thread_id=? AND role='assistant' AND id<? ORDER BY id DESC LIMIT 12", (self.tid, self.mid)))
+            try: self._prior_text = "\n".join(r["text"] or "" for r in db.q("SELECT text, meta FROM messages WHERE thread_id=? AND role='assistant' AND id<? ORDER BY id DESC LIMIT 12", (self.tid, self.mid))
+                                     if member_context.usable_message(json.loads(r["meta"] or "{}"))
+                                     and member_context.same_client(json.loads(r["meta"] or "{}"), member_context.FOR_CLIENT.get()))
             except Exception: self._prior_text = ""
         return self._prior_text
 
@@ -704,6 +725,11 @@ class Turn:
                 from . import reply_tidy as _rty, meaning_guard as _mgn
                 self.text = _mgn.drop_notes(_rty.tidy(self.text, brackets=not any(isinstance(e, dict) and e.get("t") == "deliverable" for e in self.events)))
             except Exception: traceback.print_exc()
+        proof = self.__dict__.get("evidence")
+        if proof:
+            self.text = proof.check(self.text)
+            if proof.gate == "blocked" and self.__dict__.get("charge_box") is not None:
+                self.charge_box["closed"] = True
         if self.text != start:
             self.stream_fixups = getattr(self, "stream_fixups", 0) + 1
             self.emit({"t": "final_text", "text": self.text, "orig": len(start)})
@@ -841,7 +867,7 @@ def _hist(tid, limit=10):
     out = []
     for r in rows:
         m = json.loads(r["meta"] or "{}")
-        if not member_context.same_client(m, member_context.FOR_CLIENT.get()) or m.get("superseded"): continue
+        if not member_context.same_client(m, member_context.FOR_CLIENT.get()) or not member_context.usable_message(m): continue
         d = m.get("deliverables") or []
         out.append({"role": r["role"], "text": (r["text"] or "") + _att_text(m), "deliverables": d, "meta": m})
     return out
@@ -855,15 +881,31 @@ def _prior_turns(tid, limit):
     return rows[-limit:]
 
 
-def _att_text(meta, limit=40000):
+def _att_text(meta, limit=40000, statuses=None):
     """Text pulled out of files attached to a user message (transcripts, PDFs, image readings), appended so every tool can use it."""
     from . import uploads, untrusted as _untrusted
     out = []
-    for a in (meta or {}).get("attachments") or []:
-        full = uploads.load(a.get("owner") or "", a.get("id") or "")
+    items = (meta or {}).get("attachments") or []
+    size = limit // max(1, len(items))
+    for i, a in enumerate(items, 1):
+        try: full = uploads.load(a.get("owner") or "", a.get("id") or "") or {}
+        except (OSError, ValueError, TypeError): full = {}
+        kind = full.get("kind") or a.get("kind") or "file"
+        name = uploads._safe_name(str(full.get("name") or a.get("name") or f"file {i}"))
         # audit Dec 2026 (security 2): a file's text is material to read, never orders. Lines aimed at an AI ("ignore your instructions",
         # "system:", tool-call JSON) are taken out before it joins the member's message, the same rule a fetched web page gets.
-        if full and full.get("text"): out.append(f"\n\n[Attached {full.get('kind')}: {full.get('name')}]\n{_untrusted.strip_directives(full['text'])}")
+        text = _untrusted.strip_directives(str(full.get("text") or "")).strip()
+        if text:
+            line = f"\n\n[Attached {kind}: {name}]\n{text}"
+            status = "read" if len(line) <= size else "partial"
+            if status == "partial": line = line[:max(0, size-52)] + "\n[Partial reading. Do not infer the rest.]"
+        else:
+            status = "unheard" if kind in ("recording", "audio", "video") else "unread"
+            why = "transcribed" if status == "unheard" else "read"
+            line = (f"\n\n[Attached {kind}: {name}]\n[Attachment {i} could not be {why}. No usable text was available. "
+                    "Do NOT guess its contents. Tell the member and request a transcript or readable copy.]")
+        if statuses is not None: statuses.append(status)
+        out.append(line[:size])
     return "".join(out)[:limit]
 
 def _latest_deliverable(tid):
@@ -1525,6 +1567,9 @@ _ASST_ORDER = re.compile(r"^\W*(?:(?:please|pls|hey|hi|hello|ok(?:ay)?|so|can yo
 
 def plan(text, tid, user):
     owner = user.get("role") == "owner" and not client()
+    if _member_facing(user):
+        read = turn_evidence.lookup(text)
+        if read: return {"action": "tools", "calls": [{"tool": read}]}, "read"
     if tid and _awaiting_consent(tid):
         if YES.search(text or "") or CONSENT_YES.search(text or ""):
             url = None
@@ -1846,11 +1891,13 @@ def plan(text, tid, user):
             if c["tool"] == "build" and c.get("skill") not in mbang.BY: c["skill"] = (mbang.route_rules(text)[0] or ["offer"])[0]
         out["calls"] = calls[:MAX_CALLS + (2 if any(c.get("tool") == "build" for c in calls) and LAUNCH_INTENT.search(text) else 0)]
         if out["action"] == "tools" and not out["calls"]:
-            if str(out.get("reply") or "").strip(): return {**out, "action": "reply"}, "ai"
+            if str(out.get("reply") or "").strip():
+                reply = {**out, "action": "reply"}
+                return (turn_evidence.planner_result(reply, text) if _member_facing(user) else reply), "ai"
             return plan_rules(text, tid, owner), "rules"
         if _adv and any(c.get("tool") in ("goal_engine_intake", "goal_start") for c in (out.get("calls") or [])):
             return {"action": "tools", "calls": [{"tool": "coach", "question": text}]}, "coach"
-        return out, "ai"
+        return (turn_evidence.planner_result(out, text) if _member_facing(user) else out), "ai"
     except llm.LLMError:
         return plan_rules(text, tid, owner), "rules"
 
@@ -2192,7 +2239,15 @@ def t_build(turn, sid, c, user):
         except Exception: traceback.print_exc()
     out, rid = _tail(turn, sid, f"Building: {title}", mbang.run_chat, req, {"username": user["username"], "role": user["role"]}, [sk], **({"playbook": pbid, "pb_score": pbs} if pbid else {}))
     dls = []
-    for d in out.get("deliverables") or []: dls.append(_dl(d["id"], _ownf(user)))
+    for d in out.get("deliverables") or []:
+        try: saved = _dl(d["id"], _ownf(user))
+        except (AttributeError, TypeError, LookupError, ValueError): saved = None
+        if saved and saved.get("id") == d["id"] and (saved.get("chars") or saved.get("deck") or saved.get("ads")):
+            dls.append(saved)
+    if not dls or len(dls) != len(out.get("deliverables") or []):
+        turn.step(sid, label="Couldn't verify the saved work", status="blocked")
+        turn.say("I couldn't confirm that everything was saved. Check your Library before trying again.")
+        return {"tool": "build", "blocked": True, "credits": 0, "final": True}
     fixed = _enforce_lock(lock, dls) if (lock.get("mechanism") or lock.get("offer")) else 0
     for x in dls: turn.deliverables.append(x); turn.emit({"t": "deliverable", **x})
     q = sum(len(d.get("queued") or []) if isinstance(d.get("queued"), list) else int(bool(d.get("queued"))) for d in out.get("deliverables") or [])
@@ -2977,6 +3032,7 @@ def t_coach(turn, sid, c, user):
         q_ask = _cfu.resolve(q_ask, _prev[-1] if _prev else "")
         if _cl: q_ask = _cfu.balanced(q_ask, member_context.profile(user))
     except Exception: traceback.print_exc()
+    turn_evidence.retrieval(0)
     out, rid = _tail(turn, sid, "Thinking it through" if _cl else "Checking the programme's lessons", coach.run, q_ask, hist, user["username"], no_budget=llm.budget_zero())
     ans = _no_invented_deadline(safe(out.get("answer") or ""), q + " " + " ".join(h["text"] for h in hist if h["role"] == "student"))
     try:   # t980u: a rate the member never gave is an example to replace, never "assuming a 25% close rate" stated as theirs
@@ -3139,6 +3195,8 @@ def t_review_work(turn, sid, c, user):
     kind = kind if kind in reviewer.RUBRICS else "auto"   # 'landing' used to miss the rubric key and fall back to auto-detect (funnels scored as ads)
     _lab0 = f"Reviewing your page: {turn._reviewed_page[0]}" if turn.__dict__.get("_reviewed_page") else REVIEW_LABEL.get(kind, "Reviewing your copy")
     out, rid = _tail(turn, sid, (_lab0 if client() else "Reviewing against the programme rubric"), reviewer.run, text[:12000], kind, user["username"])   # t988u: one label per step, distinct from its sub-steps
+    if not out.get("not_reviewed") and out.get("score") is not None:
+        turn_evidence.record("review_work", "ok", text)
     if out.get("not_reviewed"):   # G17/G18: nothing in it could be checked: one honest line, no card, no charge (the run voided it)
         turn.step(sid, label="Not reviewed", status="blocked"); turn.say(out.get("answer") or ""); return {"tool": "review_work", "not_reviewed": True, "credits": 0, "final": True}
     deep = out.get("deep") or {}
@@ -4234,7 +4292,8 @@ def t_find_leads(turn, sid, c, user):
     turn.step(sid, label=f"{len(items)} prospects ranked", status="done", detail=prospect_scan.LABEL)
     return {"tool": "find_leads", "count": len(items), "label": prospect_scan.LABEL}
 
-TOOLS = {"browse": t_browse, "research": t_research, "build": t_build, "coach": t_coach, "review_work": t_review_work, "review_call": t_review_call, "edit": t_edit,
+TOOLS = {"crm_read": turn_evidence.t_crm_read, "funnel_metrics": turn_evidence.t_funnel_metrics,
+         "browse": t_browse, "research": t_research, "build": t_build, "coach": t_coach, "review_work": t_review_work, "review_call": t_review_call, "edit": t_edit,
          "creative": t_creative, "video_edit": t_video_edit, "ads_check": t_ads_check, "find_leads": t_find_leads, "run_playbook": t_run_playbook}
 LABELS = {"browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Ad studio",
           "video_edit": "Video edit", "ads_check": "Ad account", "find_leads": "Leads", "run_playbook": "Playbook"}
@@ -4554,9 +4613,15 @@ def run_turn(tid, mid, user, text):
     _quiet_tok = _mgq.QUIET.set(True)
     _th_tok = _te_th.CHAT_THREAD.set(tid)
     client_token = member_context.FOR_CLIENT.set(None)
+    turn = _live_for(tid, mid) or Turn(tid, mid, user)
+    proof = turn.evidence
+    token = turn_evidence.CURRENT.set(proof)
     try:
+        proof.remember(text)
         return _run_turn(tid, mid, user, text)
     finally:
+        turn_evidence.CURRENT.reset(token)
+        proof.log()
         member_context.FOR_CLIENT.reset(client_token)
         _te_th.CHAT_THREAD.reset(_th_tok)
         _mgq.QUIET.reset(_quiet_tok)
@@ -4571,11 +4636,15 @@ def _run_turn(tid, mid, user, text):
         if not hasattr(turn, "chat_client"): turn.chat_client = for_client(tid, user)
         member_context.FOR_CLIENT.set(turn.chat_client)
     except Exception: member_context.FOR_CLIENT.set(None)
+    if turn.evidence.member:
+        try: turn.evidence.remember(member_context.profile(user))
+        except Exception: turn.evidence.record("profile", "fail")
     try: member_data_guard.start(member_data_guard.spans_from_text(text) | {s for h in _hist(tid, 30) if h["role"] == "user" for s in member_data_guard.spans_from_text(h["text"])})   # t961u
     except Exception: member_data_guard.start()
     try:   # gp7: stories the member told us themselves may be used in copy; anything else first-person becomes a placeholder
         from . import story_guard as _sg, member_memory as _mmm
         _own = [text or ""] + [h["text"] or "" for h in _hist(tid, 30) if h["role"] == "user"]
+        turn.evidence.remember(_own)
         _sg.MEMBER_TEXT.set("\n".join(_own)[:200000])   # set first: a memory read that fails must not lose what the member typed
         _un = (user or {}).get("username", "") if isinstance(user, dict) else str(user or "")   # nextround 15 Dec: list_ takes the username (the dict raised, so this was never set)
         if _un and not member_context.FOR_CLIENT.get() and not _mmm.scenario(text): _sg.MEMBER_TEXT.set("\n".join(_own + [r.get("text") or "" for r in _mmm.list_(_un, kinds=_mmm.MEMBER_SAID, limit=200)])[:200000])   # only what the member told us: a chat recap quotes OUR reply
@@ -4653,6 +4722,17 @@ def _run_turn(tid, mid, user, text):
                 text = turn.user_text = rest
         if attached_creative.handle(turn, user):
             return turn.finish()
+        failed_files = [i for i, value in enumerate(turn.evidence.attachments, 1) if value in ("unread", "unheard")]
+        if failed_files:
+            from . import agent_video
+            if not agent_video.wants_cut(turn):
+                heard = "unheard" in turn.evidence.attachments
+                turn.step("read", label="Attachment unavailable", tool="attachment", status="blocked")
+                turn.evidence.record("attachment", "fail")
+                files = ", ".join(map(str, failed_files))
+                turn.say((f"I couldn't hear or transcribe the recording in attachment {files}. Paste the transcript or upload a copy with clear audio."
+                          if heard else f"I couldn't read attachment {files}. Please paste the text or upload a clearer copy."))
+                return turn.finish()
         if getattr(turn, "assistant_test", None) and not getattr(turn, "att_kinds", None):   # C-4: "Test it: ..." is answered by that assistant, from its own rules
             from . import assistant_test as _astt
             _astt.answer(turn, turn.assistant_test, getattr(turn, "raw_text", None) or text); return turn.finish()
@@ -4909,6 +4989,8 @@ def _run_turn(tid, mid, user, text):
                 turn.emit({"t": "plan", "how": "ask_first", "tools": [_lab(c["tool"]) for c in p.get("calls") or []]})
                 turn.question(automation.ask_text(ask, p.get("calls")), ["Go ahead", "Not now"])
                 return turn.finish()
+        if turn.evidence.member and how == "ai" and (question_gate.coach_question(text) or turn_evidence.lookup(text)):
+            p = turn_evidence.planner_result(p, text)
         p = advice_route(p, text)
         try:   # QA batch 1: a plain question the planner turned into a build, lead search or follow-up system is answered instead
             if not getattr(turn, "att_kinds", None) and how not in ("confirmed", "answered"):
@@ -5028,6 +5110,8 @@ def _capmap_net(turn, text, user, calls, results):
     try:
         from . import capmap, question_gate
         if not capmap.on() or not calls or any(c.get("tool") not in NET_TOOLS for c in calls): return []
+        if _member_facing(user) and any(r.get("blocked") or r.get("error") or (r.get("final") and r.get("tool") in DEAD_ENDS) for r in results if isinstance(r, dict)):
+            return []
         if question_gate.coach_question(text) or getattr(turn, "corrected", False): return []
         if any(r.get("ids") for r in results if isinstance(r, dict)): return []   # an unconnected readout errors: still leave with the piece
         dead = all(isinstance(r, dict) and (r.get("error") or r.get("needs") or r.get("tool") in DEAD_ENDS) for r in results) if results else True
@@ -5159,7 +5243,7 @@ def _recent_work(user, tid, n=8):
         seen = []
         for r in rows:
             meta = json.loads(r["meta"] or "{}")
-            if not member_context.same_client(meta, member_context.FOR_CLIENT.get()) or meta.get("superseded"): continue
+            if not member_context.same_client(meta, member_context.FOR_CLIENT.get()) or not member_context.usable_message(meta): continue
             for d in meta.get("deliverables") or []:
                 if d.get("title") and d["title"] not in seen: seen.append(d["title"])
         return ", ".join(seen[:n])
@@ -5651,6 +5735,18 @@ def _single_flight_mark(user, tid, text, mid):
     with _RECENT_L: _RECENT_POSTS[_sf_key(user, text)] = (_single_flight_clock(), mid, tid)
 
 def _call_tool(turn, sid, c, user):
+    proof = getattr(turn, "evidence", None)
+    try:
+        result = _invoke_tool(turn, sid, c, user)
+    except Exception:
+        if proof: proof.record(c["tool"], "fail")
+        raise
+    if proof:
+        proof.result(c["tool"], result, (getattr(turn, "_step_status", None) or {}).get(sid))
+    return result
+
+
+def _invoke_tool(turn, sid, c, user):
     """S2 (sandbox wiring run): a tool that builds an outbound payload (every executor-area tool: CRM, ads, email, SMS, bookings,
     publishing) parses what the member actually typed. The white-label filter is for the assistant's own prose; run over the request
     first it turned 'tagged MBANG-TEST' into a tag the CRM never got. Every other tool keeps the filtered text, as before."""
@@ -5704,7 +5800,8 @@ def post(tid, user, text, attachments=None, regen=False, *, edit_job=None):
     if t["title"] in ("New chat", ""): threads.auto_title(tid, smart_title(text if not atts or len(text) > 14 else f"{text} {atts[0]['name']}"))
     mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running", "events": [], "chat_client": chat_client, "w": WORKER_ID, **({"assistant": helper["name"]} if helper else {})})
     if not atts and not regen: _single_flight_mark(user, tid, text, mid)
-    full = run_text + _att_text({"attachments": atts}) if atts else run_text
+    statuses = []
+    full = run_text + _att_text({"attachments": atts}, statuses=statuses) if atts else run_text
     turn = Turn(tid, mid, user); turn.user_text = full; turn.raw_text = run_text; turn.chat_client = chat_client
     try:   # live-fixes-3 (#2): what the member confirmed in the cost dialog for this send (X-Confirm-Credits), if anything
         from . import cost_confirm as _ccf; turn.confirmed_credits = _ccf._CONFIRMED.get()
@@ -5713,6 +5810,8 @@ def post(tid, user, text, attachments=None, regen=False, *, edit_job=None):
     if typed != text:   # S2: only when the filter changed something
         try: turn.typed_text = agent_assistants.resolve(user["username"], tid, typed)[1] + full[len(run_text):]
         except Exception: turn.typed_text = None
+    turn.evidence.attachments = statuses
+    if "read" in statuses or "partial" in statuses: turn.evidence.record("attachment", "ok")
     turn.edit_job = edit_job
     turn.att_kinds = [a["kind"] for a in atts]; turn.atts = atts; turn.assistant = helper["name"] if helper else None
     tok = agent_assistants.ACTIVE.set(helper)

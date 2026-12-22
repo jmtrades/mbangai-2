@@ -415,6 +415,7 @@ def extract(text):
 def _summary(turn):
     msgs = db.q("SELECT role, text, meta FROM messages WHERE thread_id=? ORDER BY id", (turn.tid,))
     from . import member_context
+    msgs = [m for m in msgs if member_context.usable_message(json.loads(m["meta"] or "{}"))]
     personal = [m for m in msgs if member_context.same_client(json.loads(m["meta"] or "{}"), None)]
     mixed = len(personal) != len(msgs)
     msgs = [m for m in personal if not scenario(m["text"])]

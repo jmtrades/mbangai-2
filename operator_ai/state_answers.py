@@ -10,7 +10,7 @@ turn() runs before any planning. A question about my leads, schedules, queue, bu
 said in this chat is answered here from the database and this thread's own messages: no model, no library, no [S#] markers, no charge.
 Every answer is read from stored state, so it is marked trusted for the action-claim guard."""
 import json, re
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from . import db
 
@@ -50,7 +50,7 @@ def _msgs(tid, role=None, before=None, limit=60):
         try: r["meta"] = json.loads(r["meta"] or "{}")
         except Exception: r["meta"] = {}
         from . import member_context
-        if not member_context.same_client(r["meta"], member_context.FOR_CLIENT.get()) or r["meta"].get("superseded"): continue
+        if not member_context.same_client(r["meta"], member_context.FOR_CLIENT.get()) or not member_context.usable_message(r["meta"]): continue
         out.append(r)
     return out
 
@@ -66,10 +66,32 @@ def _fmt(ts, tz=UK): return datetime.fromtimestamp(ts, tz).strftime("%A %d %B at
 
 
 # ------------------------------------------------------------------------------------------------ the answers
-def leads_answer(user):
+def leads_answer(user, text=""):
+    from . import member_context
+    if member_context.FOR_CLIENT.get():
+        return "I can't verify a lead count for this client from the shared workspace list. Select their CRM or share a filtered export."
+    if user.get("role") not in ("owner", "coach", "closer", "setter"):
+        return "Ask your workspace owner for access to lead reports."
     w = "COALESCE(status,'') NOT IN ('archived_demo', 'suggested')"
     if user.get("role") == "setter": w += " AND (status NOT LIKE 'routed:%' OR status LIKE 'routed:setter%')"
     if user.get("role") == "closer": w += " AND status LIKE 'routed:closer%'"
+    period = re.search(r"\b(today|yesterday|last week|this week|last (?:7|30) days)\b", text, re.I)
+    if period:
+        day = datetime.now(UK).replace(hour=0, minute=0, second=0, microsecond=0)
+        label = period[0].lower()
+        start = end = day
+        if "week" in label:
+            start = day - timedelta(days=day.weekday() + (7 if label == "last week" else 0))
+            end = start + timedelta(days=7)
+        elif label == "yesterday": start = day - timedelta(days=1)
+        else:
+            end = day + timedelta(days=1)
+            start = end - timedelta(days=int(label.split()[1]) if label.startswith("last") else 1)
+        n = db.q(f"SELECT COUNT(*) n FROM leads WHERE {w} AND created>=? AND created<?",
+                 (start.timestamp(), end.timestamp()), one=True)["n"]
+        return f"You have {n} new lead{'s' if n != 1 else ''} recorded in this workspace for {label} (UK time)."
+    if re.search(r"\b(?:since|between|last|this month|in \d+|in the past|from|for|during|yesterday|ago)\b", text, re.I):
+        return "Which date range and lead source should I check? The all-time workspace total wouldn't answer that."
     n = db.q(f"SELECT COUNT(*) n FROM leads WHERE {w}", one=True)["n"]
     if not n: return "You have 0 leads in this workspace right now."
     rows = db.q(f"SELECT name, created FROM leads WHERE {w} ORDER BY id DESC LIMIT 5")
@@ -282,15 +304,61 @@ def recall_answer(tid, before, verb):
 
 
 # ------------------------------------------------------------------------------------------------ the route
+def _asset_status(tid, before, user, kind):
+    """Inspect only jobs attached to this conversation for this exact workspace, user and client."""
+    from . import creative_jobs as jobs, member_context, config
+    from pathlib import Path
+    rows = jobs._view()
+    for card in _cards(tid, before):
+        if card.get("kind") != "creative": continue
+        jid = (card.get("job") or {}).get("id")
+        job = rows.get(jid) or {}
+        if not job or job.get("tenant") != jobs._tenant_id() or job.get("user") != user.get("username"): continue
+        if (job.get("for_client") or None) != (member_context.FOR_CLIENT.get() or None): continue
+        if kind == "video" and job.get("kind") not in ("video", "presenter"): continue
+        if kind == "image" and job.get("kind") != "image": continue
+        if job.get("status") in ("running", "queued", "pending", "rendering"):
+            return "The latest matching ad in this chat is still processing. Check its progress on the card."
+        name = job.get("file")
+        if job.get("status") == "done" and not job.get("undeliverable") and name and Path(name).name == name:
+            path = config.DATA_DIR / "creatives" / "files" / name
+            if not path.is_symlink() and path.is_file() and path.stat().st_size > 0:
+                return "The finished file is available. Open the latest matching ad card in this chat to download it."
+        return "I couldn't confirm a finished file for the latest ad. Check the render card before trying again."
+    return "I couldn't find a matching ad in this chat. Open the conversation with the render card and ask there."
+
+
+def _email_status(tid, before, user):
+    # Use the database result, never delivery wording from an earlier reply or a practice approval.
+    for card in _cards(tid, before):
+        action = card.get("action") or {}
+        if card.get("kind") != "ex_action" or action.get("area") != "email_send": continue
+        row = db.q("SELECT status,mode FROM ex_actions WHERE id=? AND thread_id=? AND by=? "
+                   "AND area='email_send' AND op='send'", (action.get("id"), tid, user.get("username")), one=True)
+        if not row: continue
+        if row["mode"] != "live": return "This was a practice email. No message went out."
+        if row["status"] == "awaiting": return "The email is waiting for your approval. It hasn't gone out."
+        if row["status"] == "done": return "The send was accepted. I can't confirm inbox delivery from that alone."
+        break
+    return "I couldn't verify a send in this chat. Check Approvals and the Sent folder before trying again."
+
+
 def answer(text, tid, user, before=None):
     """-> (kind, answer text) for a question about app state or this chat's own history, else None."""
     t = (text or "").strip()
     if not t or len(t) > 240 or "[Attached " in t or "\n" in t.strip(): return None
+    if re.fullmatch(r"(?:please )?(?:show|list|check)(?: me)? (?:my|our) leads[?.!]*", t, re.I):
+        return "leads", leads_answer(user, t)
+    asset = re.fullmatch(r"(?:is|are) (?:my|our|the|this) (?:latest |last )?(video|image|ad|creative)(?: ad)?s? (?:ready|finished|done)(?: yet)?[?.!]*", t, re.I)
+    if asset:
+        return "asset", _asset_status(tid, before, user, asset[1].lower())
+    if re.fullmatch(r"(?:(?:did|has) (?:the|my|our) email (?:go out|gone out|send|been sent)|was (?:my|the) email sent|did you send (?:the|my) email)[?.!]*", t, re.I):
+        return "email", _email_status(tid, before, user)
     if not (t.endswith("?") or re.match(r"(?i)\s*(?:how many|how much|what|which|is|are|has|have|did|why|where)\b", t)): return None
     m = RECALL_Q.search(t)
     if m and tid: return "recall", recall_answer(tid, before, m.group(1) if m.lastindex else None)
     if SRC_Q.search(t) and tid: return "sources", sources_answer(tid, before)
-    if LEADS_Q.search(t): return "leads", leads_answer(user)
+    if LEADS_Q.search(t) and not re.search(r"\bcrm\b", t, re.I): return "leads", leads_answer(user, t)
     if SCHED_Q.search(t): return "schedules", schedules_answer(user)
     if BUDGET_Q.search(t) and not re.search(r"\bad(?:s|vert\w*)?\s+budget\b|\bbudget for (?:my |the )?ads?\b", t, re.I): return "budget", budget_answer(user)
     m = SPEND_Q.search(t)
@@ -310,6 +378,8 @@ def turn(turn_, text, user, tid):
     if not got: return False
     kind, text_out = got
     from . import action_claims
+    from . import turn_evidence
+    turn_evidence.record("state_answer", "ok", text_out)
     action_claims.trust(turn_)
     turn_.emit({"t": "plan", "how": "state", "tools": []})
     turn_.step("s1", label="Checked your workspace" if kind not in ("recall", "sources", "timezone", "spend") else "Checked this chat", tool="state_answer", status="done", detail=kind)

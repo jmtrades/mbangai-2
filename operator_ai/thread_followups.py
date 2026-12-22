@@ -46,7 +46,7 @@ def last_artefact(tid, kinds=None):
         try: m = json.loads(r["meta"] or "{}")
         except Exception: continue
         from . import member_context
-        if not member_context.same_client(m, member_context.FOR_CLIENT.get()) or m.get("superseded"): continue
+        if not member_context.same_client(m, member_context.FOR_CLIENT.get()) or not member_context.usable_message(m): continue
         evs = [e for e in (m.get("events") or []) if isinstance(e, dict)]
         dls = [e for e in evs if e.get("t") == "deliverable" and e.get("id")] or [d for d in (m.get("deliverables") or []) if isinstance(d, dict) and d.get("id")]
         for e in reversed(evs):
