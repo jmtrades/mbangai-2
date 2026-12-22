@@ -1,6 +1,7 @@
 """Chat photo decoding and a bounded text-only fallback for screenshots."""
 
 import io
+import os
 import subprocess
 import threading
 
@@ -8,6 +9,8 @@ from PIL import Image, ImageOps
 
 # Avoid simultaneous full-size decodes of large phone photos in the same worker.
 _SLOT = threading.BoundedSemaphore(1)
+# A slow OCR process must not block ordinary preview decoding or original-file edits.
+_OCR_SLOT = threading.BoundedSemaphore(1)
 _MAX_PIXELS = 52_000_000
 _FORMATS = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp", "GIF": "gif", "AVIF": "avif"}
 
@@ -75,13 +78,30 @@ def prepare(data, ext, *, analyse):
 def screenshot_text(data):
     """Use local OCR only when vision can't answer. It cannot identify objects."""
     try:
-        with _SLOT:
+        # Limit just the child process. Several readers competing for all cores
+        # can time out even on a one-line screenshot.
+        env = {
+            key: os.environ[key]
+            for key in (
+                "PATH",
+                "SystemRoot",
+                "TEMP",
+                "TMP",
+                "TMPDIR",
+                "LANG",
+                "TESSDATA_PREFIX",
+            )
+            if key in os.environ
+        }
+        env["OMP_THREAD_LIMIT"] = "1"
+        with _OCR_SLOT:
             done = subprocess.run(
                 ["tesseract", "stdin", "stdout", "-l", "eng"],
                 input=data,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
-                timeout=10,
+                env=env,
+                timeout=18,
             )
         if done.returncode:
             return ""

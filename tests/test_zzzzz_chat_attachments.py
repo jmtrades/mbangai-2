@@ -278,3 +278,32 @@ def test_eco_ask_then_copy(chat, monkeypatch):
         new["copy"]["headline"] == "Stoneware mugs"
         and new["copy"]["cta"] == "Browse mugs"
     )
+
+
+def test_slow_local_ocr_does_not_block_photo_decode_or_inherit_credentials(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from types import SimpleNamespace
+
+    running, release = Event(), Event()
+
+    def slow_read(command, **kwargs):
+        assert kwargs["env"]["OMP_THREAD_LIMIT"] == "1"
+        assert "DEMO_PRIVATE_CONFIG" not in kwargs["env"]
+        assert 0 < kwargs["timeout"] <= 20
+        running.set()
+        assert release.wait(10)
+        return SimpleNamespace(returncode=0, stdout=b"Visible ceramic mug text")
+
+    monkeypatch.setenv("DEMO_PRIVATE_CONFIG", "fixture")
+    monkeypatch.setattr(upload_photo.subprocess, "run", slow_read)
+    data = photo((26, 39, 123))
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        result = pool.submit(upload_photo.screenshot_text, data)
+        try:
+            assert running.wait(5)
+            decode = pool.submit(upload_photo.prepare, data, "png", analyse=False)
+            assert decode.result(timeout=5) == (data, "png", data)
+        finally:
+            release.set()
+        assert result.result(timeout=5) == "Visible ceramic mug text"
