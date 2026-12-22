@@ -816,14 +816,33 @@ def _state(d):
     try: return json.loads((Path(d) / "design.json").read_text(encoding="utf-8"))
     except Exception: return None
 
+# Photo edits, restyles and restores all write the same version index and exports.
+# Bound the number of locks while letting unrelated decks render concurrently.
+import threading
+_EDIT_LOCKS = tuple(threading.RLock() for _ in range(64))
+
+
+def edit_lock(folder):
+    return _EDIT_LOCKS[hash(Path(folder).resolve()) % len(_EDIT_LOCKS)]
+
+
 def _save_version(d, deck, footer, username, st=None):
     d = Path(d); st = st or {"versions": [], "slides": None}
+    photos = deck.get("member_photos") or {}
+    st.pop("pending_photos",None)
+    if photos:
+        scenes=_pics(deck["scenes"])
+        for n in photos:
+            if not any(p.get("_pic") for p in scenes[int(n)-1]["p"]): raise ValueError("The selected slide has no picture")
     files = {"deck.pptx": to_pptx(deck, footer), "deck.pdf": to_pdf(deck), "deck.html": to_html(deck, footer).encode("utf-8")}
+    if photos:
+        from .photo_placement import verify_exports
+        verify_exports(files, scenes, photos)
     n = (max([v["n"] for v in st["versions"]], default=0)) + 1
     for name, data in files.items():
         (d / name).write_bytes(data); (d / f"v{n}-{name}").write_bytes(data)
     sig = signature(deck)
-    st["versions"].append({"n": n, "style": deck["theme"]["style"], "nonce": deck["theme"]["nonce"], "ts": time.time(), "sig": sig, "geo": geometry(deck)})
+    st["versions"].append({"n": n, "photos": photos, "style": deck["theme"]["style"], "nonce": deck["theme"]["nonce"], "ts": time.time(), "sig": sig, "geo": geometry(deck)})
     st["versions"] = st["versions"][-12:]; st["current"] = n; st["footer"] = footer; st["title"] = deck["title"]; st["username"] = username
     (d / "design.json").write_text(json.dumps(st, default=str), encoding="utf-8")
     return n, sig
@@ -844,11 +863,17 @@ def write(d, slides, title, footer="", username=None, key=""):
     return {"pptx": "deck.pptx", "pdf": "deck.pdf", "html": "deck.html", "style": deck["theme"]["style"], "style_name": STYLES[deck["theme"]["style"]][0], "slides": len(deck["scenes"]),
             "checked": True, "fixed": len(deck["fixed"]), "version": n, "design": True}
 
-def _rebuild(st, style, nonce):
+def _rebuild(st, style, nonce, folder=None):
     from . import member_context as mc
     user, cid = st.get("username"), st.get("for_client")
     with mc.for_saved_client(user, cid):
-        return build(st["slides"], st.get("source_title") or st.get("title"), user, style=style, nonce=nonce)
+        deck = build(st["slides"], st.get("source_title") or st.get("title"), user, style=style, nonce=nonce)
+        cur = next((v for v in st.get("versions", []) if v["n"] == st.get("current")), {})
+        photos = st.get("pending_photos",cur.get("photos"))
+        if photos:
+            from . import photo_placement
+            return photo_placement.apply_deck_photos(deck,photos,folder)
+        return deck
 
 
 def options(d, count=3):
@@ -860,22 +885,26 @@ def options(d, count=3):
     order = sorted((s for s in STYLES if s != cur["style"]), key=lambda s: (s in seen, _seed(st.get("source_title"), s)))
     out = []
     for s in order[:count]:
-        deck = _rebuild(st, s, cur.get("nonce", 0))
+        deck = _rebuild(st, s, cur.get("nonce", 0), d)
         if deck["issues"]: continue
         sc = _pics(deck["scenes"]); body = next((x for x in sc[1:] if x["kind"] not in ("close",)), sc[0])
         out.append({"style": s, "name": STYLES[s][0], "about": STYLES[s][1], "cover": slide_svg(sc[0]), "inside": slide_svg(body),
                     "difference": round(1 - similarity(signature(deck), cur["sig"]), 2)})
-    return {"current": {"style": cur["style"], "name": STYLES[cur["style"]][0], "version": cur["n"]}, "options": out,
+    return {"current": {"style": cur["style"], "name": STYLES[cur["style"]][0], "version": cur["n"], "slides":len(cur.get("geo") or [])}, "options": out,
             "versions": [{"n": v["n"], "name": STYLES.get(v["style"], (v["style"],))[0], "ts": v["ts"], "current": v["n"] == st.get("current")} for v in st["versions"]]}
 
 def restyle(d, style=None, key=""):
+    with edit_lock(d): return _restyle(d, style, key)
+
+
+def _restyle(d, style=None, key=""):
     """The same words in a different design, saved as a new version (earlier ones are kept). style None = the next unused style."""
     st = _state(d)
     if not st or not st.get("slides"): raise KeyError("no design for this deck")
     cur = next((v for v in st["versions"] if v["n"] == st.get("current")), st["versions"][-1])
     seen = [v["style"] for v in st["versions"]]
     if style not in STYLES: style = next((s for s in sorted(STYLES, key=lambda s: _seed(st.get("source_title"), s)) if s not in seen), None) or next(s for s in STYLES if s != cur["style"])
-    deck = _rebuild(st, style, cur.get("nonce", 0))
+    deck = _rebuild(st, style, cur.get("nonce", 0), d)
     if deck["issues"]: raise ValueError("that design does not fit this deck")
     n, sig = _save_version(d, deck, st.get("footer") or "", st.get("username"), st)
     _remember(st.get("username"), key or Path(d).name, sig)
@@ -883,6 +912,10 @@ def restyle(d, style=None, key=""):
             "layout_change": layout_change(cur.get("geo") or [], geometry(deck))}
 
 def restore(d, n):
+    with edit_lock(d): return _restore(d, n)
+
+
+def _restore(d, n):
     st = _state(d); d = Path(d)
     if not st or not any(v["n"] == n for v in st["versions"]): raise KeyError("no such version")
     for name in ("deck.pptx", "deck.pdf", "deck.html"):

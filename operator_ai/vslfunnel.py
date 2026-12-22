@@ -677,7 +677,7 @@ def build(user, a, thread_id=None):
         if emb: c["video"] = emb
     slug = secrets.token_hex(6)
     d = sites.root() / slug; d.mkdir(parents=True, exist_ok=False)
-    m = {"slug": slug, "kind": KIND, "market_review": report, "title": f"{brand}: VSL funnel", "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id, "created": time.time(),
+    m = {"slug": slug, "kind": KIND, "for_client": member_context.FOR_CLIENT.get(), "market_review": report, "title": f"{brand}: VSL funnel", "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id, "created": time.time(),
          "pages": list(PAGES), "copy": c, "ai": bool(j), "brand": brand, "intake": {k: v for k, v in a.items() if isinstance(v, (str, bool, int, float))},
          "grounding": [({"title": x.get("title"), "path": x.get("path"), "lines": x.get("lines")} if owner else {"title": x.get("title")}) for x in g[:6]],
          **({"design": design} if design else {})}
@@ -1043,7 +1043,8 @@ def render_page(m, page, ctx):
                    + '</p></div></section>' if c.get("price") else "")
                 + (f'<section><div class="wrap narrow"><h2>Questions</h2>{faq}</div></section>' if faq else "")
                 + band("Ready to see if it's a fit?"))
-        return _shell(m, ctx, c["headline"], body, (cta, apply))
+        from . import photo_placement
+        return _shell(m, ctx, c["headline"], photo_placement.page(m, "watch", body), (cta, apply))
     if page == "apply": return _apply_page(m, ctx)
     if page == "book": return _book_page(m, ctx)
     if page == "confirm": return _confirm_page(m, ctx)

@@ -607,7 +607,7 @@ def _index_set(slug, tenant):
 
 def _save(m):
     if content_changed(m): return revoke_publish(m, "system", "the content changed after it was approved")   # an edit after approval goes back to private preview until it is approved again
-    with _LOCK: (sites.root() / m["slug"] / "site.json").write_text(json.dumps(m))
+    with _LOCK: sites._save_site(sites.root() / m["slug"] / "site.json",m)
 def load(slug):
     m = sites._meta(slug)
     if m.get("kind") != KIND: raise HTTPException(404, "not found")
@@ -1045,6 +1045,11 @@ XCSS = """
 .wr-form textarea{height:84px;padding:10px 14px}.wr-form .btn{width:100%;border:0;cursor:pointer}.wr-hp{position:absolute;left:-9999px}
 .wr-steps{counter-reset:s;display:grid;gap:12px}.wr-steps>div{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
 .wr-steps>div:before{content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700}
+.stage:has(.slide-photo){aspect-ratio:auto;min-height:260px}
+.stage .slide.slide-photo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,40%);column-gap:5%;align-content:center;position:relative;padding:5%}
+.slide.slide-photo>img{grid-column:2;grid-row:1/4;align-self:center;margin:auto!important;max-height:340px!important}
+.slide.slide-photo>*:not(img){grid-column:1;overflow-wrap:anywhere}
+@media(max-width:650px){.stage .slide.slide-photo{display:flex}.slide.slide-photo>img{order:1;max-height:195px!important}}
 .stage{position:relative;background:#0d1117;border-radius:16px;overflow:hidden;aspect-ratio:16/9;color:#fff}
 .stage iframe,.stage video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
 .slide{position:absolute;inset:0;padding:6% 7%;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(135deg,#0d1117,#1b2333)}
@@ -1152,7 +1157,8 @@ def render(m, page, ctx):
                 f'{_testi_block(m)}'
                 f'<section><div class="wrap"><h2>Who\'s running it</h2><p>{e(w.get("host_line") or ("The training is run by " + c["brand"] + ", working with " + (c.get("who") or "people like you") + " on exactly this."))}</p></div></section>'
                 f'<section><div class="wrap"><h2>Questions</h2><div class="faq">{faq}</div></div></section>')
-        return _shell(m, ctx, w["title"], body, reg_cta)
+        from . import photo_placement
+        return _shell(m, ctx, w["title"], photo_placement.page(m, "register", body), reg_cta)
     if page == "registered":
         L = {"ics": f"/s/{s}/ics?r={tok}", "room": f"/s/{s}/room?r={tok}"}
         st = dt.datetime.fromtimestamp(ev["starts"], dt.timezone.utc); en = st + dt.timedelta(minutes=int(ev.get("duration_min") or DURATION))
@@ -1188,14 +1194,18 @@ def render(m, page, ctx):
     if page == "plan": return render_plan(m, ctx)
     raise HTTPException(404, "not found")
 
-def _slide_html(sl, i, n):
+def _slide_html(sl, i, n, m=None):
+    from . import photo_placement
+    pic = photo_placement.tag(m,i+1) if m else ""
+    style = " slide-photo" if pic else ""
     b = "".join(f"<li>{e(x)}</li>" for x in sl.get("bullets") or [])
-    return f'<div class="slide" data-i="{i}"><div class="seg">{e(SEGMENTS[sl["seg"]][0])} · {i + 1}/{n}</div><h2>{e(sl["title"])}</h2><ul>{b}</ul></div>'
+    return f'<div class="slide{style}" id="slide-{i+1}" data-i="{i}" style="scroll-margin-top:84px">{pic}<div class="seg">{e(SEGMENTS[sl["seg"]][0])} · {i + 1}/{n}</div><h2>{e(sl["title"])}</h2><ul>{b}</ul></div>'
 
 def _cfg(m, ctx, view):
+    from . import photo_placement
     ev = m["event"]; r = ctx.get("reg") or {}; vs = viewer_starts(m, r if r.get("token") else None)
     return {"slug": m["slug"], "r": r.get("token", ""), "view": view, "starts": vs, "ends": ends_at(m) if ev.get("schedule_kind") != "on_demand" else vs + int(ev.get("duration_min") or DURATION) * 60, "now": time.time(), "mode": ev["mode"],
-            "slides": [{"title": x["title"], "bullets": x["bullets"], "say": x["say"], "at": x["at"], "seg": SEGMENTS[x["seg"]][0]} for x in m["slides"]],
+            "slides": [{"title": x["title"], "bullets": x["bullets"], "say": x["say"], "at": x["at"], "seg": SEGMENTS[x["seg"]][0], "picture": photo_placement.data(m, i+1)} for i,x in enumerate(m["slides"])],
             "preview": ctx.get("force") or "", "host": bool(ctx.get("host")), "k": ctx.get("k") or ""}
 
 def render_room(m, ctx):
@@ -1221,10 +1231,10 @@ def render_room(m, ctx):
     elif ev["mode"] == "recording" and ev.get("recording_file") and MEDIA_RX.match(ev["recording_file"]):
         stage = f'<div class="stage"><video id="rec" playsinline preload="auto" src="/s/{s}/{e(ev["recording_file"])}"></video><button id="snd" class="btn" style="position:absolute;left:16px;bottom:16px" hidden>Tap for sound</button></div>'
     else:
-        stage = f'<div class="stage" id="slides">{_slide_html(m["slides"][slide_at(m)], slide_at(m), len(m["slides"]))}</div>'
+        stage = f'<div class="stage" id="slides">{_slide_html(m["slides"][slide_at(m)], slide_at(m), len(m["slides"]), m)}</div>'
     wait = (f'<div class="stage" id="wait"><div class="wait"><div><p>{e(w["title"])}</p><p>Starts in</p><b id="cd">--:--</b><p class="fine" style="color:#cfd6e4">{e(_tz_line(m))}. '
             f'Say hello in the chat while you wait.</p></div></div></div>')
-    deck = "".join(_slide_html(x, i, len(m["slides"])) for i, x in enumerate(m["slides"])) if ev["mode"] != "slides" else ""
+    deck = "".join(_slide_html(x, i, len(m["slides"]), m) for i, x in enumerate(m["slides"])) if ev["mode"] != "slides" else ""
     if m.get("cancelled"):
         body = (f'<header class="hero2"><div class="wrap center"><span class="badge">Cancelled</span><h1>This training was cancelled</h1>'
                 f'<p class="sub">It is not running and there is no replay. If a new date is set you will hear from {e(c["brand"])} by email.</p></div></header>')
@@ -1274,7 +1284,7 @@ def render_replay(m, ctx):
         return _shell(m, ctx, "Replay", body)
     vid = _vid_block(m, "replay", ctx)
     if not vid or 'class="ph2"' in vid:
-        n = len(m["slides"]); deck = "".join('<div class="stage">' + _slide_html(x, i, n) + '</div><p class="say">' + e(x["say"]) + "</p>" for i, x in enumerate(m["slides"]))
+        n = len(m["slides"]); deck = "".join('<div class="stage">' + _slide_html(x, i, n, m) + '</div><p class="say">' + e(x["say"]) + "</p>" for i, x in enumerate(m["slides"]))
         vid = (vid or "") + f'<div style="display:grid;gap:14px">{deck}</div>'
     recap = "".join(f"<li>{e(p['t'])}</li>" for p in w.get("pillars") or [])
     faq = "".join(f"<details><summary>{e(q['q'])}</summary><p>{e(q['a'])}</p></details>" for q in (c.get("faq") or [])[:4])
@@ -1294,7 +1304,7 @@ def render_plan(m, ctx):
     c = m["copy"]; w = c["web"]; s = m["slug"]
     if not ctx.get("reg") and m.get("published"): return RedirectResponse(f"/s/{s}/register", status_code=303)
     steps = "".join(f"<div><span><b>{e(p['t'])}</b><br>{'<br>'.join(e(x) for x in p.get('b') or [])}</span></div>" for p in w.get("pillars") or [])
-    n = len(m["slides"]); deck = "".join('<div class="stage" style="margin:12px 0">' + _slide_html(x, i, n) + "</div>" for i, x in enumerate(m["slides"]))
+    n = len(m["slides"]); deck = "".join('<div class="stage" style="margin:12px 0">' + _slide_html(x, i, n, m) + "</div>" for i, x in enumerate(m["slides"]))
     body = (f'<section><div class="wrap"><h1>Your action plan</h1><p class="sub">From: {e(w["title"])}</p><div class="wr-steps" style="margin-top:18px">{steps}</div>'
             f'<h2 style="margin-top:28px">The slides</h2>{deck}<p class="fine">Tip: use your browser\'s Print to save this page as a PDF.</p></div></section>')
     return _shell(m, ctx, "Action plan", body)
@@ -1306,7 +1316,18 @@ function $(i){return document.getElementById(i)}
 function api(a,body){var u='/s/'+C.slug+'/x/'+a+'?r='+encodeURIComponent(C.r||'')+(C.k?'&k='+encodeURIComponent(C.k):'')+'&since='+since+(C.preview?'&preview='+C.preview:'');
  return fetch(u,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'same-origin'}:{credentials:'same-origin'}).then(function(r){return r.json()})}
 function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML}
-function renderSlide(i,el){if(!el||i<0||!S[i])return;var s=S[i];el.innerHTML='<div class="slide"><div class="seg">'+esc(s.seg)+' · '+(i+1)+'/'+S.length+'</div><h2>'+esc(s.title)+'</h2><ul>'+s.bullets.map(function(b){return '<li>'+esc(b)+'</li>'}).join('')+'</ul></div>';}
+function renderSlide(i,el){
+ if(!el||i<0||!S[i])return;
+ var s=S[i],slide=document.createElement('div');slide.className='slide';
+ function add(node,tag,value){var c=document.createElement(tag);c.textContent=value;node.appendChild(c);return c}
+ if(s.picture&&s.picture.indexOf('data:image/jpeg;base64,')===0){
+   var pic=document.createElement('img');pic.alt='';pic.src=s.picture;pic.style.maxWidth='100%';pic.style.borderRadius='12px';
+   slide.appendChild(pic);slide.classList.add('slide-photo');
+ }
+ add(slide,'div',s.seg+' \u00b7 '+(i+1)+'/'+S.length).className='seg';
+ add(slide,'h2',s.title);var ul=add(slide,'ul','');
+ s.bullets.forEach(function(b){add(ul,'li',b)});el.replaceChildren(slide);
+}
 function cd(){var el=$('cd');if(!el)return;var d=Math.max(0,Math.round(C.starts-now()));var h=Math.floor(d/3600),m=Math.floor(d%3600/60),s=d%60;el.textContent=(h?h+':':'')+(m<10&&h?'0':'')+m+':'+(s<10?'0':'')+s}
 function sync(){var v=$('rec');if(!v||phase!=='live')return;var t=now()-C.starts;if(v.duration&&t>v.duration){v.pause();return}if(Math.abs(v.currentTime-t)>4){try{v.currentTime=Math.max(0,t)}catch(e){}}
  if(v.paused){v.muted=true;var p=v.play();if(p&&p.catch)p.catch(function(){});var b=$('snd');if(b)b.hidden=false}}
@@ -1848,7 +1869,7 @@ async def upload_video(slug, u, which, name, ct, request):
 def content_hash(m):
     """What the approval covered: the member-facing words and the commercial terms. Stream links and run state change during an event and are not part of it."""
     ev = m.get("event") or {}
-    return hashlib.sha256(json.dumps({"copy": m.get("copy"), "terms": {k: ev.get(k) for k in ("offer", "price", "brand", "headline", "offer_expiry", "booking_url")}}, sort_keys=True, default=str).encode()).hexdigest()
+    return hashlib.sha256(json.dumps({"copy": m.get("copy"), **({"photos":m["member_photos"]} if m.get("member_photos") else {}), "terms": {k: ev.get(k) for k in ("offer", "price", "brand", "headline", "offer_expiry", "booking_url")}}, sort_keys=True, default=str).encode()).hexdigest()
 
 def content_changed(m):
     want = (m.get("published") or {}).get("content_hash")

@@ -70,9 +70,17 @@ VISION_SYS = ("You read marketing images for a direct-response coach. Describe e
               "Transcribe every word of on-image text verbatim first, then describe layout, focal point, colours, the offer/claim being made, CTA, and anything that looks like an income claim, "
               "testimonial or before/after. Plain text, short sections: TEXT ON IMAGE, WHAT IT SHOWS, CLAIMS/CTA.")
 
+MOVIE_MIME = {"video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm", "video/x-m4v": "m4v", "video/x-matroska": "mkv"}
+
+def movie_name(name, content_type):
+    # Some phone share sheets give the browser a blob with no extension.
+    ext = MOVIE_MIME.get((content_type or "").split(";")[0].strip().lower())
+    return name + "." + ext if ext and "." not in name else name
+
+
 MOVIE_EXT = {"mp4", "mov", "m4v", "mkv", "webm"}          # videos: streamed to disk (up to 1 GB) and transcribed with word timings for the ad editor
 
-def save_video(user, name, src_path, *, original=False):
+def save_video(user, name, src_path, *, original=False, review=False):
     """A video already streamed to a temp file: moved in, checked, transcribed with word timings (cached for the video ad editor)."""
     from . import video_ads as VA
     src = Path(src_path); size = src.stat().st_size if src.exists() else 0
@@ -83,9 +91,10 @@ def save_video(user, name, src_path, *, original=False):
     fid = time.strftime("%Y%m%d") + secrets.token_hex(5)
     path = _dir(user) / f"{fid}.{ext}"; os.replace(src, path) if src.parent == path.parent else (path.write_bytes(src.read_bytes()), src.unlink(missing_ok=True))
     note, text = "", ""
-    try: info = VA.probe(path, for_placement=True) if original else VA.probe(path)
+    # The minimum for an ad cut does not apply to reviewing a phone clip.
+    try: info = VA.probe(path, for_placement=original or review)
     except VA.VideoError as e:
-        if e.kind != "no_video": path.unlink(missing_ok=True); raise UploadError(f"{e.msg} {e.fix}".strip()) from None
+        if e.kind != "no_video" or "only sound" not in e.msg: path.unlink(missing_ok=True); raise UploadError(f"{e.msg} {e.fix}".strip()) from None
         info = {"has_audio": True, "used": VA.MAX_SECS, "audio_only": True}
     try:
         tr = {} if original else VA.transcribe(path, info, path.with_suffix(".words.json"))
@@ -94,16 +103,20 @@ def save_video(user, name, src_path, *, original=False):
     except VA.VideoError: note = "Video saved. I couldn't transcribe it. Paste the transcript to review the words."
     except Exception: note = "Video saved, but I couldn't pull the words out of it."
     if original: note = "Original ready for editing."
-    elif info.get("trimmed"): note = (note + " Only the first 15 minutes were transcribed.").strip()
+    elif info.get("trimmed") and text.strip(): note = "Only the first 15 minutes were transcribed."
+    elif info.get("has_audio") and not text.strip() and not note:
+        note = "Recording saved. No speech was transcribed."
     text = re.sub(r"[ \t]+", " ", text or "").strip()[:MAX_TEXT]
     meta = {"id": fid, "name": name, "ext": ext, "kind": "recording", "bytes": size, "words": len(text.split()), "note": note, "created": time.time(),
-            "secs": info.get("duration"), "video": not info.get("audio_only")}
+            "secs": info.get("duration"), "video": not info.get("audio_only"), "has_audio": info.get("has_audio"),
+            "partial": bool(info.get("trimmed") or len(text) >= MAX_TEXT)}
     (path.parent / f"{fid}.json").write_text(json.dumps({**meta, "text": text}))
     return {**meta, "preview": None, "excerpt": text[:280]}
 
 def save(user, name, data: bytes, content_type="", *, original=False):
     if not data: raise UploadError("That file is empty.")
     _refuse_known_bad(data)   # before anything is written, parsed or sent to a model
+    name = movie_name(name, content_type)
     _n = _safe_name(name)
     if "." in _n and _n.rsplit(".", 1)[-1].lower() in MOVIE_EXT:
         tmp = _dir(user) / f".in-{secrets.token_hex(6)}"; tmp.write_bytes(data)

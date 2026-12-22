@@ -1,3 +1,4 @@
+import { PhotoPlacement } from "./PhotoPlacement";
 import { FunnelConnections } from "./FunnelConnections";
 /* vslfn: the done-for-you VSL funnel. The intake card (one form, prefilled; only the first four answers needed) and the funnel card:
    phone preview, quality check with fixes, one "Approve & go live" tap, then the live link (Open / Copy / Share), the lead inbox and the
@@ -95,6 +96,7 @@ export function VslFunnelCard({ c }: { c: Any }) {
       <div className="px-5 pt-4">
         <p className={eyebrow}>VSL funnel{f.demo ? " · demo" : ""} · 5 pages · hosted for you</p>
         <p className="mt-1 text-[15px] font-semibold">{f.title}</p>
+        {!live && <PhotoPlacement key={f.slug} target={`site:${f.slug}`} disabled={!!busy} onSaved={() => {setPage("watch");setRev(n=>n+1);}} />}
         {live && <div className="mt-3"><LiveBar url={f.live_url} /></div>}
       </div>
       <div className="grid gap-4 px-5 py-4 md:grid-cols-[minmax(0,300px)_1fr]">

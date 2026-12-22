@@ -266,7 +266,8 @@ async def voice_tts(p: dict = Body(...), u=Depends(R("mbang"))):
 
 # ---------------- attachments ----------------
 @router.post("/api/mbang/agent/uploads")
-async def upload(request: Request, name: str = "file", u=Depends(R("mbang")), original: bool = False):
+async def upload(request: Request, name: str = "file", u=Depends(R("mbang")), original: bool = False, review: bool = False):
+    name = uploads.movie_name(name, request.headers.get("content-type", ""))
     ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
     if ext in uploads.MOVIE_EXT:   # videos stream straight to disk (up to 1 GB), never held in memory
         import secrets
@@ -278,7 +279,7 @@ async def upload(request: Request, name: str = "file", u=Depends(R("mbang")), or
                     n += len(chunk)
                     if n > video_ads.MAX_BYTES: raise HTTPException(413, "That video is over 1 GB. Export a smaller version (1080p H.264 is plenty).")
                     f.write(chunk)
-            return await asyncio.to_thread(uploads.save_video, u["username"], uploads._safe_name(name), tmp, original=original)
+            return await asyncio.to_thread(uploads.save_video, u["username"], uploads._safe_name(name), tmp, original=original, review=review)
         except uploads.UploadError as e: raise HTTPException(400, str(e))
         finally: tmp.unlink(missing_ok=True)
     data = await _body(request, uploads.MAX_BYTES + 1)
@@ -569,3 +570,19 @@ def checklist(u=Depends(R("mbang"))):
 
 from .api_films import router as films_router
 router.include_router(films_router)
+
+@router.post("/api/mbang/agent/place-photo")
+def place_photo(p: dict = Body(...), u=Depends(R("mbang"))):
+    """Edit only an owned saved draft. No external calls and no publication."""
+    from . import photo_placement as pp
+    fid = "" if p.get("remove") is True else p.get("upload")
+    if not fid and p.get("remove") is not True:
+        raise HTTPException(400,"Choose a photo.")
+    try:
+        return pp.change(u, p.get("target"), p.get("position"), fid)
+    except pp.PlacementError as exc:
+        raise HTTPException(409,str(exc)) from None
+    except HTTPException:
+        raise HTTPException(404,"I couldn't find an editable draft in this workspace.") from None
+    except Exception:
+        raise HTTPException(409,"The photo change couldn't be verified. Reopen the draft and check it before retrying.") from None

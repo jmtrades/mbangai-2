@@ -18,7 +18,7 @@ def _video_att(turn, user):
     from . import db
     import json
     for a in getattr(turn, "atts", None) or []:
-        if (a.get("ext") or "").lower() in VA.VIDEO_EXT: return a
+        if (a.get("ext") or "").lower() in VA.VIDEO_EXT and a.get("video") is not False: return a
     from . import footage_import
     if getattr(turn, "atts", None) or footage_import.find_link(getattr(turn, "raw_text", "") or getattr(turn,"user_text","")):
         return None
@@ -26,15 +26,19 @@ def _video_att(turn, user):
     except Exception: rows = []
     for m in rows:
         meta = json.loads(m["meta"] or "{}")
+        if not member_context.same_client(meta, member_context.FOR_CLIENT.get()) or not member_context.usable_message(meta):
+            continue
         if (meta.get("attachment_client") or None) != (member_context.FOR_CLIENT.get() or None):
             continue
         for a in meta.get("attachments") or []:
-            if (a.get("ext") or "").lower() in VA.VIDEO_EXT and a.get("owner", user["username"]) == user["username"] and uploads.load(user["username"], a.get("id", "")): return a
+            if (a.get("ext") or "").lower() in VA.VIDEO_EXT and a.get("video") is not False and a.get("owner", user["username"]) == user["username"] and uploads.load(user["username"], a.get("id", "")): return a
     return None
 
 def wants_cut(turn):
     atts = getattr(turn, "atts", None) or []
-    if any((a.get("ext") or "").lower() in VA.VIDEO_EXT for a in atts): return bool(VIDEO_INTENT.search(turn.raw_text or ""))
+    if any((a.get("ext") or "").lower() in VA.VIDEO_EXT and a.get("video") is not False for a in atts):
+        from . import attachment_review
+        return bool(VIDEO_INTENT.search(turn.raw_text or "")) and not attachment_review.review_intent(turn.raw_text)
     # a GIF or other non-video sent with a clear "cut this into ads": answer straight (it isn't a video) instead of a planner guess
     img = [a for a in atts if a.get("kind") == "image" or (a.get("ext") or "").lower() in ("gif", "png", "jpg", "jpeg", "webp", "heic")]
     return bool(img) and bool(re.search(r"\bcut\b.{0,30}\b(?:ads?|reels?|variants?|hooks?|clips?)\b", turn.raw_text or "", re.I))

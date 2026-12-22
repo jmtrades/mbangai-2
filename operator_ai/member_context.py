@@ -200,6 +200,12 @@ def usable_message(meta):
         "stopped", "cancelled", "canceled", "aborted", "error", "failed", "superseded")
 
 
+def usable_answer(meta):
+    """Keep downvoted text out of prompt history. Do not delete or unlink saved work."""
+    feedback = (meta or {}).get("feedback")
+    return usable_message(meta) and not (isinstance(feedback, dict) and feedback.get("rating") == -1)
+
+
 def same_client(meta, client_id):
     """Old unscoped messages are usable only in personal mode."""
     return (meta or {}).get("chat_client", (meta or {}).get("attachment_client")) == client_id

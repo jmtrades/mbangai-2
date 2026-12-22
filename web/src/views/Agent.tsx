@@ -54,7 +54,7 @@ import { amount, example, hasSymbol } from "@/lib/currency";
 
 const A = `${ASK_API}/agent`;
 type Ev = { t: string; ts?: number; at?: number; i?: number; [k: string]: unknown };
-interface Msg { id: number; role: "user" | "assistant"; text: string; created: number; meta: { status?: string; events?: Ev[]; ms?: number; first_ms?: number | null; sources?: number; attachments?: { id: string; name: string; kind: string; words?: number }[]; superseded?: boolean; feedback?: { rating: number } | null; assistant?: string; credits?: number } }
+interface Msg { id: number; role: "user" | "assistant"; text: string; created: number; meta: { status?: string; events?: Ev[]; ms?: number; first_ms?: number | null; sources?: number; attachments?: { id: string; name: string; kind: string; words?: number; video?: boolean; secs?: number }[]; superseded?: boolean; feedback?: { rating: number } | null; assistant?: string; credits?: number } }
 interface ThreadRow { id: number; title: string; updated: number; status?: string; project?: string; shared?: number | boolean }
 interface Hello { brand: string; disclosure: string; client: boolean; user: string; role: string; profile: Record<string, string | number>; owner_tools: boolean }
 
@@ -306,7 +306,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
     const links = t.match(/https:\/\/[^\s<>"']+/gi)?.map(url => url.replace(/[).,;!]+$/, "")).filter(url =>
       /\.(?:mp4|mov|m4v|webm|mkv|png|jpe?g|webp|gif|heic|heif|avif|docx|pdf|txt|md|csv|srt|vtt)(?:[?#]|$)/i.test(url)
       || /https:\/\/(?:(?:drive|docs)\.google\.com\/(?:file|open|uc)|(?:www\.)?dropbox\.com\/(?:s|scl)\/)/i.test(url));
-    if (links?.length && (edit || links.includes(t) || /\b(?:use|attach|add|cut|edit|make|create|replace|swap|insert|include|put|design|turn|import)\b/i.test(t))) {
+    if (links?.length && (edit || links.includes(t) || /\b(?:use|attach|add|cut|edit|make|create|replace|swap|insert|include|put|design|turn|import|watch|review|critique|describe|read|analyze|analyse|summarize|summarise)\b/i.test(t))) {
       if (att.addLinks([...new Set(links)])) {
         setDraft(links.includes(t) ? "" : links.reduce((value, url) => value.replace(url, "the attached file"), t));
         setNote("Attaching your files. Check the selection, then send.");
@@ -315,8 +315,8 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
     }
     setSending(true); setNote(null); pinned.current = true; stopSpeaking(); setShowLib(false);
     const now = Date.now() / 1000;
-    const shown = t || (files.some((f) => f.kind === "recording" || f.kind === "transcript") ? "Review this call." : "Review this.");
-    const umeta = files.length ? { attachments: files.map((f) => ({ id: f.id, name: f.name, kind: f.kind, words: f.words })) } : {};
+    const shown = t || (files.some((f) => f.video) ? "Review this video." : files.some((f) => f.kind === "recording" || f.kind === "transcript") ? "Review this call." : "Review this.");
+    const umeta = files.length ? { attachments: files.map((f) => ({ id: f.id, name: f.name, kind: f.kind, words: f.words, video: f.video, secs: f.secs })) } : {};
     // hardening3: one id per send. If the server restarts mid-send, the same send goes again with the same id and the server returns
     // the first one, so a message is never posted twice and the member doesn't have to resend it.
     const attachments = files.map((f) => f.id);
@@ -834,14 +834,17 @@ function Steps({ steps, running, ms }: { steps: Ev[]; running: boolean; ms?: num
   const showSources = useStaffSources();
   const say = (s: string) => (showSources ? s : memberProgress(s));
   const [open, setOpen] = React.useState<boolean | null>(null);
-  const shown = open ?? running;
   const done = steps.filter((s) => s.status === "done").length;
+  // A stopped turn can leave a running step. Never give it a success tick.
+  const incomplete = !running && (done < steps.length || steps.some(s =>
+    Array.isArray(s.sub) && s.sub.some(x => ["failed", "blocked", "error", "stopped"].includes(x?.status))));
+  const shown = open ?? (running || incomplete);
   return (
     <div className="overflow-hidden rounded-[14px] border border-border bg-card">
       <button onClick={() => setOpen(!shown)} className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[13px]">
-        {running ? <Loader2 size={15} className="animate-spin text-signal" /> : <span className="grid size-[18px] place-items-center rounded-full bg-ok/12 text-ok"><Check size={12} strokeWidth={2.6} /></span>}
-        <span className="font-medium">{running ? "Working" : `Used ${steps.length} tool${steps.length === 1 ? "" : "s"}`}</span>
-        <span className="text-muted-foreground">{running ? `${done}/${steps.length} done` : ms ? `in ${secs(ms)}` : ""}</span>
+        {running ? <Loader2 size={15} className="animate-spin text-signal" /> : incomplete ? <CircleAlert size={16} className="shrink-0 text-warn" /> : <span className="grid size-[18px] place-items-center rounded-full bg-ok/12 text-ok"><Check size={12} strokeWidth={2.6} /></span>}
+        <span className="font-medium">{running ? "Working" : incomplete ? (done ? "Partly completed" : "Not completed") : `Used ${steps.length} tool${steps.length === 1 ? "" : "s"}`}</span>
+        <span className="text-muted-foreground">{running || incomplete ? `${done}/${steps.length} done` : ms ? `in ${secs(ms)}` : ""}</span>
         <ChevronDown size={15} className={cn("ml-auto text-muted-foreground transition", shown && "rotate-180")} />
       </button>
       {shown && (
@@ -857,7 +860,7 @@ function Steps({ steps, running, ms }: { steps: Ev[]; running: boolean; ms?: num
                   <span className={cn("grid size-6 shrink-0 place-items-center rounded-[7px]", st === "done" ? "bg-primary-soft text-foreground/80" : st === "running" ? "bg-signal-soft text-signal" : "bg-muted text-warn")}><I size={13} /></span>
                   <span className={cn("min-w-0 flex-1 truncate", st === "running" && "font-medium")}>{say(String(s.label ?? ""))}</span>
                   {s.tool && TOOL_NAME[String(s.tool)] ? <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{TOOL_NAME[String(s.tool)]}</span> : null}
-                  {st === "running" ? <Loader2 size={13} className="animate-spin text-signal" /> : st === "done" ? <Check size={14} className="text-ok" /> : <CircleAlert size={14} className="text-warn" />}
+                  {running && st === "running" ? <Loader2 size={13} className="animate-spin text-signal" /> : st === "done" ? <Check size={14} className="text-ok" /> : <CircleAlert size={14} className="text-warn" />}
                 </div>
                 {(sub.length > 0 || notes.length > 0 || s.detail) ? (
                   <div className="mt-1.5 ml-[34px] grid gap-1 border-l border-border pl-3 text-[12.5px] text-muted-foreground">

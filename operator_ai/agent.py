@@ -877,6 +877,7 @@ def _hist(tid, limit=10):
     for r in rows:
         m = json.loads(r["meta"] or "{}")
         if not member_context.same_client(m, member_context.FOR_CLIENT.get()) or not member_context.usable_message(m): continue
+        if r["role"] == "assistant" and not member_context.usable_answer(m): continue
         d = m.get("deliverables") or []
         out.append({"role": r["role"], "text": (r["text"] or "") + _att_text(m), "deliverables": d, "meta": m})
     if scope:
@@ -911,7 +912,7 @@ def _att_text(meta, limit=40000, statuses=None):
         text = _untrusted.strip_directives(str(full.get("text") or "")).strip()
         if text:
             line = f"\n\n[Attached {kind}: {name}]\n{text}"
-            status = "read" if len(line) <= size else "partial"
+            status = "read" if len(line) <= size and not full.get("partial") else "partial"
             if status == "partial": line = line[:max(0, size-52)] + "\n[Partial reading. Do not infer the rest.]"
         else:
             status = "unheard" if kind in ("recording", "audio", "video") else "unread"
@@ -4693,10 +4694,10 @@ def _run_turn(tid, mid, user, text):
     photo_reply = False
     try:
         if tid:
-            row = db.q("SELECT meta FROM messages WHERE thread_id=? AND role='assistant' AND id < ? ORDER BY id DESC LIMIT 1",
+            row = db.q("SELECT meta, text FROM messages WHERE thread_id=? AND role='assistant' AND id < ? ORDER BY id DESC LIMIT 1",
                        (tid, mid), one=True)
             meta = json.loads(row["meta"] or "{}") if row else {}
-            if (meta.get("status") == "done" and member_context.usable_message(meta)
+            if (meta.get("status") == "done" and member_context.usable_answer(meta)
                     and member_context.same_client(meta, member_context.FOR_CLIENT.get())):
                 previous = meta.get("product_brief")
         # A labelled answer to the editor is copy for the pending photo,
@@ -4796,6 +4797,8 @@ def _run_turn(tid, mid, user, text):
                     turn.say("I’ve stopped drafting. I’ll answer your next question directly.")
                     return turn.finish()
                 text = turn.user_text = rest
+        from . import photo_placement
+        if photo_placement.handle(turn,user): return turn.finish()
         if scope:
             if tid and _ask_get(tid):
                 _ask_clear(tid)
@@ -4806,11 +4809,18 @@ def _run_turn(tid, mid, user, text):
                     turn.emit({"t": "plan", "how": "question", "tools": []})
                     turn.say(offer_scope.QUESTION, pace=False)
                     return turn.finish()
+                if previous and previous == scope:
+                    revised = offer_scope.revise_hook(raw,scope,row["text"] or "",meta)
+                    if revised:
+                        turn.emit({"t":"plan","how":"product","tools":[]})
+                        turn.say(revised)
+                        return turn.finish()
                 if previous and not previous.get("offer") and not offer_scope.STORE.search(raw):
                     turn.emit({"t": "plan", "how": "product", "tools": []})
                     turn.say(offer_scope.draft(scope))
                     return turn.finish()
-        if attached_creative.handle(turn, user):
+        from . import attachment_review
+        if attachment_review.handle(turn, user) or attached_creative.handle(turn, user):
             return turn.finish()
         failed_files = [i for i, value in enumerate(turn.evidence.attachments, 1) if value in ("unread", "unheard")]
         if failed_files:
@@ -5227,6 +5237,9 @@ def _attachment_plan(turn):
     kinds = getattr(turn, "att_kinds", None) or []
     if not kinds: return None
     from . import agent_video
+    from . import attachment_review
+    if attachment_review.review_intent(turn.raw_text) and any(a.get("video") for a in turn.atts):
+        return {"action": "tools", "calls": [{"tool": "review_work"}], "say": ""}, "attachment"
     if agent_video.wants_cut(turn): return {"action": "tools", "calls": [{"tool": "video_ads"}], "say": ""}, "attachment"
     try:   # agentpc-v1: "analyse these ad stats" with a CSV runs real code on the member's computer
         from .agentpc import chat as _apc
@@ -5871,8 +5884,9 @@ def post(tid, user, text, attachments=None, regen=False, *, edit_job=None):
     for fid in attachments or []:
         a = uploads.load(user["username"], str(fid))
         if not a: raise ValueError("That attachment has expired. Attach it again.")
-        atts.append({k: a.get(k) for k in ("id", "name", "ext", "kind", "bytes", "words", "note")} | {"owner": user["username"]})
+        atts.append({k: a.get(k) for k in ("id", "name", "ext", "kind", "bytes", "words", "note", "video", "secs", "has_audio", "partial")} | {"owner": user["username"]})
     if not text and not atts: raise ValueError("Type a message")
+    if not text and any(a.get("video") for a in atts): text = "Review this video."
     if not text: text = "Review this call." if any(a["kind"] in ("recording", "transcript") for a in atts) else "Review this."
     t = get_thread(tid, user)
     from . import agent_assistants

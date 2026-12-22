@@ -142,6 +142,29 @@ _CAUSE = re.compile(
     r"\b(?:(?:my|our|your) (?:no[ -]?shows?|missed (?:calls?|appointments?)|low (?:attendance|show rate)) (?:are|is|were|was) (?:caused by|due to|because)|"
     r"(?:your )?(?:leads|prospects|people|clients) (?:miss(?:ed)? (?:the |your )?calls?|didn['’]t (?:attend|show up)) because|"
     r"(?:the )?(?:reason|cause) (?:for|of|behind) (?:your |the )?(?:no[ -]?shows?|missed calls?|low attendance) is)\b", re.I)
+_PHOTO = re.compile(r"\b(?:photo|image|picture|headshot|pic)s?\b", re.I)
+_DESTINATION = re.compile(r"\b(?:slide|deck|webinar|funnel|page|powerpoint|pptx)s?\b", re.I)
+_PLACED = re.compile(
+    r"\b(?:added|inserted|attached|included|placed|put|replaced|saved|swapped|removed|deleted|applied|embedded|updated|changed)\b"
+    r"|\bnow (?:has|contains|shows|displays|includes|features|on|in)\b|\b(?:is|are) (?:now )?(?:on|in)\b", re.I)
+_NEGATED_EDIT = re.compile(
+    r"\b(?:not|never|no|didn['’]t|couldn['’]t|haven['’]t|hasn['’]t|isn['’]t|wasn['’]t|if you|once you|you (?:can|could|should)|how to|to be)\b", re.I)
+
+def _photo_claim(text, receipts):
+    if not (_PHOTO.search(text) and _DESTINATION.search(text) and _PLACED.search(text)):
+        return False
+    if _NEGATED_EDIT.search(text) or text.rstrip().endswith("?"):
+        return False
+    # An instruction to the member isn't a claim of execution.
+    if re.match(r"^\s*(?:please )?(?:put|add|insert|save|place|attach|remove)\b", text, re.I):
+        return False
+    removed = bool(re.search(r"\b(?:removed|deleted)\b", text, re.I))
+    slots = set(int(x) for x in re.findall(r"\bslide\s*#?\s*(\d{1,3})\b", text, re.I))
+    if re.search(r"\b(?:page|funnel)\b", text, re.I):
+        slots.add(0)
+    return not any(done == removed and (not slots or slots == {pos}) for pos, done in receipts)
+
+
 _MEDIA_REPORT = re.compile(r"\b(?:your|the) (?:audio|recording|voice note|video) (?:says|said|shows|showed|mentions|contains|reveals)\b", re.I)
 
 
@@ -228,6 +251,7 @@ class Evidence:
         self.out_of_scope = set()
         self.current_metrics = set()
         self.switched = False
+        self.photo_receipts = set()
         self.reported_reasons = set()
         self.no_script = False
         self.recovery = ""
@@ -342,6 +366,8 @@ class Evidence:
             if self.route == "planner_reply": self.route = "coach_fallback" if name == "coach" else "tool_loop"
             if status != "ok": return
             self.ok.add(name)
+            if name == "photo_placement" and isinstance(facts, dict) and type(facts.get("position")) is int and type(facts.get("removed")) is bool:
+                self.photo_receipts.add((facts["position"], facts["removed"]))
             if name in READ or name == "site":
                 self.remember(facts)
                 if name in DATA and isinstance(facts, dict):
@@ -566,7 +592,12 @@ class Evidence:
                 cause = _CAUSE.search(stripped)
                 if cause and stripped[cause.end():].strip(" .!").casefold() not in self.reported_reasons:
                     reason = "cause"
-                if _MEDIA_REPORT.search(stripped) and not self._media_read():
+                if _photo_claim(stripped, self.photo_receipts):
+                    reason = "write"
+                if re.search(r"\b(?:the|your) video (?:shows|showed)\b", stripped, re.I):
+                    if not self.ok.intersection({"sampled_frames", "video_review"}):
+                        reason = "media"
+                elif _MEDIA_REPORT.search(stripped) and not self._media_read():
                     reason = "media"
             if not reason and self.out_of_scope and not EXAMPLE.search(stripped):
                 # Even a disclaimer can unnecessarily repeat a different client's figures.

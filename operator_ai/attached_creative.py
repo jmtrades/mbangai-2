@@ -22,10 +22,10 @@ def _history(turn, role):
     )
     for row in rows:
         meta = json.loads(row["meta"] or "{}")
+        client = member_context.FOR_CLIENT.get() or None
+        if not member_context.same_client(meta, client):
+            continue
         if role == "user":
-            client = member_context.FOR_CLIENT.get() or None
-            if not member_context.same_client(meta, client):
-                continue
             if meta.get("attachments") and (meta.get("attachment_client") or None) != client:
                 continue
         if member_context.usable_message(meta):

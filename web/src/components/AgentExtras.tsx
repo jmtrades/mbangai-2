@@ -180,21 +180,21 @@ export function MicButton({ mic, handsFree, setHandsFree, disabled }: { mic: Ret
 }
 
 /* ---------------- attachments ---------------- */
-export interface Upload { id: string; name: string; ext: string; kind: string; bytes: number; words: number; note?: string; preview?: string | null; excerpt?: string }
+export interface Upload { id: string; name: string; ext: string; kind: string; bytes: number; words: number; video?: boolean; secs?: number; note?: string; preview?: string | null; excerpt?: string }
 type Pending = Upload & { busy?: boolean; err?: string; key: string; pct?: number; source?: string };
 type Task = { input: File | string; original: boolean; active?: AbortController; failed?: boolean; done?: boolean };
 export const ACCEPT = ".pdf,.docx,.txt,.md,.csv,.json,.vtt,.srt,.html,.htm,.png,.jpg,.jpeg,.webp,.gif,.heic,.heif,.avif,.mp3,.m4a,.aac,.wav,.ogg,.webm,.mp4,.mov,.m4v,.mkv,image/*,video/*,audio/*,application/pdf,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
-function upload(input: File | string, original: boolean, signal: AbortSignal, progress: (n: number) => void): Promise<Upload> {
+export function upload(input: File | string, original: boolean, signal: AbortSignal, progress: (n: number) => void): Promise<Upload> {
   return new Promise((resolve, reject) => {
     const x = new XMLHttpRequest();
     const link = typeof input === "string";
     if (!link) {
-      const video = /\.(mp4|mov|m4v|mkv|webm)$/i.test(input.name);
+      const video = /\.(mp4|mov|m4v|mkv|webm)$/i.test(input.name) || (!input.name.includes(".") && input.type.startsWith("video/"));
       if (input.size > (video ? 1024 : 40) * 1024 * 1024) throw new Error(video ? "Choose a video under 1 GB." : "Choose a file under 40 MB.");
       if (!input.size) throw new Error("This file is empty.");
     }
-    x.open("POST", link ? `${A}/uploads/link` : `${A}/uploads?name=${encodeURIComponent(input.name)}${original ? "&original=true" : ""}`);
+    x.open("POST", link ? `${A}/uploads/link` : `${A}/uploads?name=${encodeURIComponent(input.name)}${original ? "&original=true" : "&review=true"}`);
     x.withCredentials = true;
     x.setRequestHeader("Content-Type", link ? "application/json" : input.type || "application/octet-stream");
     let last = -1;
@@ -317,6 +317,22 @@ function PhotoPreview({src, name, compact = false}: {src: string; name: string; 
     onError={() => setFailed(true)}
     className={compact ? "size-10 shrink-0 rounded object-cover" : "max-h-40 max-w-[220px] rounded-[12px] border border-border object-cover"} />;
 }
+// Native controls, no autoplay or full downloads on a history reload.
+// The private file endpoint also serves the original when a browser lacks a codec.
+function ClipPreview({ item, compact = false }: { item: Pick<Upload, "name" | "id" | "secs">; compact?: boolean }) {
+  const [failed, setFailed] = React.useState(false);
+  const src = `${A}/uploads/${item.id}`;
+  const seconds = Math.round(item.secs || 0);
+  const length = seconds > 0 ? `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")}` : "";
+  return <span className="flex min-w-0 flex-col gap-1">
+    {!failed && !compact && <video controls playsInline preload="none" aria-label={`Play ${item.name}`} src={src}
+      onError={() => setFailed(true)} className="max-h-64 w-full rounded-lg bg-black" />}
+    {failed && <span className="text-xs">This browser can't preview the clip. Download it to play.</span>}
+    <a href={src} download={item.name} className="flex min-w-0 items-center gap-1 text-xs underline underline-offset-2"
+       aria-label={`Download original video ${item.name}`}><Film size={14} className="shrink-0" aria-hidden />
+       <span className="truncate">{compact ? "Video attached" : item.name}</span>{length && <span className="shrink-0">· {length}</span>}</a>
+  </span>;
+}
 export function AttachChips({ att }: { att: ReturnType<typeof useAttachments> }) {
   const group = React.useRef<HTMLDivElement>(null);
   const firstError = att.items.find(item => item.err)?.key;
@@ -335,6 +351,7 @@ export function AttachChips({ att }: { att: ReturnType<typeof useAttachments> })
         <span key={x.key} data-upload-error={x.err ? true : undefined} className={cn("inline-flex max-w-full sm:max-w-[320px] items-center gap-2 rounded-[10px] border px-2.5 py-1.5 text-[12px]", x.err ? "border-warn/40 bg-warn/5" : "border-border bg-background")}>
           {x.busy && x.pct != null && x.pct < 100 ? <span className="relative size-6 shrink-0 overflow-hidden rounded bg-muted" role="progressbar" aria-valuenow={x.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Uploading ${x.name}`}><span className="absolute inset-x-0 bottom-0 bg-signal/60" style={{ height: `${x.pct}%` }} /></span> : x.preview ? <PhotoPreview src={x.preview} name={x.name} compact /> : x.busy ? <Loader2 size={14} className="animate-spin text-muted-foreground" /> : <I size={14} className="text-muted-foreground" />}
           <span className="min-w-0"><span className="block truncate font-medium">{x.name}</span>
+            {x.video && x.id && <ClipPreview item={x} compact />}
             <span aria-live="polite" className={cn("block text-[11px] leading-snug", x.err ? "text-warn" : "text-muted-foreground")}>
               {x.err ?? (x.busy ? x.pct == null ? "Queued…" : x.source === "link" ? "Importing…" : x.pct < 100 ? `Uploading ${x.pct}%` : "Uploaded · reading file…" :
                 x.note || (x.words ? `${x.words.toLocaleString()} words read` : "Ready"))}
@@ -354,9 +371,9 @@ export function AttachButton({ att, disabled }: { att: ReturnType<typeof useAtta
     return (
       <label className={cn("relative grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground transition focus-within:ring-2 focus-within:ring-foreground",
         disabled ? "opacity-50" : "hover:bg-muted hover:text-foreground")}
-        title={photos ? "Choose photos from your library" : "Choose files, including photos, documents, audio or video"}>
+        title={photos ? "Choose photos or videos from your library" : "Choose files, including photos, documents, audio or video"}>
         {photos ? <ImageIcon aria-hidden size={18} /> : <Paperclip aria-hidden size={18} />}
-        <input type="file" multiple accept={photos ? "image/*" : ACCEPT} disabled={disabled}
+        <input type="file" multiple accept={photos ? "image/*,video/*" : ACCEPT} disabled={disabled}
           aria-label={label} className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-wait"
           onChange={(e) => {
             const files = Array.from(e.currentTarget.files ?? []);
@@ -368,11 +385,13 @@ export function AttachButton({ att, disabled }: { att: ReturnType<typeof useAtta
   };
   return <>{picker(false)}{picker(true)}</>;
 }
-export function MsgAttachments({ items }: { items?: { id: string; name: string; kind: string; words?: number; ext?: string }[] }) {
+export function MsgAttachments({ items }: { items?: { id: string; name: string; kind: string; words?: number; ext?: string; video?: boolean; secs?: number }[] }) {
   if (!items?.length) return null;
   return (
     <div className="mb-1.5 flex flex-wrap justify-end gap-2">
-      {items.map((x) => { const I = kindIcon(x.kind); return x.kind === "image"
+      {items.map((x) => { const I = kindIcon(x.kind); return x.video
+        ? <span key={x.id} className="w-60 max-w-full rounded-xl border border-border bg-card p-2"><ClipPreview item={x} /></span>
+        : x.kind === "image"
         ? <a key={x.id} aria-label={`Open photo ${x.name}`} href={`${A}/uploads/${x.id}`} target="_blank" rel="noreferrer"><PhotoPreview src={`${A}/uploads/${x.id}`} name={x.name} /></a>
         : <span key={x.id} className="inline-flex items-center gap-2 rounded-[10px] border border-border bg-card px-2.5 py-1.5 text-[12px]"><I size={14} className="text-muted-foreground" /><span className="max-w-[200px] truncate">{x.name}</span>{x.words ? <span className="text-muted-foreground">· {x.words.toLocaleString()} words</span> : null}</span>; })}
     </div>
