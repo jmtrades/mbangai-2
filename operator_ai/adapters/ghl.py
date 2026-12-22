@@ -225,7 +225,7 @@ class LiveGHL:
     def verify(self):
         j = self._req("GET", f"/locations/{self.loc}")
         if not ghl_http.matches_location(j, self.loc):
-            raise GHLDisabled("GoHighLevel did not confirm this location.")
+            raise GHLDisabled("CRM did not confirm this location.")
         return {"ok": True, "mode": "live", "location": (j.get("location") or {}).get("name", self.loc)}
     CONTACT_KEYS = ("id", "firstName", "lastName", "contactName", "email", "phone", "tags", "source", "dnd", "dndSettings", "dateAdded", "isExample")
     def contacts(self, query="", limit=50, filters=None):
@@ -391,17 +391,17 @@ def propose(action, args, by, why=""):
         args["source"] = str(raw.get("source") or "")[:120]
     _bad = [k for k in REQUIRED_IDS.get(action, ()) if str(args.get(k) or "").strip().lower() in ("", "none", "null", "undefined")]
     if _bad and a.mode == "live":   # S12: a live CRM change always names what it changes
-        raise ValueError(f"GoHighLevel {action.replace('_', ' ')} needs a real {' and '.join(b.replace('_', ' ') for b in _bad)}, so nothing was queued.")
+        raise ValueError(f"CRM {action.replace('_', ' ')} needs a real {' and '.join(b.replace('_', ' ') for b in _bad)}, so nothing was queued.")
     if action == "book":   # S3: an explicit choice on every booking; the card says it and the request carries it
         from .. import booking_notify as BN
         notify = args["notify"] = BN.resolve(raw.get("notify"))
-    body = f"GoHighLevel change ({a.mode}): {action}\n\n" + "\n".join(f"- {k}: {v}" for k, v in args.items()) + (f"\n\nWhy: {why}" if why else "")
+    body = f"CRM change ({a.mode}): {action}\n\n" + "\n".join(f"- {k}: {v}" for k, v in args.items()) + (f"\n\nWhy: {why}" if why else "")
     if action == "book": body += "\n\n" + "\n".join(_book_lines(a, args))
     if action == "move_stage": body += "\n\nChange: Move {} from {} to {}".format(*_move_names(a, args["opp_id"], args["stage_id"]))
     who = " ".join(x for x in (args.get("first"), args.get("last")) if x).strip()   # A19: the full recipient, not just "Test"
     to = f"{who} <{args['email']}>" if who and args.get("email") else who or args.get("email") or args.get("contact_id") or "-"
-    qid = db.enqueue(None, "ghl", "ghl-change", f"GoHighLevel ({'LIVE' if a.mode == 'live' else 'mock'})", to,
-                     f"GHL {action.replace('_', ' ')}", body, {"ghl_action": {"action": action, "args": args}, "mode": a.mode, "prospect_facing": bool(notify),
+    qid = db.enqueue(None, "ghl", "ghl-change", f"CRM ({'LIVE' if a.mode == 'live' else 'mock'})", to,
+                     f"CRM {action.replace('_', ' ')}", body, {"ghl_action": {"action": action, "args": args}, "mode": a.mode, "prospect_facing": bool(notify),
                       "transactional": not notify, "notify": bool(notify), "verbatim": True,
                       "policy": _policy_class(action, notify)}, a.mode != "live")   # S3: a notifying booking reaches a person   # A19: an internal CRM change, not prospect mail: "New lead from MBang AI" isn't held
     db.audit(by, "ghl_change_proposed", f"queue:{qid}", action); return {"queue_id": qid, "mode": a.mode}
@@ -418,11 +418,11 @@ def apply(queue_row):
     res = getattr(a, act["action"])(**act["args"])
     if moved:   # the delivery line names the deal and both stages, never the raw GoHighLevel JSON
         db.audit(queue_row.get("decided_by") or "owner", "ghl_change_applied", f"queue:{queue_row['id']}", f"move_stage ({a.mode})")
-        return f"Applied on the {'LIVE' if a.mode == 'live' else 'MOCK'} GoHighLevel adapter: Moved {moved[0]} from {moved[1]} to {moved[2]}."
+        return f"Applied on the {'LIVE' if a.mode == 'live' else 'MOCK'} CRM adapter: Moved {moved[0]} from {moved[1]} to {moved[2]}."
     db.audit(queue_row.get("decided_by") or "owner", "ghl_change_applied", f"queue:{queue_row['id']}", f"{act['action']} ({a.mode})")
     if act["action"] == "create_contact" and a.mode == "live" and isinstance(res, dict) and res.get("new") is False:   # S13: say it was linked, not created
         nm = " ".join(x for x in (res.get("firstName"), res.get("lastName")) if x).strip() or res.get("contactName") or res.get("email") or "an existing contact"
-        return f"Applied on the LIVE GoHighLevel adapter: Already exists as {nm}; I linked that contact instead (no duplicate was created). Contact id {res.get('id')}."
-    return f"Applied on the {'LIVE' if a.mode == 'live' else 'MOCK'} GoHighLevel adapter: {act['action']} -> {json.dumps(res, default=str)[:200]}"
+        return f"Applied on the LIVE CRM adapter: Already exists as {nm}; I linked that contact instead (no duplicate was created). Contact id {res.get('id')}."
+    return f"Applied on the {'LIVE' if a.mode == 'live' else 'MOCK'} CRM adapter: {act['action']} -> {json.dumps(res, default=str)[:200]}"
 
 self_check()   # S8: fail at startup, not on the owner's tap

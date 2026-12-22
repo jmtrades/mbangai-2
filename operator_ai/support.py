@@ -480,7 +480,7 @@ _SUPPORT_GUIDE = [
      "Use Forgot password on the sign-in page, or Continue with Google with the same email. Two-factor settings are under Security."),
 ]
 
-_PAYMENT_HELP = ("Commas handles new purchases. Open Plan and billing for your options. Use the link on your receipt to manage an existing subscription. "
+_PAYMENT_HELP = ("Open Plan and billing for your options. Use the link on your receipt to manage an existing subscription. "
     "If you paid and access is missing, check the order from your membership page before paying again. Contact support with your receipt for a refund or help.")
 
 
@@ -493,10 +493,11 @@ def _support_fallback(msg):
             "and testimonials, credits and sign-in. Tell me what you're trying to do and where you're stuck. For anything that needs a person, "
             "use Send to the team below.")
 
-_NAMES_RX = re.compile(r"\b(?:Chat ?GPT|GPT-?\d[\w.-]*|OpenAI|Anthropic|Claude|Gemini|Grok|xAI|Llama|Mistral|Haynes|Jeremy)\b", re.I)
+_NAMES_RX = re.compile(r"\b(?:GoHighLevel|HighLevel|GHL|Higgsfield|Whop|Commas|Kling|ElevenLabs|ffmpeg|GPT|Chat ?GPT|GPT-?\d[\w.-]*|OpenAI|Anthropic|Claude|Gemini|Grok|xAI|Llama|Mistral|Haynes|Jeremy)\b", re.I)
 
 def _support_scrub(s):
-    s = _NAMES_RX.sub("MBang AI", str(s or ""))
+    from .member_face import presentation
+    s = _NAMES_RX.sub("MBang AI", presentation(str(s or "")))
     s = re.sub(r"(?i)\b(?:according to|from) (?:the |your )?(?:course|lesson|lessons|programme|program|SOPs?)\b[^.\n]*", "", s)
     return s.strip()
 

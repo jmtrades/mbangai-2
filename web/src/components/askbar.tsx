@@ -131,7 +131,7 @@ export function DeliverableDoc({ d, onDelete, go, onNew }: { d: Deliverable; onD
           <h2 className="mt-3 font-display text-[26px] leading-[1.1] text-balance sm:text-[30px]">{scrub(doc.title || d.title)}</h2>
           <p className="mt-2 flex flex-wrap items-center gap-2 text-[12.5px] text-muted-foreground">
             <span>Built by {brand} · {new Date(d.created * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
-            <Badge tone={d.meta.ai ? "neutral" : "warn"}>{d.meta.ai ? "Written with AI" : "Built-in version (no AI used, no credits)"}</Badge>
+            <Badge tone={d.meta.ai ? "neutral" : "warn"}>{d.meta.ai ? "Written with AI" : "Built-in version · no credits used"}</Badge>
             {!!d.meta.queued?.length && <Badge tone="warn">{d.meta.queued.length} draft{d.meta.queued.length > 1 ? "s" : ""} awaiting approval</Badge>}
             {d.meta.practice_build && <Badge>Practice campaign · paused</Badge>}
           </p>

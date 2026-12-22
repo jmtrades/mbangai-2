@@ -584,13 +584,13 @@ def run(lead, _started=None, burst=None):
     def queue():
         ids = []
         demo = bool(lead.get("demo"))
-        ids.append(db.enqueue(r.id, "sales", "reply", "email", lead.get("email") or lead.get("name"), "Re: your application", drafts["reply"], {"lead_id": lid, "prior_contact": "lead application"}, demo))
+        ids.append(db.enqueue(r.id, "sales", "reply", "email", lead.get("email") or lead.get("name"), "Re: your application", drafts["reply"], {"lead_id": lid, "prior_contact": "lead application", "needs_recipient":bool(lead.get("needs_recipient"))}, demo))
         if sc["tier"] != "cold":   # G21: a real booking draft (meta.booking) only when times were read from the connected calendar; never a placeholder row
             bq = _mb.queue_draft(r.id, "sales", lead.get("email"), f"Strategy call: {lead.get('name') or 'lead'}", book, {"lead_id": lid, "slots": slots}, demo)
             if bq: ids.append(bq)
         from .. import followup_cadence as _fc   # G22: the shared cadence (default day 3/7/14)
         for i, (f, day) in enumerate(zip([] if burst else drafts.get("followups", []), _fc.days())):
-            ids.append(db.enqueue(r.id, "sales", f"follow-up {i+1}", "email", lead.get("email") or lead.get("name"), "Following up", f, {"lead_id": lid, "day": day, "prior_contact": "lead application"}, demo))   # they applied: a real prior contact
+            ids.append(db.enqueue(r.id, "sales", f"follow-up {i+1}", "email", lead.get("email") or lead.get("name"), "Following up", f, {"lead_id": lid, "day": day, "prior_contact": "lead application", "needs_recipient":bool(lead.get("needs_recipient"))}, demo))   # they applied: a real prior contact
         return [q for q in ids if q]   # c87 E-15: a draft left empty by the claim check is not queued
     qids = r.tool("queue_for_approval", {"items": "reply, booking, follow-ups (guardrail-checked)"}, queue, plan_idx=5)
     for k in ("reply",):

@@ -17,7 +17,7 @@ const MODE_LABEL: Record<string, string> = { build: "original", edit: "edited", 
 export function FallbackNotice({ d }: { d: Deliverable }) {
   if (d.meta?.ai !== false) return null;
   return <p role="note" data-testid="fallback-notice" className="rounded-[10px] border border-amber-300 bg-amber-50 p-3 text-[13px] leading-[1.5] text-amber-900">
-    <strong>Built-in version (no AI used, no credits).</strong> The AI writer wasn't available for this build (today's AI allowance is used up, or AI is off for your workspace), so it was put together from the method and your Business profile. Gaps say plainly what to add.
+    <strong>Built-in version · no credits used.</strong> The AI writer wasn't available for this build (today's AI allowance is used up, or AI is off for your workspace), so it was put together from the method and your Business profile. Gaps say plainly what to add.
     Use <em>Customise with AI</em> below (Rewrite fully) when AI is available again for a version written from scratch for you.</p>;
 }
 

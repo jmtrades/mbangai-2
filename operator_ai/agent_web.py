@@ -152,6 +152,17 @@ def say_sourced(turn, text, sourced):
         with _ps.sourced(str(sourced or "") + "\n" + str(text or "")): return turn.say(text)
     finally: _sg.MEMBER_TEXT.reset(tok)
 
+def consistent_sources(prompt, sources):
+    """Do not accept an answer composed for a different, similarly spelled entity."""
+    from .deep_research import quoted_name, named_business
+    brand = quoted_name(prompt) or named_business(prompt)
+    if not brand or len(brand.split()) > 6: return True
+    def key(t): return re.sub(r"[^a-z0-9]", "", re.sub(r"\band\b","",t.lower()))
+    evidence = " ".join(str(s.get(k) or "") for s in sources for k in ("url","title","snippet","text"))
+    if key(brand) not in key(evidence): return False
+    categories = re.findall(r"\b(?:ceramic|espresso|coffee|dental|skincare|leather|jewellery|fitness|shoe|cosmetic)s?\b",prompt.lower())
+    return not categories or any(c.rstrip("s") in evidence.lower() for c in categories)
+
 def t_research(turn, sid, c, user):
     from . import research, whitelabel as WL
     A = _agent()
@@ -167,7 +178,7 @@ def t_research(turn, sid, c, user):
         try:
             lr = bs.run_in_thread(grok_web.ask, str(c.get("query") or turn.user_text or q))
             src = lr["sources"]
-            if not src or not (lr.get("text") or "").strip():
+            if not src or not consistent_sources(turn.user_text, src) or not (lr.get("text") or "").strip():
                 raise ValueError("No usable web sources")
             from . import turn_evidence
             turn_evidence.record("research", "ok", src)
@@ -190,6 +201,10 @@ def t_research(turn, sid, c, user):
     except bs.BrowseError as e:
         turn.step(sid, label="Research didn't run", status="blocked", detail=A.safe(str(e))[:140]); turn.say(A.safe(str(e)) if "minute" in str(e) else f"{A.safe(str(e))} Try again in a minute."); return {"tool": "research", "final": True}
     src = r["sources"]
+    if src and not consistent_sources(turn.user_text,src):
+        turn.step(sid,label="Business unconfirmed",status="blocked")
+        turn.say("I couldn’t verify that these results describe the same business and products. Share their website so I can compare the right ones.")
+        return {"tool":"research","sources":[],"blocked":True,"final":True}
     from . import turn_evidence
     if src: turn_evidence.record("research", "ok", src)
     if not src and A._member_facing(user):

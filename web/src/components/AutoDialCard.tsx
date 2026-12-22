@@ -3,7 +3,7 @@
    Until a phone number and calling registration are connected, the card says plainly that calling isn't connected yet. Nothing here dials. */
 import * as React from "react";
 import { api } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, ErrorBox, Skeleton, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, ErrorBox, LoadingBlock, useAsync } from "@/components/ui";
 
 interface Standing { on: boolean; by: string | null; at: number | null; statement: string | null; off_at: number | null; consent_text: string }
 interface Check { key: string; label: string; ok: boolean; detail: string }
@@ -27,7 +27,7 @@ export function AutoDialCard({ platformOwner }: { platformOwner: boolean }) {
   const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState(false);
   const [wf, setWf] = React.useState<string | null>(null); const [ag, setAg] = React.useState<string | null>(null);
   if (s.error) return <Card><CardHeader title="Auto-dial (AI appointment setter)" /><ErrorBox error={s.error} /></Card>;
-  if (!s.data) return <Skeleton className="h-48" />;
+  if (!s.data) return <LoadingBlock label="Loading calling preferences…" />;
   const d = s.data; const st = d.standing;
   const run = async (fn: () => Promise<unknown>) => { setBusy(true); setErr(undefined); try { await fn(); s.reload(); } catch (e) { setErr(e); } finally { setBusy(false); } };
   return (

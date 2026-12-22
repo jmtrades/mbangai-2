@@ -3,7 +3,7 @@
    catalogue. After a successful sign-in the page reloads "/" and the proxy then serves the real app bundle. */
 import * as React from "react";
 import { CONTACT_EMAIL, PRODUCT_BRAND } from "@/lib/brand";   // addendum section 1: the public door names the product exactly `${PRODUCT_BRAND}`
-import { Landing } from "./Landing";   // landing v2 (15 Nov 2026): prerendered into door.html by scripts/prerender-door.mjs
+import { Landing, Trial } from "./Landing";   // landing v2 (15 Nov 2026): prerendered into door.html by scripts/prerender-door.mjs
 
 /* Phase 4: the legal pages are the server's real pages (operator_ai/legal.py), never an in-bundle draft. Opened in a new tab from a form so
    nothing typed is lost. */
@@ -175,6 +175,16 @@ export function Door() {
     const on = () => { const r = parseHash(); if (r.view !== "home" || last.current !== "home") window.scrollTo(0, 0); last.current = r.view; setRoute(r); };
     window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on);
   }, []);
+  const [trial, setTrial] = React.useState(() => typeof document === "undefined" ? "" : document.querySelector<HTMLMetaElement>('meta[name="membership-trial"]')?.content || "");
+  const menu = React.useRef<HTMLDialogElement>(null);
+  React.useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/door", { signal: controller.signal }).then(r => r.ok ? r.json() : null).then(j => {
+      if (j && typeof j.trial_line === "string") setTrial(j.trial_days ? j.trial_line : "");
+    }).catch(() => { /* retain the server-rendered price */ });
+    return () => controller.abort();
+  }, []);
+  React.useEffect(() => { menu.current?.close(); }, [view]);
   const [cookieOpen, setCookieOpen] = React.useState(false);   // read after hydration so the prerendered HTML matches
   React.useEffect(() => { try { setCookieOpen(localStorage.getItem("cookie_notice_ok") !== "1"); } catch { setCookieOpen(true); } }, []);
   React.useEffect(() => {
@@ -189,15 +199,23 @@ export function Door() {
         <nav aria-label="Account" className="flex items-center gap-1.5 whitespace-nowrap min-[380px]:gap-2 sm:gap-3">
           {/* 13 Nov (TikTok developer review): public business pages are one click away, without a login */}
           {view === "home" && <a href="#how" className="hidden min-h-[44px] items-center px-0.5 text-[14px] text-white/80 hover:text-white md:inline-flex">How it works</a>}
-          <a href="/about" className="inline-flex min-h-[44px] items-center px-0.5 text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">About</a>
-          <a href="/pricing" className="inline-flex min-h-[44px] items-center px-0.5 text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">Pricing</a>
-          <a href="/contact" className="inline-flex min-h-[44px] items-center px-0.5 text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">Contact</a>
+          <a href="/about" className="hidden sm:inline-flex min-h-[44px] items-center px-0.5 text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">About</a>
+          <a href="/pricing" className="hidden sm:inline-flex min-h-[44px] items-center px-0.5 text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">Pricing</a>
+          <a href="/contact" className="hidden sm:inline-flex min-h-[44px] items-center px-0.5 text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">Contact</a>
           {view !== "signin" && <Btn kind="ghost" className={cx("h-11 whitespace-nowrap max-sm:!px-2 max-sm:!text-[13px] sm:h-10 sm:px-3.5 sm:text-[14px]", view === "home" && "!text-white !ring-white/30 hover:!bg-white/[0.06]")} onClick={() => go("signin")}>Sign in</Btn>}
           {view !== "signup" && <span className="hidden sm:inline-flex"><Btn className={cx("h-10 px-4 text-[14px]", view === "home" && "font-semibold")} onClick={() => go("signup")}>Join · $297/mo</Btn></span>}
+          <button type="button" aria-haspopup="dialog" aria-label="Open navigation" onClick={() => menu.current?.showModal()} className="grid size-11 place-items-center rounded-lg sm:hidden">
+            <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" d="M2 6h18M2 11h18M2 16h18"/></svg>
+          </button>
         </nav>
+        <dialog ref={menu} aria-label="Navigation" className="m-0 ml-auto h-dvh max-h-dvh w-72 bg-[#111] px-5 text-white backdrop:bg-black/65" onClick={e => {if (e.clientX < e.currentTarget.getBoundingClientRect().left) menu.current?.close();}}>
+          <div className="flex h-16 items-center justify-between border-b border-white/15"><strong>Menu</strong><button type="button" className="h-11" onClick={() => menu.current?.close()}>Close</button></div>
+          {["About", "Pricing", "Contact"].map(x => <a className="flex h-14 items-center border-b border-white/15" key={x} href={"/"+x.toLowerCase()}>{x}</a>)}
+          <button className="mt-6 w-full rounded-lg bg-[#d4c29a] py-3 font-bold text-black" onClick={() => { menu.current?.close(); go("signup"); }}>Create your account</button>
+        </dialog>
       </header>
       </div>
-      <main id="main" className={view === "home" ? undefined : "tech-grid"}>
+      <Trial.Provider value={trial}><main id="main" className={view === "home" ? undefined : "tech-grid"}>
         {view === "home" ? <Landing cookieOpen={cookieOpen} /> : view === "terms" || view === "privacy" ? <Legal page={view} brand={brand} /> : (
           <AuthShell key={view} view={view} brand={brand} cookieOpen={cookieOpen}>
             {view === "signin" && <SignIn connectCrm={params.get("connect") === "crm"} />}
@@ -208,7 +226,7 @@ export function Door() {
             {view === "request" && <Waitlist />}
           </AuthShell>
         )}
-      </main>
+      </main></Trial.Provider>
       {cookieOpen && view !== "home" && <CookieNotice flow onOk={() => setCookieOpen(false)} />}
       <Footer brand={brand} dark={view === "home"} />
       {cookieOpen && view === "home" && <CookieNotice onOk={() => setCookieOpen(false)} />}
@@ -303,11 +321,12 @@ function AuthShell({ view, children, cookieOpen }: { view: View; brand: string; 
       .catch(() => null);
     return () => controller.abort();
   }, [view]);
+  const trial = React.useContext(Trial);
   const mailOff = view !== "signin" && status?.ready === false ? String(status.message || "Email isn't set up yet.") : null;
   return (
     <section data-testid="auth-shell" className={cx("mx-auto max-w-[440px] px-5 pt-8 sm:pt-14", cookieOpen ? "pb-10 sm:pb-44" : "pb-16")}>
       <h1 className="font-display text-[30px] leading-tight sm:text-[34px]">{t}</h1>
-      <p className="mt-2 text-[15px] leading-relaxed text-[#b4b6bc]">{mailOff ? (view === "signup" ? "Create your account first, then choose membership, $297 a month or $2,497 a year, on a secure payment page." : "Choose a new password for your account.") : s}</p>
+      <p className="mt-2 text-[15px] leading-relaxed text-[#b4b6bc]">{trial && view === "signup" ? trial + " Annual membership is $2,497." : mailOff ? (view === "signup" ? "Create your account first, then choose membership, $297 a month or $2,497 a year, on a secure payment page." : "Choose a new password for your account.") : s}</p>
       {mailOff && <p role="status" className="mt-3 rounded-[10px] border border-[#d4c29a]/40 bg-[#d4c29a]/[0.06] px-3.5 py-2.5 text-[14px] leading-relaxed">{mailOff}</p>}
       <GoogleAvailable.Provider value={!!status?.google}><div className="mt-7">{children}</div></GoogleAvailable.Provider>
     </section>
@@ -349,7 +368,7 @@ function GoogleButton({ intent }: { intent: "signin" | "signup" | "signin-crm" }
     <>
       {ended && <Alert tone="info"><span data-testid="session-ended">Your session ended, so you were signed out. Sign in again to carry on; anything you saved is still here.</span></Alert>}
       {code && <Alert tone={code === "no_account" ? "info" : "bad"}>{GOOGLE_MSG[code] ?? GOOGLE_MSG.failed}</Alert>}
-      {on && (
+      <div className={intent === "signup" ? "min-h-36" : "min-h-24"}>{on && (
         <div className="grid gap-2" data-testid="google-signin">
           <a href={`/api/auth/google/start?intent=${intent}`}
             className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-[12px] bg-white text-[15px] font-medium text-[#1f1f1f] ring-1 ring-black/15 hover:bg-black/[0.03] focus-visible:outline-2 focus-visible:outline-offset-2">
@@ -360,7 +379,7 @@ function GoogleButton({ intent }: { intent: "signin" | "signup" | "signin-crm" }
           {intent === "signup" && <p className="text-center text-[12.5px] leading-snug text-[var(--muted-foreground)]">By continuing with Google you agree to the <LegalLink to="terms">terms</LegalLink> and <LegalLink to="privacy">privacy policy</LegalLink>, and confirm you've read the <LegalLink to="ai-disclaimer">AI disclaimer</LegalLink>.</p>}
           <p className="flex items-center gap-3 text-[12.5px] text-[var(--muted-foreground)]"><span className="h-px flex-1 bg-black/10" />or with your email<span className="h-px flex-1 bg-black/10" /></p>
         </div>
-      )}
+      )}</div>
     </>
   );
 }

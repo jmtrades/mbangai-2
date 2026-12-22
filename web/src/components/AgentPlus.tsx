@@ -277,35 +277,39 @@ function useOutside(ref: React.RefObject<HTMLElement | null>, on: () => void, ac
 }
 export const shareUrl = (tok: string) => `${location.origin}${location.pathname}#/agent?share=${tok}`;
 
-export function ThreadItem({ t, active, ago, onOpen, onChanged, onDeleted, folders }: { t: ThreadRowT; active: boolean; ago: string; onOpen: () => void; onChanged: () => void; onDeleted: () => void; folders: string[] }) {
+export function ThreadItem({ t, active, ago, onOpen, onChanged, onDeleted, folders }: { t: ThreadRowT; active: boolean; ago: string; onOpen: () => void; onChanged: (title?: string) => void; onDeleted: () => void; folders: string[] }) {
   const [menu, setMenu] = React.useState(false);
   const [edit, setEdit] = React.useState(false);
   const [name, setName] = React.useState(t.title);
+  const saving = React.useRef(false);
+  React.useEffect(() => { if (!edit && !saving.current) setName(t.title); }, [t.title, edit]);
   const [note, setNote] = React.useState("");
   const box = React.useRef<HTMLDivElement>(null);
   const close = React.useCallback(() => setMenu(false), []);
   useOutside(box, close, menu);
   const flash = (s: string) => { setNote(s); setTimeout(() => setNote(""), 2600); };
   const save = async () => {
+    if (saving.current) return;
     setEdit(false); const v = name.trim();
     if (!v || v === t.title) { setName(t.title); return; }
-    try { await send("PATCH", `${AG}/threads/${t.id}`, { title: v }); onChanged(); } catch { setName(t.title); flash("Couldn't rename. Try again."); }
+    saving.current = true;
+    try { await send("PATCH", `${AG}/threads/${t.id}`, { title: v }); onChanged(v); } catch { setName(t.title); flash("Couldn't rename. Try again."); } finally { saving.current = false; }
   };
   const move = async (p: string) => { setMenu(false); try { await send("PATCH", `${AG}/threads/${t.id}`, { project: p }); onChanged(); flash(p === "general" ? "Moved to All chats" : `Moved to ${p}`); } catch { flash("Couldn't move it. Try again."); } };
   const share = async () => {
     setMenu(false);
-    try { const r = await api<{ token: string }>(`${AG}/threads/${t.id}/share`, {}); await navigator.clipboard?.writeText(shareUrl(r.token)).catch(() => null); onChanged(); flash("Read-only link copied"); }
+    try { const r = await api<{ token: string }>(`${AG}/threads/${t.id}/share`, {}); await navigator.clipboard.writeText(shareUrl(r.token)); onChanged(); flash("Read-only link copied"); }
     catch { flash("Couldn't make a link. Try again."); }
   };
-  const unshare = async () => { setMenu(false); await send("DELETE", `${AG}/threads/${t.id}/share`).catch(() => null); onChanged(); flash("Link turned off"); };
-  const del = async () => { setMenu(false); await send("DELETE", `${AG}/threads/${t.id}`).catch(() => null); onDeleted(); };
+  const unshare = async () => { setMenu(false); try { await send("DELETE", `${AG}/threads/${t.id}/share`); onChanged(); flash("Link turned off"); } catch { flash("Couldn’t turn off the link. Try again."); } };
+  const del = async () => { setMenu(false); if (!window.confirm("Archive this chat?")) return; try { await send("DELETE", `${AG}/threads/${t.id}`); onDeleted(); } catch { flash("Couldn’t archive this chat. Try again."); } };
   const item = "flex w-full items-center gap-2 rounded-[7px] px-2.5 py-1.5 text-left text-[12.5px] hover:bg-muted";
   return (
     <div ref={box} className={cn("group relative flex items-center rounded-[8px] transition", active ? "bg-sidebar-hover" : "hover:bg-white/[0.04]")}>
       {active && <span className="absolute top-2 bottom-2 left-0 w-[2px] rounded-full bg-signal" />}
       {edit ? (
         <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onBlur={save} aria-label="Chat name"
-          onKeyDown={(e) => { if (e.key === "Enter") save(); if (e.key === "Escape") { setName(t.title); setEdit(false); } }}
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur(); } if (e.key === "Escape") { setName(t.title); setEdit(false); } }}
           className="mx-1.5 my-1 min-w-0 flex-1 rounded-[6px] border border-white/20 bg-white/[0.06] px-2 py-1 text-[13px] text-sidebar-foreground outline-none focus:border-signal" />
       ) : (
         <button onClick={onOpen} onDoubleClick={() => setEdit(true)} className="min-w-0 flex-1 px-3 py-2 text-left">
@@ -319,11 +323,11 @@ export function ThreadItem({ t, active, ago, onOpen, onChanged, onDeleted, folde
           <button className={item} onClick={() => { setMenu(false); setEdit(true); }}><PenLine2 /> Rename</button>
           <button className={item} onClick={share}><LinkI /> {t.shared ? "Copy read-only link" : "Share read-only link"}</button>
           {t.shared ? <button className={item} onClick={unshare}><LinkOff /> Turn link off</button> : null}
-          <p className="px-2.5 pt-2 pb-1 text-[10.5px] tracking-[0.1em] text-muted-foreground uppercase">Move to folder</p>
+          {folders.length > 0 && <><p className="px-2.5 pt-2 pb-1 text-[10.5px] tracking-[0.1em] text-muted-foreground uppercase">Move to folder</p>
           {["general", ...folders].map((f) => (
             <button key={f} className={cn(item, (t.project || "general") === f && "font-medium")} onClick={() => move(f)}>
               <FolderI />{f === "general" ? "All chats" : f}{(t.project || "general") === f && <Check size={12} className="ml-auto text-ok" />}
-            </button>))}
+            </button>))}</>}
           <div className="my-1 h-px bg-border" />
           <button className={cn(item, "text-foreground/80")} onClick={del}><Trash2 size={13} /> Archive chat</button>
         </div>

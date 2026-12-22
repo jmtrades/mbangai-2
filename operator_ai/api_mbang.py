@@ -20,7 +20,13 @@ def _get(did, u):
     try: d = mbang.deliverable(did, _owner(u))
     except KeyError: raise HTTPException(404, "not found")
     from . import brand_copy as _bcv   # audit 596 item 12: the .md / print / export downloads are not JSON, so the member name net never saw them
-    return _bcv.deliverable_view(d, u)
+    from . import member_face
+    view = dict(_bcv.deliverable_view(d, u))
+    view["markdown"] = member_face.presentation(mbang.member_plain(view.get("markdown")))
+    view["title"] = member_face.presentation(view.get("title"))
+    view["sources"] = []
+    view["meta"] = {k:v for k,v in (view.get("meta") or {}).items() if k not in ("sources_note","citations","method_cites")}
+    return view
 def _fname(t): return (re.sub(r"[^a-z0-9]+", "-", (t or "deliverable").lower()).strip("-") or "deliverable")[:60]
 
 @router.get("/api/mbang/capabilities")

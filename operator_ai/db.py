@@ -240,6 +240,9 @@ def enqueue(run_id, agent, kind, channel, recipient, subject, body, meta=None, d
             body = nb; meta["claims_removed"] = gaps
     meta.setdefault("report", (kind or "").lower() == "client report")
     from . import recipients as _rcp   # audit 596beae5 item 3: a send addressed to "[client name]", "{first_name}" or nobody is never queued
+    if agent == "sales" and channel == "email" and _rcp.invalid_name(recipient):
+        recipient = "New lead"
+        meta["needs_recipient"] = True
     if _rcp.is_send({"kind": kind, "channel": channel, "meta": meta}) and _rcp.placeholder(recipient) and not _rcp.real(recipient, meta):
         audit(agent, "not_queued_no_recipient", f"{kind} -> {str(recipient)[:60]!r}", "no real recipient: the draft is kept, nothing is queued until it names who it is for")
         return None

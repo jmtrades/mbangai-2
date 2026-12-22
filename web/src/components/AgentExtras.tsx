@@ -180,7 +180,7 @@ export function MicButton({ mic, handsFree, setHandsFree, disabled }: { mic: Ret
 }
 
 /* ---------------- attachments ---------------- */
-export interface Upload { id: string; name: string; ext: string; kind: string; bytes: number; words: number; video?: boolean; secs?: number; note?: string; preview?: string | null; excerpt?: string }
+export interface Upload { id: string; name: string; ext: string; kind: string; bytes: number; words: number; label?: string; video?: boolean; secs?: number; note?: string; preview?: string | null; excerpt?: string }
 type Pending = Upload & { busy?: boolean; err?: string; key: string; pct?: number; source?: string };
 type Task = { input: File | string; original: boolean; active?: AbortController; failed?: boolean; done?: boolean };
 export const ACCEPT = ".pdf,.docx,.txt,.md,.csv,.json,.vtt,.srt,.html,.htm,.png,.jpg,.jpeg,.webp,.gif,.heic,.heif,.avif,.mp3,.m4a,.aac,.wav,.ogg,.webm,.mp4,.mov,.m4v,.mkv,image/*,video/*,audio/*,application/pdf,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -354,7 +354,7 @@ export function AttachChips({ att }: { att: ReturnType<typeof useAttachments> })
             {x.video && x.id && <ClipPreview item={x} compact />}
             <span aria-live="polite" className={cn("block text-[11px] leading-snug", x.err ? "text-warn" : "text-muted-foreground")}>
               {x.err ?? (x.busy ? x.pct == null ? "Queued…" : x.source === "link" ? "Importing…" : x.pct < 100 ? `Uploading ${x.pct}%` : "Uploaded · reading file…" :
-                x.note || (x.words ? `${x.words.toLocaleString()} words read` : "Ready"))}
+                ([x.label, x.note].filter(Boolean).join(" · ")) || (x.words ? `${x.words.toLocaleString()} words read` : "Ready"))}
             </span></span>
           {x.err && <button type="button" onClick={() => att.retry(x.key)} className="min-h-10 shrink-0 px-2 text-xs font-medium underline">Retry</button>}
           <button type="button" onClick={() => att.remove(x.key)} aria-label={`Remove ${x.name}`} className="grid size-8 shrink-0 place-items-center rounded text-muted-foreground hover:text-foreground"><X size={15} /></button>
@@ -385,15 +385,15 @@ export function AttachButton({ att, disabled }: { att: ReturnType<typeof useAtta
   };
   return <>{picker(false)}{picker(true)}</>;
 }
-export function MsgAttachments({ items }: { items?: { id: string; name: string; kind: string; words?: number; ext?: string; video?: boolean; secs?: number }[] }) {
+export function MsgAttachments({ items }: { items?: { id: string; name: string; kind: string; words?: number; label?: string; ext?: string; video?: boolean; secs?: number }[] }) {
   if (!items?.length) return null;
   return (
     <div className="mb-1.5 flex flex-wrap justify-end gap-2">
       {items.map((x) => { const I = kindIcon(x.kind); return x.video
         ? <span key={x.id} className="w-60 max-w-full rounded-xl border border-border bg-card p-2"><ClipPreview item={x} /></span>
         : x.kind === "image"
-        ? <a key={x.id} aria-label={`Open photo ${x.name}`} href={`${A}/uploads/${x.id}`} target="_blank" rel="noreferrer"><PhotoPreview src={`${A}/uploads/${x.id}`} name={x.name} /></a>
-        : <span key={x.id} className="inline-flex items-center gap-2 rounded-[10px] border border-border bg-card px-2.5 py-1.5 text-[12px]"><I size={14} className="text-muted-foreground" /><span className="max-w-[200px] truncate">{x.name}</span>{x.words ? <span className="text-muted-foreground">· {x.words.toLocaleString()} words</span> : null}</span>; })}
+        ? <a key={x.id} aria-label={`Open photo ${x.name}`} href={`${A}/uploads/${x.id}`} target="_blank" rel="noreferrer"><PhotoPreview src={`${A}/uploads/${x.id}`} name={x.name} />{x.label && <span className="block text-xs text-muted-foreground">{x.label}</span>}</a>
+        : <span key={x.id} className="inline-flex items-center gap-2 rounded-[10px] border border-border bg-card px-2.5 py-1.5 text-[12px]"><I size={14} className="text-muted-foreground" /><span className="max-w-[200px] truncate">{x.name}</span>{x.label || (x.words ? <span className="text-muted-foreground">· {x.words.toLocaleString()} words</span> : null)}</span>; })}
     </div>
   );
 }

@@ -460,7 +460,9 @@ def preview_html(spec, blocks):
     tag = {"h1": "h1", "h2": "h2", "p": "p", "note": "p", "li": "li", "check": "li"}
     body = "".join(f"<{tag[k]}{' class=n' if k == 'note' else ''}>{'&#9744; ' if k == 'check' else ''}{html.escape(t)}</{tag[k]}>" for k, t in blocks)
     href = cta_dest.html_href()
-    if href and href != "#cta-form":
+    if not re.search(r"\b(?:lead magnet|landing page|funnel|booking|registration)\b", str(spec.get("kind",""))+" "+spec["title"], re.I):
+        cta = ""
+    elif href and href != "#cta-form":
         cta = f'<p><a class="btn" href="{html.escape(href, quote=True)}">Book a call</a></p>'
     else:
         cta = cta_dest.lead_form("Book a call", heading="Next step")

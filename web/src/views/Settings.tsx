@@ -1,6 +1,6 @@
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useAsync, useIsDemo } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, LoadingBlock, useAsync, useIsDemo } from "@/components/ui";
 import { canOpenSetupWizard, openSetupWizard } from "@/components/Welcome";
 import { DATA_COPY, PendingDelete, type Pending } from "@/components/DeletionRequests";
 import { PersonaliseCard } from "@/components/Personalise";
@@ -36,7 +36,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
   const [busy, setBusy] = React.useState(false);
   React.useEffect(() => { if (st.data) setForm(st.data); }, [st.data]);
   if (st.error) return <><PageHeader title="Settings" />{limits}<ErrorBox error={st.error} /></>;
-  if (!form || !st.data) return <><PageHeader title="Settings" />{limits}<Skeleton className="h-96" /></>;
+  if (!form || !st.data) return <><PageHeader title="Settings" />{limits}<LoadingBlock label="Loading settings…" /></>;
 
   const orig = st.data;
   const wsum = Object.values(form.lead_weights).reduce((a, b) => a + (Number(b) || 0), 0);

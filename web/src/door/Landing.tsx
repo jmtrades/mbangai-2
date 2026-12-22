@@ -36,6 +36,11 @@ function CtaLink({ href, children, kind = "solid", className, id, onClick, tabIn
    -> google: true). Prerendered HTML shows the email CTA; it swaps after load. Google off -> the email path only, as before. */
 export const GOOGLE_SIGNUP_HREF = "/api/auth/google/start?intent=signup";
 let googleOnce: Promise<boolean> | null = null;
+export const Trial = React.createContext("");
+export function Monthly() {
+  const line = React.useContext(Trial);
+  return <span data-monthly="">{line || "$297 a month"}</span>;
+}
 function useGoogleOn() {
   const [on, setOn] = React.useState(false);
   React.useEffect(() => {
@@ -52,9 +57,9 @@ function StartCta({ className, id, tabIndex, label = "Become a member", center, 
     <span className={cx("grid gap-2", center && "justify-items-center text-center")} data-google-signup="">
       <CtaLink id={id} href={GOOGLE_SIGNUP_HREF} className={cx("!bg-white !text-[#1f1f1f] ring-1 ring-black/15 hover:!bg-[#f4f4f4]", className)} tabIndex={tabIndex}><GoogleG /> Continue with Google</CtaLink>
       {compact ? <span className="max-w-[26rem] text-[11.5px] leading-tight text-[#9c9587]">
-        $297 a month or $2,497 a year. By continuing you agree to the <a className="tap-pad underline underline-offset-2" href="/terms" target="_blank" rel="noopener" tabIndex={tabIndex}>terms</a>, <a className="tap-pad underline underline-offset-2" href="/privacy" target="_blank" rel="noopener" tabIndex={tabIndex}>privacy policy</a> and <a className="tap-pad underline underline-offset-2" href="/ai-disclaimer" target="_blank" rel="noopener" tabIndex={tabIndex}>AI disclaimer</a>.
+        <Monthly /> · Annual membership is $2,497. By continuing you agree to the <a className="tap-pad underline underline-offset-2" href="/terms" target="_blank" rel="noopener" tabIndex={tabIndex}>terms</a>, <a className="tap-pad underline underline-offset-2" href="/privacy" target="_blank" rel="noopener" tabIndex={tabIndex}>privacy policy</a> and <a className="tap-pad underline underline-offset-2" href="/ai-disclaimer" target="_blank" rel="noopener" tabIndex={tabIndex}>AI disclaimer</a>.
       </span> : <span className="max-w-[26rem] text-[12px] leading-snug text-[#9c9587]">
-        Membership is $297 a month or $2,497 a year. By continuing with Google you agree to the <a className="tap-pad underline underline-offset-2" href="/terms" target="_blank" rel="noopener" tabIndex={tabIndex}>terms</a> and <a className="tap-pad underline underline-offset-2" href="/privacy" target="_blank" rel="noopener" tabIndex={tabIndex}>privacy policy</a>, and confirm you've read the <a className="tap-pad underline underline-offset-2" href="/ai-disclaimer" target="_blank" rel="noopener" tabIndex={tabIndex}>AI disclaimer</a>. Or <a className="tap-pad underline underline-offset-2" href="#/signup" tabIndex={tabIndex}>sign up with your email</a>.
+        <Monthly /> · Annual membership is $2,497. By continuing with Google you agree to the <a className="tap-pad underline underline-offset-2" href="/terms" target="_blank" rel="noopener" tabIndex={tabIndex}>terms</a> and <a className="tap-pad underline underline-offset-2" href="/privacy" target="_blank" rel="noopener" tabIndex={tabIndex}>privacy policy</a>, and confirm you've read the <a className="tap-pad underline underline-offset-2" href="/ai-disclaimer" target="_blank" rel="noopener" tabIndex={tabIndex}>AI disclaimer</a>. Or <a className="tap-pad underline underline-offset-2" href="#/signup" tabIndex={tabIndex}>sign up with your email</a>.
       </span>}
     </span>
   );
@@ -450,7 +455,7 @@ function TeamStack() {
         ))}
       </ul>
       <div className="flex flex-col gap-4 bg-white/[0.05] px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <p className="text-[17px] font-semibold text-white">All of it, in one AI: {PRODUCT_BRAND}<span className="block text-[14px] font-normal text-[#9c9587]">Membership is $297 a month or $2,497 a year, with 50,000 credits every month.</span></p>
+        <p className="text-[17px] font-semibold text-white">All of it, in one AI: {PRODUCT_BRAND}<span className="block text-[14px] font-normal text-[#9c9587]"><Monthly /> · Annual membership is $2,497, with 50,000 credits every month.</span></p>
         <StartCta />
       </div>
     </div>
@@ -493,13 +498,13 @@ const FAQ: [string, string][] = [
   [`What is ${PRODUCT_BRAND}?`, FOUNDER_HERO.faqWhat],
   [`Is ${PRODUCT_BRAND} part of the Webinar Mentorship?`, "Yes, everyone in the mentorship gets it, and it's also a standalone offer."],
   ["How much does it do on its own?", "It plans, researches, writes, builds, reviews and reports without you asking for each step. Anything that sends a message, publishes a page or spends money waits in one queue for your yes. Ad spend stays inside caps you set."],
-  ["What does “Coming soon” mean?", "The feature isn't switched on for members yet, so it isn't in your workspace and it isn't part of what you pay for until it is. Everything else on this page is live today."],
+  ["What does “Coming soon” mean?", "You may see the feature in Settings or Connections while it’s being prepared. You can use it when the Coming soon label is removed."],
   ["Is it a person?", `No. ${PRODUCT_BRAND} is an AI assistant, not a person, and it never pretends to be one. The avatar is AI-generated and labelled. It can be wrong, so check anything important before you act on it.`],
   ["Will it email, message or post for me?", "Only when you approve each one. Until an email account is connected, anything it writes is saved as a draft."],
   ["Will it touch my ad account or spend money?", "Only with your approval and inside the caps you set. Ad work runs in practice mode, which spends nothing, until you connect an account and approve a live change."],
   ["How is it different from a general AI chat app?", `A chat app knows a bit about everything and leaves the work to you. ${PRODUCT_BRAND} is trained on our SOPs, keeps your business on file, builds the finished assets, runs the follow-up once you approve it and reports what happened.`],
   ["Do you promise results?", "No. Nobody can honestly promise income or results. It helps you do the work faster and more consistently; what happens next depends on your offer, your market and what you do with it."],
-  ["What does it cost?", "Membership is $297 a month or $2,497 a year, with 50,000 credits included each month on either plan. Every action shows its credit price before it starts, and nothing is used until you say go."],
+  ["What does it cost?", "Annual membership is $2,497, with 50,000 credits included each month on either plan. Every action shows its credit price before it starts, and nothing is used until you say go."],
   ["How do I get access?", "Create your account with Google or your email, then choose monthly or yearly membership to open the app. Invite and community codes work too. Not ready? Join the waitlist."],
   ["I forgot my password.", "Ask for a reset link by email, or use the recovery code you saved when you signed up."],
 ];
@@ -574,7 +579,7 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
               <StartCta id="hero-cta" className="h-[52px] px-7" />
               <CtaLink href="#how" kind="ghost" className="h-[52px]" onClick={toHow}>See how it works</CtaLink>
             </div>
-            <p className="mt-5 text-[13.5px] leading-relaxed text-[#9c9587]"><span className="font-semibold text-[#ebe6da]">$297 a month</span> or <span className="font-semibold text-[#ebe6da]">$2,497 a year</span>, 50,000 credits included every month · You approve what sends or spends · An AI assistant, not a person</p>
+            <p className="mt-5 text-[13.5px] leading-relaxed text-[#9c9587]"><span className="font-semibold text-[#ebe6da]"><Monthly /></span> or <span className="font-semibold text-[#ebe6da]">$2,497 a year</span>, 50,000 credits included every month · You approve what sends or spends · An AI assistant, not a person</p>
           </div>
           <div className="relative z-10 mt-16 sm:mt-24"><ProductStage /></div>
         </div>
@@ -654,7 +659,7 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
           <div>
             <Eyebrow>Pricing</Eyebrow>
             <H2 id="price" className="mt-4" lead="One membership." rest="Everything included." />
-            <p className="mt-5 max-w-[32rem] text-[16.5px] leading-relaxed text-[#a39c8e]">Every action shows its credit price before it starts, and nothing is used until you say go. Membership is $297 a month or $2,497 a year, with 50,000 credits included each month on either plan.</p>
+            <p className="mt-5 max-w-[32rem] text-[16.5px] leading-relaxed text-[#a39c8e]">Every action shows its credit price before it starts, and nothing is used until you say go. <Monthly /> · Annual membership is $2,497, with 50,000 credits included each month on either plan.</p>
             <a href="/pricing" className="mt-6 inline-flex min-h-[44px] items-center gap-2 text-[15px] font-semibold underline decoration-[#3b3628] underline-offset-4 hover:decoration-[#ebe6da]">See pricing <Arrow /></a>
           </div>
           <div className="lx-reveal metal-edge engraved rounded-[16px] p-7 text-white sm:p-9">
@@ -686,7 +691,7 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
                 <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 py-4 text-[16.5px] font-medium [&::-webkit-details-marker]:hidden">
                   {q}<span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[18px] leading-none text-[#948d80] ring-1 ring-[#2b2820] transition-transform group-open:rotate-45">+</span>
                 </summary>
-                <p className="pb-5 pr-10 text-[15.5px] leading-relaxed text-[#b6afa1]">{a}</p>
+                <p className="pb-5 pr-10 text-[15.5px] leading-relaxed text-[#b6afa1]">{q === "What does it cost?" && <><Monthly /> </>}{a}</p>
               </details>
             ))}
           </div>
@@ -698,7 +703,7 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
         <div className={cx(WRAP, "relative py-24 text-center sm:py-36")}>
           <div className="mx-auto flex w-fit flex-col items-center gap-3"><Avatar size={88} /><AvatarLabel /></div>
           <h2 id="final" className="font-display mx-auto mt-8 max-w-[20ch] text-balance text-[32px] leading-[1.08] sm:text-[52px]">Nobody goes to sleep with <span className="metal-text">the same problem.</span></h2>
-          <p className="mx-auto mt-5 max-w-[32rem] text-[17px] leading-relaxed text-[#bab3a5]">Membership is $297 a month or $2,497 a year, 50,000 credits a month included, and nothing goes out without your yes.</p>
+          <p className="mx-auto mt-5 max-w-[32rem] text-[17px] leading-relaxed text-[#bab3a5]"><Monthly /> · Annual membership is $2,497, 50,000 credits a month included, and nothing goes out without your yes.</p>
           <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
             <StartCta className="h-[52px] px-7 text-[16px]" center />
             <CtaLink href="#/signin" kind="ghost" className="h-[52px]">Sign in</CtaLink>

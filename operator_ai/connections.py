@@ -244,7 +244,7 @@ def _t_ghl(c):
     if code != 200:
         return False, f"HTTP {code}"
     if not ghl_http.matches_location(data, c["location_id"]):
-        return False, "GoHighLevel did not confirm this location. Reconnect the correct sub-account."
+        return False, "CRM did not confirm this location. Reconnect the correct sub-account."
     return True, "location readable"
 def _t_whatsapp(c):
     code, j = _http("GET", f"https://graph.facebook.com/{GRAPH_VERSION}/{c['phone_number_id']}", {"Authorization": f"Bearer {c['access_token']}"})
@@ -325,7 +325,7 @@ CONN = {
                       "Invites only go out after an approval tap.",
                   fields=[F("client_id", "OAuth client id", False), F("client_secret", "OAuth client secret"), F("refresh_token", "OAuth refresh token"),
                           F("calendar_id", "Calendar id (e.g. bookings@yourdomain or the calendar's id)", False)], test=lambda c: _t_gcal(c)),
- "ghl": dict(label="GoHighLevel", rows=[21], login="GHL agency or sub-account admin login",
+ "ghl": dict(label="GoHighLevel", rows=[21], login="CRM agency or sub-account admin login",
              how="In the sub-account: Settings > Private Integrations > Create, tick contacts, opportunities, workflows, conversations/message, "
                  "calendars, calendars/events and locations (read-only scopes are enough until you want approved changes). Copy the token; the "
                  "location id is in Settings > Business Profile. One card for everything: chat, goals and the voice setter all use it. " + GHL_POLICY_TEXT,

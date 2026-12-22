@@ -13,9 +13,9 @@ import {
   ShieldCheck, Sparkles, Target, Users, X, Globe, type LucideIcon,
 } from "lucide-react";
 import { api, ApiError, newClientId, sendOnce, type Me } from "@/lib/api";
-import { BrandMark, ErrorBox, NeutralContext, WorkspaceContext, useStaffSources } from "@/components/ui";
+import { BrandMark, ErrorBox, NeutralContext, WorkspaceContext } from "@/components/ui";
 import { assistantProse, memberProgress } from "@/lib/scrub";
-import { Md, EvidenceList, type Evidence } from "@/components/agent";
+import { Md } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
 import { MetaActionCard, MetaConnectCard, MetaPerfCard } from "@/components/MetaCards";
 import { ExActionCard, ExConnectCard, ExTableCard } from "@/components/ExecCards";
@@ -279,7 +279,8 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
 
   React.useLayoutEffect(() => { att.clear(); setEdit(null); }, [cur, newClient, att.clear]);
   const open = (id: number | null) => { att.clear(); setEdit(null); setCur(id); setNewClient(""); setTid(id); setDrawer(false); setNote(null); setShowLib(false); setPanel(""); setShare(null); pinned.current = true; };
-  const stopRun = () => { const r = th.msgs?.find((m) => m.role === "assistant" && m.meta.status === "running"); if (r && cur) api(`${A}/threads/${cur}/messages/${r.id}/stop`, {}).catch(() => null); };
+  React.useEffect(() => { if (mic.msg && !mic.listening && !mic.busy) setHandsFree(false); }, [mic.msg,mic.listening,mic.busy]);
+  const stopRun = () => { const r = th.msgs?.find((m) => m.role === "assistant" && m.meta.status === "running"); if (r && cur) api(`${A}/threads/${cur}/messages/${r.id}/stop`, {}).catch(() => setNote("Couldn’t confirm that the task stopped. Try Stop again.")); };
   const regen = async (mid: number) => {
     if (!cur || th.running || sending) return;
     setSending(true);
@@ -423,6 +424,8 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
       {/* Draft files for the next question while the last reply streams. Submission stays locked. */}
       <AttachButton att={att} disabled={sending || loadingClient} />
       <LinkAttachment key={JSON.stringify([cur, forClient])} att={att} disabled={sending || loadingClient} />
+      {mic.msg && <span role="alert" className="text-xs text-warn">{mic.msg}</span>}
+      {mic.listening && <span role="status" className="text-xs text-signal">● Listening</span>}
       {speech.transcription && mic.state !== "unsupported"
         ? <MicButton mic={mic} handsFree={handsFree} setHandsFree={setHandsFree} disabled={busyAll} />
         : <BrowserDictation key={JSON.stringify([cur, forClient])} disabled={busyAll}
@@ -484,7 +487,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
       <ChatFilters q={q} setQ={setQ} folder={folder} setFolder={setFolder} folders={folders} reload={refresh} />
       <ChatList threads={threads} heading={q ? "Results" : folder || "Chats"} onChanged={refresh}
         emptyText={q ? `No chats match “${q}”.` : folder ? "Nothing in this folder yet. Use a chat's ⋯ menu to move it here." : "Your chats show up here. Each one keeps its work, so you can come back and say \"make it punchier\"."}
-        renderItem={(t) => <ThreadItem t={liveRow(t)} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={refresh} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
+        renderItem={(t) => <ThreadItem t={liveRow(t)} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={title => { if (title) setThreads(rows => rows?.map(row => row.id === t.id ? {...row,title} : row) ?? null); refresh(); }} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
       <div className="grid gap-px border-t border-sidebar-border px-3 py-3">
         <a href="#/start" className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><LayoutGrid size={15} className="text-sidebar-muted" /> Quick start <ChevronRight size={14} className="ml-auto text-sidebar-muted" /></a>
         <button onClick={() => { setShowLib(true); setPanel(""); setDrawer(false); history.replaceState(null, "", "#/agent?lib=1"); }} className={cn("flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]", showLib && "bg-sidebar-hover")}><Library size={15} className="text-sidebar-muted" /> Everything I've made</button>
@@ -523,7 +526,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
       </div>
       <ChatList threads={threads} heading={q ? "Results" : language.t("Recent")} onChanged={refresh}
         emptyText={q ? `No chats match “${q}”.` : "Your chats show up here."}
-        renderItem={(t) => <ThreadItem t={liveRow(t)} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={refresh} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
+        renderItem={(t) => <ThreadItem t={liveRow(t)} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={title => { if (title) setThreads(rows => rows?.map(row => row.id === t.id ? {...row,title} : row) ?? null); refresh(); }} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
       <div className="shrink-0 border-t border-border px-2 py-2">{/* hotfix: always visible at the bottom of the rail; only the chat list above scrolls */}
         <ChatLanguage />
         <SimpleMenu can={can ?? (() => true)} videoCall={videoCallOk(me)} name={me.user.display || me.user.username} onLogout={logout} speak={{ on: speakOn, set: setSpeakOn }}
@@ -819,7 +822,7 @@ function AssistantMsg({ m, brand, onReply, busy, last, tid: thread, onRegen }: {
 const Shimmer = ({ text }: { text: string }) => <span className="inline-flex items-center gap-2"><span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-signal/60" /><span className="relative inline-flex size-2 rounded-full bg-signal" /></span><span className="animate-pulse">{text}…</span></span>;
 const Prose = ({ text, caret }: { text: string; caret?: boolean }) => text.trim() ? <div className="agent-prose text-[15px] leading-[1.7]"><Md text={text.trim()} />{caret && <span className="ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[3px] animate-pulse bg-signal" />}</div> : null;
 function AnswerChip({ ms, first, sources }: { ms: number; first?: number | null; sources: number }) {
-  const showSources = useStaffSources();
+  const showSources = false;
   return <span title={first ? `First words in ${secs(first)}` : undefined} className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-card px-2.5 py-[3px] text-[11px] text-muted-foreground tabular-nums">
     <span className="size-1.5 rounded-full bg-ok" />Answered in {secs(ms)}{showSources && sources ? <> · {sources} source{sources === 1 ? "" : "s"}</> : null}</span>;
 }
@@ -831,7 +834,7 @@ function CopyBtn({ text }: { text: string }) {
 const TOOL_ICON: Record<string, LucideIcon> = { browse: Globe, research: Search,  build: FileText, coach: Sparkles, review_work: Search, review_call: PhoneCall, edit: PenLine, creative: Clapperboard, ads_check: Megaphone, find_leads: Users };
 const TOOL_NAME: Record<string, string> = { browse: "Browser", research: "Web research", build: "Builder", coach: "Coach", review_work: "Reviewer", review_call: "Call review", edit: "Editor", creative: "Ad studio", ads_check: "Ads check", find_leads: "Lead finder", quick_answer: "Quick answer", answer: "Answer" };
 function Steps({ steps, running, ms }: { steps: Ev[]; running: boolean; ms?: number }) {
-  const showSources = useStaffSources();
+  const showSources = false;
   const say = (s: string) => (showSources ? s : memberProgress(s));
   const [open, setOpen] = React.useState<boolean | null>(null);
   const done = steps.filter((s) => s.status === "done").length;
@@ -952,7 +955,7 @@ type Job = { poster?: string; for_client?: string; preview?: boolean; id?: strin
   ad_style?: string; style_label?: string; seconds?: number; captions?: boolean; hook?: string; cta?: string; custom_style?: string;
   source?: string; reason?: string; spec?: string; layout?: string; variants?: Variant[]; copy?: AdCopy; queue_position?: number; wait_label?: string;
   choice?: { buy_url?: string | null; preview?: boolean } };
-const INHOUSE_WHY: Record<string, string> = { no_credits: "Professional renders are out of credits", cap: "Today's professional render limit is reached", needs_key: "Professional renders aren't switched on", failed: "The professional render didn't pass the check", timeout: "The professional render took too long" };
+const INHOUSE_WHY: Record<string, string> = { no_credits: "Professional renders are temporarily unavailable", cap: "Today's professional render limit is reached", needs_key: "Professional renders aren't switched on", failed: "The professional render didn't pass the check", timeout: "The professional render took too long" };
 const LIVE_JOB = ["queued", "generating", "checking"];
 function useJob(initial: Job) {
   const [job, setJob] = React.useState<Job>(initial);
@@ -995,7 +998,7 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
         <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-[11px] bg-foreground text-background"><Clapperboard size={18} /></span>
         <div className="min-w-0 flex-1">
           <p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">
-            {inh ? <>{j0?.kind === "video" ? "Motion ad" : "Image ad"} · Made in-house{cur?.aspect ? ` · ${cur.aspect}` : ""}{Number(card?.credits ?? 0) > 0 ? ` · ${Number(card?.credits)} credits when it's delivered` : ""}</> : ["xai", "ai"].includes(String(cur?.source ?? j0?.source)) ? <>AI image{j0?.aspect ? ` · ${j0.aspect}` : ""}</> : <>Ad {j0?.kind ?? "creative"} · Professional render{card?.spec ? ` · ${String(card.spec)}` : ""}{j0?.aspect ? ` · ${j0.aspect}` : ""}</>}
+            {inh ? <>{j0?.kind === "video" ? "Motion ad" : "Image ad"} · Made in-house{cur?.aspect ? ` · ${cur.aspect}` : ""} · 0 credits (in-house design)</> : ["xai", "ai"].includes(String(cur?.source ?? j0?.source)) ? <>AI image{j0?.aspect ? ` · ${j0.aspect}` : ""}</> : <>Ad {j0?.kind ?? "creative"} · Professional render{card?.spec ? ` · ${String(card.spec)}` : ""}{j0?.aspect && !String(card?.spec || "").includes(j0.aspect) ? ` · ${j0.aspect}` : ""}</>}
           </p>
           {(inh ? cur?.copy?.headline : null) || card?.headline ? <p className="font-display mt-0.5 text-[20px] leading-[1.2] text-balance">“{String((inh ? cur?.copy?.headline : null) || card?.headline)}”</p> : null}
           {ownMedia ? <p className="mt-1 text-xs text-muted-foreground">Made with your files · 0 render credits</p> : inh ? <p className="mt-1 text-[12.5px] leading-snug text-muted-foreground">{String(cur?.reason ?? j0?.reason) === "inhouse" ? "Designed in-house from your copy with real type, no stock photo needed." : `${INHOUSE_WHY[String(cur?.reason ?? j0?.reason)] ?? "The professional render didn't finish"}, so this one was built in-house from your copy with real type.`}</p>
@@ -1223,11 +1226,7 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
     );
   }
   if (c.kind === "stills") return <StillStrip urls={(c.urls as string[] | undefined) ?? []} />;   // P9 #1: stills with no citation card
-  if (c.kind === "sources") {
-    const its = (c.items as Evidence[]) ?? [];
-    if (its.some((e) => e && e.group && e.label)) return <EvidenceList items={its} max={12} />;   // attribution-v1: chips + "Where this comes from"
-    return <details className="rounded-[12px] border border-border bg-card px-4 py-2.5 text-[13px]"><summary className="cursor-pointer text-muted-foreground">Grounded in {its.length} source{its.length === 1 ? "" : "s"} from {c.covered === true || c.covered === "yes" || c.covered === "partial" ? "the knowledge base" : "the method"}</summary><EvidenceList items={its} className="mt-2" /></details>;
-  }
+  if (c.kind === "sources") return null;
   if (c.kind === "review") {
     const all = (c.criteria as { label: string; score: number | null; fix: string; status?: string }[]) ?? [];
     const crit = all.filter((x) => x.score != null) as { label: string; score: number; fix: string }[];

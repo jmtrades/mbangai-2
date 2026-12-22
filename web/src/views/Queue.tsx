@@ -247,7 +247,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
 
       <dl className="grid grid-cols-1 gap-x-6 gap-y-2 border-b border-border px-5 py-3 text-[13px] sm:grid-cols-2">
         <Field k="To" v={scrub(item.recipient)} wide />
-        <Field k="Channel" v={item.channel} />
+        <Field k="Channel" v={item.channel?.replace(/_/g," ").replace(/^./, c => c.toUpperCase())} />
         <Field k="Drafted" v={when(ts(item.created))} />
         {item.decided ? <Field k="Decided" v={`${when(ts(item.decided))}${item.decided_by ? ` by ${item.decided_by}` : ""}`} /> : <Field k="Decided" v="Waiting for you" />}
         {item.meta.depends_on ? <Field k="Comes after" v="An earlier draft in this queue" /> : null}

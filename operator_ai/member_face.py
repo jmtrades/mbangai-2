@@ -75,3 +75,44 @@ def scrub(text):
 
 def scrub_if_member(text, user=None):
     return scrub(text) if for_member(user) else text
+
+# Display policy also applies in the main workspace. Keep staff records, tool identifiers,
+# user input and legal disclosures intact. Only use this on presentation fields.
+_INTERNAL = re.compile(
+    r"(?im)^[ \t>*_#-]*(?:S\d+(?:[–-]S?\d+)?\s*·|Lessons:|No sources cited|Archetype:\s*unknown|"
+    r"price_status\s*:|hook:\s*(?:ok|fix)\s*/|Activation: commit |(?:\{.*?\"(?:price_status|price)\"\s*:))[^\n]*|"
+    r"\[(?:worked out from your facts|illustrative figure[^\]\n]*|first step|first name|your method in 3 lines|"
+    r"top objection|to set|proof:[^\]\n]*)\]|\{\{?(?:name|date|booking_link)\}?\}|"
+    r"\(?\bmastering_vsls:[\d/]+\)?|/api/mbang/deliverables/\d+|(?<!\w)ad-\d{12,}\b")
+_DISPLAY = (
+    (re.compile(r"\b(?:built by MBang AI on the programme['’]s method|built on the programme['’]s method|course playbook|programme['’]s frameworks|Answers cite them\.|cite)\b",re.I),""),
+    (re.compile(r"\b(?:your )?(?:GoHighLevel|HighLevel|GHL)\b",re.I),"CRM"),
+    (re.compile(r"\b(?:Whop|Commas)\b"),"the payment service"),
+    (re.compile(r"\b(?:ElevenLabs|ffmpeg|Kling|Higgsfield)\b",re.I),"the media studio"),
+    (re.compile(r"\bBuilt-in version \(no AI used, no credits\)",re.I),"Draft · no credits used"),
+    (re.compile(r"\bthe people you serve\b",re.I),"your customers"),
+    (re.compile(r"(?im)^\s*(?:our team|your business)\s*$"),""),
+)
+
+def presentation(value):
+    if not value or not isinstance(value,str): return value
+    from . import attribution
+    value = re.sub(r"(?ms)^## Positioning check \(structured\).*?(?=^## Sources\b|^---$|\Z)", "",value)
+    s = _INTERNAL.sub("", value)
+    for pattern,replacement in _DISPLAY:
+        s = pattern.sub(replacement,s)
+    return assistant_text(attribution.no_lessons_text(s))
+
+
+_DISPLAY_FIELDS = frozenset("text message status_text label title summary hint subtitle error detail note reason description markdown body preview feedback answer reply what needs instructions content tooltip explanation subject gist caption stage feature source".split())
+
+def displayed(value,key=""):
+    """Redact generated prose only. Never translate the keys used for connectors and callbacks."""
+    if isinstance(value, list):
+        return [displayed(x,key) for x in value if not (isinstance(x,dict) and x.get("kind")=="sources")]
+    if isinstance(value,dict):
+        if value.get("role")=="user": return value
+        return {k:displayed(v,k) for k,v in value.items() if k not in ("method_cites","related_lessons","sources_note")}
+    if isinstance(value,str) and key in _DISPLAY_FIELDS and not value.startswith(("https://","http://","data:")):
+        return presentation(value)
+    return value

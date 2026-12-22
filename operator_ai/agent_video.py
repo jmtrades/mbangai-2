@@ -49,7 +49,9 @@ def fast(text, tid, user):
     if "[Attached " in t or len(t) > 400: return None
     from . import footage_import as FI   # Phase 1B: a Drive / Dropbox / Vimeo / Loom / .mp4 link + "cut this into ads"; a filming script
     if FI.find_link(t) and VIDEO_INTENT.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "video_ads"}]}, "fast"
-    if SCRIPT.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "video_script"}]}, "fast"
+    from .request_scope import NEGATIVE
+    if NEGATIVE.search(t): return None
+    if SCRIPT.search(t) and re.search(r"\b(?:write|give|make|create|draft|need|want|what (?:should|do) i|shot ?list|script for)\b",t,re.I): return {"action": "tools", "say": "", "calls": [{"tool": "video_script"}]}, "fast"
     tt = TIKTOK.search(t) and TT_GO.search(t) and re.search(r"\b(?:hooks?|variants?|cuts?|these|video|them|a/?b)\b", t, re.I)
     if not (LAUNCH.search(t) or tt): return None
     try:

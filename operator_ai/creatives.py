@@ -129,7 +129,7 @@ def path(name):
 def section(limit=6):
     rows = done()[:limit]
     if not rows: return ""
-    md = ["## Generated creatives (Higgsfield, demo example offer)", "", "_Made with Higgsfield for an example coaching offer. Not live, not uploaded to any ad account._", ""]
+    md = ["## Sample creatives", "", "_Created for an example coaching offer. Not live, not uploaded to any ad account._", ""]
     for j in rows:
         tag = "quality-gated" if (j.get("gate") or {}).get("ok") else "draft made before the quality lock, not ad-ready"
         md.append(f"- **{j.get('title') or j['kind']}** ({j['kind']}, {j.get('aspect','')}, {j.get('model','')}, {tag}): `/api/assistant/creatives/{j['file']}`")

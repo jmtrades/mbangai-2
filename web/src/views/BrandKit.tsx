@@ -6,7 +6,7 @@
 import * as React from "react";
 import { api, send, type Me } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
-import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, LoadingBlock, useAsync } from "@/components/ui";
 import { Field, Input, Select, TextArea } from "@/components/form";
 
 interface Asset { id: string; name: string; ext: string; role: string; role_name: string; url: string; source: string; w?: number; h?: number }
@@ -55,8 +55,8 @@ function BrandEditor({ client, setClient }: { client: string; setClient: (id: st
   const file = React.useRef<HTMLInputElement>(null);
   React.useEffect(() => { if (view.data) setKit(view.data.kit); }, [view.data]);
   React.useEffect(() => { setNote(""); setErr(undefined); setUpErrs([]); }, [client]);
-  if (view.error) return <ErrorBox error={view.error} onRetry={view.reload} />;
-  if (!view.data || !kit) return <Skeleton className="h-64" />;
+  if (view.error) return <><PageHeader title="Brand kit" /><ErrorBox error={view.error} onRetry={view.reload} /></>;
+  if (!view.data || !kit) return <><PageHeader title="Brand kit" /><LoadingBlock label="Loading your brand kit…" /></>;
   const v = view.data;
   const set = (patch: Partial<Kit>) => setKit({ ...kit, ...patch });
   const fromPublic = (f: string) => kit.origin?.[f] === "public";
@@ -70,7 +70,9 @@ function BrandEditor({ client, setClient }: { client: string; setClient: (id: st
       setTarget(""); view.reload();
     } catch (e) { setErr(e); } finally { setBusy(""); }
   };
+  const invalid = (value?: string) => !!value?.trim() && !/^#?(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value.trim()) && !CSS.supports("color",value);
   const save = async () => {
+    if (Object.values(kit.colours || {}).some(invalid)) { setNote(""); setErr(new Error("Check the highlighted colours.")); return; }
     setErr(undefined); setNote(""); setBusy("save");
     try {
       await send("PATCH", `${ASK_API}/brand${q}`, { name: kit.name, handle: kit.handle, website: kit.website, colours: kit.colours, fonts: kit.fonts, vibe: kit.vibe, tone: kit.tone,
@@ -133,8 +135,9 @@ function BrandEditor({ client, setClient }: { client: string; setClient: (id: st
                 <div className="flex min-w-0 items-center gap-2">
                   <input type="color" aria-label={`${label} picker`} data-testid={`brand-colour-${k}`} value={isHex(kit.colours?.[k] || "") ? kit.colours[k] : "#ffffff"}
                     onChange={(e) => set({ colours: { ...kit.colours, [k]: e.target.value } })} className="h-9 w-10 shrink-0 cursor-pointer rounded-[6px] border border-border bg-transparent p-0.5" />
-                  <Input value={kit.colours?.[k] || ""} onChange={(e) => set({ colours: { ...kit.colours, [k]: e.target.value } })} placeholder="#000000" className="min-w-0" autoCapitalize="none" />
+                  <Input aria-invalid={invalid(kit.colours?.[k])} value={kit.colours?.[k] || ""} onChange={(e) => set({ colours: { ...kit.colours, [k]: e.target.value } })} placeholder="#000000" className="min-w-0" autoCapitalize="none" />
                 </div>
+                {invalid(kit.colours?.[k]) && <span role="alert" className="text-xs text-warn">Enter a colour such as #1D385A.</span>}
               </Field>
             ))}
           </div>

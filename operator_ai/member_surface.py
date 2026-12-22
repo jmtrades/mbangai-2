@@ -179,7 +179,16 @@ def rebuilt(resp, body, media_type=None):
 async def middleware(request, call_next):
     """Registered in app.py inside the bound database, like source_names. JSON and CSV bodies of /api/* for member workspaces."""
     r = await call_next(request)
-    if not request.url.path.startswith("/api/") or not _member(): return r
+    path = request.url.path
+    if not path.startswith("/api/"): return r
+    member = _member()
+    display = re.match(r"^/api/(?:(?:assistant|mbang)/agent/(?:threads|shared|memory)|mbang/deliverables|connectors|connections|autodial|office/rules|weekly|reports|support/chat|owner/support/chat|approvals|queue|settings|credits/summary|billing|creative-cuts)(?:/|$)",path)
+    # Raw, owner-only diagnostic reads retain connector evidence on the legacy API.
+    # The UI uses /api/assistant in every workspace. Streams and shared views are always filtered.
+    if (not member and not request.scope.get("workspace_ui") and request.method=="GET"
+            and re.fullmatch(r"/api/mbang/agent/threads/\d+/messages/\d+",path)):
+        display = False
+    if not member and not display: return r
     ct = (r.headers.get("content-type") or "")
     if not (ct.startswith("application/json") or ct.startswith("text/csv") or ct.startswith("text/plain")): return r
     if ct.startswith("text/csv"): return r   # C-06: CSV exports are the member's own data, never rewritten
@@ -187,7 +196,12 @@ async def middleware(request, call_next):
     raw = body.decode("utf-8", "replace")
     prot = own_values() if TRIGGER.search(raw) else set()
     if ct.startswith("application/json"):
-        try: out = json.dumps(clean(json.loads(body or b"null"), protect=prot)).encode()
+        try:
+            parsed = json.loads(body or b"null")
+            if display:
+                from .member_face import displayed
+                parsed = displayed(parsed)
+            out = json.dumps(clean(parsed, protect=prot) if member else parsed).encode()
         except ValueError: out = text(raw, sorted(prot, key=len, reverse=True)).encode()
     else:
         out = text(raw, sorted(prot, key=len, reverse=True)).encode()

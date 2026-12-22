@@ -1,7 +1,7 @@
 """Publish a built funnel (sites.py) to the owner's own Netlify account, and point a custom domain at it.
 publish = create the Netlify site once (POST /api/v1/sites), then a zip deploy (POST /sites/{id}/deploys, application/zip): gated "post".
 domain  = PATCH /sites/{id} {custom_domain}: gated "post", returns the exact DNS records to add (we never touch the registrar).
-Forms become Netlify Forms (entries land in the owner's Netlify dashboard; nothing is emailed by us). The 'drafted with AI' note stays."""
+Published forms keep their workspace capture endpoint. The 'drafted with AI' note stays."""
 from .. import swallowed as _sw   # audit 596beae5 item 31: swallowed exceptions on outbound paths are logged
 import io, json, re, time, zipfile
 from .. import connections, settings, exec_hub as hub
@@ -31,34 +31,55 @@ def _site(slug):
     if not m or m.get("tenant") != sites._tid(): raise hub.ExError("I can't find that funnel in this workspace.", "Build it first ('build my webinar funnel'), then publish.", "not_found")
     return m
 
-def bundle(m):
-    """The downloadable zip, adapted for hosting: Netlify Forms instead of dead GET forms, live footer (AI note kept), no README."""
+def bundle(m, *, offline_forms=False):
+    """Keep the complete site and form destination. Only standalone drafts without a live backend need host-side form handling."""
     from .. import sites
     src = zipfile.ZipFile(io.BytesIO(sites.zip_bytes(m))); out = io.BytesIO()
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for n in src.namelist():
-            if not n.endswith(".html"): continue
+            if n.lower()=="readme.txt" or n.startswith(("/","\\")) or ".." in n.replace("\\","/").split("/"): continue
+            if not n.lower().endswith(".html"):
+                z.writestr(n,src.read(n))
+                continue
             h = src.read(n).decode()
             page = n[:-5] if n != "index.html" else m["pages"][0]
             # perf1216 s5: the form tag may carry an id (the phone jump button points at it); keep whatever sits before method=
-            h = re.sub(r'<form class="card"((?: [a-z-]+="[^"]*")*?) method="(?:get|post)" action="([^"]*)">',
+            if offline_forms: h = re.sub(r'<form class="card"((?: [a-z-]+="[^"]*")*?) method="(?:get|post)" action="([^"]*)">',
                        lambda mm, page=page: f'<form class="card"{mm.group(1)} method="post" action="{mm.group(2)}" name="{page}" data-netlify="true" netlify-honeypot="website"><input type="hidden" name="form-name" value="{page}">', h)
             from .. import sites as _sites; h = _sites.unpreview(h)
             z.writestr(n, h)
     return out.getvalue()
 
+def _deploy(h, ctx, key, content, name=None):
+    """Recover a stale binding once. Never create a second site after an ambiguous POST."""
+    c = ctx["conn"]
+    sid = settings.get(key,None)
+    for attempt in range(2):
+        existing = bool(sid)
+        if not sid:
+            j = h.req("POST", f"{API}/sites", headers=_H(c, ctx), json_body={"name": name} if name else {})
+            sid = j.get("id")
+            if not sid: raise hub.ExError("Site creation was not confirmed. Check the connection.")
+            settings.put(key, sid, "agent")
+        try:
+            d = h.req("POST", f"{API}/sites/{sid}/deploys", headers=_H(c, ctx, {"Content-Type": "application/zip"}), data=content)
+            return sid,d
+        except hub.ExError as exc:
+            if attempt or not existing or exc.code != 404: raise
+            settings.put(key, None, "agent")
+            sid=None
+
+
 def run_publish(h, p, ctx):
-    m = _site(p.get("slug")); c = ctx["conn"]
-    sid = settings.get(_key(ctx, m["slug"]), None)
-    if not sid:
-        name = re.sub(r"[^a-z0-9-]", "-", (p.get("name") or "").lower()).strip("-")[:50] or None
-        j = h.req("POST", f"{API}/sites", headers=_H(c, ctx), json_body={**({"name": name} if name else {})})
-        sid = j.get("id"); settings.put(_key(ctx, m["slug"]), sid, "agent")
-    zb = bundle(m)
-    d = h.req("POST", f"{API}/sites/{sid}/deploys", headers=_H(c, ctx, {"Content-Type": "application/zip"}), data=zb)
+    m = _site(p.get("slug"))
+    name = re.sub(r"[^a-z0-9-]", "-", (p.get("name") or "").lower()).strip("-")[:50] or None
+    standalone = (not m.get("published") and not m.get("submit_url") and not m.get("crm")
+                  and not connections.get("ghl", "location_id"))
+    zb = bundle(m, offline_forms=standalone)
+    sid,d = _deploy(h,ctx,_key(ctx,m["slug"]),zb,name)
     url = d.get("ssl_url") or d.get("deploy_ssl_url") or d.get("url")
     return {"site_id": sid, "deploy_id": d.get("id"), "state": d.get("state"), "url": url, "pages": len(m["pages"]), "bytes": len(zb),
-            "forms": "Form entries go to Forms in your Netlify dashboard."}
+            "forms": "Form entries go to Forms in your Netlify dashboard." if standalone else "Form entries stay in your workspace."}
 
 def goal_bundle(gid, expect):
     """Exactly the goal's approved files, re-hashed here: bytes that no longer match what was approved are refused, not published."""
@@ -72,10 +93,9 @@ def goal_bundle(gid, expect):
     return out.getvalue(), len(files)
 
 def run_publish_files(h, p, ctx):
-    zb, n = goal_bundle(p["goal"], p["content_hash"]); c = ctx["conn"]
-    j = h.req("POST", f"{API}/sites", headers=_H(c, ctx), json_body={})
-    sid = j.get("id")
-    d = h.req("POST", f"{API}/sites/{sid}/deploys", headers=_H(c, ctx, {"Content-Type": "application/zip"}), data=zb)
+    zb, n = goal_bundle(p["goal"], p["content_hash"])
+    key = _key(ctx,"goal-"+str(p["goal"]))
+    sid,d = _deploy(h,ctx,key,zb)
     return {"site_id": sid, "deploy_id": d.get("id"), "state": d.get("state"), "url": d.get("ssl_url") or d.get("deploy_ssl_url") or d.get("url"), "pages": n, "bytes": len(zb), "content_hash": p["content_hash"]}
 
 def dns_for(domain, sub):

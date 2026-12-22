@@ -29,6 +29,15 @@ def _visible(d, u):
     try: return bool(sites._own(d.get("slug"), u))
     except HTTPException: return False
 
+def _goal_site(slug, u):
+    """A goal deployment is private to its tenant and creator, just like a built site."""
+    if not str(slug or "").startswith("goal-"): return False
+    from . import goal_engine, settings
+    try: goal_engine._goal_for(u,slug[5:])
+    except goal_engine.NotFound: return False
+    return bool(settings.get(f"ex_netlify_site_live_{slug}", None))
+
+
 def _domain_guard(domain, u):
     """A domain that is already on a page in this workspace can be changed only by someone who may change that page."""
     try: d = CD.get(domain)
@@ -36,7 +45,7 @@ def _domain_guard(domain, u):
     if not d or d.get("tenant") != sites._tid() or d.get("state") == "removed" or not d.get("slug"): return
     try: m = sites._meta(d["slug"])
     except Exception: m = None
-    if not _may(m, u): raise HTTPException(404, "I can't find that domain in this workspace.")
+    if not _may(m, u) and not _goal_site(d["slug"],u): raise HTTPException(404, "I can't find that domain in this workspace.")
 
 NO_DOMAINS = "Your plan includes no own domains. A free MBang AI address is included; upgrade to connect your own domain."
 
@@ -58,7 +67,8 @@ def cd_request(p: dict = Body(...), u=Depends(R("mbang"))):
                                         "choices": [{"slug": s["slug"], "title": s.get("title") or s["slug"]} for s in live[:20]]})
     try: m = sites._meta(slug)
     except Exception: m = None
-    if not m or m.get("tenant") != sites._tid() or not _may(m, u): raise HTTPException(404, "I can't find that funnel in this workspace.")
+    if not m or m.get("tenant") != sites._tid() or not _may(m, u):
+        if p.get("path")!="netlify" or not _goal_site(slug,u): raise HTTPException(404, "I can't find that funnel in this workspace.")
     _domain_guard(p.get("domain"), u)   # a domain already pointing at someone else's page is not theirs to re-point
     try: return CD.request(p.get("domain"), slug, p.get("path") or "builtin", u, p.get("primary") or "apex")
     except CD.DomainError as e: raise _err(e)

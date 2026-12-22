@@ -50,6 +50,13 @@ TECH = [("Kajabi", r"kajabi-cdn|kajabi-storefronts|\.mykajabi\.com|kajabi\.com/(
 
 
 # ---------------------------------------------------------------- target
+def named_business(text):
+    m = re.search(r"(?i:\b(?:client|prospect|company|brand|competitor|business|deep dive on|research)\s+(?:called |named )?)([A-Z][\w'.-]*(?:(?:\s+&)?\s+[A-Z][\w'.-]*){0,5})",text or "")
+    if not m: return ""
+    token = re.sub(r"\s+Q[1-4]$", "", m[1]).strip(" .")
+    ignore = {"uk","us","usa","b2b","b2c","saas","meta","demo","test","q1","q2","q3","q4","ads","google","for","the","in"}
+    return token if any(w.lower() not in ignore and w!="&" for w in token.split()) else ""
+
 def parse_target(text):
     t = text or ""
     urls = URL_RX.findall(t)
@@ -68,6 +75,7 @@ def parse_target(text):
         name = re.sub(r"[^\w&' -]", " ", STOP.sub(" ", name)); name = re.sub(r"\s+", " ", name).strip()
         if not name: name = (handles[0][1] if handles else dom.split(".")[0] if dom else "").replace("_", " ").replace(".", " ").strip()
         name = _entity_name(name, t)
+        if not dom and not handles and not _TAIL_INSTR.search(t) and not re.search(r"\b(?:add|create|onboard|demo)\b",t,re.I): name = named_business(t) or name
     no_site = bool(re.search(r"\b(?:no|without|doesn'?t have|has no)\s+(?:a\s+)?(?:website|site|url|web\s*site)\b", t, re.I))
     if no_site: site, dom = "", ""
     return {"name": name[:80], "domain": dom, "site": site, "handles": handles, "socials": socials, "no_website": no_site, "raw": t[:500],
