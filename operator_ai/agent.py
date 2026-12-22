@@ -4619,7 +4619,7 @@ def run_turn(tid, mid, user, text):
     try:
         from . import member_face
         proof.subjects = member_face.subjects(text)
-        proof.remember(text)
+        proof.member_input(text, current=True)
         return _run_turn(tid, mid, user, text)
     finally:
         turn_evidence.CURRENT.reset(token)
@@ -4646,7 +4646,7 @@ def _run_turn(tid, mid, user, text):
     try:   # gp7: stories the member told us themselves may be used in copy; anything else first-person becomes a placeholder
         from . import story_guard as _sg, member_memory as _mmm
         _own = [text or ""] + [h["text"] or "" for h in _hist(tid, 30) if h["role"] == "user"]
-        turn.evidence.remember(_own)
+        for _prior_text in _own[1:]: turn.evidence.member_input(_prior_text)
         _sg.MEMBER_TEXT.set("\n".join(_own)[:200000])   # set first: a memory read that fails must not lose what the member typed
         _un = (user or {}).get("username", "") if isinstance(user, dict) else str(user or "")   # nextround 15 Dec: list_ takes the username (the dict raised, so this was never set)
         if _un and not member_context.FOR_CLIENT.get() and not _mmm.scenario(text): _sg.MEMBER_TEXT.set("\n".join(_own + [r.get("text") or "" for r in _mmm.list_(_un, kinds=_mmm.MEMBER_SAID, limit=200)])[:200000])   # only what the member told us: a chat recap quotes OUR reply

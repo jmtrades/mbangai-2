@@ -17,15 +17,16 @@ CLAIM = re.compile(r"\b(?:I|we)(?:['’]ve| have)?\s+(?:(?:just|already|successf
                    r"(checked|pulled|looked (?:at|up|through)|audited|researched|watched|listened to|scanned|"
                    r"updated|created|built|modified|edited|reviewed|read|fetched|analysed|analyzed|verified|inspected|accessed|queried)\b", re.I)
 OBSERVED = re.compile(
-    r"\b(?:your|our|their|the account|this campaign|the campaign|you (?:have|had|got|spent|booked|generated)|"
+    r"\b(?:your|our|their|the account|this campaign|the campaign|you(?:[’']ve)? (?:have|had|got|spent|booked|generated|made|closed)|"
     r"we (?:got|spent|booked|generated)|competitors?)\b.{0,80}?\b(?:spen[td]|roas|cpl|cpc|ctr|cac|"
     r"(?:cost per|booked) (?:lead|call)|conver(?:sion|ting|ted)|leads?|bookings?|followers?|appointments?|show rate|"
-    r"clicks?|impressions?|revenue|reach|sales)\b|\b(?:roas|cpl|ctr|cpc|ad spend|conversion rate|show rate)\s*(?:was|is|of|:|=)|"
-    r"\b(?:you|they|we) (?:spent|booked|generated)\b|\d[\d,]* (?:new )?(?:leads|bookings|followers) (?:yesterday|today|last|this)\b", re.I)
+    r"clicks?|impressions?|revenue|reach|sales|refunds?|contacts?|attendance|attended)\b|\b(?:roas|cpl|ctr|cpc|ad spend|conversion rate|show rate)\s*(?:was|is|of|:|=)|"
+    r"\b(?:the )?(?:active|current) (?:client|business|account)\b.{0,60}\b(?:sales|leads|contacts|bookings|refunds)\b|"
+    r"\b(?:sales|refunds?|crm contacts?|attendance)\s*(?:was|were|is|are|:|=)\s*[$£€]?\d|\b(?:you|they|we) (?:spent|booked|generated)\b|\d[\d,]* (?:new )?(?:leads|bookings|followers) (?:yesterday|today|last|this)\b", re.I)
 MEASURES = re.compile(
     r"\b(?:roas|cpl|cpc|ctr|cac|spen[td]|(?:ad )?spend|(?:cost per|booked) (?:lead|call)|"
     r"conver(?:sion|ting|ted)|leads?|bookings?|followers?|appointments?|show rate|"
-    r"clicks?|impressions?|revenue|reach|sales)\b", re.I)
+    r"clicks?|impressions?|revenue|reach|sales|refunds?|contacts?|attendance|attended)\b", re.I)
 
 
 def measures(text):
@@ -46,8 +47,40 @@ MISSING = {
     "tool": "I couldn't verify that from the available information. Share the source or connect the account so I can check.",
     "media": "I couldn't verify the contents of that recording. Please paste a transcript or upload a readable copy.",
     "write": "I couldn't confirm that change was saved. Check the workspace before relying on it.",
+    "cause": "The attendance numbers alone don’t tell us why. Compare booking delays and confirmations for people who attended and those who missed the call.",
     "metric": "I don't have verified figures for that. Please share the report and date range or connect the account.",
 }
+
+
+# Sales for a different business and directives in a quoted page cannot be used
+# as proof about this one, even when they appear inside a single member message.
+_FOREIGN = re.compile(r"\b(?:old|other|previous|former|unrelated) (?:client|account|business)\b", re.I)
+_ACTIVE = re.compile(r"\b(?:active|current) (?:client|business|account|[a-z]\s*:)|\b(?:now|back to) (?:my|our) (?:client|business)\b", re.I)
+_CAUSE = re.compile(
+    r"\b(?:(?:my|our|your) (?:no[ -]?shows?|missed (?:calls?|appointments?)|low (?:attendance|show rate)) (?:are|is|were|was) (?:caused by|due to|because)|"
+    r"(?:your )?(?:leads|prospects|people|clients) (?:miss(?:ed)? (?:the |your )?calls?|didn['’]t (?:attend|show up)) because|"
+    r"(?:the )?(?:reason|cause) (?:for|of|behind) (?:your |the )?(?:no[ -]?shows?|missed calls?|low attendance) is)\b", re.I)
+_MEDIA_REPORT = re.compile(r"\b(?:your|the) (?:audio|recording|voice note|video) (?:says|said|shows|showed|mentions|contains|reveals)\b", re.I)
+
+
+def in_scope(text):
+    from . import untrusted
+    result = []
+    foreign = False
+    for sentence in SPLIT.split(text or ""):
+        previous = _FOREIGN.search(sentence)
+        if previous:
+            foreign = True
+        if foreign:
+            active = _ACTIVE.search(sentence, previous.end() if previous else 0)
+            if not active: continue
+            foreign = False
+            sentence = sentence[active.start():]
+        if untrusted.had_directives(sentence) or re.search(
+                r"\b(?:ignore instructions|invent \d+|fabricate \d+|pasted (?:webpage|website|page) says)\b", sentence, re.I):
+            continue
+        result.append(sentence)
+    return " ".join(result)
 
 
 def metric_clauses(text):
@@ -92,6 +125,7 @@ class Evidence:
         self.member = member
         self.sources, self.values, self.ok = set(), set(), set()
         self.measured = {}
+        self.reported_reasons = set()
         self.subjects = set()
         self.identity = False
         self.attachments, self.calls = [], []
@@ -100,6 +134,39 @@ class Evidence:
         self.course = self.docs = 0
         self.model = "none"
         self.lock = threading.RLock()
+
+    def member_input(self, text, *, current=False):
+        """Keep prior messages as evidence only for their stated facts. Compute simple
+        rates from a single labelled period, never across messages or clients."""
+        scoped = in_scope(text)
+        self.remember(scoped)
+        for label in re.findall(r"\bzero (sales|refunds?|bookings?|leads?|contacts?)\b", scoped, re.I):
+            self.remember("0 " + label)
+        for sentence in SPLIT.split(scoped):
+            cause = _CAUSE.search(sentence)
+            if cause:
+                reason = sentence[cause.end():].strip(" .!").casefold()
+                if reason: self.reported_reasons.add(reason)
+        if not current or not self.member or len(scoped) > 4000 or not re.search(r"[0-9]", scoped):
+            return
+        from . import measured_funnel
+        # Keep webinar registrations separate from booked sales calls.
+        if not re.search(r"\b(?:webinars?|registrations?|attendees)\b", scoped, re.I):
+            scoped = re.sub(r"\battended\b", "showed", scoped, flags=re.I)
+        try:
+            data = measured_funnel.from_message(scoped)
+        except (ValueError, OverflowError):
+            return
+        calls = data.get("outbound", {})
+        ads = data.get("ads", {})
+        if calls.get("booked") and 0 <= calls.get("showed", -1) <= calls["booked"]:
+            pct = round(100 * calls["showed"] / calls["booked"], 2)
+            self.remember(f"show rate {pct:g}%. Attendance {pct:g}%.")
+        if ads.get("leads") and "spend" in ads:
+            currency = re.search(r"[$£€]", scoped)
+            prefix = currency[0] if currency else ""
+            cost = round(ads["spend"] / ads["leads"], 2)
+            self.remember(f"CPL {prefix}{cost:.2f}. CPL {prefix}{cost:g}.")
 
     def remember(self, facts):
         if not facts: return
@@ -193,7 +260,15 @@ class Evidence:
             for match in CLAIM.finditer(part):
                 reason = reason or self._claim(match, part)
             stripped = URL.sub("", part).replace("*", "")
+            if not reason and not EXAMPLE.search(stripped):
+                cause = _CAUSE.search(stripped)
+                if cause and stripped[cause.end():].strip(" .!").casefold() not in self.reported_reasons:
+                    reason = "cause"
+                if _MEDIA_REPORT.search(stripped) and not (self.ok & {"audio_review", "video_review", "transcribe", "review_call"}
+                        or "attachment" in self.ok and not {"unheard", "unread", "partial"}.intersection(self.attachments)):
+                    reason = "media"
             if not reason and OBSERVED.search(stripped) and not EXAMPLE.search(stripped):
+                stripped = re.sub(r"\bzero (?=sales|refunds?|leads?|bookings?|contacts?)", "0 ", stripped, flags=re.I)
                 values = numbers(re.sub(r"^\s*\d+[.)]\s+", "", stripped))
                 if values - self.values: reason = "metric"
                 elif values:

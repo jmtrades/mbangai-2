@@ -116,7 +116,7 @@ _RESET = re.compile(
     r"(?:(?:(?:stop|quit|don['’]?t|do not|never)\s+(?:keep\s+)?(?:do|writ\w*|giv\w*|mak\w*|send\w*|generat\w*|draft\w*|show\w*)"
     r"|(?:i['’]?m|i am) not asking for|i never asked (?:you )?for"
     r"|i\s+(?:did(?:n['’]?t| not)\s+ask\s+(?:you\s+)?for|don['’]?t\s+(?:want|need)|do not\s+(?:want|need))"
-    r"|no(?:\s+more)?|(?:why\s+(?:do|are)\s+)?you(?:['’]re| are)?\s+keep\s+(?:giving|writing|sending))"
+    r"|no(?:\s+more)?|stop|skip|quit|avoid|(?:why\s+(?:do|are)\s+)?you(?:['’]re| are)?\s+keep\s+(?:giving|writing|sending))"
     r"\s+(?:(?:me|us|any|more|a|the|another|that|these|sales|call|dm|video|ad|vsl|same)\s+){0,7}scripts?\b)"
     r"|^\W*(?:(?:no|please|actually)\b[\s,!.]*)*(?:stop repeating (?:yourself|that)|"
     r"(?:just )?answer my question|(?:that['’]?s )?not what i asked|you (?:sent|gave) me this before|stop going (?:round )?in circles|"
@@ -184,7 +184,7 @@ def bad_advice(text, answer, previous, corrected=False):
 
 
 def recovery(text):
-    if re.search(r"\b(?:show[ -]?up|attendance|no[ -]?show|show rate|showing up)\b", text, re.I):
+    if re.search(r"\b(?:show[ -]?up|attendance|no[ -]?shows?|show rate|showing up|calls? (?:are )?missed|miss(?:ing|ed) calls?)\b", text, re.I):
         return ("Compare booked calls with attended calls for the same week. Split them by how long people waited "
                 "between booking and the call. If people who wait longer miss more calls, test offering an earlier slot first.")
     if re.search(r"\b(?:price|pricing|charge)\b", text, re.I):
