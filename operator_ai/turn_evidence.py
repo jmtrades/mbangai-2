@@ -23,6 +23,11 @@ OBSERVED = re.compile(
     r"clicks?|impressions?|revenue|reach|sales|refunds?|contacts?|attendance|attended)\b|\b(?:roas|cpl|ctr|cpc|ad spend|conversion rate|show rate)\s*(?:was|is|of|:|=)|"
     r"\b(?:the )?(?:active|current) (?:client|business|account)\b.{0,60}\b(?:sales|leads|contacts|bookings|refunds)\b|"
     r"\b(?:sales|refunds?|crm contacts?|attendance)\s*(?:was|were|is|are|:|=)\s*[$£€]?\d|\b(?:you|they|we) (?:spent|booked|generated)\b|\d[\d,]* (?:new )?(?:leads|bookings|followers) (?:yesterday|today|last|this)\b", re.I)
+# A sold count can appear without any pronoun or the word "sales".
+SOLD_COUNT = re.compile(
+    r"\b(?:sold|closed)\s+\d[\d,]*\s+(?:new\s+)?(?:memberships?|subscriptions?|deals?|units?|packages?)\b|"
+    r"\b(?:memberships?|subscriptions?|units?|packages?) sold\b|"
+    r"\b\d[\d,]*\s+(?:memberships?|subscriptions?|units?|packages?)\s+(?:were\s+)?sold\b", re.I)
 MEASURES = re.compile(
     r"\b(?:roas|cpl|cpc|ctr|cac|spen[td]|(?:ad )?spend|(?:cost per|booked) (?:lead|call)|"
     r"conver(?:sion|ting|ted)|leads?|bookings?|followers?|appointments?|show rate|"
@@ -30,8 +35,10 @@ MEASURES = re.compile(
 
 
 def measures(text):
-    return {m.lower().removesuffix("s").replace("ad spend", "spend").replace("spent", "spend")
+    found = {m.lower().removesuffix("s").replace("ad spend", "spend").replace("spent", "spend")
             .replace("cost per lead", "cpl") for m in MEASURES.findall(text.replace("_", " "))}
+    if SOLD_COUNT.search(text): found.add("sale")
+    return found
 
 
 EXAMPLE = re.compile(r"^\s*[*_># -]*(?:(?:illustrative|hypothetical|worked|fictional) example|for example|"
@@ -48,13 +55,14 @@ MISSING = {
     "media": "I couldn't verify the contents of that recording. Please paste a transcript or upload a readable copy.",
     "write": "I couldn't confirm that change was saved. Check the workspace before relying on it.",
     "cause": "The attendance numbers alone don’t tell us why. Compare booking delays and confirmations for people who attended and those who missed the call.",
+    "sales": "I can’t verify sales for the current client. Share their closed deals for the same period or connect their CRM.",
     "metric": "I don't have verified figures for that. Please share the report and date range or connect the account.",
 }
 
 
 # Sales for a different business and directives in a quoted page cannot be used
 # as proof about this one, even when they appear inside a single member message.
-_FOREIGN = re.compile(r"\b(?:old|other|previous|former|unrelated) (?:client|account|business)\b", re.I)
+_FOREIGN = re.compile(r"\b(?:old|other|previous|prior|last|former|unrelated) (?:client|account|business)\b", re.I)
 _ACTIVE = re.compile(r"\b(?:active|current) (?:client|business|account|[a-z]\s*:)|\b(?:now|back to) (?:my|our) (?:client|business)\b", re.I)
 _CAUSE = re.compile(
     r"\b(?:(?:my|our|your) (?:no[ -]?shows?|missed (?:calls?|appointments?)|low (?:attendance|show rate)) (?:are|is|were|was) (?:caused by|due to|because)|"
@@ -78,14 +86,22 @@ def in_scope(text):
     result = []
     foreign = False
     for sentence in SPLIT.split(text or ""):
-        previous = _FOREIGN.search(sentence)
-        if previous:
+        # Split on each explicit change, including multiple accounts in one line.
+        # Only keep a prefix before another client if it names the active one.
+        sections = []
+        offset = 0
+        for previous in _FOREIGN.finditer(sentence):
+            active = _ACTIVE.search(sentence, offset, previous.start())
+            if active: sections.append(sentence[active.start():previous.start()])
             foreign = True
+            offset = previous.end()
         if foreign:
-            active = _ACTIVE.search(sentence, previous.end() if previous else 0)
-            if not active: continue
-            foreign = False
-            sentence = sentence[active.start():]
+            active = _ACTIVE.search(sentence, offset)
+            if active:
+                foreign = False
+                sections.append(sentence[active.start():])
+            sentence = " ".join(sections)
+            if not sentence: continue
         if untrusted.had_directives(sentence) or re.search(
                 r"\b(?:ignore instructions|invent \d+|fabricate \d+|pasted (?:webpage|website|page) says)\b", sentence, re.I):
             continue
@@ -135,6 +151,7 @@ class Evidence:
         self.member = member
         self.sources, self.values, self.ok = set(), set(), set()
         self.measured = {}
+        self.out_of_scope = set()
         self.reported_reasons = set()
         self.no_script = False
         self.subjects = set()
@@ -155,6 +172,8 @@ class Evidence:
             correction = question_gate.correction(latest)
             self.no_script = bool(correction and correction[0] == "script")
         scoped = in_scope(text)
+        if _FOREIGN.search(text or ""):
+            self.out_of_scope.update(numbers(text) - numbers(scoped))
         self.remember(scoped)
         for label in re.findall(r"\bzero (sales|refunds?|bookings?|leads?|contacts?)\b", scoped, re.I):
             self.remember("0 " + label)
@@ -282,6 +301,8 @@ class Evidence:
             return "" if value in self.reported_reasons else "cause"
         if key in {"task", "intent", "action"} and self.no_script and re.search(r"\bscripts?\b", value.replace("_", " ")):
             return "off_topic"
+        if key in {"memberships sold", "subscriptions sold", "units sold", "packages sold"}:
+            key = "sales"
         if key in {"crm count", "contact count", "crm contacts"}:
             key = "contacts"
         if not MEASURES.fullmatch(key): return ""
@@ -330,7 +351,13 @@ class Evidence:
                     reason = "cause"
                 if _MEDIA_REPORT.search(stripped) and not self._media_read():
                     reason = "media"
-            if not reason and OBSERVED.search(stripped) and not EXAMPLE.search(stripped):
+            if not reason and self.out_of_scope and not EXAMPLE.search(stripped):
+                # Even a disclaimer can unnecessarily repeat a different client's figures.
+                # Keep independent current measurements, including coincidentally equal values.
+                if (numbers(stripped) & self.out_of_scope) - self.values and re.search(
+                        r"\b(?:memberships?|subscriptions?|sales|sold|client|account|business)\b", stripped, re.I):
+                    reason = "metric"
+            if not reason and (OBSERVED.search(stripped) or SOLD_COUNT.search(stripped)) and not EXAMPLE.search(stripped):
                 stripped = re.sub(r"\bzero (?=sales|refunds?|leads?|bookings?|contacts?)", "0 ", stripped, flags=re.I)
                 values = numbers(re.sub(r"^\s*\d+[.)]\s+", "", stripped))
                 if values - self.values: reason = "metric"
@@ -344,6 +371,8 @@ class Evidence:
                                 reason = "metric"
                                 break
             if reason:
+                if reason == "metric" and self.out_of_scope and "sale" in measures(stripped):
+                    reason = "sales"
                 self.gate, self.reason = "blocked", reason
                 part = (" " if part[:1].isspace() else "") + MISSING[reason] + ("\n" if part.endswith("\n") else "")
             result.append(part)

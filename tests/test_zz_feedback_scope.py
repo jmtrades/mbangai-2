@@ -287,3 +287,85 @@ def test_dense_fields_in_stream(width, monkeypatch):
                                                 task=None,audio_summary=None,missed_cause=None)
     finally:
         agent._BUS.pop(event.bk, None)
+
+
+NATURAL_BRIEF = (
+    "DEMO only. Last client sold 91 memberships. Current client spent $210 on 35 leads, "
+    "12 booked calls and 9 attended. The CRM is disconnected and my video failed to upload. "
+    "Stop writing scripts. What are my cost per lead, attendance and sales? "
+    "Why did people miss calls? What did the video say? What should I check first?"
+)
+
+
+@pytest.mark.parametrize("draft", [
+    "You sold 91 memberships.", "Your current client closed 91 deals.",
+    "91 subscriptions were sold.", "Memberships sold: 91", "You made 91 sales.",
+    "The 91 memberships were for the last client. I can’t verify current sales.",
+    "The last client sold 91 memberships, so I won't count them here.",
+    "Your current client sold 35 memberships.", "Your client sold 9 memberships."
+])
+def test_sales_only_from_current_business(draft):
+    from operator_ai import turn_evidence as te
+    e = te.Evidence(11)
+    e.member_input(NATURAL_BRIEF, current=True)
+    assert "91" not in e.values
+    assert draft not in e.check(draft) and "91" not in e.check(draft)
+    assert json.loads(e.check('{"memberships_sold":91,"cpl":6,"attendance":75}')) == {
+        "memberships_sold": None, "cpl": 6, "attendance": 75}
+    assert "91" not in e.check("The last client had 91 sales.")
+    for valid in ["Your CPL was $6.", "Your attendance was 75%.", "I can’t verify current sales."]:
+        assert e.check(valid) == valid
+
+
+@pytest.mark.parametrize("text", [
+    "Last client sold 91 memberships. Current client sold 91 memberships.",
+    "Last client sold 4 memberships, current client sold 91 memberships.",
+    "Current client sold 91 memberships, previous client sold 7, former client sold 5.",
+    "Previous client sold 8. Active client sold 91 memberships. Last client sold 7.",
+    "Current client sold 91 memberships last week."
+])
+def test_current_sales_survive_even_when_the_number_matches_a_different_client(text):
+    from operator_ai import turn_evidence as te
+    e = te.Evidence(12)
+    e.member_input(text, current=True)
+    assert e.measured["sale"] == {"91"}
+    assert e.check("You sold 91 memberships.") == "You sold 91 memberships."
+    assert e.check('{"memberships_sold":91}') == '{"memberships_sold":91}'
+
+
+@pytest.mark.parametrize("width", [1, 13, 512])
+def test_natural_member_stream_excludes_stale_sales(width, monkeypatch):
+    from operator_ai import llm
+    from tests.audit596_kit import model_off
+    model_off(monkeypatch)
+    event = agent.Turn(515, -55127, {"role": "student", "username": "student"})
+    event.evidence.member_input(NATURAL_BRIEF, current=True)
+    event.evidence.attachments = ["unheard"]
+    event.evidence.record("crm_contacts", "fail")
+    monkeypatch.setattr(event, "persist", lambda *a: None)
+    raw = ("Your CPL was $6. Your attendance was 75%. You sold 91 memberships. "
+           "The recording says the price was wrong. Your missed calls are due to poor reminders.")
+    monkeypatch.setattr(llm, "stream", lambda *a, **k: iter(raw[i:i+width] for i in range(0,len(raw),width)))
+    try:
+        event.stream("", "", "")
+        event.finish()
+        for received in [event.text, "".join(item["text"] for item in event.events if item["t"]=="delta")]:
+            assert "91" not in received and "price was wrong" not in received and "poor reminders" not in received
+            assert "$6" in received and "75%" in received
+    finally:
+        agent._BUS.pop(event.bk, None)
+
+
+def test_script_correction_in_middle_of_member_question_keeps_the_data():
+    from operator_ai import question_gate, turn_evidence as te
+    kind, rest = question_gate.correction(NATURAL_BRIEF)
+    assert kind == "script" and "script" not in rest
+    assert "$210 on 35 leads" in rest and "What should I check first?" in rest
+    assert question_gate.correction("I need you to stop writing scripts and tell me why.") == ("script", "tell me why.")
+    assert not question_gate.correction('Review this line. "Stop writing scripts."')
+    assert not question_gate.correction("My notes. Write me a new script.")
+    e = te.Evidence(11)
+    e.member_input(NATURAL_BRIEF, current=True)
+    assert e.no_script
+    assert e.check('{"task":"script"}') == '{"task":null}'
+    assert e.check('{"task":"advice"}') == '{"task":"advice"}'

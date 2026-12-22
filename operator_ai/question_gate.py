@@ -130,6 +130,19 @@ def correction(text):
     t = (text or "").strip()
     m = _RESET.match(t)
     if not m:
+        # A correction can follow a paragraph of figures. Keep those facts, and
+        # don't treat a quoted line in a script or transcript as an instruction.
+        for boundary in re.finditer(r"(?:^|(?<=[.!?])\s+|\n[ \t]*)(?:I (?:need|want) you to )?(?=[a-z])", t, re.I):
+            start = boundary.end()
+            if not start: continue
+            inline = _RESET.match(t[start:start + 256])
+            if not inline or "script" not in inline[0].lower(): continue
+            prefix = t[:boundary.start()].strip()
+            if prefix.count('"') % 2 or prefix.count("“") > prefix.count("”"): continue
+            after = t[start + inline.end():]
+            if after and not re.match(r"^[.!?,;:\s-]", after): continue
+            suffix = re.sub(r"^[\s,;:.!?-]*(?:(?:just|instead|please|and|but|now)\b[\s,;:.!?-]*)*", "", after, flags=re.I)
+            return "script", " ".join(part for part in (prefix, suffix) if part)
         veto = re.search(r"[,\s]+(?:not|without)\s+(?:(?:a|any|another|more|sales|call|ad|dm|video)\s+){0,4}scripts?[!.?]*$", t, re.I)
         if veto and t[:veto.start()].strip(): return "script", t[:veto.start()].strip()
         return None
