@@ -18,6 +18,7 @@ interface Summary {
   spend_cap_minor: number | null; spent_this_month_minor: number; upgrade_hint: { plan: string; label: string; saved_usd: number } | null;
   paused_jobs: { id: string; kind: string; title?: string; status?: string; need_credits?: number; message?: string | null }[]; roi: Record<string, number>; payments?: string;
   subscription?: { linked: boolean; status: string; renews: number | null };
+  trial?: { ends: number; monthly: number; line: string };
   paid_open?: boolean; membership?: { label: string; line: string; credits_line?: string; checkout?: WhopCheckout }; currency?: string; charges?: Record<string, Charge>; rollover_text?: string; currency_note?: string;
 }
 const STATE: Record<string, string> = { past_due: "Payment didn't go through", grace: "Payment overdue", downgraded: "Moved to Free", paused: "Pages paused",
@@ -89,6 +90,9 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
         <Card><CardHeader title={STATE[d.state]} /><p className="text-[13.5px] text-muted-foreground">Your credits and data are safe. Update your card in Manage billing and everything comes straight back.</p>
           <div className="mt-3"><Button onClick={portal} disabled={!!busy}>Manage billing</Button></div></Card>)}
 
+      {d.trial && <Card data-testid="trial-note"><CardHeader title="Free trial" />
+        <p className="text-[13.5px]">{d.trial.line}. Cancel anytime before then and nothing is charged.</p></Card>}
+
       <Card>
         <CardHeader title="Your balance" />
         <p className="text-[20px] font-medium">{outcomeSentence(available, d.actions) || `${fmt(available)} credits`}</p>
@@ -138,7 +142,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
       <div className="grid gap-4 sm:grid-cols-3">
         <Card><Stat label="Plan" value={<>{d.plan_label}{d.founding && <Badge tone="ok" className="ml-2">Founding</Badge>}</>} /></Card>
         <Card><Stat label={included ? "Credits refresh" : d.interval === "y" ? "Annual term ends" : "Renews"} value={d.interval === "y" ? day(d.term_end) || "-" : day(d.subscription?.renews ?? d.cycle_end) || "-"} /></Card>
-        <Card><Stat label="Status" value={STATE[stateKey] || "-"} /></Card>
+        <Card><Stat label="Status" value={d.trial ? "Free trial" : STATE[stateKey] || "-"} /></Card>
       </div>
       {!commas && d.subscription?.linked && <div><Button onClick={portal} disabled={!!busy}>Manage billing</Button></div>}
 

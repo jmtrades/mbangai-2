@@ -346,6 +346,11 @@ def billing_summary(u=Depends(R("usage"))):
         # state the UI mistakes paid accounts for complimentary access.
         summary["state"] = "canceled_pending" if term["closed"] else "active"
         summary["subscription"] = {"linked": True, "status": summary["state"], "renews": term["expires"]}
+        if term.get("trial"):
+            import time
+            ends = time.strftime("%d %b %Y", time.gmtime(term["expires"]))
+            summary["trial"] = {"ends": term["expires"], "monthly": _m["monthly"],
+                                "line": f"Free trial, ends {ends}, then {_m['symbol']}{_m['monthly']:,}/month"}
     return {**summary, "paid_open": _paid_open(), "currency": credits.currency(),  # C3 / F-004
             "membership": {"label": _m["label"], "monthly": _m["monthly"], "yearly": _m["yearly"], "symbol": _m["symbol"],
                            "included_credits": _pbm.membership_included_credits(_m), "credits_line": _pbm.membership_credits_line(_m),

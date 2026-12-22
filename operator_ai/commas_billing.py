@@ -36,6 +36,32 @@ EMBED_SDK = "https://cdn.embedded.fanbasis.io/embed/index.js"
 EMBED_FRAMES = {"sandbox": "https://embedded-checkout.sandbox.commas.net", "production": "https://embedded.fanbasis.io"}
 
 
+# Free trial on the monthly membership. Contract: https://commasdocs.com/#create-checkout (subscription.free_trial_days)
+# and the "Free trial handling" note under subscription.created (subscription.is_free_trial).
+TRIAL_GRACE = 6 * 3600  # room after the last trial day for the provider's first charge to be reported
+TRIAL_REPEAT = ("A free trial has already been used with this payment account, so this one was not started "
+                "and nothing was charged. You can join from the membership page.")
+
+
+def trial_days():
+    """OPERATOR_COMMAS_TRIAL_DAYS: whole days free before the first monthly charge. Unset, 0 or anything else means no trial."""
+    raw = os.getenv("OPERATOR_COMMAS_TRIAL_DAYS", "").strip()
+    return int(raw) if re.fullmatch("[0-9]{1,2}", raw) and 1 <= int(raw) <= 30 else 0
+
+
+def trial_allowance():
+    """OPERATOR_COMMAS_TRIAL_CREDITS: the credit allowance of a workspace on trial. 3,000 unless set."""
+    raw = os.getenv("OPERATOR_COMMAS_TRIAL_CREDITS", "").strip()
+    return int(raw) if re.fullmatch("[0-9]{1,6}", raw) else 3000
+
+
+def trial_line(days=None):
+    """'7 days free, then $297/month. Cancel anytime.' Empty while the setting is off."""
+    days = trial_days() if days is None else days
+    m = price_book.MEMBERSHIP
+    return f"{days} days free, then {m['symbol']}{m['monthly']:,}/month. Cancel anytime." if days else ""
+
+
 def _env(name):
     return (os.getenv(f"OPERATOR_{name}") or os.getenv(name) or "").strip()
 
@@ -147,6 +173,12 @@ def _store():
             item TEXT, session TEXT, link TEXT, last_check REAL DEFAULT 0, subscription TEXT,
             paid_until REAL DEFAULT 0, closed REAL DEFAULT 0, paid TEXT, applied INTEGER DEFAULT 0,
             UNIQUE(env,item), UNIQUE(env,paid))""")
+        # One row per checkout that was opened with a free trial. started is set by the signed trial event.
+        c.execute("""CREATE TABLE IF NOT EXISTS commas_trials(
+            ref TEXT PRIMARY KEY, tenant TEXT NOT NULL, env TEXT NOT NULL, days INTEGER NOT NULL,
+            credits INTEGER NOT NULL, created REAL NOT NULL, started REAL DEFAULT 0, until REAL DEFAULT 0,
+            ended REAL DEFAULT 0, why TEXT, subscription TEXT, buyer TEXT, email TEXT, converted REAL DEFAULT 0)""")
+        c.execute("CREATE INDEX IF NOT EXISTS commas_trial_tenant ON commas_trials(tenant,env,started)")
         c.execute("CREATE INDEX IF NOT EXISTS commas_tenant ON commas_orders(tenant,kind,created)")
         c.execute("""CREATE TABLE IF NOT EXISTS commas_events(
             id TEXT PRIMARY KEY, ref TEXT, kind TEXT, payment TEXT, occurred REAL, result TEXT)""")
@@ -229,14 +261,41 @@ def _valid_link(url, item):
         return False
 
 
-def session_body(p, ref):
+def session_body(p, ref, trial=0):
     member = p["kind"] == "membership"
     body = {"type": "subscription" if member else "onetime_non_reusable",
             "product": {"title": p["title"]}, "amount_cents": p["cents"],
             "metadata": {"mbang_order": ref}, "success_url": origin() + "/checkout/commas/return?order=" + ref}
     if member:
         body["subscription"] = {"frequency_days": p["units"]}
+        if trial:
+            body["subscription"]["free_trial_days"] = trial
     return body
+
+
+def _trial_offer(c, tid, sku):
+    """Days of free trial this workspace may open now. One trial per workspace, and never after a paid membership."""
+    days = trial_days()
+    if not days or sku != "monthly":
+        return 0
+    if c.execute("SELECT 1 FROM commas_trials WHERE tenant=? AND env=? AND (started>0 OR why='repeat') LIMIT 1",
+                 (tid, mode())).fetchone():
+        return 0
+    if c.execute("SELECT 1 FROM commas_orders WHERE tenant=? AND env=? AND kind='membership' AND paid IS NOT NULL LIMIT 1",
+                 (tid, mode())).fetchone():
+        return 0
+    return days
+
+
+def trial_offer(tid, sku="monthly"):
+    """What the pages show. start() decides again inside its own transaction."""
+    if not trial_days() or sku != "monthly":
+        return 0
+    try:
+        with _store() as c:
+            return _trial_offer(c, tid, sku)
+    except Exception:
+        return 0
 
 
 def valid_session(result):
@@ -270,16 +329,24 @@ def start(tid, sku):
             raise HTTPException(409, "Another membership checkout was started recently. Finish it or wait 15 minutes before switching plans.")
         if old and not old["item"] and now - old["created"] < 30:
             raise HTTPException(409, "Checkout is already being prepared. Please wait a moment.")
-        if old and old["link"] and old["sku"] == sku and all(old[k] == p[k] for k in ("kind", "cents", "units")):
+        offer = _trial_offer(c, tid, sku)
+        opened = old and c.execute("SELECT days FROM commas_trials WHERE ref=?", (old["ref"],)).fetchone()
+        # A link opened with a trial is only reused while this workspace may still start that trial, and the reverse.
+        if (old and old["link"] and old["sku"] == sku and all(old[k] == p[k] for k in ("kind", "cents", "units"))
+                and (opened["days"] if opened else 0) == offer):
             if not _valid_link(old["link"], old["item"]):
                 raise HTTPException(502, "Please contact billing support.")
             return {"checkout_url": old["link"]}
         c.execute("""INSERT INTO commas_orders(ref,tenant,env,sku,kind,units,cents,created)
                      VALUES(?,?,?,?,?,?,?,?)""", (ref, tid, mode(), sku, p["kind"], p["units"], p["cents"], now))
-    body = session_body(p, ref)
+        if offer:
+            c.execute("INSERT INTO commas_trials(ref,tenant,env,days,credits,created) VALUES(?,?,?,?,?,?)",
+                      (ref, tid, mode(), offer, trial_allowance(), now))
+    body = session_body(p, ref, offer)
     if not connection_check()["ok"]:
         with _store() as c:
-            c.execute("DELETE FROM commas_orders WHERE ref=? AND item IS NULL", (ref,))
+            if c.execute("DELETE FROM commas_orders WHERE ref=? AND item IS NULL", (ref,)).rowcount:
+                c.execute("DELETE FROM commas_trials WHERE ref=?", (ref,))
         raise HTTPException(503, "Payment confirmation is not connected yet. Nothing was charged.")
     result = _api("POST", "checkout-sessions", json=body)
     if not valid_session(result):
@@ -363,6 +430,58 @@ def _amount_ok(value, cents):
         return False
 
 
+_TRIAL_DEAD = ("cancelled", "canceled", "past_due", "completed", "expired")
+
+
+def _buyer(who):
+    """The provider's buyer ID and a digest of the buyer's email. Neither names a card: Commas events carry no card identity."""
+    who = who if isinstance(who, dict) else {}
+    mail = who.get("email")
+    mail = mail.strip().lower() if isinstance(mail, str) else ""
+    return str(who.get("id") or ""), hashlib.sha256(mail.encode()).hexdigest() if mail else ""
+
+
+def _trial_begin(c, row, trial, started, subid, buyer):
+    """Start the trial once. A workspace or a Commas buyer that already had one is refused."""
+    if trial["started"]:
+        return "duplicate"
+    if trial["ended"]:
+        return "review"
+    bid, mail = buyer
+    used = c.execute("""SELECT 1 FROM commas_trials WHERE env=? AND ref<>? AND started>0 AND
+                        (tenant=? OR (?<>'' AND buyer=?) OR (?<>'' AND email=?)) LIMIT 1""",
+                     (row["env"], row["ref"], row["tenant"], bid, bid, mail, mail)).fetchone()
+    if used:
+        c.execute("UPDATE commas_trials SET ended=?,why='repeat',subscription=?,buyer=?,email=? WHERE ref=?",
+                  (started, subid, bid, mail, row["ref"]))
+        return "trial_refused"
+    c.execute("UPDATE commas_trials SET started=?,until=?,subscription=?,buyer=?,email=? WHERE ref=?",
+              (started, started + trial["days"] * 86400, subid, bid, mail, row["ref"]))
+    return "trial"
+
+
+def _trial_start(c, row, data, sub, subid, occurred):
+    """Card on file and nothing charged yet: subscription.created with subscription.is_free_trial true."""
+    trial = c.execute("SELECT * FROM commas_trials WHERE ref=?", (row["ref"],)).fetchone()
+    if (not trial or row["kind"] != "membership" or row["sku"] != "monthly" or not subid or row["paid"] or row["closed"]
+            or str(sub.get("status") or "").lower() in _TRIAL_DEAD or data.get("quantity", 1) != 1
+            or data.get("currency") not in (None, "USD") or ("payment_method" in data and not data["payment_method"])
+            or occurred < row["created"] - 300 or occurred > time.time() + 300):
+        return "review"
+    result = _trial_begin(c, row, trial, occurred, subid, _buyer(data.get("buyer")))
+    if result in ("trial", "trial_refused"):
+        c.execute("UPDATE commas_orders SET subscription=? WHERE ref=?", (subid, row["ref"]))
+    return result
+
+
+def _trial_end(c, row, occurred, why):
+    """A trial that stops before its first payment ends at once. A paid order keeps its paid period."""
+    if row["paid"]:
+        return False
+    return bool(c.execute("UPDATE commas_trials SET ended=?,why=? WHERE ref=? AND started>0 AND ended=0",
+                          (occurred, why, row["ref"])).rowcount)
+
+
 def _record(c, row, kind, data, occurred):
     ref = row["ref"]
     sub = data.get("subscription") or {}
@@ -376,7 +495,7 @@ def _record(c, row, kind, data, occurred):
             return "review"
         # A cancellation ends automatic renewal. Honor the period already paid for.
         c.execute("UPDATE commas_orders SET closed=max(closed,?),subscription=? WHERE ref=?", (occurred, subid, ref))
-        return "closed"
+        return "trial_ended" if _trial_end(c, row, occurred, kind.split(".")[1]) else "closed"
     if kind in ("refund.created", "dispute.created", "dispute.updated"):
         # Commas refund payloads include data.item.id, which handle() already
         # used to load this order. A full successful refund or a new dispute
@@ -402,12 +521,19 @@ def _record(c, row, kind, data, occurred):
     if c.execute("SELECT 1 FROM commas_events WHERE ref=? AND kind IN ('refund.created','dispute.created','dispute.updated')", (ref,)).fetchone():
         return "review"
     if kind == "subscription.past_due":
-        return "past_due"
+        # The first charge after a trial failed. Access returns when a later charge succeeds.
+        return "trial_ended" if _trial_end(c, row, occurred, "charge failed") else "past_due"
     if kind == "subscription.recovered" and not payment:
         # The recovery notice alone has no currency or charge ID. Recheck
         # the merchant's ledger, just as we would for a lost delivery.
         return "reconcile"
     if kind not in PAYMENTS:
+        return "review"
+    if kind == "subscription.created" and sub.get("is_free_trial") is True:
+        return _trial_start(c, row, data, sub, subid, occurred)
+    opened = c.execute("SELECT days,started FROM commas_trials WHERE ref=?", (ref,)).fetchone()
+    if opened and occurred < (opened["started"] or row["created"]) + (opened["days"] - 1) * 86400:
+        # No charge is due while the trial runs. The provider ledger settles a genuine early charge.
         return "review"
     if (not payment or data.get("status") != "succeeded" or data.get("currency") != "USD"
             or not _amount_ok(data.get("amount"), row["cents"]) or data.get("quantity", 1) != 1
@@ -459,7 +585,36 @@ def handle(ev):
         apply(row["ref"])
     elif result == "refunded":
         revoke(row["ref"])
+    elif result in ("trial", "trial_ended"):
+        sync(row["tenant"])
+    elif result == "trial_refused":
+        _later(_cancel_refused, row["ref"])
     return result
+
+
+def _later(work, *args):
+    """Provider calls that follow an event run after the acknowledgement. Tests run them in line."""
+    if os.getenv("PYTEST_CURRENT_TEST"):
+        return work(*args)
+    import threading
+    threading.Thread(target=work, args=args, name="commas-followup", daemon=True).start()
+
+
+def _cancel_refused(ref):
+    """A refused repeat trial must not turn into a charge: stop that subscription before its first payment."""
+    tenant = "order"
+    try:
+        with db.use(db.DB):
+            order = db.q("SELECT item,tenant FROM commas_orders WHERE ref=?", (ref,), one=True)
+        tenant = order["tenant"]
+        path = "checkout-sessions/" + order["item"] + "/subscriptions"
+        subs = _api("GET", path).get("subscriptions") or []
+        if len(subs) != 1 or type(subs[0].get("id")) is not int:
+            raise ValueError("subscription")
+        _api("DELETE", f"{path}/{subs[0]['id']}")
+        db.audit("commas", "commas_trial_refused", tenant, "repeat trial refused, subscription canceled")
+    except Exception as exc:
+        db.audit("commas", "commas_trial_refused", tenant, "repeat trial refused, cancel needs review: " + type(exc).__name__)
 
 
 @router.post("/api/webhooks/commas", include_in_schema=False)
@@ -537,15 +692,70 @@ def _access(tid):
                     (tid, mode(), time.time()), one=True)
 
 
+def _trial_state(tid):
+    """This workspace's latest started trial whose order has no payment yet."""
+    with db.use(db.DB):
+        if not db.q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='commas_trials'", one=True):
+            return None
+        return db.q("""SELECT t.ref,t.days,t.credits,t.started,t.until,t.ended,t.why FROM commas_trials t
+                       JOIN commas_orders o ON o.ref=t.ref
+                       WHERE t.tenant=? AND t.env=? AND t.started>0 AND o.paid IS NULL
+                       ORDER BY t.started DESC LIMIT 1""", (tid, mode()), one=True)
+
+
+def trial(tid):
+    """The free trial this workspace is on now, or None. until is the last trial day; the first charge follows it."""
+    row = _trial_state(tid)
+    return row if row and not row["ended"] and row["until"] + TRIAL_GRACE > time.time() else None
+
+
+_TRIAL_CREDITS = {}
+
+
+def _trial_forget(tid):
+    _TRIAL_CREDITS.pop((str(db.DB), mode(), tid), None)
+
+
+def trial_credits(tid):
+    """The monthly allowance while this workspace is on trial, else None. credits.config() asks on every wallet read."""
+    if mode() not in BASES:
+        return None
+    key, now = (str(db.DB), mode(), tid), time.time()
+    hit = _TRIAL_CREDITS.get(key)
+    if hit and hit[0] > now:
+        return hit[1]
+    row = _trial_state(tid)
+    # An hour past the grace covers the gap before the next sync() moves a lapsed trial back to Free.
+    value = int(row["credits"]) if row and not row["ended"] and row["until"] + TRIAL_GRACE + 3600 > now else None
+    if value is not None:
+        paid = _access(tid)
+        if paid and paid["expires"] > now:
+            value = None
+    if len(_TRIAL_CREDITS) > 20000:
+        _TRIAL_CREDITS.clear()
+    _TRIAL_CREDITS[key] = (now + 10, value)
+    return value
+
+
 def active(tid):
     row = _access(tid)
-    return bool(row and row["expires"] > time.time())
+    return bool(row and row["expires"] > time.time()) or bool(trial(tid))
 
 
 def sync(tid):
     """A missed cancellation cannot leave an indefinite paid plan. Honor other providers and owner grants."""
     from .membership_access import set_membership
     row = _access(tid)
+    lapsed = None
+    if not (row and row["expires"] > time.time()):
+        lapsed = _trial_state(tid)
+        if lapsed:
+            _trial_forget(tid)
+        if lapsed and not lapsed["ended"] and lapsed["until"] + TRIAL_GRACE > time.time():
+            set_membership(tid, True, "free trial", source="commas", period=("m", None))
+            return {"sku": "monthly", "expires": lapsed["until"], "closed": 0, "trial": True}
+        if lapsed and not row:
+            set_membership(tid, False, "trial ended", source="commas")
     if row:
         current = row["expires"] > time.time()
         period = ("y", row["expires"]) if current and row["sku"] == "yearly" else ("m", None)
@@ -561,6 +771,7 @@ def apply(ref):
         return
     if row["kind"] == "membership":
         sync(row["tenant"])
+        _trial_convert(row)
     elif row["kind"] == "credits":
         _credit(row)
     else:
@@ -568,6 +779,26 @@ def apply(ref):
     # A crash before this marker is safe. The grant itself has a durable, unique reference.
     with db.use(db.DB):
         db.x("UPDATE commas_orders SET applied=1 WHERE ref=? AND paid_until=?", (ref, row["paid_until"]))
+
+
+def _trial_convert(row):
+    """First real charge on an order that began as a trial: the wallet moves from the trial allowance to the normal one."""
+    from . import credits
+    with db.use(db.DB):
+        if not db.q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='commas_trials'", one=True):
+            return
+        began = db.q("SELECT started,converted FROM commas_trials WHERE ref=?", (row["ref"],), one=True)
+    if not began or not began["started"] or began["converted"]:
+        return
+    _trial_forget(row["tenant"])
+    with tenancy.use(row["tenant"]):
+        wallet = credits._wallet() or {}
+        full = float(credits.config()["plans"]["membership"]["monthly_credits"])
+        if wallet.get("plan") == "membership" and float(wallet.get("allowance") or 0) < full:
+            # The same plan grant a paid checkout makes: the difference is added and this cycle's usage carries over.
+            credits.set_plan("membership", by="commas (trial converted)", expected_plan="membership")
+    with db.use(db.DB):
+        db.x("UPDATE commas_trials SET converted=? WHERE ref=?", (time.time(), row["ref"]))
 
 
 def revoke(ref):
@@ -643,14 +874,25 @@ def reconcile(tid, ref):
             raise HTTPException(404, "Order not found.")
         if c.execute("SELECT 1 FROM commas_events WHERE ref=? AND kind IN ('refund.created','dispute.created','dispute.updated')", (ref,)).fetchone():
             raise HTTPException(409, "This payment needs review. Please contact support.")
-        lookup = not order["paid"] or (order["kind"] == "membership" and order["paid_until"] <= time.time())
+        opened = c.execute("SELECT * FROM commas_trials WHERE ref=?", (ref,)).fetchone()
+        if opened and opened["why"] == "repeat" and not order["paid"]:
+            raise HTTPException(409, TRIAL_REPEAT)
+        # A running trial is a fulfilled order. There is no charge to look up before its last day.
+        trialing = bool(opened and opened["started"] and not opened["ended"] and not order["paid"]
+                        and time.time() < opened["until"])
+        lookup = not trialing and (not order["paid"] or (order["kind"] == "membership" and order["paid_until"] <= time.time()))
         if lookup and time.time() - order["last_check"] < 12:
             return {"confirmed": False}
         c.execute("UPDATE commas_orders SET last_check=? WHERE ref=?", (time.time(), ref))
+    if trialing:
+        sync(tid)
+        return {"confirmed": active(tid)}
     if lookup:
         path = "checkout-sessions/" + order["item"]
         transactions = _api("GET", path + "/transactions", params={"per_page": 100})
         rows = transactions.get("transactions") or []
+        if not rows and opened and not opened["started"] and not opened["ended"] and not order["paid"]:
+            return _trial_recover(tid, order, path)
         # Ambiguous, reversed or multi-buyer payments require support review.
         if not rows or len(rows) != 1 and order["kind"] != "membership":
             return {"confirmed": False}
@@ -697,6 +939,33 @@ def reconcile(tid, ref):
     return {"confirmed": bool(result["applied"] and (result["kind"] != "membership" or result["paid_until"] > time.time()))}
 
 
+def _trial_recover(tid, order, path):
+    """The trial event was lost (delivery is at-most-once). Start the trial from the provider's own subscription list.
+
+    Only a single active subscription, created for this checkout, with its first renewal due when the trial ends, counts.
+    """
+    subs = _api("GET", path + "/subscriptions").get("subscriptions") or []
+    if len(subs) != 1 or subs[0].get("subscription_status") != "active":
+        return {"confirmed": False}
+    began, first = _time(subs[0].get("created_at")), _time(subs[0].get("next_renewal_date"))
+    with _store() as c:
+        opened = c.execute("SELECT * FROM commas_trials WHERE ref=?", (order["ref"],)).fetchone()
+        row = c.execute("SELECT * FROM commas_orders WHERE ref=?", (order["ref"],)).fetchone()
+        if (not opened or row["paid"] or row["closed"] or not order["created"] - 300 <= began <= time.time() + 300
+                or not began + (opened["days"] - 1) * 86400 <= first <= began + (opened["days"] + 1) * 86400
+                or first <= time.time()):
+            return {"confirmed": False}
+        if c.execute("SELECT 1 FROM commas_events WHERE ref=? AND kind IN ('refund.created','dispute.created','dispute.updated')",
+                     (order["ref"],)).fetchone():
+            return {"confirmed": False}
+        result = _trial_begin(c, row, opened, began, "", _buyer({"id": subs[0].get("user_id"), "email": subs[0].get("email")}))
+    if result == "trial_refused":
+        _later(_cancel_refused, order["ref"])
+        raise HTTPException(409, TRIAL_REPEAT)
+    sync(tid)
+    return {"confirmed": result in ("trial", "duplicate") and active(tid)}
+
+
 def recover_pending(now=None):
     """Repair interrupted fulfilment or a lost at-most-once delivery. Only read existing orders."""
     from . import shutdown
@@ -706,13 +975,16 @@ def recover_pending(now=None):
     with _store() as c:
         rows = c.execute("""SELECT tenant,ref FROM commas_orders o
             WHERE env=? AND item IS NOT NULL AND last_check<? AND
-             ((paid IS NULL AND created>? AND created<?)
+             ((paid IS NULL AND created>? AND created<?
+               AND NOT EXISTS (SELECT 1 FROM commas_trials t WHERE t.ref=o.ref AND t.why='repeat'))
               OR (paid IS NOT NULL AND applied=0)
-              OR (kind='membership' AND closed=0 AND paid_until BETWEEN ? AND ?))
+              OR (kind='membership' AND closed=0 AND paid_until BETWEEN ? AND ?)
+              OR (paid IS NULL AND closed=0 AND EXISTS (SELECT 1 FROM commas_trials t WHERE t.ref=o.ref
+                  AND t.started>0 AND t.ended=0 AND t.until BETWEEN ? AND ?)))
              AND NOT EXISTS (SELECT 1 FROM commas_events e WHERE e.ref=o.ref
                   AND e.kind IN ('refund.created','dispute.created','dispute.updated'))
             ORDER BY last_check, created LIMIT 12""",
-            (mode(),now-150,now-86400,now-60,now-2*86400,now)).fetchall()
+            (mode(),now-150,now-86400,now-60,now-2*86400,now,now-2*86400,now)).fetchall()
     n = 0
     for row in rows:
         if shutdown.requested(): break
@@ -925,7 +1197,10 @@ def page(request: Request, item: str):
                      "<p><a class='btn' href='/#/signin'>Sign in</a></p><p><a href='/#/signup'>Create an account</a></p>")
     terms = f"every {p['units']} days until canceled" if p["kind"] == "membership" else "one time"
     name = html.escape(tenancy.current().get("name") or "your workspace")
+    free = trial_offer(tenancy.current()["id"], item)
     summary = (f"<p>For {name}</p><p>USD ${p['cents'] / 100:,.2f} {terms}</p>"
+               + (f"<p id='trial'>{html.escape(trial_line(free))} Your card is needed to start and is not charged today.</p>"
+                  if free else "") +
                "<p>Commas processes your payment. <a href='/terms'>Terms</a> · <a href='/refunds'>Refunds</a></p>"
                + _button("checkout", item, "Continue to Commas"))
     if embed_enabled():

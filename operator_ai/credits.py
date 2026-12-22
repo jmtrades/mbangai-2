@@ -85,6 +85,13 @@ def _with_membership(c):
         from . import price_book
         m = price_book.MEMBERSHIP
         n = int(m.get("included_credits") or 0)
+        try:
+            # A workspace on a Commas free trial has the trial allowance until its first payment.
+            from . import commas_billing, tenancy
+            if tenancy.is_client():
+                trial = commas_billing.trial_credits(tenancy.current()["id"])
+                if trial is not None: n = trial
+        except Exception: pass
         c.setdefault("plans", {})["membership"] = {"label": m["label"], "monthly_credits": n}
         pp = c.setdefault("plan_prices", {})
         for k in ("opai_membership_m_usd", "opai_membership_y_usd"):
