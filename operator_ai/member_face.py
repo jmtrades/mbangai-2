@@ -100,7 +100,7 @@ _DISPLAY = (
     (re.compile(r"\b(?:a|the) (?:programme|course)['’]s (?:method|frameworks?)\b",re.I),"the approach"),
 )
 
-def presentation(value, *, public_subjects=()):
+def presentation(value, *, public_subjects=(), revision_history=False):
     if not value or not isinstance(value,str): return value
     # This fixed progress label is about a member upload, not a source
     # attribution ("from the video" in generated prose is still filtered).
@@ -109,7 +109,15 @@ def presentation(value, *, public_subjects=()):
     value = re.sub(r"(?ms)^## Positioning check \(structured\).*?(?=^## Sources\b|^---$|\Z)", "",value)
     value = re.sub(r"(?im)^_[^\n]*built by MBang AI on the programme['’]s method[._ \t]*$", "", value)
     value = re.sub(r"(?<=\]\()/api/mbang/deliverables/(\d+)(?=\))", r"#/deliverables?id=\1", value)
-    s = _INTERNAL.sub("", value)
+    if revision_history:
+        # Prior queue versions are an audit record, never the editable preview.
+        # Preserve personalised fields there, while still removing private prose.
+        def history_token(match):
+            token = match[0]
+            return token if re.fullmatch(r"\{\{?(?:first[_ ]name|name|date|booking_link)\}?\}", token, re.I) else ""
+        s = _INTERNAL.sub(history_token, value)
+    else:
+        s = _INTERNAL.sub("", value)
     for pattern,replacement in _DISPLAY:
         s = pattern.sub(replacement,s)
     return assistant_text(attribution.no_lessons_text(s), public_subjects=public_subjects)
@@ -124,6 +132,8 @@ def displayed(value,key=""):
     if isinstance(value,dict):
         if value.get("role")=="user": return value
         out = {k:displayed(v,k) for k,v in value.items() if k not in ("method_cites","related_lessons","sources_note")}
+        if key == "versions" and {"instruction", "at", "by", "body"} <= value.keys():
+            out["body"] = presentation(value["body"], revision_history=True)
         if isinstance(value.get("estimate"),dict) and isinstance(value.get("plan"),dict) and "shots" in value["plan"] and "jobs" in value:
             # Keep the complete quote, never the renderer or local binary inventory.
             out["estimate"].pop("provider", None)

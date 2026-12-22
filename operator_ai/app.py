@@ -1762,6 +1762,11 @@ def queue_revise(qid: int, p: dict = Body(...), u=Depends(_queue_user)):
     try: nb = _clean_keep_refs(nb, "outreach") or nb
     except Exception: pass
     meta = json.loads(item["meta"] or "{}")
+    # Persist what the member is reviewing. Keep the previous version for undo.
+    from . import review_guard, member_face
+    nb = member_face.presentation(review_guard.no_merge_fields(nb)).strip()
+    if not nb:
+        raise HTTPException(503, "The revision was incomplete. Your earlier draft is still available.")
     vs = meta.get("versions") or []; vs.append({"at": time.time(), "body": item.get("body") or "", "by": u["username"], "instruction": instr}); meta["versions"] = vs[-10:]
     meta["ai_revised"] = {"instruction": instr, "summary": str((o or {}).get("summary") or "")[:300], "at": time.time()}
     if db.xn("UPDATE queue SET body=?, meta=? WHERE id=? AND status IN ('pending','blocked_guardrail')", (nb, json.dumps(meta), qid)) == 0:   # decided while AI was rewriting:

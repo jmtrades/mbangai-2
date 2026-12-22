@@ -742,3 +742,14 @@ def test_copywriter_describes_only_the_inputs_used(
     assert not re.search(
         r"(?i)private title|playbook|sources|the method", json.dumps([steps, text])
     )
+
+
+def test_queue_history_is_distinct_from_the_active_approval():
+    original = "Hi {first name}, thanks for asking.\nLessons: Private title"
+    previous = {"by": "DEMO", "at": 1, "instruction": "warmer", "body": original}
+    row = member_face.displayed({"body": original, "meta": {"versions": [previous]}})
+    assert "{first name}" not in row["body"]
+    assert "thanks for asking" in row["body"]
+    assert row["meta"]["versions"][0]["body"].startswith("Hi {first name}, thanks")
+    assert "Private title" not in json.dumps(row)
+    assert previous["body"] == original
