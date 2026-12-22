@@ -708,3 +708,37 @@ def test_text_message_copy_has_no_missing_greeting_or_dropped_opt_out(topic):
     for row in rows:
         t = row["text"]
         assert len(t) <= 160 and t[0].isalpha() and "{" not in t and "}" not in t
+
+
+@pytest.mark.parametrize(
+    "written,grounding,mention",
+    [(True, [], True), (False, [], False), (True, ["Private title"], False)],
+)
+def test_copywriter_describes_only_the_inputs_used(
+    monkeypatch, written, grounding, mention
+):
+    import re
+    from operator_ai.roles import chat as roles
+
+    steps = []
+    text = []
+    turn = SimpleNamespace(
+        user_text="Write a headline for our shop selling $48 cups",
+        step=lambda sid, **kw: steps.append(kw),
+        say=text.append,
+    )
+    monkeypatch.setattr(
+        roles.CW,
+        "write",
+        lambda *_: ("hooks", "Hooks", "Glazed espresso cups", grounding, written),
+    )
+    monkeypatch.setattr(roles.core, "save", lambda *args, **kwargs: 42)
+    monkeypatch.setattr(roles.core, "emit_deliverable", lambda *_: None)
+    roles.t_copywriter(turn, "draft", {}, {"username": "DEMO"})
+    assert (
+        "written from the business details you gave me" in steps[-1]["detail"]
+    ) == mention
+    assert "Glazed espresso cups" in text[0]
+    assert not re.search(
+        r"(?i)private title|playbook|sources|the method", json.dumps([steps, text])
+    )

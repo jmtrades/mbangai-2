@@ -96,7 +96,10 @@ def t_copywriter(turn, sid, c, user):
     kind, title, md, ev, ai = CW.write(req, user)
     did = core.save(user, "copywriter", f"{title}", req, md, ev, meta={"kind": kind, "ai": ai})
     core.emit_deliverable(turn, did, user)
-    _ok(turn, sid, f"{title} written", "Draft saved" if did else "Draft")
+    detail = "Draft saved" if did else "Draft"
+    if ai and not ev and re.search(r"[$£€]\s?\d|\b(?:my|our) (?:business|shop|offer|brand|clinic|store)\b", req, re.I):
+        detail += " · written from the business details you gave me"
+    _ok(turn, sid, f"{title} written", detail)
     lab = _label(title)
     turn.say(f"Here {'are' if lab.endswith('s') else 'is'} your {lab}:\n\n" + core.inline(core.scrub(md), did, lab))
     return {"tool": "copywriter", "kind": kind, "ids": [did], "sources": len(ev), "final": True}
