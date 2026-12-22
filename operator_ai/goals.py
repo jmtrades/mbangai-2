@@ -30,6 +30,7 @@ from . import plurals as _pl
 from . import member_context   # P9 #13: the one member-context contract
 import contextvars, hashlib, json, re, threading, time, traceback, uuid
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from . import db
 from .cliptext import preview as _preview
 
@@ -110,9 +111,16 @@ def _bump(rid, **inc):
         db.x("UPDATE goal_runs SET used=?, updated=? WHERE id=?", (json.dumps(u), time.time(), rid))        # step id -> start (this process)
 
 def init():
-    for s in SCHEMA: db.x(s)
-    for table, col, typ in MIGRATIONS:
-        if col not in {r["name"] for r in db.q(f"PRAGMA table_info({table})")}: db.x(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
+    # Signup and a worker can initialise the same workspace simultaneously.
+    # Reserve this database's writer before the column check, across processes.
+    with closing(db.conn()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        for statement in SCHEMA:
+            conn.execute(statement)
+        for table, col, typ in MIGRATIONS:
+            if col not in {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
+
 def _ensure():
     try: db.q("SELECT claim_key, plan_hash FROM goal_steps LIMIT 1"); db.q("SELECT tenant, goal_id FROM goal_runs LIMIT 1"); db.q("SELECT 1 FROM goal_claims LIMIT 1")
     except Exception: init()
