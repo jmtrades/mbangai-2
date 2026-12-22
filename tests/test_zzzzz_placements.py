@@ -307,3 +307,71 @@ def test_standard_funnel_preview_and_export_share_the_verified_photo(
     with ZipFile(io.BytesIO(sites.zip_bytes(saved))) as z:
         check_pixels(z.read("index.html").decode(), 0)
         assert b"data-member-photo" not in z.read("confirm.html")
+
+
+def test_offer_name_audience_and_actual_price_survive_a_bad_extraction(
+    files, monkeypatch
+):
+    ask = "Build me a VSL funnel for DEMO Peak Ledger Coaching helping accounting firm owners add $30k/mo. Offer price is $6,000. Make it bespoke and ready to share."
+    monkeypatch.setattr(
+        v,
+        "ai_extract",
+        lambda *args: dict(
+            who="share",
+            price="$30,000/month",
+            business_name="Other client",
+            result="double profit",
+        ),
+    )
+    a = v.merge_answers(ask, {})
+    assert a["price"] == "$6,000" and a["client_outcome_revenue"] == "$30k/mo"
+    assert a["business_name"] == a["offer"] == "Peak Ledger Coaching"
+    assert a["who"] == "accounting firm owners"
+    assert a["result"] == "grow monthly revenue"
+    assert not v.missing(a)
+    assert "price" not in v.merge_answers(ask.split(". Offer price")[0], {})
+    assert not v.parse_free("Make it ready to share.").get("who")
+    assert v.pick_price("We charge £297/month.") == "£297/month"
+
+
+def test_intake_card_name_and_verb_do_not_inherit_a_previous_business(monkeypatch):
+    a = v.parse_lines(
+        "Business name: DEMO Clay Works\nOffer: Ceramic classes\nWho: potters\nResult: throw their first espresso cup"
+    )
+    assert v._brand(U, a) == "Clay Works"
+    for phrase in [
+        "throw their first espresso cup",
+        "to brew espresso at home",
+        "design a garden",
+        "paint portraits",
+    ]:
+        assert not v._res(phrase).startswith("get ")
+    assert v._res("more clients") == "get more clients"
+    assert v._business("DEMO") == ""
+    assert v._business("DEMO Clay Works") == "Clay Works"
+    assert v._business("Demonstration Studio") == "Demonstration Studio"
+
+
+def test_rejected_variants_do_not_promote_disqualifiers_or_cut_headlines_in_half():
+    a = dict(
+        offer="Ceramic classes",
+        who="potters",
+        result="throw their first espresso cup",
+        price="$200",
+    )
+    base = v.rules_copy(a, "Clay Works")
+    j = {
+        "headlines": [
+            "Grow 1-50 times",
+            "A photo " * 20 + "and read this",
+            "Not for people looking for a quick fix.",
+        ]
+    }
+    out = v._merge_ai(base, j, a)
+    assert (
+        out["headline"]
+        == out["headlines"][0]
+        == "We help potters throw their first espresso cup."
+    )
+    j["headlines"].insert(2, "Throw your first espresso cup.")
+    assert v._merge_ai(base, j, a)["headline"] == "Throw your first espresso cup."
