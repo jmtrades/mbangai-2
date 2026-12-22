@@ -159,9 +159,28 @@ def targets(q):
     return names
 
 
+_CATEGORIES = (
+    "agenc(?:y|ies)",
+    "dental|dentist",
+    "fitness|gym",
+    "skincare",
+    "coffee|espresso",
+    "ecommerce|e-commerce",
+)
+_AD_LABEL = r"(?:ad (?:copy|headline|creative|text)|primary text|sponsored (?:post|ad))[ \t]*[:–—-]"
+
+
 def _source(name, category):
     """A result title or a matching surname isn't evidence. Require readable attributed ad copy."""
     identity = re.compile(r"(?<!\w)" + re.escape(name) + r"(?!\w)", re.I)
+    # Keep the name, optional industry and label together. Don't take
+    # attribution or a category match from another ad on a directory page.
+    industry = category.pattern if category else "|".join(_CATEGORIES)
+    block = re.compile(
+        rf"(?:^|(?<=[.!?]))[ \t]*{identity.pattern}(?:['’]s)?(?:[ \t]+(?:{industry}))?"
+        rf"[ \t]*[.:–—|-]?[ \t]*(?:\r?\n[ \t]*)?{_AD_LABEL}[ \t]*(?P<copy>[^\r\n]{{6,240}})",
+        re.I | re.M,
+    )
     results = web.search(f'"{name}" "ad creative" OR "ad copy"', 4, retries=0)
     for hit in results[:4]:
         link = hit.get("url", "")
@@ -188,15 +207,12 @@ def _source(name, category):
         body = untrusted.strip_directives(page.get("text") or "")[:16000]
         if page.get("wall") or not identity.search(page.get("title") or ""):
             continue
-        for m in identity.finditer(body):
-            sample = body[m.start() : m.end() + 550]
-            ad = re.search(
-                r"\b(?:ad (?:copy|headline|creative|text)|primary text|sponsored (?:post|ad))\s*[:–—-]\s*([^\n]{6,240})",
-                sample,
-                re.I,
-            )
-            if ad and (not category or category.search(sample)):
-                return dict(name=name, url=url, copy=ad[1].strip())
+        for ad in block.finditer(body):
+            copy = ad["copy"].strip()
+            if len(copy) < 6 or re.search(_AD_LABEL, copy, re.I):
+                continue
+            if category is None or category.search(ad[0]):
+                return dict(name=name, url=url, copy=copy)
     return None
 
 
@@ -204,14 +220,7 @@ def _benchmarks(turn, names, question):
     category = next(
         (
             re.compile(r"\b(?:" + p + r")\b", re.I)
-            for p in (
-                "agenc(?:y|ies)",
-                "dental|dentist",
-                "fitness|gym",
-                "skincare",
-                "coffee|espresso",
-                "ecommerce|e-commerce",
-            )
+            for p in _CATEGORIES
             if re.search(r"\b(?:" + p + r")\b", question, re.I)
         ),
         None,
@@ -352,6 +361,13 @@ def _compose(data, stills, refs, names=()):
             not isinstance(row, dict)
             or type(row.get("reference")) is not int
             or type(row.get("image")) is not int
+        ):
+            continue
+        # The link identifies the advertiser. Never accept a different
+        # requested benchmark in prose under that link.
+        contrast = row.get("contrast")
+        if not isinstance(contrast, str) or any(
+            name.casefold() in contrast.casefold() for name in names
         ):
             continue
         n = row["reference"]

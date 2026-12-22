@@ -567,7 +567,7 @@ def _plain(url):
     title, text, _meta, _links = BS.parse_html(r.text, r.url)
     mt = BS.parse_html(BS.main_html(r.text), r.url)[1]
     if _words(mt) >= 120: text = mt
-    return {"final_url": r.url, "title": title, "text": text, "linked_profiles": BS.html_profiles(r.text),
+    return {"final_url": r.url, "title": title, "text": text, "linked_profiles": BS.html_profiles(r.text, r.url),
             "wall": BS.wall_kind(title, text, r.url), "js": bool(JS_SHELL.search(r.text[:200000]))}
 
 
@@ -609,6 +609,7 @@ def _render(url, member_paste=False):
     if not isinstance(pg, dict): raise LinkError(UNREACHABLE, "browser_error")
     wall = pg.get("wall") or BS.wall_kind(pg.get("title"), pg.get("text"), pg.get("final_url") or url)
     return {"final_url": pg.get("final_url") or url, "title": pg.get("title") or "", "text": pg.get("text") or "", "wall": wall, "js": False,
+            "linked_profiles": pg.get("linked_profiles", []) if not wall else [],
             "status": int(pg.get("status") or 0)}
 
 
@@ -661,8 +662,15 @@ def read_page(url, wall_msg=LOGIN_WALL, source="page", min_words=40, member_past
     if pg.get("wall") == "bot_check": raise LinkError(BOT_CHECK, "bot_check")
     if pg.get("wall") == "login_wall": raise LinkError(wall_msg, "login_wall")
     if _words(pg.get("text")) < 8: raise LinkError(wall_msg if source in ("readai", "zoom") else EMPTY_PAGE, "no_text")
-    return _result("page", source, url, pg.get("final_url"), pg.get("title"), pg.get("text"),
-                   note="Opened read-only: plain read, then a sandboxed browser if the page needs JavaScript. No login, nothing clicked.")
+    result = _result("page", source, url, pg.get("final_url"), pg.get("title"), pg.get("text"),
+                     note="Opened read-only: plain read, then a sandboxed browser if the page needs JavaScript. No login, nothing clicked.")
+    # Preserve only the chosen public page's links, never a discarded shell's.
+    if source == "page" and not pg.get("wall") and pg.get("linked_profiles"):
+        from . import browser_service as BS
+        profiles = BS.linked_profiles(pg["linked_profiles"])
+        if profiles:
+            result["linked_profiles"] = profiles
+    return result
 
 
 def read_recording_page(url, source, wall_msg, member_paste=False):

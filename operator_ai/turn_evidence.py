@@ -107,6 +107,14 @@ SPLIT = re.compile(r"(?<=[.!?])(?=\s)|(?<=\n)")
 DATA = {"ads_analyse", "crm_contacts", "crm_pipeline", "ghl_pipeline", "pipeline", "calendar",
         "numbers_summary", "funnel_metrics", "analytics", "booking_events", "gads_perf", "crm_week", "crm_slots", "ads_report"}
 WEB = {"research", "browse", "deep_research", "web_search", "web"}
+# A public page can substantiate its own claims, never a member account read.
+_COMPETITOR = re.compile(r"\b(?:competitors?|rivals?)\b", re.I)
+_PUBLIC_SUBJECT = re.compile(
+    r"^\s*(?:[-•>]\s*)?(?:(?:while|whereas)\s+)?(?:(?:(?:the|your|our|my|a)\s+)?"
+    r"(?:competitors?|rivals?|public report|case study|website|site|page)|they|their)\b", re.I)
+_ACCOUNT_SUBJECT = re.compile(
+    r"\b(?:you|we|I|(?:your|our|my)(?!\s+(?:competitors?|rivals?)\b)|"
+    r"(?:current|active) (?:client|account|business)|the crm|the account)\b", re.I)
 WRITE = {"edit", "build", "create", "site", "funnel", "page", "update", "deliverable", "webapp"}
 CONNECTED_WRITES = {"crm_write", "calendar_write", "ads_write"}
 READ = DATA | WEB | {"state_answer", "review_work", "review_call", "read_file", "transcribe", "asset_lookup", "attachment"}
@@ -164,10 +172,18 @@ def _photo_claim(text, receipts):
     if re.match(r"^\s*(?:please )?(?:put|add|insert|save|place|attach|remove)\b", text, re.I):
         return False
     removed = bool(re.search(r"\b(?:removed|deleted)\b", text, re.I))
-    slots = set(int(x) for x in re.findall(r"\bslide\s*#?\s*(\d{1,3})\b", text, re.I))
-    if re.search(r"\b(?:page|funnel)\b", text, re.I):
-        slots.add(0)
-    return not any(done == removed and (not slots or slots == {pos}) for pos, done in receipts)
+    if re.search(r"\bslides?\b", text, re.I):
+        from .photo_destination import single_slide
+
+        if re.search(r"\b(?:page|funnel)s?\b", text, re.I):
+            return True
+        slot = single_slide(text)
+        return slot is None or (slot, removed) not in receipts
+    if re.search(r"\b(?:page|funnel)s?\b", text, re.I):
+        return (0, removed) not in receipts
+    if re.search(r"\b(?:deck|powerpoint|pptx)s?\b", text, re.I):
+        return not any(pos > 0 and done == removed for pos, done in receipts)
+    return not any(done == removed for _, done in receipts)
 
 
 _MEDIA_REPORT = re.compile(r"\b(?:your|the) (?:audio|recording|voice note|video) (?:says|said|shows|showed|mentions|contains|reveals)\b", re.I)
@@ -211,9 +227,42 @@ def in_scope(text):
     return " ".join(result)
 
 
+# Dates and durations are context, not measured outcomes. Mask only their
+# digits so the original separators still keep unrelated metrics apart.
+_MONTH = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|"
+          r"aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)")
+_DAY = r"(?:0?[1-9]|[12]\d|3[01])(?:st|nd|rd|th)?"
+_YEAR = r"(?:19|20)\d{2}"
+_PERIOD = re.compile(
+    r"(?<![\w$£€])(?:"
+    r"\d+(?:\s*(?:[-–]|to)\s*\d+)?(?:\s*[-–])?\s*(?:hours?|hrs?|days?|weeks?|months?|quarters?|years?|[hdw])"
+    r"|\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4}"
+    rf"|(?:{_DAY}\s+{_MONTH}|{_MONTH}\s+{_DAY})(?:,?\s+{_YEAR})?"
+    rf"|(?:in|during|since|from|until|year|q[1-4]|{_MONTH})\s+{_YEAR}"
+    rf"|for\s+{_YEAR}(?!\s+(?:new\s+)?(?:{MEASURES.pattern}))"
+    r"|q[1-4])\b", re.I,
+)
+
+
+def _mask_periods(text):
+    return _PERIOD.sub(lambda m: re.sub(r"\d", " ", m[0]), text)
+
+
 def metric_clauses(text):
     """Bind each number to its clause. Preserve thousands separators and unsplit ranges."""
+    text = _mask_periods(text)
     return re.split(r",\s+|[;|]\s*|\s+(?:and|but|with|versus|vs\.?)\s+", text, flags=re.I)
+
+
+def _scoped_clauses(text, *, web_context=False):
+    """Keep ownership across a list, reset it when the comparison changes subject."""
+    public = False
+    for clause in metric_clauses(text):
+        if _ACCOUNT_SUBJECT.search(clause):
+            public = False
+        elif _PUBLIC_SUBJECT.match(clause) and (web_context or _COMPETITOR.search(clause)):
+            public = True
+        yield public, clause
 
 
 def urls(value):
@@ -253,6 +302,8 @@ class Evidence:
         self.member = member
         self.sources, self.values, self.ok = set(), set(), set()
         self.measured = {}
+        self.public_measured = {}
+        self.public_values = set()
         self.out_of_scope = set()
         self.current_metrics = set()
         self.switched = False
@@ -290,6 +341,18 @@ class Evidence:
         self.sources.update(urls(scoped))
         observed = "\n".join(part for part in SPLIT.split(scoped) if not _NOT_OBSERVED.search(part))
         observed = _ZERO.sub("0 ", observed)
+        if _COMPETITOR.search(observed) and NUMBER.search(observed):
+            # A member can supply both sides. Only their own figures can
+            # contribute to derived account metrics such as cost per lead.
+            own = []
+            for part in SPLIT.split(observed):
+                if not _COMPETITOR.search(part):
+                    own.append(part)
+                    continue
+                for public, clause in _scoped_clauses(part):
+                    if public: self.remember(clause, public=True)
+                    else: own.append(clause)
+            observed = "\n".join(own)
         self.remember(observed, background=not current)
         for match in _UNKNOWN.finditer(scoped):
             self.current_metrics.add(metric_name(match[1] or match[2]))
@@ -308,6 +371,9 @@ class Evidence:
             scoped = re.sub(r"\battended\b", "showed", scoped, flags=re.I)
         try:
             data = measured_funnel.from_message(scoped)
+            # Preserve the original checks for ranges and multiple windows.
+            if data and _PERIOD.search(scoped):
+                data = measured_funnel.from_message(_mask_periods(scoped))
         except (ValueError, OverflowError):
             return
         calls = data.get("outbound", {})
@@ -334,34 +400,36 @@ class Evidence:
             if _SWITCH.search(text) or _FOREIGN.search(text) and _ACTIVE.search(text):
                 self.switched = True
 
-    def remember(self, facts, *, background=False):
+    def remember(self, facts, *, background=False, public=False):
         if not facts or (background and self.switched): return
         # Don't flatten unrelated fields: the price of an offer is not ad spend,
         # and a calendar count does not establish a lead count.
         if isinstance(facts, (list, tuple)):
-            for row in facts: self.remember(row, background=background)
+            for row in facts: self.remember(row, background=background, public=public)
             return
         if isinstance(facts, dict):
             for key, value in facts.items():
                 if isinstance(value, (dict, list, tuple)):
-                    self.remember(value, background=background)
+                    self.remember(value, background=background, public=public)
                 elif isinstance(value, (str, int, float)):
-                    self.remember(f"{_metric_label(str(key))} {value}", background=background)
+                    self.remember(f"{_metric_label(str(key))} {value}", background=background, public=public)
             return
         if not isinstance(facts, str): return
         with self.lock:
             self.sources.update(urls(facts))
+            values = self.public_values if public else self.values
+            measured = self.public_measured if public else self.measured
             for part in SPLIT.split(URL.sub("", facts)):
                 if background and _NOT_OBSERVED.search(part): continue
                 vals = numbers(part)
-                self.values.update(vals)
+                values.update(vals)
                 if vals:
                     for clause in metric_clauses(part):
                         for key, val in _pairs(clause):
                             if background and key in self.current_metrics: continue
                             val = _amount(val)
                             if key in _COUNTS and not val.isdecimal(): continue
-                            self.measured.setdefault(key, set()).add(val)
+                            measured.setdefault(key, set()).add(val)
 
     def record(self, name, status, facts=None):
         with self.lock:
@@ -374,7 +442,7 @@ class Evidence:
             if name == "photo_placement" and isinstance(facts, dict) and type(facts.get("position")) is int and type(facts.get("removed")) is bool:
                 self.photo_receipts.add((facts["position"], facts["removed"]))
             if name in READ or name == "site":
-                self.remember(facts)
+                self.remember(facts, public=name in WEB)
                 if name in DATA and isinstance(facts, dict):
                     if name == "crm_contacts" and type(facts.get("count")) is int:
                         self.remember(f"{facts['count']} contacts")
@@ -482,7 +550,7 @@ class Evidence:
     def _media_read(self):
         return bool(self.ok & {"audio_review", "video_review", "transcribe", "review_call"})
 
-    def _field_problem(self, key, value):
+    def _field_problem(self, key, value, *, public=False):
         key = _metric_label(key)
         value = value.strip(" .!").casefold()
         if value in {"", "unknown", "unavailable", "not available", "not provided", "null", "n/a"}:
@@ -495,7 +563,7 @@ class Evidence:
             return "off_topic"
         key = _report_metric(key)
         if not key: return ""
-        known = self.measured.get(key, ())
+        known = (self.public_measured if public else self.measured).get(key, ())
         if value in known: return ""
         # A JSON number can lack the currency or percentage suffix seen in the brief.
         # Never convert a different currency, unit, metric or an unknown into zero.
@@ -507,13 +575,13 @@ class Evidence:
                     return ""
         return "metric"
 
-    def checked_report(self, report):
+    def checked_report(self, report, *, public=False):
         """Filter each report field against this turn only. Never use any other
         proposed field as evidence. Preserve zero, reject invented totals in
         containers and handle decoded keys (including escaped field names).
         """
         if isinstance(report, list):
-            return [self.checked_report(item) for item in report]
+            return [self.checked_report(item, public=public) for item in report]
         if not isinstance(report, dict): return report
         result = {}
         for key, value in report.items():
@@ -526,10 +594,10 @@ class Evidence:
                 elif label in _REASON_FIELDS:
                     reason = "cause"
                 else:
-                    result[key] = self.checked_report(value)
+                    result[key] = self.checked_report(value, public=label in {"competitor", "competitors", "rival"})
                     continue
             else:
-                reason = "" if value is None else self._field_problem(key, str(value))
+                reason = "" if value is None else self._field_problem(key, str(value), public=public)
             if reason and self.gate != "blocked":
                 self.gate, self.reason = "rewritten", reason
             result[key] = None if reason else value
@@ -571,8 +639,7 @@ class Evidence:
             return "That draft didn't match the product brief. Which product detail should the ad focus on?"
         if self.no_script:
             from . import question_gate
-            if question_gate.unsolicited_script("", text) or re.match(
-                    r"^\s*(?:rep|caller|prospect|salesperson|setter|closer)\s*:", text.replace("*", ""), re.I):
+            if question_gate.unsolicited_script("", text, refused=True):
                 self.gate, self.reason = "blocked", "off_topic"
                 self.script_blocks += 1
                 return self.recovery
@@ -610,22 +677,32 @@ class Evidence:
                 if (numbers(stripped) & self.out_of_scope) - self.values and re.search(
                         r"\b(?:memberships?|subscriptions?|sales|sold|client|account|business)\b", stripped, re.I):
                     reason = "metric"
+            if stripped.lstrip().startswith(("{", "[")):
+                # The report verifier already checked both sides by key. A
+                # container name is not a prose attribution for the whole row.
+                stripped = re.sub(r'"(?:competitors?|rival)"\s*:\s*(?=[{\[])', "", stripped, flags=re.I)
             if not reason and not EXAMPLE.search(stripped) and (
                     OBSERVED.search(stripped) or SOLD_COUNT.search(stripped) or
+                    (self.public_values and measures(stripped) and (
+                        _ACCOUNT_SUBJECT.search(stripped) or _PUBLIC_SUBJECT.match(stripped))) or
+                    (_COMPETITOR.search(stripped) and measures(stripped)) or
                     re.search(r"\bI found \d+ (?:new )?(?:leads|sales|contacts|bookings)\b", stripped, re.I)):
                 stripped = _ZERO.sub("0 ", stripped)
-                values = numbers(re.sub(r"^\s*\d+[.)]\s+", "", stripped))
-                if values - self.values: reason = "metric"
-                elif values:
-                    # A known price, date or earlier question is not a measured account result.
-                    for clause in metric_clauses(stripped):
-                        keys = measures(clause)
-                        if keys:
-                            pairs = [(key, _amount(raw)) for key, raw in _pairs(clause)]
-                            if (numbers(clause) & values) - {v for _, v in pairs} or any(
-                                    v not in self.measured.get(key, ()) for key, v in pairs):
-                                reason = "metric"
-                                break
+                stripped = re.sub(r"^\s*\d+[.)]\s+", "", stripped)
+                for public, clause in _scoped_clauses(stripped, web_context=bool(self.public_values)):
+                    values = numbers(clause)
+                    if not values: continue
+                    known = self.public_values if public else self.values
+                    measured = self.public_measured if public else self.measured
+                    if values - known:
+                        reason = "metric"
+                        break
+                    if measures(clause):
+                        pairs = [(key, _amount(raw)) for key, raw in _pairs(clause)]
+                        if values - {v for _, v in pairs} or any(
+                                v not in measured.get(key, ()) for key, v in pairs):
+                            reason = "metric"
+                            break
             if reason:
                 if reason == "metric" and self.out_of_scope and "sale" in measures(stripped):
                     reason = "sales"
