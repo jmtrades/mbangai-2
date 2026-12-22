@@ -11,7 +11,7 @@ Two helpers, both rules only (no model):
 import re
 
 _LEAD = re.compile(r"^\W*(?:(?:hi+|hey+|hello+|hiya|yo|sup|morning|evening|afternoon|good\s+(?:morning|afternoon|evening)|alright|ok(?:ay)?\s+so|ok(?:ay)?|so|right|"
-                   r"quick\s+one|quick\s+q(?:uestion)?|question|urgent)\b(?:\s+(?:there|mate|team|guys))?[\s,:;.!\-]*)+", re.I)
+                   r"(?:please|pls|plz)(?=[\s,:;.!-]+(?:why|how|what|which|when|should|explain|tell me|can you explain|could you explain)\b)|quick\s+one|quick\s+q(?:uestion)?|question|urgent)\b(?:\s+(?:there|mate|team|guys))?[\s,:;.!\-]*)+", re.I)
 _TAIL = re.compile(r"[\s,.\-]*(?:\b(?:cheers|thanks(?:\s+(?:a\s+lot|so\s+much))?|thank\s+you|thx|ty)\b|-\s*help)[\s.!]*$", re.I)
 
 

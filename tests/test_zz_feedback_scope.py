@@ -148,3 +148,16 @@ def test_reworded_intro_and_two_answer_cycles_are_stopped():
     assert gate.bad_advice(q, previous, [previous, "Something else."])
     assert not gate.bad_advice(q, previous.replace("18", "63"), [previous])
     assert not gate.bad_advice("Can you repeat that advice?", previous, [previous])
+
+
+@pytest.mark.parametrize("intro", ["Please ", "Hey please ", "pls ", "plz "])
+@pytest.mark.parametrize("q", ["Why are people missing calls?", "What should I change first?",
+                               "How should I price this?", "How can I improve my offer?"])
+def test_politely_worded_question_does_not_repeat_a_script(intro, q):
+    from operator_ai import question_gate as gate
+    assert gate.bad_advice(intro+q, "Sales call script: Start here.", [])
+    plan = {"action": "tools", "calls": [{"tool": "edit", "request": "old script"}]}
+    assert gate.protect_answer(plan, intro+q, [])["calls"] == [{"tool": "coach", "question": intro+q}]
+    work = intro + "write me a sales script"
+    assert gate.strip_fill(work).lower().endswith("write me a sales script")
+    assert not gate.coach_question(work)
