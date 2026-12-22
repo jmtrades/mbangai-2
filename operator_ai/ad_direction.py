@@ -73,7 +73,7 @@ def _image_direction(brief):
 
 def facts(user):
     cid = member_context.FOR_CLIENT.get()
-    if cid:
+    if cid and not member_context.offer_scope.CURRENT.get():
         client = member_context._client(user, cid)
         profile = {k: v for k, v in client["facts"].items() if k not in client["unverified"]}
     else:

@@ -533,6 +533,11 @@ class Evidence:
     def check(self, text):
         if not self.member or not text or not text.strip(): return text
         from . import attribution, member_surface, member_face, voice_net, provider_scrub
+        from . import offer_scope
+        if offer_scope.conflicts(text, offer_scope.CURRENT.get()):
+            self.gate, self.reason = "blocked", "wrong_offer"
+            self.script_blocks += 1
+            return "That draft didn't match the product brief. Which product detail should the ad focus on?"
         if self.no_script:
             from . import question_gate
             if question_gate.unsolicited_script("", text) or re.match(

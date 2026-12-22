@@ -15,7 +15,7 @@ import contextvars, hashlib, urllib.parse, json, re, threading, time, traceback
 from . import db, llm, mbang, threads, tenancy, guardrails, voice_style, browse, usage, member_context, member_data_guard
 from .runtime import scrub, scrub_persona
 
-from . import turn_evidence
+from . import turn_evidence, offer_scope
 
 SOURCE = "agent"
 MAX_CALLS = 4
@@ -469,6 +469,7 @@ class Turn:
         self.last_save = time.time()
         evs = [e for e in self.events if e.get("t") != "delta"]
         db.x("UPDATE messages SET text=?, meta=? WHERE id=?", (self.text[:20000], json.dumps({"agent": 1, "status": status, "events": evs, "chat_client": getattr(self, "chat_client", None),
+             **({"product_brief": self.product_brief} if getattr(self, "product_brief", None) else {}),
              "deliverables": self.deliverables, "ms": int((time.time() - self.t0) * 1000),
              "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "w": WORKER_ID,
              **({"credits": self.cost_credits} if self.__dict__.get("cost_credits") else {}),
@@ -867,6 +868,9 @@ def _ops_doc_methodlab():
     except Exception: return ""
 
 def _hist(tid, limit=10):
+    # Prior offers are not evidence for a new product. For revisions, accept
+    # only the contiguous run of turns with this exact brief and active client.
+    scope = offer_scope.CURRENT.get()
     if not tid: return []
     rows = db.q("SELECT role, text, meta FROM messages WHERE thread_id=? ORDER BY id DESC LIMIT ?", (tid, limit))[::-1]
     out = []
@@ -875,6 +879,11 @@ def _hist(tid, limit=10):
         if not member_context.same_client(m, member_context.FOR_CLIENT.get()) or not member_context.usable_message(m): continue
         d = m.get("deliverables") or []
         out.append({"role": r["role"], "text": (r["text"] or "") + _att_text(m), "deliverables": d, "meta": m})
+    if scope:
+        for i in range(len(out) - 1, -1, -1):
+            m = out[i]["meta"]
+            if out[i]["role"] == "assistant" and m.get("status") != "running" and m.get("product_brief") != scope:
+                return out[i+1:]
     return out
 
 def _prior_turns(tid, limit):
@@ -2197,6 +2206,8 @@ def t_build(turn, sid, c, user):
         return {"tool": "build", "final": True, "deliverables": [], "ids": []}
     sk = c["skill"]; title = mbang.BY[sk]["title"]
     req = scrub(str(c.get("request") or "").strip())[:1900] or turn.user_text
+    if offer_scope.CURRENT.get():
+        req = scrub(turn.user_text)[:1900]
     if sk in ("optimise", "funnel", "kpis", "report"):
         scan = None
         turn.step(sid, label="Scanning your site, CRM, calls, and numbers…", status="running")
@@ -2222,7 +2233,7 @@ def t_build(turn, sid, c, user):
         # t976u: final, so the turn ends on the question. Without it the reply writer ran next and said "Here's your 2 ad images built" /
         # "Here's the webinar plan and script" with nothing built, nothing saved and credits charged for the writing.
         return {"tool": "build", "skill": sk, "title": title, "question": q, "deliverables": [], "ids": [], "final": True}
-    lock = c.get("locked") or {}
+    lock = {} if offer_scope.CURRENT.get() else c.get("locked") or {}
     if lock.get("mechanism") or lock.get("offer"):   # chained launch: the offer step named things; every later piece must reuse those exact names
         req = _lock_line(lock) + "\n\n" + req
     said = [h["text"] for h in _hist(turn.tid, 8)[:-1] if h["role"] == "user" and h["text"]][-4:]
@@ -2230,7 +2241,7 @@ def t_build(turn, sid, c, user):
         said = [x for x in said if not LEAD_MSG.search(x)]
         req += ("\n\nThe new client is NOT named. Don't assume they are any lead or prospect mentioned earlier in this chat: never reuse a lead's name, "
                 "words, situation or numbers. Write it for [client name], a typical ideal client of this offer, with fill-ins for their details.")
-    if said:   # facts the owner gave earlier in this chat outrank the saved profile ("my offer is now X")
+    if said and not offer_scope.CURRENT.get():   # facts the owner gave earlier in this chat outrank the saved profile ("my offer is now X")
         req += "\n\nEarlier in this chat the owner said (use these facts over the saved profile where they differ): " + " | ".join(scrub(x)[:300] for x in said)
     pbid, pbs = c.get("playbook"), c.get("pb_score")
     if not pbid:   # capmap-v1: a build of this skill whose ask matches one of the skill's course playbooks follows it
@@ -2602,8 +2613,10 @@ def _ad_set_prompt(item, cp, profile, kind):
     visual = item.get("opening_shot") or item.get("image_prompt") or profile.get("messaging") or profile.get("mechanism")
     if isinstance(visual, str) and "[" in visual: visual = ""
     if kind == "image" and visual:
+        if offer_scope.CURRENT.get():
+            visual = f"Product: {cp['offer']}. {visual}"
         return mbang._de_before_after(scrub(str(visual)))[:850]
-    action = item.get("cta") or "Learn more"
+    action = item.get("cta") or (cp.get("cta") if offer_scope.CURRENT.get() else None) or "Learn more"
     subject = profile.get("avatar") or profile.get("niche") or cp.get("eyebrow") or ""
     scene = str(visual or cp.get("sub") or cp["headline"])[:320]
     if kind == "video":
@@ -2731,7 +2744,7 @@ def run_confirmed_film(user, answers, thread_id=None, **_):
                   ORDER BY m.id DESC LIMIT 1""", (thread_id, user["username"], '%"film_render"%'), one=True)
     if not row or (for_client(thread_id, user) or None) != (answers.get("client") or None):
         raise AdSetUndeliverable("Reopen this chat to confirm the video.")
-    with member_context.for_saved_client(user, answers.get("client")):
+    with member_context.for_saved_client(user, answers.get("client")), offer_scope.bound(answers.get("product_brief")):
         job = creative_jobs.start(answers.get("kind","video"), user=user["username"], pro=client(), defer=True, ai=True,
                                   **answers["options"])
         if not job.get("id") or job["status"] != "queued" or job.get("source") == "inhouse":
@@ -2798,11 +2811,24 @@ def _render_ad_set(turn, sid, did, user, confirmed=False, stills=None):
     configured — the platform owner/coach on the owner tier, and an approved member workspace on the professional tier, inside
     that tier's caps. In-house is only the fallback (no key, approval off, cap exhausted, renderer down or busy).
     Renders run in the background; each card fills in as its file lands."""
+    d = mbang.deliverable(did)
+    brief = (d.get("meta") or {}).get("product_brief")
+    if brief and (d.get("meta") or {}).get("built_for_client") != member_context.FOR_CLIENT.get():
+        raise AdSetUndeliverable("Reopen the original client brief to confirm this ad set.")
+    with offer_scope.bound(brief):
+        return _render_package(turn, sid, did, d, user, confirmed, stills)
+
+
+def _render_package(turn, sid, did, d, user, confirmed, stills):
     from . import creative_jobs, full_build
-    d = mbang.deliverable(did); key = ((d.get("meta") or {}).get("ad_package") or {}).get("dir")
+    key = ((d.get("meta") or {}).get("ad_package") or {}).get("dir")
     pkg = full_build.ad_package(key) if key else []
     try: prof = member_context.profile(user)   # P9 #13
     except Exception: prof = {}
+    scope = offer_scope.CURRENT.get()
+    if scope and (not scope.get("offer") or not pkg or offer_scope.conflicts(json.dumps(pkg, ensure_ascii=False), scope)):
+        turn.step(sid, label="Review the product brief before rendering", status="blocked")
+        return 0
     if not pkg:   # outline-only build (AI off): still hand over real creatives, from plain lines built on the profile
         niche = str(__import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners")); result = str(prof.get("result") or ""); offer = str(prof.get("offer") or "the programme")
         pkg = [{"angle": "The problem", "hook": "One clear plan beats ten random tactics.", "headline": f"{niche[:1].upper() + niche[1:]}: stop guessing what works", "aspect": "4:5"},
@@ -3892,12 +3918,19 @@ def _creative_brief(kind, req, user):
     """Turn 'make me a video ad' into a concrete, ad-safe text-to-image/video prompt from the saved profile."""
     try: prof = member_context.profile(user)   # P9 #13
     except Exception: prof = {}
-    offer = str(prof.get("offer") or "a coaching programme"); niche = str(__import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners"))
+    scope = offer_scope.CURRENT.get() or offer_scope.resolve(req, saved=lambda: prof)
+    if scope and not scope.get("offer"):
+        return {"unavailable": True, "needs_product": True}, False
+    prof = scope or prof
+    offer = str(prof.get("offer") or "the requested offer")
+    niche = str(__import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="the intended buyer"))
     from . import ad_direction
     fb_head = ad_direction.copy_line(re.sub(r"(?i)^DEMO\s+", "", offer.strip()), 90, exact=True) if prof.get("offer") else ""
     image_fallback = {"prompt": f"Editorial photo for {offer} aimed at {niche}. Show the specific tool or material in use. "
                                "Natural light, generous negative space, no lettering or logos.",
                       "headline": fb_head, "cta": "Learn more" if fb_head else "", "angle": "The offer, stated plainly"}
+    if scope:
+        image_fallback = offer_scope.concept(scope)
     fallback = image_fallback if kind == "image" else {"prompt": "", "headline": "", "angle": "", "unavailable": True}
     if not (llm.available() or llm._proxied()): return fallback, False
     direction = ""
@@ -3927,8 +3960,12 @@ def _creative_brief(kind, req, user):
     try:
         from . import member_method
         guidance = member_method.writer_notes(kind, req)
-        out, _ = member_method.writer_chat(guidance, sysm, f"BUSINESS PROFILE: {mbang._context(user['username']) or '(none saved)'}\nUSER ASKED: {req[:800]}", json_mode=True, max_tokens=400, temperature=0.7)
+        context = offer_scope.context(scope) if scope else mbang._context(user["username"])
+        out, _ = member_method.writer_chat(guidance, sysm, f"BUSINESS PROFILE: {context or '(none saved)'}\nUSER ASKED: {req[:800]}", json_mode=True, max_tokens=400, temperature=0.7)
         if not isinstance(out, dict) or not isinstance(out.get("prompt"), str): return fallback, False
+        if scope and (offer_scope.conflicts(json.dumps(out, ensure_ascii=False), scope)
+                      or not offer_scope.names_product(out["prompt"], scope)):
+            return fallback, False
         pr = out["prompt"].strip()
         if len(pr.split()) < 8 or (kind == "video" and ("[" in pr or len(pr) > 850)): return fallback, False
         hl = str(out.get("headline") or "")
@@ -4081,8 +4118,8 @@ def t_creative(turn, sid, c, user):
         aspect = "16:9"
     if refs:
         aspect = refs[0]["aspect"]
-    turn.step(sid, label="Writing the creative brief from your profile", status="running")
-    req = scrub(str(c.get("prompt") or turn.user_text))
+    turn.step(sid, label="Writing the creative brief", status="running")
+    req = scrub(str(turn.user_text if offer_scope.CURRENT.get() else c.get("prompt") or turn.user_text))
     if order:
         req = order["command"]
     if kind == "video" and _vl.runtime(req) != seconds:
@@ -4186,7 +4223,7 @@ def t_creative(turn, sid, c, user):
                        hook=hook, seconds=seconds, copy=image_copy, confirmed_credits=amount)
         options.update(selected)
         row = paused_builds.request_confirm("film_render", user, {"options":options,"kind":kind,
-            "client":member_context.FOR_CLIENT.get(), "thread":turn.tid}, thread_id=turn.tid, need=amount)
+            "product_brief":offer_scope.CURRENT.get(), "client":member_context.FOR_CLIENT.get(), "thread":turn.tid}, thread_id=turn.tid, need=amount)
         if row.get("status") == "awaiting_confirm":
             turn.emit(paused_builds.card(row))
         turn.step(sid, label="Creative ready for review", status="done")
@@ -4617,6 +4654,7 @@ def run_turn(tid, mid, user, text):
     from . import meaning_guard as _mgq, task_events as _te_th
     _quiet_tok = _mgq.QUIET.set(True)
     _th_tok = _te_th.CHAT_THREAD.set(tid)
+    brief_token = offer_scope.CURRENT.set(None)
     client_token = member_context.FOR_CLIENT.set(None)
     turn = _live_for(tid, mid) or Turn(tid, mid, user)
     proof = turn.evidence
@@ -4627,6 +4665,7 @@ def run_turn(tid, mid, user, text):
         proof.member_input(text, current=True)
         return _run_turn(tid, mid, user, text)
     finally:
+        offer_scope.CURRENT.reset(brief_token)
         turn_evidence.CURRENT.reset(token)
         proof.log()
         member_context.FOR_CLIENT.reset(client_token)
@@ -4643,6 +4682,23 @@ def _run_turn(tid, mid, user, text):
         if not hasattr(turn, "chat_client"): turn.chat_client = for_client(tid, user)
         member_context.FOR_CLIENT.set(turn.chat_client)
     except Exception: member_context.FOR_CLIENT.set(None)
+    raw = getattr(turn, "raw_text", None) or text
+    previous = None
+    try:
+        if tid:
+            row = db.q("SELECT meta FROM messages WHERE thread_id=? AND role='assistant' AND id < ? ORDER BY id DESC LIMIT 1",
+                       (tid, mid), one=True)
+            meta = json.loads(row["meta"] or "{}") if row else {}
+            if (meta.get("status") == "done" and member_context.usable_message(meta)
+                    and member_context.same_client(meta, member_context.FOR_CLIENT.get())):
+                previous = meta.get("product_brief")
+        scope = offer_scope.resolve(raw, previous, lambda: member_context.profile(user))
+    except (LookupError, ValueError, TypeError):
+        scope = offer_scope.resolve(raw)
+    if scope:
+        turn.product_brief = scope
+        offer_scope.CURRENT.set(scope)
+        turn.discard_context = True  # don't write a one-off offer into personal memory
     try: member_data_guard.start(member_data_guard.spans_from_text(text) | {s for h in _hist(tid, 30) if h["role"] == "user" for s in member_data_guard.spans_from_text(h["text"])})   # t961u
     except Exception: member_data_guard.start()
     try:   # gp7: stories the member told us themselves may be used in copy; anything else first-person becomes a placeholder
@@ -4654,7 +4710,7 @@ def _run_turn(tid, mid, user, text):
             except Exception: turn.evidence.record("profile", "fail")
         _sg.MEMBER_TEXT.set("\n".join(_own)[:200000])   # set first: a memory read that fails must not lose what the member typed
         _un = (user or {}).get("username", "") if isinstance(user, dict) else str(user or "")   # nextround 15 Dec: list_ takes the username (the dict raised, so this was never set)
-        if _un and not member_context.FOR_CLIENT.get() and not _mmm.scenario(text): _sg.MEMBER_TEXT.set("\n".join(_own + [r.get("text") or "" for r in _mmm.list_(_un, kinds=_mmm.MEMBER_SAID, limit=200)])[:200000])   # only what the member told us: a chat recap quotes OUR reply
+        if _un and not scope and not member_context.FOR_CLIENT.get() and not _mmm.scenario(text): _sg.MEMBER_TEXT.set("\n".join(_own + [r.get("text") or "" for r in _mmm.list_(_un, kinds=_mmm.MEMBER_SAID, limit=200)])[:200000])   # only what the member told us: a chat recap quotes OUR reply
     except Exception: traceback.print_exc()
     try:
         if client():
@@ -4727,6 +4783,18 @@ def _run_turn(tid, mid, user, text):
                     turn.say("I’ve stopped drafting. I’ll answer your next question directly.")
                     return turn.finish()
                 text = turn.user_text = rest
+        if scope:
+            if tid and _ask_get(tid):
+                _ask_clear(tid)
+            if not getattr(turn, "att_kinds", None):
+                if not scope.get("offer"):
+                    turn.emit({"t": "plan", "how": "question", "tools": []})
+                    turn.say(offer_scope.QUESTION, pace=False)
+                    return turn.finish()
+                if previous and not previous.get("offer") and not offer_scope.STORE.search(raw):
+                    turn.emit({"t": "plan", "how": "product", "tools": []})
+                    turn.say(offer_scope.draft(scope))
+                    return turn.finish()
         if attached_creative.handle(turn, user):
             return turn.finish()
         failed_files = [i for i, value in enumerate(turn.evidence.attachments, 1) if value in ("unread", "unheard")]
@@ -4889,7 +4957,7 @@ def _run_turn(tid, mid, user, text):
         _ppa = None if (_answering or _pe_ask or _rv_ask or _cq or _launch) else _priced_page_action(text)   # C-12: 'build me a sales page' in a paying workspace = the priced build, quoted first
         if _ppa == "webinar_build" and webinarrun.chat_turn(turn, tid, user, text, force=True): return turn.finish()
         if _ppa == "funnel_build" and not _chal_ask and vslfunnel.chat_turn(turn, tid, user, text, force=True): return turn.finish()
-        if not member_context.FOR_CLIENT.get() and agent_lead.context_only(text):   # 'my niche is…, my goal is…': saved by member_memory.after_turn; just acknowledge
+        if not scope and not member_context.FOR_CLIENT.get() and agent_lead.context_only(text):   # 'my niche is…, my goal is…': saved by member_memory.after_turn; just acknowledge
             from . import member_memory
             got = member_memory.extract(text)
             turn.emit({"t": "card", "kind": "memory", "title": "Saved to your memory", "items": [member_memory.echo(x[1]) for x in got]})

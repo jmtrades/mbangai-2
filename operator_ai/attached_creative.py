@@ -329,7 +329,10 @@ def handle(turn, user):
         fresh = not selected and re.search(
             r"\b(?:make|create|build|design) (?:me )?(?:a |an )?(?:new |another )", text, re.I
         )
-        prior = {} if fresh else _target(turn, user["username"], client)
+        scope = member_context.offer_scope.CURRENT.get()
+        prior = {} if fresh or (scope and not selected) else _target(turn, user["username"], client)
+        if scope and prior and prior.get("product_brief") != scope:
+            raise EditHint("That ad belongs to another brief. Cancel the selection to start a new product ad.")
         # Keep the existing transcript-driven hook and variant editor for new cuts.
         movie = any(a.get("ext") in uploads.MOVIE_EXT for a in items)
         if (

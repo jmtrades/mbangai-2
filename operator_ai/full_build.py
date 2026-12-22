@@ -393,6 +393,10 @@ def build(skill, request, ev, ctx_line, r=None):
     note = (lambda m: r.note(m)) if r is not None else (lambda m: None)
     k = skill["key"]
     spine = runner(_w_spine if k == "webinar" else _a_spine, request, ctx_line, ev)
+    from . import offer_scope
+    scope = offer_scope.CURRENT.get()
+    if offer_scope.conflicts(str(spine), scope):
+        raise llm.LLMError("offer mismatch")
     if k == "webinar": spine = pin_webinar_offer(spine, ctx_line, request)
     note(f"Spine set in {time.time() - t0:.0f}s: " + (f"“{spine.get('title', '')}”, secrets: {', '.join(map(str, spine.get('secrets') or []))[:160]}" if k == "webinar"
          else "angles: " + ", ".join(str(a.get('name')) for a in (spine.get('angles') or []) if isinstance(a, dict))[:200]))
@@ -406,7 +410,12 @@ def build(skill, request, ev, ctx_line, r=None):
             futs[ex.submit(runner, _a_extras, spine, request, ctx_line, ev)] = ("extras", "Hooks bank and test plan")
         for f in as_completed(futs):
             key, label = futs[f]
-            try: results[key] = f.result(); note(f"Written: {label} ({time.time() - t0:.0f}s).")
+            try:
+                part = f.result()
+                if offer_scope.conflicts(str(part), scope):
+                    raise llm.LLMError("product copy mismatch")
+                results[key] = part
+                note(f"Written: {label} ({time.time() - t0:.0f}s).")
             except Exception as e:
                 failed.append(label)
                 why = llm.member_visible_fallback(e) if isinstance(e, llm.LLMError) and tenancy.is_client() else (llm.friendly(e) if isinstance(e, llm.LLMError) else type(e).__name__)
