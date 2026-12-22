@@ -369,29 +369,46 @@ export function MsgActions({ tid, mid, feedback, canRegen, onRegen }: { tid: num
   const [r, setR] = React.useState<number>(feedback?.rating ?? 0);
   const [thanks, setThanks] = React.useState("");
   const [ask, setAsk] = React.useState(""); const [note, setNote] = React.useState("");   // P9 #20: one optional question after a bare down-vote
+  const [saving, setSaving] = React.useState(false);
+  const clearThanks = React.useRef<number | undefined>(undefined);
+  React.useEffect(() => () => window.clearTimeout(clearThanks.current), []);
   const rate = async (v: number, n = "") => {
-    const nv = n ? v : r === v ? 0 : v; setR(nv);
+    if (saving) return;
+    const nv = n ? v : r === v ? 0 : v;
+    window.clearTimeout(clearThanks.current);
+    setSaving(true); setThanks("");
     try {
-      const res = await api<{ feedback: { ask?: string; preference?: { text: string } } }>(`${AG}/threads/${tid}/messages/${mid}/feedback`, { rating: nv, note: n });
-      const f = res?.feedback ?? {};
-      setAsk(f.ask ?? ""); setNote("");
-      setThanks(f.preference ? `Saved to Memory: “${f.preference.text}”. You can delete it there.` : nv === 1 ? "Thanks. I'll keep doing that." : nv === -1 && !f.ask ? "Noted. Tell me what to change and I'll redo it." : "");
-      setTimeout(() => setThanks(""), 5000);
-    }
-    catch { setR(r); }
+      const res = await api<{ feedback: { ask?: string; preference?: { text: string; scope?: string }; notice?: string } | null }>(
+        `${AG}/threads/${tid}/messages/${mid}/feedback`, { rating: nv, note: n });
+      const f = res.feedback ?? {};
+      setR(nv); setAsk(f.ask ?? ""); setNote("");
+      setThanks(f.notice ?? (f.preference
+        ? (f.preference.scope === "client" ? "Saved only in this client’s notes." : "Saved to Memory. You can delete it there.")
+        : nv === 1 ? "Thanks for the feedback." : nv === 0 ? "Rating removed." : f.ask ? "" : "Thanks for letting me know."));
+      clearThanks.current = window.setTimeout(() => setThanks(""), 5000);
+    } catch {
+      setThanks("Couldn’t save feedback. Try again.");
+    } finally { setSaving(false); }
   };
   const b = (on: boolean) => cn("inline-flex items-center rounded-md p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground", on && "text-foreground");
   return (
-    <span className="inline-flex items-center gap-0.5">
-      <button className={b(r === 1)} onClick={() => rate(1)} aria-label="Good answer" aria-pressed={r === 1} title="Good answer"><Thumb up filled={r === 1} /></button>
-      <button className={b(r === -1)} onClick={() => rate(-1)} aria-label="Bad answer" aria-pressed={r === -1} title="Needs work"><Thumb filled={r === -1} /></button>
+    <span className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-0.5" aria-busy={saving}>
+      <button disabled={saving} className={b(r === 1)} onClick={() => rate(1)} aria-label="Good answer" aria-pressed={r === 1} title="Good answer"><Thumb up filled={r === 1} /></button>
+      <button disabled={saving} className={b(r === -1)} onClick={() => rate(-1)} aria-label="Bad answer" aria-pressed={r === -1} title="Needs work"><Thumb filled={r === -1} /></button>
       {canRegen && <button className={b(false)} onClick={onRegen} aria-label="Regenerate" title="Answer again"><svg {...ic}><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8" /><path d="M21 3v5h-5" /></svg></button>}
-      {thanks && <span className="ml-1 text-[11.5px] text-muted-foreground">{thanks}</span>}
-      {ask && <form className="ml-1 inline-flex items-center gap-1" onSubmit={(e) => { e.preventDefault(); if (note.trim()) void rate(-1, note.trim()); }}>
+      {thanks && <span role="status" className="ml-1 text-[11.5px] text-muted-foreground">{thanks}</span>}
+      {ask && <form className="my-1 flex w-full min-w-0 flex-wrap items-center gap-1" onSubmit={(e) => { e.preventDefault(); if (note.trim()) void rate(-1, note.trim()); }}>
         <input aria-label={ask} value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder={`${ask} (optional)`}
-          className="h-7 w-56 rounded-md bg-card px-2 text-[12px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-        <button type="submit" className="rounded-md px-2 py-1 text-[12px] ring-1 ring-border hover:bg-muted">Send</button>
-        <button type="button" onClick={() => setAsk("")} className="rounded-md px-1.5 py-1 text-[12px] text-muted-foreground hover:bg-muted" aria-label="Skip">Skip</button>
+          className="h-8 min-w-0 basis-36 flex-1 rounded-md bg-card px-2 text-[12px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+        <button disabled={saving || !note.trim()} type="submit" className="rounded-md px-2 py-1 text-[12px] ring-1 ring-border hover:bg-muted">Send</button>
+        <button type="button" onClick={() => { setAsk(""); setNote(""); }} className="rounded-md px-1.5 py-1 text-[12px] text-muted-foreground hover:bg-muted" aria-label="Skip">Skip</button>
+        <span className="flex w-full flex-wrap gap-1">
+          {["Wrong client", "Repeated script", "Wrong numbers", "Missed my file"].map(label => (
+            <button key={label} type="button" disabled={saving} onClick={() => setNote(label)}
+              className="rounded-full border px-2 py-1 text-xs hover:bg-muted">{label}</button>
+          ))}
+        </span>
+        <span className="w-full text-xs text-muted-foreground">Style preferences may be saved for this business. Leave out private details.</span>
       </form>}
     </span>
   );

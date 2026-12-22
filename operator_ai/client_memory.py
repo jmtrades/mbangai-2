@@ -178,6 +178,31 @@ def _save_notes(o, cid, prof):
     db.x("UPDATE client_profiles SET profile=json_set(profile, '$.notes', json(?)), updated=? WHERE owner=? AND id=?",
          (json.dumps(prof.get("notes", [])), time.time(), o, cid))
 
+def feedback_note(user, cid, mid, text):
+    """Replace or withdraw only this answer's preference. Never resolve a name or evict a manual note."""
+    from contextlib import closing
+    _init()
+    owner = _who(user)
+    if text and _secret(text): return False
+    with closing(db.conn()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("SELECT profile FROM client_profiles WHERE owner=? AND id=? AND status='active'",
+                           (owner, cid)).fetchone()
+        if not row: return False
+        p = json.loads(row["profile"])
+        before = p.get("notes") or []
+        notes = [n for n in before if n.get("feedback_message") != mid]
+        now = time.time()
+        if text:
+            notes.append({"at": now, "text": text, "source": "feedback", "by": owner, "feedback_message": mid})
+        if notes == before: return True
+        if text and (len(notes) > MAX_NOTES or len(json.dumps({**p, "notes": notes})) > PROFILE_BYTES):
+            return False
+        conn.execute("UPDATE client_profiles SET profile=json_set(profile,'$.notes',json(?)), updated=? WHERE owner=? AND id=?",
+                     (json.dumps(notes), now, owner, cid))
+        return True
+
+
 def add_note(user, key, text):
     o = _who(user); c = _get(o, key)
     if not c: raise KeyError(key)

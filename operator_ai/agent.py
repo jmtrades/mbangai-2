@@ -6072,17 +6072,27 @@ def feedback(tid, user, mid, rating, note=""):
     r = db.q("SELECT meta FROM messages WHERE id=? AND thread_id=? AND role='assistant'", (mid, tid), one=True)
     if not r: raise KeyError(mid)
     m = json.loads(r["meta"] or "{}"); rating = 1 if rating > 0 else -1 if rating < 0 else 0
-    m["feedback"] = {"rating": rating, "note": scrub(str(note or ""))[:500], "at": time.time()} if rating else None
-    db.x("UPDATE messages SET meta=? WHERE id=?", (json.dumps(m, default=str), mid))
-    if rating:
-        from . import agent_memory
-        with open(agent_memory.scope_dir("feedback") / "log.jsonl", "a") as f:
-            f.write(json.dumps({"at": time.time(), "user": user["username"], "thread": tid, "message": mid, "rating": rating, "note": m["feedback"]["note"],
-                                "tools": sorted({e.get("tool") for e in m.get("events") or [] if e.get("t") == "step" and e.get("tool")})}) + "\n")
-    if not rating: return m["feedback"]
-    from . import member_prefs   # P9 #20: a note becomes a preference row they can see and delete; a bare down-vote asks one optional question
-    learned = member_prefs.from_feedback(user, rating, m["feedback"]["note"])
-    return {**m["feedback"], **({"preference": learned["saved"]} if learned["saved"] else {}), **({"ask": learned["ask"]} if learned["ask"] else {})}
+    from . import member_prefs, turn_evidence
+    # Always use the original turn. The member may have selected a different client since then.
+    eligible = "chat_client" in m and m.get("status") == "done" and not m.get("superseded")
+    clean, _, category = member_prefs.feedback_text(note, rating)
+    m["feedback"] = {"rating": rating, "note": clean, "at": time.time()} if rating else None
+    db.x("UPDATE messages SET meta=json_set(COALESCE(NULLIF(meta, ''), '{}'), '$.feedback', json(?)) WHERE id=? AND thread_id=?",
+         (json.dumps(m["feedback"]), mid, tid))
+    learned = {"saved": None, "ask": None}
+    if eligible:
+        learned = member_prefs.from_feedback(user, rating, note, client_id=m["chat_client"], message_id=mid)
+    turn_evidence.LOG.info("turn_feedback %s", json.dumps({
+        "rating": rating, "category": category, "saved": bool(learned["saved"]),
+        "scope": ("client" if m.get("chat_client") else "personal") if eligible else "answer_only",
+    }, separators=(",", ":")))
+    if not rating: return None
+    result = dict(m["feedback"])
+    if learned["saved"]: result["preference"] = learned["saved"]
+    if learned["ask"]: result["ask"] = learned["ask"]
+    if category == "refused": result["notice"] = "I saved the rating only. Leave out passwords, keys and system instructions."
+    elif clean and not learned["saved"]: result["notice"] = "Feedback recorded for this answer only."
+    return result
 
 def _unecho(reply, said):
     """The planner sometimes opens its reply by repeating the owner's message back; drop that echo."""

@@ -15,12 +15,12 @@ URL = re.compile(r"""https?://[^\s<>"'\[\]\x60]+""", re.I)
 NUMBER = re.compile(r"(?<!\w)(?:[$£€]\s*)?\d[\d,]*(?:\.\d+)?(?:%|[xk])?", re.I)
 CLAIM = re.compile(r"\b(?:I|we)(?:['’]ve| have)?\s+(?:(?:just|already|successfully)\s+)?"
                    r"(checked|pulled|looked (?:at|up|through)|audited|researched|watched|listened to|scanned|"
-                   r"updated|created|built|modified|edited|reviewed|read|fetched|analysed|analyzed)\b", re.I)
+                   r"updated|created|built|modified|edited|reviewed|read|fetched|analysed|analyzed|verified|inspected|accessed|queried)\b", re.I)
 OBSERVED = re.compile(
-    r"\b(?:your|our|their|the account|this campaign|you (?:have|had|got|spent|booked|generated)|"
+    r"\b(?:your|our|their|the account|this campaign|the campaign|you (?:have|had|got|spent|booked|generated)|"
     r"we (?:got|spent|booked|generated)|competitors?)\b.{0,80}?\b(?:spen[td]|roas|cpl|cpc|ctr|cac|"
     r"(?:cost per|booked) (?:lead|call)|conver(?:sion|ting|ted)|leads?|bookings?|followers?|appointments?|show rate|"
-    r"clicks?|impressions?|revenue|reach|sales)\b|\b(?:roas|cpl|ad spend|conversion rate)\s*(?:was|is|of|:|=)|"
+    r"clicks?|impressions?|revenue|reach|sales)\b|\b(?:roas|cpl|ctr|cpc|ad spend|conversion rate|show rate)\s*(?:was|is|of|:|=)|"
     r"\b(?:you|they|we) (?:spent|booked|generated)\b|\d[\d,]* (?:new )?(?:leads|bookings|followers) (?:yesterday|today|last|this)\b", re.I)
 MEASURES = re.compile(
     r"\b(?:roas|cpl|cpc|ctr|cac|spen[td]|(?:ad )?spend|(?:cost per|booked) (?:lead|call)|"
@@ -48,6 +48,11 @@ MISSING = {
     "write": "I couldn't confirm that change was saved. Check the workspace before relying on it.",
     "metric": "I don't have verified figures for that. Please share the report and date range or connect the account.",
 }
+
+
+def metric_clauses(text):
+    """Bind each number to its clause. Preserve thousands separators and unsplit ranges."""
+    return re.split(r",\s+|;\s*|\s+(?:and|but|with|versus|vs\.?)\s+", text, flags=re.I)
 
 
 def urls(value):
@@ -117,7 +122,9 @@ class Evidence:
                 vals = numbers(part)
                 self.values.update(vals)
                 if vals:
-                    for key in measures(part): self.measured.setdefault(key, set()).update(vals)
+                    for clause in metric_clauses(part):
+                        for key in measures(clause):
+                            self.measured.setdefault(key, set()).update(numbers(clause))
 
     def record(self, name, status, facts=None):
         with self.lock:
@@ -143,9 +150,11 @@ class Evidence:
         # Only read results. In particular a summary generated from a query is not a source.
         data = {k: v for k, v in data.items() if k not in (
             "tool", "query", "request", "final", "ok", "answer", "summary", "message", "status", "diagnosis", "credits")}
+        if name in DATA and (data.get("demo") or data.get("practice") or data.get("mode") == "practice"):
+            return self.record(name, "empty")
         if name == "ads_analyse" and not any(k in data for k in ("spend", "roas", "platforms", "totals")):
             # A run id or practice result alone is never proof of live data.
-            return
+            return self.record(name, "empty")
         if name == "coach" and step == "done": return self.record("coach", "ok")
         if name in WEB and not any(data.get(k) for k in ("sources", "read", "page_text", "text", "items")):
             data = {}
@@ -163,10 +172,12 @@ class Evidence:
             return "" if required in self.ok else "media"
         if verb in ("updated", "created", "built", "modified", "edited"):
             return "" if self.ok & WRITE else "write"
+        if re.search(r"\b(?:video|recording|audio|voice note)\b", target) and not re.search(r"\b(?:status|link|file size|campaign|account)\b", target):
+            return "" if self.ok & {"video_review", "audio_review", "review_call", "transcribe", "attachment"} else "media"
         if re.search(r"\b(?:ads?|campaigns?|roas|ad account)\b", target):
             need = {"ads_analyse", "gads_perf", "ads_report", "analytics"}
         elif re.search(r"\b(?:crm|leads?|contacts?|pipeline)\b", target): need = {k for k in DATA if "crm" in k or "pipeline" in k}
-        elif "calendar" in target: need = {"calendar", "crm_slots", "crm_week"}
+        elif "calendar" in target: need = {"calendar", "booking_events", "crm_slots", "crm_week"}
         elif verb == "researched" or re.search(r"\b(?:site|website|web|competitor|instagram)\b", target): need = WEB
         elif "page" in target: need = {"browse", "review_work", "asset_lookup"}
         else: need = READ
@@ -187,10 +198,13 @@ class Evidence:
                 if values - self.values: reason = "metric"
                 elif values:
                     # A known price, date or earlier question is not a measured account result.
-                    supported = set()
-                    for key in measures(stripped): supported.update(self.measured.get(key, ()))
-                    if not measures(stripped): supported = self.values
-                    if values - supported: reason = "metric"
+                    for clause in metric_clauses(stripped):
+                        keys = measures(clause)
+                        if keys:
+                            supported = set().union(*(self.measured.get(key, ()) for key in keys))
+                            if (numbers(clause) & values) - supported:
+                                reason = "metric"
+                                break
             if reason:
                 self.gate, self.reason = "blocked", reason
                 part = (" " if part[:1].isspace() else "") + MISSING[reason] + ("\n" if part.endswith("\n") else "")

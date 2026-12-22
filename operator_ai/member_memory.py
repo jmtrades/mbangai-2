@@ -30,7 +30,7 @@ VALUE = {"conversation": 0, "coaching": 1, "deliverable": 2, "progress": 3, "fac
 PROTECTED_KINDS = ("goal",)
 MEMBER_SAID = ("fact", "preference", "goal", "progress")   # kinds taken from the member's own words; the rest (chat recaps, coaching, deliverables, advice) quote what the assistant wrote
 TOMBSTONE_TTL = 900.0             # seconds a deletion keeps cancelling automatic writes for that key (a long research/agent turn)
-EXPLICIT_SOURCES = ("remembered", "added", "edited", "manual")   # the member said it in so many words: overrides a tombstone and clears it
+EXPLICIT_SOURCES = ("remembered", "added", "edited", "manual", "your feedback")   # the member said it in so many words: overrides a tombstone and clears it
 _READY, _RL = set(), threading.Lock()
 SCHEMA = ["CREATE TABLE IF NOT EXISTS member_memory(id INTEGER PRIMARY KEY, username TEXT NOT NULL, kind TEXT NOT NULL, key TEXT, text TEXT NOT NULL, "
           "source TEXT, thread_id INTEGER, created REAL, updated REAL)",

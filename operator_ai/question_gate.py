@@ -161,11 +161,26 @@ def unsolicited_script(text, answer):
 def bad_advice(text, answer, previous, corrected=False):
     if not (corrected or coach_question(text)): return False
     if unsolicited_script(text, answer) or (corrected and unsolicited_script("", answer)): return True
+    if not previous or re.search(r"\b(?:repeat|remind|again|same answer)\b", text, re.I) and not corrected:
+        return False
+    # The same answer with a different greeting or one extra sentence is still a loop.
+    # Compare short contiguous phrases, not just shared business vocabulary. A changed
+    # number can be a legitimate recalculation. Keep it even when the prose is similar.
     def words(s):
-        return " ".join(re.findall(r"\w+", s.lower()))
-    a = words(answer or "")
-    return bool(previous and len(a) > 100 and a == words(previous[-1]) and
-                not re.search(r"\b(?:repeat|remind|again|same answer)\b", text, re.I))
+        return re.findall(r"\w+", (s or "").lower()[:20000])
+    def phrases(tokens):
+        return set(zip(tokens, tokens[1:], tokens[2:], tokens[3:]))
+    current = words(answer)
+    if len(" ".join(current)) <= 100: return False
+    for old in previous[-2:]:
+        prior = words(old)
+        if current == prior: return True
+        if min(len(current), len(prior)) < 28: continue
+        if re.findall(r"\d+", old or "") != re.findall(r"\d+", answer or ""): continue
+        a, b = phrases(current), phrases(prior)
+        if len(a) >= 20 and len(a & b) >= 0.90 * max(len(a), len(b)):
+            return True
+    return False
 
 
 def recovery(text):
