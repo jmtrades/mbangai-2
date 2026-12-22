@@ -9,6 +9,7 @@ from PIL import Image
 
 from operator_ai import (
     agent,
+    agent_research_ads,  # Match production tool registration for every upload test.
     attached_creative,
     llm,
     member_context,
@@ -307,3 +308,30 @@ def test_slow_local_ocr_does_not_block_photo_decode_or_inherit_credentials(monke
         finally:
             release.set()
         assert result.result(timeout=5) == "Visible ceramic mug text"
+
+
+def test_research_wrapper_preserves_attachment_and_only_enriches_unscoped_briefs(monkeypatch):
+    from operator_ai import offer_scope
+
+    def observed(kind, req, user, *, attachment=None):
+        return req, attachment
+
+    monkeypatch.setattr(agent, "_creative_brief", observed)
+    monkeypatch.setattr(agent_research_ads, "brief_context", lambda: "Prior fitness coach")
+    agent_research_ads._wrap_brief()
+    agent_research_ads._wrap_brief()
+    user = {"username": "demo"}
+    prompt = "Make an ad from my photo"
+    for asset in ({}, {"photo": "A ceramic cup", "brief": "Wheel-thrown"}):
+        copy, data = agent._creative_brief("image", prompt, user, attachment=asset)
+        assert copy == prompt and data is asset
+    store = "Make me an ecom ad for coffee cups"
+    assert agent._creative_brief("image", store, user) == (store, None)
+    with offer_scope.bound({"offer": "Ceramics"}):
+        assert agent._creative_brief("image", prompt, user) == (prompt, None)
+    token = member_context.FOR_CLIENT.set("DEMO-other")
+    try:
+        assert agent._creative_brief("video", prompt, user) == (prompt, None)
+    finally:
+        member_context.FOR_CLIENT.reset(token)
+    assert agent._creative_brief("image", prompt, user) == (prompt + "\n\nPrior fitness coach", None)

@@ -187,7 +187,14 @@ TOOL_DOC = """- ad_research: research what ads are winning in the user's niche (
 def _wrap_brief():
     orig = agent._creative_brief
     if getattr(orig, "_w3", False): return
-    def wrapped(kind, req, user):
+    def wrapped(kind, req, user, *, attachment=None):
+        # The latest workspace research has no binding to this upload,
+        # client or store brief. Preserve the writer's keyword-only contract.
+        if attachment is not None:
+            return orig(kind, req, user, attachment=attachment)
+        from . import offer_scope
+        if member_context.FOR_CLIENT.get() or offer_scope.CURRENT.get() or offer_scope.STORE.search(req or ""):
+            return orig(kind, req, user)
         ctx = ""
         try: ctx = brief_context()
         except Exception: ctx = ""
