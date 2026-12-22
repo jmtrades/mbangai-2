@@ -162,13 +162,34 @@ def interrupts_intake(text):
         r"i (?:already told you|asked (?:you |about )|meant)|i['’]?m asking|that['’]?s not what i asked)\b", t, re.I))
 
 
-def unsolicited_script(text, answer):
-    """Protect advice turns from an off-topic script even if the planner replies inline."""
+# Match the visible line start even inside a quote, heading or list.
+# Keep this view local to the check. The member's formatting stays intact.
+_PREFIX = re.compile(r"^(?:[ \t]*(?:>|[-+•]|\d{1,4}[.)])){1,6}[ \t]*", re.M)
+_SCRIPT_HEADING = re.compile(
+    r"^[ \t]*(?:here(?:['’]s| is) (?:your |a |the )?)?"
+    r"(?:(?:sales|video|call|cold|outreach|ad|vsl|dm|phone|discovery|follow.up)[ \t]+){0,3}"
+    r"script(?:[ \t]*:|[ \t]+for\b|[ \t]*$)", re.I | re.M)
+_ROLE = r"(?:rep|caller|prospect|salesperson|setter|closer)"
+# A role followed by an operational task can be a checklist rather than dialogue.
+_TEAM_TASK = re.compile(
+    r"^[ \t]*(?:rep|caller|setter|closer|salesperson)[ \t]*:[ \t]*"
+    r"(?:check|review|compare|track|measure|monitor|audit|log|calculate|record)\b[^?\n]*$", re.I | re.M)
+_SPEAKER = re.compile(r"^[ \t]*(?:" + _ROLE + r"|you|lead)[ \t]*:", re.I | re.M)
+_FIRST_LINE = re.compile(
+    r"^[ \t]*(?:" + _ROLE + r"[ \t]*:|(?:you|lead)[ \t]*:[ \t]*(?:[\"“‘']|(?:hi|hey|hello)\b))",
+    re.I | re.M)
+
+
+def unsolicited_script(text, answer, *, refused=False):
+    """Recognize stale dialogue before routing and before a streamed line is shown."""
     if not answer or re.search(r"\b(?:example|wording|say|phrasing|sound like|how to write|script|dialogue|template)\b", text, re.I):
         return False
-    return bool(re.search(r"^\s*(?:here(?:['’]s| is) (?:your |a |the )?)?(?:(?:sales|video|call|cold|outreach|ad|vsl|dm|phone|discovery|follow.up)\s+){0,3}script(?:\s*[:\n]|\s+for\b)",
-                          re.sub(r"[*#_]", "", answer), re.I) or
-                len(re.findall(r"(?im)^\s*(?:rep|caller|prospect|salesperson|setter|closer|you|lead)\s*:", answer)) >= 3)
+    visible = _PREFIX.sub("", re.sub(r"[*#_~\x60]", "", answer.replace("\r\n", "\n")))
+    visible = _TEAM_TASK.sub("", visible)
+    # After an explicit refusal a stream must not wait for three speakers.
+    # A standalone label like "Lead: check attribution" is not dialogue.
+    return bool(_SCRIPT_HEADING.search(visible) or (refused and _FIRST_LINE.search(visible))
+                or len(_SPEAKER.findall(visible)) >= 3)
 
 
 def bad_advice(text, answer, previous, corrected=False):

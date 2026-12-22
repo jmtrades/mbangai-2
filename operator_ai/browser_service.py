@@ -348,19 +348,33 @@ def linked_profiles(hrefs):
     return found
 
 
-def html_profiles(htm):
+def html_profiles(htm, page_url=""):
     from html.parser import HTMLParser
 
     class Anchors(HTMLParser):
+        base = None
+
         def handle_starttag(self, tag, attrs):
+            if tag == "base" and self.base is None and "href" in dict(attrs):
+                self.base = dict(attrs)["href"] or ""
             if tag == "a" and len(hrefs) < 500:
                 hrefs.append(dict(attrs).get("href"))
 
     hrefs = []
+    parser = Anchors()
     try:
-        Anchors().feed(htm[:2_000_000])
+        parser.feed(htm[:2_000_000])
     except (ValueError, AssertionError):
         return []
+    # Browser anchors inherit the document scheme. Expand only explicit
+    # network paths on secure pages, then apply the same strict allowlist.
+    if page_url and page_url.lower().startswith("https://"):
+        try:
+            base = urllib.parse.urlsplit(urllib.parse.urljoin(page_url, parser.base or ""))
+            if base.scheme == "https" and base.hostname:
+                hrefs = ["https:" + h if isinstance(h, str) and h.startswith("//") else h for h in hrefs]
+        except ValueError:
+            pass  # Invalid base. Only absolute HTTPS links are eligible.
     return linked_profiles(hrefs)
 
 

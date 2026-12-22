@@ -100,6 +100,18 @@ def selection(previous, number):
     return ""
 
 
+_CSV_INCOMPLETE = "The file is incomplete. Please upload a smaller date range so I can check the totals."
+_CSV_UNSAFE = (
+    "I couldn’t verify the totals. Please upload the detail rows without totals or subtotals, "
+    "with complete dates and one currency per file."
+)
+_TOTAL_ROW = re.compile(r"(?:(?:grand\s+)?totals?|sub[ -]?totals?)\s*:?", re.I)
+_TOTAL_ASK = re.compile(
+    r"\b(?:spend|spent|costs?|sales|revenue|roas|return on ad spend|best day|highest|"
+    r"totals?|sum|add up|how much|performance|analy[sz]e|analysis|calculate|numbers)\b", re.I
+)
+
+
 def answer(turn, purpose, user, facts=""):
     from . import agent, llm, member_method, guardrails
 
@@ -109,6 +121,11 @@ def answer(turn, purpose, user, facts=""):
     history = [] if getattr(turn, "discard_context", False) else agent._prior_turns(turn.tid, 8)
     turn.scoped_draft = True
     turn.emit({"t": "plan", "how": "answer", "tools": ["answer"]})
+    if purpose == "attachment" and facts in (_CSV_INCOMPLETE, _CSV_UNSAFE) and _TOTAL_ASK.search(raw):
+        # Never let the writer replace a failed calculation with a guess.
+        turn.step("read", status="blocked", label="Check the spreadsheet", tool="attachment")
+        turn.say(facts, pace=False)
+        return
     if purpose == "revision":
         last = next(
             (h["text"] for h in reversed(history) if h["role"] == "assistant"), ""
@@ -195,11 +212,7 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
             )
         if not reply.strip():
             raise ValueError()
-        if facts and re.search(
-            r"\b(?:spend|revenue|roas|return on ad spend|best day|highest|totals?)\b",
-            raw,
-            re.I,
-        ):
+        if facts and _TOTAL_ASK.search(raw):
             # Preserve verified figures even when the writer omits or changes them.
             if re.search(r"\bROAS\s+[\d,.]+x", facts):
                 reply = "\n".join(
@@ -230,17 +243,20 @@ def csv_facts(turn, user):
         if a.get("ext") == "csv":
             data = uploads.load(user["username"], a["id"]) or {}
             if data.get("partial"):
-                return "The file is incomplete. Please upload a smaller date range so I can check the totals."
-            report = csv_report(data.get("text", ""))
+                return _CSV_INCOMPLETE
+            report = csv_report(data.get("text", ""), invalid=_CSV_UNSAFE)
+            if report == _CSV_UNSAFE:
+                return report
             if report:
                 out.append(report)
     return "\n".join(out)
 
 
-def csv_report(text):
+def csv_report(text, *, invalid=""):
     """Compute totals only for unambiguous, complete money columns. Aggregate dates before ranking."""
     import csv
     import io
+    from datetime import date
     from decimal import Decimal, InvalidOperation
 
     try:
@@ -249,18 +265,21 @@ def csv_report(text):
 
         def column(pattern):
             matches = [k for k in fields if re.fullmatch(pattern, k.strip(), re.I)]
-            return matches[0] if len(matches) == 1 else None
+            if len(matches) > 1:
+                raise ValueError("Ambiguous column")
+            return matches[0] if matches else None
 
         cost = column(r"(?:amount spent|spend|ad spend|cost)(?: \([A-Z]{3}\))?")
         revenue = column(
             r"(?:revenue|sales value|purchase conversion value|purchases conversion value)(?: \([A-Z]{3}\))?"
         )
-        day = column(r"date|day|reporting starts")
         if not cost or not revenue:
             return ""
+        day = column(r"date|day|reporting starts")
         currency = column(r"(?:account )?currency(?: code)?")
         if len({f.strip().casefold() for f in fields}) != len(fields):
-            return ""
+            return invalid
+        labels = [k for k in fields if k not in (cost, revenue, currency)]
         money = set()
         codes = set(re.findall(r"\(([A-Z]{3})\)", (cost + revenue).upper()))
 
@@ -273,38 +292,58 @@ def csv_report(text):
             return Decimal(s.lstrip("$£€").replace(",", ""))
 
         dates = {}
+        summary = None
+        non_iso = False
         spend = sales = Decimal(0)
-        for r in data:
-            if None in r:
-                return ""
+        for i, r in enumerate(data):
+            if None in r or None in r.values():
+                return invalid
+            # A labelled total can be first or last. Reconcile both amounts
+            # against the detail rows instead of adding the same money twice.
+            markers = [r[k].strip() for k in labels if _TOTAL_ROW.fullmatch(r[k].strip())]
+            if summary and summary[0] != 0:
+                return invalid
             if currency:
-                code = (r.get(currency) or "").strip().upper()
-                if not re.fullmatch("[A-Z]{3}", code):
-                    return ""
-                codes.add(code)
+                code = r[currency].strip().upper()
+                if code or not markers:
+                    if not re.fullmatch("[A-Z]{3}", code):
+                        return invalid
+                    codes.add(code)
             x, y = number(r[cost]), number(r[revenue])
+            if markers:
+                if (summary or len(markers) != 1 or markers[0].lower().startswith("sub")
+                        or (day and r[day].strip() and not _TOTAL_ROW.fullmatch(r[day].strip()))):
+                    return invalid
+                summary = (i, x, y)
+                continue
+            if labels and not any(r[k].strip() for k in labels):
+                return invalid
             spend += x
             sales += y
             if day:
                 d = r[day].strip()
-                if not re.fullmatch(r"\d{4}-\d\d-\d\d", d):
-                    day = None
-                else:
+                if not d:
+                    return invalid
+                if re.fullmatch(r"\d{4}-\d\d-\d\d", d):
+                    date.fromisoformat(d)  # Validate the calendar date before ranking.
                     a, b = dates.get(d, (0, 0))
                     dates[d] = (a + x, b + y)
-        if not spend or len(money) > 1 or len(codes) > 1:
-            return ""
+                else:
+                    non_iso = True
+        if summary and summary[1:] != (spend, sales):
+            return invalid
+        if not spend or len(money) > 1 or len(codes) > 1 or (dates and non_iso):
+            return invalid
         code = next(iter(codes), "")
         symbol = {"USD": "$", "GBP": "£", "EUR": "€"}.get(code, code)
         if money and code and symbol not in money:
-            return ""
+            return invalid
         unit = next(iter(money), symbol)
         result = f"Spend {unit}{spend:,.2f} · Revenue {unit}{sales:,.2f} · ROAS {sales/spend:.2f}x"
         ranked = {d: b / a for d, (a, b) in dates.items() if a}
-        if day and ranked:
-            result += " · Highest daily ROAS " + ", ".join(
-                d for d, v in ranked.items() if v == max(ranked.values())
-            )
+        if ranked:
+            best = max(ranked.values())
+            result += " · Highest daily ROAS " + ", ".join(d for d, v in ranked.items() if v == best)
         return result
     except (KeyError, InvalidOperation, ValueError, AttributeError, csv.Error):
-        return ""
+        return invalid

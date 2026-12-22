@@ -478,27 +478,10 @@ def handle(turn, user):
         is_slide = bool(re.search(r"\b(?:slides?|deck|pptx|powerpoint)\b", text, re.I))
         slot = 0
         if is_slide:
-            match = re.search(r"\bslide\s*(?:number\s*)?#?\s*(\d{1,3})\b", text, re.I)
-            ordinal = re.search(
-                r"\b(first|second|third|fourth|fifth|cover|title) slide\b", text, re.I
-            )
-            if match:
-                slot = int(match[1])
-            elif ordinal:
-                slot = {
-                    "first": 1,
-                    "second": 2,
-                    "third": 3,
-                    "fourth": 4,
-                    "fifth": 5,
-                    "cover": 1,
-                    "title": 1,
-                }[ordinal[1].lower()]
-            if not slot or re.search(
-                r"\bslides\b|\d\s*(?:,|and|&|to|-)\s*(?:slide )?\d|\b(?:funnel|registration page)\b",
-                text,
-                re.I,
-            ):
+            from .photo_destination import single_slide
+
+            slot = single_slide(text)
+            if slot is None:
                 raise PlacementError(
                     "Which single slide should use the photo? For example, say “Add the attached photo to slide 2”."
                 )
