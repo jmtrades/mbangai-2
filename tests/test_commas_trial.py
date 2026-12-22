@@ -442,3 +442,79 @@ def test_trial_credits_setting(app, trial, monkeypatch):
     with tenancy.use(other):
         assert credits.config()["plans"]["membership"]["monthly_credits"] == 50_000
     assert credits.config()["plans"]["membership"]["monthly_credits"] == 50_000
+
+
+@pytest.mark.parametrize("flag", [1, True, "1"])
+def test_zero_amount_trial_flag_starts_once(app, trial, flag):
+    c, tid = owner(app)
+    order = buy(c, trial)
+    ev = started(order, is_free_trial=flag)
+    assert ev["type"] == "subscription.created" and ev["data"]["amount"] == 0
+    assert ev["data"]["subscription"]["status"] == "active"
+    assert deliver(app, ev) == "trial"
+    assert deliver(app, ev) == "duplicate"
+    assert unlocked(tid) and allowance(tid) == ("membership", 3000, 3000)
+
+
+@pytest.mark.parametrize("flag", [1, True, "1", 1.0, "yes"])
+def test_trial_or_unknown_flag_cannot_confirm_payment(app, merchant, flag):
+    c, tid = owner(app)
+    ev = event(buy(c, merchant))
+    ev["data"]["subscription"]["is_free_trial"] = flag
+    assert deliver(app, ev) == "review"
+    assert not unlocked(tid)
+
+
+@pytest.mark.parametrize("flag", [0, False, "0"])
+def test_nontrial_flag_allows_verified_payment(app, merchant, flag):
+    c, tid = owner(app)
+    ev = event(buy(c, merchant))
+    ev["data"]["subscription"]["is_free_trial"] = flag
+    assert deliver(app, ev) == "paid"
+    assert unlocked(tid)
+
+
+def test_pending_trial_with_one_zero_transaction(app, trial, monkeypatch):
+    c, tid = owner(app)
+    item, body = buy(c, trial)
+    ref = body["metadata"]["mbang_order"]
+    now = time.time()
+    sub = {"user_id": "buyer", "subscription_status": "active", "created_at": iso(now),
+           "next_renewal_date": iso(now + 7 * DAY)}
+    # A prior webhook marked for review cannot be replayed with the same event ID.
+    with C._store() as conn:
+        conn.execute("INSERT INTO commas_events VALUES(?,?,?,?,?,?)",
+                     ("review-" + ref, ref, "subscription.created", "", now, "review"))
+    assert c.get("/api/membership").json()["active"] is False
+    zero = {"amount": 0, "fan": {"id": "buyer"}, "product": {"id": item}}
+    rows = [zero]
+
+    def api(verb, path, **kw):
+        assert verb == "GET"
+        if path == f"checkout-sessions/{item}/transactions":
+            return {"transactions": rows}
+        assert path == f"checkout-sessions/{item}/subscriptions"
+        return {"subscriptions": [sub]}
+
+    monkeypatch.setattr(C, "_api", api)
+
+    def check():
+        with db.use(db.DB):
+            db.x("UPDATE commas_orders SET last_check=0 WHERE ref=?", (ref,))
+        return c.post(CHECK, json={"order": ref}).json()["confirmed"]
+
+    for bad in ({"amount": None}, {"amount": 1}, {"refunds": [{}]}, {"status": "failed"},
+                {"fan": {"id": "other"}}, {"product": {"id": "other"}}, {"currency": "CAD"}):
+        rows = [{**zero, **bad}]
+        assert not check() and not unlocked(tid)
+    rows = [zero, zero]
+    assert not check()
+    rows = [zero]
+    sub["subscription_status"] = "cancelled"
+    assert not check() and not unlocked(tid)
+    sub["subscription_status"] = "active"
+    assert check() and unlocked(tid)
+    assert c.get("/api/membership").json()["active"] is True
+    assert C.trial(tid) and allowance(tid) == ("membership", 3000, 3000)
+    assert deliver(app, started((item, body), is_free_trial=1)) == "duplicate"
+    assert allowance(tid) == ("membership", 3000, 3000)
