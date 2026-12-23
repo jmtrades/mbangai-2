@@ -935,6 +935,7 @@ EVENT_MATRIX = {
     "received": {"Q": {"*": ["PageView"]}, "S": {"*": ["PageView"]}, "H": {"*": ["PageView"]}, "": {"*": ["PageView"]}},
 }
 def _ai_footer():
+    from . import sites
     return sites.ai_footer_on()
 
 def pixel_events(page, route, state, px=None):
