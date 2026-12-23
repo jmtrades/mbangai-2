@@ -726,7 +726,8 @@ class Turn:
         try:   # R10: ad budgets in a reply are written in the account's currency ('$20/day' for a GBP account becomes '£20/day'; a relabel)
             _u = getattr(self, "user", None)
             if isinstance(_u, dict) and _u.get("username") and self.text and not self.__dict__.get("_sourced_text"):
-                _cur = Turn._card_currency(self) or member_context.account_currency(_u["username"], getattr(self, "user_text", None))
+                # v5 P1-2: a symbol the member typed here or earlier in the chat stands; else only a known ad account's currency is used
+                _cur = Turn._card_currency(self) or ("" if member_context.typed_currency(getattr(self, "user_text", None)) else member_context.ad_account_currency(_u["username"]))
                 if _cur: self.text = member_context.ad_budget_currency(self.text, _cur)
         except Exception: pass
         if _member_facing(getattr(self, "user", None)):
@@ -4782,7 +4783,7 @@ def run_turn(tid, mid, user, text):
     _quiet_tok = _mgq.QUIET.set(True)
     _th_tok = _te_th.CHAT_THREAD.set(tid)
     brief_token = offer_scope.CURRENT.set(None)
-    client_token = member_context.FOR_CLIENT.set(None)
+    client_token = member_context.FOR_CLIENT.set(None); member_context.THREAD_CURRENCY.set("")
     turn = _live_for(tid, mid) or Turn(tid, mid, user)
     proof = turn.evidence
     token = turn_evidence.CURRENT.set(proof)
@@ -4809,6 +4810,8 @@ def _run_turn(tid, mid, user, text):
         if not hasattr(turn, "chat_client"): turn.chat_client = for_client(tid, user)
         member_context.FOR_CLIENT.set(turn.chat_client)
     except Exception: member_context.FOR_CLIENT.set(None)
+    try: member_context.THREAD_CURRENCY.set(next((c for c in (workers.currency_typed(h["text"][:4000]) for h in reversed(_prior_turns(tid, 30)) if h["role"] == "user") if c), ""))   # v5 P1-2
+    except Exception: pass
     raw = getattr(turn, "raw_text", None) or text
     from . import attached_creative
     previous = None
@@ -4932,7 +4935,8 @@ def _run_turn(tid, mid, user, text):
                 return turn.finish()
             from . import dm_reply as _dmr   # v5 P0-2: a pasted message to review or answer, before any creative route
             from . import objection as _obj   # v5 P0-10: a named sales objection gets the words to say
-            if _dmr.handle(turn, user) or _obj.handle(turn, user):
+            from . import item_edit as _ie   # v5 P1-1: "rewrite only hook 2" changes that one item of the latest set
+            if _dmr.handle(turn, user) or _obj.handle(turn, user) or _ie.handle(turn, user):
                 if tid: _forget_pending(tid)
                 return turn.finish()
         if static_review.handle(turn, user): return turn.finish()

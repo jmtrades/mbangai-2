@@ -44,14 +44,36 @@ def current_message():
         return ""
 
 
+THREAD_CURRENCY = contextvars.ContextVar("member_context_thread_currency", default="")   # v5 P1-2: the symbol the member last typed in this chat
+
+
+def typed_currency(member_text=None):
+    """The currency the member themselves typed: in this message, else earlier in this chat. '' when they never did."""
+    from . import workers
+    return workers.currency_typed(current_message() if member_text is None else member_text) or THREAD_CURRENCY.get()
+
+
 def offer_currency(profile, member_text=None):
     """-> ISO code ('USD', 'GBP', ...) for this message, or '' when neither the message nor the profile says. Never guessed."""
     from . import workers
-    typed = workers.currency_typed(current_message() if member_text is None else member_text)
+    typed = typed_currency(member_text)
     if typed: return typed
     cur = str((profile or {}).get("currency") or "").strip().upper()
     if cur in workers.SYMBOL: return cur
     return workers.currency_typed((profile or {}).get("price")) or ""
+
+
+def ad_account_currency(user=None):
+    """The connected ad account's currency; without one, the currency the member saved on their profile. '' when neither is known: the
+    practice account is never taken for theirs."""
+    try:
+        from . import meta_ads as _ma, settings as _st
+        if _ma.mode() == "live" and _st.get("meta_currency"): return str(_st.get("meta_currency")).upper()
+    except Exception: pass
+    from . import workers
+    try: cur = str((profile(user) or {}).get("currency") or "").strip().upper() if user else ""
+    except Exception: cur = ""
+    return cur if cur in workers.SYMBOL else ""
 
 
 def workspace_offer_currency():
@@ -107,8 +129,35 @@ def one_currency(text, code):
 # ---- R10 (real-model review of b789e869): ad budgets were written in USD for a GBP owner. The account's currency is used instead.
 ADS_SKILLS = ("ads", "media_buying", "optimise", "funnel", "kpis", "report")
 _MONEY_ANY = re.compile(r"(?<![A-Za-z])(US\$|A\$|AU\$|C\$|CA\$|NZ\$|[$£€])(\s?\d[\d,]*(?:\.\d+)?\s?k?)", re.I)
-_BUDGET_CTX = re.compile(r"\b(?:budgets?|spend(?:ing)?|ad\s?sets?|campaigns?|daily|per\s+day|a\s+day|each\s+day|/\s?day|per\s+week|a\s+week|/\s?week|per\s+month|a\s+month|/\s?month|"
-                         r"cpl|cpa|cpm|cpc|cost\s+per|per\s+(?:lead|click|result|booking|call)|test(?:ing)?\s+at|scale\s+to|cap(?:ped)?\s+at)\b|/\s?(?:day|week|month)\b", re.I)
+# v5 P1-2: which kind of money an amount is. Only ad budget and ad cost amounts are ever relabelled; revenue, prices and goals never are
+# ("scale to $100k/mo", "$30k a month"). "a day" alone is weak: "make $1,000 a day" is income.
+_AD_MONEY = re.compile(r"\b(?:budgets?|spend(?:ing)?|spent|per\s+ad\s?set|ad\s?sets?|cpl|cpa|cpm|cpc|cost\s+per|per\s+(?:lead|click|result|booking)|test(?:ing)?\s+at|cap(?:ped)?\s+at|"
+                       r"(?:kill|pause|cut|turn\s+off|stop)\s+(?:it|an?|the|any|that)\b|(?:with\s+)?(?:no|without\s+a)\s+leads?)\b", re.I)
+_DAY = re.compile(r"\b(?:daily|per\s+day|a\s+day|each\s+day)\b|/\s?day\b", re.I)
+_OTHER_MONEY = re.compile(r"\b(?:revenue|turnover|mrr|arr|income|earn(?:s|ed|ing|ings)?|profits?|sales|cash|goals?|targets?|hit(?:s|ting)?|reach(?:es|ed|ing)?|get(?:ting)?\s+to|grow(?:s|ing)?|grew|"
+                          r"ma(?:ke|kes|king|de)|closed?|worth|pric(?:e|es|ed|ing)|fees?|offers?|program(?:me)?s?|packages?|retainers?|charg(?:e|es|ed|ing)|pay(?:s|ing)?|paid|"
+                          r"deposits?|members(?:hip)?|mastermind|subscriptions?|invest(?:ment)?|per\s+client|clients?|deals?|assessment|consult(?:ation)?s?)\b", re.I)
+
+
+_SCALE_TO = re.compile(r"\bscal(?:e|ing)\b[^.\n]{0,40}\b(?:to|from|past)\s*$", re.I)
+_MONTHLY = re.compile(r"\s*(?:/\s?mo(?:nth)?\b|per\s+month|a\s+month|monthly)", re.I)
+
+
+def _sentence(s, a, b):
+    lo = max(s.rfind(x, 0, a) for x in (". ", "! ", "? ", "\n", "; ")) + 1
+    ends = [i for i in (s.find(x, b) for x in (". ", "! ", "? ", "\n", "; ")) if i != -1]
+    return lo, (min(ends) if ends else len(s))
+
+
+def money_kind(s, a, b):
+    """'ad' (budget, spend, cost per lead), 'other' (revenue, price, goal) or '' for the amount at s[a:b], by the nearest words in its sentence."""
+    lo, hi = _sentence(s, a, b)
+    if _SCALE_TO.search(s[lo:a]) and _MONTHLY.match(s[b:hi]): return "other"   # "scale to $100k/mo" is a revenue goal
+    near = lambda rx: min((max(lo + m.start() - b, a - lo - m.end(), 0) for m in rx.finditer(s[lo:hi])), default=None)
+    ad, other = near(_AD_MONEY), near(_OTHER_MONEY)
+    if ad is not None and (other is None or ad <= other): return "ad"
+    if other is not None: return "other"
+    return "ad" if _DAY.search(s[lo:hi]) else ""
 
 
 def account_currency(user=None, text=None, ads=False):
@@ -121,7 +170,11 @@ def account_currency(user=None, text=None, ads=False):
     if not cur:
         try:
             from . import settings as _st
-            cur = offer_currency(_st.get("business", {}) or {}, "")
+            biz = _st.get("business", {}) or {}
+            cur = offer_currency(biz, "")
+            if not cur:   # v5 P1-2: "$30k/mo" in their own saved numbers says it too, before any ad account's default does
+                from . import workers as _w
+                cur = next((c for c in (_w.currency_typed(d.get(k)) for d in (prof, biz) for k in ("revenue", "ad_spend", "goal_90d", "goal", "offer", "bottleneck")) if c), "")
         except Exception: cur = ""
     if not cur and ads:
         try:
@@ -138,20 +191,40 @@ def ad_budget_currency(text, code):
     sym = symbol(code)
     if not text or not sym: return text
     def _f(m):
-        if m.group(1) == sym: return m.group(0)
-        s = m.string   # the amount's own sentence decides: "The offer is $497." next to a budget line is not a budget
-        a = max(s.rfind(x, 0, m.start()) for x in (". ", "! ", "? ", "\n", "; ")) + 1
-        ends = [i for i in (s.find(x, m.end()) for x in (". ", "! ", "? ", "\n", "; ")) if i != -1]
-        b = min(ends) if ends else len(s)
-        return sym + m.group(2) if _BUDGET_CTX.search(s[a:b]) else m.group(0)
+        return sym + m.group(2) if m.group(1) != sym and money_kind(m.string, m.start(), m.end()) == "ad" else m.group(0)
     return _MONEY_ANY.sub(_f, text)
+
+
+_INCOME = re.compile(r"\b(?:revenue|turnover|mrr|arr|income|earn(?:s|ed|ing|ings)?|profits?|goals?|targets?|hit(?:ting)?|reach(?:ing)?|get(?:ting)?\s+to|grow(?:ing)?|scal(?:e|ing)\s+(?:to|from|past)|making)\b|\d\s?k?\s*(?:/\s?mo(?:nth)?|per\s+month|a\s+month)\b", re.I)
+
+
+def one_offer_currency(text, code, member_text=None, own=""):
+    """v5 P1-2: one currency per offer in a saved piece, without touching what the member said about their own money. A revenue or goal amount
+    keeps its symbol, and so does any amount written exactly as in the member's own facts (own) unless this message or chat uses another."""
+    sym = symbol(code)
+    if not text or not sym: return text
+    typed = typed_currency(member_text); keep = {re.sub(r"\s", "", m.group(0)).lower() for m in _MONEY_ANY.finditer(own or "")} if not typed else set()
+    spots = {}
+    def _hold(m):
+        lo, hi = _sentence(m.string, m.start(), m.end()); s = m.string[lo:hi]
+        theirs = re.sub(r"\s", "", m.group(0)).lower() in keep
+        if m.group(1) == sym or not (theirs or (_INCOME.search(s) and money_kind(m.string, m.start(), m.end()) != "ad")): return m.group(0)
+        k = f"\x00{len(spots)}\x00"; spots[k] = m.group(0); return k
+    out = one_currency(_MONEY_ANY.sub(_hold, text), code)
+    for k, v in spots.items(): out = out.replace(k, v)
+    return out
+
+
+def own_words(prof):
+    """The member's saved facts as one text (for the amounts they wrote themselves)."""
+    return " | ".join(str(v) for k, v in (prof or {}).items() if k != "price" and isinstance(v, (str, int, float)))
 
 
 def currency_rule(code):
     sym = symbol(code)
     if not sym: return ""
     return (f"CURRENCY: write every money amount in {sym} ({code.upper()}); never use any other currency symbol and never convert an amount "
-            "the member typed (their '3k' stays 3,000).")
+            "the member typed (their '3k' stays 3,000). An amount the member gave with its own symbol keeps that symbol.")
 
 # ---- what each purpose cannot be built without (item 14: ask for the one missing fact, never write a generic asset)
 REQUIRED = {

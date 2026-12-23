@@ -448,7 +448,7 @@ def build(skill, request, ev, ctx_line, r=None):
                                                  "body": "\n".join(f"- {p}" for p in qa[:12])})
     if meta.get("currency"):   # P1-3: one currency per offer in every section too (a relabel, never a conversion)
         from . import member_context as _mc
-        d["sections"] = [{**s, "body": _mc.one_currency(s["body"], meta["currency"])} if isinstance(s, dict) and isinstance(s.get("body"), str) else s
+        d["sections"] = [{**s, "body": _mc.one_offer_currency(s["body"], meta["currency"])} if isinstance(s, dict) and isinstance(s.get("body"), str) else s
                          for s in (d.get("sections") or [])]
     return d, meta
 
@@ -464,7 +464,7 @@ def _w_assemble(spine, res, skill, meta):
     slides = [s for s in ((res.get("deck") or {}).get("slides") or []) if isinstance(s, dict) and s.get("headline")]
     if slides and meta.get("currency"):   # P1-3: one currency per offer on every slide (symbol relabel only, amounts never converted)
         from . import member_context as _mc
-        cv = lambda v: _mc.one_currency(v, meta["currency"]) if isinstance(v, str) else [cv(x) for x in v] if isinstance(v, list) else v
+        cv = lambda v: _mc.one_offer_currency(v, meta["currency"]) if isinstance(v, str) else [cv(x) for x in v] if isinstance(v, list) else v
         slides = [{k: cv(v) for k, v in s.items()} for s in slides]
     _title = str(spine.get("title") or skill["title"] or "Webinar")
     slides, from_model = fit_webinar_slides(slides, title=_title, who=str(spine.get("audience") or ""), offer=str(spine.get("offer_name") or ""), topic=str(spine.get("promise") or _title))

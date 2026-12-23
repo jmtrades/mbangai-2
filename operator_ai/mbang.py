@@ -1175,7 +1175,7 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
         with _ccs.mode("build"): md = _fb.fill_placeholders(md, _p)
         try:   # P1-3: one currency per offer: the member's symbol in this request, else the profile's (a relabel, never a conversion)
             from . import member_context as _mcc
-            md = _mcc.one_currency(md, _mcc.offer_currency(_p, request or None))
+            md = _mcc.one_offer_currency(md, _mcc.offer_currency(_p, request or None), request or None, _mcc.own_words(_p))
         except Exception: pass
         try:   # P9 #13: every member asset says, in plain words, which of their facts it was built from (names, never values)
             from . import member_context as _mc
@@ -1190,7 +1190,7 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
             _ads = skill in _mcu.ADS_SKILLS
             _cur = _mcu.account_currency(owner, request or None, ads=_ads)
             if _cur:
-                md = _mcu.one_currency(md, _cur) if _ads else _mcu.ad_budget_currency(md, _cur)
+                md = _mcu.ad_budget_currency(md, _cur)   # v5 P1-2: ad budgets and costs only; revenue, prices and goals keep their symbol
                 meta = {**(meta or {}), "currency": _cur}
         except Exception: pass
     if "_" in md:   # t980u: no lone italic mark dangling at the end of a plain line
