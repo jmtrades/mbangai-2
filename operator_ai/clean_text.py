@@ -3,6 +3,7 @@ with a hole where a guard took an amount or a claim out. It only rewords or remo
 import re
 
 FOOTER = "Drafted by MBang AI from your profile and what you asked for."
+IDENTITY = "I'm MBang AI, an AI assistant built on the programme's method."   # voice_style.PROGRAMME_DISCLOSURE
 PRINCIPLES = "proven direct-response principles"
 AMOUNT = r"[£$€]\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|m|million|thousand)\b)?(?:\s*(?:/|\bper\b|\ba\b|\bevery\b)\s*(?:month|mo|year|yr|week|wk|day)\b)?"
 NUM_COMMA = r",(?!\d{3}(?!\d))"   # a comma that separates things, never the one inside 4,500
@@ -133,6 +134,7 @@ def finish(text, original=""):
         if _FENCE.match(line): code = not code; out.append(line); continue
         if code or not line.strip(): out.append(line); continue
         new = line
+        if IDENTITY in new: out.append(new); continue   # the approved identity line keeps its exact words
         for rx, rep in _WHOLE: new = rx.sub(rep, new)
         new = _markers(new)
         if new is not None: new = _holes(new, had)

@@ -468,6 +468,8 @@ class Turn:
         tools = self.__dict__.setdefault("_step_tools", {})
         if kw.get("tool"): tools[sid] = kw["tool"]
         elif sid in tools: kw["tool"] = tools[sid]
+        if kw.get("notes") is not None:   # v5 P0-10: only notes written for a person, in every workspace
+            from . import step_notes as _sn; kw["notes"] = _sn.visible(kw["notes"])
         labs = self.__dict__.setdefault("_step_labels", {}); st = self.__dict__.setdefault("_step_status", {})   # t214: a status-only update never blanks the label
         if kw.get("label"): labs[sid] = kw["label"]
         elif sid in labs: kw["label"] = labs[sid]
@@ -2001,7 +2003,8 @@ def _tail(turn, sid, label, fn, *a, **kw):
             tr = json.loads(row["trace"] or "{}") if row else {}
         except Exception: continue
         planv = _dedupe_plan([{"step": safe(p.get("step", ""))[:120], "status": p.get("status", "todo")} for p in tr.get("plan", [])])
-        notes = [safe(str(n))[:160] for n in tr.get("notes", [])][-5:]
+        from . import step_notes as _sn
+        notes = [safe(n)[:160] for n in _sn.visible(tr.get("notes"))][-5:]
         sig = json.dumps([planv, notes])
         if sig != last:
             last = sig; turn.step(sid, label=label, status="running", sub=planv, notes=notes, secs=round(time.time() - t0, 1))
@@ -4928,7 +4931,8 @@ def _run_turn(tid, mid, user, text):
                 turn.emit({"t": "plan", "how": "honest", "tools": []})
                 return turn.finish()
             from . import dm_reply as _dmr   # v5 P0-2: a pasted message to review or answer, before any creative route
-            if _dmr.handle(turn, user):
+            from . import objection as _obj   # v5 P0-10: a named sales objection gets the words to say
+            if _dmr.handle(turn, user) or _obj.handle(turn, user):
                 if tid: _forget_pending(tid)
                 return turn.finish()
         if static_review.handle(turn, user): return turn.finish()

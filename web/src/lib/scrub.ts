@@ -90,3 +90,6 @@ export function offlineStatus(label: string) {
     ? "Draft without AI · no credits used"
     : "Draft · no credits used";
 }
+
+/** v5 P0-10: working notes about retrieval, citations or models are never drawn, whatever an older saved chat holds. */
+export const PRIVATE_NOTE = /\blayers?:|\bpassages?\b|\blessons?\b|\bcitations?\b|\bprovenance\b|\bmethod notes?\b|\bframework\b|\b[a-z]+_[a-z_]+\b|\/api\//i;

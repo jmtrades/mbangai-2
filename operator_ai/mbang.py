@@ -1454,7 +1454,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
                 import traceback; traceback.print_exc()
         # v5 P0-7: every build, the owner workspace included. P9 addendum L1: pages and funnels built from md get the member's values too, not brackets.
         from . import fallback as _fb   # Outbound queue drafts are NOT filled: CONTENT_HOLE must still hold a draft with a hole back.
-        md = _fb.fill_placeholders(md, _fb_prof(user))
+        md = _fb.fill_placeholders(_ct.finish(md), _fb_prof(user))   # v5 P0-7: guard markers go first (a safety clause beside one is kept); they are not gaps to fill
         from . import output_guard as _og   # A2/A3: every build kind, AFTER the placeholders are filled (doubled slots, dangling "[")
         md, _s2, _rm = _og.guard(md, _fb_prof(user), _member_words(text))
         from . import claim_check as _cc2

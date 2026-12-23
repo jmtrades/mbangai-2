@@ -146,3 +146,12 @@ def test_a_prospect_list_only_when_asked_and_never_an_old_one(monkeypatch):
     monkeypatch.setattr(lead_search, "connected", lambda *a, **k: False); monkeypatch.setattr(agent, "client", lambda *a, **k: False)
     t = T(); r = agent.t_find_leads(t, "s", {}, {"username": "o", "role": "owner"})
     assert r["count"] == 0 and not t.events
+
+
+def test_a_safety_clause_beside_a_removed_claim_is_kept_in_an_owner_build(chat, monkeypatch):
+    body = "**Hook:** Train at home, 20 minutes a day.\n\n**Primary text:** Results in 30 days guaranteed, not for anyone with a heart condition unless their GP says yes.\n\n**CTA button:** Learn More"
+    monkeypatch.setattr(mbang, "write", lambda *a, **k: ({"title": "Ad package", "summary": "Three angles.", "sections": [{"heading": "Angle 1", "body": body}], "best_practice": "- One idea per ad.", "next_steps": []}, True))
+    mbang.run_chat("Make me ads for my home workout offer", {"username": "owner-x", "role": "owner"}, ["ads"])
+    row = db.q("SELECT id,markdown FROM deliverables ORDER BY id DESC LIMIT 1", one=True)
+    for md in (row["markdown"], mbang.deliverable(row["id"])["markdown"]):
+        assert "**Primary text:** Not for anyone with a heart condition unless their GP says yes." in md and not MARK.search(md) and "guaranteed" not in md, md
