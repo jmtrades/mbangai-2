@@ -309,7 +309,11 @@ def _job_note(user):
     return ""
 
 def t_meta_pause(turn, sid, c, user):
-    if not _guard(turn, sid, user, "Pausing ads"): return {"tool": "meta_pause", "final": True}
+    if user.get("role") not in ("owner", "coach"):   # v6 P0-2: a member gets who can do it and what they can do now; nothing starts and nothing changes
+        turn.step(sid, label="Pausing live ads is for the workspace owner", status="blocked")
+        turn.say("Only the workspace owner can pause live ads, because that changes the Meta ad account. Nothing has changed.\n\n"
+                 "I can help you decide what to ask them to pause: paste each ad set with its spend, leads, booked calls and new clients, and I'll tell you which to stop, fix or keep.")
+        return {"tool": "meta_pause", "status": "blocked", "final": True}
     ma = _ma(); turn.step(sid, label="Checking which ad sets to pause", status="running")
     try:
         p = ma.performance()

@@ -92,7 +92,7 @@ def scrub(text):
     kept = []
     def _k(m):
         kept.append(m.group(0)); return f"\x00u{len(kept) - 1}\x00"
-    s = _URL.sub(_k, text)
+    s = no_source_line(_URL.sub(_k, text))   # v6 P1-13: every path that scrubs also drops "_From your programme: <lesson>, 03:10_"
     for rx, rep in _RULES: s = rx.sub(rep, s)
     s = re.sub(r"(?<=\S)[ \t]{2,}", " ", s)   # an indent at the start of a line (a nested list, a template) stays
     s = re.sub(r" +([.,;:!?])", r"\1", s)

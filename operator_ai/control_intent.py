@@ -38,7 +38,7 @@ def _norm(text):
     t = (text or "").strip().lower()
     t = t.replace("auto-pilot", "autopilot").replace("follow-ups", "followups").replace("follow-up", "followup").replace("follow ups", "followups").replace("follow up", "followup")
     t = re.sub(r"[^\w\s']", " ", t)
-    t = " ".join(t.split())
+    t = re.sub(r"\bad\s+sets?\b", "ads", " ".join(t.split()))   # "pause my ad sets" is about the ads on Meta, same as "pause my ads"
     t = re.sub(r"\b(turn|switch|shut|power)\s+((?:\w+\s+){1,3}?)(off|down|on)\b", r"\1 \3 \2", t)   # "turn it off" -> "turn off it"
     t = re.sub(r"^(autopilot|everything|it all|all|jobs)\s+(off|on)$", lambda m: ("turn " + m.group(2) + " " + m.group(1)), t)
     return " ".join(t.split())

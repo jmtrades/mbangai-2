@@ -293,11 +293,24 @@ def _numbers(text):
     return ({"action": "tools", "say": "", "calls": [{"tool": "ad_sets", "text": str(text).strip()}]}, "answer") if adset_diagnosis.answer(text) else None
 
 
+def _pause_live(text):
+    """"pause my ads" is the ads on Meta for every role, exactly as the chat reads it (v6 P0-2). A member who may not touch the ad account
+    gets told so by the tool; it is never an ads build."""
+    from . import control_intent
+    return ({"action": "tools", "say": "", "calls": [{"tool": "meta_pause"}]}, "control") if control_intent.live_ads(text) else None
+
+
+def _pipeline(text):
+    """"set up a pipeline with stages: ..." is answered by crm_setup in the chat, so the plan says the same and never "what do you want?" (v6 P1-10)."""
+    from . import crm_setup
+    return ({"action": "tools", "say": "", "calls": [{"tool": "crm_setup"}]}, "rules") if crm_setup.wants(text) else None
+
+
 def routed(fn):
     """plan(text, tid, user) with the two rules above it: writing and pasted reviews first, and no paid build for an opinion question."""
     import functools
 
     @functools.wraps(fn)
     def plan(text, tid, user):
-        return route(text, user) or _numbers(text) or mini_app(text) or _week(text) or _instead_of_menu(guard(fn(text, tid, user), text), text)
+        return _pause_live(text) or route(text, user) or _numbers(text) or mini_app(text) or _week(text) or _pipeline(text) or _instead_of_menu(guard(fn(text, tid, user), text), text)
     return plan

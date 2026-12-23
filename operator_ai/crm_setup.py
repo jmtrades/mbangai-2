@@ -76,11 +76,22 @@ def pipeline_md(biz="", stages=None):
 
 def chat_turn(turn, tid, user, text):
     if not wants(text): return False
+    turn.emit({"t": "plan", "how": "rules", "tools": ["Set up your pipeline"]})
+    _set_up(turn, "s1", user, text)
+    return True
+
+
+def t_crm_setup(turn, sid, c, user):
+    """The same answer when a plan names it as a tool."""
+    _set_up(turn, sid, user, str(c.get("request") or getattr(turn, "user_text", "") or ""))
+    return {"tool": "crm_setup", "final": True}
+
+
+def _set_up(turn, sid, user, text):
     from .roles import core
     from . import job_noun
     p = job_noun._profile(user); biz = job_noun._biz(p)
-    turn.emit({"t": "plan", "how": "rules", "tools": ["Set up your pipeline"]})
-    turn.step("s1", label="Setting up your pipeline", tool="crm_setup", status="running", detail="built-in pipeline; nothing outside is changed")
+    turn.step(sid, label="Setting up your pipeline", tool="crm_setup", status="running", detail="built-in pipeline; nothing outside is changed")
     names = named_stages(text); stages = rows(names); md = pipeline_md(biz, stages)
     did = None
     try:
@@ -93,7 +104,7 @@ def chat_turn(turn, tid, user, text):
         prov = crm.provider()
     except Exception:
         prov = None
-    turn.step("s1", label=f"Pipeline {'planned' if names else 'set up'}: {len(stages)} stages", status="done", detail=", ".join(s for s, _, _ in stages))
+    turn.step(sid, label=f"Pipeline {'planned' if names else 'set up'}: {len(stages)} stages", status="done", detail=", ".join(s for s, _, _ in stages))
     ext = (f"{prov.label[:1].upper()}{prov.label[1:]} is connected, but I haven't created or changed anything in it: map these stages onto your pipeline there, or tell me "
            "which of its stages match and I'll use those names." if prov else
            "If you use a CRM, connect it on the Connections page and I'll read your pipeline from it. Nothing was created there.")
@@ -101,4 +112,3 @@ def chat_turn(turn, tid, user, text):
             "Your workspace's built-in pipeline (Office, Pipeline) is ready with these stages, and the plan is saved as a document:\n\n")
     turn.say(lead + md.split("\n", 2)[2]
              + "\n\nAdd a deal on the Pipeline page and move it as each step happens. " + ext + " Nobody was messaged.")
-    return True

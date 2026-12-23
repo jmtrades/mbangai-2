@@ -4503,9 +4503,10 @@ def t_find_leads(turn, sid, c, user):
 
 TOOLS = {"crm_read": turn_evidence.t_crm_read, "funnel_metrics": turn_evidence.t_funnel_metrics,
          "mini_app": lambda turn, sid, c, user: _tool_in("copy_desk", "t_mini_app")(turn, sid, c, user), "written_copy": lambda turn, sid, c, user: _tool_in("copy_desk", "t_written_copy")(turn, sid, c, user), "ad_sets": lambda turn, sid, c, user: _tool_in("adset_diagnosis", "t_ad_sets")(turn, sid, c, user),
+         "crm_setup": lambda turn, sid, c, user: _tool_in("crm_setup", "t_crm_setup")(turn, sid, c, user),
          "browse": t_browse, "research": t_research, "build": t_build, "coach": t_coach, "review_work": t_review_work, "review_call": t_review_call, "edit": t_edit,
          "creative": t_creative, "video_edit": t_video_edit, "ads_check": t_ads_check, "find_leads": t_find_leads, "run_playbook": t_run_playbook}
-LABELS = {"written_copy": "Writing", "mini_app": "Your tool", "ad_sets": "Your ad numbers", "browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Ad studio",
+LABELS = {"written_copy": "Writing", "mini_app": "Your tool", "ad_sets": "Your ad numbers", "crm_setup": "Set up your pipeline", "browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Ad studio",
           "video_edit": "Video edit", "ads_check": "Ad account", "find_leads": "Leads", "run_playbook": "Playbook"}
 
 # ---------------------------------------------------------------- whole launch: the REAL hosted assets (t1062u) -------------------------------
