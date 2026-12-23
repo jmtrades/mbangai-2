@@ -235,7 +235,7 @@ def _directed(p, reason, awareness):
         return None
     key = reason["id"]
     subject = reason["evidence"][0]["text"]
-    first = _t(re.split(r"[,;]", _t(p.get("deliverables")))[0])
+    first = _t(re.split(r"(?:,(?!\d{3}(?!\d))|[;])", _t(p.get("deliverables")))[0])
     # A full ad is a scene, an argument and an action. Change the demonstration
     # as well as the lead when the audience already knows the method or product.
     if key.startswith("client_words_"):
@@ -363,7 +363,7 @@ VOLUME_WEEKLY, DIVERSE_MONTHLY = (50, None), (15, 20)
 def _count_people(s):
     s = str(s or ""); n = re.findall(r"\d+", s)
     if n: return sum(int(x) for x in n)
-    return len([x for x in re.split(r",|\band\b|\+|/", s) if x.strip()]) if s.strip() else None
+    return len([x for x in re.split(r",(?!\d{3}(?!\d))|\band\b|\+|/", s) if x.strip()]) if s.strip() else None
 
 def cadence(member):
     """Route by the member's actual resources (creative team, current weekly output, spend). Unknown resources -> 'uncertain' and the

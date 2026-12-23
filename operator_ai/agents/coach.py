@@ -278,11 +278,9 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             add = [x for x in retrieval.recall(rq, [rq], pool=6, doc_filter=mdocs, dense=True)[:2] if x["chunk"].id not in seen]
             if add:
                 res = res[:6] + add + res[6:]; seen |= {x["chunk"].id for x in add}
-                r.note(f"Method layer: added {_pl.n(len(add), 'passage')} from the matched framework's source lessons.")
     except Exception: pass
     from .. import layers   # programme layer first; top-names enrichment layered on top, routed by topic (layers.py)
     res, linfo = layers.blend(question, res, limit=12)
-    if linfo["enrichment"]: r.note(f"Enrichment layer: {_pl.n(len(linfo['enrichment']), 'reference passage')} added after the programme's own passages ({', '.join(linfo['routed']) or 'no topic route'}).")
     res, excluded = guardrails.screen_results(res)   # passages that teach a deceptive tactic never reach the prompt or the answer
     if excluded: r.note(f"{_pl.n(len(excluded), 'passage')} left out: they describe a tactic the assistant never recommends.")
     queries = [q for p in parts for q in [p["sub"]] + p["queries"]]
@@ -1188,6 +1186,8 @@ def _topic_card(question):
 def _method_card(question):
     """t223u: the MBang method layer first (his frameworks in his decision order; neutral names for buyer tenants), then the generic cards.
     FINAL A4: CPM/CTR questions get the metrics card; a funnel question never gets an ads-only framework."""
+    from .. import objection as _ob
+    if _ob.wants(question): return _ob.card(_ob.kind(question), question)   # v5 P0-10: a named objection gets its own words, not the sales-call card
     tc = _topic_card(question)
     if tc and tc[0] != "_FUNNEL_": return tc
     funnel_only = bool(tc)

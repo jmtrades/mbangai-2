@@ -165,7 +165,7 @@ def echo(t):
     m = re.match(r"^([\w ']{1,40}:)\s*(.*)$", t, re.S); lead, body = (m.group(1), m.group(2)) if m else ("", t)
     if not mbang._outcome(t): out = t
     else:
-        keep = [c for c in re.split(r",\s*|;\s*", body) if c.strip() and not mbang._outcome(c)]
+        keep = [c for c in re.split(r",(?!\d{3}(?!\d))\s*|;\s*", body) if c.strip() and not mbang._outcome(c)]
         out = ((lead + " " if lead else "") + ", ".join(keep)) if keep else None
     if out is not None and _guard_keeps(out): return out
     return (lead[:-1] + " (saved)") if lead else "Saved (shown without the result claim)"

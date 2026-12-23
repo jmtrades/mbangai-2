@@ -468,6 +468,8 @@ class Turn:
         tools = self.__dict__.setdefault("_step_tools", {})
         if kw.get("tool"): tools[sid] = kw["tool"]
         elif sid in tools: kw["tool"] = tools[sid]
+        if kw.get("notes") is not None:   # v5 P0-10: only notes written for a person, in every workspace
+            from . import step_notes as _sn; kw["notes"] = _sn.visible(kw["notes"])
         labs = self.__dict__.setdefault("_step_labels", {}); st = self.__dict__.setdefault("_step_status", {})   # t214: a status-only update never blanks the label
         if kw.get("label"): labs[sid] = kw["label"]
         elif sid in labs: kw["label"] = labs[sid]
@@ -679,7 +681,7 @@ class Turn:
             try:   # A4: a webinar or cold script written straight into the chat is held to the same rule as a built one
                 from . import grounding as _grd, mbang as _mbg
                 _ut = getattr(self, "user_text", "") or ""
-                if _grd.promo_request(_ut) and _mbg.member_build(getattr(self, "user", None)):
+                if _grd.promo_request(_ut):   # v5 P0-7: the owner workspace too
                     from . import story_guard as _sgg
                     _sup = f"{_ut}\n{_sgg.MEMBER_TEXT.get() or ''}\n{_mbg._profile_text((getattr(self, 'user', None) or {}).get('username', ''))}"
                     self.text = _grd.ground(self.text, _sup, _ut)[0]
@@ -725,10 +727,12 @@ class Turn:
         except Exception: pass
         if status == "done":
             from . import member_facts as _mfi; self.text = _mfi.no_bare_interjection(self.text)
+            from . import clean_text as _ctx; self.text = _ctx.finish(self.text, getattr(self, "user_text", "") or "") or self.text   # v5 P0-7/P0-8: no marker and no hole a guard left
         try:   # R10: ad budgets in a reply are written in the account's currency ('$20/day' for a GBP account becomes '£20/day'; a relabel)
             _u = getattr(self, "user", None)
             if isinstance(_u, dict) and _u.get("username") and self.text and not self.__dict__.get("_sourced_text"):
-                _cur = Turn._card_currency(self) or member_context.account_currency(_u["username"], getattr(self, "user_text", None))
+                # v5 P1-2: a symbol the member typed here or earlier in the chat stands; else only a known ad account's currency is used
+                _cur = Turn._card_currency(self) or ("" if member_context.typed_currency(getattr(self, "user_text", None)) else member_context.ad_account_currency(_u["username"]))
                 if _cur: self.text = member_context.ad_budget_currency(self.text, _cur)
         except Exception: pass
         if _member_facing(getattr(self, "user", None)):
@@ -2009,7 +2013,8 @@ def _tail(turn, sid, label, fn, *a, **kw):
             tr = json.loads(row["trace"] or "{}") if row else {}
         except Exception: continue
         planv = _dedupe_plan([{"step": safe(p.get("step", ""))[:120], "status": p.get("status", "todo")} for p in tr.get("plan", [])])
-        notes = [safe(str(n))[:160] for n in tr.get("notes", [])][-5:]
+        from . import step_notes as _sn
+        notes = [safe(n)[:160] for n in _sn.visible(tr.get("notes"))][-5:]
         sig = json.dumps([planv, notes])
         if sig != last:
             last = sig; turn.step(sid, label=label, status="running", sub=planv, notes=notes, secs=round(time.time() - t0, 1))
@@ -2313,8 +2318,10 @@ def t_build(turn, sid, c, user):
         said = [x for x in said if not LEAD_MSG.search(x)]
         req += ("\n\nThe new client is NOT named. Don't assume they are any lead or prospect mentioned earlier in this chat: never reuse a lead's name, "
                 "words, situation or numbers. Write it for [client name], a typical ideal client of this offer, with fill-ins for their details.")
+    from . import build_context as _bctx   # v5 P0-9: a new request never carries an earlier turn's task into the build
+    said = _bctx.earlier(turn.user_text, said, answering=bool(c.get("answered") or c.get("asked")))
     if said and not offer_scope.CURRENT.get():   # facts the owner gave earlier in this chat outrank the saved profile ("my offer is now X")
-        req += "\n\nEarlier in this chat the owner said (use these facts over the saved profile where they differ): " + " | ".join(scrub(x)[:300] for x in said)
+        req += "\n\n" + _bctx.LABEL + " | ".join(scrub(x)[:300] for x in said)
     pbid, pbs = c.get("playbook"), c.get("pb_score")
     if not pbid:   # capmap-v1: a build of this skill whose ask matches one of the skill's course playbooks follows it
         try:
@@ -2327,8 +2334,10 @@ def t_build(turn, sid, c, user):
         except Exception: traceback.print_exc()
     from . import display_request as _dreq   # v5 P0-6: the builder reads req; the saved piece keeps the member's own words
     _tok = _dreq.ASKED.set(_dreq.asked_for(scrub(turn.user_text), c.get("request"), bool(c.get("answered"))))
+    from . import creative_requests as _crq   # v5 P0-9: "a static ad image" gets that many stills and no video cards
+    _stk = _crq.STILLS.set((_crq.static_spec(turn.user_text) or _crq.static_spec(asked)) if sk == "ads" else None)
     try: out, rid = _tail(turn, sid, f"Building: {title}", mbang.run_chat, req, {"username": user["username"], "role": user["role"]}, [sk], **({"playbook": pbid, "pb_score": pbs} if pbid else {}))
-    finally: _dreq.ASKED.reset(_tok)
+    finally: _dreq.ASKED.reset(_tok); _crq.STILLS.reset(_stk)
     dls = []
     for d in out.get("deliverables") or []:
         try: saved = _dl(d["id"], _ownf(user))
@@ -4465,6 +4474,10 @@ def t_find_leads(turn, sid, c, user):
         return {"tool": "find_leads", "count": len(items), "label": res["label"] or "not connected", "connected": res["connected"], "message": res["message"],
                 "saved_lead_ids": [s["lead_id"] for s in res["saved"]], "openers": len(res["openers"]), "opener_ids": list(res["openers"]),
                 "items": items}   # P0-5: agent_web.t_prospect_find runs this same path (one lead search)
+    if prospect_scan.stale():   # v5 P0-7: an old practice list is never shown as an answer
+        turn.step(sid, label="No current prospect list", status="done", detail="Live lead search isn't connected")
+        return {"tool": "find_leads", "count": 0, "label": "not connected", "connected": False, "items": [],
+                "message": "Live lead search isn't connected and there is no up-to-date saved list, so nobody was found."}
     turn.step(sid, label="Ranking verified public prospects", status="running")
     rows, gen = prospect_scan.match(str(c.get("query") or turn.user_text), n=20)
     keep = ("name", "handle", "platform", "niche", "offer", "url", "followers", "fit", "verified_status")
@@ -4797,7 +4810,7 @@ def run_turn(tid, mid, user, text):
     _quiet_tok = _mgq.QUIET.set(True)
     _th_tok = _te_th.CHAT_THREAD.set(tid)
     brief_token = offer_scope.CURRENT.set(None)
-    client_token = member_context.FOR_CLIENT.set(None)
+    client_token = member_context.FOR_CLIENT.set(None); member_context.THREAD_CURRENCY.set("")
     turn = _live_for(tid, mid) or Turn(tid, mid, user)
     proof = turn.evidence
     token = turn_evidence.CURRENT.set(proof)
@@ -4824,6 +4837,8 @@ def _run_turn(tid, mid, user, text):
         if not hasattr(turn, "chat_client"): turn.chat_client = for_client(tid, user)
         member_context.FOR_CLIENT.set(turn.chat_client)
     except Exception: member_context.FOR_CLIENT.set(None)
+    try: member_context.THREAD_CURRENCY.set(next((c for c in (workers.currency_typed(h["text"][:4000]) for h in reversed(_prior_turns(tid, 30)) if h["role"] == "user") if c), ""))   # v5 P1-2
+    except Exception: pass
     raw = getattr(turn, "raw_text", None) or text
     from . import attached_creative
     previous = None
@@ -4956,7 +4971,9 @@ def _run_turn(tid, mid, user, text):
                 turn.emit({"t": "plan", "how": "honest", "tools": []})
                 return turn.finish()
             from . import dm_reply as _dmr   # v5 P0-2: a pasted message to review or answer, before any creative route
-            if _dmr.handle(turn, user):
+            from . import objection as _obj   # v5 P0-10: a named sales objection gets the words to say
+            from . import item_edit as _ie   # v5 P1-1: "rewrite only hook 2" changes that one item of the latest set
+            if _dmr.handle(turn, user) or _obj.handle(turn, user) or _ie.handle(turn, user):
                 if tid: _forget_pending(tid)
                 return turn.finish()
             from . import ask_shape as _ash   # v6: a piece of writing, or a review of pasted words: nothing inside the words picks another tool

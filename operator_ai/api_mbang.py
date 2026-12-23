@@ -634,4 +634,7 @@ def deck_design_restore(did: int, p: dict = Body(...), u=Depends(R("mbang"))):
 def ad_pkg(did: int, u=Depends(R("mbang"))):
     d = _get(did, u)
     m = d.get("meta") or {}
-    return {"items": full_build.ad_package(m["key"]) if m.get("key") else []}
+    items = full_build.ad_package(m["key"]) if m.get("key") else []
+    from . import creative_requests as _crq   # v5 P0-9: a still-image request shows no video cards, also for pieces saved before the flag
+    if m.get("static_only") or (d.get("skill") == "ads" and _crq.static_spec(d.get("request") or "")): items = _crq.stills_only(items, m.get("static_only") or None)
+    return {"items": items}

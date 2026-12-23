@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { api, ApiError, newClientId, sendOnce, type Me } from "@/lib/api";
 import { BrandMark, ErrorBox, NeutralContext, WorkspaceContext } from "@/components/ui";
-import { assistantProse, memberProgress, visibleLabel } from "@/lib/scrub";
+import { assistantProse, memberProgress, PRIVATE_NOTE, visibleLabel } from "@/lib/scrub";
 import { Md } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
 import { MetaActionCard, MetaConnectCard, MetaPerfCard } from "@/components/MetaCards";
@@ -857,7 +857,7 @@ function Steps({ steps, running, ms }: { steps: Ev[]; running: boolean; ms?: num
             const I = TOOL_ICON[String(s.tool)] ?? Flame;
             const st = String(s.status);
             const sub = ((s.sub as { label?: string; step?: string; status: string }[] | undefined) ?? []).map((x) => ({ ...x, label: say(x.label ?? x.step ?? "") })).filter((x) => x.label);
-            const notes = ((s.notes as string[] | undefined) ?? []).map((n) => say(String(n))).filter(Boolean).slice(-2);
+            const notes = ((s.notes as string[] | undefined) ?? []).filter((n) => !PRIVATE_NOTE.test(String(n))).map((n) => say(String(n))).filter(Boolean).slice(-2);
             return (
               <li key={String(s.id)} className="py-2">
                 <div className="flex items-center gap-2.5 text-[13.5px]">

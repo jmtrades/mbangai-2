@@ -370,7 +370,7 @@ def preserve(original, transformed, *, hold=True, rescrub=None, only=None, verif
             from . import claim_check, output_guard
             # Assess the intact sentence before a partial deletion leaves an orphan number.
             if claim_check._STORY3.search(S) and claim_check.RESULT in output_guard.guard(S)[1]:
-                R = " ".join(part for part in re.split(r"[,;]\s*(?:but\s+)?", S, flags=re.I)
+                R = " ".join(part for part in re.split(r"(?:,(?!\d{3}(?!\d))|;)\s*(?:but\s+)?", S, flags=re.I)
                              if re.match(r"(?:never|do not|don't|only if|unless|not suitable|not for)\b", part, re.I))
                 if not R:
                     continue
@@ -380,8 +380,9 @@ def preserve(original, transformed, *, hold=True, rescrub=None, only=None, verif
             from . import completeness as _cmq
             clean, _, removed = output_guard.guard(R)
             # A banned fragment cut out of the middle can leave a sentence with a hole in it ("who want to of fat"): never restored.
-            if removed or not clean.strip() or (_cmq.broken_joints(clean) - _cmq.broken_joints(S)):
-                clean = " ".join(part for part in re.split(r"(?:[,;]\s*(?:but\s+)?|\s+but\s+)", R, flags=re.I)
+            from . import clean_text as _ct
+            if removed or not clean.strip() or (_ct.holes(clean) - _ct.holes(S)):
+                clean = " ".join(part for part in re.split(r"(?:(?:,(?!\d{3}(?!\d))|;)\s*(?:but\s+)?|\s+but\s+)", R, flags=re.I)
                                  if re.match(r"(?:never|do not|don't|only if|unless)\b",part,re.I)
                                  and output_guard.guard(part)[0] == part)
             R = clean.strip()

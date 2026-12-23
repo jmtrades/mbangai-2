@@ -184,7 +184,7 @@ def _facts(text):
         for lm in re.finditer(r"(?m)^\s*" + _NAME + r"\s*[,–—-]\s", t):
             if not VERB.search(lm.group(1)): name = lm.group(1); break
     if name and 2 < len(name) <= 48 and not re.match(r"(?i)(?:yes|no|website|booking|landing)\b", name): out["business_name"] = name
-    parts = [x.strip() for x in re.split(r"[,;:\n]|\.\s", t) if x.strip()]
+    parts = [x.strip() for x in re.split(r"(?:,(?!\d{3}(?!\d))|[;:\n])|\.\s", t) if x.strip()]
     for x in parts:
         if name and x.startswith(name): x = x[len(name):].strip(" ,-–")
         if not x or re.search(r"(?i)\b(?:web\s?site|web\s?page|home\s?page|booking page|landing page|build|make|create)\b", x): continue

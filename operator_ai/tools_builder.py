@@ -48,7 +48,7 @@ def params(kind, text):
     if kind == "custom": p["spec"] = track_spec(t)
     if kind == "checklist":
         m = re.search(r":\s*(.+)$", t, re.S)
-        items = [re.sub(r"^\s*(?:and\s+)?", "", x).strip(" .") for x in re.split(r"[,;\n]|\band\b", m.group(1))] if m else []
+        items = [re.sub(r"^\s*(?:and\s+)?", "", x).strip(" .") for x in re.split(r"(?:,(?!\d{3}(?!\d))|[;\n])|\band\b", m.group(1))] if m else []
         p["items"] = [x[:120] for x in items if 2 < len(x)][:20] or ["Define the one offer you're selling this month", "Write the hook for your next three posts",
                                                                        "Book time for daily outreach", "Review last week's numbers", "Follow up with everyone who went quiet"]
     m = re.search(r"\b(?:called|named|titled)\s+[\"“']?([^\"”'\n]{3,60})", t, re.I) or re.search(r"\bfor\s+(?:my\s+)?([a-z0-9 &'-]{3,40}?)(?:\s+(?:at|priced|with|that|which)\b|[.,!?]|$)", t, re.I)

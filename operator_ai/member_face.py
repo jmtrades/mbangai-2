@@ -100,7 +100,6 @@ _DISPLAY = (
     (re.compile(r"\b(?:the )?Cuban Link(?: Method)?(?: SOP)?(?:\s*\((?:the method|Kajabi Resources)\))?",re.I),"the warm-introduction approach"),
     (re.compile(r"\bthe people you serve\b",re.I),"your customers"),
     (re.compile(r"(?im)^[ \t]*(?:our team|your business)[ \t]*$"),""),
-    (re.compile(r"\bour team\b",re.I),"we"),
     (re.compile(r"\bYour business\b(?=\s*[-·|])"),""),
     (re.compile(r"(?i)\b(?:lessons|training used):[^\n]*"),""),
     (re.compile(r"\bS\d+(?:[–-]S?\d+)?\s*·\s*[^|\n]+?(?:\s*·\s*(?:lines?\s+[\d–-]+|reference\s+\d+)|(?=\n|$))",re.I),""),
@@ -135,8 +134,9 @@ def presentation(value, *, public_subjects=(), revision_history=False):
     # This fixed progress label is about a member upload, not a source
     # attribution ("from the video" in generated prose is still filtered).
     if value=="Pulling the audio from the video": return value
-    from . import attribution, claim_clean
-    value = claim_clean.shown(value)   # v6 P0-4: never a raw "[claim removed: ...]" token, nor the hole it would leave
+    from . import attribution, claim_clean, clean_text
+    value = clean_text.finish(value)   # v5 P0-7/P0-8: markers, fixed footers and holes first, as whole sentences, before any word is swapped
+    value = claim_clean.shown(value)   # v6 P0-4: nor a raw "[claim removed: ...]" token or the hole it would leave
     value = re.sub(r"(?ms)^## Positioning check \(structured\).*?(?=^## Sources\b|^---$|\Z)", "",value)
     value = no_method_sources(no_source_line(value))
     value = re.sub(r"(?im)^_[^\n]*built by MBang AI on the programme['’]s method[._ \t]*$", "", value)
@@ -153,6 +153,7 @@ def presentation(value, *, public_subjects=(), revision_history=False):
     if s != value: s = close_holes(s)
     for pattern,replacement in _DISPLAY:
         s = pattern.sub(replacement,s)
+    s = clean_text.our_team(s)
     return assistant_text(attribution.no_lessons_text(s), public_subjects=public_subjects)
 
 

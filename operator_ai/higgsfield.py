@@ -673,6 +673,11 @@ def _fetch(url):
 
 
 # ---------------------------------------------------------------- asset library
+def creatives_min_short():
+    from . import creatives
+    return creatives.HIGGSFIELD_QUALITY["video"]["min_short_side"]
+
+
 def store_asset(member, data, kind="image", model="", request_id="", prompt_summary="", gate=None, tenant_dir=None):
     """Tenant-scoped, hashed, labelled 'AI-generated'. Never usable as proof."""
     if not data: return None
@@ -688,10 +693,11 @@ def store_asset(member, data, kind="image", model="", request_id="", prompt_summ
     else:
         try:
             from . import creative_gate
+            if kind == "video": creative_gate.lift_video(f, creatives_min_short())
             ok = creative_gate.check(f, kind).get("ok", True) if hasattr(creative_gate, "check") else True
         except Exception: ok = True
     if not ok: f.unlink(missing_ok=True); return None
-    meta = {"id": h[:24], "file": str(f), "sha256": h, "mime": "video/mp4" if kind == "video" else "image/png", "kind": kind, "model": model, "request_id": request_id,
+    meta = {"id": h[:24], "file": str(f), "sha256": hashlib.sha256(f.read_bytes()).hexdigest() if kind == "video" else h, "mime": "video/mp4" if kind == "video" else "image/png", "kind": kind, "model": model, "request_id": request_id,
             "prompt_summary": prompt_summary, "member": str(member), "label": "AI-generated", "ai_generated": True, "proof_eligible": False, "created_at": time.time()}
     try:
         from PIL import Image
