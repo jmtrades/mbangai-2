@@ -33,8 +33,8 @@ export interface EngineRow { id: string; title: string; status: string; outcome:
 
 export const EP = `${ASK_API}/goals/engine`;
 const WORKING = new Set(["executing", "waiting", "awaiting_approval"]);
-export const STATUS: Record<string, string> = { needs_input: "Needs your input", executing: "working", awaiting_approval: "needs your approval", waiting: "following up",
-  paused: "paused", completed: "reached", incomplete: "not reached", partial: "partly reached", cancelled: "cancelled", expired: "expired", failed: "stopped" };
+export const STATUS: Record<string, string> = { needs_input: "Needs your input", executing: "Working", awaiting_approval: "Needs your approval", waiting: "Following up",
+  paused: "Paused", completed: "Reached", incomplete: "Not reached", partial: "Partly reached", cancelled: "Cancelled", expired: "Expired", failed: "Stopped" };
 const STEP: Record<string, string> = { done: "passed its check", waiting_approval: "waiting", queued: "not started", running: "working", blocked: "blocked",
   skipped: "skipped", unknown: "outcome unknown", failed: "failed", planned: "planned" };
 const PLAN: Record<string, string> = { draft_needs_input: "Needs your input", proposed: "Plan ready", approved: "Plan approved", superseded: "Replaced by a newer plan", expired: "Needs approving again", rejected: "Not approved" };

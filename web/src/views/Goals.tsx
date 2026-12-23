@@ -118,7 +118,7 @@ function Agents({ run }: { run: Run }) {
 }
 
 type Item = { key: string; title: string; status: string; tone: "ok" | "warn" | "bad" | "neutral"; at: number; sub?: string };
-const RUN_STATUS: Record<string, string> = { waiting_approval: "Needs your approval", running: "working", queued: "queued", done: "reached", failed: "stopped", paused: "paused", cancelled: "cancelled" };
+const RUN_STATUS: Record<string, string> = { waiting_approval: "Needs your approval", running: "Working", queued: "Queued", done: "Reached", failed: "Stopped", paused: "Paused", cancelled: "Cancelled" };
 /** "?goal=" and "?run=" open one goal; the id alone (an engine id starts "ge_") works too. */
 const fromHash = () => { const q = new URLSearchParams(location.hash.split("?")[1] ?? ""); const g = q.get("goal"), r = q.get("run"); return g ? `goal:${g}` : r ? `run:${r}` : ""; };
 

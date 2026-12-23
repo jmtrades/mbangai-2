@@ -299,6 +299,10 @@ def t_ad_sets(turn, sid, c, user):
         sym = member_context.symbol(coach_fix.workspace_currency(user, raw)) or ""
     except Exception: sym = ""
     out = answer(raw, sym)
+    if not out:
+        turn.step(sid, label="I need your ad set numbers", status="blocked", tool="ad_sets")
+        turn.say("Paste each ad set with its spend, leads, booked calls and new clients, plus your revenue, and I'll tell you what to scale, fix or stop.", pace=False)
+        return {"tool": "ad_sets", "final": True}
     turn.step(sid, label="Worked out the numbers you gave", status="done", tool="ad_sets")
     turn.say(out, pace=False)
     return {"tool": "ad_sets", "final": True}

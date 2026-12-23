@@ -401,3 +401,11 @@ def test_an_uploaded_file_answers_with_the_bullets_only(chat):
     assert r.status_code == 200, r.text[:200]
     _, m = post(chat, "Summarize the top 3 items in 3 bullets", [r.json()["id"]]); t = m["text"]
     assert len(re.findall(r"(?m)^\s*[-*\u2022]", t)) == 3 and "What it asks for" not in t and "Tell me which" not in t, t
+
+
+@pytest.mark.parametrize("call", [{"tool": "written_copy"}, {"tool": "written_copy", "format": {"x": 1}, "ask": 7, "job": ["a"]}, {"tool": "written_copy", "format": "zq", "about": None, "ask": "\x00"},
+                                  {"tool": "mini_app", "request": -1}, {"tool": "ad_sets", "text": ["a"]}])
+def test_the_new_tools_take_bad_arguments(chat, call):
+    turn = FakeTurn("handle the thing for me please")
+    agent.TOOLS[call["tool"]](turn, "s1", dict(call), OWNER)
+    assert turn.text.strip()

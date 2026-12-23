@@ -186,7 +186,7 @@ def translate(turn, user, text):
 
 def t_mini_app(turn, sid, c, user):
     """A calculator or tracker as a working page: the same two builders the chat uses."""
-    ask = c.get("request") or getattr(turn, "raw_text", "") or turn.user_text
+    ask = c.get("request") if isinstance(c.get("request"), str) and c.get("request") else getattr(turn, "raw_text", "") or turn.user_text
     from . import office, webapp_chat
     if not webapp_chat.chat_turn(turn, turn.tid, user, ask) and not office.chat_turn(turn, ask, user, turn.tid):
         turn.step(sid, label="Tell me what it should work out", status="blocked", tool="mini_app")
@@ -268,8 +268,19 @@ def report_template(ask):
     return t
 
 
+def _args(turn, c):
+    """The call with words where words belong: a planner may send a number, a list or a format nobody writes."""
+    typed = str(getattr(turn, "raw_text", "") or getattr(turn, "user_text", "") or "")
+    s = {k: v for k, v in c.items() if isinstance(v, str)}
+    ask = next((x for x in (s.get("ask"), s.get("request")) if x and x.strip()), typed)
+    fmt = s.get("format") if s.get("format") in (*_SHAPE, "document") else "post"
+    return {**{k: "" for k in ("about", "text", "what", "kind")}, **s, "tool": c.get("tool"), "ask": ask.replace("\x00", "")[:4000], "format": fmt,
+            "job": s.get("job") if s.get("job") in ("report", "webinar", "followup", "welcome") else None}
+
+
 def t_written_copy(turn, sid, c, user):
     """The piece, in the reply."""
+    c = _args(turn, c)
     turn.keep_slots = True   # the [brackets] are the fill-ins the member asked for or needs, not leftovers
     turn.claims_trusted = True   # "the ads are live" is what their email says, not a claim that this turn launched them
     if c.get("job") == "report":
