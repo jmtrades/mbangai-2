@@ -124,7 +124,7 @@ _DISPLAY = (
     (re.compile(r"\b(?:Whop|Commas)\b"),"the payment service"),
     (re.compile(r"\b(?:ElevenLabs|ffmpeg|Kling|Higgsfield)\b",re.I),"the media studio"),
     (re.compile(r"(?<![A-Za-z0-9])Built-in (?:version|template)\s*(?:\(no AI(?: used)?, no credits\)|[·,-]\s*no credits used)",re.I),"Draft · no credits used"),
-    (re.compile(r"\b(?:built )?from a (?:fixed|ready-made) template\s*[,(]?\s*no AI writing\)?",re.I),"from a ready-made layout"),
+    (re.compile(r"\s*\b(?:built )?from a (?:fixed|ready-made) template\s*[,(]?\s*no AI writing\)?",re.I),""),
     (re.compile(r"\s*\(no AI writing\)|,?\s*\bno AI writing\b",re.I),""),
     (re.compile(r"\b(?:the )?Cuban Link(?: Method)?(?: SOP)?(?:\s*\((?:the method|Kajabi Resources)\))?",re.I),"the warm-introduction approach"),
     (re.compile(r"\bthe people you serve\b",re.I),"your customers"),

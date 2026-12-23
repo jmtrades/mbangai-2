@@ -163,6 +163,11 @@ def _sentence(s, ctx, found):
     lab = _claim(bare, ctx)
     if lab:
         found.append(lab); return slot(lab)
+    if not _told(bare, ctx["told"]):   # v5 P1-7: a head-count nobody gave us ("200+ overwhelmed dads", "trusted by 1,000 owners")
+        from . import copy_repair as _cr
+        fixed, whole = _cr.counts(s, ctx["numbers"])
+        if whole: found.append(RESULT); return slot(RESULT)
+        if fixed != s: s, n = fixed, _norm(fixed)
     if _has_slot(n) and not _MONEY.search(n): return s
     if _TOTAL.search(n) and _MONEY.search(n) or _TOTAL.search(n) and re.search(r"\bvalue\b", n, re.I) and re.search(r"\b(?:total|above|over)\b", n, re.I):
         found.append(TOTAL); return slot(TOTAL)
@@ -206,6 +211,9 @@ def check(text, profile=None, member_text="", money=True, mode=None):
             h = re.match(r"^(\s*#+\s*)(.*)$", line)
             if h and _HEAD_BACK.search(_norm(h.group(2))) and not _told(h.group(2), ctx["told"]):
                 found.append(ORIGIN); out.append(h.group(1) + "Your story " + slot(ORIGIN)); continue
+            if h and not _told(h.group(2), ctx["told"]):   # v5 P1-7: a hook written as a heading carries no invented head-count either
+                from . import copy_repair as _cr
+                line = h.group(1) + _cr.counts(h.group(2), ctx["numbers"])[0]
             out.append(line); continue
         if line.lstrip().startswith("|"):
             out.append("|".join(_line(c, ctx, found) if c.strip() and not re.fullmatch(r"\s*:?-{2,}:?\s*", c) else c for c in line.split("|"))); continue

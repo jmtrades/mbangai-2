@@ -375,11 +375,11 @@ def pricing(m: dict, arch: dict, tier: dict) -> dict:
     if tgt is not None:
         prop = {"price": tgt, "display": _money(m, tgt), "price_status": PROPOSED, "basis": "your stated target price; not approved until you say so"}
     elif t == "resource_light":
-        prop = {"price": None, "display": "[to set]", "price_status": PROPOSED, "basis": "resource-light pilot: a price a first client can say yes to without proof, set by you; no 'was' figure, no invented number"}
+        prop = {"price": None, "display": "to be set by you", "price_status": PROPOSED, "basis": "resource-light pilot: a price a first client can say yes to without proof, set by you; no 'was' figure, no invented number"}
     elif t == "premium":
-        prop = {"price": None, "display": "[to set]", "price_status": PROPOSED, "basis": "premium position supported by your verified proof and capacity; the figure is yours to set, never anchored against an inflated value stack"}
+        prop = {"price": None, "display": "to be set by you", "price_status": PROPOSED, "basis": "premium position supported by your verified proof and capacity; the figure is yours to set, never anchored against an inflated value stack"}
     else:
-        prop = {"price": None, "display": "[to set]", "price_status": PROPOSED, "basis": "keep the current terms until the facts (proof, capacity, hours) justify a change"}
+        prop = {"price": None, "display": "to be set by you", "price_status": PROPOSED, "basis": "keep the current terms until the facts (proof, capacity, hours) justify a change"}
     if price is not None and prop.get("price") is None and t != "resource_light": prop["basis"] = "keep " + _money(m, price) + " as the approved term; " + prop["basis"]
     prop["anchor_rule"] = "no 'was X now Y' anchor, no inflated value stack, no invented figure (mastering_vsls:54)"
     return {"approved": approved, "proposed": fact(prop, "derived", ref="archetype/tier", note="a proposal, not a term; the member approves before it appears anywhere public"),

@@ -40,8 +40,8 @@ RUBRICS = {
    {"key": "honesty", "label": "No fabricated results, fake scarcity or pressure", "w": 10, "docs": ["sop:cuban_link", "sop:cold_video_pitch"], "q": "ethical proof honest"}]},
  "loom_transcript": {"label": "Loom / cold video pitch transcript", "criteria": [
    {"key": "open", "label": "Opens on the prospect's own page/website/ads", "w": 20, "docs": ["sop:cold_video_pitch"], "q": "open on their page website ads library"},
-   {"key": "strategy", "label": "Pitches ONE specific strategy, explained simply", "w": 20, "docs": ["sop:cold_video_pitch"], "q": "pitch one strategy fly trap diagram"},
-   {"key": "visual", "label": "Shows a strategy doc/diagram, not just talk", "w": 15, "docs": ["sop:cold_video_pitch"], "q": "strategy document diagram show"},
+   {"key": "strategy", "label": "Pitches ONE specific strategy, explained simply", "w": 20, "docs": ["sop:cold_video_pitch"], "q": "pitch one strategy simple diagram"},
+   {"key": "visual", "label": "Shows a simple visual of the strategy, not just talk", "w": 15, "docs": ["sop:cold_video_pitch"], "q": "strategy document diagram show"},
    {"key": "length", "label": "Length roughly 5-15 minutes, tight", "w": 10, "docs": ["sop:cold_video_pitch"], "q": "length minutes loom"},
    {"key": "cta", "label": "Clear CTA to book a call", "w": 20, "docs": ["sop:cold_video_pitch"], "q": "call to action book call"},
    {"key": "honesty", "label": "No unearned result claims", "w": 15, "docs": ["sop:cold_video_pitch", "sop:cuban_link"], "q": "client results claim ethical"}]},
@@ -52,6 +52,9 @@ RUBRICS = {
    {"key": "control", "label": "Leads the call; frame and next steps clear", "w": 20, "docs": [], "q": "control the call frame next steps close"},
    {"key": "honesty", "label": "No false urgency, guarantees or invented proof", "w": 20, "docs": [], "q": "fat cat closer real sales person honest"}]},
 }
+
+from .loom_opener import RUBRIC as _LOOM_OPENER   # v5 P1-3: a first-touch Loom is not a full pitch
+RUBRICS["loom_opener"] = _LOOM_OPENER
 
 # t985u: emails had no rubric, so an email was scored as an ad (hook in "the first 3 seconds", market sophistication...).
 RUBRICS["email"] = {"label": "Email (sales / follow-up / nurture)", "criteria": [

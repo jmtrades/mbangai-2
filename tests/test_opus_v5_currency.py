@@ -1,5 +1,4 @@
 """Opus master fix v5, P1-2: revenue, prices and goals keep the symbol they were given; only ad budgets follow a known ad account. Offline."""
-import json
 
 import pytest
 from operator_ai import agent, mbang, member_context as MC, settings
@@ -70,3 +69,28 @@ def test_their_own_numbers_say_the_currency_before_the_practice_account(monkeypa
     monkeypatch.setattr(MC, "profile", lambda user, settings_fallback=True: {"revenue": "$30k/mo"})
     monkeypatch.setattr(settings, "get", lambda k, d=None: d); monkeypatch.setattr(MC, "current_message", lambda: "")
     assert MC.account_currency("owner", "", ads=True) == "USD"
+
+
+def test_a_real_chat_remembers_the_symbol_typed_earlier(monkeypatch):
+    """Through run_turn: the symbol comes from the member's own earlier messages, and a chat without one stays unset."""
+    from operator_ai import question_gate, threads
+    from operator_ai import schema
+    schema.init_bound(); threads.init()
+    user = {"username": "owner", "role": "owner"}; seen = []
+    monkeypatch.setattr(question_gate, "strip_fill", lambda t: t)
+    class Stop(Exception): pass
+    from operator_ai import attached_creative   # noqa: F401  (imported by the turn right after the currency is read)
+    real = MC.THREAD_CURRENCY
+    class Spy:
+        def set(self, v): seen.append(v); return real.set(v)
+        def get(self, *a): return real.get(*a)
+        def reset(self, t): return real.reset(t)
+    monkeypatch.setattr(MC, "THREAD_CURRENCY", Spy())
+    def turn(earlier):
+        tid = threads.create(user, "money"); seen.clear()
+        for t in earlier: threads.add_message(tid, "user", t); threads.add_message(tid, "assistant", "Noted.")
+        threads.add_message(tid, "user", "thanks"); mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running"})
+        try: agent.run_turn(tid, mid, user, "thanks")
+        except Exception: pass
+        return seen[-1]
+    assert turn(["my offer is $5,000"]) == "USD" and turn(["my offer is \u00a32,000", "ok"]) == "GBP" and turn(["hello there"]) == ""

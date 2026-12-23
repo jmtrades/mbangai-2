@@ -371,13 +371,13 @@ def _render_raw(m, page):
         return _page(t, "Tracker", "Log each day and watch the ratios.", body, js)
     return _page(t, "Tool", "", "<div class='card'><p class='muted'>This tool isn't available.</p></div>")
 
-TEMPLATE_FOOT = "ready-made layout"
+TEMPLATE_FOOT = ""   # v5 P2-2: a visitor is never told how the page was put together
 def render(m, page):
     """build1: the footer only says 'built with AI' when AI actually designed the tool (an AI calculator/custom/tracker spec); fixed templates
     (ROI, quiz, checklist, intake form) and AI-off / sample builds say they came from a template."""
     h = _render_raw(m, page)
     ai = m.get("ai_spec") if "ai_spec" in m else m.get("tool") in ("calc", "custom")   # tools built before build1: AI-specced kinds keep the old line
-    return h if ai else h.replace("nothing is emailed · built with AI", "nothing is emailed · " + TEMPLATE_FOOT)
+    return h if ai else h.replace("nothing is emailed · built with AI", "nothing is emailed" + TEMPLATE_FOOT)
 
 def html_for(m, page): return render(m, page).replace("/s/{slug}/submit", f"/s/{m['slug']}/submit")
 

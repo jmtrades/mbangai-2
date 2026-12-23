@@ -25,6 +25,8 @@ from . import ad_design as D, pdfout
 FLAG = "design.decks"
 W, H, M = 960.0, 540.0, 64.0
 LH = 1.22                                  # line height, the same in every output
+COUNT = contextvars.ContextVar("deck_design_count", default=0)   # v5 P1-4: the slide count the member asked for (0 = not said)
+EXACT = contextvars.ContextVar("deck_design_exact", default=False)   # set while such a deck is laid out: smaller type, never an extra slide
 MEMBER = contextvars.ContextVar("deck_design_member", default=None)   # username of the member a deck is being built for
 SIMILAR_MAX = 0.6                          # two decks at or above this LOOK alike (see similarity())
 # style -> (label, what it looks like). Order is stable: it is stored in design.json and shown to the member.
@@ -80,6 +82,7 @@ class _Slide:
         """Adds a text box and returns the y just below it."""
         font = self.t["head_font"] if head else self.t["body_font"]
         sizes = sizes if isinstance(sizes, (list, tuple)) else [sizes]
+        if EXACT.get() and sizes[-1] > 12: sizes = [*sizes, *(z for z in (20, 17, 15, 14, 13, 12) if z < sizes[-1])]
         size, lines = _fit(str(t or "").strip(), w, hmax if hmax else 1e9, sizes, bold, font)
         h = len(lines) * size * LH
         self.p.append({"k": "text", "x": x, "y": y, "w": w, "h": h, "t": str(t or "").strip(), "lines": lines, "size": size, "bold": bold, "font": font,
@@ -440,6 +443,15 @@ def _split(s):
     return [dict(s, body=b[:half]), dict(s, body=b[half:], head=(s["head"] + " (continued)")[:140], notes="")]
 
 def build(slides, title, username=None, style=None, nonce=0, avoid=(), topic=""):
+    exact = bool(COUNT.get()) and len(norm(slides)) == COUNT.get(); tok = EXACT.set(exact)   # v5 P1-4: "10 slides" stays ten
+    try: return _build(slides, title, username, style, nonce, avoid, topic, exact)
+    finally: EXACT.reset(tok)
+
+def _fold(body, cap):
+    """All the points of a slide in at most `cap` lines, so none is lost when the slide count is fixed."""
+    return [". ".join(x.rstrip(" .") for x in body[i::cap]) if len(body[i::cap]) > 1 else body[i] for i in range(min(cap, len(body)))]
+
+def _build(slides, title, username, style, nonce, avoid, topic, exact=False):
     """Lay the deck out and repair it. Returns {scenes, theme, slides (as drawn), issues (what is left), fixed (what was repaired)}."""
     S = norm(slides); title = re.sub(r"\s+", " ", str(title or "")).strip() or "Slides"
     try:   # upgrade round D: the member's own writing rules (no emojis, words they never use) hold on slides too
@@ -452,6 +464,7 @@ def build(slides, title, username=None, style=None, nonce=0, avoid=(), topic="")
     capped = []   # no layout draws more than a handful of points, so a longer slide continues on the next one: nothing is ever left off
     for i, s in enumerate(S):
         cap = 3 if i == 0 else 4 if (i == len(S) - 1 and len(S) > 2) else 6
+        if exact: s = dict(s, body=_fold(s["body"], cap))
         chunks = [s["body"][j:j + cap] for j in range(0, len(s["body"]), cap)] or [[]]
         capped.append(dict(s, body=chunks[0]))
         for c in chunks[1:]: capped.append(dict(s, body=c, head=(s["head"] + " (continued)")[:140], notes="", beat=s["beat"] if i else ""))
@@ -469,7 +482,7 @@ def build(slides, title, username=None, style=None, nonce=0, avoid=(), topic="")
         issues = check(scenes)
         bad = sorted({x["slide"] - 1 for x in issues if x["code"] in ("overflow", "dense", "overlap", "off_slide")}, reverse=True)
         todo = [i for i in bad if len(S[i]["body"]) >= 2 and 0 < i and len(S) < 60]
-        if not todo: break
+        if exact or not todo: break
         for i in todo: S[i:i + 1] = _split(S[i]); fixed.append({"slide": i + 1, "fix": "split into two slides"})
     for sc in scenes:   # weak contrast: swap in black or white, whichever reads better on that background
         for p in sc["p"]:

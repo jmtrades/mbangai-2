@@ -2,7 +2,7 @@
 import json
 
 import pytest
-from operator_ai import agent, call_excerpt as cx, call_review, db, llm
+from operator_ai import call_excerpt as cx, call_review, db, llm
 from tests.test_chat_media_edits import chat, post  # noqa: F401
 
 LABELLED = ("Critique this sales call:\nRep: So the programme is $5,000, are you ready to go ahead?\nProspect: I need to think about it.\n"

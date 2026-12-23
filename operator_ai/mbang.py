@@ -1273,6 +1273,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
     init()
     try:   # decks built in this run are drawn in this member's own look (deck_design)
         from . import deck_design as _ddm; _ddm.MEMBER.set(user.get("username") or None)
+        from . import carousel_copy as _ccp; _ddm.COUNT.set(_ccp.count(text, 60))   # v5 P1-4
     except Exception: pass
     demo = bool(db.is_demo_db()) if hasattr(db, "is_demo_db") else False
     _shown_ask = _dreq.display_request(_dreq.ASKED.get() or text)
@@ -1448,7 +1449,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
                 from . import grounding as _gr, fallback as _fbg, signoff as _so
                 _gp = _fb_prof(user)
                 if k == "outreach":
-                    md = _gr.WHO_FOR.sub(lambda _m: _fbg.placeholder_value("who it's for", _gp) or "people like you", md)
+                    md = _gr.WHO_FOR.sub(lambda _m, _gp=_gp: _fbg.placeholder_value("who it's for", _gp) or "people like you", md)
                     md = _gr.outreach_fill(md, _so.first_name(user), _fbg.placeholder_value("business name", _gp), _fbg.placeholder_value("booking link", _gp))
                 md, _gone = _gr.ground(md, f"{_member_words(text)} {_profile_text(user.get('username', ''))}", clean_request(text))
                 if _gone: meta["ungrounded_removed"] = len(_gone); r.note(f"Took out {_pl.n(len(_gone), 'offer detail')} nobody supplied (length, inclusions, scarcity or a result on a clock).")
@@ -1456,6 +1457,8 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
                 import traceback; traceback.print_exc()
         # v5 P0-7: every build, the owner workspace included. P9 addendum L1: pages and funnels built from md get the member's values too, not brackets.
         from . import fallback as _fb   # Outbound queue drafts are NOT filled: CONTENT_HOLE must still hold a draft with a hole back.
+        from . import copy_repair as _crp   # v5 P1-7: a hook that stops mid-sentence is written again, before the claim checks read it
+        md = _crp.mend(md, clean_request(text), write=bool(ai and not fb))
         md = _fb.fill_placeholders(_ct.finish(md), _fb_prof(user))   # v5 P0-7: guard markers go first (a safety clause beside one is kept); they are not gaps to fill
         from . import output_guard as _og   # A2/A3: every build kind, AFTER the placeholders are filled (doubled slots, dangling "[")
         md, _s2, _rm = _og.guard(md, _fb_prof(user), _member_words(text))
@@ -1644,7 +1647,7 @@ def deliverables(owner=None, skill=None, limit=60, *, for_client=None):
     out = []
     for r in rows:
         d = dict(r); d["title"] = clean_request(d["title"]); d["request"] = _dreq.display_request(d.get("request"), d["title"]); m = _meta_of(d.pop("meta")); sk = BY.get(d["skill"]) or EXTRA_SKILLS.get(d["skill"]) or {}
-        d.update(stage=sk.get("stage", ""), skill_title=_skill_title(d["skill"], m), ai=bool(m.get("ai")), queued=queued_count(m.get("queued")), practice=bool(m.get("practice_build")))
+        d.update(root=int(m.get("root") or m.get("edited_from") or r["id"]), version=int(m.get("version") or 1), stage=sk.get("stage", ""), skill_title=_skill_title(d["skill"], m), ai=bool(m.get("ai")), queued=queued_count(m.get("queued")), practice=bool(m.get("practice_build")))
         out.append(d)
     return out
 

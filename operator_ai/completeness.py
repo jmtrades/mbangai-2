@@ -234,6 +234,11 @@ def drop_emptied_labels(text, original):
     return re.sub(r"\n{3,}", "\n\n", "\n".join(keep)).strip() if len(keep) != len(lines) else text
 
 
+def _commas(line):
+    from . import copy_repair
+    return copy_repair.commas(line)
+
+
 def repair(md):
     """C-19: what a removed claim leaves behind, put right: an ordered list that starts at 1 and skips (1, 3, 4) is renumbered, and
     empty joints ("to and", "and and", " ,") are closed. Deliberate numbering (not starting at 1, or already consecutive) and code
@@ -266,6 +271,7 @@ def repair(md):
         if line.strip().startswith("```"): code = not code
         if not code and not line.strip().startswith("```"):
             for rx, rep in _JOINTS: line = rx.sub(rep, line)
+            line = _commas(line)   # v5 P1-7: "who've, gotten" -> "who've gotten"
         out.append(line)
     return "\n".join(out)
 

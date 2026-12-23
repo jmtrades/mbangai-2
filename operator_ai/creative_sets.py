@@ -707,9 +707,9 @@ def thumbnail(th, c, brand):
     if brand: S.text(m, h - 46, px - m - 34, _one_line(brand, 14, px - m - 34, True, th["body_font"]), 14, P["band_muted"], P["band"], True, hmax=18, role="body")
     return _scene(S, "thumbnail")
 
-def carousel(th, c, brand):
-    """Five slides for a carousel post (4:5): the hook, three steps, the next step."""
-    P = th["P"]; w, h = SIZES["feed"][:2]; m = 44.0; out = []; st = (c.get("steps") or [])[:3]; n = len(st) + 2
+def carousel(th, c, brand, slides=0):
+    """Five slides for a carousel post (4:5): the hook, three steps, the next step. `slides`: the number the member asked for, hook and next step included (v5 P1-4)."""
+    P = th["P"]; w, h = SIZES["feed"][:2]; m = 44.0; out = []; st = _points(c, slides); n = len(st) + 2
     def page(S, i, ink, bg): S.text(w - m - 60, h - 54, 60, f"{i} / {n}", 12, ink, bg, True, align="r", hmax=16, role="num")
     S = DD._Slide(th, P["band"], w, h); S.oval(w - 170, -100, 280, 280, P["accent"]); _brand(S, th, m, 44, brand, P["band_ink"], P["band"])
     mark = len(S.p); y = S.text(m, 200, w - 2 * m, c.get("pain") or c.get("headline"), (54, 47, 41, 36, 31, 27), P["band_ink"], P["band"], True, head=True, hmax=300, role="title") + 18
@@ -751,6 +751,22 @@ def _theme(th):
 
 
 # ------------------------------------------------------------------ build a set
+def _slide_count(t):
+    from . import carousel_copy
+    return carousel_copy.count(t) if "carousel" in t else 0
+
+def _points(c, slides=0):
+    """The middle cards. Three steps unless a slide count was asked for; then the brief's own points fill it, never padding."""
+    st = [s for s in (c.get("steps") or []) if isinstance(s, dict) and s.get("t")]
+    if not 2 <= int(slides or 0) <= 12: return (c.get("steps") or [])[:3]
+    seen = {str(s["t"]).strip().casefold() for s in st} | {str(c.get(k) or "").strip().casefold() for k in ("headline", "pain", "sub")}
+    for x in [*(c.get("bullets") or []), *(c.get("hook_lines") or [])]:
+        x = str(x or "").strip()
+        if len(st) >= slides - 2: break
+        if x and x.casefold() not in seen: seen.add(x.casefold()); st.append({"t": x, "d": ""})
+    return st[:slides - 2]
+
+
 def plan(text=""):
     """What an ask wants: how many ad designs, which mockups, a carousel, a thumbnail."""
     t = str(text or "").lower()
@@ -764,7 +780,7 @@ def plan(text=""):
         if re.search(rx, t): mocks.append(k)
     for k in ("phone", "laptop"):
         if len(mocks) < 2 and k not in mocks: mocks.append(k)
-    return {"n": max(3, min(5, n or 3)), "mockups": mocks[:4], "carousel": bool(re.search(r"\bcarousel", t)), "thumbnail": bool(re.search(r"\bthumbnail", t)),
+    return {"n": max(3, min(5, n or 3)), "mockups": mocks[:4], "carousel": bool(re.search(r"\bcarousel", t)), "slides": _slide_count(t), "thumbnail": bool(re.search(r"\bthumbnail", t)),
             "word": "WORKBOOK" if "workbook" in t else "GUIDE"}
 
 def build(username, copy, title="", request="", nonce=0, want=None, topic="", *, previous_angles=(), used_photos=()):
@@ -871,7 +887,7 @@ def build(username, copy, title="", request="", nonce=0, want=None, topic="", *,
     car, thumb = [], None
     if want.get("carousel"):
         try:
-            car = carousel(th, c, brand)
+            car = carousel(th, c, brand, want.get("slides") or 0)
             if _repair(car): dropped.append({"what": "Carousel", "why": "did not pass the check"}); car = []
         except Exception: car = []
     if want.get("thumbnail"):

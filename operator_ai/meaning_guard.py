@@ -377,7 +377,6 @@ def preserve(original, transformed, *, hold=True, rescrub=None, only=None, verif
         if verify_restored and R and hold == "soften":
             # Check only the candidate, after removing deceptive language.
             # An independent opt-out clause survives a rejected claim.
-            from . import completeness as _cmq
             clean, _, removed = output_guard.guard(R)
             # A banned fragment cut out of the middle can leave a sentence with a hole in it ("who want to of fat"): never restored.
             from . import clean_text as _ct

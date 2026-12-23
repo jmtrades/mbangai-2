@@ -1,6 +1,6 @@
 """Work Reviewer: scored audit of a student asset against the course's own rules, with exact fixes and citations."""
 from .. import mbang_method as _mm
-import re
+import contextvars, re
 from .. import llm, tools, guardrails
 from ..rubrics import RUBRICS, AI_WORDS, detect
 from ..runtime import Run
@@ -110,13 +110,14 @@ ABSENCE_FAIL = {
     "followup": _missing(_FOLLOW, "follow-up step"),
     "language": lambda text, h: (f"AI-sounding words found: {', '.join(h['ai_words'][:5])}.", "") if h.get("ai_words") else None,
     "honesty": lambda text, h: (f"Flagged: {'; '.join(h['guardrail_flags'][:3])}.", "") if h.get("guardrail_flags") else None,
+    "short": lambda text, h: (f"About {round(h.get('words', 0) / 2.5)} seconds spoken; keep an opener to 30 to 90.", "") if h.get("words", 0) > 240 else None,
     # an ad's "specific and believable" rule fails on the same flagged claims (blanket guarantee, invented results)
     "specificity": lambda text, h: (f"Not believable as written: {'; '.join(h['guardrail_flags'][:3])}.", "") if h.get("guardrail_flags") else None,
     "length": lambda text, h: (f"About {h.get('est_minutes_spoken', 0)} minutes spoken; the range is 5-15.", "")
         if not 5 <= float(h.get("est_minutes_spoken") or 0) <= 15 else None,
 }
 
-KIND_NOUN = {"ad": "ad", "funnel_page": "page", "vsl": "VSL or webinar script", "dm_script": "DM script", "loom_transcript": "video", "sales_call": "call", "email": "email"}
+KIND_NOUN = {"ad": "ad", "funnel_page": "page", "vsl": "VSL or webinar script", "dm_script": "DM script", "loom_transcript": "video", "loom_opener": "opener", "sales_call": "call", "email": "email"}
 
 
 def assess(crit, text, h, kind=None):
@@ -277,14 +278,16 @@ def fallback_score(c, h, kind):
     if k == "cta": s, why = (8, "One clear call to action.") if h["cta_asks"] == 1 else (3, "No call to action found.") if not h["cta_asks"] else (4, f"{h['cta_asks']} different asks; pick one.")
     if k == "language": s, why = (8, "No AI-sounding words found.") if not h["ai_words"] else (4, f"AI-sounding words: {h['ai_words']}")
     if k in ("honesty", "proof", "specificity") and h["guardrail_flags"]: s, why = 3, f"Guardrail flags: {h['guardrail_flags']}"
-    if k == "length" and kind == "loom_transcript": s, why = (8, "Length in range.") if 5 <= h["est_minutes_spoken"] <= 15 else (4, f"~{h['est_minutes_spoken']} min spoken; SOP range is 5-15.")
+    if k == "length" and kind == "loom_transcript": s, why = (8, "Length in range.") if 5 <= h["est_minutes_spoken"] <= 15 else (4, f"About {h['est_minutes_spoken']} minutes spoken; a full video pitch usually runs 5 to 15.")
+    if k == "short": s, why = (8, "Short enough for a first message.") if h["words"] <= 240 else (4, f"About {round(h['words'] / 2.5)} seconds spoken; keep an opener to 30 to 90 seconds.")
     return s, why
 
+ASK = contextvars.ContextVar("reviewer_ask", default="")   # v5 P1-3: the member's own request ("critique my 30-second Loom opener")
 COACH_KIND = {"dm_script": "dm", "loom_transcript": "cold_video_pitch"}
 
 @_mm.applies(kind='review', text=0, kind_arg='kind')
 def run(text, kind="auto", student=None, _started=None, source=None):
-    _kw = {"funnel_page": "funnel page", "vsl": "VSL", "dm_script": "DM script", "loom_transcript": "Loom transcript", "auto": "copy"}   # QA audit 8 Dec: the run title is read on member screens, so no raw key
+    _kw = {"funnel_page": "funnel page", "vsl": "VSL", "dm_script": "DM script", "loom_transcript": "Loom transcript", "loom_opener": "Loom opener", "auto": "copy"}   # QA audit 8 Dec: the run title is read on member screens, so no raw key
     r = Run("reviewer", f"Review ({_kw.get(kind) or str(kind or 'copy').replace('_', ' ')}): {text[:60]}", {"kind": kind, "chars": len(text), "student": student}, subject=student or "")
     if _started: _started(r.id)
     from .. import review_input as _ri
@@ -300,6 +303,9 @@ def run(text, kind="auto", student=None, _started=None, source=None):
         kind = r.tool("detect_asset_type", {"chars": len(text)}, lambda: detect(text), plan_idx=0)
     else:
         r.tool("detect_asset_type", {"given": kind}, lambda: kind, plan_idx=0)
+    from .. import loom_opener as _lo   # v5 P1-3
+    if kind == "loom_transcript" and _lo.is_opener(text, ASK.get()): kind = "loom_opener"
+    opener = kind == "loom_opener"; known = text + "\n" + ASK.get() if opener else None
     rub = RUBRICS[kind]
     r.tool("load_rubric", {"type": kind}, lambda: [f"{c['label']} (weight {c['w']})" for c in rub["criteria"]], plan_idx=1)
     h = r.tool("rule_checks", {"words": len(text.split())}, lambda: heuristics(text, kind), plan_idx=2)
@@ -326,6 +332,7 @@ def run(text, kind="auto", student=None, _started=None, source=None):
     outside = _ri.OUTSIDE.get()   # v6 P0-4: another business's page is judged for that business; the member's profile stays out of it
     if outside: ctx_line = ""
     ctx_line = review_ctx(ctx_line)   # t988u live: only the reviewed work and the member's profile; never facts remembered from other reviews or uploads
+    if opener: ctx_line = (ctx_line or "") + _lo.RULES
     _ex = ThreadPoolExecutor(1); deep_f = _ex.submit(_ctx_runner(), deep_review.work, text, rub["label"], ev_all, ctx_line); _ex.shutdown(wait=False)
     try:
         sysmsg = tools.persona() + (
@@ -335,7 +342,7 @@ def run(text, kind="auto", student=None, _started=None, source=None):
             "If the evidence doesn't actually support a criterion, say 'course material thin here' and score conservatively. Never invent results, testimonials or prices; a fix must never imply proof the student didn't supply: leave that claim out (no [placeholders], no [First Name]). "
             "Never give the reader or the student's client a situation the asset doesn't state (a job, children, a partner, money trouble, health, a backstory): use only the asset's own words. Be strict: generic hooks ('business owner who wants growth') score 4 or below. "
             "no pricing or fee wording in fixes. Return JSON: {\"criteria\":[{\"key\":..,\"score\":0-10,\"issue\":..,\"quote\":..,\"fix\":..,\"refs\":[\"E1\"]}],"
-            "\"summary\":\"2-3 sentences\",\"top_fixes\":[\"3 most important fixes, each with [E#]\"],\"rewrite\":\"improved version of the first 1-3 lines/hook\"}")
+            "\"summary\":\"2-3 sentences\",\"top_fixes\":[\"3 most important fixes, each with [E#]\"],\"rewrite\":\"improved version of the first 1-3 lines/hook\"}" + (_lo.RULES if opener else ""))
         if outside: sysmsg += _ri.OUTSIDE_NOTE.format(site=outside)
         rubtxt = "\n".join(f"- {c['key']}: {c['label']} (evidence: {', '.join(crit_ev[c['key']])})" for c in rub["criteria"])
         out, secs = r.tool("llm.score_asset", {"criteria": len(rub["criteria"]), "evidence": len(ev_all)}, lambda: llm.chat(
@@ -385,6 +392,7 @@ def run(text, kind="auto", student=None, _started=None, source=None):
     # M5 part 1: deterministic line-level coaching fixes (quoted line, issue, fix, programme citation) for asset types the coaching layer knows
     from .. import coaching
     ck = COACH_KIND.get(kind)
+    if opener: ck = "cold_video_pitch"   # the prospect-copy guards still apply; the pitch-only line rules are left out below
     lf = r.tool("line_fixes", {"type": ck}, lambda: coaching.line_fixes(text, ck), summarize=lambda o: {"fixes": len(o)}) if ck else []
     try: deep = r.tool("full_review", {"type": rub["label"]}, lambda: deep_f.result(timeout=150),
                        summarize=lambda o: {"fixes": len((o or {}).get("fixes", [])), "rewrite": bool((o or {}).get("rewrite"))})
@@ -399,6 +407,9 @@ def run(text, kind="auto", student=None, _started=None, source=None):
         prof = None
     cr = review_guard.clean_review({"criteria": crit_out, "summary": summary, "top_fixes": top_fixes, "rewrite": rewrite, "deep": deep}, text, prof)
     summary, top_fixes, rewrite, deep = cr["summary"], cr["top_fixes"], cr["rewrite"], cr["deep"]
+    if opener: lf = [f for f in lf if not str(f.get("rule") or "").startswith("cvp_")]
+    crit_out, summary, top_fixes, rewrite, deep = (_lo.clean(x, known) for x in (crit_out, summary, top_fixes, rewrite, deep))   # no method or tool names; an opener is never told to be longer
+    lf = _lo.clean(lf)
     # P1-1: the verdict is written now, from the final statuses (and cta_asks()); model sentences that contradict them are dropped
     head = verdict_lines(crit_out, h, kind)
     # P1-2: a fetched or funnel page that shares nothing with the member's offer, niche or brand isn't treated as their own funnel

@@ -122,6 +122,9 @@ STAGE = re.compile(r"^\s*(?:(?:start|open|end|close|finish)\s+(?:with|on)\b|paus
 _NOISE = re.compile(r"^\s*(?:placeholders?|tbd|tbc|todo|to do|xxx+|insert here|fill(?: me)? in|fill this in|blank|\.\.\.|…)\s*$", re.I)
 
 
+# v5 P0-7: where a line of the positioning check came from (positioning._tag). It labels a value that is there; it is not a gap to fill.
+_SOURCE_TAGS = {"your profile", "you said", "public, unverified", "the method", "worked out from your facts"}
+
 def fill_placeholders(text, prof=None, place=True):
     """Replace every bracketed placeholder: the member's own value when the profile has it, else a plain 'add …' note.
     P0-2 (fix-all 81b79317): the note never stays inside a sentence. place=True hands the result to claim_check.place_slots, which
@@ -135,6 +138,7 @@ def fill_placeholders(text, prof=None, place=True):
         inner = m.group(1)
         if _REF.match(inner.strip()) or re.fullmatch(r"\d{1,3}\s*[-–]\s*\d{1,3}s", inner.strip()): return m.group(0)
         if inner.lower().startswith("http"): return m.group(0)
+        if inner.strip() in _SOURCE_TAGS and re.match(r"\s*[-*] [^:\n]{2,90}: \S", text[text.rfind("\n", 0, m.start()) + 1:m.start()]): return m.group(0)
         if _NOISE.match(inner): return ""
         if STAGE.match(inner): return f"_{inner.strip()}_"
         v = placeholder_value(inner, prof or {})
