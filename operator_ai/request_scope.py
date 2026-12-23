@@ -284,6 +284,15 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
         turn.step("writing", status="done", tool="answer")
         turn.say(agent.unbacked_claims(reply, [{"tool": "answer"}]), pace=False)
     except (llm.LLMError, ValueError):
+        # PR 61: no answer means no charge, and a cold DM or email has a ready-made version.
+        from . import fallback, outreach_template
+
+        fallback.void_charge()
+        if not facts and outreach_template.fits(purpose, raw):
+            turn.keep_slots = True  # the [brackets] are the gaps the member fills in
+            turn.step("writing", status="done", label="Wrote a ready-made draft", tool="answer")
+            turn.say(outreach_template.write(purpose, raw, user), pace=False)
+            return
         turn.step("writing", status="blocked", label="Draft incomplete", tool="answer")
         turn.say(
             facts
