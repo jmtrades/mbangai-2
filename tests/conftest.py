@@ -162,6 +162,8 @@ def _file_isolation():
         if hasattr(app, "_READYZ"): app._READYZ.update(at=0.0, body=None)
     cfg = sys.modules.get("operator_ai.config")
     if cfg is not None: cfg.DISABLE_LLM = os.environ.get("OPERATOR_DISABLE_LLM") == "1"
+    llm = sys.modules.get("operator_ai.llm")
+    if llm is not None: llm._OFF.on, llm._DEMO.on = False, None   # a file that switched the model off for its own tests doesn't switch it off for the rest of the run
     yield
     _iso_stop_workers()
 

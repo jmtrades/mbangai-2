@@ -113,3 +113,12 @@ def test_customise_design_still_changes_the_look(tmp_path, clean_looks):
     first = DD.write(d, _slides(*MEMBERS[1][:3]), "DEMO Quibble Growth Agency: the webinar", username="boss", key="k")
     r = DD.restyle(d)
     assert r["style"] != first["style"] and r["difference"] >= 0.3 and r["version"] == 2
+
+
+def test_the_list_is_made_again_in_another_data_folder(tmp_path, monkeypatch):
+    """PR 61: the "table is ready" flag was one per process, so a second data folder never got the table and its looks were lost."""
+    from operator_ai import tenancy
+    DD.look_add({"style": "a", "mode": "light", "hue": .1, "sat": .5, "head": "x", "mix": []})
+    monkeypatch.setattr(tenancy, "root", lambda: tmp_path)
+    DD.look_add({"style": "b", "mode": "light", "hue": .2, "sat": .5, "head": "y", "mix": []})
+    assert [x["style"] for x in DD.looks()] == ["b"]
