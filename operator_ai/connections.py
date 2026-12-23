@@ -326,7 +326,7 @@ CONN = {
                   fields=[F("client_id", "OAuth client id", False), F("client_secret", "OAuth client secret"), F("refresh_token", "OAuth refresh token"),
                           F("calendar_id", "Calendar id (e.g. bookings@yourdomain or the calendar's id)", False)], test=lambda c: _t_gcal(c)),
  "ghl": dict(label="CRM", rows=[21], login="CRM agency or sub-account admin login",
-             how="Connect your CRM and choose the workspace you want to use. Review permissions before approving changes.",
+             how="Connect your CRM and choose the workspace you want to use. Review permissions before approving changes. " + GHL_POLICY_TEXT,
              fields=[F("private_token", "Private Integration token"), F("location_id", "Location id", False),
                      F("calendar_id", "Booking calendar id (optional)", False, False), F("pipeline_id", "Sales pipeline id (optional)", False, False)], test=_t_ghl),
  "hubspot": dict(label="HubSpot (read-only export for migration)", rows=[], login="HubSpot super admin login",

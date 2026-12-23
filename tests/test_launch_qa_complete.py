@@ -214,3 +214,14 @@ def test_retry_does_not_reuse_a_different_thread(chat):
             task_events.CHAT_THREAD.reset(tok)
     first = save(100)
     assert save(100) == first and save(101) != first
+
+
+def test_trial_before_hydration_and_disabled(monkeypatch):
+    from operator_ai import app, commas_billing
+    line = "7 days free, then $297/month. Cancel anytime."
+    prerender = '<head>Membership is $297 a month or $2,497 a year.</head><button>Join · $297/mo</button>'
+    monkeypatch.setattr(commas_billing, "public_offer", lambda: {"trial_days":0, "trial_line":""})
+    assert app._door_prices(prerender) == prerender
+    monkeypatch.setattr(commas_billing, "public_offer", lambda: {"trial_days":7, "trial_line":line})
+    result = app._door_prices(prerender)
+    assert "Join ·" not in result and "Start free trial" in result and result.count(line)==2

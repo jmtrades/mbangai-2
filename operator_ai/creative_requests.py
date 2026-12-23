@@ -71,7 +71,7 @@ def request(text):
     stills = static_spec(text)
     # A single explicitly requested image uses the ordinary image tool.
     # Static campaigns (including a single static Meta placement) use ad-set composition.
-    if stills and stills["count"] == 1 and re.search(r"(?i)\b(?:an?|one|1) (?:image|still) ad\b", text):
+    if stills and stills["count"] == 1 and re.search(r"(?i)\b(?:an?|one|1) (?:(?:image|still) ad|ad image)\b", text):
         return {"tool": "creative", "kind": "image", "prompt": text, "aspect": stills["aspect"]}
     if stills:
         return {"tool": "build", "skill": "ads", "request": text}

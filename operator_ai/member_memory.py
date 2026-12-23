@@ -290,7 +290,7 @@ def save(user, kind, text, source="chat", tid=None, key=None, started=None):
         if re.search(r"(?i)\b(?:video|image) render failed\b", text or ""):
             return None
         if kind == "deliverable":
-            text = plain_title(text)
+            text = plain_title(_shown(text))
             if not text:
                 return None
     text = _clean(text, 600 if kind in ("conversation", "coaching") else 300)
@@ -650,7 +650,10 @@ def recall_answer(user, tid=None):
     if about: parts.append("**What you've told me:**\n" + "\n".join(f"- {echo(r['text'])}" for r in about))
     if conv: parts.append("**Our recent chats:**\n" + "\n".join(f"- {r['text']}" for r in conv))
     if coach: parts.append("**Recent coaching:**\n" + "\n".join(f"- {r['text']}" for r in coach))
-    if dls: parts.append("**Things I've built for you:**\n" + "\n".join(f"- {_shown(r['text'])}" for r in dls))
+    if dls:
+        # Chat renders labelled links. Home and the memory list get plain text and the link separately.
+        items = [f"- {_shown(r['text'])}" + (f" [open it]({r['link']})" if r.get("link") else "") for r in dls]
+        parts.append("**Things I've built for you:**\n" + "\n".join(items))
     recs = list_(user, ["recommendation"], 3)
     if recs: parts.append("**My recommendations for you:**\n" + "\n".join(f"- {r['text']}" for r in recs))
     return "\n\n".join(parts) + "\n\nYou can see, edit or delete any of this in your memory settings (Office > Memory)."

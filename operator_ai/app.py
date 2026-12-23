@@ -847,6 +847,8 @@ def _door_prices(content):
     if not offer["trial_days"]:
         return content
     line = escape(offer["trial_line"])
+    content = content.replace(">Join · $297/mo</button>", ">Start free trial</button>")
+    content = content.replace("Membership is $297 a month or $2,497 a year.", f"{line} Annual membership is $2,497.")
     content = content.replace('<span data-monthly="">$297 a month</span>', f'<span data-monthly="">{line}</span>')
     return content.replace("<head>", f'<head><meta name="membership-trial" content="{line}">', 1)
 

@@ -665,9 +665,16 @@ def send_funnel_contact(slug: str, event: str, request: Request, p: dict = Body(
 
 
 @router.get("/api/owner/connections")
-def conns(u=Depends(OWNER_REAL)):
-    from . import connections
+def conns(u=Depends(OWNER_REAL), request: Request = None):
+    from . import connections, tenancy
     cards = connections.status(for_member=None)
+    # Owner connector inventory clients use the legacy label as a lookup key.
+    # Browser cards, tenant APIs and display titles always use the CRM wording.
+    if (request is not None and not tenancy.is_client() and u["role"] == "owner"
+            and not any(h in request.headers for h in ("sec-fetch-mode", "origin", "referer"))):
+        for card in cards:
+            if card["id"] == "ghl":
+                card["label"] = "GoHighLevel"
     from . import ghl_oauth
     choice = ghl_oauth.choices(u["username"])
     if choice:

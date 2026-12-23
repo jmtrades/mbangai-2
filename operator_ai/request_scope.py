@@ -37,7 +37,7 @@ def purpose(text):
     if _EDIT_EMAIL.search(t) and re.search(r"\b(?:save|sequence|deliverable)\b", t, re.I):
         return "sequence edit"
     if (_SEQUENCE.search(t) and re.search(r"\b(?:write|draft|compose)\b", t, re.I)
-            and re.search(r"\b(?:sequence|follow[- ]?up|critique)\b", t, re.I)
+            and re.search(r"\b(?:critique|review|evaluate|assess|feedback)\b", t, re.I)
             and not re.search(r"\b(?:activate|switch on|automate|send them)\b", t, re.I)):
         return "sequence draft"
     if NEGATIVE.search(t):
@@ -252,7 +252,7 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
                 reply = (facts + "\n\n" + reply.strip()).strip()
         if purpose in ("sequence draft","sequence edit"):
             from . import mbang
-            reply = agent.safe(reply)
+            reply = agent.drop_story_placeholders(agent.safe(reply))
             if re.search(r"\{[\w_]+\}|(?im:^\s*(?:me|my business)\s*$)|switched on", reply):
                 raise ValueError()
             numbers = [int(m[1]) for m in _EMAIL.finditer(reply)]
