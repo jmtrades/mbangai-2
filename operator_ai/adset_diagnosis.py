@@ -304,5 +304,6 @@ def t_ad_sets(turn, sid, c, user):
         turn.say("Paste each ad set with its spend, leads, booked calls and new clients, plus your revenue, and I'll tell you what to scale, fix or stop.", pace=False)
         return {"tool": "ad_sets", "final": True}
     turn.step(sid, label="Worked out the numbers you gave", status="done", tool="ad_sets")
+    from . import claim_check; claim_check.worked_out(out)
     turn.say(out, pace=False)
     return {"tool": "ad_sets", "final": True}

@@ -4825,15 +4825,20 @@ def run_turn(tid, mid, user, text):
     _quiet_tok = _mgq.QUIET.set(True)
     _th_tok = _te_th.CHAT_THREAD.set(tid)
     brief_token = offer_scope.CURRENT.set(None)
-    client_token = member_context.FOR_CLIENT.set(None); member_context.THREAD_CURRENCY.set(""); member_context.THREAD_SAID.set(())
+    client_token = member_context.FOR_CLIENT.set(None)
     turn = _live_for(tid, mid) or Turn(tid, mid, user)
     proof = turn.evidence
     token = turn_evidence.CURRENT.set(proof)
+    from . import claim_check as _cct, ctx_scope, output_guard as _ogs, story_guard as _sgs
+    from .agents import reviewer as _rvs
     try:
-        from . import member_face
-        proof.subjects = member_face.subjects(text)
-        proof.member_input(text, current=True)
-        return _run_turn(tid, mid, user, text)
+        # PR 61 B1: this chat's currency, words, prices and names end with the turn; the next one on this thread starts without them
+        with ctx_scope.scoped(member_context.THREAD_CURRENCY, member_context.THREAD_SAID, _sgs.MEMBER_TEXT, member_data_guard.KEEP, _ogs.PROFILE, _cct.WORKED, _rvs.ASK):
+            member_context.THREAD_CURRENCY.set(""); member_context.THREAD_SAID.set(())
+            from . import member_face
+            proof.subjects = member_face.subjects(text)
+            proof.member_input(text, current=True)
+            return _run_turn(tid, mid, user, text)
     finally:
         offer_scope.CURRENT.reset(brief_token)
         turn_evidence.CURRENT.reset(token)

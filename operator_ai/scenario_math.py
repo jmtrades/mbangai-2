@@ -122,6 +122,7 @@ def handle(turn, user):
     if getattr(turn, "att_kinds", None) or not raw: return False
     out = answer(raw)
     if not out: return False
+    from . import claim_check; claim_check.worked_out(out)
     turn.emit({"t": "plan", "how": "answer", "tools": ["answer"]})
     turn.say(out, pace=False)
     return True

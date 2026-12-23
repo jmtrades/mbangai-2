@@ -1254,7 +1254,8 @@ def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, bu
     """P0-2 (fix-all 81b79317): everything built here is a BUILD for the claim check: a gap becomes one slot on its own line, never
     words inside a sentence (claim_check.mode)."""
     from . import claim_check as _ccm
-    with _ccm.mode("build"):
+    from . import ctx_scope, deck_design as _dds, grounding as _grs
+    with _ccm.mode("build"), ctx_scope.scoped(_dds.MEMBER, _dds.COUNT, _grs.MEMBER_BUILD):   # PR 61 B1: whose build this is ends with it
         return _ask(text, user, skills, _started, playbook, pb_score, build_real)
 
 
@@ -1717,8 +1718,13 @@ def run_chat(*a, **k):
 def run(text, user, skills=None, _started=None, playbook=None, pb_score=None, build_real=True):
     """AI gating: real budget -> real AI; the pitch demo database -> the owner's existing budget via demo_proxy (daily cap, deadline,
     switch-off); otherwise rules-only, labelled. The budget setting is never changed here."""
-    from . import output_guard as _og0
-    _og0.use_profile((user or {}).get("username", "") if isinstance(user, dict) else str(user or ""))   # A3.1/A2: proof facts + guard price check
+    from . import ctx_scope, output_guard as _og0
+    with ctx_scope.scoped(_og0.PROFILE):   # PR 61 B2: the price check of this build is not the next reply's
+        _og0.use_profile((user or {}).get("username", "") if isinstance(user, dict) else str(user or ""))   # A3.1/A2: proof facts + guard price check
+        return _run_ai(text, user, skills, _started, playbook, pb_score, build_real)
+
+
+def _run_ai(text, user, skills, _started, playbook, pb_score, build_real):
     if not llm.available() and db.is_demo_db():
         from . import demo_ai
         if demo_ai.on():
