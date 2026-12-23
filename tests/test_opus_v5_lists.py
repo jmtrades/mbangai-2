@@ -5,7 +5,6 @@ import pathlib
 import time
 
 import pytest
-from fastapi.testclient import TestClient
 from operator_ai import connections, db, deliverable_list as DL, member_face, member_memory as MM, member_momentum, office, recipients as R, threads, tools_builder
 from tests.exec_fakes import net  # noqa: F401
 from tests.test_api_exec import app, owner  # noqa: F401

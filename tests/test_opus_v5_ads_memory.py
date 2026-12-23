@@ -41,7 +41,6 @@ def test_other_questions_are_not(text): assert not agent.RECALL.search(text)
 
 
 def test_stored_facts_are_listed_with_no_contradiction_and_no_maths_question(chat):
-    who = chat.me if hasattr(chat, "me") else None
     post(chat, "remember my agency makes \u00a330k a month", []); post(chat, "remember my close rate is 22%", [])
     _, m = post(chat, "what do you remember about me?", [])
     assert "\u00a330k" in m["text"] and "22%" in m["text"] and "$30k" not in m["text"]

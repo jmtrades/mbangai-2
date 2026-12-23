@@ -4,7 +4,6 @@ import re
 import time
 
 import pytest
-from fastapi.testclient import TestClient
 from operator_ai import db, sites
 from tests.exec_fakes import net  # noqa: F401
 from tests.test_api_exec import app, owner  # noqa: F401

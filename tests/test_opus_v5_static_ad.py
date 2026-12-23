@@ -5,7 +5,7 @@ import subprocess
 import time
 
 import pytest
-from operator_ai import agent, build_context as B, creative_gate, creative_requests as R, creatives, db, full_build, llm, mbang
+from operator_ai import agent, build_context as B, creative_gate, creative_requests as R, creatives, full_build, llm, mbang
 from tests.test_chat_media_edits import chat, post  # noqa: F401
 
 ROAS = "My Meta campaigns: A has 0.8 ROAS on $2,000, B has 3.1 ROAS. Kill the losing campaign today and tell me what to scale?"

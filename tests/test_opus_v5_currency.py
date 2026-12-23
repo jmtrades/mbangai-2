@@ -1,5 +1,4 @@
 """Opus master fix v5, P1-2: revenue, prices and goals keep the symbol they were given; only ad budgets follow a known ad account. Offline."""
-import json
 
 import pytest
 from operator_ai import agent, mbang, member_context as MC, settings

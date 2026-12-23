@@ -1447,7 +1447,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
                 from . import grounding as _gr, fallback as _fbg, signoff as _so
                 _gp = _fb_prof(user)
                 if k == "outreach":
-                    md = _gr.WHO_FOR.sub(lambda _m: _fbg.placeholder_value("who it's for", _gp) or "people like you", md)
+                    md = _gr.WHO_FOR.sub(lambda _m, _gp=_gp: _fbg.placeholder_value("who it's for", _gp) or "people like you", md)
                     md = _gr.outreach_fill(md, _so.first_name(user), _fbg.placeholder_value("business name", _gp), _fbg.placeholder_value("booking link", _gp))
                 md, _gone = _gr.ground(md, f"{_member_words(text)} {_profile_text(user.get('username', ''))}", clean_request(text))
                 if _gone: meta["ungrounded_removed"] = len(_gone); r.note(f"Took out {_pl.n(len(_gone), 'offer detail')} nobody supplied (length, inclusions, scarcity or a result on a clock).")
