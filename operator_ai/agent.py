@@ -5166,8 +5166,9 @@ def _run_turn(tid, mid, user, text):
         try:   # QA batch 1: "what tools do I need to run a webinar" / "do I need a VSL" is a question for the coach, never an intake card or a build
             from . import question_gate as _qg
             from . import ask_shape as _ashq
-            _cq = (not getattr(turn, "att_kinds", None)) and (_qg.coach_question(text) or _ashq.is_advice(text))
-        except Exception: _cq = False
+            _cq0 = (not getattr(turn, "att_kinds", None)) and _qg.coach_question(text)
+            _cq = _cq0 or ((not getattr(turn, "att_kinds", None)) and _ashq.is_advice(text))
+        except Exception: _cq0 = _cq = False
         _launch = launch_ask(text) and not (_pe_ask or _rv_ask or _cq)   # t1057u: the whole launch never opens the webinar / VSL / site intake
         if _launch:
             try: webinarrun._clear_pending(tid); vslfunnel._clear_pending(tid)   # an open webinar card must not swallow "run my whole launch"
@@ -5201,7 +5202,7 @@ def _run_turn(tid, mid, user, text):
             turn.goahead_ref = _abref   # v4 B1: saved on this reply's meta, so the next go-ahead finds the same build
             turn.emit({"t": "plan", "how": "rules", "tools": []}); turn.say(_ab); return turn.finish()
         from . import webinar_ops as _wops   # OAB-57 P1: 'how many attended', 'triage my no-shows' read the real registrant lists
-        if not getattr(turn, "att_kinds", None) and not _cq and _wops.chat_turn(turn, tid, user, text): return turn.finish()
+        if not getattr(turn, "att_kinds", None) and not _cq0 and _wops.chat_turn(turn, tid, user, text): return turn.finish()
         _answering = bool(tid and _ask_get(tid))   # the reply to "What result do they get?" resumes the build; an open card must not swallow it
         if not _answering and not _launch and not _pe_ask and not _rv_ask and not _cq and not getattr(turn, "att_kinds", None) and webinarrun.publish_turn(turn, tid, user, text): return turn.finish()   # t1052u: "deploy the webinar" really publishes
         if not _answering and not _launch and not _pe_ask and not _rv_ask and not _cq and webinarrun.chat_turn(turn, tid, user, text): return turn.finish()   # webrun: 'run a webinar' -> intake card -> built, hosted, run on the day

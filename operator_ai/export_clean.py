@@ -19,19 +19,8 @@ def _rx():
     """The lesson and SOP titles in the method catalogue, matched as titles (capitalised) and only where the text is citing them."""
     global _titles
     if _titles is not None: return _titles
-    got = set()
-    try:
-        import json
-        from pathlib import Path
-        def walk(o):
-            if isinstance(o, dict):
-                for k, v in o.items():
-                    if k in ("title", "name", "source") and isinstance(v, str): got.add(re.sub(r"\s*\(SOP\)\s*$|\s+Sop\s*$", "", v).strip())
-                    else: walk(v)
-            elif isinstance(o, list):
-                for x in o: walk(x)
-        walk(json.loads((Path(__file__).parent / "method_data" / "mbang_method.json").read_text(encoding="utf-8")))
-    except Exception: pass
+    from . import attribution
+    got = attribution.catalogue_titles()
     cap = sorted({t for t in got | {"Challenge Funnel", "Show Rate", "If This Then That", "If-This-Then-That", "Ad Scaling"} if len(t) >= 9 and len(re.findall(r"\b[A-Z]", t)) >= 2}, key=len, reverse=True)
     body = "|".join(re.escape(t) for t in cap)
     always = "|".join(re.escape(t) for t in _ALWAYS)

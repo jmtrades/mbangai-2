@@ -175,7 +175,7 @@ def written(text):
 _ADS = re.compile(r"\b(?:ads?|adverts?|campaigns?|creatives?|ad\s+sets?)\b", re.I)
 _SCALE = re.compile(r"\bscal(?:e|es|ing)\b", re.I)
 _WEBINAR = re.compile(r"\b(?:webinar|workshop|masterclass|live\s+training)\b", re.I)
-_LEADS = re.compile(r"\b(?:leads?|prospects?|people|everyone|no[- ]?shows?|enquir\w+|inquir\w+|contacts?)\b", re.I)
+_LEADS = re.compile(r"\b(?:leads?|prospects?|people|everyone|enquir\w+|inquir\w+|contacts?)\b", re.I)
 _CHANNEL = re.compile(r"\b(?:whats\s?app|sms|text|e-?mail|dm|message)\b", re.I)
 _ONE_PERSON = re.compile(r"\b(?:named|called)\s+[A-Z]|\b(?:to|for)\s+(?!A\b|I\b|An\b|The\b|My\b|Our\b|Meta\b|Facebook\b|Instagram\b|LinkedIn\b|TikTok\b|Google\b|YouTube\b|WhatsApp\b)[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\b(?!\s+(?:ads?|coaches|clients|leads|owners))")
 _WELCOME = re.compile(r"\b(?:welcome|onboarding|on-?boarding|kick-?off)\b", re.I)
@@ -222,7 +222,7 @@ def chat_copy(text, user=None):
     if _ADS.search(every) or _SCALE.search(every) or re.search(r"\b(?:videos?|reels?|images?|photos?)\b", about, re.I):
         if w["format"] in ("post", "thread") and re.match(r"^\W*" + _POLITE + r"(?:make|create|do)\b", t, re.I) and not re.search(r"\b(?:linkedin|twitter|tweet|x|thread|blog)\b", t, re.I): return None   # "make an Instagram post for my reel" may want the picture
         return {**w, "job": "copy"}
-    if w["format"] == "caption" or (w["format"] == "bio" and len(t.split()) <= 25): return {**w, "job": "copy"}
+    if (w["format"] == "caption" and re.search(r"\bcaption\b", t, re.I)) or (w["format"] == "bio" and len(t.split()) <= 25): return {**w, "job": "copy"}
     return None
 
 
