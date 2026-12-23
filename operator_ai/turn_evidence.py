@@ -745,7 +745,7 @@ def lookup(text):
             r"\b(?:write|create|draft|build|generate|add|edit|send|launch|schedule a|book a|pause|should|would|could i|improve|how (?:to|can i|do i))\b", t):
         return None
     if not re.search(r"\b(?:my|our|i|we|me)\b", t): return None
-    if not re.search(r"\b(?:how|what|which|when|show|tell|check|fetch|pull|list|audit|analyse|analyze|review|read|report|give)\b", t): return None
+    if not re.search(r"\b(?:how|what|which|when|show|get|tell|check|fetch|pull|list|audit|analyse|analyze|review|read|report|give)\b", t): return None
     if re.search(r"\b(?:target|ideal|benchmark|reasonable|good|aim for|reduce|lower|increase)\b", t): return None
     if re.search(r"\b(?:ad spend|ad performance|campaign results|ad results|roas|cpl|cpm|ctr|cpc)\b", t):
         return "ads_analyse"

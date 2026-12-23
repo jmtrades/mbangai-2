@@ -141,7 +141,21 @@ def _migrate(user):
         f.rename(f.with_suffix(".json.migrated"))
     except Exception: pass
 
-def _clean(t, n=400): return re.sub(r"\s+", " ", str(t or "")).strip()[:n]
+def _clean(t, n=400):
+    text = re.sub(r"\s+", " ", str(t or "")).strip()
+    if len(text) <= n:
+        return text
+    boundary = text.rfind(" ", 0, n)
+    return text[:boundary].rstrip() + "…" if boundary > 0 else "…"
+
+
+def plain_title(text):
+    from . import member_face
+    text = re.sub(r"\s*\(\[open it\]\([^)]+\)\)", "", str(text or ""), flags=re.I)
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    text = re.sub(r"(?:https?://|/(?:sites|s|api)/)\S+|\[S\d*.*$|[*#\x60]", "", text)
+    text = re.sub(r"(?i)\bprogramme\b","plan",member_face.presentation(text))
+    return text.strip()
 # Policy placeholders / template slots ("[rewrite without an outcome claim]", "[Proof: ...]", "[your niche]") are never member facts.
 PLACEHOLDER = re.compile(r"\[(?:rewrite\b[^\[\]\n]*|proof:[^\[\]\n]*|(?:your|insert|add|enter|client|business|name|niche|price|offer|placeholder|tbd|todo|x)\b[^\[\]\n]{0,60})\](?!\()", re.I)
 def echo(t):
@@ -272,6 +286,13 @@ def save(user, kind, text, source="chat", tid=None, key=None, started=None):
     turn was running: `started` = when the turn began). Key/password-like text is refused (ValueError) with an audit line."""
     if not user or kind not in KINDS: raise ValueError("Unknown memory type.")
     ensure(); _migrate(user)
+    if source == "auto":
+        if re.search(r"(?i)\b(?:video|image) render failed\b", text or ""):
+            return None
+        if kind == "deliverable":
+            text = plain_title(_shown(text))
+            if not text:
+                return None
     text = _clean(text, 600 if kind in ("conversation", "coaching") else 300)
     text = scrub(text)
     if text is None: return None   # a policy placeholder / template slot, not something the member said
@@ -307,8 +328,11 @@ def list_(user, kinds=None, limit=500):
         x = _row(r); t = scrub(x["text"])
         if t is None: continue
         if x.get("source") == "auto":
-            from . import member_face
-            t = member_face.presentation(_shown(t))
+            if re.search(r"(?i)\b(?:video|image) render failed\b", t):
+                continue
+            t = plain_title(_shown(t))
+            if re.fullmatch(r"dl:\d+", x.get("key") or ""):
+                x["link"] = "#/deliverables?id=" + x["key"][3:]
             if not t.strip(): continue
         x["text"] = x["fact"] = t; out.append(x)
     return out
@@ -473,7 +497,7 @@ def after_turn(turn, status="done"):
                  "auto", turn.tid)
         for e in evs:
             if e.get("t") == "deliverable" and e.get("id"):
-                _auto(u, "deliverable", f"{_clean(e.get('title') or (str(e.get('skill') or 'deliverable').replace('_', ' ').title()), 90)} ([open it](#/deliverables?id={e['id']}))",
+                _auto(u, "deliverable", f"{_clean(e.get('title') or (str(e.get('skill') or 'deliverable').replace('_', ' ').title()), 90)}",
                      "auto", turn.tid, key=f"dl:{e['id']}"); continue
             if e.get("t") != "card": continue
             if e.get("kind") == "site" and isinstance(e.get("site"), dict):
@@ -626,7 +650,10 @@ def recall_answer(user, tid=None):
     if about: parts.append("**What you've told me:**\n" + "\n".join(f"- {echo(r['text'])}" for r in about))
     if conv: parts.append("**Our recent chats:**\n" + "\n".join(f"- {r['text']}" for r in conv))
     if coach: parts.append("**Recent coaching:**\n" + "\n".join(f"- {r['text']}" for r in coach))
-    if dls: parts.append("**Things I've built for you:**\n" + "\n".join(f"- {_shown(r['text'])}" for r in dls))
+    if dls:
+        # Chat renders labelled links. Home and the memory list get plain text and the link separately.
+        items = [f"- {_shown(r['text'])}" + (f" [open it]({r['link']})" if r.get("link") else "") for r in dls]
+        parts.append("**Things I've built for you:**\n" + "\n".join(items))
     recs = list_(user, ["recommendation"], 3)
     if recs: parts.append("**My recommendations for you:**\n" + "\n".join(f"- {r['text']}" for r in recs))
     return "\n\n".join(parts) + "\n\nYou can see, edit or delete any of this in your memory settings (Office > Memory)."

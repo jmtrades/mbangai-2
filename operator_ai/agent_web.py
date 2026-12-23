@@ -98,7 +98,7 @@ def t_browse(turn, sid, c, user):
                         "linked_profiles": got.get("linked_profiles", []),
                         "page_text": _ut.strip_directives(got.get("text") or "")[:6000]}
         turn.step(sid, label="Couldn't open the page", status="blocked", detail=A.safe(str(e))[:160])
-        turn.say(f"{A.safe(str(e))} If it's behind a login, paste the copy or drop a screenshot here instead."); return {"tool": "browse", "blocked": True, "final": True}
+        turn.say(f"{A.safe(str(e))}{A._login_hint(e)}"); return {"tool": "browse", "blocked": True, "final": True}
     if A._member_facing(user) and (pg.get("wall") or not (pg.get("text") or "").strip() and not pg.get("shots")):
         turn.step(sid, label="Page unavailable", status="blocked")
         turn.say("I couldn't read that page. Paste the text or share a screenshot for a review.")

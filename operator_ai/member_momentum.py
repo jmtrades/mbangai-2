@@ -89,7 +89,7 @@ def made(username):
             key = str(x.get("key") or ""); kind = next((k for p, k in _KIND if key.startswith(p)), "review" if str(x.get("text") or "").startswith("Review of") else "build")
             title = re.sub(r"\s*\((?:deliverable #\d+[^)]*|colours, fonts, logo, voice)\)\s*$", "", str(x.get("text") or "")).strip()
             title = re.sub(r"\s+(?:https?://|/sites/)\S+$", "", title)
-            out.append({"kind": kind, "title": title[:110], "at": float(x.get("created") or x.get("at") or 0), "thread": x.get("thread_id")})
+            out.append({"kind": kind, "title": member_memory._clean(member_memory.plain_title(title),110), "at": float(x.get("created") or x.get("at") or 0), "thread": x.get("thread_id")})
     except Exception: pass
     return sorted(out, key=lambda m: -m["at"])
 
@@ -222,7 +222,8 @@ def recap(things, days, state, today):
     if not here: return None
     mine = [t for t in things if t["at"] and w0 <= _date(_day(t["at"])) < w1]
     lines = [f"You were here on {len(here)} day{'s' if len(here) != 1 else ''}."]
-    if mine: lines.append(f"You made {len(mine)} thing{'s' if len(mine) != 1 else ''}: " + "; ".join(t["title"][:60] for t in mine[:3]) + ("; and more." if len(mine) > 3 else "."))
+    from textwrap import shorten
+    if mine: lines.append(f"You made {len(mine)} thing{'s' if len(mine) != 1 else ''}: " + "; ".join(shorten(t["title"], width=60, placeholder="…") for t in mine[:3]) + ("; and more." if len(mine) > 3 else "."))
     ans = next((c.get("answer") for c in reversed(state["checkins"]) if c.get("week") == _week_id(today)), None)   # this week's check-in is about last week
     if ans in ANSWERS: lines.append(f"Your check-in: {ANSWERS[ans].lower()}.")
     return {"id": "recap:" + w0.isoformat(), "week_of": w0.isoformat(), "title": "Last week", "lines": lines, "made": len(mine), "days": len(here)}

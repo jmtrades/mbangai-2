@@ -531,7 +531,8 @@ Reply JSON: {"title": str (<=110 chars, names who it's for and the outcome),
 "showup": {"confirm": str (one line for the confirmation email), "reminder": str (one line for the day-before reminder)}}.
 Write for THIS member's audience in their words ("who", "pain", "result"), teach THEIR mechanism, keep THEIR tone. The big promise describes what
 the training covers, never a guaranteed outcome. Rules: plain English, no hype words, no invented numbers, results, clients or testimonials,
-no scarcity or deadlines, no guarantees, never name a real person."""
+no scarcity or deadlines, no guarantees, never name a real person. Describe the offer ONLY with what the input gives: never invent a programme
+length (weeks, months), what is included (calls, coaching cadence, templates, checklists, community, bonuses) or how many places there are."""
 
 def ai_web(a, brand, extra=None):
     """P9 #17: when AI is on, the webinar is written from the member context (their audience, mechanism, story, deliverables, objections)."""
@@ -542,9 +543,24 @@ def ai_web(a, brand, extra=None):
         from . import member_method
         guidance = member_method.writer_notes("webinar", " ".join(str(a.get(k) or "") for k in ("topic", "who", "offer")))
         j, _ = member_method.writer_chat(guidance, WEB_SYS, inp, json_mode=True, max_tokens=2600, temperature=0.4)
-        return _no_new_numbers(j, a) if isinstance(j, dict) else None
+        return _grounded(_no_new_numbers(j, a), a) if isinstance(j, dict) else None
     except Exception as ex:
         print("webinarrun ai_web failed:", type(ex).__name__); return None
+
+def _grounded(j, a):
+    """A4: a programme length, an inclusion, a scarcity line or a result on a clock that the member's answers don't carry is taken out of
+    every written line (small numbers pass _no_new_numbers, so "8-week programme" got through)."""
+    try:
+        from . import grounding as _gr
+        sup = json.dumps(a, ensure_ascii=False, default=str)
+        def walk(v):
+            if isinstance(v, str): return _gr.ground(v, sup, str(a.get("topic") or ""))[0] if v else v
+            if isinstance(v, list): return [walk(x) for x in v]
+            if isinstance(v, dict): return {k: walk(x) for k, x in v.items()}
+            return v
+        return walk(j)
+    except Exception:
+        return j
 
 _NUM = re.compile(r"\d[\d,.]*")
 def _no_new_numbers(j, a):
@@ -2193,7 +2209,9 @@ def chat_turn(turn, tid, user, text, force=False):
         if re.match(r"^\s*(?:cancel|stop|never ?mind|forget it)\b", t, re.I) and pend is not None: _clear_pending(tid); turn.say("No problem, I've stopped the webinar setup."); return True
         if pend is not None and not (ANSWERS_HDR.match(t) or wants_webinar(t) or re.match(r"(?i)^\s*(?:use )?defaults?\b", t)):
             if re.search(r"\?\s*$", t): return False
+            from . import intake_exit as _ix
             got = parse_free(t)
+            if _ix.pivot(t, links_ok=bool(got.get("stream") or got.get("booking"))): _clear_pending(tid); return False   # A1: a different request (a link to audit, an objection to handle, a script to write) closes the card and goes to the normal chat
             try:
                 from .vslfunnel import OTHER_ASK as _OA
                 if _OA.match(t) and not any(got.get(k) for k in ("price", "offer", "topic")) and not (got.get("who") and re.match(r"^\s*(?:please\s+)?(?:make|build|create)\b", t, re.I)):
@@ -2204,7 +2222,8 @@ def chat_turn(turn, tid, user, text, force=False):
         if pend is not None:
             gap = missing(a)
             if len(gap) == 1 and t and not t.endswith("?") and len(t.split()) <= 80 and not ANSWERS_HDR.match(t):
-                a[gap[0]] = _plain(t, 200)   # a plain reply fills the one open question instead of asking again
+                from . import intake_exit as _ix2
+                a[gap[0]] = _plain(_ix2.slot_value(t), 200) or _plain(t, 200)   # a plain reply fills the one open question instead of asking again; the lead-in ("It's for ...") is not part of the answer
         if pend is None and not ANSWERS_HDR.match(t):
             _set_pending(tid, user, a); turn.emit(intake_card(a))
             have = [k for k in ("topic", "who", "offer", "price") if a.get(k)]

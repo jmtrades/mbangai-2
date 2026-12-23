@@ -11,7 +11,7 @@ TARGETS = [
     ("agent?lib", "mbang", "your Library (every page and funnel built for you)", r"(?:my |the )?(?:funnels?|landing pages?|sales pages?|opt-?in pages?|pages|sites?|websites?|library|builds|things? (?:you|we) (?:built|made))"),
     ("queue", "queue", "Approvals", r"(?:approval(?:s| queue)?|queue|drafts? (?:waiting|to approve)|things to approve)"),
     ("deliverables", "mbang", "Deliverables", r"(?:deliverables?|documents?|docs|scripts?|vsls?|copy)"),
-    ("crm", "crm_ghl", "CRM (GoHighLevel)", r"(?:crm|gohighlevel|go high level|ghl)"),
+    ("crm", "crm_ghl", "CRM", r"(?:crm|gohighlevel|go high level|ghl)"),
     ("leads", "leads", "Leads", r"(?:leads?|prospects?)"),
     ("pipeline", "office", "Pipeline", r"pipeline"),
     ("sales", "sales", "Sales", r"sales(?: screen| desk)?"),

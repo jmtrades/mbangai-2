@@ -60,12 +60,15 @@ _QTY = (r"(?:\d+(?:\.\d+)?\s?(?:kg|kgs|kilos?|lbs?|stone|pounds|inches|cm|%|perc
         r"(?:stone|kilos?|pounds|dress sizes?|inches|sizes?)\b)")
 _STORY3 = re.compile(
     r"\b(?:a|one|another|this|that|our)\s+(?:[\w-]+\s+){0,3}" + _PERSON + r"s?,?\s+(?:from|in|out of)\s+(?-i:[A-Z][a-z]+)"
-    r"|\b\d{2}[- ]year[- ]old\b|\b" + _PERSON + r",\s*\d{2}\s*,"
+    r"|\b\d{2}[- ]years?[- ]old\b|\b" + _PERSON + r",\s*\d{2}\s*,"
     r"|\b(?:a|one|another|this|that)\s+(?:[\w-]+\s+){0,3}" + _PERSON + r"s?\s+(?:just like you\s+)?(?:who\s+)?(?:joined|signed up|came to|started|followed|switched|tried|"
     r"decided|took|went from|got the result|got results|got fit|got lean|transformed|recomposed)\b"
     r"|\b(?:he|she)\s+(?:then\s+|finally\s+|just\s+|quickly\s+)?(?:switched|joined|followed|dropped|lost|gained|recomposed|went from|signed up|finished|"
     r"doubled|transformed|is now|now has|became|got (?:fit|lean|leaner|stronger|in shape|his|her))\b"
-    r"|\b(?:dropp?ed|lost|shed|gained|added|put on|recomposed)\b[^.!?\n]{0,30}?" + _QTY +
+    r"|\b(?:average of|lose[sd]?|losing|dropped|lost|shed|shredded|gained|added|put on|recomposed)\b[^.!?\n]{0,30}?" + _QTY +
+    r"|\b(?:went|grew|jumped|dropped|fell|scaled) from\s*[$£€]?\d[\d.,]*[%kKmM]?\s+to\s*[$£€]?\d[\d.,]*[%kKmM]"
+    r"|\b(?:shredded|dropped|lost|lose[sd]?|shed)\s+\d+(?:\.\d+)?%"
+    r"|\b(?:our|my|a) (?:clients?|members?|students?)\b[^.!?\n]{0,45}\b(?:earned|made|generated|closed|added|netted|grew to)\s+[$£€]\d"
     r"|\brecomposed (?:his|her|their) body\b|\bfollowed (?:this|the|our|my) (?:shortcut|system|method|plan|programme|program)\b"
     r"|\b(?:stronger|fitter),\s*leaner\b", re.I)
 _BACK2 = re.compile(r"\bI'd (?:smash|spend|train|try|go|hit|push|beat|quit|start|eat|skip|sit|stay|work|wake|feel)\b|\bonce I (?:saw|realised|realized|figured|understood|learned|learnt|discovered|found)\b"
@@ -141,8 +144,12 @@ def _claim(n, ctx):
     for rx, lab in ((_BACK, ORIGIN), (_BACK2, ORIGIN), (_RES, RESULT), (_STORY3, RESULT)):
         m = rx.search(n)
         if m and not _ADVICE.search(n[:m.start()]): return lab
-    if (_GUAR.search(n) or _GUAR2.search(n)) and not ctx["guarantee"] and not _DISCLAIM.search(n) and not n.rstrip().endswith("?"): return GUARANTEE
-    if (_DEAD.search(n) or _DEAD2.search(n)) and not ctx["deadline"]: return DEADLINE
+    # Billing tickets and numeric field labels aren't promises to buyers.
+    guarantees = re.sub(r'(?i)"refunds?"\s*:|\brefund requests?\b', "", n)
+    if (_GUAR.search(guarantees) or _GUAR2.search(guarantees)) and not ctx["guarantee"] and not _DISCLAIM.search(n) and not n.rstrip().endswith("?"): return GUARANTEE
+    scarcity = re.sub(r"""(?i)\b(?:drop|remove|delete|cut|avoid) (?:the )?['"‘“]limited spots!?['"’”]?""", "", n)
+    scarcity = re.sub(r"(?i)\bend on the (?:product|checkout|landing) page\b", "", scarcity)
+    if (_DEAD.search(scarcity) or _DEAD2.search(scarcity)) and not ctx["deadline"]: return DEADLINE
     return None
 
 

@@ -2,7 +2,7 @@ import * as React from "react";
 import { api, ApiError, type Me } from "@/lib/api";
 import { Badge, Button, Card, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync, useStaffSources } from "@/components/ui";
 import { agentName, ago, n, titleCase, when } from "@/lib/format";
-import { scrub } from "@/lib/scrub";
+import { scrub, visibleLabel } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
 
 interface Flag { group?: string; rule: string; match?: string; at?: number }
@@ -77,7 +77,7 @@ export default function Queue({ me }: { me: Me; go: (k: string) => void }) {
       <PageHeader title="Approval queue"
         subtitle="Every draft waits here for your OK. Approve one and it goes out through the account you connected. With no account connected, or in practice mode, nothing is sent: it is marked ready for you to send by hand."
         actions={<div className="flex items-center gap-2">{items.length > 0 && items.every((i) => i.demo) && <Demo title="Every draft here is fictional demo data" />}<Button size="sm" onClick={reload}>Refresh</Button></div>} />
-      {error ? <ErrorBox error={error} /> : (
+      {loading && !data ? <div role="status" className="flex items-center gap-2 py-6"><span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />Loading approvals…</div> : error ? <ErrorBox error={error} /> : (
         <>
           <div role="tablist" aria-label="Filter by status" className="mb-4 flex flex-wrap gap-1.5">
             {FILTERS.map(([k, label, p]) => {
@@ -109,7 +109,7 @@ export default function Queue({ me }: { me: Me; go: (k: string) => void }) {
                               <Badge tone={(STATUS[i.status] ?? ["", "neutral"])[1]}>{(STATUS[i.status] ?? [titleCase(i.status)])[0]}</Badge>
                             </span>
                             <span className="flex items-center gap-2 text-[12px] text-muted-foreground">
-                              <span className="min-w-0 flex-1 truncate">{subj(i.subject) || scrub(i.recipient)}</span>
+                              <span className="min-w-0 flex-1 truncate">{subj(i.subject) || scrub(i.recipient).replace(/^[‘’'"]+/, "")}</span>
                               <span className="shrink-0 tabular-nums">{ago(ts(i.created))}</span>
                             </span>
                           </button>
@@ -225,7 +225,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
       const r = await api<Decided>(`/api/queue/${item.id}/decide`, { decision, note: note || undefined, ...(edited && !isChange(item) ? { body } : {}) });
       if (r.status === "blocked_guardrail") setResult({ tone: "bad", text: "Still held: the copy rules flagged the edited text. Change the highlighted wording and try again." });
       else if (decision === "rejected") setResult({ tone: "neutral", text: "Rejected. The draft stays here for the record." });
-      else if (r.delivery && !isChange(item)) setResult({ tone: r.delivery_ok === false ? "bad" : r.delivery_sent ? "ok" : "neutral", text: `Approved. ${scrub(r.delivery).replace(/Applied on the MOCK [^:]+: .*/i, "Practice action completed. Nothing was sent.")}` });
+      else if (r.delivery && !isChange(item)) setResult({ tone: r.delivery_ok === false ? "bad" : r.delivery_sent ? "ok" : "neutral", text: `Approved. ${visibleLabel(scrub(r.delivery)).replace(/Applied on the MOCK [^:]+: .*/i, "Practice action completed. Nothing was sent.")}` });
       else setResult({ tone: "ok", text: isGoalChange(item) ? "Approved. Running now: the goal carries out exactly this change and reads it back; see Goals for the result." : isChange(item) ? "Approved. The change ran on the practice account and can be reverted from Actions." : "Approved. Nothing was sent: the message is ready to send by hand." });
       onDone();
     } catch (e) { setErr(e instanceof ApiError && e.status === 403 ? new Error("Only the owner can approve changes to an ad account.") : e); }
@@ -246,7 +246,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
       </header>
 
       <dl className="grid grid-cols-1 gap-x-6 gap-y-2 border-b border-border px-5 py-3 text-[13px] sm:grid-cols-2">
-        <Field k="To" v={scrub(item.recipient)} wide />
+        <Field k="To" v={scrub(item.recipient).replace(/^[‘’'"]+/, "")} wide />
         <Field k="Channel" v={item.channel?.replace(/_/g," ").replace(/^./, c => c.toUpperCase())} />
         <Field k="Drafted" v={when(ts(item.created))} />
         {item.decided ? <Field k="Decided" v={`${when(ts(item.decided))}${item.decided_by ? ` by ${item.decided_by}` : ""}`} /> : <Field k="Decided" v="Waiting for you" />}

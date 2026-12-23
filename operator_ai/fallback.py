@@ -133,7 +133,7 @@ def fill_placeholders(text, prof=None, place=True):
     if "[" not in text: return _place(text) if place and "_(add " in text else text
     def rep(m):
         inner = m.group(1)
-        if _REF.match(inner.strip()): return m.group(0)
+        if _REF.match(inner.strip()) or re.fullmatch(r"\d{1,3}\s*[-–]\s*\d{1,3}s", inner.strip()): return m.group(0)
         if inner.lower().startswith("http"): return m.group(0)
         if _NOISE.match(inner): return ""
         if STAGE.match(inner): return f"_{inner.strip()}_"

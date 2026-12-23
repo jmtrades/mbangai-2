@@ -1075,7 +1075,10 @@ def chat_turn(turn, text, user, tid=None, _depth=0):
             from . import growth_systems as _G; _link = _G._abs(s.get("url") or "")
         except Exception: _link = s.get("url") or ""
         turn.say(f"Built: **{s['title']}**. It's live on its own link" + (f": {_link}\n\n" if _link else " above. ") + "It works on mobile, and anyone you share it with can use it. "
-                 + ("Change any number and it updates instantly." if k in ("roi", "ads", "calc", "calories") else "") + (" Entries land in your workspace (Sites, then Entries)." if k in ("quiz", "intake") else "")
+                 + ("Change any number and it updates instantly." if k in ("roi", "ads", "calc", "calories") else "")
+                 + ((" Inputs: " + ", ".join(i["label"] for i in s["spec"].get("inputs") or []) + ". It works out: " + ", ".join(o["label"] for o in s["spec"].get("outputs") or []) + ".")
+                    if k == "calc" and isinstance(s.get("spec"), dict) and s["spec"].get("inputs") else "")
+                 + (" Entries land in your workspace (Sites, then Entries)." if k in ("quiz", "intake") else "")
                  + (" Columns: " + ", ".join(c["label"] for c in ((s.get("spec") or {}).get("columns") or [])) + "." if k == "custom" and s.get("spec") else "")
                  + (" Add a row whenever something changes; it's built to your own columns, so tell me any column to add or rule to change and I'll update it on the same link." if k == "custom" else "")
                  + ("" if k == "custom" else " Want a different version? Tell me what to change and I'll rebuild it.")

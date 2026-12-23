@@ -1,3 +1,4 @@
+import { Md } from "@/components/agent";
 import { offlineStatus } from "@/lib/scrub";
 /* Ask the assistant: the command bar (top bar on every screen + home hero) and the deliverable document renderer. */
 import * as React from "react";
@@ -92,7 +93,7 @@ function parse(md: string): { title: string; sections: { heading: string; blocks
     if (!line.trim()) { sec.blocks.push({ kind: "p", lines: [] }); continue; }
     if (BRAND_LINE.test(line)) continue;
     if (/^# /.test(line)) { title = line.slice(2); continue; }
-    if (/^## /.test(line)) { out.push({ heading: line.slice(3), blocks: [] }); continue; }
+    if (/^\s*#{2,5} /.test(line)) { out.push({ heading: line.replace(/^\s*#+\s+/, ""), blocks: [] }); continue; }
     if (/^---+$/.test(line)) continue;
     const ul = /^\s*[-*]\s+/.test(line), ol = /^\s*\d+\.\s+/.test(line), note = /^_.*_$/.test(line.trim());
     const kind: Block["kind"] = ul ? "ul" : ol ? "ol" : note ? "note" : "p";
@@ -166,6 +167,7 @@ export function DeliverableDoc({ d, onDelete, go, onNew }: { d: Deliverable; onD
                   {s.blocks.filter((b) => b.lines.length).map((b, j) => b.kind === "ul" ? <ul key={j} className="grid list-disc gap-1.5 pl-5 marker:text-signal">{b.lines.map((l, k) => <li key={k}><Inl text={l} onRef={showRef} /></li>)}</ul>
                     : b.kind === "ol" ? <ol key={j} start={b.start ?? 1} className="grid list-decimal gap-1.5 pl-5 marker:text-muted-foreground marker:tabular-nums">{b.lines.map((l, k) => <li key={k}><Inl text={l} onRef={showRef} /></li>)}</ol>
                     : b.kind === "note" ? <p key={j} className="text-[12.5px] text-muted-foreground"><Inl text={b.lines.join(" ")} /></p>
+                    : b.lines.some((line) => /^\s*\|/.test(line)) ? <Md key={j} text={b.lines.join("\n")} />
                     : <p key={j}>{b.lines.map((l, k) => <React.Fragment key={k}>{k > 0 && <br />}<Inl text={l} onRef={showRef} /></React.Fragment>)}</p>)}
                 </div>
               </section>);

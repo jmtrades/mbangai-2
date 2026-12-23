@@ -253,7 +253,7 @@ hub.area("ghl_full", "CRM", "ghl", {
     "book": {"gate": "send", "run": run_book, "no_verify": "Reading an appointment back needs a CRM permission (calendars/events.readonly) this connection does not ask for.", "prepare": prep_book, "validate": v_book, "shown": shown_book, "prospect_facing": lambda p: BN.resolve(p.get("notify")),
              "card_note": lambda p: BN.line(BN.resolve(p.get("notify"))),
              "describe": lambda p: f"Book '{p.get('title') or 'Call'}' at {p.get('start')} for contact {p.get('contact_id')}"},
-}, practice, live_note="GHL has no sandbox: use a test sub-account first. Practice mode changes nothing. " + connections.GHL_POLICY_TEXT, test=_t, mode_fn=_mode)
+}, practice, live_note="Use a test workspace before making live CRM changes. Practice mode changes nothing. " + connections.GHL_POLICY_TEXT, test=_t, mode_fn=_mode)
 
 # ------------------------------------------------------------------ chat
 def chat(X):
@@ -270,7 +270,7 @@ def chat(X):
     def t_add(turn, sid, c, user):
         if not X._owner_or_coach(turn, sid, user, "Changing the CRM"): return {"tool": "ghl_add", "final": True}
         cs = _contacts(turn.user_text)
-        if not cs: turn.say("Who should I add? e.g. 'add sam@example.com to GHL tagged lead'."); return {"tool": "ghl_add", "final": True}
+        if not cs: turn.say("Who should I add? e.g. 'add sam@example.com to CRM tagged lead'."); return {"tool": "ghl_add", "final": True}
         out = [hub.propose("ghl_full", "upsert_contact", {**ct, "source": "MBang AI"}, user, turn.tid) for ct in cs]
         for a in out: X.action_card(turn, a, user)
         ok = [a for a in out if a["status"] == "done"]; wait = [a for a in out if a["status"] == "awaiting"]
@@ -294,7 +294,7 @@ def chat(X):
     def t_enroll(turn, sid, c, user):
         if not X._owner_or_coach(turn, sid, user, "Enrolling contacts"): return {"tool": "ghl_enroll", "final": True}
         m = R_ENROLL.search(turn.user_text); cs = _contacts(turn.user_text)
-        if not (m and cs): turn.say("Say who and which workflow, e.g. 'add sam@example.com to the new lead nurture workflow in GHL'."); return {"tool": "ghl_enroll", "final": True}
+        if not (m and cs): turn.say("Say who and which workflow, e.g. 'add sam@example.com to the new lead nurture workflow in CRM'."); return {"tool": "ghl_enroll", "final": True}
         ids = []; held = 0
         try:
             from .. import crm as _crm
@@ -323,5 +323,5 @@ def chat(X):
         if R_ENROLL.search(t): return go("ghl_enroll")
         if R_ADD.search(t) and EMAIL.search(t): return go("ghl_add")
         if R_PIPE.search(t): return go("ghl_pipeline")
-    X.add_area_chat({"ghl_add": t_add, "ghl_pipeline": t_pipe, "ghl_enroll": t_enroll}, "GoHighLevel", fast,
-                    "- ghl_add: add/update contacts (by email) in GoHighLevel with tags. ghl_pipeline: open deals by stage. ghl_enroll: enrol contacts in a named GHL workflow (one-tap). args: none")
+    X.add_area_chat({"ghl_add": t_add, "ghl_pipeline": t_pipe, "ghl_enroll": t_enroll}, "CRM", fast,
+                    "- ghl_add: add/update contacts (by email) in CRM with tags. ghl_pipeline: open deals by stage. ghl_enroll: enrol contacts in a named CRM workflow (one-tap). args: none")

@@ -840,6 +840,19 @@ def _mail_link(request):
     """True for /?token=SU-... or /?token=PR-... (the link in the sign-up and password-reset emails)."""
     try: return bool(request is not None and request.url.path == "/" and _MAIL_TOKEN.match(request.query_params.get("token") or ""))
     except Exception: return False
+def _door_prices(content):
+    from html import escape
+    from .commas_billing import public_offer
+    offer = public_offer()
+    if not offer["trial_days"]:
+        return content
+    line = escape(offer["trial_line"])
+    content = content.replace(">Join · $297/mo</button>", ">Start free trial</button>")
+    content = content.replace("Membership is $297 a month or $2,497 a year.", f"{line} Annual membership is $2,497.")
+    content = content.replace('<span data-monthly="">$297 a month</span>', f'<span data-monthly="">{line}</span>')
+    return content.replace("<head>", f'<head><meta name="membership-trial" content="{line}">', 1)
+
+
 @app.get("/", include_in_schema=False)
 def home(request: Request = None):
     """The new interface (web/dist) is the default since 21 Oct 12:53 BST; the classic UI stays reachable at /classic/.
@@ -851,6 +864,7 @@ def home(request: Request = None):
     from . import public_site as _ps_home
     if _ps_home.public_index(request):   # launch D (13 Nov: also on the real public host mbangai.com): the home page is indexable only in production (robots.txt agrees); dev/staging stay noindex
         h = (WEB_DIST / page).read_text(encoding="utf-8").replace('<meta name="robots" content="noindex" />', '<meta name="robots" content="index,follow" />')
+        if page == "door.html": h = _door_prices(h)
         return HTMLResponse(h, headers={k: v for k, v in _PREVIEW_HEADERS.items() if k != "X-Robots-Tag"})
     return preview(page if page == "door.html" else "", request)
 def _classic_ok(request):
@@ -1812,12 +1826,21 @@ def _run_delivery(r, by):
         r["delivery"] = "Already delivered from your first tap; not sent again."; r["delivery_ok"] = True; return r
     d = _AS.safe_deliver(r, fn, label, by)
     r["delivery"] = d["text"]; r["delivery_ok"] = d["ok"]
+    if d["ok"] is False:
+        from . import ops_alerts
+        ops_alerts.failure_event("queue_delivery", None)
     if "sent" in d: r["delivery_sent"], r["delivery_state"] = d["sent"], d.get("state")
     if not d["ok"]: r["delivery_retry"] = d.get("retry", True)
     return r
 
 @app.post("/api/queue/{qid}/decide")
-def decide(qid: int, p: dict = Body(...), u=Depends(_queue_user)):
+def decide(qid: int, p: dict = Body(...), u=Depends(_queue_user), request: Request = None):
+    from . import tenancy
+    # Preserve provider diagnostics for the internal owner audit API only.
+    # Browser responses and every tenant always go through member_surface.
+    if (request is not None and u["role"] == "owner" and not tenancy.is_client()
+            and not any(h in request.headers for h in ("sec-fetch-mode", "origin", "referer"))):
+        request.scope["owner_decision_audit"] = True
     from . import action_safety as _AS
     if p.get("decision") not in ("approved", "rejected"): raise HTTPException(400, "decision must be approved or rejected")
     item = db.q("SELECT kind FROM queue WHERE id=?", (qid,), one=True)
@@ -2238,15 +2261,8 @@ def preview(path: str = "", request: Request = None):
     if "/assets/" in Path(f).as_posix(): h["Cache-Control"] = "public, max-age=31536000, immutable"
     elif "/media/" in Path(f).as_posix(): h["Cache-Control"] = "public, max-age=604800"   # Higgsfield stills/loops (docs/MEDIA.md)
     if Path(f).name == "door.html":
-        from .commas_billing import public_offer
-        offer = public_offer()
-        if offer["trial_days"]:
-            from fastapi.responses import HTMLResponse
-            from html import escape
-            line = escape(offer["trial_line"])
-            content = Path(f).read_text(encoding="utf-8").replace('<span data-monthly="">$297 a month</span>',f'<span data-monthly="">{line}</span>')
-            content = content.replace("<head>",f'<head><meta name="membership-trial" content="{line}">',1)
-            return HTMLResponse(content,headers=h)
+        from fastapi.responses import HTMLResponse
+        return HTMLResponse(_door_prices(Path(f).read_text(encoding="utf-8")), headers=h)
     return FileResponse(f, headers=h)
 
 # Neutral alias: the web UI calls /api/assistant/... so no buyer ever sees the owner's name in a URL (network tab, image links).

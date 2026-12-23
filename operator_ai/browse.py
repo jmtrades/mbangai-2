@@ -100,7 +100,12 @@ def read(url, shots=True, timeout_s=25, charge=True):
                     return r.continue_() if _host_ok(r.request.url) else r.abort()
                 ctx.route("**/*", route)
                 pg = ctx.new_page(); pg.set_default_timeout(timeout_s * 1000)
-                try: pg.goto(url, wait_until="domcontentloaded", timeout=timeout_s * 1000)
+                try:
+                    resp = pg.goto(url, wait_until="domcontentloaded", timeout=timeout_s * 1000)
+                    code = int(getattr(resp, "status", 0) or 0) if resp is not None else 0
+                    if code in (404, 410) or code >= 500:   # an error page is not the site's copy: it is never read, scored or described as theirs
+                        raise BrowseError(f"That page isn't there (the site answered {code}).")
+                except BrowseError: raise
                 except Exception as e:
                     low = str(e).lower()
                     if "timeout" in low:

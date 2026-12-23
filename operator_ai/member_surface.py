@@ -182,13 +182,13 @@ async def middleware(request, call_next):
     path = request.url.path
     if not path.startswith("/api/"): return r
     member = _member()
-    display = re.match(r"^/api/(?:(?:assistant|mbang)/agent/(?:threads|shared|memory)|mbang/(?:exec|deliverables|agent/library|creatives/jobs|agent/cuts)|connectors|connections|autodial|office/rules|weekly|live/weekly|reports|tenant/billing|support/chat|owner/support/chat|approvals|queue|settings|credits/summary|billing|creative-cuts)(?:/|$)",path)
+    display = re.match(r"^/api/(?:(?:assistant|mbang)/agent/(?:threads|shared|memory)|mbang/(?:exec|deliverables|agent/library|creatives/jobs|agent/cuts)|connectors|connections|autodial|office/rules|home|momentum|growth|calendar|weekly|live/weekly|reports|tenant/billing|support/chat|owner/support/chat|approvals|queue|settings|credits/summary|billing|creative-cuts)(?:/|$)",path)
     # Raw, owner-only diagnostic reads retain connector evidence on the legacy API.
     # The UI uses /api/assistant in every workspace. Streams and shared views are always filtered.
     if (not member and request.scope.get("staff_message") and not request.scope.get("workspace_ui") and request.method=="GET"
             and re.fullmatch(r"/api/mbang/agent/threads/\d+/messages/\d+",path)):
         display = False
-    if not member and (not display or request.scope.get("practice_audit")): return r
+    if not member and (not display or request.scope.get("practice_audit") or request.scope.get("owner_decision_audit")): return r
     ct = (r.headers.get("content-type") or "")
     if not (ct.startswith("application/json") or ct.startswith("text/csv") or ct.startswith("text/plain")): return r
     if ct.startswith("text/csv"): return r   # C-06: CSV exports are the member's own data, never rewritten

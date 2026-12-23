@@ -5,7 +5,7 @@ export const AI_DISCLOSURE =
 export interface Article { id: string; title: string; roles: string[]; body: string[] }
 export const HELP: Article[] = [
   { id: "start", title: "Getting started", roles: ["owner"], body: [
-    "Open Get started and work through the five steps: your business, the assistant's voice, your knowledge, integrations and your team. You can skip any step and come back.",
+    "Open Get started to see your remaining setup tasks. Choose a task to continue, or come back later.",
     "Until you add your own material the assistant answers from built-in general guidance and says so. Add your docs and transcripts under Your knowledge so answers use your material.",
     "Everything runs in practice mode first. Nothing is posted, emailed or sent to an ad account; drafts wait in the Approval queue."] },
   { id: "knowledge", title: "Adding your knowledge", roles: ["owner", "coach"], body: [

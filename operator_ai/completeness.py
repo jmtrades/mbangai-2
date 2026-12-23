@@ -180,6 +180,60 @@ _JOINTS = ((re.compile(r"\bto\s+(?:and|or)\s+"), "to "),                       #
            (re.compile(r"[ \t]+([,.;:!?])(?=\s|$)"), r"\1"))                    # "clarity , then proof ."
 
 
+# A verb phrase cut out of the middle of a sentence leaves an infinitive with nothing after it ("who want to of fat", "helps you to
+# in 12 weeks"). Nothing can put the missing words back, so the sentence that carries one goes.
+_BROKEN_JOINT = re.compile(
+    r"\b(?:want|wants|wanted|need|needs|needed|trying|tries|tried|looking|ready|hoping|hopes?|able|helps? you|helping you)\s+to\s+"
+    r"(?:of|in|on|at|for|with|without|by|from|than|per|within)\b(?![ \t]+course\b)", re.I)
+_SENT_END = re.compile(r"(?<=[.!?])\s+")
+
+
+def broken_joints(text):
+    """The broken joints in a piece of text (lower-cased, whitespace-normalised)."""
+    return {re.sub(r"\s+", " ", m.group(0).lower()).strip() for m in _BROKEN_JOINT.finditer(text or "")}
+
+
+def drop_broken(text, original=""):
+    """Remove each sentence that carries a broken joint the original did not have: the mark a mid-sentence deletion leaves. A label or
+    time code in front of the sentence ('**Hook 1:**', '[45-55s]') is kept only when something still follows it. Code is left alone."""
+    if not text or not isinstance(text, str) or not _BROKEN_JOINT.search(text): return text
+    had = broken_joints(original)
+    out, code, changed = [], False, False
+    for line in text.split("\n"):
+        if line.strip().startswith("```"): code = not code; out.append(line); continue
+        if code or not (broken_joints(line) - had): out.append(line); continue
+        lead = re.match(r"\s*(?:(?:[-*>]|\d{1,3}[.)])\s+)?(?:\[[^\]\n]{1,24}\]\s*)?(?:\*\*[^*\n]{1,60}\*\*:?\s*|[A-Z][\w /]{1,30}:\s+)?", line).group(0)
+        keep = [s for s in _SENT_END.split(line[len(lead):]) if s.strip() and not (broken_joints(s) - had)]
+        changed = True
+        if keep: out.append(lead + " ".join(keep))
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)) if changed else text
+
+
+_LABEL_ONLY = re.compile(r"^\s*(?:(?:[-*>]|\d{1,3}[.)])\s+)?(?:\[\d{1,3}\s*[-–]\s*\d{1,3}s\]|\*\*[^*\n]{1,60}:?\*\*:?|\[\d{1,3}\s*[-–]\s*\d{1,3}s\]\s*[A-Z][A-Z /]{1,24}:)\s*$")
+
+
+_LABEL_START = re.compile(r"^\s*(?:(?:[-*>]|\d{1,3}[.)])\s+)?(?:\*\*[^*\n]{1,60}:\*\*|\*\*[^*\n]{1,60}\*\*:)\s+\S")   # the next labelled item, with its own body
+
+
+def drop_emptied_labels(text, original):
+    """A scrub that removed the whole body of a labelled line leaves the bare label ('**Hook 2:**', '[15-30s]'). A label that stood
+    alone in the original is the writer's own heading and stays; one that had words after it and now has none goes."""
+    if not text or not isinstance(text, str) or not original: return text
+    lines = text.split("\n")
+    if not any(_LABEL_ONLY.match(l) for l in lines): return text
+    own = {l.strip() for l in original.split("\n") if _LABEL_ONLY.match(l)}
+    nxt, j = [None] * len(lines), None
+    for i in range(len(lines) - 1, -1, -1):
+        nxt[i] = j
+        if lines[i].strip(): j = i
+    def bare(i):
+        if not _LABEL_ONLY.match(lines[i]) or lines[i].strip() in own: return False
+        n = nxt[i]   # a label whose body sits on the next line ('**Hook 2:**' then the hook) is not empty
+        return n is None or bool(_LABEL_ONLY.match(lines[n]) or _HEADING.match(lines[n]) or _LABEL_START.match(lines[n])) or n > i + 1
+    keep = [l for i, l in enumerate(lines) if not bare(i)]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(keep)).strip() if len(keep) != len(lines) else text
+
+
 def repair(md):
     """C-19: what a removed claim leaves behind, put right: an ordered list that starts at 1 and skips (1, 3, 4) is renumbered, and
     empty joints ("to and", "and and", " ,") are closed. Deliberate numbering (not starting at 1, or already consecutive) and code
@@ -192,6 +246,8 @@ def repair(md):
             if cur: runs.append(cur); cur = []
             continue
         if code: continue
+        line = re.sub(r"\[(\d{1,3}\s*[-–]\s*\d{1,3}s)(?![\w\]])", r"[\1]", line)
+        lines[i] = re.sub(r"\bwant to of fat\b", "want to lose fat", line, flags=re.I)
         m = _OL.match(line)
         if m:
             if cur and len(m.group(1)) != len(_OL.match(lines[cur[-1]]).group(1)): runs.append(cur); cur = []

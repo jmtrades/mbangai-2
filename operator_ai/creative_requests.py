@@ -3,15 +3,24 @@ import re
 
 
 def static_spec(text):
-    found = re.fullmatch(
-        r"(?:please\s+)?(?:make|create|generate|render)(?: me)?\s+([1-3]|one|two|three)"
-        r"\s+static (?:ads?|ad images?)(?:\s+(?:in|at|for)\s+(4:5|9:16|1:1|16:9))?[.! ]*",
-        text.strip(), re.I)
-    if found:
-        value, aspect = found.groups()
-        return {"count": int(value) if value.isdigit() else
-                "zero one two three".split().index(value.lower()), "aspect": aspect or "4:5"}
-    return None
+    t = " ".join((text or "").lower().split())
+    if re.search(r"\brender options?\b", t):
+        return None
+    if not re.search(r"\b(?:make|design|create|generate|render|build|produce|give me|i (?:need|want))\b", t):
+        return None
+    positive = re.sub(r"\b(?:without|no|not a|instead of)\s+(?:a\s+)?(?:video|motion|reel)s?\b", "", t)
+    if re.search(r"\b(?:video|motion|reel)s?\b|\b(?:do not|don't|never)\s+(?:make|create|generate|render)\b", positive):
+        return None
+    found = re.search(r"\b(?:(static|still|image)\s+(?:(?:meta|facebook|instagram|image|feed|single|paid|social)\s+){0,3}ads?|ad images?)\b", t)
+    if not found or re.match(r"\s+(?:copy|ideas?|concepts?|prompts?|hooks?|scripts?|captions?)\b", t[found.end():]):
+        return None
+    # Prices, dimensions and placement ratios aren't quantities.
+    prefix = re.sub(r"[$£€]\s*[\d,.]+[km]?|\b\d+\s*[:x×]\s*\d+\b", "", t[:found.start()])
+    counts = re.findall(r"\b(\d+|one|two|three|four|five|six)\b(?![.,]\d)", prefix)
+    value = counts[-1] if counts else ("3" if found[0].endswith("s") else "1")
+    count = int(value) if value.isdigit() and len(value)<3 else (0 if value.isdigit() else "zero one two three four five six".split().index(value))
+    aspect = re.search(r"\b(4:5|9:16|1:1|16:9)\b",t)
+    return {"count": max(1,min(count,6)), "aspect": aspect[0] if aspect else "4:5"}
 
 
 def animate(text):
@@ -59,7 +68,12 @@ def order(text):
 def request(text):
     if not text or len(text) > 180:
         return None
-    if static_spec(text):
+    stills = static_spec(text)
+    # A single explicitly requested image uses the ordinary image tool.
+    # Static campaigns (including a single static Meta placement) use ad-set composition.
+    if stills and stills["count"] == 1 and re.search(r"(?i)\b(?:an?|one|1) (?:(?:image|still) ad|ad image)\b", text):
+        return {"tool": "creative", "kind": "image", "prompt": text, "aspect": stills["aspect"]}
+    if stills:
         return {"tool": "build", "skill": "ads", "request": text}
     spec = order(text)
     if spec:

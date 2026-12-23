@@ -82,14 +82,22 @@ _INTERNAL = re.compile(
     r"(?im)^[ \t>*_#-]*(?:S\d+(?:[–-]S?\d+)?\s*·|Lessons:|No sources cited|Archetype:\s*unknown|"
     r"price_status\s*:|hook:\s*(?:ok|fix)\s*/|Activation: commit |(?:\{.*?\"(?:price_status|price)\"\s*:))[^\n]*|"
     r"\[(?:worked out from your facts|illustrative figure[^\]\n]*|first step|first name|your method in 3 lines|"
-    r"top objection|to set|proof:[^\]\n]*)\]|\{\{?(?:first[_ ]name|name|date|booking_link)\}?\}|"
+    r"top objection|to set|slot:[^\]\n]*|your (?:story here|client['’]s real story)[^\]\n]*|proof:[^\]\n]*)\]|\{\{?(?:first[_ ]name|name|date|booking_link)\}?\}|"
     r"\(?\bmastering_vsls:[\d/]+\)?|/api/mbang/deliverables/\d+|(?<!\w)ad-\d{12,}\b")
 _DISPLAY = (
+    (re.compile(r"(?is)\s*(?:Earlier in this chat the owner said|Apply this ONLY to the|Apply this to the ad the member was just shown|\(Write this for my high-ticket business, exactly as asked).*"), ""),
+    (re.compile(r"(?i)\b(?:programme library|course materials|lessons|programme['’]s method|programme['’]s frameworks)\b"), "guidance"),
+    (re.compile(r"(?i)(?<!/api/growth/followup/)\bfu_[a-z0-9_-]+\b|\s*\(platform\)|\{(?:who_short|offer_short|book_url)\}"), ""),
+    (re.compile(r"(?i)\blocation id\b"), "workspace"),
+    (re.compile(r"(?<![\w(])/(?:api|s)/[^\s)]+"), ""),
     (re.compile(r"\b(?:built by MBang AI on the programme['’]s method|built on the programme['’]s method|course playbook|programme['’]s frameworks|Answers cite them\.|cite)\b",re.I),""),
     (re.compile(r"\b(?:your )?(?:GoHighLevel|HighLevel|GHL)\b",re.I),"CRM"),
     (re.compile(r"\b(?:Whop|Commas)\b"),"the payment service"),
     (re.compile(r"\b(?:ElevenLabs|ffmpeg|Kling|Higgsfield)\b",re.I),"the media studio"),
-    (re.compile(r"\bBuilt-in version \(no AI used, no credits\)",re.I),"Draft · no credits used"),
+    (re.compile(r"(?<![A-Za-z0-9])Built-in (?:version|template)\s*(?:\(no AI(?: used)?, no credits\)|[·,-]\s*no credits used)",re.I),"Draft · no credits used"),
+    (re.compile(r"\b(?:built )?from a (?:fixed|ready-made) template\s*[,(]?\s*no AI writing\)?",re.I),"from a ready-made layout"),
+    (re.compile(r"\s*\(no AI writing\)|,?\s*\bno AI writing\b",re.I),""),
+    (re.compile(r"\b(?:the )?Cuban Link(?: Method)?(?: SOP)?(?:\s*\((?:the method|Kajabi Resources)\))?",re.I),"the warm-introduction approach"),
     (re.compile(r"\bthe people you serve\b",re.I),"your customers"),
     (re.compile(r"(?im)^[ \t]*(?:our team|your business)[ \t]*$"),""),
     (re.compile(r"\bour team\b",re.I),"we"),
@@ -100,6 +108,22 @@ _DISPLAY = (
     (re.compile(r"\b(?:a|the) (?:programme|course)['’]s (?:method|frameworks?)\b",re.I),"the approach"),
 )
 
+_SOURCES_SEC = re.compile(r"(?ims)^(#{1,6}[ \t]*Sources[ \t]*\n)(.*?)(?=^#{1,6}[ \t]|^---[ \t]*$|\Z)")
+def no_method_sources(s):
+    """A document's "## Sources" block names the training it drew on. A member keeps only real web links from it; with none left the
+    heading goes too."""
+    if not isinstance(s, str) or "ources" not in s: return s
+    def rep(m):
+        kept = [ln for ln in m[2].splitlines() if _URL.search(ln)]
+        return (m[1] + "\n" + "\n".join(kept) + "\n\n") if kept else ""
+    return _SOURCES_SEC.sub(rep, s)
+
+_HOLE = re.compile(r"(?m)(^[ \t>*_#-]*|[:;])[ \t]*,[ \t]*(\w)")
+def close_holes(s):
+    """A fill-in taken out of "Day 4: [first name], one more thing" leaves "Day 4:, one more thing". The orphaned comma goes and the
+    next word starts the line."""
+    return _HOLE.sub(lambda m: (m[1] + " " if m[1].strip() else m[1]) + m[2].upper(), s)
+
 def presentation(value, *, public_subjects=(), revision_history=False):
     if not value or not isinstance(value,str): return value
     # This fixed progress label is about a member upload, not a source
@@ -107,6 +131,7 @@ def presentation(value, *, public_subjects=(), revision_history=False):
     if value=="Pulling the audio from the video": return value
     from . import attribution
     value = re.sub(r"(?ms)^## Positioning check \(structured\).*?(?=^## Sources\b|^---$|\Z)", "",value)
+    value = no_method_sources(value)
     value = re.sub(r"(?im)^_[^\n]*built by MBang AI on the programme['’]s method[._ \t]*$", "", value)
     value = re.sub(r"(?<=\]\()/api/mbang/deliverables/(\d+)(?=\))", r"#/deliverables?id=\1", value)
     if revision_history:
@@ -118,12 +143,13 @@ def presentation(value, *, public_subjects=(), revision_history=False):
         s = _INTERNAL.sub(history_token, value)
     else:
         s = _INTERNAL.sub("", value)
+    if s != value: s = close_holes(s)
     for pattern,replacement in _DISPLAY:
         s = pattern.sub(replacement,s)
     return assistant_text(attribution.no_lessons_text(s), public_subjects=public_subjects)
 
 
-_DISPLAY_FIELDS = frozenset("text message status_text label title summary hint fallback_label subtitle error detail note reason description markdown body preview feedback member_text member_message display_name title_text answer reply what needs instructions content tooltip explanation subject gist caption stage feature source".split())
+_DISPLAY_FIELDS = frozenset("text message status_text label title summary hint fallback_label subtitle error detail note reason description markdown body preview feedback member_text member_message display_name title_text answer reply what needs instructions content tooltip explanation subject gist caption request instruction stage feature source confirmation delivery fix live_note".split())
 
 def displayed(value,key=""):
     """Redact generated prose only. Never translate the keys used for connectors and callbacks."""

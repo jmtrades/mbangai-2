@@ -665,7 +665,7 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
           </div>
           <div className="lx-reveal metal-edge engraved rounded-[16px] p-7 text-white sm:p-9">
             <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#9c9587]">Membership</p>
-            <p className="mt-3 flex items-baseline gap-2"><span className="font-display metal-text text-[56px] leading-none">$297</span><span className="text-[15px] text-[#9c9587]">a month</span></p>
+            <p className="mt-3 font-display metal-text text-[30px] leading-tight"><Monthly /></p>
             <p className="mt-2 text-[14px] text-[#9c9587]">or <span className="font-semibold text-[#ebe6da]">$2,497 a year</span></p>
             <ul className="mt-6 grid gap-3 text-[15px] text-[#d6d0c4]">{["50,000 credits every month, on either plan", "Your own private workspace", "Every action priced before it runs", "Nothing sends or spends without your yes"].map((x) => <li key={x} className="flex items-center gap-2.5"><Tick className="text-[#d4c29a]" />{x}</li>)}</ul>
             <span className="mt-8 grid"><StartCta className="w-full" center /></span>

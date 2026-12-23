@@ -46,6 +46,8 @@ def fast(text, tid, user):
     embed = re.search(r"\b(?:add|embed|swap|replace|put|use|change)\b[^.?!\n]{0,30}\b(?:my |the |this |that )?(?:new )?(?:video|loom|vsl|link)\b", t, re.I) and not REVIEWISH.search(t)
     if um and not embed and (REVIEWISH.search(t) or len(re.sub(agent.URL, "", t).split()) < 6):   # fix5: 'add my video <link>' is a funnel embed, not a review
         return {"action": "tools", "say": "", "calls": [{"tool": "video_review", "url": um.group(0)}]}, "fast"
+    if CLIENT_REPORT.search(t) and not CADENCE.search(t) and len(t.split()) <= 60:   # A3: a report about one named client is answered from that client's own records, never by a free-writing planner
+        return {"action": "tools", "say": "", "calls": [{"tool": "report_now"}]}, "fast"
     if REPORT.search(t) and REPORT_VERB.search(t) and not CADENCE.search(t) and len(t.split()) <= 25 and not re.search(r"\bad(?:s| account)\b.*\breport\b|\bcall\b", t, re.I):
         return {"action": "tools", "say": "", "calls": [{"tool": "report_now"}]}, "fast"
     return None
@@ -147,12 +149,95 @@ def t_crm(turn, sid, c, user):
     return {"tool": "crm", "final": True}
 
 # ---------------- report now ----------------
+CLIENT_REPORT = re.compile(r"\b(?:client|customer)(?:'s)?\s+(?:performance\s+|weekly\s+|monthly\s+|results\s+|progress\s+)?(?:report|recap)\b"
+                           r"|\b(?:report|recap)\b[^.?!\n]{0,80}\bfor\s+(?:my\s+|our\s+)?(?:new\s+)?client\b", re.I)
+_CLIENT_NAME = re.compile(r"\bfor\s+(?:my\s+|our\s+)?(?:new\s+)?client[,:]?\s+((?:[A-Z0-9][\w&'\u2019.-]*)(?:\s+(?:[A-Z0-9][\w&'\u2019.-]*|&|of|the)){0,4})")
+_METRIC_WORDS = (("Meta Ads CPL", r"\bcpl\b|cost\s+per\s+lead"), ("ad spend", r"\bad\s*spend\b"), ("ROAS", r"\broas\b"), ("booked calls", r"\bbooked\s+calls?\b|\bcalls?\s+booked\b"),
+                 ("call show rate", r"\bshow(?:[- ]?up)?\s+rate\b"), ("close rate", r"\bclos(?:e|ing)\s+rate\b"), ("leads", r"\bleads\b"),
+                 ("cash collected", r"\bcash(?:\s+collected)?\b|\brevenue\b"))
+
+def report_client(user, text):
+    """-> (client row or None, name) when the report is about one of the member's clients, else (None, '')."""
+    t = text or ""
+    try:
+        from . import client_memory as CM
+        hit = CM.match_in_text(user, t)
+        if hit: return hit, hit["name"]
+        cid = member_context.FOR_CLIENT.get()
+        if cid:
+            c = CM.get(user, str(cid))
+            if c and c.get("name"): return {"id": c["id"], "name": c["name"]}, c["name"]
+    except Exception: pass
+    m = _CLIENT_NAME.search(t)
+    return None, (m.group(1).strip(" .,'") if m else "")
+
+def client_records(user, client, name, days=7):
+    """What is on file for ONE client: finished pieces tagged to them in the window, and drafts for them still waiting for approval.
+    Workspace totals are never used here."""
+    import json as _j, time as _t
+    since = _t.time() - days * 86400; built, waiting = [], []
+    if client:
+        try:
+            from . import mbang
+            built = [d for d in mbang.deliverables(user.get("username"), None, 200, for_client=client["id"]) if (d.get("created") or 0) >= since]
+        except Exception: built = []
+    try:
+        for r in db.q("SELECT id, meta FROM queue WHERE status='pending'"):
+            try: m = _j.loads(r["meta"] or "{}")
+            except Exception: continue
+            if not isinstance(m, dict): continue
+            if (client and str(m.get("client_id") or "") == str(client["id"])) or (name and str(m.get("client") or "").strip().lower() == name.lower()): waiting.append(r["id"])
+    except Exception: pass
+    return {"built": built, "waiting": waiting}
+
+def _typed_figures(text):
+    """Metric figures the member typed in this message ("CPL $22", "show rate 61%")."""
+    return re.findall(r"(?:[$\u00a3\u20ac]\s?\d[\d,.]*[kKmM]?|\b\d[\d,.]*\s?%|\b\d[\d,.]*\s?x\b)", text or "")
+
+def _client_report(turn, sid, user, client, name):
+    """A3: a report about one named client. With none of that client's numbers typed in, the answer is exactly what is on file for
+    them. No model writes it, so no goal, total or 'cleared' draft can be invented."""
+    turn.step(sid, label=f"Checking what is on file for {name}", status="running")
+    rec = client_records(user, client, name)
+    asked = [lab for lab, rx in _METRIC_WORDS if re.search(rx, turn.user_text or "", re.I)] or ["Meta Ads CPL", "call show rate", "close rate", "cash collected"]
+    nb, nw = len(rec["built"]), len(rec["waiting"])
+    turn.step(sid, label=f"{name}: {nb} finished piece{'' if nb == 1 else 's'} this week, {nw} draft{'' if nw == 1 else 's'} waiting", status="done")
+    lines = []
+    if not client:
+        lines.append(f"I don't have any connected data or logged work for **{name}** yet, so there is no performance report to build. {name} isn't set up as a client in this workspace.")
+    elif not nb and not nw:
+        lines.append(f"I don't have any connected data or logged work for **{name}** this week, so there is no performance report to build. Nothing has been built for them or queued for them in the last 7 days.")
+    else:
+        lines.append(f"Here is everything on file for **{name}** in the last 7 days. It only counts work tagged to {name}, not the rest of your workspace.")
+        if nb: lines.append(f"- Finished pieces built for {name}: {nb}" + (" (" + "; ".join(str(d.get('title') or 'Untitled')[:70] for d in rec["built"][:5]) + ")" if rec["built"] else ""))
+        else: lines.append(f"- Finished pieces built for {name}: none this week")
+        lines.append(f"- Drafts for {name} waiting for your approval: {nw}" + (". They are still waiting; nothing has been approved or sent." if nw else ""))
+    lines.append("Not on file for " + name + ": " + ", ".join(asked) + ". No ad account or CRM is connected for them and no results have been logged, so I won't estimate these.")
+    lines.append(f"To get the real report, paste this week's numbers for {name} here and I'll build it from exactly those"
+                 + ("" if client else f", or add {name} as a client so their work is tracked") + ".")
+    turn.say("\n\n".join(p for p in (lines[0], "\n".join(lines[1:-2]), lines[-2], lines[-1]) if p))
+    turn.emit({"t": "suggest", "items": ([] if client else [f"Add {name} as a client"]) + ["Connect my ad account", "Show my approval queue"]})
+    return {"tool": "report_now", "final": True, "client": name, "client_records": {"built": nb, "waiting": nw}, "credits": 0}
+
 def t_report_now(turn, sid, c, user):
     from . import agent_plus
+    _client, _cname = report_client(user, turn.user_text)
+    if _cname and len(_typed_figures(turn.user_text)) < 2: return _client_report(turn, sid, user, _client, _cname)
     turn.step(sid, label="Pulling this week's numbers from the app", status="running")
+    if _cname:   # the member typed this client's numbers: the report is built from those and that client's own records, never workspace totals
+        _rec = client_records(user, _client, _cname)
+        facts = (f"This report is for the client {_cname} ONLY. On file for {_cname} in the last 7 days: {len(_rec['built'])} finished pieces built for them, "
+                 f"{len(_rec['waiting'])} drafts for them still waiting for approval (not approved, not sent, not cleared). Use the figures the owner typed below and nothing else. "
+                 f"Do not use workspace totals. Do not state a goal, target or revenue aim for {_cname} unless the owner typed it; the owner's own goals are not the client's.")
+        turn.step(sid, label="Numbers pulled", status="done", detail=facts[:200])
+        req = ("Client performance report. Use ONLY the numbers below, and list every business number you don't have as a blank to fill, never invent one. "
+               + facts + "\n\nThe owner asked: " + turn.user_text)
+        r = agent.t_build(turn, f"{sid}b", {"skill": "report", "request": req}, user)
+        turn.say(f"Here's the report for {_cname}, built from the numbers you gave me. Anything you didn't give me is a blank to fill rather than a guess.")
+        return {**r, "tool": "report_now", "final": True}
     n = agent_plus.numbers(user)
     facts = (f"Real in-app numbers for the last 7 days: {n['chats']} working chats, {n['built']} finished pieces built, {n['creatives']} ad creatives made, "
-             f"{n['answered']} coaching answers given, {n['pending']} drafts waiting in the approval queue."
+             f"{n['answered']} coaching answers given, {n['pending']} drafts still waiting in the approval queue (waiting means not approved, not sent and not cleared)."
              + (f" 90-day plan: week {n['week']}, constraint {n['constraint']}, this week's target {n['kpi']['target']} {n['kpi']['kpi']}." if n.get("kpi") else " No 90-day plan set yet.")
              + (" This is a DEMO workspace." if n.get("demo") else ""))
     turn.step(sid, label="Numbers pulled", status="done", detail=facts[:200])

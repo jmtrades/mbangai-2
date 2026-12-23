@@ -179,7 +179,7 @@ def deliver(user_row, now=None, manual=False):
     iso = dt.datetime.fromtimestamp(e, TZ).isocalendar(); wk = f"{iso[0]}-W{iso[1]:02d}"
     if not manual and not AS.once(f"weekly_report:{username}:{wk}", KIND):
         return {"deliverable_id": None, "queue_id": None, "skipped": "already built this week"}
-    raw = build(username, now)
+    raw = build(username, now)  # stable internal metric keys for provider audits
     rep = workspace_report(raw)
     mbang.init()
     did = db.x("INSERT INTO deliverables(owner,skill,title,request,markdown,sources,meta,run_id,created,demo) VALUES(?,?,?,?,?,?,?,?,?,0)",

@@ -13,6 +13,8 @@ _EMPTY_BRACKETS = re.compile(r"\(\s*\)|\[\s*\]")
 
 
 def _slot(m):
+    if re.search(r"(?i)your (?:story here|client['’]s real story)",m[0]):
+        return ""
     inner = re.sub(r"^\s*(?:proof|placeholder|insert|add)\s*[:\-]?\s*", "", m.group(0).strip("[]\" "), flags=re.I).strip(" .:")
     inner = re.sub(r"\s*\bhere\b\s*:?\s*", " ", inner, flags=re.I).strip(" :") or "a true detail of your own"
     return f"_(add {inner}; nothing is invented for you)_"

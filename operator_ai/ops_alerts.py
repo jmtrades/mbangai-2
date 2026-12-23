@@ -98,6 +98,50 @@ def _http_post(url, body, headers, timeout=8):
 _transport = _http_post
 def _spawn(fn): threading.Thread(target=fn, daemon=True, name="ops-alert").start()
 
+_retry_until = 0.0
+_rate_failures = 0
+
+
+def _send_event(url, ev, auth, now):
+    global _retry_until, _rate_failures
+    from email.utils import parsedate_to_datetime
+    with _LOCK:
+        if now < _retry_until:
+            return
+    try:
+        status = _transport(url, ev, {"x-sentry-auth": auth})
+        retry = None
+    except Exception as exc:
+        status = getattr(exc, "code", None)
+        retry = (getattr(exc, "headers", None) or {}).get("Retry-After")
+    with _LOCK:
+        if status == 429:
+            _rate_failures = min(_rate_failures + 1, 8)
+            delay = min(900, 5 * 2 ** _rate_failures)
+            if retry:
+                try:
+                    delay = max(1, int(retry))
+                except (ValueError, TypeError):
+                    try:
+                        delay = max(1, parsedate_to_datetime(retry).timestamp() - now)
+                    except (ValueError, TypeError, OverflowError):
+                        pass
+            _retry_until = max(_retry_until, now + delay)
+        elif status in (200, 201, 202, 204) and now >= _retry_until:
+            _rate_failures = 0
+
+
+def failure_event(stage, exc):
+    """No input, exception text, headers, payload or account identifiers."""
+    import logging
+    reason = getattr(exc, "kind", None)
+    allowed = ("auth", "permission", "binding", "invalid", "busy", "not_found", "timeout", "unknown", "provider")
+    logging.getLogger("operator_ai.runtime").error(json.dumps({
+        "event": "operation_failed", "stage": stage,
+        "reason": reason if reason in allowed else "unspecified",
+        "category": type(exc).__name__ if exc is not None else "failed"}))
+
+
 def capture_exception(exc, method="", path="", now=None):
     """Send one scrubbed event for an unhandled error. Returns what happened; never raises into the request."""
     try:
@@ -105,13 +149,13 @@ def capture_exception(exc, method="", path="", now=None):
         if not d or d.get("invalid"): return {"sent": False, "reason": "error tracker not configured"}
         fp, now = fingerprint(exc), now or time.time()
         with _LOCK:
+            if now < _retry_until: return {"sent": False, "reason": "rate limited"}
             if now - _SEEN.get(fp, 0) < ERR_DEDUPE_S: return {"sent": False, "reason": "duplicate within 10 minutes"}
             _SEEN[fp] = now
         ev = build_event(exc, method, path)
         auth = f"Sentry sentry_version=7, sentry_client={USER_AGENT}, sentry_key={d['key']}"
         def go():
-            try: _transport(d["store"], ev, {"x-sentry-auth": auth})
-            except Exception as e: print("error tracker send failed:", type(e).__name__)
+            _send_event(d["store"], ev, auth, now)
         _spawn(go)
         return {"sent": True, "event_id": ev["event_id"]}
     except Exception as e:

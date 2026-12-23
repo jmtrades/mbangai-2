@@ -1173,13 +1173,22 @@ def invalidate_overview():
 @router.get("/api/buyers/overview")
 def buyers_overview(u=Depends(OWNER), fresh: bool = False):
     """Members admin: every member workspace with sign-up time, how it joined, last sign-in, credits left and today's AI use (cached 20 s)."""
+    import concurrent.futures
+    from .api_credits import _wallet_stamp
+    tenants = [t for t in tenancy.all_tenants() if t["kind"] == "client" and t["id"] != SAMPLE_TID]
+    try:
+        stamps = [(t["id"], t["status"], t["name"], _wallet_stamp(t)) for t in tenants]
+    except OSError:
+        stamps = None
     with _OV_LOCK:
         generation = _OV["generation"]
-        if not fresh and _OV["v"] and time.time() - _OV["t"] < 20: return _OV["v"]
+        if (not fresh and stamps is not None and stamps == _OV.get("stamps")
+                and _OV["v"] and time.time() - _OV["t"] < 20):
+            return _OV["v"]
     sig = {r["tid"]: r for r in tenancy.reg_exec("SELECT * FROM signups")}
-    rows, day = [], time.time() - 86400
-    for t in tenancy.all_tenants():
-        if t["kind"] != "client" or t["id"] == SAMPLE_TID: continue
+    day = time.time() - 86400
+
+    def read(t):
         r = {"id": t["id"], "name": t["name"], "status": t["status"], "created": t["created"], "via": (sig.get(t["id"]) or {}).get("via", "cli"),
              "owner": (sig.get(t["id"]) or {}).get("username", ""), "test": tenancy.is_test(t)}   # D3: the owner's list hides these by default
         try:
@@ -1199,7 +1208,10 @@ def buyers_overview(u=Depends(OWNER), fresh: bool = False):
                         r["plan_id"] = "unlimited" if b.get("unlimited") else b.get("plan")
                     except Exception: r["credits_left"] = None
         except Exception as e: r["error"] = type(e).__name__
-        rows.append(r)
+        return r
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        rows = list(pool.map(read, tenants))
     rows.sort(key=lambda r: -(r["created"] or 0))
     real = [r for r in rows if not r["test"]]
     out = {"members": rows, "total": len(rows), "last_24h": sum(1 for r in rows if (r["created"] or 0) > day),
@@ -1209,7 +1221,7 @@ def buyers_overview(u=Depends(OWNER), fresh: bool = False):
     # A slow pre-change read must not repopulate the cache after an edit.
     with _OV_LOCK:
         if generation == _OV["generation"]:
-            _OV.update(t=time.time(), v=out)
+            _OV.update(t=time.time(), v=out, stamps=stamps)
     return out
 
 import contextlib as _ctx

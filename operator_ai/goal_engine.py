@@ -1104,7 +1104,7 @@ def h_crm_field(ctx):
             if type(e).__name__ == "CrmRefused":   # S6: the CRM said a definite no to THIS field. It did not happen; the other fields still go ahead
                 _effect_settle(key, "absent", evidence={"refused": str(e)[:200]})
                 res[f] = f"failed: {e}"
-                ctx.emit("blocker", f"CRM field '{f}' was not created. GoHighLevel said: {e} The other fields were still created.", f"field_failed:{f}")
+                ctx.emit("blocker", f"CRM field '{f}' was not created. CRM said: {e} The other fields were still created.", f"field_failed:{f}")
                 continue
             _effect_settle(key, "unknown", evidence={"error": f"{type(e).__name__}"})
             raise goals.Blocked({"unknown": f, "effect": key}, f"CRM change for {f} failed or is unclear ({type(e).__name__}); held")

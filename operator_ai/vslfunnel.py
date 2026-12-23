@@ -323,6 +323,13 @@ def merge_answers(text, pre):
         if (not got.get("offer") and len((text or "").split()) >= 4 and not a.get("offer")
                 and not re.match(r"(?i)^\s*(?:hey|hi|ok|okay|so|please|can you|could you|i want you to|i need you to)?[,\s]*(?:build|make|create|set up|run|do|write|launch)\b", first)):
             got["offer"] = _plain(first, 160)   # F-142: "Build me a VSL funnel for …" is the request, never the offer's name
+    for field in (got, a):
+        value = str(field.get("offer") or "")
+        if re.match(r"(?i)^(?:please )?(?:build|make|create|write|design)\b.*\b(?:funnel|page)\b",value):
+            field.pop("offer", None)
+    match = re.search(r"(?i)\b(?:funnel(?: landing page)?|landing page) for (?:an? |my )?([^,.;\n]{3,100}?)(?=\s+(?:for|targeting|aimed at)\b|[,.;\n]|$)", text or "")
+    if match and not a.get("offer") and match[1].strip().casefold() != str(got.get("who") or a.get("who") or "").strip().casefold():
+        got.setdefault("offer", _plain(match[1], 100))
     for k, v in got.items():
         if k == "proof" and isinstance(v, list): a["proof_list"] = v; continue
         if k == "proof" and isinstance(v, str):
@@ -554,9 +561,9 @@ usual fixes fail), 4 Offer (what they get and how it works; state the price exac
 for me, time, money), 6 Who it's for / not for, 7 CTA ('click below to apply', short form then pick a time), 8 Proof (ONLY a [bracketed placeholder] telling the member
 to add a real client result), 9 Recap + final CTA (mention a refund policy only if one is given).
 Spoken lines, short sentences, no lead-in. One video, one action. Headlines: 3 variants: F1 "We help [who] get [result] (without [pain]) (using [mechanism]) (in [timeframe])",
-F2 "The only [category] that [outcome] even if [objection]", F3 "How [ICP] can [outcome]". Each headline must be positive, at most 18 words and 110 characters. Put exclusions only in not_for. Specific and believable,
+F2 "A practical approach to [problem] for [audience]", F3 "How [ICP] can [outcome]". Each headline must be positive, at most 18 words and 110 characters. Put exclusions only in not_for. Specific and believable,
 no ranges, no hype words, no guarantee.
-NEVER: invent testimonials, client results, statistics, numbers, income figures or credentials; mention any price other than the one given; fake scarcity, deadlines or
+NEVER: claim exclusivity, autopilot, guaranteed growth or less work, discuss writing instructions, invent testimonials, client results, statistics, numbers, income figures or credentials; mention any price other than the one given; fake scarcity, deadlines or
 'limited spots'; guarantees; loans/credit/borrowing; name any real person or other company; shame the reader; pretend automation is a human.
 Reply as JSON with keys: headlines (3 strings), sub (one line selling the click on the video), eyebrow (max 5 words), chapters (4 short strings), bullets (4-5 benefit
 bullets), for (3), not_for (3), faq (3 objects {q,a}, one-line answers), cta (max 4 words, states the next step), script_short (9 strings, ~6 min total, one per section in order),
@@ -1068,23 +1075,21 @@ def proof_slot(m):
     st = "verified" if ps and c.get("proof_confirmed") else "unverified" if ps else "empty"
     return {"state": st, "items": ps if st == "verified" else [], "shown_live": st == "verified"}
 
-PRICE_NOTE = "That is the real price, with no made-up 'worth' figure and nothing knocked off it for effect."
+PRICE_NOTE = "Review what’s included before you apply."
 def _offer_line(c):
     p = c.get("price")
     return f'{e(c.get("offer") or "The programme")} · {e(p)}' if p else ""
 
 def _not_recorded(m, ctx):
-    """No member video yet: an explicit 'video not recorded yet' state. Preview: plus the 9-part script outline to record from.
-    Live: one honest line; the page itself carries the message. No generated or stand-in recording is ever shown or implied."""
-    c = m["copy"]
-    if m.get("published") or ctx.get("download"):
-        return ('<section><div class="wrap narrow"><p class="fine" data-video-state="not-recorded">Video not recorded yet: '
-                'everything it will cover is written on this page.</p></div></section>')
-    sc = (c.get("script") or {}).get(c.get("length") or "short") or []
-    items = "".join(f'<li><b>{e(x["section"])}</b> ({e(x["time"])}): {e(_short(x["say"], 160))}</li>' for x in sc)
-    return (f'<section><div class="wrap narrow"><div class="ph" data-video-state="not-recorded"><b>[Video not recorded yet]</b> No video has been added and none is '
-            f'generated for you. Record it on your phone from this outline, upload it or paste your own YouTube / Vimeo / Loom / Wistia link. '
-            f'Until then the page runs as text.<ol class="outline">{items}</ol></div></div></section>')
+    guide = ""
+    if not m.get("published") and not ctx.get("download"):
+        # In the editor, keep chapter navigation without exposing the script text.
+        chapters = "".join(f"<li><b>{e(title)}</b></li>" for title in SECTIONS)
+        guide = ("<details><summary>Recording guide</summary>Upload your own video, "
+                 f"none is generated for you.<ol>{chapters}</ol></details>")
+    return ('<section><div class="wrap narrow"><div class="ph" data-video-state="not-recorded">'
+            '<b>Video not recorded yet</b><p>Read the details below or come back to watch the video.</p>'
+            f'{guide}</div></div></section>')
 
 def render_page(m, page, ctx):
     ctx = {**ctx, "page": page}; c = m["copy"]; s = m["slug"]; utm = ctx.get("utm") or {}
@@ -1111,12 +1116,12 @@ def render_page(m, page, ctx):
             body_letter = f'<section><div class="wrap letter">{paras}<div class="cta"><a class="btn" href="{e(apply)}">{e(cta)}</a></div></div></section>' if paras else ""
             body_letter = _not_recorded(m, ctx) + body_letter
         bl = "".join(f"<div>{e(b)}</div>" for b in c.get("bullets") or [])
-        fo = "".join(f"<div>{e(b)}</div>" for b in c.get("for") or []); no = "".join(f"<div>{e(b)}</div>" for b in c.get("not_for") or [])
+        fo = "".join(f"<div>{e(b)}</div>" for b in c.get("for") or []); no = "".join(f'<div><span aria-hidden="true" style="color:#b42318">✕</span> {e(_cap(b))}</div>' for b in c.get("not_for") or [])
         faq = "".join(f"<details><summary>{e(x['q'])}</summary><p>{e(x['a'])}</p></details>" for x in c.get("faq") or [] if not re.search(r"^Tell people", x.get("a") or ""))
         band = lambda h: f'<section><div class="wrap"><div class="band"><h2>{e(h)}</h2><a class="btn" href="{e(apply)}">{e(cta)}</a></div></div></section>'
         body = (hero + _proof_block(m, ctx) + body_letter +
                 f'<section><div class="wrap"><h2>What you&#39;ll get</h2><div class="list">{bl}</div><div class="cta"><a class="btn" href="{e(apply)}">{e(cta)}</a></div></div></section>'
-                f'<section><div class="wrap two"><div class="tile"><h3>This is for you if</h3><div class="list">{fo}</div></div><div class="tile"><h3>This is not for you if</h3><div class="list no">{no}</div></div></div></section>'
+                f'<section><div class="wrap two"><div class="tile"><h3>This is for you if</h3><div class="list">{fo}</div></div><div class="tile"><h3>This is not for you if</h3><div class="exclusions">{no}</div></div></div></section>'
                 + (f'<section><div class="wrap narrow"><h2>The offer</h2><p style="font-size:18px">{e(c.get("offer"))}. The investment is <b>{e(c["price"])}</b>. '
                    f'{e(PRICE_NOTE)} '
                    + ("Pick a time below and we&#39;ll talk through whether it&#39;s the right fit." if hydra else "Apply below and we&#39;ll talk through whether it&#39;s the right fit.")
@@ -1713,7 +1718,7 @@ def vsl_payload(m):
     """The watch page + the recommended-length VSL script, in page order, as one payload for sop_ledger.check."""
     c = m["copy"]; sc = (c.get("script") or {}).get(c.get("length") or "short") or []
     return {"headline": c.get("headline") or "", "sub": c.get("sub") or "",
-            "offer": (f"{c.get('offer')}. The investment is {c['price']}. {PRICE_NOTE}" if c.get("price") else (c.get("offer") or "")),
+            "offer": (f"{c.get('offer')}. The real price is {c['price']}. {PRICE_NOTE}" if c.get("price") else (c.get("offer") or "")),
             "for": c.get("for") or [], "not_for": c.get("not_for") or [], "faq": [f"{x.get('q')} {x.get('a')}" for x in c.get("faq") or [] if not re.search(r"^Tell people", x.get("a") or "")],
             "cta": c.get("cta") or "", "script": [f"{x['section']}: {x['say']}" for x in sc]}
 
@@ -2216,7 +2221,9 @@ def chat_turn(turn, tid, user, text, force=False):
         if re.match(r"^\s*(?:cancel|stop|never ?mind|forget it)\b", t, re.I): _clear_pending(tid); turn.say("No problem, I've stopped the funnel setup."); return True
         if not (ANSWERS_HDR.match(t) or DEFAULTS.match(t) or wants_funnel(t)):
             if re.search(r"\?\s*$", t) and not re.search(r"[£$€]", t): return False   # a side question: answer normally, the card stays open
+            from . import intake_exit as _ix
             got = parse_free(t)
+            if _ix.pivot(t, links_ok=bool(got.get("booking") or got.get("video_url"))): _clear_pending(tid); return False   # A1: a different request closes the card and goes to the normal chat
             if OTHER_ASK.match(t) and not any(got.get(k) for k in ("price", "booking", "video_url", "not_for")) \
                     and not (got.get("who") and re.match(r"^\s*(?:please\s+)?(?:make|build|create)\b", t, re.I)):
                 return False   # t980u: "write me 3 emails for new leads" read "new leads" as the audience; a different ask goes to the normal chat, the card stays open

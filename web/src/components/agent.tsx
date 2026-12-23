@@ -152,6 +152,7 @@ export function isSlotLine(line: string): string | null {
   const m = SLOT_LINE_RX.exec(line || ""); return m ? slotText(m[1]) : null;
 }
 export function SlotLine({ text }: { text: string }) {
+  if (/your story|real moment from your own experience|permissioned client result/i.test(text)) return null;
   const t = text.replace(/^(?:a |an |the )/i, "");
   return <p className="rounded-[8px] border border-dashed border-[var(--warn,#c98a1b)] bg-[color-mix(in_srgb,var(--warn,#c98a1b)_8%,transparent)] px-2.5 py-1.5 text-[12.5px] text-muted-foreground" title="Listed under Needs your input">
     {t.charAt(0).toUpperCase() + t.slice(1)} goes here.</p>;

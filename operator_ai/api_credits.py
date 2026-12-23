@@ -519,7 +519,41 @@ def owner_revshare(period: str, format: str = "json", u=Depends(R("usage_admin")
     return M.revshare(period)
 
 # ------------------------------------------------------------------ platform owner
+_SUMMARIES = {}
+
+
+def _wallet_stamp(t):
+    # The WAL may change without a checkpoint. Include both files to invalidate
+    # across workers, including after grants, holds and refunds.
+    path = tenancy.db_path(t)
+    def stamp(p):
+        try:
+            st = p.stat()
+            return st.st_ino, st.st_mtime_ns, st.st_size
+        except FileNotFoundError:
+            return None
+    return stamp(path), stamp(path.with_name(path.name + "-wal"))
+
+
 def _credits_row(t):
+    import time
+    key = (t["id"], str(tenancy.db_path(t)), t.get("name"), t.get("status"))
+    try:
+        before = _wallet_stamp(t)
+    except OSError:
+        return _read_credits_row(t)
+    cached = _SUMMARIES.get(key)
+    if cached and before[0] and cached[0] == before and time.monotonic() < cached[1]:
+        return dict(cached[2])
+    row = _read_credits_row(t)
+    if before[0] and "balance" in row and (row.get("cycle_end") or 0) > time.time()+15:
+        if len(_SUMMARIES) > 4096:
+            _SUMMARIES.clear()
+        _SUMMARIES[key] = before, time.monotonic()+15, dict(row)
+    return row
+
+
+def _read_credits_row(t):
     if t.get("status") != "active":
         return {"tenant": t["id"], "name": t.get("name") or t["id"], "status": t.get("status")}
     try:
