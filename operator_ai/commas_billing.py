@@ -466,6 +466,15 @@ def _trial_begin(c, row, trial, started, subid, buyer):
     return "trial"
 
 
+def _trial_flag(value):
+    """Normalize Commas flags without treating arbitrary truthy values as trials."""
+    if value is None or type(value) is bool:
+        return bool(value)
+    if type(value) in (int, str) and value in (0, 1, "0", "1"):
+        return value in (1, "1")
+    return None  # Unknown encoding requires review, even for an otherwise valid payment.
+
+
 def _trial_start(c, row, data, sub, subid, occurred):
     """Card on file and nothing charged yet: subscription.created with subscription.is_free_trial true."""
     trial = c.execute("SELECT * FROM commas_trials WHERE ref=?", (row["ref"],)).fetchone()
@@ -535,7 +544,8 @@ def _record(c, row, kind, data, occurred):
         return "reconcile"
     if kind not in PAYMENTS:
         return "review"
-    if kind == "subscription.created" and sub.get("is_free_trial") is True:
+    trial_flag = _trial_flag(sub.get("is_free_trial"))
+    if kind == "subscription.created" and trial_flag is True:
         return _trial_start(c, row, data, sub, subid, occurred)
     opened = c.execute("SELECT days,started FROM commas_trials WHERE ref=?", (ref,)).fetchone()
     if opened and occurred < (opened["started"] or row["created"]) + (opened["days"] - 1) * 86400:
@@ -543,7 +553,7 @@ def _record(c, row, kind, data, occurred):
         return "review"
     if (not payment or data.get("status") != "succeeded" or data.get("currency") != "USD"
             or not _amount_ok(data.get("amount"), row["cents"]) or data.get("quantity", 1) != 1
-            or sub.get("is_free_trial") or occurred < row["created"] - 300 or occurred > time.time() + 300):
+            or trial_flag is not False or occurred < row["created"] - 300 or occurred > time.time() + 300):
         return "review"
     if c.execute("SELECT 1 FROM commas_events WHERE payment=? AND result='paid'", (payment,)).fetchone():
         return "duplicate"
@@ -897,8 +907,17 @@ def reconcile(tid, ref):
         path = "checkout-sessions/" + order["item"]
         transactions = _api("GET", path + "/transactions", params={"per_page": 100})
         rows = transactions.get("transactions") or []
-        if not rows and opened and not opened["started"] and not opened["ended"] and not order["paid"]:
-            return _trial_recover(tid, order, path)
+        if opened and not opened["started"] and not opened["ended"] and not order["paid"]:
+            if not rows:
+                return _trial_recover(tid, order, path)
+            # A zero-dollar card verification is not a sale. Require independent subscription proof.
+            if len(rows) == 1 and _amount_ok(rows[0].get("amount"), 0):
+                verification = rows[0]
+                if (verification.get("refunds") or verification.get("currency", "USD") != "USD"
+                        or verification.get("status", "succeeded") not in ("success", "succeeded")
+                        or (verification.get("product") or {}).get("id", order["item"]) != order["item"]):
+                    return {"confirmed": False}
+                return _trial_recover(tid, order, path, buyer_id=(verification.get("fan") or {}).get("id"))
         # Ambiguous, reversed or multi-buyer payments require support review.
         if not rows or len(rows) != 1 and order["kind"] != "membership":
             return {"confirmed": False}
@@ -945,13 +964,15 @@ def reconcile(tid, ref):
     return {"confirmed": bool(result["applied"] and (result["kind"] != "membership" or result["paid_until"] > time.time()))}
 
 
-def _trial_recover(tid, order, path):
+def _trial_recover(tid, order, path, *, buyer_id=None):
     """The trial event was lost (delivery is at-most-once). Start the trial from the provider's own subscription list.
 
     Only a single active subscription, created for this checkout, with its first renewal due when the trial ends, counts.
     """
     subs = _api("GET", path + "/subscriptions").get("subscriptions") or []
     if len(subs) != 1 or subs[0].get("subscription_status") != "active":
+        return {"confirmed": False}
+    if buyer_id and buyer_id != subs[0].get("user_id"):
         return {"confirmed": False}
     began, first = _time(subs[0].get("created_at")), _time(subs[0].get("next_renewal_date"))
     with _store() as c:
