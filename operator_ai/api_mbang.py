@@ -100,15 +100,21 @@ def versions(did: int, u=Depends(R("mbang"))):
     _get(did, u); return {"items": mbang.versions(did, _owner(u)), "modes": mbang.MODES}
 
 @router.get("/api/mbang/deliverables")
-def lib(skill: str = "", show_test: int = 0, u=Depends(R("mbang")), for_client: str | None = None):
+def lib(skill: str = "", show_test: int = 0, u=Depends(R("mbang")), for_client: str | None = None, collapse: int = 0, q: str = ""):
     from . import workers as _wk   # G34: QA/seed/test-marked deliverables are hidden from the list on read (still openable by id)
     scope = {} if for_client is None else {"for_client": for_client}
-    items = [d for d in mbang.deliverables(_owner(u), skill or None, **scope) if show_test or not _wk.is_test_row(d.get("title"), d.get("request"))]
+    items = [d for d in mbang.deliverables(_owner(u), skill or None, **scope, **({"limit": 400} if collapse or q else {})) if show_test or not _wk.is_test_row(d.get("title"), d.get("request"))]
+    if collapse or q:   # v5 P2-1: the Deliverables page: no unfilled rows, versions and repeats under one row, text search over the lot
+        from . import deliverable_list
+        items = deliverable_list.view(items, q=q, show_all=bool(show_test))
     return {"items": items, "stages": [{"key": s["key"], "stage": s["stage"], "title": s["title"]} for s in mbang.capabilities()]}
 
 @router.get("/api/mbang/deliverables/{did}")
 def one(did: int, u=Depends(R("mbang")), request: Request = None):
     d = _get(did, u, request=request)
+    if request is not None and request.scope.get("workspace_ui") and not request.scope.get("practice_audit"):   # v6 P0-4: on screen too, owner included
+        from . import export_clean
+        d["markdown"], d["title"] = export_clean.clean(d.get("markdown") or "", u), export_clean.title(d.get("title"), u)
     try:   # build1: the real pages + download pack built from this piece (chat or Start/Watch path)
         from . import sites
         slug = ((d.get("meta") or {}).get("site") or {}).get("slug") or sites.for_deliverable(did)
@@ -122,22 +128,24 @@ def rm(did: int, u=Depends(R("mbang"))):
 
 @router.get("/api/mbang/deliverables/{did}/md")
 def md(did: int, u=Depends(R("mbang"))):
-    d = _get(did, u)
+    from . import export_clean
+    d = _get(did, u); d["markdown"], d["title"] = export_clean.clean(d.get("markdown") or "", u), export_clean.title(d.get("title"), u)
     return PlainTextResponse(d["markdown"], media_type="text/markdown; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{_fname(d["title"])}.md"'})
 
 @router.get("/api/mbang/deliverables/{did}/docx")
 def docx(did: int, u=Depends(R("mbang"))):
     """t980u: the saved piece as a Word file (the same export the chat 'download as Word' uses), nothing rewritten or charged."""
     from fastapi.responses import Response
-    from . import build_kit, deliverable_export as dx
-    d = _get(did, u); title = str(d.get("title") or "Document").strip()[:120]
-    body = build_kit.docx_bytes(dx.md_blocks(d.get("markdown") or "", title), title)
+    from . import build_kit, export_clean, deliverable_export as dx
+    d = _get(did, u); title = export_clean.title(d.get("title"), u)[:120]
+    body = build_kit.docx_bytes(dx.md_blocks(export_clean.clean(d.get("markdown") or "", u), title), title)
     return Response(body, media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                     headers={"Content-Disposition": f'attachment; filename="{_fname(title)}.docx"'})
 
 @router.get("/api/mbang/deliverables/{did}/print")
 def pr(did: int, u=Depends(R("mbang"))):
-    d = _get(did, u); return HTMLResponse(mbang.to_html(d["markdown"], d["title"]))
+    from . import export_clean
+    d = _get(did, u); return HTMLResponse(mbang.to_html(export_clean.clean(d.get("markdown") or "", u), export_clean.title(d.get("title"), u)))
 
 
 @router.get("/api/mbang/prospects")
@@ -629,4 +637,7 @@ def deck_design_restore(did: int, p: dict = Body(...), u=Depends(R("mbang"))):
 def ad_pkg(did: int, u=Depends(R("mbang"))):
     d = _get(did, u)
     m = d.get("meta") or {}
-    return {"items": full_build.ad_package(m["key"]) if m.get("key") else []}
+    items = full_build.ad_package(m["key"]) if m.get("key") else []
+    from . import creative_requests as _crq   # v5 P0-9: a still-image request shows no video cards, also for pieces saved before the flag
+    if m.get("static_only") or (d.get("skill") == "ads" and _crq.static_spec(d.get("request") or "")): items = _crq.stills_only(items, m.get("static_only") or None)
+    return {"items": items}

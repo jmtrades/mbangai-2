@@ -89,7 +89,7 @@ def made(username):
             key = str(x.get("key") or ""); kind = next((k for p, k in _KIND if key.startswith(p)), "review" if str(x.get("text") or "").startswith("Review of") else "build")
             title = re.sub(r"\s*\((?:deliverable #\d+[^)]*|colours, fonts, logo, voice)\)\s*$", "", str(x.get("text") or "")).strip()
             title = re.sub(r"\s+(?:https?://|/sites/)\S+$", "", title)
-            out.append({"kind": kind, "title": member_memory._clean(member_memory.plain_title(title),110), "at": float(x.get("created") or x.get("at") or 0), "thread": x.get("thread_id")})
+            out.append({"kind": kind, "title": member_memory._clean(member_memory.plain_title(title),110), "at": float(x.get("created") or x.get("at") or 0), "thread": x.get("thread_id"), "href": x.get("link") or "#/deliverables"})
     except Exception: pass
     return sorted(out, key=lambda m: -m["at"])
 
@@ -247,7 +247,7 @@ def home(username, now=None):
     return {
         "first_win": first_win(prof, things),
         "resume": ({"chat": {**chat, "when": _ago(chat["at"], now), "href": f"#/agent?t={chat['id']}"} if chat else None,
-                    "made": ({"title": things[0]["title"], "when": _ago(things[0]["at"], now), "href": "#/deliverables"} if things else None)} if (chat or things) else None),
+                    "made": ({"title": things[0]["title"], "when": _ago(things[0]["at"], now), "href": things[0].get("href") or "#/deliverables"} if things else None)} if (chat or things) else None),
         "next": next_actions(prof, things, research, kit, state, now, ck.get("last") if ck.get("last") == "stuck" else None),
         "progress": {"goal": re.sub(r"\s+", " ", str(prof.get("goal_90d") or "")).strip()[:160], "made_total": len(things),
                      "made_this_week": sum(1 for t in things if t["at"] and _date(_day(t["at"])) >= week_start(today)),

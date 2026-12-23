@@ -80,7 +80,7 @@ def money(prof, n):
 def _choice(k, v):
     ok = {x for x, _ in CHOICES[k]}
     if k in MULTI:
-        items = [str(i).strip() for i in (v if isinstance(v, (list, tuple)) else re.split(r"\s*,\s*", str(v or ""))) if str(i).strip()]
+        items = [str(i).strip() for i in (v if isinstance(v, (list, tuple)) else re.split(r"\s*,(?!\d{3}(?!\d))\s*", str(v or ""))) if str(i).strip()]
         bad = [x for x in items if x not in ok]
         if bad: raise ValueError(f"{k}: choose from {', '.join(sorted(ok))}")
         return ", ".join(x for x, _ in CHOICES[k] if x in set(items))

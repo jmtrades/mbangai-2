@@ -86,7 +86,7 @@ def parse_crm(text):
             k = DAYS.index(d.group(1)); day = now + timedelta(days=(k - now.weekday()) % 7 or 7)
         when = day.replace(hour=hh, minute=mm, second=0, microsecond=0)
         if stage == "new": stage = "booked"
-    note = re.split(r"[,;:]\s*|\s+-\s+", t, maxsplit=1)
+    note = re.split(r"(?:,(?!\d{3}(?!\d))|[;:])\s*|\s+-\s+", t, maxsplit=1)
     note = note[1].strip() if len(note) > 1 else ""
     return {"name": name, "email": em.group(0) if em else "", "phone": ph.group(0).strip() if ph else "", "stage": stage, "when": when, "note": note[:400]}
 
@@ -508,6 +508,7 @@ def t_plan_goal(turn, sid, c, user):
                 from . import tenancy as _tn
                 if _tn.is_client(): return mark(s, "skipped", "no lead search ran, so nothing was loaded")   # never the DEMO list in a member workspace
                 from . import prospect_scan
+                if prospect_scan.stale(): return mark(s, "skipped", "no up-to-date lead list, so nothing was loaded")
                 rows, _ = prospect_scan.match(plan.get("niche_q") or _profile(user).get("niche") or turn.user_text, n=5)
                 done = []
                 turn.step(sub, label="Loading the top 5 into the DEMO pipeline", status="running", tool="crm")

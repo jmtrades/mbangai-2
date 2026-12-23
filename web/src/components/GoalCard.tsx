@@ -102,11 +102,11 @@ export function GoalEngineCard({ c }: { c: Any }) {
   return (
     <div className={shell} data-testid="goal-engine-card">
       <div className="flex items-center justify-between gap-3">
-        <p className={eyebrow}>Goal · {String(c.status ?? "recorded").replace(/_/g, " ")}</p>
-        <a className={btn} href={String(c.href ?? "#/goal-engine")}>Open in Goals</a>
+        <p className={eyebrow}>Goal · {c.status === "needs_input" ? "Needs your input" : String(c.status ?? "recorded").replace(/_/g, " ")}</p>
+        <a className={btn} href={c.id ? `#/goals?goal=${encodeURIComponent(String(c.id))}` : "#/goals"}>Open in Goals</a>
       </div>
       <p className="mt-2 text-[14px] font-semibold">{String(c.title ?? c.outcome ?? "Goal")}</p>
-      <p className="mt-1 text-[12.5px] text-muted-foreground">Deadline: {deadline}{c.version ? ` · plan v${String(c.version)}` : ""}{typeof c.steps === "number" ? ` · ${String(c.steps)} planned steps` : ""}</p>
+      <p className="mt-1 text-[12.5px] text-muted-foreground">Deadline: {deadline}{typeof c.steps === "number" ? ` · ${String(c.steps)} planned steps` : ""}</p>
       {success.length ? <p className="mt-1 text-[12.5px]">Success means: {success.join("; ")}</p> : null}
       {qText ? <p className="mt-2 rounded-[10px] bg-muted px-3 py-2 text-[12.5px]">Needs your answer: {qText}{qOptions.length ? ` Options: ${qOptions.map((o) => o.label).join("; ")}.` : ""}</p> : null}
       {approvals.length ? <p className="mt-2 text-[12.5px] text-muted-foreground">Waits for your approval before anything acts: {approvals.join(", ")}</p> : null}

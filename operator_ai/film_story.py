@@ -52,7 +52,8 @@ def link(text):
 
 def intent(text):
     """Explicit multi-scene creation outranks browsing, ad copy and social publishing."""
-    words = _URL.sub(" ", text)
+    from . import dm_reply   # v5 P0-2: a pasted message never orders a film
+    words = _URL.sub(" ", dm_reply.own_words(text))
     if _SKIP.search(words) or _SHORT.search(words) or not _CREATE.search(words):
         return False
     if link(text) and re.search(

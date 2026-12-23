@@ -593,7 +593,7 @@ def badge(cid, have=None, tested=None):
     if tested is None and have is None:
         v = _load(); have = v.get(canon(cid), {}); tested = (v.get("_tests") or {}).get(canon(cid))
     if not has(cid):
-        return {"state": "not_connected", "tone": "warn", "text": f"Not connected: {needs(cid)}"}
+        return {"state": "not_connected", "tone": "warn", "text": "Not connected: " + re.sub(r"^needs Your ", "add your ", needs(cid))}
     try: expired = _flag(cid) == "refresh_failed"
     except Exception: expired = False
     if expired:   # sweep t981u: the sign-in could not be renewed; say so and offer Reconnect instead of a stale "Connected"

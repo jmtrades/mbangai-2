@@ -44,6 +44,7 @@ SCHEMA = [
     """CREATE TABLE IF NOT EXISTS goal_board(id INTEGER PRIMARY KEY, run_id TEXT, role TEXT, key TEXT, value TEXT, ts REAL)""",
     """CREATE TABLE IF NOT EXISTS goal_claims(key TEXT PRIMARY KEY, run_id TEXT, step_id TEXT, tool TEXT, state TEXT, at REAL, updated REAL,
        owner TEXT, artifact TEXT)""",
+    "CREATE TABLE IF NOT EXISTS goal_archive(id TEXT PRIMARY KEY, at REAL, by_user TEXT)",   # v6 P1-16: finished goals taken off the list; the record stays
     "CREATE INDEX IF NOT EXISTS goal_steps_run ON goal_steps(run_id, status)",
     "CREATE INDEX IF NOT EXISTS goal_claims_step ON goal_claims(step_id)",
 ]
@@ -418,7 +419,13 @@ def approvals(run):
 def list_runs(limit=20):
     _ensure()
     return [{**r, "progress": db.q("SELECT SUM(status IN ('done','skipped')) d, COUNT(*) n FROM goal_steps WHERE run_id=?", (r["id"],), one=True)}
-            for r in db.q("SELECT id,goal,kind,status,created,updated,finished,thread_id,username FROM goal_runs WHERE goal_id IS NULL ORDER BY created DESC LIMIT ?", (limit,))]
+            for r in db.q("SELECT id,goal,kind,status,created,updated,finished,thread_id,username FROM goal_runs WHERE goal_id IS NULL AND id NOT IN (SELECT id FROM goal_archive) ORDER BY created DESC LIMIT ?", (limit,))]
+
+def archive(gid, user):
+    """Take a finished goal off the Goals list. Nothing is deleted: its record, drafts and history stay."""
+    _ensure()
+    db.x("INSERT OR REPLACE INTO goal_archive(id, at, by_user) VALUES(?,?,?)", (gid, time.time(), (user or {}).get("username") or "owner"))
+    db.audit((user or {}).get("username") or "owner", "goal_archive", gid, "")
 
 def control(rid, action, user, step_id=None, resolution=None):
     """pause / resume / cancel a run; resolve_unknown(step_id, 'done'|'retry') is the owner's explicit decision about a
@@ -427,6 +434,9 @@ def control(rid, action, user, step_id=None, resolution=None):
     r = db.q("SELECT status FROM goal_runs WHERE id=?", (rid,), one=True)
     if not r: raise KeyError(rid)
     if user.get("role") not in ("owner", "coach"): raise PermissionError("Only the owner or a coach can steer a goal run.")
+    if action == "archive":
+        if r["status"] in ACTIVE: raise ValueError("Cancel this goal first, then archive it.")
+        archive(rid, user); return get(rid)
     now = time.time(); actor = user.get("username") or "owner"; detail = ""
     if action == "pause" and r["status"] in LIVE: db.x("UPDATE goal_runs SET status='paused', updated=? WHERE id=?", (now, rid))
     elif action == "resume" and r["status"] == "paused": db.x("UPDATE goal_runs SET status='running', updated=? WHERE id=?", (now, rid))
@@ -664,7 +674,9 @@ def tool_review_ads(run, step):
         post(run["id"], "reviewer", "ads_review", {"none": True}); return {"skipped": "No ad launch in this workspace yet."}
     sp = _j(r["spec"]); fixes = []
     if "example.com" in (sp.get("link") or ""): fixes.append("Ads point at a placeholder link: publish a funnel first")
-    if (sp.get("per_adset") or 0) < 5: fixes.append("Under £5/day per ad set can't exit learning")
+    if (sp.get("per_adset") or 0) < 5:
+        from . import member_context as _mc
+        fixes.append(f"Under {_mc.symbol(sp.get('currency')) or _mc.sym_for(run['username'], run.get('goal') if hasattr(run, 'get') else '')}5/day per ad set can't exit learning")
     if len(sp.get("creatives") or []) < 3: fixes.append("Fewer than 3 creatives: test more angles")
     out = {"launch": sp.get("name"), "status": r["status"], "mode": r["mode"], "fixes": fixes}
     post(run["id"], "reviewer", "ads_review", out); return out

@@ -232,7 +232,7 @@ PRESETS = [
 def _cols_from_text(text):
     m = re.search(r"\bcolumns?\s*(?:for|of|:|-)?\s*([^.?!\n]{3,300})", text, re.I) or re.search(r"\b(?:track(?:ing)?|with)\s+([\w £$()/?-]+(?:,\s*[\w £$()/?-]+){1,}\s*(?:,?\s*and\s+[\w £$()/?-]+)?)", text, re.I)
     if not m: return []
-    parts = [p.strip(" .'\"") for p in re.split(r",|\band\b", m.group(1)) if p.strip(" .'\"")]
+    parts = [p.strip(" .'\"") for p in re.split(r",(?!\d{3}(?!\d))|\band\b", m.group(1)) if p.strip(" .'\"")]
     return [p[:40].capitalize() for p in parts if 1 <= len(p.split()) <= 5][:15]
 
 _WORDN = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "eight": 8, "twelve": 12}
@@ -458,7 +458,13 @@ def deck_preview_html(spec):
 def preview_html(spec, blocks):
     from . import cta_dest
     tag = {"h1": "h1", "h2": "h2", "p": "p", "note": "p", "li": "li", "check": "li"}
-    body = "".join(f"<{tag[k]}{' class=n' if k == 'note' else ''}>{'&#9744; ' if k == 'check' else ''}{html.escape(t)}</{tag[k]}>" for k, t in blocks)
+    def one(k, t):
+        if k == "table":
+            row = lambda r, c: "<tr>" + "".join(f"<{c}>{html.escape(str(x))}</{c}>" for x in r) + "</tr>"
+            return "<div class=tw><table>" + row(t[0], "th") + "".join(row(r, "td") for r in t[1]) + "</table></div>"
+        if k == "code": return f"<pre>{html.escape(t)}</pre>"
+        return f"<{tag[k]}{' class=n' if k == 'note' else ''}>{'&#9744; ' if k == 'check' else ''}{html.escape(t)}</{tag[k]}>"
+    body = "".join(one(k, t) for k, t in blocks)
     href = cta_dest.html_href()
     if not re.search(r"\b(?:lead magnet|landing page|funnel|booking|registration)\b", str(spec.get("kind",""))+" "+spec["title"], re.I):
         cta = ""
@@ -469,6 +475,7 @@ def preview_html(spec, blocks):
     return ("<!doctype html><html><head><meta charset=utf-8><meta name=robots content=noindex><meta name=viewport content='width=device-width'>"
             f"<title>{html.escape(spec['title'])}</title><style>body{{font:16px/1.55 system-ui;max-width:760px;margin:40px auto;padding:0 20px;color:#111}}"
             "h1{font-size:26px}h2{font-size:19px;margin-top:28px}.n{color:#555;font-style:italic}li{margin:4px 0}"
+            ".tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f3f3f3}pre{background:#f5f5f5;padding:12px;border-radius:8px;white-space:pre-wrap;font-size:13px}"
             ".btn{display:inline-block;margin-top:20px;padding:12px 18px;border-radius:10px;background:#111;color:#fff;text-decoration:none;font-weight:700;border:0}"
             ".cta-form{margin-top:28px;display:grid;gap:10px}.cta-form label{display:grid;gap:4px}.cta-form input{padding:10px;border:1px solid #ccc;border-radius:8px}</style></head>"
             f"<body>{body}{cta}<p class=n>Private preview: only you can open this link.</p></body></html>").encode("utf-8")

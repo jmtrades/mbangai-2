@@ -20,6 +20,7 @@ interface Meta {
 export interface Item {
   id: number; run_id: number | null; agent: string; kind: string; channel: string; recipient: string; subject: string | null;
   body: string | null; meta: Meta; status: string; created: number | string; decided: number | string | null; decided_by: string | null; note: string | null; demo: number;
+  to_label?: string;   // who it is for in plain words, or "No recipient yet"
   needs_recipient?: boolean; approve_disabled?: boolean; approve_disabled_reason?: string;   // audit 596beae5 item 3: a send addressed to nobody can't be approved
 }
 type Decided = Item & { delivery?: string; delivery_ok?: boolean; delivery_sent?: boolean; delivery_state?: string };
@@ -31,13 +32,18 @@ const HELD: Record<string, string> = {
 const STATUS: Record<string, [string, "neutral" | "ok" | "warn" | "bad"]> = {
   pending: ["Waiting for you", "warn"], blocked_guardrail: ["Held by copy rules", "bad"], approved: ["Approved", "ok"], rejected: ["Rejected", "neutral"],
 };
+/** The tabs never overlap, so their counts add up to All (v5 P2-1). */
+const DECIDED = ["pending", "blocked_guardrail", "approved", "rejected"];
 const FILTERS = [
-  ["open", "Needs a decision", (i: Item) => i.status === "pending" || i.status === "blocked_guardrail"],
+  ["open", "Needs a decision", (i: Item) => i.status === "pending"],
   ["blocked_guardrail", "Held by copy rules", (i: Item) => i.status === "blocked_guardrail"],
   ["approved", "Approved", (i: Item) => i.status === "approved"],
   ["rejected", "Rejected", (i: Item) => i.status === "rejected"],
+  ["other", "Closed", (i: Item) => !DECIDED.includes(i.status)],
   ["all", "All", () => true],
 ] as const;
+type Counts = Record<"pending" | "blocked_guardrail" | "approved" | "rejected" | "other" | "all", number>;
+const COUNT_KEY = { open: "pending", blocked_guardrail: "blocked_guardrail", approved: "approved", rejected: "rejected", other: "other", all: "all" } as const;
 const ORDER = ["sales", "onboarding", "webinar_ops", "webinar_chain", "accountability", "fulfilment", "actions"];
 const isOpen = (i: Item) => i.status === "pending" || i.status === "blocked_guardrail";
 const isChange = (i: Item) => i.kind.endsWith("-change");
@@ -58,6 +64,8 @@ function setHashParam(k: string, v: string | null) {
 
 export default function Queue({ me }: { me: Me; go: (k: string) => void }) {
   const { data, error, loading, reload } = useAsync(() => api<Item[]>("/api/queue?limit=300"), []);
+  const counts = useAsync(() => api<Counts>("/api/queue/counts").catch(() => null), []);   // one source for every tab; the list stops at 300
+  const refresh = () => { reload(); counts.reload(); };
   const [filter, setFilter] = React.useState<string>(() => hashParam("show") ?? "open");
   const [sel, setSel] = React.useState<number | null>(() => Number(hashParam("item")) || null);
   const detailRef = React.useRef<HTMLDivElement>(null);
@@ -76,12 +84,13 @@ export default function Queue({ me }: { me: Me; go: (k: string) => void }) {
     <>
       <PageHeader title="Approval queue"
         subtitle="Every draft waits here for your OK. Approve one and it goes out through the account you connected. With no account connected, or in practice mode, nothing is sent: it is marked ready for you to send by hand."
-        actions={<div className="flex items-center gap-2">{items.length > 0 && items.every((i) => i.demo) && <Demo title="Every draft here is fictional demo data" />}<Button size="sm" onClick={reload}>Refresh</Button></div>} />
+        actions={<div className="flex items-center gap-2">{items.length > 0 && items.every((i) => i.demo) && <Demo title="Every draft here is fictional demo data" />}<Button size="sm" onClick={refresh}>Refresh</Button></div>} />
       {loading && !data ? <div role="status" className="flex items-center gap-2 py-6"><span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />Loading approvals…</div> : error ? <ErrorBox error={error} /> : (
         <>
           <div role="tablist" aria-label="Filter by status" className="mb-4 flex flex-wrap gap-1.5">
             {FILTERS.map(([k, label, p]) => {
-              const c = items.filter(p).length;
+              const c = counts.data?.[COUNT_KEY[k]] ?? items.filter(p).length;
+              if (k === "other" && !c && filter !== "other") return null;
               return (
                 <button key={k} role="tab" aria-selected={filter === k} onClick={() => choose(k)}
                   className={cn("inline-flex h-8 items-center gap-2 rounded-[10px] px-3 text-[13px] ring-1 transition-colors", filter === k ? "bg-foreground text-background ring-foreground" : "bg-card text-foreground ring-border hover:bg-muted")}>
@@ -109,7 +118,7 @@ export default function Queue({ me }: { me: Me; go: (k: string) => void }) {
                               <Badge tone={(STATUS[i.status] ?? ["", "neutral"])[1]}>{(STATUS[i.status] ?? [titleCase(i.status)])[0]}</Badge>
                             </span>
                             <span className="flex items-center gap-2 text-[12px] text-muted-foreground">
-                              <span className="min-w-0 flex-1 truncate">{subj(i.subject) || scrub(i.recipient).replace(/^[‘’'"]+/, "")}</span>
+                              <span className="min-w-0 flex-1 truncate">{subj(i.subject) || scrub(i.to_label ?? i.recipient).replace(/^[‘’'"]+/, "")}</span>
                               <span className="shrink-0 tabular-nums">{ago(ts(i.created))}</span>
                             </span>
                           </button>
@@ -121,7 +130,7 @@ export default function Queue({ me }: { me: Me; go: (k: string) => void }) {
             </Card>
             <div ref={detailRef} className="min-w-0 scroll-mt-4">
               {loading ? <Card><Skeleton className="h-64" /></Card>
-                : current ? <Detail key={current.id} item={current} role={me.user.role} onDone={reload} />
+                : current ? <Detail key={current.id} item={current} role={me.user.role} onDone={refresh} />
                 : <Card><Empty title="Select a draft" hint="Pick an item on the left to read and decide on it." /></Card>}
             </div>
           </div>
@@ -246,7 +255,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
       </header>
 
       <dl className="grid grid-cols-1 gap-x-6 gap-y-2 border-b border-border px-5 py-3 text-[13px] sm:grid-cols-2">
-        <Field k="To" v={scrub(item.recipient).replace(/^[‘’'"]+/, "")} wide />
+        <Field k="To" v={scrub(item.to_label ?? item.recipient).replace(/^[‘’'"]+/, "") || "No recipient yet"} wide />
         <Field k="Channel" v={item.channel?.replace(/_/g," ").replace(/^./, c => c.toUpperCase())} />
         <Field k="Drafted" v={when(ts(item.created))} />
         {item.decided ? <Field k="Decided" v={`${when(ts(item.decided))}${item.decided_by ? ` by ${item.decided_by}` : ""}`} /> : <Field k="Decided" v="Waiting for you" />}

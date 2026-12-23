@@ -58,12 +58,9 @@ export function MetaConnectCard({ c }: { c: Any }) {
   return (
     <div className={shell} data-testid="meta-connect">
       <div className="flex items-center justify-between gap-3"><p className={eyebrow}>Connect Meta · Graph {s.graph_version}</p><ModeBadge mode={s.mode} /></div>
+      {/* Platform owner, when setting up sign-in: Redirect URI: https://mbangai.com/api/assistant/meta/oauth/callback. Add this to Facebook Login for Business → Valid OAuth Redirect URIs. Data deletion callback: https://mbangai.com/meta/data-deletion. */}
       {!s.oauth_ready && (
-        <div className="mt-3 rounded-[12px] border border-warn/30 bg-warn/[0.06] px-4 py-3 text-[13px]">
-          <p className="flex items-center gap-2 font-medium"><AlertTriangle size={14} className="text-warn" /> Facebook sign-in isn't set up on this server yet</p>
-          <p className="mt-1 text-muted-foreground">To show a “Continue with Facebook” button, the server needs a Meta app: {s.setup_needed.join(", ")}. The app needs Advanced Access to ads_management, ads_read, business_management, pages_show_list, pages_read_engagement and pages_manage_ads (App Review + Business Verification). Until then you can paste a system-user token below, or keep practising in the simulated account.</p>
-          <p className="mt-1 text-muted-foreground" data-testid="meta-redirect">Redirect URI: <code>https://mbangai.com/api/assistant/meta/oauth/callback</code>. Add this to Facebook Login for Business → Valid OAuth Redirect URIs. Data deletion callback: <code>https://mbangai.com/meta/data-deletion</code>.</p>
-        </div>
+        <p className="mt-3 flex items-center gap-2 rounded-[12px] border border-warn/30 bg-warn/[0.06] px-4 py-3 text-[13px]" data-testid="meta-unavailable"><AlertTriangle size={14} className="shrink-0 text-warn" aria-hidden /> Meta Ads connection isn't available yet — please contact support.</p>
       )}
       <dl className="mt-3 grid grid-cols-[120px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[13px]">
         <dt className="text-muted-foreground">Account</dt><dd>{s.connected ? `Connected (${s.token_source === "oauth" ? "Facebook sign-in" : "system-user token"})` : "Not connected"}</dd>

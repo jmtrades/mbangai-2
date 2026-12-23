@@ -84,7 +84,7 @@ def commitments(text):
     t = re.sub(r"(?is)^.*?\b(?:accountable|commitments?|check (?:up )?on me)\b\W*", "", text or "").strip() or (text or "")
     t = re.sub(r"(?i)\b(?:please\s+)?check(?:\s|-)?in (?:with|on) me\b[^.!?\n]*[.!]?", "", t)   # fix5: the check-in request is not a commitment
     t = re.sub(r"(?i)^[\s:,.\-]*(?:for|to|on)?\s*(?:(?:this|next) week)?[\s:,.\-]*(?:i'?(?:ll| will| am going to| want to)|i commit to|i'?m going to)?\s*", "", t)
-    parts = re.split(r"\s*(?:\n|;|,|\band then\b|\band\b|\+)\s*(?:i'?ll |i will )?", t)
+    parts = re.split(r"\s*(?:\n|;|,(?!\d{3}(?!\d))|\band then\b|\band\b|\+)\s*(?:i'?ll |i will )?", t)
     return [re.sub(r"[.!]+$", "", x.strip()).strip()[:120] for x in parts if len(x.strip()) > 2][:8]
 
 CHECKIN_Q = re.compile(r"^\s*(?:weekly\s+|friday\s+)?check[\s-]?in\s*[:\-]|^\s*(?:here'?s\s+|this is\s+)?my\s+(?:weekly\s+)?check[\s-]?in\b|^\s*(?:weekly\s+)?(?:update|progress)\s*:\s*(?:this week,?\s+)?i\b", re.I)

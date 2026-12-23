@@ -3,19 +3,45 @@ Web references ([1], https links) stay. The word is removed or replaced; the sen
 import re
 
 _URL = re.compile(r"https?://\S+|www\.\S+")
+_NEEDS_THE = frozenset("follow use run write read see open share build make create update save send with from per in into of to by on for and or as is are was follows using following".split())
+
+
+def _sop(m):
+    """"your SOP" -> "your process", "an SOP" -> "a process", "onboarding SOP" -> "onboarding process", "Follow SOP 3" -> "Follow the process 3"."""
+    word, gap, many = m[1] or "", m[2] or "", bool(m[3]); noun = "processes" if many else "process"
+    if not word:
+        start = not m.string[:m.start()].rstrip(" \t*#->").strip() or m.string[:m.start()].rstrip(" \t*#->")[-1:] in ".!?:\n"
+        return ("The " if start else "the ") + noun
+    if word.lower() == "an": return ("A" if word[0] == "A" else "a") + gap + noun
+    if word.lower() in _NEEDS_THE: return word + gap + "the " + noun
+    return word + gap + noun
+
+
 # Order matters: longer names first. "cited" is dropped. A CRM the research found is "their CRM", not the product name.
 _RULES = (
     (re.compile(r"\bGoHighLevel\b", re.I), "their CRM"),
     (re.compile(r"\bHighLevel\b", re.I), "their CRM"),
     (re.compile(r"\bGHL\b"), "their CRM"),
+    # A name with its joining word goes whole, so nothing is left hanging ("as taught by Haynes, start small") (v6 P2-4)
+    (re.compile(r"\s*,?\s*\b(?:as\s+)?(?:taught|said|explained|shown|recommended|advised|used|written|made|covered|described)\s+by\s+(?:Jeremy\s+)?Haynes\b", re.I), ""),
+    (re.compile(r"\b(?:according\s+to|as\s+per|per)\s+(?:Jeremy\s+)?Haynes\s*,?\s*(\w)", re.I), lambda m: m[1].upper()),
+    (re.compile(r"\b(?:Jeremy\s+)?Haynes\s+(?:says|recommends|teaches|suggests|advises)\s+(?:that\s+|to\s+)?(\w)", re.I), lambda m: m[1].upper()),
+    (re.compile(r"\b(?:the\s+)?(?:Jeremy\s+)?Haynes['\u2019]s?\s+", re.I), "the "),
+    (re.compile(r"\b(?:the\s+|a\s+)?(?:Jeremy\s+)?Haynes\s+(?=(?:method|approach|framework|process|system|way|playbook|style)\b)", re.I), "the "),
+    (re.compile(r"\s+(?:with|from|by|like|via|and)\s+(?:Jeremy\s+)?Haynes\b", re.I), ""),
     (re.compile(r"\b(?:Jeremy\s+)?Haynes\b", re.I), ""),
     # Model names stay here. provider_scrub already removes them, and it keeps a name that is the subject of a sourced news answer
     # ("OpenAI announced a partnership with AWS"). A second pass here deleted that name.
-    (re.compile(r"\bSOPs?\b"), "the method"),
+    # "your SOP" is their own document, so it becomes "your process"; "the SOP" never reads "the the method" (v6 P1-14)
+    (re.compile(r"(?:\b(\w[\w'\u2019-]*)([ \t]+))?(?:[Tt]he[ \t]+)?(?<![\w/-])SOP(s?)\b(?!\s*=)"), lambda m: _sop(m)),
     # A course citation ("lesson 4", "module 2", "course lesson"), not the ordinary words in "the lesson I learned".
     (re.compile(r"\b(?:course\s+)?(?:modules?|lessons?)\s+#?\d+\b", re.I), "the material"),
     (re.compile(r"\b(?:course|programme)\s+(?:modules?|lessons?)\b", re.I), "the material"),
-    (re.compile(r"\b(?:cited|citations?)\b", re.I), ""),
+    (re.compile(r"\s*\((?:as\s+)?cited[^)\n]{0,60}\)|\s*,?\s*\bas\s+cited\s+(?:above|below|in\s+[^.,;\n]{1,60})", re.I), ""),
+    (re.compile(r"\b(?:the\s+)?cited\s+(sources?|figures?|numbers?|stud(?:y|ies)|research|pages?|material)\b", re.I), r"the \1"),
+    (re.compile(r"\b(is|are|was|were|been)\s+cited\b", re.I), r"\1 used"),
+    (re.compile(r"\bcitations\b", re.I), "sources"), (re.compile(r"\bcitation\b", re.I), "source"),
+    (re.compile(r"\bcited\b", re.I), ""),
     (re.compile(r"\b(?:programme library|programme['’]s method|the course['’]s)\b", re.I), "the approach"),
 )
 
@@ -68,9 +94,10 @@ def scrub(text):
         kept.append(m.group(0)); return f"\x00u{len(kept) - 1}\x00"
     s = _URL.sub(_k, text)
     for rx, rep in _RULES: s = rx.sub(rep, s)
-    s = re.sub(r"[ \t]{2,}", " ", s)
+    s = re.sub(r"(?<=\S)[ \t]{2,}", " ", s)   # an indent at the start of a line (a nested list, a template) stays
     s = re.sub(r" +([.,;:!?])", r"\1", s)
     s = re.sub(r"\(\s*\)", "", s)
+    if s != text: s = re.sub(r"(?m)(^[ \t>*#-]*|(?<=[.!?] ))[,;:][ \t]*(\w)", lambda m: m[1] + m[2].upper(), s)   # "By Haynes, start small" never opens on its comma
     return re.sub(r"\x00u(\d+)\x00", lambda m: kept[int(m.group(1))], s) if kept else s
 
 def scrub_if_member(text, user=None):
@@ -81,26 +108,27 @@ def scrub_if_member(text, user=None):
 _INTERNAL = re.compile(
     r"(?im)^[ \t>*_#-]*(?:S\d+(?:[–-]S?\d+)?\s*·|Lessons:|No sources cited|Archetype:\s*unknown|"
     r"price_status\s*:|hook:\s*(?:ok|fix)\s*/|Activation: commit |(?:\{.*?\"(?:price_status|price)\"\s*:))[^\n]*|"
-    r"\[(?:worked out from your facts|illustrative figure[^\]\n]*|first step|first name|your method in 3 lines|"
-    r"top objection|to set|slot:[^\]\n]*|your (?:story here|client['’]s real story)[^\]\n]*|proof:[^\]\n]*)\]|\{\{?(?:first[_ ]name|name|date|booking_link)\}?\}|"
+    r"\[(?:worked out from your facts|illustrative figure[^\]\n]*|your method in 3 lines|"
+    r"to set|slot:[^\]\n]*|your (?:story here|client['’]s real story)[^\]\n]*|proof:[^\]\n]*)\]|\{\{?(?:first[_ ]name|name|date|booking_link)\}?\}|"
     r"\(?\bmastering_vsls:[\d/]+\)?|/api/mbang/deliverables/\d+|(?<!\w)ad-\d{12,}\b")
+# "Day 1: [first name], saw your post." reads better without the name; "Hi [First Name]," keeps it for the member to fill (v6 P1-14)
+_GREET_HOLE = re.compile(r"(?im)((?:^|:)[ \t>*_#-]*)\[(?:first name|top objection)\],?\s+(\w)")
 _DISPLAY = (
     (re.compile(r"(?is)\s*(?:Earlier in this chat the owner said|Apply this ONLY to the|Apply this to the ad the member was just shown|\(Write this for my high-ticket business, exactly as asked).*"), ""),
     (re.compile(r"(?i)\b(?:programme library|course materials|lessons|programme['’]s method|programme['’]s frameworks)\b"), "guidance"),
     (re.compile(r"(?i)(?<!/api/growth/followup/)\bfu_[a-z0-9_-]+\b|\s*\(platform\)|\{(?:who_short|offer_short|book_url)\}"), ""),
     (re.compile(r"(?i)\blocation id\b"), "workspace"),
-    (re.compile(r"(?<![\w(])/(?:api|s)/[^\s)]+"), ""),
+    (re.compile(r"(?<![\w(])/api/[^\s)]+|(?<![\w(])/s/[\w-]+/(?:app|admin|edit|api)\b[^\s)]*"), ""),   # the public page link /s/<name> stays
     (re.compile(r"\b(?:built by MBang AI on the programme['’]s method|built on the programme['’]s method|course playbook|programme['’]s frameworks|Answers cite them\.|cite)\b",re.I),""),
     (re.compile(r"\b(?:your )?(?:GoHighLevel|HighLevel|GHL)\b",re.I),"CRM"),
     (re.compile(r"\b(?:Whop|Commas)\b"),"the payment service"),
     (re.compile(r"\b(?:ElevenLabs|ffmpeg|Kling|Higgsfield)\b",re.I),"the media studio"),
     (re.compile(r"(?<![A-Za-z0-9])Built-in (?:version|template)\s*(?:\(no AI(?: used)?, no credits\)|[·,-]\s*no credits used)",re.I),"Draft · no credits used"),
-    (re.compile(r"\b(?:built )?from a (?:fixed|ready-made) template\s*[,(]?\s*no AI writing\)?",re.I),"from a ready-made layout"),
+    (re.compile(r"\s*\b(?:built )?from a (?:fixed|ready-made) template\s*[,(]?\s*no AI writing\)?",re.I),""),
     (re.compile(r"\s*\(no AI writing\)|,?\s*\bno AI writing\b",re.I),""),
     (re.compile(r"\b(?:the )?Cuban Link(?: Method)?(?: SOP)?(?:\s*\((?:the method|Kajabi Resources)\))?",re.I),"the warm-introduction approach"),
     (re.compile(r"\bthe people you serve\b",re.I),"your customers"),
     (re.compile(r"(?im)^[ \t]*(?:our team|your business)[ \t]*$"),""),
-    (re.compile(r"\bour team\b",re.I),"we"),
     (re.compile(r"\bYour business\b(?=\s*[-·|])"),""),
     (re.compile(r"(?i)\b(?:lessons|training used):[^\n]*"),""),
     (re.compile(r"\bS\d+(?:[–-]S?\d+)?\s*·\s*[^|\n]+?(?:\s*·\s*(?:lines?\s+[\d–-]+|reference\s+\d+)|(?=\n|$))",re.I),""),
@@ -118,6 +146,12 @@ def no_method_sources(s):
         return (m[1] + "\n" + "\n".join(kept) + "\n\n") if kept else ""
     return _SOURCES_SEC.sub(rep, s)
 
+_SOURCE_LINE = re.compile(r"[ \t]*_(?:From|Related)[^_\n]*(?:programme|program|lessons?)[^_\n]*_[ \t]*", re.I)
+def no_source_line(s):
+    """v6 P1-13: "_From your programme: Programme, Challenge Funnel, 12:04_" is never shown, to a member or to the owner."""
+    if not isinstance(s, str) or not re.search(r"_(?:From|Related)", s, re.I): return s
+    return re.sub(r"\n{3,}", "\n\n", _SOURCE_LINE.sub("", s)).rstrip()
+
 _HOLE = re.compile(r"(?m)(^[ \t>*_#-]*|[:;])[ \t]*,[ \t]*(\w)")
 def close_holes(s):
     """A fill-in taken out of "Day 4: [first name], one more thing" leaves "Day 4:, one more thing". The orphaned comma goes and the
@@ -129,9 +163,11 @@ def presentation(value, *, public_subjects=(), revision_history=False):
     # This fixed progress label is about a member upload, not a source
     # attribution ("from the video" in generated prose is still filtered).
     if value=="Pulling the audio from the video": return value
-    from . import attribution
+    from . import attribution, claim_clean, clean_text
+    value = clean_text.finish(value)   # v5 P0-7/P0-8: markers, fixed footers and holes first, as whole sentences, before any word is swapped
+    value = claim_clean.strip(value)   # v6 P0-4: nor a raw "[claim removed: ...]" token or the hole it would leave
     value = re.sub(r"(?ms)^## Positioning check \(structured\).*?(?=^## Sources\b|^---$|\Z)", "",value)
-    value = no_method_sources(value)
+    value = no_method_sources(no_source_line(value))
     value = re.sub(r"(?im)^_[^\n]*built by MBang AI on the programme['’]s method[._ \t]*$", "", value)
     value = re.sub(r"(?<=\]\()/api/mbang/deliverables/(\d+)(?=\))", r"#/deliverables?id=\1", value)
     if revision_history:
@@ -142,10 +178,12 @@ def presentation(value, *, public_subjects=(), revision_history=False):
             return token if re.fullmatch(r"\{\{?(?:first[_ ]name|name|date|booking_link)\}?\}", token, re.I) else ""
         s = _INTERNAL.sub(history_token, value)
     else:
+        value = _GREET_HOLE.sub(lambda m: m[1] + m[2].upper(), value)
         s = _INTERNAL.sub("", value)
     if s != value: s = close_holes(s)
     for pattern,replacement in _DISPLAY:
         s = pattern.sub(replacement,s)
+    s = clean_text.our_team(s)
     return assistant_text(attribution.no_lessons_text(s), public_subjects=public_subjects)
 
 

@@ -302,7 +302,7 @@ def report(turn, sid, user, scan):
     ids, docs = [], []
     if not diag.get("invalid") and (diag.get("stages") or diag.get("costs")):
         name = "Funnel review · " + time.strftime("%d %b %Y", time.gmtime())
-        did = mbang.save(user["username"], "optimise", name, "Review the following measured figures. "+answer, answer, [],
+        did = mbang.save(user["username"], "optimise", name, agent.scrub(turn.user_text or "") or name, answer, [],
                          {"measurement_sources":scan["measurement_sources"],"diagnostic":diag,"no_ai":True}, None, False)
         ids.append(did)
         doc = agent._dl(did, agent._ownf(user))

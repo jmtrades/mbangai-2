@@ -19,7 +19,7 @@ TARGETS = [
     ("ads", "ads", "Ads ops", r"(?:ads?(?: ops| manager| screen)?|campaigns?|ad accounts?)"),
     ("webinar", "webinar", "Webinar ops", r"(?:webinars?(?: ops| screen)?)"),
     ("studio", "studio", "Studio", r"studio"),
-    ("goals", "ads", "Goals and swarms", r"(?:goals?(?: and swarms)?|swarms?)"),
+    ("goals", "goals", "Goals", r"(?:goals?(?: and swarms)?|swarms?)"),
     ("reviewer", "review", "Work reviewer", r"(?:work reviewer|reviewer|reviews?)"),
     ("accountability", "accountability", "Accountability", r"accountability"),
     ("checkin", "checkin", "Weekly check-in", r"(?:weekly )?check-?ins?"),

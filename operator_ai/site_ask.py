@@ -5,6 +5,7 @@ page and its intake form). They are their own asks:
 Both are built as a private draft preview on the member's own link (sites.build, kind "vsl" with the landing + booking flags, the
 builder that already serves "landing page" asks). Nothing is published, sent or emailed. In a paying workspace hosted pages are the
 priced funnel_build action from the price book, so the price is quoted first and the build runs on "yes" (one charge)."""
+import contextlib
 import re
 import traceback
 
@@ -43,13 +44,16 @@ PAGE_LABEL = {"landing": "landing page", "optin": "opt-in page", "sales": "sales
 def page_kind(text):
     """t974u: 'landing' | 'optin' | 'sales' | None. 'build me a landing page for my coaching offer', 'create an opt-in page',
     'landing page for my dog grooming business' -> a page build; questions, reviews, edits, copy-only and VSL / webinar asks are not."""
+    from . import ask_shape
     t = str(text or "")
+    if ask_shape.review_paste(t): return None   # pasted copy to look at, not an order for a page
+    t = ask_shape.before_paste(t)
     if not t or len(t) > 800 or "[Attached " in t or _Q.search(t) or _YES.match(t) or t.rstrip().endswith("?") and not VERB.search(t): return None
     m = PAGE.search(t)
     if not m or NOT_PAGE.search(t) or NOT_PAGE_VERB.search(t): return None
     if not (VERB.search(t) or _NOUN_ASK.search(t)): return None
     if re.search(r"(?i)^\s*(?:write|draft)\b", t) and not re.search(r"(?i)\b(?:build|make|create|design|set ?up|host)\b", t): return None   # 'write my sales page' = the copywriter
-    if m.group("optin"): return "optin"
+    if m.group("optin") or re.search(r"(?i)\bopt[- ]?in\s*(?:\+|&|and\b|,|/)", t): return "optin"   # v5 P0-4: "opt-in + booking funnel page" keeps its opt-in step
     if m.group("sales"): return "sales"
     return "landing"
 
@@ -82,7 +86,10 @@ def kind(text):
     """'booking' | 'website' | 'landing' | 'optin' | 'sales' | None for a chat message."""
     pk = page_kind(text)
     if pk: return pk
+    from . import ask_shape
     t = str(text or "")
+    if ask_shape.review_paste(t): return None
+    t = ask_shape.before_paste(t)
     if not t or len(t) > 800 or "[Attached " in t or NOT_SITE.search(t) or _Q.search(t) or _YES.match(t) or not VERB.search(t): return None
     if BOOKING.search(t) or (BOOKING2.search(t) and not CAL_CONNECT.search(t)): return "booking"
     if WEBSITE.search(t): return "website"
@@ -94,15 +101,77 @@ def _agent():
     return agent
 
 
-_OFFER_NOUN = r"(?:programme|program|course|coaching|bootcamp|membership|package|plan|challenge|mentorship|retreat|classes|class|sessions|clinic|service|academy|workshop)"
+_OFFER_NOUN = (r"(?:programme|program|course|coaching|bootcamp|membership|package|plan|challenge|mentorship|retreat|classes|class|sessions?|clinic|services?|academy|workshop|"
+               r"assessment|consultation|consult|treatment|check[- ]?up|audit|appointment|scan|screening|survey|valuation|inspection|makeover|training)")
 _NAME = r"((?:[A-Z0-9][\w&'’.-]*)(?:\s+(?:[A-Z0-9][\w&'’.-]*|&|of|and|the)){0,5})"
 _AUD_STOP = re.compile(r"^(?:my|our|me|us|a|an|the|this|that|it|free|website|site|page|business|company|brand|offer)\b", re.I)
+
+
+_LABEL_PAREN = r"\s*\((?:(?i:test|demo|sample|example|fake|dummy|internal|draft|practice|not real)\b[^()]{0,30}|[A-Z][A-Z ]{2,38})\)"
+_BIZ_NOUN = r"(?:clinic|firm|practice|agency|company|studio|business|shop|store|salon|gym|brand|consultancy|surgery|centre|center|group|team|provider|specialists?)"
+_AMOUNT = r"[$\u00a3\u20ac]\s?\d[\d,]*(?:\.\d{1,2})?\s?(?:k\b)?"
+_CLIENT_NAME = (re.compile(r"\b(?i:for|with)\s+(?i:my|our|a|the)\s+(?i:new\s+)?(?i:client|customer)(?i:'s\s+business)?\s*[,:\u2013\u2014-]?\s*(?i:called|named)?\s*[\"\u201c']?" + _NAME),
+                re.compile(r"\b(?i:for|with)\s+(?i:my|our)\s+(?i:new\s+)?(?i:client|customer)\s*[,:]?\s*(?i:called|named)?\s+([\w'\u2019&-]+(?:\s+[\w'\u2019&-]+){0,4}?)(?=\s*\(\s*(?i:an?|the)\s)"),
+                re.compile(r"\b(?i:client)(?i:\s+name)?\s*[:=\u2013\u2014-]\s*[\"\u201c']?" + _NAME),
+                re.compile(r"\b(?i:for)\s+" + _NAME + r"\s*(?=[(,]\s*(?i:an?|the)\s+[a-z])"))
+_CURRENCY = {"$": "USD", "\u00a3": "GBP", "\u20ac": "EUR"}
+
+
+def client_brief(text):
+    """v5 P0-4: "... for my client Peak Physio (a London sports physiotherapy clinic offering a \u00a395 injury assessment)" -> the business
+    the page is for, in the member's words: {business_name, offer, price, currency, avatar, about}. {} when no business is named that way."""
+    t = re.sub(_LABEL_PAREN, "", " ".join(str(text or "").split()))
+    m = next((x for x in (rx.search(t) for rx in _CLIENT_NAME) if x), None)
+    if not m: return {}
+    name = re.sub(r"\s+(?:of|and|the|&)$", "", re.split(r"(?<=\w{4})\.\s", m.group(1) + " ")[0].strip(" .,'\u2019-")).strip()
+    if not 2 < len(name) <= 48: return {}
+    out = {"business_name": name}
+    if re.search(r"(?i)\b(?:client|customer)\b", m.group(0)): out["client"] = True
+    rest = t[m.end():].lstrip(" \"\u201d'")
+    p = re.match(r"\(([^()]{3,400})\)", rest) or re.match(r"(?:[,:\u2013\u2014-]|(?=who\b|that\b|which\b|offering\b|selling\b))\s*([^\n]{3,400}?)(?=$|[.!?](?:\s|$)|\n)", rest)
+    about = (p.group(1) if p else "").strip()
+    if not about:
+        theirs = re.search(r"(?i)\b(?:for|about|selling|promoting)\s+their\s+(.{3,80}?)(?=$|[,.;!?]|\s+(?:for|to|who|that)\b)", t)
+        if theirs: out["offer"] = theirs.group(1).strip()
+        return out
+    money = re.search(_AMOUNT, about)
+    if money: out["price"] = money.group(0).replace(" ", ""); out["currency"] = _CURRENCY[money.group(0)[0]]
+    who = re.search(r"(?i)\b(?:for|helps?|helping|aimed\s+at|serving)\s+((?!\d|[$\u00a3\u20ac])[a-z][\w'\u2019 -]{2,60}?)(?=$|[,.;!?)]|\s+(?:who|that|to|in|with|so|from|at|for|offering|selling)\b)", about)
+    if who and not re.match(r"(?i)(?:the|a|an|my|our|free|just|only)\b", who.group(1)): out["avatar"] = out["niche"] = who.group(1).strip()
+    sold = re.search(r"(?i)\b(?:offer(?:ing|s)?|sell(?:ing|s)?|provid(?:ing|es?)|speciali[sz](?:ing|es?)\s+in)\s+(?:an?\s+|the\s+|their\s+)?(.{3,90}?)(?=$|[.;]|,\s+(?:and\s+)?(?:who|which|aimed|based|with)\b|\s+(?:to|for|aimed\s+at)\s+(?![$\u00a3\u20ac\d]))", about)
+    if sold: offer = sold.group(1)
+    else:
+        offer = re.split(r"[;.]|\s+(?:for|to|who|that|which|based\s+in|in)\s+(?![$\u00a3\u20ac\d])", about)[0]
+        offer = re.sub(r"(?i)^(?:an?|the)\s+", "", offer)
+        offer = re.sub(r"(?i)\s+" + _BIZ_NOUN + r"$", " services", offer)
+    offer = re.sub(r"(?i)^(?:an?|the|their)\s+", "", offer).strip(" ,.-")
+    if 2 < len(offer) <= 90 and re.search(r"[A-Za-z]{3}", offer): out["offer"] = offer
+    out["about"] = about[:300]
+    return out
+
+
+def for_client(text):
+    """The page is for somebody else's business, named or not."""
+    return bool(re.search(r"(?i)\b(?:for|with)\s+(?:my|our|a|the)\s+(?:new\s+)?(?:client|customer)\b(?!s)", str(text or ""))) or bool(client_brief(text).get("client"))
 
 
 def facts(text):
     """t936u (B): the business details a member spelled out in the ask itself, so the page is never built from placeholders.
     'Build me a website for my demo coaching offer: Demo Fitness Coaching, 12-week programme for busy dads'
       -> {business_name: 'Demo Fitness Coaching', offer: '12-week programme', avatar: 'busy dads'}"""
+    named = client_brief(text)
+    if named.get("offer") or named.get("client"):
+        got = {k: v for k, v in named.items() if k not in ("client", "about")}
+        if not got.get("offer") or not got.get("avatar"):   # what the brief says elsewhere ("... Offer: a \u00a3500 starter plan for new dads")
+            for k, v in _facts(text).items():
+                if k != "business_name" and not (k == "offer" and re.search(r"(?i)\bclient\b", v)) and not (k in ("avatar", "niche") and named["business_name"].lower() in v.lower()): got.setdefault(k, v)
+        return got
+    return _facts(text)
+
+
+def _facts(text):
+    from . import ask_shape
+    text = ask_shape.before_paste(text)   # v6 P1-1: "landing page copy: Make a video ad ..." named the business "Make"
     t = re.sub(r"\s*\([^)]{0,40}\)", "", str(text or "")).strip()   # '(TEST DATA)' labels are not part of a name
     out = {}
     m = (re.search(r"\b(?:called|named)\s+[\"“']?" + _NAME, t) or re.search(r"[\"“]([^\"”]{3,48})[\"”]", t)
@@ -115,7 +184,7 @@ def facts(text):
         for lm in re.finditer(r"(?m)^\s*" + _NAME + r"\s*[,–—-]\s", t):
             if not VERB.search(lm.group(1)): name = lm.group(1); break
     if name and 2 < len(name) <= 48 and not re.match(r"(?i)(?:yes|no|website|booking|landing)\b", name): out["business_name"] = name
-    parts = [x.strip() for x in re.split(r"[,;:\n]|\.\s", t) if x.strip()]
+    parts = [x.strip() for x in re.split(r"(?:,(?!\d{3}(?!\d))|[;:\n])|\.\s", t) if x.strip()]
     for x in parts:
         if name and x.startswith(name): x = x[len(name):].strip(" ,-–")
         if not x or re.search(r"(?i)\b(?:web\s?site|web\s?page|home\s?page|booking page|landing page|build|make|create)\b", x): continue
@@ -127,7 +196,7 @@ def facts(text):
         if dm:
             d = (dm.group(1) + (dm.group(2) or "")).strip()
             d = re.sub(r"(?i)\s+offer$", "", d)
-            if not re.fullmatch(r"(?i)(?:own|new|demo|business|company|brand|offer|website|site)", d): out["offer"] = d
+            if not re.fullmatch(r"(?i)(?:own|new|demo|(?:new )?client|(?:new )?customer|business|company|brand|offer|website|site)", d): out["offer"] = d
     aud = ""
     for am in re.finditer(r"(?i)\b(?:for|helps?|helping|who help|to help)\s+([a-z][\w'’ -]{2,48}?)(?=$|[,.;!?)\n]|\s+(?:who|that|to|in|with|so|for)\b)", t):
         a = am.group(1).strip()
@@ -150,8 +219,10 @@ def resume(tid, text, pending):
 
 
 def merged(prof, request):
-    """The ask's own details win over the saved profile; the profile fills the gaps."""
-    p = dict(prof or {})
+    """The ask's own details win over the saved profile; the profile fills the gaps. A page for a CLIENT the ask names takes nothing from
+    the member's own business (v5 P0-4): their offer, audience and results are not the client's."""
+    from . import member_context as _mc
+    p = {} if for_client(request) and not _mc.FOR_CLIENT.get() else dict(prof or {})
     for k, v in facts(request).items():
         if v: p[k] = v
     return p
@@ -163,15 +234,28 @@ def _md(k, prof, request=""):
     biz = p.get("business_name") or p.get("business") or ""
     offer = p.get("offer") or ""; who = p.get("avatar") or p.get("ideal_client") or p.get("niche") or ""
     result = p.get("result") or ""
-    brief = re.sub(r"\s*\([^)]{0,40}\)", "", str(request or "")).strip()
+    brief = re.sub(_LABEL_PAREN, "", str(request or "")).strip()
+    if re.match(r"[$\u00a3\u20ac]", offer): say = f"the {offer}"   # "You start the \u00a395 injury assessment", never "You start \u00a395 injury assessment"
+    else: say = offer
     sec = lambda h, v: f"## {h}\n{v}\n\n" if v else ""
     if k == "booking":
-        return (f"# Booking page: {biz or offer}\n\n" + sec("Headline", f"Book your call about {offer}" if offer else "") + sec("Who it's for", who) + sec("What you get", result)
+        return (f"# Booking page: {biz or offer}\n\n" + sec("Headline", f"Book your call about {say}" if offer else "") + sec("Who it's for", who) + sec("What you get", result)
                 + "## How it works\n1. Pick three times that suit you.\n2. We confirm one by email.\n3. We talk.\n\n## Call to action\nRequest a time\n\n" + sec("The member's brief", brief))
     return (f"# {biz or offer}\n\n" + sec("Offer", offer) + sec("Who we help", who) + sec("What changes", result)
             + sec("What you get (outcomes and deliverables, from the brief only)", "\n".join(x for x in (f"- {offer}" + (f", made for {who}" if who else "") if offer else "", f"- Progress towards {result}" if result else "") if x))
-            + "## How it works\n1. Tell us where you are now and what you want to change.\n2. " + (f"We plan your {offer} around your week." if offer else "We plan it around your week.")
-            + "\n3. " + (f"You start {offer} with a clear plan." if offer else "You start with a clear plan.") + "\n\n## Call to action\nBook a call\n\n" + sec("The member's brief", brief))
+            + "## How it works\n1. Tell us where you are now and what you want to change.\n2. " + ((f"We plan {say} around your week." if say != offer else f"We plan your {offer} around your week.") if offer else "We plan it around your week.")
+            + "\n3. " + (f"You start {say} with a clear plan." if offer else "You start with a clear plan.") + "\n\n## Call to action\nBook a call\n\n" + sec("The member's brief", brief))
+
+
+def _from_thread(turn, request):
+    """v5 P0-4: a bare "build the page for my client" after the brief was given earlier in this chat builds from that brief."""
+    try: said = [h["text"] for h in _agent()._prior_turns(turn.tid, 8) if h["role"] == "user" and h["text"]] if getattr(turn, "tid", None) else []
+    except Exception: return request
+    for t in reversed(said):
+        if len(t) <= 800 and (client_brief(t).get("client") or (kind(t) and not for_client(request))):
+            f = facts(t)
+            if f.get("business_name") or f.get("offer"): return f"{t.strip()}\n{request}"[:1200]
+    return request
 
 
 def t_site_build(turn, sid, c, user):
@@ -186,6 +270,7 @@ def t_site_build(turn, sid, c, user):
     except Exception: paying = False
     request = c.get("request") or turn.user_text or ""   # t936u (B): the confirm turn ("yes") builds from the ORIGINAL ask, not from "yes"
     from . import member_context as _mc
+    if not (facts(request).get("business_name") or facts(request).get("offer")): request = _from_thread(turn, request)
     try: prof = merged(_mc.profile(user["username"]), request)
     except Exception: prof = merged({}, request)
     if not (prof.get("business_name") or prof.get("offer")):   # t936u (B): no name or offer anywhere: ask, never build "Your Main Service"
@@ -225,12 +310,17 @@ def t_site_build(turn, sid, c, user):
                 md = src_d["markdown"]
             else: src_d = None
         except Exception: src_d = None
+    from . import offer_scope
+    given = facts(request)
+    # v5 P0-4: the page of a client named in the ask is built from that brief alone; every profile read below sees it, never the member's own business
+    alone = offer_scope.bound({k2: v for k2, v in given.items() if v}) if for_client(request) and given and not _mc.FOR_CLIENT.get() else contextlib.nullcontext()
     try:
-        if paying:
-            with usage.billed("funnel_build", detail=title[:120]):
-                site = sites.build("vsl", user, md, title, thread_id=getattr(turn, "tid", None), lock=lock, ask=ask, facts=facts(request))
-        else:
-            site = sites.build("vsl", user, md, title, thread_id=getattr(turn, "tid", None), lock=lock, ask=ask, facts=facts(request))
+        with alone:
+            if paying:
+                with usage.billed("funnel_build", detail=title[:120]):
+                    site = sites.build("vsl", user, md, title, thread_id=getattr(turn, "tid", None), lock=lock, ask=ask, facts=given)
+            else:
+                site = sites.build("vsl", user, md, title, thread_id=getattr(turn, "tid", None), lock=lock, ask=ask, facts=given)
     except usage.OutOfCredits as e:
         turn.step(sid, label="Not enough credits for this build", status="blocked", detail=f"{e.cost:,.0f} credits needed, {e.balance:,.0f} left")
         turn.say(f"Your {label} is a hosted page build ({e.cost:,.0f} credits) and you have {e.balance:,.0f} credits left, so nothing was built or charged. "

@@ -59,7 +59,7 @@ def ideas(request, user, n=None):
     for x in (ai or {}).get("ideas") or []:
         try:
             idea = whole(short(core.scrub(str(x["idea"])), 140)); why = whole(short(core.scrub(str(x.get("why") or "")), 120), min_words=1)
-            if not idea or not why or "[claim removed" in idea + why or "[PROOF" in idea + why or "placeholder" in idea: continue
+            if not idea or not why or core.tainted(x["idea"]) or core.tainted(x.get("why")) or "[PROOF" in idea + why or "placeholder" in idea: continue
             got.append((str(x.get("type") or "Idea").strip()[:14] or "Idea", idea, *(max(1, min(5, int(x[k]))) for k in ("impact", "confidence", "ease")), why))
         except Exception: continue
     got = unique(got)

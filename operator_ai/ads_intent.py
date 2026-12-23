@@ -35,4 +35,7 @@ def wants(text) -> bool:
         return False
     if REVIEW.search(t) and not WANT.search(t):
         return False
+    from . import ask_shape   # v6 P0-1 / P1-5: an opinion question, or an email / post / bio that mentions ads, is not an order for ads
+    if ask_shape.is_advice(t) or ask_shape.written(t) or ask_shape.review_paste(t):
+        return False
     return bool(WANT.search(t))

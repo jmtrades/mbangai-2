@@ -221,7 +221,9 @@ def parse(text):
                   "three short questions (what got done, the number that moved, what's stuck), a line celebrating wins without inventing any, and the one action for next week. "
                   + ("Also draft a short, friendly nudge for anyone who missed last week's check-in (no guilt, one easy next step). " if re.search(r"\bmiss(?:ed|es|ing)?\b|didn'?t (?:check|reply|show)", low) else "")
                   + "It's a draft for me to post; don't send it to anyone.")
-    elif re.match(r"(?i).*\bremind me\b", t): kind, title, prompt = "reminder", ("Reminder: " + body)[:70] if body else "Reminder", body or "your reminder"
+    elif re.match(r"(?i).*\bremind me\b", t):
+        body = re.sub(r"(?i)^\s*(?:to|that|about)\s+", "", body or "").strip()   # "remind me every Monday to review my ads" is "review my ads" (v6 P2-3)
+        kind, title, prompt = "reminder", ("Reminder: " + body)[:70] if body else "Reminder", body or "your reminder"
     elif freq == "monthly" and re.fullmatch(r"(?i)(?:me\s+)?(?:a|an|my|the)?\s*(?:(?:monthly|progress|business)\s+)?report", body or ""):
         # C-6: "Send me a report on the last day of each month" left the two-word body "a report" and was dropped as a fragment
         kind, title, prompt = "prompt", "Monthly report", "Write my monthly report: what was done this month, the numbers that moved, and what is next"

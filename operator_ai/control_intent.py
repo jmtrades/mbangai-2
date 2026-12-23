@@ -87,6 +87,14 @@ def parse(text):
     return {"op": op, "area": area, "kill": False, "pause_ads": False}
 
 
+def live_ads(text):
+    """True for "pause my ads" / "stop my campaigns": the ads running on Meta. Naming the job or Autopilot ("pause my ads job") still means
+    the background job (v6 P0-2: a member who asked to pause their ads was told no ads job was running)."""
+    p = parse(text)
+    return bool(p and p["op"] in ("pause", "stop") and p["area"] == "ads" and not p["kill"]
+                and not re.search(r"\b(?:jobs?|auto[\s-]?pilot|automations?|tasks?|goals?|work)\b", str(text), re.I))
+
+
 def is_control(text):
     """True for a control intent or a bare STOP (both are free at 0 credits)."""
     if parse(text): return True
@@ -106,6 +114,8 @@ class _Collect:
 def run_free(text, username):
     """Run a control intent outside chat (L-01): same state change as chat, no model call, no charge. Returns the reply or None."""
     if not parse(text): return None
+    if live_ads(text):   # the ad account is paused from a chat, where the approval card can be shown
+        return "To pause the ads running on Meta, send \"pause my ads\" in a chat. I'll list them there and pause them once you approve. Nothing has changed yet."
     from . import operator_brain
     t = _Collect()
     if not operator_brain.control_turn(t, text, {"username": username}): return None

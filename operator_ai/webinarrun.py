@@ -176,7 +176,7 @@ def persona(user):
     used = sorted([k for k in pub if k != "voice"] + (["tone (memory)"] if prefs and not p.get("tone") and pub["voice"] != "plain" else []))
     return pub, {**priv, "used": used, "held": held, "memory_rows": len(mem)}
 
-def _deliv(a): return [x.strip() for x in re.split(r"[,;\n]", (a or {}).get("deliverables") or "") if x.strip()][:4]
+def _deliv(a): return [x.strip() for x in re.split(r"(?:,(?!\d{3}(?!\d))|[;\n])", (a or {}).get("deliverables") or "") if x.strip()][:4]
 def _tf(a):
     d = (a or {}).get("timeframe_days")
     try: d = int(float(d))
@@ -1186,7 +1186,7 @@ def render(m, page, ctx):
     if page == "register":
         learn = "".join(f"<li>{e(x)}</li>" for x in w.get("learn") or [])
         fy = "".join(f"<li>{e(x)}</li>" for x in w.get("for") or []); nf = "".join(f"<li>{e(x)}</li>" for x in w.get("not_for") or [])
-        faq = "".join(f"<details><summary>{e(q['q'])}</summary><p>{e(q['a'])}</p></details>" for q in w.get("faq") or [])
+        faq = "".join(f"<details><summary>{e(q['q'])}</summary><p>{e(q['a'])}</p></details>" for q in w.get("faq") or [] if str(q.get("a") or "").strip())
         mode_line = e(promises(ev)["label"]) + (" with live Q&amp;A" if promises(ev)["live_qa"] else ", questions in the chat")
         form = _reg_form(m, ctx)
         body = (f'<header class="hero2"><div class="wrap"><div class="wr-grid"><div><span class="pill"><i></i>Free training for {e(c.get("who") or "you")}</span>'
@@ -1326,7 +1326,7 @@ def render_replay(m, ctx):
         n = len(m["slides"]); deck = "".join('<div class="stage">' + _slide_html(x, i, n, m) + '</div><p class="say">' + e(x["say"]) + "</p>" for i, x in enumerate(m["slides"]))
         vid = (vid or "") + f'<div style="display:grid;gap:14px">{deck}</div>'
     recap = "".join(f"<li>{e(p['t'])}</li>" for p in w.get("pillars") or [])
-    faq = "".join(f"<details><summary>{e(q['q'])}</summary><p>{e(q['a'])}</p></details>" for q in (c.get("faq") or [])[:4])
+    faq = "".join(f"<details><summary>{e(q['q'])}</summary><p>{e(q['a'])}</p></details>" for q in (c.get("faq") or [])[:4] if str(q.get("a") or "").strip())
     cfg = json.dumps(_cfg(m, ctx, "replay")).replace("</", "<\\/")
     dl = offer_deadline(m, r); dline = ""
     if dl: dline = (f'<p class="fine">{"The offer deadline has passed" if dl["expired"] else "Offer available until"} {e(dl["label"])}' + (" (your own deadline, set when you first saw the offer)" if dl["kind"] == "per_viewer" else " (the same deadline for everyone)") + '.</p>')

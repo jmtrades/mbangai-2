@@ -146,6 +146,10 @@ _PERSONAL = re.compile(r"\[\s*(?:a\s+|one\s+|the\s+)?(?:specific|recent|relevant
 _SLOT = re.compile(r"^[ \t>*_-]*\[\s*slot\s*:[^\]\n]*\][ \t]*\n?", re.I | re.M)
 
 
+WHO_FOR = re.compile(r"\[\s*(?:the\s+)?(?:who(?:m)?\s+(?:it(?:'|\u2019)?s|you|this\s+is|it\s+is)\s*(?:for|help|serve)?|your\s+ideal\s+client|target\s+audience)[^\]\n]*\]", re.I)
+_SIGN_OFF = re.compile(r"(?mi)^[ \t>*_-]*(?:best|best wishes|cheers|thanks|many thanks|kind regards|regards|warmly|talk soon|speak soon)[,.]?[ \t*_]*\n(?:[ \t]*me[ \t*_.]*(?:\n|$)|(?=[ \t]*(?:\n|$|#|\*\*|---)))")
+
+
 def _tidy(s):
     s = re.sub(r"[ \t]+([,.!?;:])", r"\1", s)
     s = re.sub(r"([,;:])\s*([.!?])", r"\2", s)
@@ -159,13 +163,17 @@ def outreach_fill(text, name="", business="", link=""):
     """A member's cold script: their own name, business and booking link are written in when on file, and the clause is dropped when
     they are not. The prospect's first name is not a blank for the member to fill, so the greeting simply loses it. A bracket asking
     for a personal detail becomes words that work unedited. Internal slot markers go."""
-    if not text or "[" not in text: return text
+    if not text: return text
     t = _SLOT.sub("", text)
+    if not name: t = _SIGN_OFF.sub("", t)   # v5 P0-8: "Best," with nobody under it, or signed "me"
+    if not business: t = re.sub(r"(\breaching out)\s+to\s+(?:my business|" + _MY_BIZ + r")", r"\1", t, flags=re.I)
+    if "[" not in t: return t
     if name: t = re.sub(_MY_NAME, name, t, flags=re.I)
     else:
         t = re.sub(r",?\s*(?:it(?:'|\u2019)s|this\s+is|i(?:'|\u2019)m|my\s+name\s+is)\s+" + _MY_NAME + r"(?:\s+(?:from|at|with)\s+" + _MY_BIZ + r")?", "", t, flags=re.I)
         t = re.sub(r"(?m)^[ \t>*_\u2014-]*" + _MY_NAME + r"[ \t*_.,]*\n?", "", t, flags=re.I)
         t = re.sub(_MY_NAME, "", t, flags=re.I)
+        t = _SIGN_OFF.sub("", t)
     if business: t = re.sub(_MY_BIZ, business, t, flags=re.I)
     else: t = re.sub(r"\s+(?:from|at|with)\s+" + _MY_BIZ, "", t, flags=re.I); t = re.sub(_MY_BIZ, "my business", t, flags=re.I)
     if link: t = re.sub(_MY_LINK, link, t, flags=re.I)

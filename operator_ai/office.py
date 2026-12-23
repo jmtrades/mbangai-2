@@ -92,15 +92,19 @@ def waiting(user):
     if due: out.append({"kind": "deals", "count": len(due), "label": f"{len(due)} pipeline follow-up{'s' if len(due) != 1 else ''} due", "href": "#/pipeline"})
     return out
 
+def _short(t, n):
+    from . import member_memory
+    return member_memory._clean(t, n)   # cut at a word, with an ellipsis
+
 def feed(user, limit=15):
     from . import notifications
     items = []
     for n in _safe(lambda: notifications.items(user["username"]), []) or []:
         items.append({"at": n.get("at"), "kind": n.get("kind") or "info", "title": n.get("title"), "body": n.get("body") or "", "href": n.get("href") or "", "unread": not n.get("read")})
     for r in _safe(lambda: db.q("SELECT id,title,skill,created FROM deliverables WHERE owner=?" + _real_only() + " ORDER BY created DESC LIMIT 8", (user["username"],)), []) or []:
-        items.append({"at": r["created"], "kind": "built", "title": f"Built: {r['title']}", "body": "", "href": "#/deliverables", "unread": False})
+        items.append({"at": r["created"], "kind": "built", "title": f"Built: {r['title']}", "body": "", "href": f"#/deliverables?id={r['id']}", "unread": False})
     for r in _safe(lambda: db.q("SELECT id,goal,status,updated FROM goal_runs WHERE username=? AND COALESCE(test,0)=0 ORDER BY updated DESC LIMIT 5", (user["username"],)), []) or []:
-        items.append({"at": r["updated"], "kind": "goal", "title": f"Goal {r['status'].replace('_', ' ')}: {str(r['goal'])[:80]}", "body": "", "href": "#/goals", "unread": False})
+        items.append({"at": r["updated"], "kind": "goal", "title": f"Goal {r['status'].replace('_', ' ')}: {_short(r['goal'], 80)}", "body": "", "href": "#/goals", "unread": False})
     for r in _safe(lambda: db.q("SELECT id,created,platforms,demo FROM ads_analysis_runs" + ("" if db.is_demo_db() else " WHERE COALESCE(demo,0)=0") + " ORDER BY created DESC LIMIT 3"), []) or []:
         items.append({"at": r["created"], "kind": "ads", "title": "Ad analysis ready" + (" (DEMO)" if r["demo"] else ""), "body": "", "href": "#/agent?ask=" + "Show my latest ad analysis", "unread": False})
     items = [x for x in items if x.get("at")]

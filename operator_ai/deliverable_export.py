@@ -49,13 +49,37 @@ def pick(text, user):
     return None
 
 
+def _plain(line):
+    """One line of markdown as plain words: bold, italics, inline code and link syntax gone."""
+    clean = re.sub(r"!?\[([^\]\n]+)\]\((https?://[^)\s]+)\)", lambda m: m.group(1) if m.group(1) == m.group(2) else f"{m.group(1)} ({m.group(2)})", line)
+    clean = re.sub(r"\*\*(.+?)\*\*|__(.+?)__", lambda m: m.group(1) or m.group(2), clean)
+    clean = re.sub(r"(?<!\w)[_*](\S[^_*]*?)[_*](?!\w)", r"\1", clean)
+    return re.sub(r"`([^`\n]+)`", r"\1", clean)
+
+
+def _cells(line):
+    return [_plain(c.replace("\x00", "|").strip()) for c in line.strip().strip("|").replace("\\|", "\x00").split("|")]
+
+
 def md_blocks(md, title):
-    B = []
-    for raw in (md or "").splitlines():
-        line = raw.strip()
+    """Markdown -> [(kind, content)]: h1, h2, p, li, check, note hold text; a table holds (head, rows) and a code block its lines (v6 P2-1)."""
+    B, lines, i = [], (md or "").splitlines(), 0
+    while i < len(lines):
+        raw = lines[i]; line = raw.strip(); i += 1
+        fence = re.match(r"(`{3,}|~{3,})", line)
+        if fence:
+            code = []
+            while i < len(lines) and not lines[i].strip().startswith(fence.group(1)): code.append(lines[i].rstrip()); i += 1
+            i += 1
+            if any(c.strip() for c in code): B.append(("code", "\n".join(code).strip("\n")))
+            continue
+        if line.startswith("|") and i < len(lines) and re.fullmatch(r"\|?[\s:|-]*-[\s:|-]*\|?", lines[i].strip()):
+            head, rows = _cells(line), []; i += 1
+            while i < len(lines) and lines[i].strip().startswith("|"): rows.append(_cells(lines[i])); i += 1
+            B.append(("table", (head, [(r + [""] * len(head))[:len(head)] for r in rows])))
+            continue
         if not line or re.fullmatch(r"[-*_]{3,}", line): continue
-        clean = re.sub(r"\*\*(.+?)\*\*|__(.+?)__", lambda m: m.group(1) or m.group(2), line)
-        clean = re.sub(r"(?<!\w)[_*](\S[^_*]*?)[_*](?!\w)", r"\1", clean)
+        clean = _plain(line)
         if clean.startswith("# "): B.append(("h1", clean[2:].strip()))
         elif re.match(r"#{2,6}\s", clean): B.append(("h2", clean.lstrip("#").strip()))
         elif re.match(r"[-*•]\s+\[[ xX]\]\s+", clean): B.append(("check", re.sub(r"^[-*•]\s+\[[ xX]\]\s+", "", clean)))
@@ -67,13 +91,14 @@ def md_blocks(md, title):
 
 
 def export(user, d):
-    """-> {title, files:[{fmt,url,name}], build}. DOCX + PDF + private HTML preview of the saved piece, exactly as saved."""
-    from . import mbang, build_kit, system_builder as SB
+    """-> {title, files:[{fmt,url,name}], build}. DOCX + PDF + private HTML preview of the saved piece, exactly as saved
+    (v6 P0-4: without lesson, book or source names, and without filter tokens)."""
+    from . import mbang, build_kit, export_clean, system_builder as SB
     full = mbang.deliverable(d["id"])
-    title = str(full.get("title") or d.get("title") or "Document").strip()[:120]
-    B = md_blocks(full.get("markdown") or "", title)
+    title = export_clean.title(full.get("title") or d.get("title") or "Document", user)[:120]
+    B = md_blocks(export_clean.clean(full.get("markdown") or "", user), title)
     fn = SB._slug(title)
-    files = {f"{fn}.docx": build_kit.docx_bytes(B, title), f"{fn}.pdf": build_kit.pdf_bytes(B, title), f"{fn}.html": SB.preview_html({"title": title}, B)}
+    files = {f"{fn}.docx": build_kit.docx_bytes(B, title), f"{fn}.pdf": build_kit.pdf_bytes(B, title, cta=False), f"{fn}.html": SB.preview_html({"title": title}, B)}
     m = SB.save(user, "docx", title, files, {"ai": False, "from_deliverable": d["id"]})
     return {"title": title, "build": m["id"], "files": [{"fmt": "DOCX", "url": SB.url(m["id"], f"{fn}.docx"), "name": f"{fn}.docx"},
                                                        {"fmt": "PDF", "url": SB.url(m["id"], f"{fn}.pdf"), "name": f"{fn}.pdf"},

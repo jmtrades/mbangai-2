@@ -57,10 +57,10 @@ def scrub(s):
 _MONEY = r"(?:[$£€]\s?\d[\d,.]*\s?(?:k|m|mm|b|bn|million|billion|thousand|grand)?|\d[\d,.]*\s?(?:million|billion|thousand|grand)\s+(?:dollars|pounds|bucks|a\s+(?:year|month))|\d+\s?(?:k|m)\s+(?:a|per)\s+(?:month|year|day))"
 INCOME_CLAIM = re.compile(r"[^.!?\n]*(?:" + _MONEY + r"|\b(?:made|make|making|earned|earn|generated|did|doing|net\s+worth|revenue|profit|sold)\b[^.!?\n]{0,40}\b\d+\s?(?:k|m|million|billion|figures?)\b|\b(?:closed|closing|landed|signed|won)\b[^.!?\n]{0,30}\b\d[\d,.]*\s?(?:k|m)?\s+(?:deals?|contracts?|retainers?|clients?)\b|\b\d{1,3}(?:,\d{3})+\s+(?:a|per)\s+(?:month|year|week)\b|\b(?:six|seven|eight|nine)[\s-]figures?\b|\bmillionaire|billionaire\b)[^.!?\n]*[.!?]?", re.I)
 def strip_income_claims(s):
-    """Replace every sentence that states money made / revenue / net worth / income figures with a neutral marker."""
+    """Replace every sentence that states money made / revenue / net worth / income figures with nothing."""
     if not isinstance(s, str): return s
-    out = INCOME_CLAIM.sub(" [result claim removed] ", s)
-    return re.sub(r"(?:\s*\[result claim removed\]\s*){2,}", " [result claim removed] ", re.sub(r"[ \t]{2,}", " ", out)).strip()
+    out = INCOME_CLAIM.sub(" ", s)   # v6 P0-4: the sentence goes; no bracketed marker is left for a reader (or the writer) to repeat
+    return re.sub(r"[ \t]{2,}", " ", out).strip()
 
 def _norm(q): return re.sub(r"[^a-z0-9 ]+", "", (q or "").lower()).strip()
 def replay(agent, need, match):

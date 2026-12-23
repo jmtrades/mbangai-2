@@ -442,6 +442,24 @@ _LESSON_HINT = re.compile(r"\[(?:[SE]\d+)|from your (?:playbook|programme|progra
 _TITLE_RX = None
 _TITLE_PRE = r"(?:,?\s*(?:from|per|in|via|using|see)\s+(?:the\s+)?)?"
 
+def catalogue_titles(keys=("title", "name", "source")):
+    """Every title the method catalogue gives a lesson, SOP or source, without its "(SOP)" tail. Used only to take those names out of text."""
+    got = set()
+    try:
+        from pathlib import Path as _P
+        import json as _json
+        def walk(o):
+            if isinstance(o, dict):
+                for k, v in o.items():
+                    if k in keys and isinstance(v, str): got.add(re.sub(r"\s*\(SOP\)\s*$|\s+Sop\s*$", "", v).strip())
+                    else: walk(v)
+            elif isinstance(o, list):
+                for x in o: walk(x)
+        walk(_json.loads((_P(__file__).parent / "method_data" / "mbang_method.json").read_text(encoding="utf-8")))
+    except Exception: return set()
+    return got
+
+
 def _title_rx():
     """Distinctive lesson/SOP titles (from the method catalog) so a body mention like 'from Direct Response Ad Creation Framework SOP' is taken out."""
     global _TITLE_RX

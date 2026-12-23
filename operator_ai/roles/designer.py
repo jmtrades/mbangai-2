@@ -20,7 +20,7 @@ def _ai_variations(f, n, request):
         try:
             c = {k: core.scrub(str(x[k]))[:80] for k in ("hook", "headline", "sub", "cta")}
             if core.member() and any(core.NAMES.search(v) for v in c.values()): continue
-            if any("[claim removed" in v or "[PROOF" in v for v in c.values()): continue
+            if any(core.tainted(x[k]) for k in c) or any("[PROOF" in v for v in c.values()): continue
             vs.append({"angle": str(x.get("angle") or "Angle")[:14], "copy": {**c, "offer": f["offer"]}, "ai": True})
         except Exception: continue
     return vs[:n] if len(vs) >= n else None

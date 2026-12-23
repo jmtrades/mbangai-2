@@ -1727,10 +1727,9 @@ def lead_user(lid: int, u=Depends(R("leads"))):
     if row and not lead_lane_ok(row, u["role"]): raise HTTPException(404, "not found")
     return u
 
-@app.get("/api/queue")
-def queue(status: str = "", limit: int = 100, offset: int = 0, u=Depends(R("queue"))):
+def _queue_scope(u, status=""):
+    """The rows of the approval queue this person sees: the list and its tab counts read the same WHERE (v5 P2-1)."""
     kinds = {"setter": ("sales",), "closer": ("sales", "webinar_ops"), "coach": ("onboarding", "accountability", "fulfilment")}.get(u["role"])
-    limit, offset = _page(limit, offset)
     where, args = [], []
     if u["role"] == "setter": where.append("(kind='reply' OR kind LIKE 'follow-up%')")          # setters work first replies + follow-ups
     if u["role"] == "closer": where.append("(kind='booking' OR agent='webinar_ops')")          # closers work bookings + webinar hand-offs
@@ -1739,14 +1738,26 @@ def queue(status: str = "", limit: int = 100, offset: int = 0, u=Depends(R("queu
     if status: where.append("status=?"); args.append(status)
     else: where.append("status!='archived_demo'")
     if kinds: where.append(f"agent IN ({','.join('?' * len(kinds))})"); args += list(kinds)
+    return (" WHERE " + " AND ".join(where) if where else ""), args
+@app.get("/api/queue/counts")
+def queue_counts(u=Depends(R("queue"))):
+    """One count per tab, over every row (the list itself stops at 300). The tabs don't overlap, so they add up to 'all'."""
+    where, args = _queue_scope(u)
+    by = {r["status"]: r["n"] for r in db.q("SELECT status, COUNT(*) n FROM queue" + where + " GROUP BY status", args)}
+    out = {k: by.pop(k, 0) for k in ("pending", "blocked_guardrail", "approved", "rejected")}
+    out["other"] = sum(by.values()); out["all"] = sum(out.values()); return out
+@app.get("/api/queue")
+def queue(status: str = "", limit: int = 100, offset: int = 0, u=Depends(R("queue"))):
+    limit, offset = _page(limit, offset)
+    where, args = _queue_scope(u, status)
     # sweep t981u: with no status filter, items still waiting for a decision come first. The page asks for the newest 300; once a workspace
     # had more than 300 newer decided items, an older item still waiting for approval never appeared and could not be approved.
     first = "" if status else f"CASE WHEN status IN ({','.join('?' * len(db.OPEN))}) THEN 0 ELSE 1 END, "
-    rows = db.q("SELECT * FROM queue" + (" WHERE " + " AND ".join(where) if where else "") + f" ORDER BY {first}id DESC LIMIT ? OFFSET ?",
+    rows = db.q("SELECT * FROM queue" + where + f" ORDER BY {first}id DESC LIMIT ? OFFSET ?",
                 args + ([] if status else list(db.OPEN)) + [limit, offset])
     from . import recipients as _rcp
     for r in rows:
-        r["meta"] = json.loads(r["meta"] or "{}")
+        r["meta"] = json.loads(r["meta"] or "{}"); r["to_label"] = _rcp.label(r)
         if r.get("status") in db.OPEN and _rcp.problem(r):   # audit 596beae5 item 3: the card says so and Approve is disabled
             r["needs_recipient"] = True; r["approve_disabled"] = True; r["approve_disabled_reason"] = _rcp.NEEDS
     return rows

@@ -209,7 +209,7 @@ def plan(text, user, owner=None, prof=None, template="classic", live_qa=False, v
     except Exception: pass
     offer = r["offer"] or prof.get("offer") or "your core offer"; aud = prof.get("audience") or prof.get("avatar") or "your ideal client"
     aud = re.split(r"(?<=[a-z])\.\s", aud)[0][:120]
-    topic = r["topic"] or ("what to expect from " + re.split(r"[:.,;]", offer)[0][:80] if prof.get("offer") else "your questions answered")
+    topic = r["topic"] or ("what to expect from " + re.split(r"(?:,(?!\d{3}(?!\d))|\.(?!\d)|[:;])", offer)[0][:80] if prof.get("offer") else "your questions answered")
     r["business"] = prof.get("business_name") or ""
     title = f"Free {pt['kind_word']}: {topic[0].upper() + topic[1:]}"
     hook = f"The 3 shifts that let {aud} get results with {topic} — without guessing, and without starting from zero."

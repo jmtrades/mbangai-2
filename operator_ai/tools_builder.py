@@ -20,6 +20,7 @@ def detect(text):
     low = t.lower()
     if NOT_TOOL.search(low) and not re.search(r"calculator|quiz|checklist|tracker|planner", low): return None
     if re.search(r"calculator|planner", low) and named_inputs(t): return "calc"   # A2: the member listed their own inputs, so no fixed template stands in for them
+    if "calculator" in low and _COST_PER.search(t): return "calc"   # v6 P2-6: "a calculator that shows my cost per booked call" works out that cost
     if re.search(r"\broi\b|return on|profit|break[- ]?even", low): return "roi"
     if re.search(r"\b(?:ad|ads|cpa|cpl|cost per|budget|roas)\b", low) and re.search(r"calculator|planner|tool", low): return "ads"
     if "quiz" in low or "assessment" in low or "scorecard" in low: return "quiz"
@@ -44,11 +45,11 @@ def params(kind, text):
     if kind == "ads": p.update(price=price or 2000, cpl=_num(r"cpl\s*(?:of|is|=)?\s*[£$€]?([\d.]+)", t, 15), close=_num(r"([\d.]+)\s?%\s*close", t, 20),
                                book=_num(r"([\d.]+)\s?%\s*(?:book|booking)", t, 15), show=_num(r"([\d.]+)\s?%\s*show", t, 70))
     if kind == "calories": p["goal"] = "lose" if re.search(r"\b(?:lose|loss|cut|fat)\b", t, re.I) else "gain" if re.search(r"\b(?:gain|bulk|muscle)\b", t, re.I) else "lose"
-    if kind == "calc": p["spec"] = funnel_spec(t, cur) or calc_spec(t)
+    if kind == "calc": p["spec"] = funnel_spec(t, cur) or cost_spec(t, cur) or calc_spec(t)
     if kind == "custom": p["spec"] = track_spec(t)
     if kind == "checklist":
         m = re.search(r":\s*(.+)$", t, re.S)
-        items = [re.sub(r"^\s*(?:and\s+)?", "", x).strip(" .") for x in re.split(r"[,;\n]|\band\b", m.group(1))] if m else []
+        items = [re.sub(r"^\s*(?:and\s+)?", "", x).strip(" .") for x in re.split(r"(?:,(?!\d{3}(?!\d))|[;\n])|\band\b", m.group(1))] if m else []
         p["items"] = [x[:120] for x in items if 2 < len(x)][:20] or ["Define the one offer you're selling this month", "Write the hook for your next three posts",
                                                                        "Book time for daily outreach", "Review last week's numbers", "Follow up with everyone who went quiet"]
     m = re.search(r"\b(?:called|named|titled)\s+[\"“']?([^\"”'\n]{3,60})", t, re.I) or re.search(r"\bfor\s+(?:my\s+)?([a-z0-9 &'-]{3,40}?)(?:\s+(?:at|priced|with|that|which)\b|[.,!?]|$)", t, re.I)
@@ -143,6 +144,23 @@ def funnel_spec(text, cur="$"):
     title = "Coaching funnel ROI calculator" if re.search(r"\bcoach", t, re.I) else "Funnel ROI calculator"
     return {"title": title, "sub": "Change any number and the results update instantly.", "inputs": ins, "outputs": outs,
             "note": "Worked out from the numbers you type, nothing else. A planning figure, not a forecast or a promise.", "exact": True}
+
+_COST_PER = re.compile(r"\bcost\s+per\s+(?:booked\s+|sales\s+|qualified\s+)?(call|appointment|booking|show|client|customer|sale|lead)s?\b", re.I)
+
+def cost_spec(text, cur="$"):
+    """"My cost per booked call" from what the member can read off their ad account: spend, leads, calls booked, calls that showed, clients."""
+    m = _COST_PER.search(text or "")
+    if not m or _calories(text): return None
+    want = m.group(1).lower(); want = {"appointment": "call", "booking": "call", "customer": "client", "sale": "client"}.get(want, want)
+    ins = [("spend", f"Ad spend ({cur})", 1000), ("leads", "Leads", 50), ("calls", "Calls booked", 10), ("shows", "Calls that showed up", 7), ("clients", "New clients", 2)]
+    outs = {"call": ("Cost per booked call", "spend / calls"), "lead": ("Cost per lead", "spend / leads"), "show": ("Cost per call that shows up", "spend / shows"), "client": ("Cost per new client", "spend / clients")}
+    order = [want] + [k for k in ("lead", "call", "show", "client") if k != want]
+    return {"title": f"{outs[want][0]} calculator", "sub": "Type the numbers from your ad account and your calendar. The results update as you type.",
+            "inputs": [{"id": i, "label": l, "default": float(d)} for i, l, d in ins],
+            "outputs": [{"label": outs[k][0], "expr": outs[k][1], "fmt": "money"} for k in order] + [{"label": "Leads that book a call (%)", "expr": "calls / leads * 100", "fmt": "percent"}],
+            "note": "Worked out from the numbers you type, nothing else. Use the same dates for every number.", "exact": True}
+
+def _calories(text): return bool(re.search(r"calor|macro|tdee|\bbmr\b|kcal", text or "", re.I))
 
 def named_inputs(text):
     """True when the request spells out its own inputs ("with 6 inputs: ...", or three or more funnel metrics by name)."""
@@ -353,13 +371,13 @@ def _render_raw(m, page):
         return _page(t, "Tracker", "Log each day and watch the ratios.", body, js)
     return _page(t, "Tool", "", "<div class='card'><p class='muted'>This tool isn't available.</p></div>")
 
-TEMPLATE_FOOT = "ready-made layout"
+TEMPLATE_FOOT = ""   # v5 P2-2: a visitor is never told how the page was put together
 def render(m, page):
     """build1: the footer only says 'built with AI' when AI actually designed the tool (an AI calculator/custom/tracker spec); fixed templates
     (ROI, quiz, checklist, intake form) and AI-off / sample builds say they came from a template."""
     h = _render_raw(m, page)
     ai = m.get("ai_spec") if "ai_spec" in m else m.get("tool") in ("calc", "custom")   # tools built before build1: AI-specced kinds keep the old line
-    return h if ai else h.replace("nothing is emailed · built with AI", "nothing is emailed · " + TEMPLATE_FOOT)
+    return h if ai else h.replace("nothing is emailed · built with AI", "nothing is emailed" + TEMPLATE_FOOT)
 
 def html_for(m, page): return render(m, page).replace("/s/{slug}/submit", f"/s/{m['slug']}/submit")
 

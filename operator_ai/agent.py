@@ -468,6 +468,8 @@ class Turn:
         tools = self.__dict__.setdefault("_step_tools", {})
         if kw.get("tool"): tools[sid] = kw["tool"]
         elif sid in tools: kw["tool"] = tools[sid]
+        if kw.get("notes") is not None:   # v5 P0-10: only notes written for a person, in every workspace
+            from . import step_notes as _sn; kw["notes"] = _sn.visible(kw["notes"])
         labs = self.__dict__.setdefault("_step_labels", {}); st = self.__dict__.setdefault("_step_status", {})   # t214: a status-only update never blanks the label
         if kw.get("label"): labs[sid] = kw["label"]
         elif sid in labs: kw["label"] = labs[sid]
@@ -568,6 +570,9 @@ class Turn:
     def _put(self, g, out, save=True):
         """Emit guarded text; the first piece of a new say()/stream() starts a new paragraph."""
         out = drop_story_placeholders(out)
+        if out and re.search(r"_(?:From|Related)", out):   # v6 P1-13: not in the stream either
+            from . import member_face as _mf6
+            out = _mf6.no_source_line(out)
         if not out or getattr(g, "_off_topic", False): return
         if not getattr(g, "_started", False):
             g._started = True
@@ -654,6 +659,8 @@ class Turn:
             u = ((ev.get("site") or {}).get("published") or {}).get("url") if ev.get("t") == "card" and ev.get("kind") == "site" else None
             if u and status == "done" and u not in (self.text or ""): self.say(f"Live link: {u}", pace=False)
         start = self.text
+        from . import member_face as _mf6
+        self.text = _mf6.no_source_line(self.text or "")   # v6 P1-13
         self.text = drop_story_placeholders(safe(self.text))   # whole-text re-check (the stream was already guarded segment by segment)
         try:   # upgrade round D: the member's own writing rules ("no emojis", a word they never want) hold in every saved reply
             from . import member_style as _mst
@@ -674,7 +681,7 @@ class Turn:
             try:   # A4: a webinar or cold script written straight into the chat is held to the same rule as a built one
                 from . import grounding as _grd, mbang as _mbg
                 _ut = getattr(self, "user_text", "") or ""
-                if _grd.promo_request(_ut) and _mbg.member_build(getattr(self, "user", None)):
+                if _grd.promo_request(_ut):   # v5 P0-7: the owner workspace too
                     from . import story_guard as _sgg
                     _sup = f"{_ut}\n{_sgg.MEMBER_TEXT.get() or ''}\n{_mbg._profile_text((getattr(self, 'user', None) or {}).get('username', ''))}"
                     self.text = _grd.ground(self.text, _sup, _ut)[0]
@@ -718,12 +725,25 @@ class Turn:
             from . import meaning_guard as _mg
             self.text, _h = _mg.honour(self.text, Turn.constraints(self))
         except Exception: pass
+        if status == "done":
+            from . import member_facts as _mfi; self.text = _mfi.no_bare_interjection(self.text)
+            from . import memory_recall as _mrf; self.text = _mrf.consistent(self.text)   # v5 P1-5
+            if "/s/" in self.text:
+                from . import sites as _srl; self.text = _srl.real_links(self.text)   # v5 P1-6
+            from . import clean_text as _ctx; self.text = _ctx.finish(self.text, getattr(self, "user_text", "") or "") or self.text   # v5 P0-7/P0-8: no marker and no hole a guard left
         try:   # R10: ad budgets in a reply are written in the account's currency ('$20/day' for a GBP account becomes '£20/day'; a relabel)
             _u = getattr(self, "user", None)
             if isinstance(_u, dict) and _u.get("username") and self.text and not self.__dict__.get("_sourced_text"):
-                _cur = Turn._card_currency(self) or member_context.account_currency(_u["username"], getattr(self, "user_text", None))
+                # v5 P1-2: a symbol the member typed here or earlier in the chat stands; else only a known ad account's currency is used
+                _cur = Turn._card_currency(self) or ("" if member_context.typed_currency(getattr(self, "user_text", None)) else member_context.ad_account_currency(_u["username"]))
                 if _cur: self.text = member_context.ad_budget_currency(self.text, _cur)
         except Exception: pass
+        try:
+            if status == "done" and self.text and not self.__dict__.get("_sourced_text"):   # v6 P2-9
+                from . import told_numbers as _tn
+                _q = bool(getattr(self, "att_kinds", None)) or any(isinstance(e, dict) and e.get("tool") in ("review_work", "review_call", "browse", "research", "brief_doc", "ad_sets") for e in self.events)
+                self.text = _tn.fix(self.text, getattr(self, "user_text", "") or "", member_context.THREAD_SAID.get(), member_context.own_words(member_context.profile((getattr(self, "user", None) or {}).get("username"))), quoting=_q)
+        except Exception: traceback.print_exc()
         if _member_facing(getattr(self, "user", None)):
             from . import attribution as _at; self.text = _at.no_lessons_text(self.text)   # live-fixes-4: last word, after every other reply fix
             from . import voice_net as _vn; self.text = _vn.clean(self.text)   # t918u: one voice, no person / lesson / model credit
@@ -739,11 +759,13 @@ class Turn:
             try:
                 from . import emailfmt as _efm
                 self.text = _efm.fix_subject_lines(self.text)
+                from . import copy_desk as _cdh
+                if not getattr(self, "att_kinds", None): self.text = _cdh.honest_slots(self.text, getattr(self, "user", None))   # v6 P1-15
             except Exception: traceback.print_exc()
         if status == "done" and self.text:   # t980u: no "Your Name" placeholder sign-off in a draft
             try:
                 from . import signoff as _so
-                self.text = _so.fix(self.text, getattr(self, "user", None))
+                if not self.__dict__.get("keep_slots"): self.text = _so.fix(self.text, getattr(self, "user", None))
             except Exception: traceback.print_exc()
         if status == "done" and self.text and getattr(self, "user_text", None):   # t980u: answer in the language the member wrote in
             try:
@@ -753,7 +775,7 @@ class Turn:
         if status == "done" and self.text:   # live 300: no scrap left behind by a guard ("USD." opener, "using s."), no bracket placeholder or left-out note in an answer
             try:
                 from . import reply_tidy as _rty, meaning_guard as _mgn
-                self.text = _mgn.drop_notes(_rty.tidy(self.text, brackets=not any(isinstance(e, dict) and e.get("t") == "deliverable" for e in self.events)))
+                self.text = _mgn.drop_notes(_rty.tidy(self.text, brackets=not self.__dict__.get("keep_slots") and not any(isinstance(e, dict) and e.get("t") == "deliverable" for e in self.events)))
             except Exception: traceback.print_exc()
         self.text = render_summary(self.text, self.events)
         proof = self.__dict__.get("evidence")
@@ -1025,7 +1047,10 @@ LAUNCH_INTENT = re.compile(r"\b(?:run|build|do|launch|set up|plan)\b[^.?!\n]{0,2
 REMEMBER = re.compile(r"^\s*(?:(?:can|could|will|would)\s+(?:you|u)\s+(?:please\s+)?)?(?:please\s+)?(?:remember|note|keep in mind|don'?t forget|fyi)\b[:,]?\s*(?:that\s+)?"
                       r"(?!\s*(?:what|when|where|who|why|how|which|if|whether|anything|everything|me)\b)(.{3,300}?)[\s?.!]*(?:,?\s*please)?[\s?.!]*$", re.I | re.S)
 FORGET = re.compile(r"^\s*(?:forget|stop remembering|delete (?:the )?memory|clear (?:your |my )?memory)\b[:,]?\s*(?:that\s+|about\s+)?(.*)$", re.I | re.S)
-RECALL = re.compile(r"\bwhat do you (?:know|remember) about (?:me|my business|us)\b|\bwhat(?:'s| is) in your memory\b|\bshow (?:me )?(?:your|my) memory\b", re.I)
+_ABOUT_ME = r"(?:me|us|my (?:business|company|offer|numbers|goals?|situation))"
+RECALL = re.compile(r"\bwhat (?:do|can) you (?:already |currently |still |actually )?(?:know|remember|recall) (?:about|of|on|from) " + _ABOUT_ME + r"\b|\bwhat(?:'s| is| do you have| have you got)(?: \w+)? in (?:your|my) memory\b|\bshow (?:me )?(?:your|my) memory\b"
+                    r"|\bwhat (?:do you have|have you (?:got|saved|stored|remembered))(?: (?:saved|stored|remembered|on file))? (?:about|on|for) " + _ABOUT_ME + r"\b|\bdo you (?:still )?remember (?:me|my business|anything about (?:me|my business)|what i(?:'ve)? told you)\b"
+                    r"|\bwhat have i told you\b(?! to\b)|\bwhat did i tell you about " + _ABOUT_ME + r"\b|\bremind me what you (?:know|remember) about " + _ABOUT_ME + r"\b", re.I)
 LAUNCH_SKILLS = ["offer", "funnel", "vsl", "webinar", "ads", "copy", "outreach", "sales_call"]   # t1057u (Junior, live): the WHOLE launch, never webinar-only
 # t1062u (Junior, live: "it only makes slides and mds"): the VSL and the webinar are now the REAL hosted funnels (their own cards, Leads
 # backend, Publish live), the ad pack renders real ad images, and the written pieces are only the ones with no hosted card.
@@ -1058,9 +1083,14 @@ def launch_ask(text):
 
 CREATIVES_FOLLOWUP = re.compile(r"\b(?:where(?:'?s|\s+(?:is|are))|show\s+me|let\s+me\s+see|i\s+(?:want|need)\s+to\s+see)\s+(?:the|my|those|them)\s+(?:\w+\s+){0,2}?(?:creatives?|static\s+ads?|image\s+ads?|ad\s+(?:images?|visuals?|graphics?))\b", re.I)
 
+_LOOKS_AT = re.compile(r"^\W*(?:(?:can|could|would)\s+(?:you|u)\s+|pls\s+|please\s+)?(?:review|critique|score|rate|audit|roast|check|look\s+(?:at|over)|feedback\s+on|reply|respond|answer)\b", re.I)
+
 def creative_intent(t):
     """A request for an actual generated image/video (not the written ads package)."""
-    t = t or ""
+    from . import dm_reply as _dm   # v5 P0-2: words inside a pasted message never choose the tool, and a message to answer or review is not a render
+    if _dm.about_a_message(t) and not _dm.orders_media(t): return None
+    t = _dm.own_words(t)
+    if MEDIA_AD.search(t) and _LOOKS_AT.search(t) and not _dm.orders_media(t) and not CREATIVE_INTENT.search(t): return None   # "review my video ad" looks at one
     if re.search(r"\b(?:package|hooks?|scripts?|copy|briefs?|campaign)\b", t, re.I) and not MEDIA_AD.search(t): return None
     # v4 B5 (AG-30): "write a 30-second video ad script" is a script ask, not a render, unless the render is asked for in words.
     # NEW-58: a video / ad to make FROM a script that is supplied or pointed at ("turn this script into a video ad") is a render.
@@ -1477,6 +1507,10 @@ def call_route(text):
     if not looks_like_transcript(t) and work_route(t): return None   # "review my landing page: ... Book a call" is a page review
     if looks_like_transcript(t) and not re.search(r"\b(?:summar\w*|recap|notes|action items|tl;?dr|follow[- ]?up (?:email|message)|write)\b", head, re.I):
         return {"action": "tools", "calls": [{"tool": "review_call", "parties": [], "consent_confirmed": bool(CONSENT_YES.search(t))}]}
+    from . import call_excerpt as _cx   # v5 P0-5: "critique this call: <a few lines>", however the lines are laid out
+    ask = re.split(r"[:\n]", t, maxsplit=1)[0]
+    if CALL_REVIEW_ASK.search(ask) and not CALL_NOT.search(ask) and not SUMMARY_WORDS.search(ask) and _cx.body(text):
+        return {"action": "tools", "calls": [{"tool": "review_call", "parties": [], "consent_confirmed": bool(CONSENT_YES.search(t))}]}
     if len(t) <= 300 and CALL_REVIEW_ASK.search(t) and not CALL_NOT.search(t) and not SUMMARY_WORDS.search(t):
         return {"action": "tools", "calls": [{"tool": "review_call", "parties": [], "consent_confirmed": bool(CONSENT_YES.search(t))}]}
     return None
@@ -1574,7 +1608,8 @@ def direct_action(text, owner=False):
     if url and LR.kind_of(url) == "page" and re.search(r"\b(?:scan|check|audit|look|open|read|site|website|page|funnel|competitor)\b", t, re.I):
         return {"action": "tools", "say": "On it. Opening that page and reading what's actually there.",
                 "calls": [{"tool": "browse", "url": url}]}
-    if creative_intent(raw) == "video" or (re.search(r"\b(?:video ad|reel)\b", t, re.I) and _DO.search(t)):
+    from . import dm_reply as _dm
+    if creative_intent(raw) == "video" or _dm.orders_video(raw):   # v5 P0-2: the member's own order to make one, never a noun in a pasted message
         return {"action": "tools", "say": "On it. Making the video ad now.", "calls": [{"tool": "creative", "kind": "video", "prompt": raw}]}
     if creative_intent(raw) == "image":
         return {"action": "tools", "say": "On it. Making the image ad now.", "calls": [{"tool": "creative", "kind": "image", "prompt": raw}]}
@@ -1605,6 +1640,10 @@ def direct_action(text, owner=False):
 # an order to make one ("Make me an assistant that ..."), not a wish or a question ("I need an assistant, where do I hire a VA?")
 _ASST_ORDER = re.compile(r"^\W*(?:(?:please|pls|hey|hi|hello|ok(?:ay)?|so|can you|could you|will you|would you)\W+)*(?:make|create|build|set ?up|give|spin up)\b", re.I)
 
+from . import ask_shape as _ask_shape
+
+
+@_ask_shape.routed
 def plan(text, tid, user):
     owner = user.get("role") == "owner" and not client()
     from . import request_scope
@@ -1937,6 +1976,9 @@ def plan(text, tid, user):
         if not isinstance(out, dict) or out.get("action") not in ("tools", "clarify", "reply"): raise llm.LLMError("bad plan")
         from . import call_args as _ca   # 15 Dec, item 7: the model's arguments are coerced before anything reads them (a dict as "skill" crashed the plan)
         calls = [c for c in (_ca.coerce(x) for x in (out.get("calls") if isinstance(out.get("calls"), list) else [])) if c and c.get("tool") in TOOLS and (owner or c.get("tool") != "find_leads")]
+        from . import dm_reply as _dmp
+        if _dmp.about_a_message(text) and not _dmp.orders_media(text) and any(c["tool"] == "creative" for c in calls):   # v5 P0-2: the planner never renders for a pasted message
+            calls = [c for c in calls if c["tool"] != "creative"] or [{"tool": "coach", "question": text}]
         for c in calls:
             if c["tool"] == "build" and c.get("skill") not in mbang.BY: c["skill"] = (mbang.route_rules(text)[0] or ["offer"])[0]
         out["calls"] = calls[:MAX_CALLS + (2 if any(c.get("tool") == "build" for c in calls) and LAUNCH_INTENT.search(text) else 0)]
@@ -1964,8 +2006,8 @@ def _dedupe_plan(planv):
             at[k] = len(out); out.append(dict(p))
     return out
 
-REVIEW_LABEL = {"email": "Reviewing your email", "ad": "Reviewing your ad", "funnel_page": "Reviewing your page", "vsl": "Reviewing your script",
-                "dm_script": "Reviewing your DM script", "loom_transcript": "Reviewing your video script"}
+REVIEW_LABEL = {"email": "Reviewing your email", "sales_script": "Reviewing your sales script", "ad": "Reviewing your ad", "funnel_page": "Reviewing your page", "vsl": "Reviewing your script",
+                "dm_script": "Reviewing your DM script", "loom_transcript": "Reviewing your video script", "loom_opener": "Reviewing your video opener"}
 
 def _tail(turn, sid, label, fn, *a, **kw):
     """Run a capability that writes a runtime.Run, mirroring its live plan/notes into the step card."""
@@ -1985,7 +2027,8 @@ def _tail(turn, sid, label, fn, *a, **kw):
             tr = json.loads(row["trace"] or "{}") if row else {}
         except Exception: continue
         planv = _dedupe_plan([{"step": safe(p.get("step", ""))[:120], "status": p.get("status", "todo")} for p in tr.get("plan", [])])
-        notes = [safe(str(n))[:160] for n in tr.get("notes", [])][-5:]
+        from . import step_notes as _sn
+        notes = [safe(n)[:160] for n in _sn.visible(tr.get("notes"))][-5:]
         sig = json.dumps([planv, notes])
         if sig != last:
             last = sig; turn.step(sid, label=label, status="running", sub=planv, notes=notes, secs=round(time.time() - t0, 1))
@@ -2103,6 +2146,11 @@ def _for_read(tid):
         from . import settings
         return settings.get(_for_key(tid))
     except Exception: return None
+
+def _tool_in(module, name):
+    import importlib
+    return getattr(importlib.import_module("." + module, __package__), name)
+
 
 def _forget_pending(tid):
     if not tid: return
@@ -2250,6 +2298,7 @@ def t_build(turn, sid, c, user):
     req = scrub(str(c.get("request") or "").strip())[:1900] or turn.user_text
     if offer_scope.CURRENT.get():
         req = scrub(turn.user_text)[:1900]
+    asked = req   # what the member asked, before the scanned evidence goes in front of it: this is what an open question carries forward
     if sk in ("optimise", "funnel", "kpis", "report"):
         scan = None
         turn.step(sid, label="Scanning your site, CRM, calls, and numbers…", status="running")
@@ -2268,7 +2317,7 @@ def t_build(turn, sid, c, user):
             return _bn.report(turn, sid, user, scan)
     q = None if c.get("launch") else _needs_fact(turn, sk, req, user, c)   # t1062u: the whole launch never stops on a question; gaps are marked in the piece
     if q:   # never a generic asset: one question, prefilled suggestions from memory, then build
-        if turn.tid: _ask_set(turn.tid, {"field": q["field"], "skill": sk, "request": req, "at": time.time(), "client_id": c.get("client_id") or member_context.FOR_CLIENT.get(),
+        if turn.tid: _ask_set(turn.tid, {"field": q["field"], "skill": sk, "request": asked, "at": time.time(), "client_id": c.get("client_id") or member_context.FOR_CLIENT.get(),
                                          "chat_client": member_context.FOR_CLIENT.get(), "asked": list(c.get("asked") or [])})
         turn.step(sid, label="Need one detail first", status="done")
         turn.question(f"{q['question']} {q['why']}", (q.get("suggestions") or [])[:3])
@@ -2283,8 +2332,10 @@ def t_build(turn, sid, c, user):
         said = [x for x in said if not LEAD_MSG.search(x)]
         req += ("\n\nThe new client is NOT named. Don't assume they are any lead or prospect mentioned earlier in this chat: never reuse a lead's name, "
                 "words, situation or numbers. Write it for [client name], a typical ideal client of this offer, with fill-ins for their details.")
+    from . import build_context as _bctx   # v5 P0-9: a new request never carries an earlier turn's task into the build
+    said = _bctx.earlier(turn.user_text, said, answering=bool(c.get("answered") or c.get("asked")))
     if said and not offer_scope.CURRENT.get():   # facts the owner gave earlier in this chat outrank the saved profile ("my offer is now X")
-        req += "\n\nEarlier in this chat the owner said (use these facts over the saved profile where they differ): " + " | ".join(scrub(x)[:300] for x in said)
+        req += "\n\n" + _bctx.LABEL + " | ".join(scrub(x)[:300] for x in said)
     pbid, pbs = c.get("playbook"), c.get("pb_score")
     if not pbid:   # capmap-v1: a build of this skill whose ask matches one of the skill's course playbooks follows it
         try:
@@ -2295,7 +2346,12 @@ def t_build(turn, sid, c, user):
                 m = capmap.match(scrub(str(c.get("request") or "")) or turn.user_text)
                 if m and m[0][1] >= capmap.STRONG: pbid, pbs = m[0][0]["id"], m[0][1]
         except Exception: traceback.print_exc()
-    out, rid = _tail(turn, sid, f"Building: {title}", mbang.run_chat, req, {"username": user["username"], "role": user["role"]}, [sk], **({"playbook": pbid, "pb_score": pbs} if pbid else {}))
+    from . import display_request as _dreq   # v5 P0-6: the builder reads req; the saved piece keeps the member's own words
+    _tok = _dreq.ASKED.set(_dreq.asked_for(scrub(turn.user_text), c.get("request"), bool(c.get("answered"))))
+    from . import creative_requests as _crq   # v5 P0-9: "a static ad image" gets that many stills and no video cards
+    _stk = _crq.STILLS.set((_crq.static_spec(turn.user_text) or _crq.static_spec(asked)) if sk == "ads" else None)
+    try: out, rid = _tail(turn, sid, f"Building: {title}", mbang.run_chat, req, {"username": user["username"], "role": user["role"]}, [sk], **({"playbook": pbid, "pb_score": pbs} if pbid else {}))
+    finally: _dreq.ASKED.reset(_tok); _crq.STILLS.reset(_stk)
     dls = []
     for d in out.get("deliverables") or []:
         try: saved = _dl(d["id"], _ownf(user))
@@ -2587,7 +2643,7 @@ def _make_real(turn, sid, sk, dls, user, lock, req, launch=False):
             out["site"] = {"url": live_url, "pages": [p["label"] for p in site["pages"]],
                            "note": f"These pages are BUILT and PUBLISHED at the public link {live_url} . Put that exact full URL in your reply on its own line. Tell them anyone can open it now, to test the "
                                    + ("registration" if kind == "webinar" else "application") + " form (entries land in their workspace, nothing is emailed), and that they can say 'change the headline to …', 'make it blue', 'add my video <link>', or 'put it on my own domain'."
-                                   + ((f" The live training date on the page is {site['when']['label']}" + (" (what they asked for)." if site['when']['picked'] else ": a suggested default; they can change it with 'Change date' on the card.")) if site.get("when") else "")}
+                                   + ((f" The live training date on the page is {site['when']['label']} (what they asked for)." if site['when']['picked'] else " No date was given, so the page says 'Date and time to be announced'. Say that, and that 'Change date' on the card sets it. Never name a date yourself.") if site.get("when") else "")}
         elif site:
             turn.emit({"t": "card", "kind": "site", "site": site, "label": "Draft preview: only you can see this. Say 'publish it' when you're happy. Nothing is emailed or sent."})
             turn.step(ssid, label=f"Built {len(site['pages'])} draft preview pages", status="done", detail="Only you can open them until you say 'publish it'")
@@ -2595,7 +2651,7 @@ def _make_real(turn, sid, sk, dls, user, lock, req, launch=False):
                            "publish_pending": bool(pend),
                            "note": ("PUBLISHING IS WAITING FOR APPROVAL: an approval card is in this chat and in the approval queue; the pages go public only when the workspace owner taps Approve. Say that in one line; never say they are live or published. " if pend else "")
                                    + "These " + ("webinar funnel" if kind == "webinar" else ("VSL" if site["pages"][0]["label"] == "VSL page" else "landing-page funnel")) + " pages are BUILT as a private draft preview (card above): only the member can open them, the public can't yet. Say so plainly, tell them to open the " + site["pages"][0]["label"] + " and check it, and that it goes live on their public link when they say 'publish it'. Never say anyone can open it or that it is live. Entries land in their Leads and follow-up system; nothing is emailed and no email tool is connected, so never say the form connects to an email tool or delivers anything. Don't quote targets, show rates or conversion rates the member didn't give you."
-                                   + ((f" The live training date on the page is {site['when']['label']}" + (" (what they asked for)." if site['when']['picked'] else ": a suggested default, so say it's a placeholder they can change with 'Change date' on the card.")) if site.get("when") else "")}
+                                   + ((f" The live training date on the page is {site['when']['label']} (what they asked for)." if site['when']['picked'] else " No date was given, so the page says 'Date and time to be announced'. Say that, and that 'Change date' on the card sets it. Never name a date yourself.") if site.get("when") else "")}
     if out.get("site") and site and site.get("kit"):   # build1: say the files are there to download
         out["site"]["download"] = site["kit"]["zip"]
         out["site"]["note"] += (" The card's main button opens their funnel; there is also a small optional 'Download a copy' link. Lead with the link, not files: never tell them to "
@@ -3208,13 +3264,18 @@ def _review_unfetchable(turn, sid, msg, reason=""):
 
 def t_review_work(turn, sid, c, user):
     from .agents import reviewer
+    given = str(c.get("text") or "").strip()   # v6 P1-1..4: the words after "review my email:", split from the ask by ask_shape
+    if given and (len(given.split()) < 15 or c.get("kind") == "post"):   # too short to score out of 100: read and rewritten in the chat
+        from . import copy_desk as _cdk
+        return _cdk.review(turn, sid, c, user)
     # t214 round 4: "review my funnel's landing page" with nothing pasted reviews THEIR published page, not whatever ad was pasted earlier in the chat
     own_page = len(turn.user_text.split()) < 25 and not URL.search(turn.user_text) and re.search(r"\bmy\s+(?:[\w']+\s+){0,2}(?:funnel|landing|page|site|opt-?in)\b", turn.user_text, re.I) \
         and not re.search(r"\b(?:this|below|above|pasted|here'?s)\b", turn.user_text, re.I)
     text = strip_review_ask(turn.user_text) if len(turn.user_text.split()) >= 25 else ("" if own_page else _pasted(turn.tid, 25))   # live 300: the ask line is not part of the copy
     m = URL.search(turn.user_text)
+    if given: text, own_page, m = given[:12000], False, None
     from . import review_input as _ri
-    link = _ri.link_of(turn.user_text)   # retest 29b01706 #4: a link (plus a short ask) is reviewed from what's AT the link, never the ask's words
+    link = None if given else _ri.link_of(turn.user_text)   # retest 29b01706 #4: a link (plus a short ask) is reviewed from what's AT the link, never the ask's words
     if link and _ri.is_video(link):
         turn.step(sid, label="Pulling the words from the video", status="running", detail=link[:120])
         try: got = _ri.resolve(link)
@@ -3227,6 +3288,10 @@ def t_review_work(turn, sid, c, user):
         try:
             own = _ri.own_hosted(link, user) if isinstance(user, dict) else None
             pg = own or _open_page(turn, link)
+            if not own:   # v6 P0-4: someone else's page is judged as theirs
+                try: _pf6 = member_context.profile(user["username"]) or {}
+                except Exception: _pf6 = {}
+                turn._outside_page = _ri.outside(link, turn.user_text, _pf6)
             from . import untrusted as _ut   # G29: instruction-like lines on the page never reach the reviewer's prompt
             text = _ut.strip_directives(f"{pg.get('title', '')}\n\n{pg.get('text', '')}")[:12000]
             if _ri.words(pg.get("text")) < _ri.MIN_WORDS: return _review_unfetchable(turn, sid, _ri.PAGE_MSG, "no_text")
@@ -3295,8 +3360,12 @@ def t_review_work(turn, sid, c, user):
         usage.relabel("Funnel page review" if kind == "funnel_page" else "VSL review" if kind == "vsl" else "Ad review" if kind in ("ad", "auto", None) else "Work review")
     except Exception: pass
     kind = kind if kind in reviewer.RUBRICS else "auto"   # 'landing' used to miss the rubric key and fall back to auto-detect (funnels scored as ads)
-    _lab0 = f"Reviewing your page: {turn._reviewed_page[0]}" if turn.__dict__.get("_reviewed_page") else REVIEW_LABEL.get(kind, "Reviewing your copy")
+    reviewer.ASK.set(turn.user_text or "")   # v5 P1-3: "30-second Loom opener" decides what it is judged on
+    _site6 = turn.__dict__.pop("_outside_page", "")
+    _otok = _ri.OUTSIDE.set(_site6)
+    _lab0 = f"Reviewing the page on {_site6}" if _site6 else f"Reviewing your page: {turn._reviewed_page[0]}" if turn.__dict__.get("_reviewed_page") else REVIEW_LABEL.get(kind, "Reviewing your copy")
     out, rid = _tail(turn, sid, (_lab0 if client() else "Reviewing against the programme rubric"), reviewer.run, text[:12000], kind, user["username"])   # t988u: one label per step, distinct from its sub-steps
+    _ri.OUTSIDE.reset(_otok)
     if not out.get("not_reviewed") and out.get("score") is not None:
         turn_evidence.record("review_work", "ok", text)
     if out.get("not_reviewed"):   # G17/G18: nothing in it could be checked: one honest line, no card, no charge (the run voided it)
@@ -3321,10 +3390,10 @@ def t_review_work(turn, sid, c, user):
     turn.emit(card)
     turn.step(sid, label=(f"Reviewed: {out.get('type_label', 'asset')} scored {out.get('score')}/100" if out.get("score") is not None else   # G17
                           f"Reviewed: {out.get('type_label', 'asset')}, no overall score (too little shown to check)"), status="done", run_id=rid)
-    _refs = str(out.get("programme_refs") or "")   # P8 #4: programme members see which lessons the review was checked against
+    # v6 P1-13: the lessons a review was checked against stay in the run record (out.get("programme_refs")). They are never passed to the
+    # chat, for a member or the owner. The reply used to be told: "End your reply with this line exactly".
     return {"tool": "review_work", "score": out.get("score"), "type": out.get("type_label"), "summary": card["summary"], "top_fixes": card["top_fixes"][:3],
-            **({"programme_refs": _refs} if _refs else {}),
-            "note": (f"End your reply with this line exactly, on its own: {_refs} " if _refs else "") +
+            "note": (f"This page belongs to {_site6}, not to the member. Talk about that business and its own buyers; never mention the member's business, niche, offer or clients, and call it 'the page', not 'your page'. " if _site6 else "") +
                     "The full score, criteria and rewrite are in the review card above. Reply in your own words: open with the score out of 100 and what it is, "
                     "then the 2-3 biggest fixes from top_fixes, each with the exact line to change. "
                     "Talk only about what this piece actually says: never say it offers, prices or promises anything that is not in its text (no programme length, price or figure "
@@ -3525,23 +3594,28 @@ def _call_people():
     except Exception: return ""
 
 
+def _corrupt_call(turn, sid):
+    turn.step(sid, label="That transcript can't be read", status="blocked", detail="Nothing was scored or stored")
+    turn.say("That transcript looks corrupt (not readable text), so it wasn't reviewed or stored. Paste the text version.")
+    return {"tool": "review_call", "blocked": "corrupt", "final": True}
+
+
 def t_review_call(turn, sid, c, user):
     from . import call_review
     tr, link = _call_source(turn, c)
     if link: return _review_call_link(turn, sid, c, user, link)
+    from . import call_excerpt as _cx   # v5 P0-5: a few pasted lines are coached as they are (no scorecard, nothing stored), labelled or not
+    ex = "" if c.get("consent_answer") else _cx.body(turn.user_text)
+    if ex and not call_review._unreadable(ex) and len(turn.user_text.split()) < 80:
+        try: call_review.check_transcript(ex)   # 40+ words with six labelled turns is a real call: scored, after consent
+        except ValueError: return _cx.coach(turn, sid, ex)
     tr = tr or (turn.user_text if len(turn.user_text.split()) >= 80 or looks_like_transcript(turn.user_text) else (_pasted(turn.tid, 80) or _pasted_transcript(turn.tid)))
-    if not tr and len(re.findall(r"(?:^|[\s'\"])(?:me|them|rep|prospect|lead|client|i|she|he|[A-Z][a-z]{1,14})\s*:", turn.user_text, re.I)) >= 3:
-        # a short excerpt the member typed themselves: coach it straight from the training (no scorecard, nothing stored)
-        ex = re.sub(r"^.*?(?=['\"]?\b(?:me|them|rep|prospect|lead|i)\s*:)", "", turn.user_text, count=1, flags=re.I | re.S)[:1500]
-        turn.step(sid, label="Short call excerpt: coaching it directly", status="done", detail="under 80 words, so no scorecard and nothing stored")
-        return {"tool": "review_call", "excerpt": ex, "note": _call_people() + " " + "Short excerpt the member typed. Coach it now from the training: what went wrong line by line, "
-                "the exact better lines to say (discovery, cost of the problem, the close, handling 'I need to think about it'), and one thing to practise. "
-                "Mention once, briefly, that a full transcript (80+ words) gets a scored review. Do not ask for the transcript first."}
     if not tr:
         turn.step(sid, label="Waiting for the transcript", status="blocked")
         turn.question("Paste the call recording link (Fathom, Loom, Zoom, Read.ai, YouTube) or the transcript here (80+ words, speaker labels help), or attach the recording. "
                       "And tell me: did everyone on the call agree to it being recorded and reviewed?", [])
         return {"tool": "review_call", "needs": "transcript", "final": True}
+    if call_review._unreadable(tr): return _corrupt_call(turn, sid)
     said = " ".join(h["text"] for h in _hist(turn.tid, 6) if h["role"] == "user")
     if not (c.get("consent_confirmed") is True and (CONSENT_YES.search(said) or (c.get("consent_answer") and YES.search(turn.user_text)))) and not CONSENT_YES.search(turn.user_text):
         turn.step(sid, label="Consent check", status="blocked", detail="Nothing is scored or stored until every person on the call has agreed")
@@ -3560,7 +3634,10 @@ def t_review_call(turn, sid, c, user):
                                      user["username"], note="confirmed by the user in the agent chat")
     turn.step(sid, label="Reviewing the call (scorecard, leak, rewritten lines)", status="running", detail=f"consent #{cid} recorded for {len(names)} people")
     rep = next((p["name"] for p in names if str(p.get("role", "")).lower() in ("rep", "closer", "setter", "me")), names[0]["name"])
-    res = call_review.review(cid, rep, user["username"], transcript=tr, demo=bool(db.is_demo_db()))
+    try: res = call_review.review(cid, rep, user["username"], transcript=tr, demo=bool(db.is_demo_db()))
+    except ValueError as e:   # v5 P0-5: refused before anything was scored or stored (no usable speaker turns): the words are still coached
+        if "corrupt" in str(e): return _corrupt_call(turn, sid)
+        return _cx.coach(turn, sid, _cx.body(tr) or tr[:4000])
     deep = res.get("deep") or {}
     turn.emit({"t": "card", "kind": "call", "overall": res.get("overall"), "call_id": res.get("call_id"),
                "leak": {"label": safe((res.get("biggest_leak") or {}).get("label", "")), "why": safe((res.get("biggest_leak") or {}).get("why", ""))[:500]} if res.get("biggest_leak") else None,
@@ -4412,6 +4489,10 @@ def t_find_leads(turn, sid, c, user):
         return {"tool": "find_leads", "count": len(items), "label": res["label"] or "not connected", "connected": res["connected"], "message": res["message"],
                 "saved_lead_ids": [s["lead_id"] for s in res["saved"]], "openers": len(res["openers"]), "opener_ids": list(res["openers"]),
                 "items": items}   # P0-5: agent_web.t_prospect_find runs this same path (one lead search)
+    if prospect_scan.stale():   # v5 P0-7: an old practice list is never shown as an answer
+        turn.step(sid, label="No current prospect list", status="done", detail="Live lead search isn't connected")
+        return {"tool": "find_leads", "count": 0, "label": "not connected", "connected": False, "items": [],
+                "message": "Live lead search isn't connected and there is no up-to-date saved list, so nobody was found."}
     turn.step(sid, label="Ranking verified public prospects", status="running")
     rows, gen = prospect_scan.match(str(c.get("query") or turn.user_text), n=20)
     keep = ("name", "handle", "platform", "niche", "offer", "url", "followers", "fit", "verified_status")
@@ -4421,9 +4502,10 @@ def t_find_leads(turn, sid, c, user):
     return {"tool": "find_leads", "count": len(items), "label": prospect_scan.LABEL}
 
 TOOLS = {"crm_read": turn_evidence.t_crm_read, "funnel_metrics": turn_evidence.t_funnel_metrics,
+         "mini_app": lambda turn, sid, c, user: _tool_in("copy_desk", "t_mini_app")(turn, sid, c, user), "written_copy": lambda turn, sid, c, user: _tool_in("copy_desk", "t_written_copy")(turn, sid, c, user), "ad_sets": lambda turn, sid, c, user: _tool_in("adset_diagnosis", "t_ad_sets")(turn, sid, c, user),
          "browse": t_browse, "research": t_research, "build": t_build, "coach": t_coach, "review_work": t_review_work, "review_call": t_review_call, "edit": t_edit,
          "creative": t_creative, "video_edit": t_video_edit, "ads_check": t_ads_check, "find_leads": t_find_leads, "run_playbook": t_run_playbook}
-LABELS = {"browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Ad studio",
+LABELS = {"written_copy": "Writing", "mini_app": "Your tool", "ad_sets": "Your ad numbers", "browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Ad studio",
           "video_edit": "Video edit", "ads_check": "Ad account", "find_leads": "Leads", "run_playbook": "Playbook"}
 
 # ---------------------------------------------------------------- whole launch: the REAL hosted assets (t1062u) -------------------------------
@@ -4743,7 +4825,7 @@ def run_turn(tid, mid, user, text):
     _quiet_tok = _mgq.QUIET.set(True)
     _th_tok = _te_th.CHAT_THREAD.set(tid)
     brief_token = offer_scope.CURRENT.set(None)
-    client_token = member_context.FOR_CLIENT.set(None)
+    client_token = member_context.FOR_CLIENT.set(None); member_context.THREAD_CURRENCY.set(""); member_context.THREAD_SAID.set(())
     turn = _live_for(tid, mid) or Turn(tid, mid, user)
     proof = turn.evidence
     token = turn_evidence.CURRENT.set(proof)
@@ -4770,6 +4852,12 @@ def _run_turn(tid, mid, user, text):
         if not hasattr(turn, "chat_client"): turn.chat_client = for_client(tid, user)
         member_context.FOR_CLIENT.set(turn.chat_client)
     except Exception: member_context.FOR_CLIENT.set(None)
+    try: member_context.THREAD_SAID.set(tuple(h["text"][:4000] for h in _prior_turns(tid, 30) if h["role"] == "user" and h.get("text") and h["text"] != text))   # v6 P2-9
+    except Exception: traceback.print_exc()
+    try:
+        from . import workers as _wkc
+        member_context.THREAD_CURRENCY.set(next((c for c in (_wkc.currency_typed(h["text"][:4000]) for h in reversed(_prior_turns(tid, 30)) if h["role"] == "user") if c), ""))   # v5 P1-2
+    except Exception: pass
     raw = getattr(turn, "raw_text", None) or text
     from . import attached_creative
     previous = None
@@ -4828,6 +4916,12 @@ def _run_turn(tid, mid, user, text):
                     from . import credits as _crq; _crq.no_charge("Lesson quote asked: answered without a lesson", (user or {}).get("username") or "")
                 except Exception: pass
                 return turn.finish()
+        if not getattr(turn, "att_kinds", None) and not _sched_it and _ci.live_ads(text):   # v6 P0-2: "pause my ads" means the ads on Meta, not the Autopilot job
+            turn.emit({"t": "plan", "how": "control", "tools": [_lab("meta_pause")]})
+            turn.step("s1", label=_lab("meta_pause"), tool="meta_pause", status="running")
+            _pr = _call_tool(turn, "s1", {"tool": "meta_pause"}, user)
+            if _pr and not _pr.get("final"): _wrap(turn, [_pr])
+            return turn.finish()
         if not getattr(turn, "att_kinds", None) and not _sched_it and _ci.parse(text):
             from . import operator_brain as _obc
             turn.emit({"t": "plan", "how": "control", "tools": []})
@@ -4851,6 +4945,8 @@ def _run_turn(tid, mid, user, text):
                 db.audit((user or {}).get("username", ""), "chat_stop", str(tid), "member typed STOP: pending actions in this chat dropped")
             except Exception: pass
             turn.emit({"t": "plan", "how": "stopped", "tools": []}); turn.say(_otp.STOPPED); return turn.finish()
+        from . import copy_desk as _cdk
+        if tid and _cdk.translate(turn, user, text): return turn.finish()   # v6 P1-12: "translate to Spanish" after a draft is an edit of that draft
         if client() and not getattr(turn, "att_kinds", None) and _otp.is_off_topic(text):
             turn.emit({"t": "plan", "how": "off_topic", "tools": []}); turn.say(_otp.reply(text)); return turn.finish()   # A14 redirect; live 300: brief help first, then the steer back
     except Exception: traceback.print_exc()
@@ -4883,9 +4979,34 @@ def _run_turn(tid, mid, user, text):
         from . import static_review
         from . import turn_honesty as _th   # live numbers, false premises, several outside actions, a handle that isn't there: answered from records, no model
         if not getattr(turn, "att_kinds", None):
+            from . import scenario_math as _sm   # v5 P0-3: a what-if with its own numbers is worked out from them
+            if _sm.handle(turn, user):
+                if tid: _forget_pending(tid)
+                return turn.finish()
+            from . import adset_diagnosis as _asd   # v6 P0-3: the ad set numbers they typed are worked out here, never a Goal or the demo account
+            if _asd.handle(turn, user, raw):
+                if tid: _forget_pending(tid)
+                return turn.finish()
             if _th.answer_live(turn, tid, user, raw) or _th.answer_actions(turn, user, raw) or _th.answer_handle(turn, user, raw):
                 if tid: _forget_pending(tid)
                 turn.emit({"t": "plan", "how": "honest", "tools": []})
+                return turn.finish()
+            from . import dm_reply as _dmr   # v5 P0-2: a pasted message to review or answer, before any creative route
+            from . import objection as _obj   # v5 P0-10: a named sales objection gets the words to say
+            from . import carousel_copy as _cc, vague_ads as _va   # v5 P1-4: N slides of copy, in the chat. P1-5: a bare "make ads" gets one question
+            from . import item_edit as _ie   # v5 P1-1: "rewrite only hook 2" changes that one item of the latest set
+            if _dmr.handle(turn, user) or _obj.handle(turn, user) or _ie.handle(turn, user) or _cc.handle(turn, user) or _va.handle(turn, user):
+                if tid: _forget_pending(tid)
+                return turn.finish()
+            from . import ask_shape as _ash   # v6: a piece of writing, or a review of pasted words: nothing inside the words picks another tool
+            _wr6 = _ash.route(text, user) if not scope else None
+            if _wr6:
+                if tid: _forget_pending(tid)
+                _c6 = _wr6[0]["calls"][0]
+                turn.emit({"t": "plan", "how": _wr6[1], "tools": [_lab(_c6["tool"])]})
+                turn.step("s1", label=_lab(_c6["tool"]), tool=_c6["tool"], status="running")
+                _r6 = _call_tool(turn, "s1", _c6, user)
+                if _r6 and not _r6.get("final"): _wrap(turn, [_r6])
                 return turn.finish()
         if static_review.handle(turn, user): return turn.finish()
         task = request_scope.purpose(text if getattr(turn, "corrected", False) else raw)
@@ -5044,8 +5165,10 @@ def _run_turn(tid, mid, user, text):
         except Exception: _rv_ask = False
         try:   # QA batch 1: "what tools do I need to run a webinar" / "do I need a VSL" is a question for the coach, never an intake card or a build
             from . import question_gate as _qg
-            _cq = (not getattr(turn, "att_kinds", None)) and _qg.coach_question(text)
-        except Exception: _cq = False
+            from . import ask_shape as _ashq
+            _cq0 = (not getattr(turn, "att_kinds", None)) and _qg.coach_question(text)
+            _cq = _cq0 or ((not getattr(turn, "att_kinds", None)) and _ashq.is_advice(text))
+        except Exception: _cq0 = _cq = False
         _launch = launch_ask(text) and not (_pe_ask or _rv_ask or _cq)   # t1057u: the whole launch never opens the webinar / VSL / site intake
         if _launch:
             try: webinarrun._clear_pending(tid); vslfunnel._clear_pending(tid)   # an open webinar card must not swallow "run my whole launch"
@@ -5079,7 +5202,7 @@ def _run_turn(tid, mid, user, text):
             turn.goahead_ref = _abref   # v4 B1: saved on this reply's meta, so the next go-ahead finds the same build
             turn.emit({"t": "plan", "how": "rules", "tools": []}); turn.say(_ab); return turn.finish()
         from . import webinar_ops as _wops   # OAB-57 P1: 'how many attended', 'triage my no-shows' read the real registrant lists
-        if not getattr(turn, "att_kinds", None) and not _cq and _wops.chat_turn(turn, tid, user, text): return turn.finish()
+        if not getattr(turn, "att_kinds", None) and not _cq0 and _wops.chat_turn(turn, tid, user, text): return turn.finish()
         _answering = bool(tid and _ask_get(tid))   # the reply to "What result do they get?" resumes the build; an open card must not swallow it
         if not _answering and not _launch and not _pe_ask and not _rv_ask and not _cq and not getattr(turn, "att_kinds", None) and webinarrun.publish_turn(turn, tid, user, text): return turn.finish()   # t1052u: "deploy the webinar" really publishes
         if not _answering and not _launch and not _pe_ask and not _rv_ask and not _cq and webinarrun.chat_turn(turn, tid, user, text): return turn.finish()   # webrun: 'run a webinar' -> intake card -> built, hosted, run on the day
@@ -5447,11 +5570,10 @@ def _memory_turn(turn, text, user):
                 turn.say(a); return True
     except Exception: pass
     if RECALL.search(text):
-        it = [x["fact"] for x in agent_memory.items(user["username"])]
-        prof = mbang._context(user["username"]).split("; also remember")[0]
+        from . import memory_recall as _mrc   # v5 P1-5: one answer from everything saved; never "nothing stored" next to stored facts
+        it, said = _mrc.answer(user, lambda it: "\n".join("- " + str(x).strip() for x in it[-12:]))
         turn.emit({"t": "card", "kind": "memory", "items": it[-12:], "title": "What I remember"})
-        turn.say(("From your business profile: " + prof + ". " if prof else "") + (f"Plus {len(it)} thing{'s' if len(it) != 1 else ''} you told me to remember" + (f" (the latest {min(len(it), 12)})" if len(it) > 12 else "") + ":\n\n" + "\n".join("- " + str(x).strip() for x in it[-12:]) if it else
-                 "Nothing extra saved yet: say \"remember my close rate is 22%\" and I'll use it everywhere.")); return True
+        turn.say(said); return True
     return False
 
 def _recent_work(user, tid, n=8):
@@ -5748,16 +5870,21 @@ def no_fake_footage(text):
 
 # ---------------- thread API helpers ----------------
 _LEAD = re.compile(r"^(?:(?:hey|hi|hello|ok|okay|so|right|yo)\b[,!.]?\s*)?(?:(?:can|could|would|will) you(?: please)?\s+|please\s+|i (?:want|need|would like|'d like) you to\s+|help me(?: to)?\s+|i want to\s+|i need to\s+)?", re.I)
-_TAIL = {"and", "or", "the", "a", "an", "my", "for", "to", "with", "of", "in", "on", "at", "is", "that", "this", "your", "our", "but", "so", "who", "which"}
+_TAIL = {"and", "or", "the", "a", "an", "my", "for", "to", "with", "of", "in", "on", "at", "is", "that", "this", "your", "our", "but", "so", "who", "which", "new", "just", "their", "his", "her", "its", "these", "those", "some", "any", "every", "from", "by", "as", "into",
+         "about", "than", "then", "if", "when", "where", "are", "was", "be", "have", "has", "i", "we", "they", "he", "she", "it", "very", "more", "first", "next"}
 def smart_title(text, n=46):
     """A short, readable chat title from the first message: drop the 'can you please' lead-in, links become their site, cut at a word."""
     t = re.sub(r"https?://(?:www\.)?([^/\s]+)\S*", r"\1", re.sub(r"\s+", " ", text or "")).strip()
     t = _LEAD.sub("", t, count=1).strip(" ,.:;-") or t
+    said = re.sub(r"^i(?:'ve|\u2019ve| have)? just (?:signed|closed|won|landed|got|onboarded) (?:a |an |my |our )?(?:new |first )?(?:client|customer|member|deal)\b[^.?!\n]{0,80}[.,!;:]\s*(?:and\s+|so\s+|now\s+)*", "", t, flags=re.I)
+    if said != t and len(said.split()) >= 3: t = _LEAD.sub("", said, count=1).strip(" ,.:;-") or t   # the job, not the news before it (v6 P1-15)
     t = re.split(r"(?<=[.?!])\s|\n", t)[0].strip()
     m = re.search(r"\s+\w{2,12}:\s", t)
     if m and m.start() >= 12: t = t[:m.start()]
     if len(t) > n:
         w = t[:n + 1].split(" ")[:-1] or [t[:n]]
+        cut = " ".join(w); at = max((x.start() for x in re.finditer(r"[,;:]\s|\s[\u2013\u2014-]\s|\s(?:because|which|so that|and then|but)\s", cut)), default=0)
+        if at >= 16: w = cut[:at].split(" ")   # stop at the end of a thought when there is one
         while len(w) > 2 and w[-1].lower().strip(",.;:-") in _TAIL: w.pop()
         t = " ".join(w).rstrip(" ,.;:-") + "…"
     t = t.rstrip(" ,;:-")

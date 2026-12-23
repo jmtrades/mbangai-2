@@ -31,10 +31,14 @@ RESUME = re.compile(r"\bturn\b[^.?!\n]{1,30}\bback on\b|\b(?:resume|unpause|un-p
 CAP = re.compile(r"\b(?:auto[- ]?(?:optimi[sz]\w*|pilot)|standing|spend|budget) cap\b|\bauto[- ]?optimi[sz]\w*\b[^.?!\n]{0,30}\b(?:under|below|up to|off|on)\b", re.I)
 
 _QUOTED_COPY = re.compile(r"'[^'\n]{3,}'|\u2018[^\u2019\n]{3,}\u2019|\u201c[^\u201d\n]{3,}\u201d|\"[^\"\n]{3,}\"")
+# "Helping coaches scale with ads", "my headline is Scale your agency with ads": copy, or about somebody else's business
+_SCALE_COPY = re.compile(r"\b(?:headline|tagline|slogan|bio|caption|hook|subject line)\b|\b(?:help(?:s|ing|ed)?|for)\s+(?:[\w'-]+\s+){0,4}?scale\b|\bscale\s+(?:your|their|his|her)\b", re.I)
 _REVIEW_VERB = re.compile(r"\b(?:rate|review|critique|score|rewrite|feedback on|grade|improve)\b[^.?!\n]{0,30}\b(?:hook|headline|ad|ads|copy|vsl|script|funnel|opening|email)\b", re.I)
 def fast(text, tid, user):
     t = (text or "").strip()
     if not t or "[Attached " in t or len(t) > 600: return None
+    from . import ask_shape   # v6 P1-7: a bio, a headline or an email that says "scale with ads" is copy, never a change to their live ads
+    if ask_shape.review_paste(t) or (ask_shape.written(t) and not SCHED.search(t)): return None
     if user.get("role") not in ("owner", "coach"): return None
     def go(tool, **kw): return {"action": "tools", "say": "", "calls": [{"tool": tool, **kw}]}, "fast"
     if CAP.search(t): return go("meta_cap")
@@ -49,7 +53,7 @@ def fast(text, tid, user):
     if RESUME.search(t) and not NOT_ASK.search(t) and re.search(r"\b(?:ads?|ad sets?|campaigns?|test \d+|meta|facebook|instagram)\b", t, re.I): return go("meta_resume")
     _tq = _QUOTED_COPY.sub(" ", t)   # t919u: "Rate this hook: 'Stop wasting money on ads'" is a review of quoted copy, not "pause my ads"
     if PAUSE.search(_tq) and not NOT_ASK.search(t) and not _REVIEW_VERB.search(_tq): return go("meta_pause")
-    if SCALE.search(t) and not NOT_ASK.search(t) and re.search(r"\b(?:winners?|winning|ads?|ad sets?|campaigns?|budget|spend|it)\b", t, re.I): return go("meta_scale")
+    if SCALE.search(_tq) and not NOT_ASK.search(t) and not _REVIEW_VERB.search(_tq) and not _SCALE_COPY.search(_tq) and re.search(r"\b(?:winners?|winning|ads?|ad sets?|campaigns?|budget|spend|it)\b", t, re.I): return go("meta_scale")
     if PERF.search(t): return go("meta_perf")
     if LAUNCH.search(t) and not NOT_ASK.search(t):
         # A bare "launch them" / "run them" is an ad launch. "publish it" is the page in this chat unless the chat is already about ads.
@@ -147,8 +151,7 @@ def t_meta_connect(turn, sid, c, user):
     turn.step(sid, label="Meta connection", status="done", detail=("Live: " + (s.get("ad_account_name") or s.get("ad_account_id") or "")) if s["mode"] == "live" else s["practice_label"])
     turn.emit({"t": "card", "kind": "meta_connect", "status": s, "can_edit": user.get("role") == "owner"})
     if not s["oauth_ready"]:
-        turn.say("Facebook Login isn't set up on this server yet (the Meta app id and secret are missing), so the card shows exactly what's needed. "
-                 "You can still paste a system-user token, or keep testing on the practice account.")
+        turn.say("Meta Ads connection isn't available yet — please contact support.")
     elif not s["connected"]: turn.say("Tap 'Continue with Facebook' to connect, then pick the ad account, Page and pixel. Live spend stays off until you switch it on.")
     else: turn.say("Connected. Pick the ad account, Page and pixel on the card. Live spend stays off until you switch it on, and every launch still asks you first.")
     return {"tool": "meta_connect", "final": True}
@@ -232,7 +235,7 @@ def t_meta_make_run(turn, sid, c, user):
     if not crs:
         turn.step(sid, label="The creatives aren't ready yet", status="blocked", detail="Say 'launch these ads' when they land and I'll pick them up")
         turn.say("The ads are still rendering. When they land here, say 'launch these ads' and I'll build the launch from them.")
-        turn.emit({"t": "suggest", "items": ["Launch these ads", "Launch these ads at £20/day"]})
+        turn.emit({"t": "suggest", "items": ["Launch these ads", f"Launch these ads at {_sym(user)}20/day"]})
         return {"tool": "meta_make_run", "status": "rendering", "final": True}
     turn.step(sid, label=f"{len(crs)} creative{'s' if len(crs) != 1 else ''} ready", status="done")
     return _propose_launch(turn, f"{sid}l", user, text, crs)
@@ -257,8 +260,8 @@ def t_meta_perf(turn, sid, c, user):
     except Exception as e: return _fail(turn, sid, "meta_perf", e)
     if not p["rows"]:
         turn.step(sid, label="No campaigns launched from here yet", status="done")
-        turn.say("Nothing is running from here yet. Make some ads and say 'launch these ads', or 'make me ads and run them at £20/day'. " + _mode_line(ma))
-        turn.emit({"t": "suggest", "items": ["Make me ads and run them at £20/day", "Connect Meta"]})
+        turn.say(f"Nothing is running from here yet. Make some ads and say 'launch these ads', or 'make me ads and run them at {_sym(user)}20/day'. " + _mode_line(ma))
+        turn.emit({"t": "suggest", "items": [f"Make me ads and run them at {_sym(user)}20/day", "Connect Meta"]})
         return {"tool": "meta_perf", "rows": 0, "final": True}
     from . import turn_evidence
     turn_evidence.record("ads_report", "ok" if p.get("mode") == "live" else "empty", p["totals"])
@@ -287,18 +290,36 @@ def _fail(turn, sid, tool, e):
         turn.say("That didn't go through. Nothing changed. Try again in a minute.")
     return {"tool": tool, "status": "error", "final": True}
 
+def _pause_mine(text):
+    """A bare "pause my ads" / "stop my campaigns" means every active ad set, not only the losers."""
+    from . import control_intent
+    return control_intent.live_ads(text)
+
+def _sym(user):
+    from . import member_context
+    return member_context.sym_for(user)
+
+
+def _job_note(user):
+    """One line when Autopilot's ads job is still on, so pausing the ads never hides that it could make more."""
+    try:
+        from . import operator_brain
+        if operator_brain.ads_job_on((user or {}).get("username")): return " Your Autopilot ads job is still on. Say \"pause my ads job\" to pause that too."
+    except Exception: pass
+    return ""
+
 def t_meta_pause(turn, sid, c, user):
     if not _guard(turn, sid, user, "Pausing ads"): return {"tool": "meta_pause", "final": True}
     ma = _ma(); turn.step(sid, label="Checking which ad sets to pause", status="running")
     try:
         p = ma.performance()
         if not p["rows"]:
-            turn.step(sid, label="Nothing is running", status="done"); turn.say("There's nothing running from here to pause."); return {"tool": "meta_pause", "paused": 0, "final": True}
+            turn.step(sid, label="Nothing is running", status="done"); turn.say("There's nothing running from here to pause." + _job_note(user)); return {"tool": "meta_pause", "paused": 0, "final": True}
         named = ma.rows_named(turn.user_text, [r for r in p["rows"] if r["status"] == "ACTIVE"]) if not PAUSE_ALL.search(turn.user_text or "") else []
         if named and not re.search(r"\blos(?:er|ing)", turn.user_text or "", re.I):   # t945: "pause Test 2" / "pause the Glow ad set"
             act = ma.request_pause(named, user, "owner asked to pause " + ", ".join(str(r.get("name")) for r in named)[:120], p["mode"], turn.tid); n = len(named) if act else 0
             label = f"Pause for {n} ad set{'s' if n != 1 else ''} is ready for your approval"
-        elif PAUSE_ALL.search(turn.user_text or ""):
+        elif PAUSE_ALL.search(turn.user_text or "") or _pause_mine(turn.user_text):
             rows = [r for r in p["rows"] if r["status"] == "ACTIVE"]
             act = ma.request_pause(rows, user, "owner asked to pause everything", p["mode"], turn.tid); n = len(rows) if act else 0
             label = f"Pause for all {_pl.n(n, 'active ad set')} is ready for your approval"
@@ -310,7 +331,9 @@ def t_meta_pause(turn, sid, c, user):
     turn.step(sid, label=label, status="done", detail="Nothing changes in your ad account until you approve")
     if act: turn.emit({"t": "card", "kind": "meta_preview", "action": act, "problems": [], "can_approve": ma.can_approve(user), "status": ma.status()})
     _perf_card(turn, ma, p, user)
-    if done: turn.say(f"{label}. Nothing has changed in Meta yet: tap Approve and I'll pause it. The rule: {ma.kb_text(ma.KB['judge'])}.")
+    if done and (PAUSE_ALL.search(turn.user_text or "") or _pause_mine(turn.user_text)): turn.say(f"{label}. Nothing has changed in Meta yet: tap Approve and I'll pause {'it' if n == 1 else 'them'}." + _job_note(user))
+    elif done: turn.say(f"{label}. Nothing has changed in Meta yet: tap Approve and I'll pause it. The rule: {ma.kb_text(ma.KB['judge'])}.")
+    elif PAUSE_ALL.search(turn.user_text or "") or _pause_mine(turn.user_text): turn.say("None of your ad sets are on right now, so there's nothing to pause." + _job_note(user))
     else: turn.say("Nothing qualifies as a loser yet: each ad set has to spend at least your target cost per result before it's judged, and profitable ads stay on.")
     return {"tool": "meta_pause", "paused": len(done), "final": True}
 
@@ -391,7 +414,7 @@ def t_meta_cap(turn, sid, c, user):
         turn.step(sid, label="Auto-optimise is off" if not s["auto_cap"] else f"Standing cap: {s['auto_cap']}/day", status="done")
         turn.emit({"t": "card", "kind": "meta_connect", "status": s, "can_edit": True})
         turn.say("Auto-optimise is off: every pause and every raise needs your tap." if not s["auto_cap"] else
-                 "Say a number to change it, like 'set my auto-optimise cap to £100/day', or 'turn auto-optimise off'.")
+                 f"Say a number to change it, like 'set my auto-optimise cap to {_sym(user)}100/day', or 'turn auto-optimise off'.")
         return {"tool": "meta_cap", "final": True}
     amt = float(m.group(1) or m.group(2))
     if getattr(ma, "AUTO_LOCKED", False):
@@ -417,7 +440,7 @@ def t_meta_budget(turn, sid, c, user):
     if not _guard(turn, sid, user, "Changing ad budgets"): return {"tool": "meta_budget", "final": True}
     ma = _ma(); t = turn.user_text or ""; amt = c.get("daily") or _money_amount(t)
     if not amt:
-        turn.say("What daily budget should it be? For example: 'set the budget to £15 a day'."); return {"tool": "meta_budget", "status": "ask", "final": True}
+        turn.say("What daily budget should it be? For example: 'set the budget to " + _sym(user) + "15 a day'."); return {"tool": "meta_budget", "status": "ask", "final": True}
     turn.step(sid, label="Finding the ad sets to change", status="running")
     try:
         p = ma.performance(); live = [r for r in p["rows"] if r["status"] == "ACTIVE"] or p["rows"]

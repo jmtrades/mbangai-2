@@ -8,6 +8,7 @@
   Unfetchable with the one honest message. Nothing here charges credits: the caller only starts (and charges for) a review once real
   content came back.
 No model call."""
+import contextvars
 import re
 
 URL = re.compile(r"https?://[^\s<>\"')\]]+", re.I)
@@ -30,6 +31,28 @@ UPLOAD_MSG = ("Video links can't be opened here yet. Upload the video file inste
 class Unfetchable(Exception):
     def __init__(self, msg, reason=""):
         super().__init__(msg); self.msg = msg; self.reason = reason
+
+
+# v6 P0-4: the page under review belongs to someone else ("audit the landing page at https://stripe.com/payments"). Set for one review: the
+# reviewer then judges the page for that business and its own buyers, and never sees the member's profile.
+OUTSIDE = contextvars.ContextVar("review_outside_page", default="")
+OUTSIDE_NOTE = ("\nWHOSE PAGE THIS IS: this page belongs to another business ({site}), not to the person asking. Work out from the page itself what that business sells and who "
+                "it sells to, say so in the first line, and judge the page for that business and those buyers. Every rewritten line is for that business and that audience. "
+                "Never bring in the asker's own business, niche, offer or clients. If it is a software, shop or self-serve page, do not ask it for a booked call, an application form or high-ticket coaching steps.\n")
+_ADAPT = re.compile(r"\b(?:adapt|model|copy|swipe|steal|borrow|apply|rewrite|remake|rebuild|turn)\b[^.?!\n]{0,60}\b(?:my|our|mine|me|us)\b|\bfor\s+(?:my|our)\s+(?:own\s+)?(?:business|offer|niche|page|site|funnel|agency|clinic|brand|clients?|audience|market)\b|"
+                    r"\b(?:what|how)\s+(?:can|could|should)\s+(?:i|we)\s+(?:learn|take|use|copy|borrow|steal|model)\b", re.I)
+_MINE = re.compile(r"\b(?:my|our)\s+(?:own\s+|new\s+|current\s+)?(?!competitors?\b|rivals?\b|clients?\b|friends?\b|prospects?\b|leads?\b)(?:[\w'-]+\s+){0,3}?(?:page|site|website|funnel|opt-?in|home\s?page|landing|vsl|url|link)\b", re.I)
+
+
+def outside(url, ask, profile=None):
+    """The site's name when the linked page is somebody else's and the member asked for it to be judged, '' when it's theirs or they asked to adapt it."""
+    from urllib.parse import urlsplit
+    host = (urlsplit(_clean(url)).hostname or "").lower().removeprefix("www.")
+    words_ = URL.sub(" ", ask or "")
+    if not host or _MINE.search(words_) or _ADAPT.search(words_): return ""
+    p = profile if isinstance(profile, dict) else {}
+    own = " ".join(str(p.get(k) or "") for k in ("website", "links", "booking_link", "site", "landing_page")).lower()
+    return "" if host in own else host
 
 
 def _clean(u):

@@ -138,10 +138,31 @@ COPY_SYS = ("You turn a finished marketing document into the on-page copy for a 
             "no names of real people; UK spelling; plain words.")
 def _ask_brand(ask):
     """'build me a VSL funnel for Acme Fitness' -> 'Acme Fitness' (a capitalised name after for/called/named)."""
-    m = re.search(r"\b(?:for|called|named)\s+(?:my\s+|our\s+)?((?:[A-Z][\w&'’.-]*\s?){1,4})", ask or "")
+    m = re.search(r"\b(?:for|called|named)\s+(?:my\s+|our\s+)?(?:(?:new\s+)?(?:client|customer),?\s+)?((?:[A-Z][\w&'’.-]*\s?){1,4})", ask or "")
     if not m: return ""
     b = re.sub(r"\s+(?:VSL|Webinar|Funnel|Page)s?$", "", m.group(1).strip()).strip(" .'’")
-    return b if 2 < len(b) <= 40 and b.lower() not in ("my", "the", "a") else ""
+    return b if 2 < len(b) <= 40 and b.lower() not in ("my", "the", "a") and not descriptor(b) else ""
+
+# v5 P1-6: "a webinar for B2B coaching" put "B2B" on the page as the brand. A market label or an audience word is never a business name.
+_LABELS = re.compile(r"(?:b2b|b2c|d2c|dtc|ai|a\.i\.|saas|smb|smes?|ugc|seo|ppc|crm|vsl|roi|kpi|cta|uk|us|usa|eu|online|local|small|busy|new|free|live|high[- ]ticket|e-?commerce|business(?:es)?|coach(?:es|ing)?|consult(?:ants?|ing)|agenc(?:y|ies)|"
+                     r"founders?|owners?|entrepreneurs?|freelancers?|creators?|trainers?|therapists?|dads?|mums?|moms?|parents?|women|men|people|clients?|customers?|leads?|sales|marketing|training|services?|and|&|for|the|a|an|my|our)", re.I)
+_MARKET = re.compile(r"b2b|b2c|d2c|dtc|ai|a\.i|saas|smb|smes?|ugc|seo|ppc|crm|vsl|roi|kpi|cta", re.I)
+def descriptor(name, strict=False):
+    """True when a 'brand' is only market labels and audience words ('B2B', 'AI', 'B2B Coaches'). strict: only a bare market label, for
+    a page already saved, where a real business may be called 'Online Business Coaching'."""
+    w = [x.strip(".'\u2019-") or "a" for x in re.findall(r"[A-Za-z0-9&.'\u2019-]+", str(name or ""))]
+    return bool(w) and all((_MARKET if strict else _LABELS).fullmatch(x) for x in w)
+
+def page_copy(kind, c):
+    """The copy a visitor sees (v5 P1-6). Pages saved before this fix are healed as they are drawn: every question shown has an answer, and a market label is not shown as the brand."""
+    c = dict(c or {}); rows = [x for x in c.get("faq") or [] if isinstance(x, dict) and str(x.get("q") or "").strip() and str(x.get("a") or "").strip()]
+    if c.get("faq") and len(rows) < len(c["faq"]) and kind == "webinar":
+        std = _rules_copy("webinar", "", {}, {}, "")["faq"][:2]; have = " ".join(str(x["q"]).lower() for x in rows)
+        rows += [x for x, k in zip(std, ("free", "replay")) if k not in have][:max(0, 2 - len(rows))]
+    c["faq"] = rows
+    if c.get("brand") and descriptor(c["brand"], strict=True):
+        c["brand"] = next((n for n in (_signup_name(), _tenant_name()) if n and not descriptor(n)), "Your programme")
+    return c
 
 def _asked_cta(instruction):
     """The button text a member spelled out: 'change the button to Book my calm consult', 'CTA: "Apply now"'."""
@@ -176,19 +197,25 @@ def _landing_brief(ask, prof, lock):
     else:
         training = intent in ("learning", "practice")
         label = label or ("Training" if training else "Consultation")
+        priced = label[:1] in "$£€"; the_offer = f"the {label}" if priced else label   # "Is the £95 injury assessment right for you?"
         headline = headline or (f"{label} for {who}" if who else "What would you like to work on?")
         intro = ("Bring one skill you want to practise and an example of where you get stuck. We’ll talk through how to begin."
                  if training else "Tell us what is taking up your time, what you’ve tried and where you need help. We’ll work out whether this is a fit.")
         bullets = (["Your goal for the first session", "The part you can already do independently", "What to practise next and how to check your progress"]
-                   if training else [f"The scope of {label}", "What you can handle yourself", "Questions to settle before committing"])
+                   if training else [f"What {the_offer} covers" if priced else f"The scope of {label}", "What you can handle yourself", "Questions to settle before committing"])
         steps = ["Describe one specific goal.", "Share the biggest obstacle you’ve run into.", "Decide together whether to go ahead."]
         audience_fit = [audience or "You have a specific goal in mind.", "You want to understand what’s involved.", "You’re weighing up your next step."]
         question = "What should I bring?"
         answer = "One example of the problem you want to solve is enough. Leave out personal or confidential details."
-        closing = f"Is {label} right for you?"
+        closing = f"Is {the_offer} right for you?"
     if result:
         intro = f"Your goal is to {result[3:]}. " + intro if result.lower().startswith("to ") else f"Your goal — {result}. " + intro
-    return {
+    from . import offer_scope
+    theirs = {}
+    if (offer_scope.CURRENT.get() or {}).get("business_name"):   # v5 P0-4: a client's page speaks to the client's customers, not to business owners
+        theirs = {"questions": ["What would you like help with?", "How long has it been going on?", "What have you tried so far?", "When would suit you best?"],
+                  "steps": ["Watch for the reminder before your appointment", "Block the time in your calendar", "Bring any questions you have"], "optin_cta": "Continue"}
+    return {**theirs,
         "brand": name or label, "eyebrow": audience or "An introductory call",
         "headline": headline, "sub": intro, "bullets": bullets, "how": steps, "for_who": audience_fit,
         "apply_head": closing, "apply_sub": "Tell us what you’d like to discuss. Leave out private customer details.",
@@ -238,24 +265,25 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
     out = {}
     for k, v in base.items():
         if isinstance(v, list):
-            if k == "faq": out[k] = [{"q": _clean(x.get("q"), 120), "a": _clean(x.get("a"), 300)} for x in v if isinstance(x, dict) and _clean(x.get("q"))][:4]
+            if k == "faq": out[k] = [{"q": _clean(x.get("q"), 120), "a": _clean(x.get("a"), 300)} for x in v if isinstance(x, dict) and _clean(x.get("q"), 120) and _clean(x.get("a"), 300)][:4]   # v5 P1-6: a question with no answer never reaches a page
             else: out[k] = [c for c in (_clean(x, 160) for x in v) if c][:5]
         else: out[k] = _clean(v, 240)
+    if not out.get("faq"): out["faq"] = [dict(x) for x in rb.get("faq") or []]
     for k, v in rb.items():   # anything the scrub emptied falls back to the rules copy
         if isinstance(v, str) and not out.get(k): out[k] = _clean(v, 240)
     def _generic(b):   # "Webinar plan & script", "VSL Landing Page Map": a document label, not a name; "The Done-For-You Webinar System" is a real name
         rest = re.sub(r"\b(?:the|a|an|your|my|full|webinar|plan|script|funnel|vsl|video|sales|letter|package|landing|page|map|deck|outline|and|for|of|programme|program)\b|[&+:|–—-]", " ", b or "", flags=re.I)
         return len(rest.split()) < 2
-    if not out.get("brand") or _generic(out["brand"]) or len(out["brand"]) > 48:
+    if not out.get("brand") or _generic(out["brand"]) or len(out["brand"]) > 48 or descriptor(out["brand"]):
         t0 = re.split(r"[:|–—]| (?:That|Which|Who|To|For|So) ", title or "")[0].strip()
-        out["brand"] = ("" if _generic(t0) or len(t0) > 48 else _clean(t0, 60)) or _clean(str(prof.get("business_name") or prof.get("brand") or ""), 60) \
-        or next((_clean(str(prof.get(k)), 48) for k in ("offer", "mechanism") if prof.get(k) and len(str(prof.get(k))) <= 48), "") or _ask_brand(ask) or _signup_name() or _tenant_name() or "Your programme"
+        out["brand"] = ("" if _generic(t0) or len(t0) > 48 or descriptor(t0) else _clean(t0, 60)) or _clean(str(prof.get("business_name") or prof.get("brand") or ""), 60) \
+        or next((_clean(str(prof.get(k)), 48) for k in ("offer", "mechanism") if prof.get(k) and len(str(prof.get(k))) <= 48 and not descriptor(prof.get(k))), "") or _ask_brand(ask) or _signup_name() or _tenant_name() or "Your programme"
     try:   # fix3 #3: a member's own pages carry their business name, not an offer phrase the AI picked ("Free Whitening Consult")
         from . import tenancy
         bn = _clean(str(prof.get("business_name") or ""), 60)
         if bn and tenancy.is_client() and not re.search(r"\bfor (?:a|an|my client|this client)\b", ask or "", re.I): out["brand"] = bn
     except Exception: _sw.note("sites.copy_for")
-    if (lock or {}).get("brand"): out["brand"] = _clean(str(lock["brand"]), 60) or out["brand"]   # domains-v1: a named brand always wins over guesses
+    if (lock or {}).get("brand") and not descriptor(lock["brand"], strict=True): out["brand"] = _clean(str(lock["brand"]), 60) or out["brand"]   # domains-v1: a named brand always wins over guesses
     out["brand"] = out["brand"][:1].upper() + out["brand"][1:]
     member = member_money(prof, lock, instruction)   # Package 27/55: the member's own price / terms / refund / qualifier sentences stay; AI money goes
     _apply_money(out, rb, member)
@@ -561,6 +589,7 @@ def _pay_href(c, act):
 
 def render(kind, page, c, act):
     """act(page) -> URL of another page / the form post target (differs between the hosted preview and the zip)."""
+    c = page_copy(kind, c)
     if page == "optin":   # build1: the funnel's first step, a short opt-in (name + email) that opens the VSL / sales page
         side = _form(act("submit"), [_in("name", "First name", ph="Your first name"), _in("email", "Email", "email", ph="you@business.com")],
                      c.get("optin_cta") or "Get free access", page, "Free. We only use this to send you " + ("the next step." if c.get("landing") and not c.get("video") else "the video and the next step."))
@@ -1124,6 +1153,25 @@ def _agreed_when(ask, title, md):
         if w2.get("picked"): return w2
     return w
 
+_DATED = re.compile(r"\b(?:tomorrow|tonight|" + "|".join(_DAYS) + r")\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:" + "|".join(x[:3] for x in _MONTHS) + r")[a-z]*\b|\b(?:" + "|".join(x[:3] for x in _MONTHS) + r")[a-z]*\s+\d{1,2}\b", re.I)
+_EVENT = re.compile(r"\b(?:webinar|training|master\s?class|workshop|live (?:class|session|event)|event|go(?:es|ing)? live|host(?:ing)? it|run(?:ning)? it|date)\b", re.I)
+
+def _chat_when(thread_id):
+    """v5 P1-6: the date the member already gave for this webinar earlier in the same chat (their latest one). None when they gave none."""
+    if not thread_id: return None
+    try:
+        from . import db
+        rows = db.q("SELECT text FROM messages WHERE thread_id=? AND role='user' ORDER BY id DESC LIMIT 12", (thread_id,))
+    except Exception: _sw.note("sites._chat_when"); return None
+    for x in rows or []:
+        t = str(x["text"] or "")
+        if len(t) > 1500 or not _DATED.search(t) or not (_EVENT.search(t) or len(t.split()) <= 8): continue
+        for s in re.split(r"(?<=[.!?])\s+|\n", t):
+            if _DATED.search(s):
+                w = parse_when(s)
+                if w.get("picked"): return w
+    return None
+
 def _signup_name():
     """The business name the workspace owner typed at sign-up (settings 'business'), read in the CURRENT tenant only. Never invented."""
     try:
@@ -1191,6 +1239,7 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
     except Exception:
         design = None
     when = _agreed_when(ask, title, md) if kind == "webinar" else None
+    if when and not when.get("picked"): when = _chat_when(thread_id) or when
     if when and when.get("picked"): c["when_label"] = when["label"]   # master I-3: a date the member never chose is never printed on the page
     if kind == "vsl" and BOOK_ASK.search(ask or ""): c["booking"] = True   # t214: "a landing page and a booking page": the call step is a booking request page
     if kind == "vsl" and not _wants_video(ask, title, md): c["landing"] = True; landing_tidy(c)   # fix3 #3: "a landing page / funnel for my offer" isn't a VSL; no empty "Your VSL plays here" box
@@ -1458,6 +1507,20 @@ def site_page(slug: str, page: str, request: Request, e: str = ""):
                 return HTMLResponse(copy_gate.PAGE_HELD, status_code=200, headers={**_HDR, "X-Robots-Tag": "noindex, nofollow"})   # fix 13 Nov: not an outage
     except Exception: _sw.note("sites.site_page")
     return resp
+WEBINAR_ALIASES = ("watch", "room", "live", "join", "registration", "signup", "sign-up")
+_PAGE_LINK = re.compile(r"(/s/([0-9a-f]{12})/)(watch|room|live|join|register|registered|replay|confirm|apply|optin|landing|book|received|thanks|thank-you)\b")
+
+def real_links(text):
+    """v5 P1-6: a reply never hands out a page address its site does not have; it gives the site's first page instead."""
+    if not isinstance(text, str) or "/s/" not in text: return text
+    def fix(x):
+        try: m = _meta(x[2])
+        except HTTPException: return x[0]
+        if m.get("kind") not in PAGES: return x[0]   # the hosted VSL and webinar builds route their own names
+        pages = [page_path(m, p) for p in m.get("pages") or []]
+        return x[0] if not pages or x[3] in pages or x[3] in ("thanks", "thank-you") else x[1] + pages[0]
+    return _PAGE_LINK.sub(fix, text)
+
 def _site_page(slug, page, request, e=""):
     m = _meta(slug)
     from . import billing_state   # billing v2 B8: 30 days after an unpaid downgrade, live pages show a neutral "paused" page
@@ -1470,6 +1533,8 @@ def _site_page(slug, page, request, e=""):
         return webinarrun.page(m, page, request)
     alias = {"thanks": "confirm", "thank-you": "confirm", "thankyou": "confirm", "index": m["pages"][0], "index.html": m["pages"][0]}.get(page)
     if page not in m["pages"] and alias in m["pages"]: return RedirectResponse(f"/s/{slug}/{alias}")   # common hand-typed names
+    if m.get("kind") == "webinar" and page not in m["pages"] and page in WEBINAR_ALIASES and not m.get("archived"):   # v5 P1-6: a shared /watch link opens the first real page
+        return RedirectResponse(f"/s/{slug}/{m['pages'][0]}" + (f"?{request.url.query}" if request.url.query else ""))
     if page not in m["pages"] or m.get("archived"): raise HTTPException(404, "not found")
     if m.get("kind") == "tool":   # 'build me a tool': sandboxed mini-app (tools_builder.py), opaque origin, no cookies/API/network
         from . import tools_builder, app_logins

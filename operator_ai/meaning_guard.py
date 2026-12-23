@@ -243,14 +243,18 @@ def _hold(s, mode=True):
     cleanly with no bracket (chat replies never show a fill-in). Returns (text, held)."""
     merged = _spans(s)
     if not merged: return s, False
+    if mode == "soften":   # v6 P0-4: the words that only introduced the claim go with it ("a section with a guarantee." -> "a section.")
+        from . import claim_clean
+        if re.search(r"\?[\"'”’*_)]*\s*$", s): return s, False   # "Is this guaranteed?" asks, it doesn't claim
+        t = s
+        for a, b, _p in reversed(merged): t = claim_clean.cut(t, a, b)
+        return _tidy(re.sub(r"^\W+", "", t)), True
     out, last = [], 0
     for a, b, p in merged:
-        out.append(s[last:a])
-        if mode != "soften": out.append(p)
+        out.append(s[last:a]); out.append(p)
         last = b
     out.append(s[last:])
     t = re.sub(r"\s+([.!?,;])", r"\1", re.sub(r"[ \t]{2,}", " ", "".join(out))).strip()
-    if mode == "soften": t = _tidy(re.sub(r"^\W+", "", t))
     return t, True
 
 def _holdable():
@@ -366,18 +370,18 @@ def preserve(original, transformed, *, hold=True, rescrub=None, only=None, verif
             from . import claim_check, output_guard
             # Assess the intact sentence before a partial deletion leaves an orphan number.
             if claim_check._STORY3.search(S) and claim_check.RESULT in output_guard.guard(S)[1]:
-                R = " ".join(part for part in re.split(r"[,;]\s*(?:but\s+)?", S, flags=re.I)
+                R = " ".join(part for part in re.split(r"(?:,(?!\d{3}(?!\d))|;)\s*(?:but\s+)?", S, flags=re.I)
                              if re.match(r"(?:never|do not|don't|only if|unless|not suitable|not for)\b", part, re.I))
                 if not R:
                     continue
         if verify_restored and R and hold == "soften":
             # Check only the candidate, after removing deceptive language.
             # An independent opt-out clause survives a rejected claim.
-            from . import completeness as _cmq
             clean, _, removed = output_guard.guard(R)
             # A banned fragment cut out of the middle can leave a sentence with a hole in it ("who want to of fat"): never restored.
-            if removed or not clean.strip() or (_cmq.broken_joints(clean) - _cmq.broken_joints(S)):
-                clean = " ".join(part for part in re.split(r"(?:[,;]\s*(?:but\s+)?|\s+but\s+)", R, flags=re.I)
+            from . import clean_text as _ct
+            if removed or not clean.strip() or (_ct.holes(clean) - _ct.holes(S)):
+                clean = " ".join(part for part in re.split(r"(?:(?:,(?!\d{3}(?!\d))|;)\s*(?:but\s+)?|\s+but\s+)", R, flags=re.I)
                                  if re.match(r"(?:never|do not|don't|only if|unless)\b",part,re.I)
                                  and output_guard.guard(part)[0] == part)
             R = clean.strip()

@@ -4,6 +4,7 @@ import { ASK_API } from "@/lib/brand";
 import * as React from "react";
 import { AudioLines, Link2, FileText, Globe, ImageIcon, Loader2, Mic, MonitorSmartphone, Paperclip, Square, Volume2, VolumeX, X, Brain, ExternalLink, Film } from "lucide-react";
 import { api, send } from "@/lib/api";
+import { OutOfCredits, type OutButton } from "@/components/out-of-credits";
 import { cn } from "@/lib/utils";
 import { visibleLabel } from "@/lib/scrub";
 
@@ -182,7 +183,9 @@ export function MicButton({ mic, handsFree, setHandsFree, disabled }: { mic: Ret
 
 /* ---------------- attachments ---------------- */
 export interface Upload { id: string; name: string; ext: string; kind: string; bytes: number; words: number; label?: string; video?: boolean; secs?: number; note?: string; preview?: string | null; excerpt?: string }
-type Pending = Upload & { busy?: boolean; err?: string; key: string; pct?: number; source?: string };
+type Out = { message?: string; button?: OutButton };
+const TOP_UP: OutButton = { label: "Top up credits", page: "/credits" };
+type Pending = Upload & { busy?: boolean; err?: string; out?: Out; key: string; pct?: number; source?: string };
 type Task = { input: File | string; original: boolean; active?: AbortController; failed?: boolean; done?: boolean };
 export const ACCEPT = ".pdf,.docx,.txt,.md,.csv,.json,.vtt,.srt,.html,.htm,.png,.jpg,.jpeg,.webp,.gif,.heic,.heif,.avif,.mp3,.m4a,.aac,.wav,.ogg,.webm,.mp4,.mov,.m4v,.mkv,image/*,video/*,audio/*,application/pdf,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
@@ -214,7 +217,7 @@ export function upload(input: File | string, original: boolean, signal: AbortSig
       if (x.status >= 500) return reject(new Error("The upload service is temporarily unavailable. Retry in a moment."));
       if (x.status === 401) return reject(new Error("Sign in again, then retry."));
       if (x.status === 403) return reject(new Error("Check workspace access or refresh the page and reattach the file."));
-      if (x.status === 402) return reject(new Error("Check your membership and available credits, then retry."));
+      if (x.status === 402) return reject(Object.assign(new Error("Not uploaded. Top up your credits, then retry."), { out: { message: typeof data?.message === "string" ? data.message : undefined, button: data?.button?.label ? data.button : TOP_UP } }));   // v6 P2-7: the same card and button as a chat message with no credits
       if (x.status === 429) return reject(new Error("Uploads are busy. Wait a moment and retry."));
       if (x.status === 413) return reject(new Error("That file is too large. Choose a smaller version."));
       if (x.status === 400) {
@@ -245,13 +248,13 @@ export function useAttachments(original = false) {
       const patch = (partial: Partial<Pending>) => {
         if (queue.get(key) === task) setItems(xs => xs.map(x => x.key === key ? { ...x, ...partial } : x));
       };
-      patch({busy: true, pct: 0, err: undefined});
+      patch({busy: true, pct: 0, err: undefined, out: undefined});
       upload(task.input, task.original, controller.signal, pct => patch({pct})).then(data => {
         task.done = true;
         patch({ ...data, key, busy: false });
       }).catch(e => {
         task.failed = true;
-        patch({busy: false, err: e.message || "Couldn't attach this file."});
+        patch({busy: false, err: e.message || "Couldn't attach this file.", out: e.out});
       }).finally(() => { task.active = undefined; start(); });
     }
   }, []);
@@ -345,6 +348,7 @@ export function AttachChips({ att }: { att: ReturnType<typeof useAttachments> })
     target.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [firstError, att.items.length, att.notice]);
   if (!att.items.length && !att.notice) return null;
+  const out = att.items.find(x => x.out)?.out;
   return (
     <div ref={group} className="flex max-h-[26dvh] flex-wrap gap-2 overflow-y-auto px-4 pt-3" aria-label="Attachments" role="group">
       {att.notice && <div role="alert" className="text-xs text-warn">{att.notice} <button type="button" onClick={att.dismiss} className="underline">Dismiss</button></div>}
@@ -361,6 +365,7 @@ export function AttachChips({ att }: { att: ReturnType<typeof useAttachments> })
           <button type="button" onClick={() => att.remove(x.key)} aria-label={`Remove ${x.name}`} className="grid size-8 shrink-0 place-items-center rounded text-muted-foreground hover:text-foreground"><X size={15} /></button>
         </span>
       ); })}
+      {out && <OutOfCredits className="w-full" message={out.message} button={out.button} />}
     </div>
   );
 }
@@ -452,7 +457,15 @@ export function MemoryCard({ c }: { c: Ev }) {
     </div>
   );
 }
-interface MemItem { id: number; kind: string; text: string; created: number }
+interface MemItem { id: number; kind: string; text: string; created: number; link?: string }
+/** A remembered line as words, not markup: **bold** and [label](link) are drawn, and only links inside the app or https open. */
+export function MemoryText({ text }: { text: string }) {
+  return <>{text.split(/(\*\*[^*\n]+\*\*|\[[^\]\n]+\]\([^)\s]+\))/).map((p, i) => {
+    const l = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(p); const b = /^\*\*([^*]+)\*\*$/.exec(p);
+    if (l) return /^(?:#\/|https:\/\/)/.test(l[2]) ? <a key={i} href={l[2]} className="text-signal hover:underline">{l[1]}</a> : <React.Fragment key={i}>{l[1]}</React.Fragment>;
+    return b ? <strong key={i}>{b[1]}</strong> : <React.Fragment key={i}>{p}</React.Fragment>;
+  })}</>;
+}
 const KIND_LABEL: Record<string, string> = { fact: "About you", preference: "Preferences", goal: "Goals", progress: "Progress", coaching: "Coaching", deliverable: "Things I built", conversation: "Past chats", recommendation: "My recommendations" };
 /** Everything saved about this member, grouped by kind: edit or delete any line, or clear a group. Never expires; private to this member. */
 export function MemoryManager({ startOpen = false, onChange }: { startOpen?: boolean; onChange?: () => void } = {}) {
@@ -480,7 +493,7 @@ export function MemoryManager({ startOpen = false, onChange }: { startOpen?: boo
                   <button className="text-signal" onClick={() => void act(async () => { await send("PATCH", `${A}/memory/${x.id}`, { text: edit.text }); setEdit(null); })}>Save</button>
                   <button className="text-muted-foreground" onClick={() => setEdit(null)}>Cancel</button></>
                 : <>
-                  <span className="min-w-0 flex-1 break-words">{x.text}</span>
+                  <span className="min-w-0 flex-1 break-words"><MemoryText text={x.text} />{x.link && <> <a href={x.link} className="text-signal hover:underline">Open</a></>}</span>
                   <button className="text-[11.5px] text-muted-foreground hover:text-signal" onClick={() => setEdit({ id: x.id, text: x.text })}>Edit</button>
                   <button aria-label="Delete memory" className="text-muted-foreground hover:text-destructive" onClick={() => void act(() => send("DELETE", `${A}/memory/${x.id}`))}><X size={12} /></button></>}
               </li>))}</ul>

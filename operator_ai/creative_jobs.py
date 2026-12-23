@@ -1383,6 +1383,7 @@ def _film(job, gen, retry, base_extra, retries):
     audio = bool(job.get("music") or job.get("speech") or job["kind"] == "presenter"
                  or job.get("ad_style") == "ugc_presenter" or base_extra.get("sound", "on") == "on")
     vl.verify(work, job["requested_seconds"], job["aspect"], audio)
+    work = creative_gate.lift_video(work, C.HIGGSFIELD_QUALITY["video"]["min_short_side"])
     gate = creative_gate.check(work, "video", job["aspect"], "completed")
     return {"ok":gate["ok"], "attempts":attempts + [gate], "path":str(work), "job_id":None}
 
@@ -1971,6 +1972,8 @@ def _run_inhouse(jid, reason=None):
         kit = I.D.kit(j.get("user"))
         order, note = I.D.research_order()
         layout = I.D.lead_layout(copy, kit, order, note, previous)
+        from . import carousel_copy as _ccn
+        I.SLIDES.set(_ccn.count(str(j.get("ask") or "")) if j["kind"] == "carousel" else 0)   # v5 P1-4: "5 slides" is five, cover and end card included
         out = I.make(j["kind"], aspect, copy, jid, layout=layout, dur=I.want_secs(j.get("ask")), user=j.get("user"), kit=kit)
     except Exception as e:   # fix 13 Nov: the real reason (type + plain sentence), never "hit a snag"; credits were given back by inhouse_ad.make
         code, text = I.explain(e)

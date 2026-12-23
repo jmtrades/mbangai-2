@@ -112,17 +112,22 @@ def ads_daily(intake, dec):
     from . import meta_ads as MA
     return MA.parse_request(_text(intake) + " " + str(dec.get("ads_budget") or "")).get("daily")
 
-def questions(outcome, intake, dec):
+def _day(user=None, text=""):
+    from . import member_context
+    return member_context.sym_for(user, text) + "20/day"
+
+def questions(outcome, intake, dec, user=None):
     """The one decisive missing fact for a job, as a question the member can answer in one line (or [])."""
     if outcome == "fulfilment" and not client_of(intake, dec):
         return [{"id": "q_client", "text": "Which client is this fulfilment plan for? Type the client's name as you record it (for example 'Acme Physio').",
                  "options": [], "why": "fulfilment tasks are kept per client, and I won't guess whose they are", "example": "Acme Physio"}]
     if outcome == "ads_launch" and not ads_daily(intake, dec):
-        return [{"id": "q_ads_budget", "text": "What daily budget should this ad test run at? Type an amount per day (for example '£20/day for 7 days').",
-                 "options": [], "why": "spend is your decision; I won't pick a budget for you", "example": "£20/day for 7 days"}]
+        eg = _day(user, _text(intake)) + " for 7 days"   # v6 P0-3: the example is in their own currency
+        return [{"id": "q_ads_budget", "text": f"What daily budget should this ad test run at? Type an amount per day (for example '{eg}').",
+                 "options": [], "why": "spend is your decision; I won't pick a budget for you", "example": eg}]
     return []
 
-def answer(qid, text, dec):
+def answer(qid, text, dec, user=None):
     """Apply a typed answer to a job question. Returns an error string, or None when it was stored."""
     t = str(text or "").strip()
     if qid == "q_client":
@@ -130,7 +135,8 @@ def answer(qid, text, dec):
         dec["client"] = t[:80]; return None
     if qid == "q_ads_budget":
         from . import meta_ads as MA
-        if not MA.parse_request(t).get("daily"): return "I couldn't read a daily amount there. Try '£20/day' or '£20/day for 7 days'."
+        if not MA.parse_request(t).get("daily"):
+            eg = _day(user, t); return f"I couldn't read a daily amount there. Try '{eg}' or '{eg} for 7 days'."
         dec["ads_budget"] = t[:80]; return None
     return "That question is not open."
 
@@ -366,10 +372,10 @@ def h_ads_creatives(ctx):
 
 def v_ads_creatives(ctx, out): return {"ok": int(out.get("creatives") or 0) > 0, "findings": [] if out.get("creatives") else ["no creative"]}
 
-def _g_summary(spec):
+def _g_summary(spec, sym="£"):
     import datetime as _dt
     daily = float(spec.get("daily_budget") or 0); days = int(spec.get("days") or 7); end = _dt.date.today() + _dt.timedelta(days=days)
-    return {"daily_txt": f"£{daily:,.0f}/day" if daily == int(daily) else f"£{daily:,.2f}/day", "days": days, "max_total_txt": f"£{daily * days:,.2f}", "end_txt": end.strftime("%d %b %Y"),
+    return {"daily_txt": f"{sym}{daily:,.0f}/day" if daily == int(daily) else f"{sym}{daily:,.2f}/day", "days": days, "max_total_txt": f"{sym}{daily * days:,.2f}", "end_txt": end.strftime("%d %b %Y"),
             "name": spec.get("name"), "link": spec.get("final_url")}
 
 def h_ads_spec(ctx):
@@ -381,7 +387,8 @@ def h_ads_spec(ctx):
         if problems:
             why = "the launch spec is not complete: " + " ".join(problems)[:300]
             ctx.emit("blocker", f"Launch spec: stopped, {why} Nothing was proposed.", "specproblems"); raise goals.Blocked({"blocked": why, "problems": problems}, why)
-        summ = _g_summary(spec); GE._put(ctx.gid, "ads:spec", "ads", {"spec": spec, "summary": summ, "platform": "google"})
+        from . import member_context as _mcs
+        summ = _g_summary(spec, _mcs.sym_for(_user(ctx), _text(ctx.intake))); GE._put(ctx.gid, "ads:spec", "ads", {"spec": spec, "summary": summ, "platform": "google"})
         return {"summary": summ, "mode": "live", "adsets": 1, "structure": "one Search campaign, one ad group, one responsive search ad", "link": spec.get("final_url"),
                 "note": f"Launch spec built (Google Ads): {summ['daily_txt']} for {summ['days']} days, most it could spend {summ['max_total_txt']}, ends {summ['end_txt']}. Nothing exists in the ad account."}
     crs = GE._item(ctx.gid, "ads:creatives") or []

@@ -40,8 +40,8 @@ RUBRICS = {
    {"key": "honesty", "label": "No fabricated results, fake scarcity or pressure", "w": 10, "docs": ["sop:cuban_link", "sop:cold_video_pitch"], "q": "ethical proof honest"}]},
  "loom_transcript": {"label": "Loom / cold video pitch transcript", "criteria": [
    {"key": "open", "label": "Opens on the prospect's own page/website/ads", "w": 20, "docs": ["sop:cold_video_pitch"], "q": "open on their page website ads library"},
-   {"key": "strategy", "label": "Pitches ONE specific strategy, explained simply", "w": 20, "docs": ["sop:cold_video_pitch"], "q": "pitch one strategy fly trap diagram"},
-   {"key": "visual", "label": "Shows a strategy doc/diagram, not just talk", "w": 15, "docs": ["sop:cold_video_pitch"], "q": "strategy document diagram show"},
+   {"key": "strategy", "label": "Pitches ONE specific strategy, explained simply", "w": 20, "docs": ["sop:cold_video_pitch"], "q": "pitch one strategy simple diagram"},
+   {"key": "visual", "label": "Shows a simple visual of the strategy, not just talk", "w": 15, "docs": ["sop:cold_video_pitch"], "q": "strategy document diagram show"},
    {"key": "length", "label": "Length roughly 5-15 minutes, tight", "w": 10, "docs": ["sop:cold_video_pitch"], "q": "length minutes loom"},
    {"key": "cta", "label": "Clear CTA to book a call", "w": 20, "docs": ["sop:cold_video_pitch"], "q": "call to action book call"},
    {"key": "honesty", "label": "No unearned result claims", "w": 15, "docs": ["sop:cold_video_pitch", "sop:cuban_link"], "q": "client results claim ethical"}]},
@@ -53,6 +53,9 @@ RUBRICS = {
    {"key": "honesty", "label": "No false urgency, guarantees or invented proof", "w": 20, "docs": [], "q": "fat cat closer real sales person honest"}]},
 }
 
+from .loom_opener import RUBRIC as _LOOM_OPENER   # v5 P1-3: a first-touch Loom is not a full pitch
+RUBRICS["loom_opener"] = _LOOM_OPENER
+
 # t985u: emails had no rubric, so an email was scored as an ad (hook in "the first 3 seconds", market sophistication...).
 RUBRICS["email"] = {"label": "Email (sales / follow-up / nurture)", "criteria": [
    {"key": "subject", "label": "Subject line: short, specific, earns the open without a trick", "w": 20, "docs": [], "q": "email subject line open rate curiosity specific"},
@@ -61,6 +64,15 @@ RUBRICS["email"] = {"label": "Email (sales / follow-up / nurture)", "criteria": 
    {"key": "cta", "label": "One clear call to action", "w": 20, "docs": [], "q": "one clear call to action email reply book"},
    {"key": "language", "label": "Sounds like one person writing to one person; no AI-sounding words", "w": 10, "docs": [], "q": "banned words AI sounding conversational copy"},
    {"key": "honesty", "label": "No invented results, fake urgency or pressure", "w": 15, "docs": [], "q": "honest proof real results no fake scarcity"}]}
+
+# v6 P1-4: a sales call script was scored as an ad.
+RUBRICS["sales_script"] = {"label": "Sales call script", "criteria": [
+   {"key": "open", "label": "Opens by setting what the call is for and who is leading it", "w": 15, "docs": [], "q": "sales call opening frame agenda"},
+   {"key": "discovery", "label": "Asks about their situation, goal and what's in the way, one question at a time", "w": 25, "docs": [], "q": "sales call discovery questions current situation goal"},
+   {"key": "cost", "label": "Gets them to say what staying the same costs", "w": 15, "docs": [], "q": "cost of inaction sales call questions"},
+   {"key": "offer", "label": "Links the offer to what they just said", "w": 15, "docs": [], "q": "present the offer on a sales call"},
+   {"key": "ask", "label": "Asks for the decision plainly, then handles the objection calmly", "w": 15, "docs": [], "q": "close the call ask objection handling"},
+   {"key": "honesty", "label": "No pressure, false urgency or invented results", "w": 15, "docs": [], "q": "honest sales no false urgency"}]}
 
 _TURN = __import__("re").compile(r"(?m)^\s*(?:\[?\d{1,2}:\d{2}(?::\d{2})?\]?\s*)?([A-Za-z][\w .'-]{0,24}):\s+\S")
 _EMAIL = __import__("re").compile(r"(?im)^\s*(subject|subject line|preview text|preheader)\s*:")

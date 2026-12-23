@@ -138,6 +138,8 @@ def premise_lines(text, tid=None, before=None, ads_connected=False):
 def answer_live(turn, tid, user, text):
     """True when the turn was answered here: a live-numbers question with an account that isn't connected, or a false premise."""
     if getattr(turn, "att_kinds", None): return False
+    from . import scenario_math   # v5 P0-3: "if I spend $6,000 at $40 CPL..." is a sum on the member's own numbers, not a claim about an account
+    if scenario_math.is_hypothetical(text): return False
     need = live_sources(text)
     topic = earlier_topic(text); fig = asserted_metric(text)
     if fig and "meta_ads" not in need and _MINE.search(text or ""): need = ["meta_ads"] + need   # "why did my campaign hit a 6.4x ROAS": the figure needs a real account behind it
@@ -179,6 +181,8 @@ ACTIONS = (
 def requested_actions(text):
     """The distinct outside actions one message asks for: [(key, connection id, matched words)]."""
     t = text or ""; out = []
+    from . import scenario_math
+    if scenario_math.is_hypothetical(t): return []   # "if I run $6k of ads at a $40 CPL" launches nothing
     if re.search(r"\b(?:write|draft|compose|prepare|outline|script|plan)\b", t, re.I) or re.match(r"\s*(?:how|should|can\s+i|could\s+i|what|why|when|is\s+it)\b", t, re.I): return []
     for key, cid, rx, _ in ACTIONS:
         m = rx.search(t)

@@ -165,7 +165,7 @@ def echo(t):
     m = re.match(r"^([\w ']{1,40}:)\s*(.*)$", t, re.S); lead, body = (m.group(1), m.group(2)) if m else ("", t)
     if not mbang._outcome(t): out = t
     else:
-        keep = [c for c in re.split(r",\s*|;\s*", body) if c.strip() and not mbang._outcome(c)]
+        keep = [c for c in re.split(r",(?!\d{3}(?!\d))\s*|;\s*", body) if c.strip() and not mbang._outcome(c)]
         out = ((lead + " " if lead else "") + ", ".join(keep)) if keep else None
     if out is not None and _guard_keeps(out): return out
     return (lead[:-1] + " (saved)") if lead else "Saved (shown without the result claim)"
@@ -324,7 +324,7 @@ def list_(user, kinds=None, limit=500):
     rows = db.q(f"SELECT * FROM member_memory WHERE username=? AND kind IN ({','.join('?' * len(kinds))}) AND {LIVE} ORDER BY updated DESC, id DESC LIMIT ?", (user, *kinds, limit))
     out = []
     for r in rows:   # never surface a template slot (rows saved before the save-time filter)
-        if r["source"] == "auto" and r["kind"] in ABOUT and scenario(r["text"]): continue
+        if r["source"] == "auto" and r["kind"] in ABOUT and (scenario(r["text"]) or task_prompt(r["text"])): continue
         x = _row(r); t = scrub(x["text"])
         if t is None: continue
         if x.get("source") == "auto":
@@ -333,6 +333,9 @@ def list_(user, kinds=None, limit=500):
             t = plain_title(_shown(t))
             if re.fullmatch(r"dl:\d+", x.get("key") or ""):
                 x["link"] = "#/deliverables?id=" + x["key"][3:]
+            if x["kind"] == "coaching":
+                from . import display_request as _dr
+                t = _dr.coaching_note(t)   # v5 P0-6: notes saved earlier lose source labels and cut-off fragments when read
             if not t.strip(): continue
         x["text"] = x["fact"] = t; out.append(x)
     return out
@@ -414,10 +417,19 @@ def scenario(text):
     return bool(_THIRD_PARTY.search(text or "") or _EXAMPLE.search(text or ""))
 
 
+# v5 P2-1: "DEMO TEST: Write a 3-step outreach sequence ... always include a CTA" was saved as a standing preference
+_TASK_LABEL = re.compile(r"^\s*(?:(?:demo|test|qa|sample|task|prompt|brief|request)\b[\s:#\d-]*)+(?:[:\-\u2013]\s*)", re.I)
+_TASK_VERB = re.compile(r"^\s*(?:please\s+)?(?:write|build|create|make|draft|design|generate|give|produce|plan|review|analy[sz]e|summari[sz]e)\b", re.I)
+def task_prompt(text):
+    """A labelled test or task prompt: something to do once, never a fact or a preference."""
+    m = _TASK_LABEL.match(text or "")
+    return bool(m and (re.match(r"\s*(?:demo|qa)?\s*test\b", m.group(0), re.I) or _TASK_VERB.match((text or "")[m.end():])))
+
+
 def extract(text):
     """[(kind, text, key)] picked up from what the member said about themselves. Questions and requests are skipped."""
     out = []
-    if not text or len(text) > 4000 or scenario(text): return out
+    if not text or len(text) > 4000 or scenario(text) or task_prompt(text): return out
     style_only = None
     for s in _sentences(text):
         if s.endswith("?") or _Q.match(s) or _QMID.search(s) or _secret(s): continue
@@ -451,7 +463,7 @@ def _summary(turn):
     title = (db.q("SELECT title FROM threads WHERE id=?", (turn.tid,), one=True) or {}).get("title") or "Chat"
     if mixed or scenario(title): title = "Chat"
     first = _clean(re.sub(r"\[Attached[^\]]*\][\s\S]*", "", us[0] if us else turn.user_text or ""), 140)
-    last = _clean(turn.user_text, 140)
+    last = _clean(re.sub(r"\[Attached[^\]]*\][\s\S]*", "", us[-1] if us else turn.user_text or ""), 140)   # v5 P2-1: the member's own latest words
     from . import member_face
     reply = _clean(member_face.presentation(turn.text or ""), 480)
     d = time.strftime("%d %b %Y", time.localtime())
@@ -491,9 +503,9 @@ def after_turn(turn, status="done"):
         pasted = scoped or is_pasted(txt, tools)
         for kind, t, key in ([] if pasted else extract(txt)): _auto(u, kind, t, "auto", turn.tid, key)
         if "coach" in tools and turn.text and not scoped:
-            from . import member_face
-            gist = _clean(re.sub(r"\[[A-Z]{1,2}\d+\]|[*#>`_]", "", member_face.presentation(turn.text)), 220)
-            _auto(u, "coaching", f"Coaching ({time.strftime('%d %b %Y')}): you asked \"{_clean(txt, 140)}\". Gist: {gist}",
+            from . import member_face, display_request as _dr
+            gist = _dr.gist(member_face.presentation(turn.text))   # v5 P0-6: one whole sentence, or none
+            _auto(u, "coaching", f"Coaching ({time.strftime('%d %b %Y')}): you asked \"{_clean(txt, 140)}\"." + (f" Gist: {gist}" if gist else ""),
                  "auto", turn.tid)
         for e in evs:
             if e.get("t") == "deliverable" and e.get("id"):

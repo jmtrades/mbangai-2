@@ -14,7 +14,7 @@ INVENTED_STAT = re.compile(r"\b\d[\d,]*\+?\s+(?:(?:busy|happy|real|other|local|w
 RESULT_CLAIM = re.compile(r"\b(?:lose|drop|shed|make|earn|add|double|triple)\s+(?:up to\s+)?[£$]?\d[\d,.]*\s*(?:kg|kgs|lbs?|pounds|stone|dress sizes?|k|%|x)?\s*(?:in|within)\s+\d+\s*(?:days?|weeks?|months?)\b", re.I)
 CLAIMS = re.compile(r"\b(?:guaranteed?|make \$?\d[\d,]*k?\s*(?:/|per|a)\s*(?:month|week|day)|\d+x your (?:income|revenue)|get rich|risk[- ]free income)\b", re.I)
 FAKE_PROOF = re.compile(r"[\"\u201c][^\"\u201d]{10,200}[\"\u201d]\s*[-\u2014]\s*[A-Z][a-z]+ [A-Z]\.?", re.M)
-DISCLOSURE = "_Drafted by AI from your profile and the course playbook. Review before you use it; nothing has been sent or published._"
+DISCLOSURE = "_Drafted by MBang AI from your profile and what you asked for. Review before you use it; nothing has been sent or published._"
 MEMBER_DISCLOSURE = "_Drafted by AI from your profile and the built-in growth method. Review before you use it; nothing has been sent or published._"   # fix4: members never see 'course'
 PROGRAMME_DISCLOSURE = "_Drafted by MBang AI from your profile and what you asked for. Review before you use it; nothing has been sent or published._"
 def disclosure():
@@ -164,12 +164,19 @@ def _stat_sub(m):
     return m.group(0) if n and n.group(0).replace(",", "") in _ALLOW.get() else "[PROOF: your real number]"
 
 
+def tainted(t):
+    """True when the text carries an income, guarantee or promised-result claim (a generated idea or hook built on one is not used)."""
+    t = str(t or ""); return bool(CLAIMS.search(t) or RESULT_CLAIM.search(t))
+
+
 def scrub(t):
+    """v6 P0-4: a claim is rewritten out of its sentence; the reader never sees a "[claim removed: ...]" token or a hole."""
+    from .. import claim_clean
     t = str(t or "")
     if member(): t = NAMES.sub("the programme", t)
-    t = CLAIMS.sub("[claim removed: no income or guarantee claims]", t)
+    t = claim_clean.drop(claim_clean.strip(t), CLAIMS)
     t = FAKE_PROOF.sub("[testimonial placeholder: use a real, consented quote]", t)
-    t = RESULT_CLAIM.sub("[claim removed: no promised results]", t)
+    t = claim_clean.drop(t, RESULT_CLAIM)
     return INVENTED_STAT.sub(_stat_sub, t)
 
 def ai_json(system, prompt, max_tokens=1400):
