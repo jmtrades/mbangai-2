@@ -178,6 +178,8 @@ _WEBINAR = re.compile(r"\b(?:webinar|workshop|masterclass|live\s+training)\b", r
 _LEADS = re.compile(r"\b(?:leads?|prospects?|people|everyone|no[- ]?shows?|enquir\w+|inquir\w+|contacts?)\b", re.I)
 _CHANNEL = re.compile(r"\b(?:whats\s?app|sms|text|e-?mail|dm|message)\b", re.I)
 _ONE_PERSON = re.compile(r"\b(?:named|called)\s+[A-Z]|\b(?:to|for)\s+(?!A\b|I\b|An\b|The\b|My\b|Our\b|Meta\b|Facebook\b|Instagram\b|LinkedIn\b|TikTok\b|Google\b|YouTube\b|WhatsApp\b)[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\b(?!\s+(?:ads?|coaches|clients|leads|owners))")
+_WELCOME = re.compile(r"\b(?:welcome|onboarding|on-?boarding|kick-?off)\b", re.I)
+_CLIENT = re.compile(r"\b(?:clients?|customers?|members?|students?)\b", re.I)
 _REPORT_TEMPLATE = re.compile(r"\b(?:report|update|recap|summary)\b", re.I)
 _TEMPLATE = re.compile(r"\b(?:templates?|example|sample|format|layout|skeleton|blank)\b", re.I)
 
@@ -210,6 +212,7 @@ def chat_copy(text, user=None):
     t = str(text); about = w["about"]; every = f"{w['adj']} {about}"
     if _SEQUENCE.search(w["adj"]) or re.match(r"\W*" + _SEQUENCE.pattern, about, re.I): return None
     if re.search(r"\b(?:and|then|plus)\s+(?:send|schedule|post|publish|launch|run|queue|book)\b", about, re.I): return None
+    if w["format"] == "email" and _WELCOME.search(every) and _CLIENT.search(every) and not re.search(r"\bemails\b", t, re.I): return {**w, "job": "welcome"}
     if _WEBINAR.search(every) and w["format"] in ("email", "subject", "sms", "dm", "post", "caption"):
         if user is not None and w["format"] != "subject" and _has_webinar(user): return None   # their real webinar has its own emails: the webinar tool shows and queues them
         return {**w, "job": "webinar"}
@@ -257,6 +260,34 @@ def route(text, user=None):
     return None
 
 
+_TOOL_WORD = re.compile(r"\b(?:calculators?|trackers?)\b", re.I)
+_A_FILE = re.compile(r"\b(?:excel|xlsx?|spread\s?sheets?|google\s+sheets?|sheets?|csv|pdf|word|docx?|notion|airtable|template|printable)\b", re.I)
+_MY_WEEK = re.compile(r"^\W*" + _POLITE + r"(?:summari[sz]e|sum\s+up|recap|give\s+me\s+(?:a\s+)?(?:summary|recap)\s+of)\s+(?:my|this|the|last)\s+week\b[^\n]{0,40}$", re.I)
+_LOW = re.compile(r"\bmy\s+(?:[\w'-]+\s+){0,3}?(?:rates?|leads?|calls?|sales|conversions?|ctr|cpl|cpa|roas|bookings?|engagement|views|numbers|revenue|profit|show[- ]?ups?|retention|churn)\s+(?:is|are|has|have|keeps?|went|looks?|seems?)\s+"
+                  r"(?:\w+\s+){0,3}?(?:low|bad|down|dropp\w+|terrible|awful|poor|high|stuck|flat|falling|fell|rubbish|weak|slow|dead|tank\w+|declin\w+)\b", re.I)
+_HELP_WITH = re.compile(r"^\W*(?:hey\W+|hi\W+)?(?:i\s+)?(?:(?:really\s+)?(?:need|want|could\s+use)\s+(?:some\s+|your\s+)?(?:help|advice)|(?:can\s+you\s+|please\s+)?help(?:\s+me)?|(?:i'?m|i\s+am)\s+(?:struggling|stuck))\s+(?:with|on)\s+(?:my|our|the)\s+[\w' -]{3,60}[.!?]*$", re.I)
+
+
+def mini_app(text):
+    """"make me a tracker for my leads", "build a calculator that shows my cost per booked call": a working page, never a written plan."""
+    t = str(text or "").strip()
+    if not t or len(t) > 600 or "[Attached " in t or not _TOOL_WORD.search(t) or _A_FILE.search(t) or is_advice(t): return None
+    from . import tools_builder
+    if not tools_builder.detect(t): return None
+    return {"action": "tools", "say": "", "calls": [{"tool": "mini_app", "request": t}]}, "fast"
+
+
+def _instead_of_menu(got, text):
+    """The "what do you want me to build first?" menu is for a message that says nothing. One that names the problem gets coached on it."""
+    p = got[0] if isinstance(got, tuple) else got
+    if not (isinstance(p, dict) and p.get("action") == "clarify" and (_LOW.search(text or "") or _HELP_WITH.match(text or ""))): return got
+    return {"action": "tools", "say": "", "calls": [{"tool": "coach", "question": str(text).strip()}]}, "coach"
+
+
+def _week(text):
+    return ({"action": "tools", "say": "", "calls": [{"tool": "report_now"}]}, "fast") if _MY_WEEK.match(str(text or "")) else None
+
+
 def _numbers(text):
     from . import adset_diagnosis
     return ({"action": "tools", "say": "", "calls": [{"tool": "ad_sets", "text": str(text).strip()}]}, "answer") if adset_diagnosis.answer(text) else None
@@ -268,5 +299,5 @@ def routed(fn):
 
     @functools.wraps(fn)
     def plan(text, tid, user):
-        return route(text, user) or _numbers(text) or guard(fn(text, tid, user), text)
+        return route(text, user) or _numbers(text) or mini_app(text) or _week(text) or _instead_of_menu(guard(fn(text, tid, user), text), text)
     return plan

@@ -79,18 +79,6 @@ def drop(text, rx):
     return _lines(text, rx, True) if text and rx.search(text) else text
 
 
-def shown(text):
-    """strip() for text on its way to a screen. The owner's own working copy keeps its "[cut: ...]" / "[rewrite: ...]" fill-ins to act on
-    (every download and every member view is clean of them)."""
-    if not isinstance(text, str) or "[" not in text or not MARK.search(text): return text
-    try:
-        from . import tenancy
-        member = tenancy.is_client()
-    except Exception: member = True
-    if member: return strip(text)
-    return _lines(re.sub(MARK.pattern.split("|")[0], "\x01", text, flags=re.I), re.compile("\x01"), False)
-
-
 def strip(text):
     if not isinstance(text, str) or "[" not in text or not MARK.search(text): return text
     return _lines(MARK.sub("\x01", text), re.compile("\x01"), False)

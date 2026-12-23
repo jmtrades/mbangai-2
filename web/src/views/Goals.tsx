@@ -1,12 +1,14 @@
 import { refreshFailed } from "@/components/ActionNotice";
-/* Goals and swarms: every goal run, each agent on its team, the job it has, its live status and what it produced.
+/* Goals: every goal, planned or run by a team, in one list. For a team run:  each agent on its team, the job it has, its live status and what it produced.
    Polls while a run is active. Outward steps only ever land in the approval queue; booking invites are approval-gated too. */
 import * as React from "react";
 import { CalendarClock, Check, CircleDashed, Clock, Loader2, MessageSquareReply, ShieldCheck, Square, X } from "lucide-react";
-import { api, ApiError, type Me } from "@/lib/api";
+import { api, ApiError, when, type Me } from "@/lib/api";
 import { clipWords } from "@/lib/format";
 import { ASK_API } from "@/lib/brand";
-import { Empty, ErrorBox, PageHeader } from "@/components/ui";
+import { Badge, Empty, ErrorBox, PageHeader, Skeleton } from "@/components/ui";
+import { TextArea } from "@/components/form";
+import { Detail, EP, msg, STATUS, tone, type EngineRow } from "@/views/GoalRuns";
 import { GoalCard } from "@/components/GoalCard";
 import { KitPanel, LiveBar, type SiteKit } from "@/components/SiteCard";
 
@@ -15,7 +17,7 @@ interface Step { id: string; role: string; tool: string; label: string; status: 
 interface Run { id: string; goal: string; kind: string; status: string; steps: Step[]; board: { role: string; key: string; value: unknown }[];
   team: { role: string; label: string; status: string; now: string; steps: number; done: number }[]; used: Any; budget: Any;
   progress: { done: number; total: number } }
-interface Row { id: string; goal: string; kind: string; status: string; created: number; progress: { d: number | null; n: number } }
+interface Row { id: string; goal: string; kind: string; status: string; created: number; updated?: number; progress: { d: number | null; n: number } }
 interface Offer { qid?: number; lead_id?: number; slots?: { label: string; start?: string }[]; blocked?: boolean }
 
 const G = `${ASK_API}/goals`;
@@ -115,43 +117,74 @@ function Agents({ run }: { run: Run }) {
   );
 }
 
+type Item = { key: string; title: string; status: string; tone: "ok" | "warn" | "bad" | "neutral"; at: number; sub?: string };
+const RUN_STATUS: Record<string, string> = { waiting_approval: "Needs your approval", running: "working", queued: "queued", done: "reached", failed: "stopped", paused: "paused", cancelled: "cancelled" };
+/** "?goal=" and "?run=" open one goal; the id alone (an engine id starts "ge_") works too. */
+const fromHash = () => { const q = new URLSearchParams(location.hash.split("?")[1] ?? ""); const g = q.get("goal"), r = q.get("run"); return g ? `goal:${g}` : r ? `run:${r}` : ""; };
+
+function RunDetail({ id, reload, onArchived }: { id: string; reload: () => void; onArchived: () => void }) {
+  const [run, setRun] = React.useState<Run | null>(null); const [busy, setBusy] = React.useState(false); const [note, setNote] = React.useState("");
+  const one = React.useCallback(() => { api<Run>(`${G}/${id}`).then(setRun).catch(() => refreshFailed("Could not check the goal status. Refresh to try again.")); }, [id]);
+  React.useEffect(() => { one(); }, [one]);
+  React.useEffect(() => { if (run && !ACTIVE.has(run.status)) return; const t = setInterval(() => { one(); reload(); }, 4000); return () => clearInterval(t); }, [run?.status, one, reload]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (!run) return <p className="text-[13px] text-muted-foreground"><Loader2 size={13} className="inline animate-spin" /> Loading…</p>;
+  const archive = () => { setBusy(true); setNote(""); api(`${G}/${id}/archive`, {}).then(onArchived).catch((e) => { setNote(msg(e)); setBusy(false); }); };
+  return <>
+    <GoalCard key={run.id} c={{ run_id: run.id, goal: run.goal, status: run.status }} />
+    {!ACTIVE.has(run.status) && run.status !== "paused" && <div className="mt-3"><button type="button" className={btn} disabled={busy} onClick={archive}>Archive</button></div>}
+    {note && <p role="alert" className="mt-2 text-[12.5px] text-bad">{note}</p>}
+    <Agents run={run} />
+    <Booking run={run} reload={one} />
+  </>;
+}
+
+/** v6 P1-16: every goal in one place. A goal with a plan and a team run used to have a screen each (#/goal-engine and #/goals). */
 export default function Goals({ me }: { me: Me; go: (k: string) => void }) {
-  void me;
-  const [rows, setRows] = React.useState<Row[] | null>(null); const [err, setErr] = React.useState<unknown>(null);
-  const [sel, setSel] = React.useState<string>(() => new URLSearchParams(location.hash.split("?")[1] ?? "").get("run") ?? "");
-  const [run, setRun] = React.useState<Run | null>(null);
-  const [goal, setGoal] = React.useState(""); const [busy, setBusy] = React.useState(false); const [msg, setMsg] = React.useState("");
-  const list = React.useCallback(() => api<{ runs: Row[] }>(G).then((r) => { setRows(r.runs); setSel((s) => s || r.runs[0]?.id || ""); }).catch(setErr), []);
-  const one = React.useCallback(() => { if (sel) api<Run>(`${G}/${sel}`).then(setRun).catch(() => refreshFailed("Could not check the goal status. Refresh to try again.")); }, [sel]);
-  React.useEffect(() => { list(); }, [list]);
-  React.useEffect(() => { setRun(null); one(); }, [one]);
-  React.useEffect(() => { if (run && !ACTIVE.has(run.status)) return; const t = setInterval(() => { one(); list(); }, 4000); return () => clearInterval(t); }, [run?.status, one, list]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const start = () => { setBusy(true); setMsg("");
-    api<Run>(G, { goal }).then((r) => { setGoal(""); setSel(r.id); list(); }).catch((e) => setMsg(e instanceof ApiError ? e.message : "Try again.")).finally(() => setBusy(false)); };
+  const teams = me.features.includes("ads");   // the team runs' own access, as before
+  const [engine, setEngine] = React.useState<EngineRow[] | null>(null); const [runs, setRuns] = React.useState<Row[]>([]); const [err, setErr] = React.useState<unknown>(null);
+  const [sel, setSel] = React.useState(fromHash);
+  const [goal, setGoal] = React.useState(""); const [crit, setCrit] = React.useState(""); const [busy, setBusy] = React.useState(false); const [note, setNote] = React.useState(""); const [bad, setBad] = React.useState("");
+  const load = React.useCallback(() => Promise.all([api<{ goals: EngineRow[] }>(EP), teams ? api<{ runs: Row[] }>(G) : Promise.resolve({ runs: [] as Row[] })])
+    .then(([e, r]) => { setEngine(e.goals); setRuns(r.runs); setErr(null); }).catch(setErr), [teams]);
+  React.useEffect(() => { load(); }, [load]);
+  React.useEffect(() => { const on = () => { const k = fromHash(); if (k) setSel(k); }; addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
+  const open = (k: string) => { setSel(k); setNote(""); const [t, id] = [k.slice(0, k.indexOf(":")), k.slice(k.indexOf(":") + 1)]; location.hash = `/goals?${t}=${encodeURIComponent(id)}`; };
+  const items: Item[] = [
+    ...(engine ?? []).map((g): Item => ({ key: `goal:${g.id}`, title: g.title, status: STATUS[g.status] ?? g.status.replace(/_/g, " "), tone: tone(g.status), at: g.updated })),
+    ...runs.map((r): Item => ({ key: `run:${r.id}`, title: r.goal, status: RUN_STATUS[r.status] ?? r.status.replace(/_/g, " "), tone: tone(r.status), at: r.updated ?? r.created, sub: `${KIND[r.kind] ?? "Team"} · ${r.progress?.d ?? 0} of ${r.progress?.n ?? 0} steps` })),
+  ].sort((a, b) => b.at - a.at);
+  const start = () => {
+    setBusy(true); setBad(""); setNote("");
+    const done = (k: string) => { setGoal(""); setCrit(""); open(k); return load(); };
+    api<{ id: string }>(EP, { outcome: goal, success_criteria: crit.split("\n").map((s) => s.trim()).filter(Boolean) }).then((g) => done(`goal:${g.id}`))
+      // a job the planner has no plan for ("find me 10 prospects and draft openers") goes to the team, as it did on its own screen
+      .catch((e) => { if (!(teams && e instanceof ApiError && e.status === 422)) throw e; return api<Run>(G, { goal }).then((r) => done(`run:${r.id}`)); })
+      .catch((e) => setBad(msg(e))).finally(() => setBusy(false));
+  };
+  const archived = () => { setSel(""); location.hash = "/goals"; setNote("Archived. It's off your list, and its record is kept."); load(); };
+  const cur = sel || items[0]?.key || "";
+  const [type, id] = [cur.slice(0, cur.indexOf(":")), cur.slice(cur.indexOf(":") + 1)];
   return (
     <div>
-      <PageHeader eyebrow="Goals and swarms" title="Your AI team at work"
-        subtitle="Give a goal in plain words. A small team of agents plans it, works in parallel and reports back. Anything that would go out, be booked or spend money waits for your approval." />
-      <div className="mb-6 flex flex-wrap gap-2">
-        <input aria-label="Goal in plain words" className="min-w-0 basis-[18rem] flex-1 rounded-full border border-border bg-card px-4 py-2 text-[14px]" placeholder="e.g. find me 10 prospects and draft openers" value={goal} onChange={(e) => setGoal(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && goal.trim()) start(); }} data-testid="goal-input" />
-        <button type="button" className={btn} disabled={busy || !goal.trim()} onClick={start}>{busy ? <Loader2 size={12} className="animate-spin" /> : null} Start goal</button>
-      </div>
-      {msg && <p className="-mt-4 mb-4 text-[12.5px] text-bad">{msg}</p>}
-      {err ? <ErrorBox error={err} /> : rows && rows.length === 0 ? <Empty title="No goals yet" hint="Try “hire me a video editor”, “find me 10 prospects and draft openers” or “launch a VSL funnel and ads for my programme”." /> : null}
-      {rows && rows.length > 0 && <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-1.5" data-testid="goal-list">{rows.map((r) => (
-          <li key={r.id} className="min-w-0"><button type="button" onClick={() => { setSel(r.id); location.hash = `/goals?run=${r.id}`; }}
-            className={`block w-full min-w-0 overflow-hidden rounded-[12px] border px-3 py-2 text-left text-[13px] ${r.id === sel ? "border-signal bg-signal/[0.06]" : "border-border bg-card hover:border-foreground/30"}`}>
-            <span className="flex min-w-0 items-center gap-2"><Dot s={r.status} /><span className="min-w-0 truncate font-medium">{r.goal}</span></span>
-            <span className="mt-0.5 block text-[11.5px] text-muted-foreground">{KIND[r.kind] ?? r.kind} · {nice(r.status)} · {r.progress?.d ?? 0}/{r.progress?.n ?? 0} steps</span></button></li>))}</ul>
-        <div>
-          {run ? <>
-            <GoalCard key={run.id} c={{ run_id: run.id, goal: run.goal, status: run.status }} />
-            <p className="mt-3 text-[12px] text-muted-foreground">Planned by {String(run.used?.planner ?? "rules") === "ai" ? "AI" : "rules"}{Number(run.budget?.ai_tokens ?? 0) > 0 ? ` · AI tokens ${Number(run.used?.ai_tokens ?? 0)} of ${Number(run.budget?.ai_tokens)}` : " · no AI token budget on this run"}</p>
-            <Agents run={run} />
-            <Booking run={run} reload={one} />
-          </> : sel ? <p className="text-[13px] text-muted-foreground"><Loader2 size={13} className="inline animate-spin" /> Loading…</p> : null}
+      <PageHeader eyebrow="Goals" title="Goals"
+        subtitle="Say the result you want in plain words. It plans the work, does the safe parts and reports back. Anything that would go out, be booked or spend money waits for your approval." />
+      <div className="mb-6 grid gap-2">
+        <div className="flex flex-wrap gap-2">
+          <input aria-label="Goal in plain words" className="min-w-0 basis-[18rem] flex-1 rounded-full border border-border bg-card px-4 py-2 text-[14px]" placeholder="e.g. qualify our inbound enquiries and get them ready to book" value={goal} onChange={(e) => setGoal(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && goal.trim() && !busy) start(); }} data-testid="goal-input" />
+          <button type="button" className={btn} disabled={busy || !goal.trim()} onClick={start}>{busy ? <Loader2 size={12} className="animate-spin" /> : null} Start goal</button>
         </div>
+        {goal.trim() && <TextArea aria-label="How you'll know it worked, one per line" rows={2} value={crit} onChange={(e) => setCrit(e.target.value)} placeholder="How you'll know it worked, one per line (optional)" />}
+        {bad && <p role="alert" className="text-[12.5px] text-bad">{bad}</p>}
+        {note && <p role="status" className="text-[12.5px] text-muted-foreground">{note}</p>}
+      </div>
+      {err ? <ErrorBox error={err} /> : engine === null ? <Skeleton className="h-24" /> : items.length === 0 ? <Empty title="No goals yet" hint="Try “hire me a video editor”, “find me 10 prospects and draft openers” or “launch a VSL funnel and ads for my programme”." /> : null}
+      {items.length > 0 && <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-1.5" data-testid="goal-list">{items.map((r) => (
+          <li key={r.key} className="min-w-0"><button type="button" aria-current={r.key === cur || undefined} onClick={() => open(r.key)}
+            className={`block w-full min-w-0 overflow-hidden rounded-[12px] border px-3 py-2 text-left text-[13px] ${r.key === cur ? "border-signal bg-signal/[0.06]" : "border-border bg-card hover:border-foreground/30"}`}>
+            <span className="block truncate font-medium">{r.title}</span>
+            <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground"><Badge tone={r.tone}>{r.status}</Badge>{r.sub ?? when(r.at)}</span></button></li>))}</ul>
+        <div className="min-w-0">{type === "goal" ? <Detail key={cur} id={id} me={me} reload={load} onArchived={archived} /> : type === "run" ? <RunDetail key={cur} id={id} reload={load} onArchived={archived} /> : null}</div>
       </div>}
     </div>
   );

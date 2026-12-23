@@ -47,6 +47,9 @@ def current_message():
 THREAD_CURRENCY = contextvars.ContextVar("member_context_thread_currency", default="")   # v5 P1-2: the symbol the member last typed in this chat
 
 
+THREAD_SAID = contextvars.ContextVar("member_context_thread_said", default=())   # v6 P2-9: the member's earlier messages in this chat, oldest first
+
+
 def typed_currency(member_text=None):
     """The currency the member themselves typed: in this message, else earlier in this chat. '' when they never did."""
     from . import workers
@@ -114,6 +117,13 @@ def price_text(prof, member_text=None):
 
 
 _SYM_AMT = re.compile(r"(?<![A-Za-z])(?:US\$|A\$|AU\$|C\$|CA\$|NZ\$|[$£€])(?=\s?\d)|\b(?:GBP|USD|EUR|AUD|CAD|NZD)\s?(?=\d)")
+
+
+def sym_for(user=None, text=None):
+    """The symbol to write an example or a limit in: what this message or chat uses, else the workspace's, else the product default."""
+    try: code = account_currency((user or {}).get("username") if isinstance(user, dict) else user, text, ads=True)
+    except Exception: code = ""
+    return symbol(code) or symbol("GBP")
 
 
 def one_currency(text, code):

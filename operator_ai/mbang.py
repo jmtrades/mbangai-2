@@ -1167,6 +1167,8 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
         if isinstance(meta, dict): meta["missing"] = _miss
         else: meta = {**(meta or {}), "missing": _miss}
     except Exception: pass
+    from . import copy_desk as _cds
+    md = _cds.honest_slots(md, owner)   # v6 P1-15: edits and rewrites too, not only first builds
     if tenancy.is_client():   # P9 addendum L1/L3: a member's saved deliverable never carries a bracketed placeholder (AI or template)
         from . import fallback as _fb
         from . import claim_check as _ccs   # P0-2: a saved deliverable is a build (slot lines); a title never carries a slot
@@ -1463,6 +1465,10 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
             meta["claims_flagged"] = list(dict.fromkeys(list(meta.get("claims_flagged") or []) + _s2))
             meta["claims_removed"] = int(meta.get("claims_removed") or 0) + _rm
         md = _ct.finish(md)   # v5 P0-7/P0-8: no marker, dangling bracket or sentence with a hole is ever saved
+        from . import copy_desk as _cd
+        md = _cd.honest_slots(md, user)   # v6 P1-15: no blank link, no file said to be attached, no "Your Company goes here"
+        from . import told_numbers as _tn, member_context as _mct
+        md = _tn.fix(md, text or "", _mct.THREAD_SAID.get(), _mct.own_words(_fb_prof(user) or {}), quoting=sk.get("key") in ("review", "research", "optimise", "report"))   # v6 P2-9
         need = _fb.needs_input(md)   # live fix A7: a build with gaps is "needs your input", not done
         if need: meta["needs_input"] = need; meta["status"] = "needs_input"
         results.append((sk, d, md, used, meta))

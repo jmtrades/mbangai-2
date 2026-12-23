@@ -100,9 +100,104 @@ def _followup(w, f):
             f"**If they don't reply after two days**\n\nHi [first name], I've got a couple of times free this week for a quick chat. Would [day and time] or [day and time] suit you better? If it's not for you, just say and I'll leave it there.")
 
 
+def _welcome(f):
+    return (f"**Subject:** Welcome to {f['business'] or '[Your Name / Company]'}\n\nHi [first name],\n\nWelcome aboard. I'm looking forward to working with you.\n\n**Your kickoff call:** [insert date/time & booking link]\n\n"
+            "**Before the call, please send me:**\n- [first thing you need from them]\n- [second thing you need from them]\n- Your main goal for the next 90 days, in one line\n\n"
+            "**What happens next**\n1. We talk through your goal and agree the plan on the kickoff call.\n2. You get that plan in writing by [day].\n3. We start on [first piece of work].\n\n"
+            f"Any questions before then, just reply to this email.\n\n{f['sender'] or f['business'] or '[Your Name / Company]'}")
+
+
+_GOES_HERE = re.compile(r"\[?\b(?:Your|My|Our)\s+(?:Company|Business|Agency|Brand|Name)(?:\s+Name)?(?:\s*/\s*Company)?\s+goes\s+here\b\]?\.?", re.I)
+_BLANK_WHEN = re.compile(r"\b((?:is|are|'s|been)?\s*(?:scheduled|booked|set|confirmed|locked in|planned)\s+(?:for|on|at))[ \t]*(?:[\u2013\u2014:-]|,|\.(?=\s|$)|(?=$|\n))[ \t]*(?:(?:and\s+)?here(?:'s|\u2019s| is)\s+(?:the|your)\s+(?:\w+\s+)?link\s*:?[ \t]*(?:\.|(?=$|\n)))?", re.I)
+_BLANK_LINK = re.compile(r"(?im)\b(here(?:'s|\u2019s| is)\s+(?:the|your)\s+(?:[\w-]+\s+){0,2}link|(?:book|join|sign|schedule|pick a time)\s+(?:\w+\s+){0,3}here)\s*:[ \t]*\.?$(?!\s*\n+\s*(?:https?://|\[))")
+_ATTACHED = re.compile(r"\b(?:I(?:'ve|\u2019ve| have)|We(?:'ve|\u2019ve| have))\s+(?:also\s+)?attached\b([^.:\n]{0,80})([.:])", re.I)
+_MEETING = re.compile(r"\b(?:calls?|meetings?|kick-?off|sessions?|appointments?|demos?|onboarding|webinar|workshop)\b", re.I)
+_IS_ATTACHED = re.compile(r"\b(?:Please\s+find\s+attached|attached\s+(?:is|are|you(?:'ll|\u2019ll| will)\s+find))\s+([^.:\n]{2,80})([.:])", re.I)
+
+
+def honest_slots(text, user=None):
+    """An email the member will send: a gap is a clear [bracket], nothing claims to be attached, and the sign-off is their own name (v6 P1-15)."""
+    if not isinstance(text, str) or not re.search(r"goes\s+here|attached|(?:scheduled|booked|set|confirmed|locked in|planned)\s+(?:for|on|at)|link\s*:|here\s*:", text, re.I): return text
+    who = facts(user)["business"] if user else ""
+    t = _GOES_HERE.sub(who or "[Your Name / Company]", text)
+    t = "\n".join(_BLANK_WHEN.sub(lambda m: m[1] + " [insert date/time & booking link]" + ("." if m[0].rstrip().endswith((".", ":")) else ""), ln) if _MEETING.search(ln) else ln for ln in t.split("\n"))
+    t = _BLANK_LINK.sub(lambda m: m[1] + ": [insert booking link]", t)
+    put = lambda m: ("[Attach these before you send, or delete this list]:" if m[2] == ":" else f"[Attach before you send:{m[1] if m[1][:1] == ' ' else ' ' + m[1]}]") if m[1].strip() or m[2] == ":" else m[0]
+    return _IS_ATTACHED.sub(put, _ATTACHED.sub(put, t))
+
+
+# ------------------------------------------------------------------ the last draft, in another language
+_LANGS = ("spanish french german italian portuguese dutch polish swedish norwegian danish finnish greek turkish arabic hebrew hindi urdu punjabi bengali tamil chinese mandarin cantonese japanese "
+          "korean vietnamese thai indonesian malay filipino tagalog russian ukrainian romanian hungarian czech slovak bulgarian croatian serbian persian farsi swahili afrikaans welsh irish catalan english").split()
+_TRANSLATE = re.compile(r"^\W*(?:(?:ok(?:ay)?|great|thanks|now|please|can\s+you|could\s+you|would\s+you)[\s,.!]+){0,4}(?:translate|put|give\s+me|write|do)\s*(?:(?:me\s+)?(?:it|this|that|these|those|them|the\s+(?:above|last\s+one|whole\s+thing|(?:whole\s+)?(?:email|post|ad|script|page|copy|message|draft|caption|bio|text)s?))\s+)?"
+                        r"(?:all\s+)?(?:in)?to\s+(?P<how>(?:latin\s+american|mexican|european|brazilian|canadian|simplified|traditional)\s+)?(?P<l>[a-z]+)(?:\s+(?:please|now|for\s+me|too|as\s+well|instead))*\W*$", re.I)
+
+
+def language(text):
+    """The language in "translate to Spanish" / "translate it into French", else ""."""
+    m = _TRANSLATE.match(str(text or ""))
+    if not m or m["l"].lower() not in _LANGS: return ""
+    if not re.search(r"\btranslate\b", text, re.I) and not re.search(r"\b(?:it|this|that|these|those|them|the)\b", text, re.I): return ""
+    return ((m["how"] or "").strip() + " " + m["l"]).strip().title()
+
+
+def _last_draft(turn, user):
+    """(text, deliverable or None) of the newest draft in this chat."""
+    from . import agent, mbang
+    for h in reversed(agent._prior_turns(turn.tid, 12)):
+        if h.get("role") != "assistant": continue
+        for d in reversed((h.get("meta") or {}).get("deliverables") or []):
+            try: full = mbang.deliverable(int(d["id"]), agent._ownf(user))
+            except Exception: full = None
+            if full and (full.get("markdown") or "").strip(): return full["markdown"], full
+        t = str(h.get("text") or "").strip()
+        t = re.split(r"\n+Nothing has been sent or built\.", t)[0].strip()
+        if len(t.split()) >= 8 and not re.match(r"I (?:can't|couldn't|translated)\b", t): return t, None
+    return "", None
+
+
+def translate(turn, user, text):
+    """"translate to Spanish" after a draft: the whole draft in that language, nothing else changed. False when it isn't that, or there is no draft."""
+    lang = language(text)
+    if not lang or getattr(turn, "att_kinds", None): return False
+    draft, doc = _last_draft(turn, user)
+    if not draft: return False
+    from . import agent, mbang
+    turn.emit({"t": "plan", "how": "write", "tools": ["Writing"]}); turn.keep_slots = True; turn.claims_trusted = True
+    turn.step("tr", label=f"Translating into {lang}", status="running", tool="written_copy")
+    d = _json("content", f"You translate a business owner's draft into {lang} and return JSON {{\"text\": \"the whole draft in {lang}, in markdown\"}}. Translate every line naturally, the way a native speaker would say it. "
+              "Keep the structure, headings, names, links, numbers, currency symbols and [bracketed gaps]. Add nothing, drop nothing, no comments.", json.dumps({"DRAFT": draft[:14000]}, ensure_ascii=False), text, 4000)
+    out = str((d or {}).get("text") or "").strip()
+    if len(out.split()) < 0.4 * len(draft.split()) and lang not in ("Chinese", "Mandarin", "Cantonese", "Japanese", "Thai"): out = ""
+    if not out:
+        _free(); turn.step("tr", label="Not translated", status="blocked", tool="written_copy")
+        turn.say(f"I couldn't translate your last draft into {lang} just now, so it's unchanged and nothing was charged. Send \"translate to {lang}\" again in a minute.", pace=False)
+        return True
+    if doc:
+        owner = agent._ownf(user); ver = mbang._next_version(doc, owner)
+        meta = {k: v for k, v in (doc.get("meta") or {}).items() if k not in ("deck", "ad_package", "ads")}
+        meta.update(root=mbang._root_of(doc), parent=doc["id"], version=ver, mode="edit", instruction=str(text)[:400], ai=True, change_summary=f"Translated into {lang}")
+        did = mbang.save(user["username"], doc["skill"], mbang._vtitle(doc["title"], ver), doc.get("request") or text, out, doc.get("sources") or [], meta, None, bool(user.get("demo")))
+        card = agent._dl(did, owner); turn.deliverables.append(card); turn.emit({"t": "deliverable", **card})
+    turn.step("tr", label=f"Translated into {lang}", status="done", tool="written_copy")
+    turn.say(f"Here it is in {lang}." + (" I saved it as a new version and kept the original." if doc else "") + "\n\n" + (out if len(out) < 6000 else out[:6000].rsplit("\n", 1)[0] + "\n\nThe rest is in the saved version."), pace=False)
+    return True
+
+
+def t_mini_app(turn, sid, c, user):
+    """A calculator or tracker as a working page: the same two builders the chat uses."""
+    ask = c.get("request") or getattr(turn, "raw_text", "") or turn.user_text
+    from . import office, webapp_chat
+    if not webapp_chat.chat_turn(turn, turn.tid, user, ask) and not office.chat_turn(turn, ask, user, turn.tid):
+        turn.step(sid, label="Tell me what it should work out", status="blocked", tool="mini_app")
+        turn.say("Tell me the numbers you want to type in and what it should work out, and I'll build it.", pace=False)
+    return {"tool": "mini_app", "final": True}
+
+
 def _plain(w, f):
     kind, topic = _about(w); fmt = w["format"]; ask = w["ask"]
     if w.get("job") == "webinar": return _webinar(w, f)
+    if w.get("job") == "welcome": return _welcome(f)
     if w.get("job") == "followup" or (fmt == "email" and re.search(r"\bfollow[- ]?up\b", ask, re.I)): return _followup(w, f)
     if fmt in ("email", "newsletter"):
         results = kind == "about" and re.search(r"\bresults?|numbers|performance\b", topic, re.I)
@@ -120,7 +215,7 @@ def _plain(w, f):
         return f"{first}\n[How you do it, in 4 to 6 words]\n[One true line of proof, or leave it out]\n\nBook a call: {f['link'] or '[booking link]'}"
     if fmt in ("dm", "sms"): return f"Hi [first name], {('quick one about ' + topic) if topic else 'quick question'}. [One line on why you're messaging them.] Is that something you're working on right now?"
     if fmt == "caption":
-        return (f"[The one thing your reel shows, said in plain words]\n\nMost people get this wrong because [the common mistake].\n\nTry this instead:\n1. [first step]\n2. [second step]\n\nSave this for later, and send it to someone who needs it."
+        return (f"[The one thing your reel shows, said in plain words]\n\nThe part people miss: [the common mistake].\n\nTry this instead:\n1. [first step]\n2. [second step]\n\nSave this for later, and send it to someone who needs it."
                 + ("" if topic else "\n\nTell me what the reel shows and I'll write the finished caption."))
     subj = topic or "[your topic]"
     if re.search(r"\bvideo ads?\b", subj, re.I):
@@ -189,10 +284,12 @@ def t_written_copy(turn, sid, c, user):
     d = _json("outreach" if c.get("format") in ("dm", "sms") else "content", "You write one finished piece of copy for a business owner and return JSON {\"text\": \"the piece, in markdown\"}. "
               + _SHAPE.get(c.get("format"), "") + " If the ask wants several, write them all. Write exactly the format asked for: an ask about ads is still that format, never an ad. " + _RULES,
               json.dumps({"ASK": c.get("ask"), "BUSINESS": {k: v for k, v in f.items() if v}, "job": {"webinar": "The webinar is not set up yet, so its topic, date, time and link are brackets unless the ask gives them.",
-                          "followup": "A message template to reuse for many leads. Use [first name], never a real name."}.get(c.get("job"), "")}, ensure_ascii=False), c.get("ask") or "", 1500)
+                          "followup": "A message template to reuse for many leads. Use [first name], never a real name.",
+                          "welcome": "The first email to a new client. The kickoff time and link are [insert date/time & booking link] unless given. Never say a file is attached. Sign off with the business name, or [Your Name / Company]."}.get(c.get("job"), "")}, ensure_ascii=False), c.get("ask") or "", 1500)
     text = str((d or {}).get("text") or "").strip()
     made = bool(text) and len(text.split()) >= 5
     if not made: text = _plain(c, f); _free()
+    text = honest_slots(text, user)
     turn.step(sid, label=f"Wrote the {label}", status="done", tool="written_copy")
     tail = "Nothing has been sent or built." + (" Fill in the brackets, or give me the details and I'll do it." if _SLOT.search(text) else " Tell me what to change.")
     if not made: tail += " This is a ready-made draft, so it cost no credits."

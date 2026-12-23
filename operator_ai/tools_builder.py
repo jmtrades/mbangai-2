@@ -20,6 +20,7 @@ def detect(text):
     low = t.lower()
     if NOT_TOOL.search(low) and not re.search(r"calculator|quiz|checklist|tracker|planner", low): return None
     if re.search(r"calculator|planner", low) and named_inputs(t): return "calc"   # A2: the member listed their own inputs, so no fixed template stands in for them
+    if "calculator" in low and _COST_PER.search(t): return "calc"   # v6 P2-6: "a calculator that shows my cost per booked call" works out that cost
     if re.search(r"\broi\b|return on|profit|break[- ]?even", low): return "roi"
     if re.search(r"\b(?:ad|ads|cpa|cpl|cost per|budget|roas)\b", low) and re.search(r"calculator|planner|tool", low): return "ads"
     if "quiz" in low or "assessment" in low or "scorecard" in low: return "quiz"
@@ -44,7 +45,7 @@ def params(kind, text):
     if kind == "ads": p.update(price=price or 2000, cpl=_num(r"cpl\s*(?:of|is|=)?\s*[£$€]?([\d.]+)", t, 15), close=_num(r"([\d.]+)\s?%\s*close", t, 20),
                                book=_num(r"([\d.]+)\s?%\s*(?:book|booking)", t, 15), show=_num(r"([\d.]+)\s?%\s*show", t, 70))
     if kind == "calories": p["goal"] = "lose" if re.search(r"\b(?:lose|loss|cut|fat)\b", t, re.I) else "gain" if re.search(r"\b(?:gain|bulk|muscle)\b", t, re.I) else "lose"
-    if kind == "calc": p["spec"] = funnel_spec(t, cur) or calc_spec(t)
+    if kind == "calc": p["spec"] = funnel_spec(t, cur) or cost_spec(t, cur) or calc_spec(t)
     if kind == "custom": p["spec"] = track_spec(t)
     if kind == "checklist":
         m = re.search(r":\s*(.+)$", t, re.S)
@@ -143,6 +144,23 @@ def funnel_spec(text, cur="$"):
     title = "Coaching funnel ROI calculator" if re.search(r"\bcoach", t, re.I) else "Funnel ROI calculator"
     return {"title": title, "sub": "Change any number and the results update instantly.", "inputs": ins, "outputs": outs,
             "note": "Worked out from the numbers you type, nothing else. A planning figure, not a forecast or a promise.", "exact": True}
+
+_COST_PER = re.compile(r"\bcost\s+per\s+(?:booked\s+|sales\s+|qualified\s+)?(call|appointment|booking|show|client|customer|sale|lead)s?\b", re.I)
+
+def cost_spec(text, cur="$"):
+    """"My cost per booked call" from what the member can read off their ad account: spend, leads, calls booked, calls that showed, clients."""
+    m = _COST_PER.search(text or "")
+    if not m or _calories(text): return None
+    want = m.group(1).lower(); want = {"appointment": "call", "booking": "call", "customer": "client", "sale": "client"}.get(want, want)
+    ins = [("spend", f"Ad spend ({cur})", 1000), ("leads", "Leads", 50), ("calls", "Calls booked", 10), ("shows", "Calls that showed up", 7), ("clients", "New clients", 2)]
+    outs = {"call": ("Cost per booked call", "spend / calls"), "lead": ("Cost per lead", "spend / leads"), "show": ("Cost per call that shows up", "spend / shows"), "client": ("Cost per new client", "spend / clients")}
+    order = [want] + [k for k in ("lead", "call", "show", "client") if k != want]
+    return {"title": f"{outs[want][0]} calculator", "sub": "Type the numbers from your ad account and your calendar. The results update as you type.",
+            "inputs": [{"id": i, "label": l, "default": float(d)} for i, l, d in ins],
+            "outputs": [{"label": outs[k][0], "expr": outs[k][1], "fmt": "money"} for k in order] + [{"label": "Leads that book a call (%)", "expr": "calls / leads * 100", "fmt": "percent"}],
+            "note": "Worked out from the numbers you type, nothing else. Use the same dates for every number.", "exact": True}
+
+def _calories(text): return bool(re.search(r"calor|macro|tdee|\bbmr\b|kcal", text or "", re.I))
 
 def named_inputs(text):
     """True when the request spells out its own inputs ("with 6 inputs: ...", or three or more funnel metrics by name)."""

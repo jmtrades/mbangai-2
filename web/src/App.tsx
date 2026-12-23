@@ -112,7 +112,6 @@ const OpsMine = lazyR(() => import("@/views/OpsMine"));
 const Practice = lazyR(() => import("@/views/Practice"));   // B9: objection role-play, drills, feedback, rehearsal, openers
 const OpsMigration = lazyR(() => import("@/views/OpsMigration"));
 const Flows = lazyR(() => import("@/views/Flows"));   // automation flows (operator_ai/api_flows.py)
-const GoalRuns = lazyR(() => import("@/views/GoalRuns"));   // closed-loop goals (operator_ai/goal_engine.py)
 const OwnerInsights = lazyR(() => import("@/views/OwnerInsights"));   // owner-analytics: members and usage (owner only)
 import { BuyerDoor, PublicDoc, type DoorTab } from "@/components/buyer";
 import { AI_DISCLOSURE } from "@/lib/docs";
@@ -144,13 +143,12 @@ export const SCREENS: Screen[] = [
   { key: "diagnostic", label: "Bottleneck diagnostic", feature: "diagnostic", group: "Ask", el: Diagnostic },
   { key: "home", label: "My week", feature: "home", group: "Overview", el: Home },
   { key: "command", label: "Command centre", feature: "dashboard", group: "Overview", el: CommandCentre },
-  { key: "goal-engine", label: "Goals", feature: "goals", group: "Overview", el: GoalRuns },
   { key: "live", label: "Live (owner)", feature: "live", group: "Overview", el: Live },
   { key: "dayone", label: "Day one", feature: "handover", group: "Overview", el: DayOne },
   { key: "lab", label: "Growth lab", feature: "beyond", group: "Overview", el: Beyond },
   { key: "builder", label: "AI departments", feature: "builder", group: "Overview", el: Builder },
   { key: "workspace", label: "Agent workspace", feature: "workspace", group: "Overview", el: Workspace },
-  { key: "goals", label: "Goals and swarms", feature: "ads", group: "Overview", el: Goals },
+  { key: "goals", label: "Goals", feature: "goals", group: "Overview", el: Goals },
   { key: "profile", label: "Business profile", feature: "profile", group: "Strategy", el: ProfileView },
   { key: "my-clients", label: "My clients", feature: "profile", group: "Strategy", el: MyClients },
   { key: "memory", label: "Memory", feature: "profile", group: "Strategy", el: Memory },   // upgrade round D: what is remembered, to view, edit and delete
@@ -419,7 +417,7 @@ const ALIASES: Record<string, string[]> = {
   "client-credits": ["client-credits", "credits", "billing"], "clients-credits": ["client-credits", "credits"], "member-credits": ["client-credits", "credits"], "owner-credits": ["client-credits", "credits"],
   reports: ["client-ops", "deliverables"], report: ["client-ops", "deliverables"], booking: ["calls", "sales", "crm", "leads"], bookings: ["calls", "sales", "crm", "leads"],
   notifications: ["inbox", "queue"], "watch-it-work": ["watch", "start"], more: ["start", "today"], beyond: ["start", "today"], autonomy: ["settings", "rules"],
-  usage: ["usage", "credits"], credits: ["credits", "billing"], goals: ["goals", "goal-engine"], reviewer: ["reviewer", "critique"], review: ["reviewer", "critique", "agent"], reviews: ["reviewer", "critique", "agent"], coach: ["coach", "agent"],
+  usage: ["usage", "credits"], credits: ["credits", "billing"], goals: ["goals"], "goal-engine": ["goals"], reviewer: ["reviewer", "critique"], review: ["reviewer", "critique", "agent"], reviews: ["reviewer", "critique", "agent"], coach: ["coach", "agent"],
   pipeline: ["pipeline", "crm", "leads"], crm: ["crm", "leads"], calls: ["calls", "sales"], sales: ["sales", "calls"], checkin: ["checkin", "accountability"],
   coaching: ["coaching", "coach"], onboarding: ["onboarding", "setup"], diagnostic: ["diagnostic", "agent"], profile: ["profile", "settings"],
   team: ["team", "team-ops", "settings"], inbox: ["inbox", "queue"], channels: ["channels", "my-channels", "settings"], audit: ["audit", "settings"], today: ["today", "start"],

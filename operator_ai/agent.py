@@ -735,6 +735,12 @@ class Turn:
                 _cur = Turn._card_currency(self) or ("" if member_context.typed_currency(getattr(self, "user_text", None)) else member_context.ad_account_currency(_u["username"]))
                 if _cur: self.text = member_context.ad_budget_currency(self.text, _cur)
         except Exception: pass
+        try:
+            if status == "done" and self.text and not self.__dict__.get("_sourced_text"):   # v6 P2-9
+                from . import told_numbers as _tn
+                _q = bool(getattr(self, "att_kinds", None)) or any(isinstance(e, dict) and e.get("tool") in ("review_work", "review_call", "browse", "research", "brief_doc", "ad_sets") for e in self.events)
+                self.text = _tn.fix(self.text, getattr(self, "user_text", "") or "", member_context.THREAD_SAID.get(), member_context.own_words(member_context.profile((getattr(self, "user", None) or {}).get("username"))), quoting=_q)
+        except Exception: traceback.print_exc()
         if _member_facing(getattr(self, "user", None)):
             from . import attribution as _at; self.text = _at.no_lessons_text(self.text)   # live-fixes-4: last word, after every other reply fix
             from . import voice_net as _vn; self.text = _vn.clean(self.text)   # t918u: one voice, no person / lesson / model credit
@@ -750,6 +756,8 @@ class Turn:
             try:
                 from . import emailfmt as _efm
                 self.text = _efm.fix_subject_lines(self.text)
+                from . import copy_desk as _cdh
+                if not getattr(self, "att_kinds", None): self.text = _cdh.honest_slots(self.text, getattr(self, "user", None))   # v6 P1-15
             except Exception: traceback.print_exc()
         if status == "done" and self.text:   # t980u: no "Your Name" placeholder sign-off in a draft
             try:
@@ -4487,10 +4495,10 @@ def t_find_leads(turn, sid, c, user):
     return {"tool": "find_leads", "count": len(items), "label": prospect_scan.LABEL}
 
 TOOLS = {"crm_read": turn_evidence.t_crm_read, "funnel_metrics": turn_evidence.t_funnel_metrics,
-         "written_copy": lambda turn, sid, c, user: _tool_in("copy_desk", "t_written_copy")(turn, sid, c, user), "ad_sets": lambda turn, sid, c, user: _tool_in("adset_diagnosis", "t_ad_sets")(turn, sid, c, user),
+         "mini_app": lambda turn, sid, c, user: _tool_in("copy_desk", "t_mini_app")(turn, sid, c, user), "written_copy": lambda turn, sid, c, user: _tool_in("copy_desk", "t_written_copy")(turn, sid, c, user), "ad_sets": lambda turn, sid, c, user: _tool_in("adset_diagnosis", "t_ad_sets")(turn, sid, c, user),
          "browse": t_browse, "research": t_research, "build": t_build, "coach": t_coach, "review_work": t_review_work, "review_call": t_review_call, "edit": t_edit,
          "creative": t_creative, "video_edit": t_video_edit, "ads_check": t_ads_check, "find_leads": t_find_leads, "run_playbook": t_run_playbook}
-LABELS = {"written_copy": "Writing", "ad_sets": "Your ad numbers", "browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Ad studio",
+LABELS = {"written_copy": "Writing", "mini_app": "Your tool", "ad_sets": "Your ad numbers", "browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Ad studio",
           "video_edit": "Video edit", "ads_check": "Ad account", "find_leads": "Leads", "run_playbook": "Playbook"}
 
 # ---------------------------------------------------------------- whole launch: the REAL hosted assets (t1062u) -------------------------------
@@ -4810,7 +4818,7 @@ def run_turn(tid, mid, user, text):
     _quiet_tok = _mgq.QUIET.set(True)
     _th_tok = _te_th.CHAT_THREAD.set(tid)
     brief_token = offer_scope.CURRENT.set(None)
-    client_token = member_context.FOR_CLIENT.set(None); member_context.THREAD_CURRENCY.set("")
+    client_token = member_context.FOR_CLIENT.set(None); member_context.THREAD_CURRENCY.set(""); member_context.THREAD_SAID.set(())
     turn = _live_for(tid, mid) or Turn(tid, mid, user)
     proof = turn.evidence
     token = turn_evidence.CURRENT.set(proof)
@@ -4837,6 +4845,8 @@ def _run_turn(tid, mid, user, text):
         if not hasattr(turn, "chat_client"): turn.chat_client = for_client(tid, user)
         member_context.FOR_CLIENT.set(turn.chat_client)
     except Exception: member_context.FOR_CLIENT.set(None)
+    try: member_context.THREAD_SAID.set(tuple(h["text"][:4000] for h in _prior_turns(tid, 30) if h["role"] == "user" and h.get("text") and h["text"] != text))   # v6 P2-9
+    except Exception: traceback.print_exc()
     try: member_context.THREAD_CURRENCY.set(next((c for c in (workers.currency_typed(h["text"][:4000]) for h in reversed(_prior_turns(tid, 30)) if h["role"] == "user") if c), ""))   # v5 P1-2
     except Exception: pass
     raw = getattr(turn, "raw_text", None) or text
@@ -4926,6 +4936,8 @@ def _run_turn(tid, mid, user, text):
                 db.audit((user or {}).get("username", ""), "chat_stop", str(tid), "member typed STOP: pending actions in this chat dropped")
             except Exception: pass
             turn.emit({"t": "plan", "how": "stopped", "tools": []}); turn.say(_otp.STOPPED); return turn.finish()
+        from . import copy_desk as _cdk
+        if tid and _cdk.translate(turn, user, text): return turn.finish()   # v6 P1-12: "translate to Spanish" after a draft is an edit of that draft
         if client() and not getattr(turn, "att_kinds", None) and _otp.is_off_topic(text):
             turn.emit({"t": "plan", "how": "off_topic", "tools": []}); turn.say(_otp.reply(text)); return turn.finish()   # A14 redirect; live 300: brief help first, then the steer back
     except Exception: traceback.print_exc()
@@ -5848,16 +5860,21 @@ def no_fake_footage(text):
 
 # ---------------- thread API helpers ----------------
 _LEAD = re.compile(r"^(?:(?:hey|hi|hello|ok|okay|so|right|yo)\b[,!.]?\s*)?(?:(?:can|could|would|will) you(?: please)?\s+|please\s+|i (?:want|need|would like|'d like) you to\s+|help me(?: to)?\s+|i want to\s+|i need to\s+)?", re.I)
-_TAIL = {"and", "or", "the", "a", "an", "my", "for", "to", "with", "of", "in", "on", "at", "is", "that", "this", "your", "our", "but", "so", "who", "which"}
+_TAIL = {"and", "or", "the", "a", "an", "my", "for", "to", "with", "of", "in", "on", "at", "is", "that", "this", "your", "our", "but", "so", "who", "which", "new", "just", "their", "his", "her", "its", "these", "those", "some", "any", "every", "from", "by", "as", "into",
+         "about", "than", "then", "if", "when", "where", "are", "was", "be", "have", "has", "i", "we", "they", "he", "she", "it", "very", "more", "first", "next"}
 def smart_title(text, n=46):
     """A short, readable chat title from the first message: drop the 'can you please' lead-in, links become their site, cut at a word."""
     t = re.sub(r"https?://(?:www\.)?([^/\s]+)\S*", r"\1", re.sub(r"\s+", " ", text or "")).strip()
     t = _LEAD.sub("", t, count=1).strip(" ,.:;-") or t
+    said = re.sub(r"^i(?:'ve|\u2019ve| have)? just (?:signed|closed|won|landed|got|onboarded) (?:a |an |my |our )?(?:new |first )?(?:client|customer|member|deal)\b[^.?!\n]{0,80}[.,!;:]\s*(?:and\s+|so\s+|now\s+)*", "", t, flags=re.I)
+    if said != t and len(said.split()) >= 3: t = _LEAD.sub("", said, count=1).strip(" ,.:;-") or t   # the job, not the news before it (v6 P1-15)
     t = re.split(r"(?<=[.?!])\s|\n", t)[0].strip()
     m = re.search(r"\s+\w{2,12}:\s", t)
     if m and m.start() >= 12: t = t[:m.start()]
     if len(t) > n:
         w = t[:n + 1].split(" ")[:-1] or [t[:n]]
+        cut = " ".join(w); at = max((x.start() for x in re.finditer(r"[,;:]\s|\s[\u2013\u2014-]\s|\s(?:because|which|so that|and then|but)\s", cut)), default=0)
+        if at >= 16: w = cut[:at].split(" ")   # stop at the end of a thought when there is one
         while len(w) > 2 and w[-1].lower().strip(",.;:-") in _TAIL: w.pop()
         t = " ".join(w).rstrip(" ,.;:-") + "…"
     t = t.rstrip(" ,;:-")

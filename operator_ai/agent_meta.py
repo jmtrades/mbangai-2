@@ -235,7 +235,7 @@ def t_meta_make_run(turn, sid, c, user):
     if not crs:
         turn.step(sid, label="The creatives aren't ready yet", status="blocked", detail="Say 'launch these ads' when they land and I'll pick them up")
         turn.say("The ads are still rendering. When they land here, say 'launch these ads' and I'll build the launch from them.")
-        turn.emit({"t": "suggest", "items": ["Launch these ads", "Launch these ads at £20/day"]})
+        turn.emit({"t": "suggest", "items": ["Launch these ads", f"Launch these ads at {_sym(user)}20/day"]})
         return {"tool": "meta_make_run", "status": "rendering", "final": True}
     turn.step(sid, label=f"{len(crs)} creative{'s' if len(crs) != 1 else ''} ready", status="done")
     return _propose_launch(turn, f"{sid}l", user, text, crs)
@@ -260,8 +260,8 @@ def t_meta_perf(turn, sid, c, user):
     except Exception as e: return _fail(turn, sid, "meta_perf", e)
     if not p["rows"]:
         turn.step(sid, label="No campaigns launched from here yet", status="done")
-        turn.say("Nothing is running from here yet. Make some ads and say 'launch these ads', or 'make me ads and run them at £20/day'. " + _mode_line(ma))
-        turn.emit({"t": "suggest", "items": ["Make me ads and run them at £20/day", "Connect Meta"]})
+        turn.say(f"Nothing is running from here yet. Make some ads and say 'launch these ads', or 'make me ads and run them at {_sym(user)}20/day'. " + _mode_line(ma))
+        turn.emit({"t": "suggest", "items": [f"Make me ads and run them at {_sym(user)}20/day", "Connect Meta"]})
         return {"tool": "meta_perf", "rows": 0, "final": True}
     from . import turn_evidence
     turn_evidence.record("ads_report", "ok" if p.get("mode") == "live" else "empty", p["totals"])
@@ -294,6 +294,11 @@ def _pause_mine(text):
     """A bare "pause my ads" / "stop my campaigns" means every active ad set, not only the losers."""
     from . import control_intent
     return control_intent.live_ads(text)
+
+def _sym(user):
+    from . import member_context
+    return member_context.sym_for(user)
+
 
 def _job_note(user):
     """One line when Autopilot's ads job is still on, so pausing the ads never hides that it could make more."""
@@ -409,7 +414,7 @@ def t_meta_cap(turn, sid, c, user):
         turn.step(sid, label="Auto-optimise is off" if not s["auto_cap"] else f"Standing cap: {s['auto_cap']}/day", status="done")
         turn.emit({"t": "card", "kind": "meta_connect", "status": s, "can_edit": True})
         turn.say("Auto-optimise is off: every pause and every raise needs your tap." if not s["auto_cap"] else
-                 "Say a number to change it, like 'set my auto-optimise cap to £100/day', or 'turn auto-optimise off'.")
+                 f"Say a number to change it, like 'set my auto-optimise cap to {_sym(user)}100/day', or 'turn auto-optimise off'.")
         return {"tool": "meta_cap", "final": True}
     amt = float(m.group(1) or m.group(2))
     if getattr(ma, "AUTO_LOCKED", False):
@@ -435,7 +440,7 @@ def t_meta_budget(turn, sid, c, user):
     if not _guard(turn, sid, user, "Changing ad budgets"): return {"tool": "meta_budget", "final": True}
     ma = _ma(); t = turn.user_text or ""; amt = c.get("daily") or _money_amount(t)
     if not amt:
-        turn.say("What daily budget should it be? For example: 'set the budget to £15 a day'."); return {"tool": "meta_budget", "status": "ask", "final": True}
+        turn.say("What daily budget should it be? For example: 'set the budget to " + _sym(user) + "15 a day'."); return {"tool": "meta_budget", "status": "ask", "final": True}
     turn.step(sid, label="Finding the ad sets to change", status="running")
     try:
         p = ma.performance(); live = [r for r in p["rows"] if r["status"] == "ACTIVE"] or p["rows"]

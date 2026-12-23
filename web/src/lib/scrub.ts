@@ -27,7 +27,11 @@ const PROGRAMME_PREFIX = /^(?:MBang programme|Programme),\s*|^Programme library:
 export const shortLabel = (s?: string | null) => sourceOnly(s).replace(PROGRAMME_PREFIX, "").replace(PROGRAMME_PREFIX, "");
 export const hasBanned = (s: string) => { NAME.lastIndex = 0; SOURCE.lastIndex = 0; return NAME.test(s) || SOURCE.test(s); };
 /** The diagnostic engine's wording is written for internal docs; screens speak about "your material" and name no one. */
-export const neutral = (s?: string | null) => scrub((s ?? "")
+/** v6 P1-13: programme references and edit marks are never drawn, for a member or the owner, whatever an older saved chat holds. */
+export const dropInternal = (s: string) => s
+  .replace(/[ \t]*_(?:From|Related)[^_\n]*programme[^_\n]*_/gi, "")
+  .replace(/[ \t]*\[(?:claim removed|cut|rewrite)\s*:[^\]\n]*\]/gi, "");
+export const neutral = (s?: string | null) => scrub(dropInternal(s ?? "")
   .replace(/no MBang benchmark/gi, "no benchmark in your material")
   .replace(/\bHis material\b/g, "Your material").replace(/\bhis material\b/g, "your material")
   .replace(/\bHis only\b/g, "The only").replace(/\bhis only\b/g, "the only")
@@ -45,7 +49,7 @@ export const visibleLabel = (s: string) => s
   .replace(/\b(?:claude|gpt|grok|anthropic|openai|xai|higgsfield|kling|elevenlabs|ffmpeg|whop)\b/gi, "the service");
 
 export const assistantProse = (s: string) =>
-  s.replace(/\s+built on the programme['’]s method\b/gi, "")
+  dropInternal(s).replace(/\s+built on the programme['’]s method\b/gi, "")
    .replace(/\b(?:the )?programme['’]s method\b/gi, "the approach")
    .split(/(\]\(https:\/\/[^)\s]+\))/).map((part, i) => i % 2 ? part : visibleLabel(part)).join("");
 

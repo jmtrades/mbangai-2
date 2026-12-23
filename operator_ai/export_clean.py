@@ -7,10 +7,11 @@ import re
 
 _ALWAYS = ("Breakthrough Advertising", "Mastering Webinars", "Mastering VSLs", "Mastering Vsls", "Challenge Funnel Mastery")
 _SUFFIX = r"(?:\s*\(?\b(?:SOPs?|library|course|programme notes|signed)\b\)?)*"
-_PRE = r"(?:[\s,;:–—-]*\b(?:from|as\s+per|per|see|via|using|in|based\s+on|according\s+to|adapted\s+from|source:?|as\s+taught\s+in|follows?|following)\s+(?:the\s+|our\s+|your\s+)?)"
+_PRE = r"(?:[\s,;:–—-]*\b(?i:from|as\s+per|per|see|via|using|in|based\s+on|according\s+to|adapted\s+from|source:?|as\s+taught\s+in|follows?|following)\s+(?:the\s+|our\s+|your\s+)?)"
 _BLOCK = re.compile(r"(?im)^[ \t]*(?:\*\*|#{1,6}[ \t]*)(?:sources?|evidence|references?|training)\b[^\n]*\((?:owner view|internal|library)\)[^\n]*\n(?:[ \t]*(?:[-*]|\d+[.)])[^\n]*\n?)*")
 _LINE = re.compile(r"(?im)^[ \t]*[>\-*]?[ \t]*[_*]{0,2}(?:from your (?:playbook|programme|program)|related (?:from your programme|lessons)|where this comes from|sources? used|training used|lessons?(?: used)?:|modules?(?: used)?:|SOPs? used|built from (?:the )?(?:lessons?|SOPs?)|method sources?)\b[^\n]*\n?")
 _DISCLOSED = re.compile(r"(?i)\bfrom your profile and (?:the course playbook|the built-in growth method|the programme['’]s method)")
+_CHALLENGE = re.compile(r"\bChallenge Funnel(?! Mastery)(?:\s*\(?\bSOPs?\b\)?)?(\s+(?:structure|framework|model|format|approach|layout|flow|page|funnel))?\b")   # a lesson's name; the plain phrase "challenge funnel" stays
 _titles = None
 
 
@@ -45,8 +46,15 @@ def source_names(text):
     """The text without the names of the lessons, books and SOPs behind it."""
     if not isinstance(text, str) or not text: return text
     s = _LINE.sub("", _BLOCK.sub("", text))
-    for rx in _rx(): s = rx.sub("", s)
+    s = _CHALLENGE.sub(lambda m: ("Challenge-style" if m[0][:1] in "_*#" or not s[:m.start()].rstrip(" \t*_#>-") or s[:m.start()].rstrip(" \t*_#>-")[-1:] in ".!?\n" else "challenge-style") + (m[1] or " funnel"), s)
+    for rx in _rx():
+        s = re.sub(rx.pattern + r"(?:\s*(?:,|,?\s*(?:and|or|&))\s*(?=" + rx.pattern + "))", "", s)   # "from A and B": the joining word goes with the first name
+        s = rx.sub("", s)
     if s == text: return text
+    s = re.sub(r"(?m)^([ \t]*(?:(?:[-*>]|\d+[.)]|#{1,6})[ \t]+)?)[,;:][ \t]*([A-Za-z])", lambda m: m[1] + m[2].upper(), s)   # "Based on <book>, lead with..." -> "Lead with..."
+    s = re.sub(r"(?<=[.!?])[ \t]*[,;:][ \t]*([a-z])", lambda m: " " + m[1].upper(), s)
+    s = re.sub(r"(?mi)(^|(?<=[.!?])[ \t]+)(?:see[ \t]+)?for (?:more|details?|reference)[ \t]*[.!]", r"\1", s)
+    s = re.sub(r"[ \t]+(?:and|or|&)[ \t]*(?=[.!?](?:\s|$))", "", s)
     s = re.sub(r"[ \t]+([.,;:!?)])", r"\1", s)
     s = re.sub(r"\(\s*\)", "", s)
     s = re.sub(r"(?m)^([ \t]*(?:[-*]|\d+[.)]))[ \t]*[.,;:]*[ \t]*$\n?", "", s)

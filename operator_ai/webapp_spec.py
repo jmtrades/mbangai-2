@@ -82,11 +82,13 @@ def validate(spec):
 
 _STOP = {"a", "an", "the", "app", "web", "website", "site", "system", "tool", "portal", "dashboard", "simple", "full", "my", "our",
          "me", "for", "to", "track", "manage", "store", "keep", "with", "and", "of", "that", "build", "make", "create", "please", "database",
-         "field", "fields", "column", "columns"}
+         "field", "fields", "column", "columns", "tracker", "trackers"}
 _FIELD_HINTS = {
     "client": [("full_name", "text", True), ("email", "email", False), ("phone", "phone", False), ("notes", "longtext", False)],
     "lead": [("full_name", "text", True), ("email", "email", False), ("phone", "phone", False),
-             ("stage", "choice", False, ["new", "contacted", "call booked", "won", "lost"])],
+             ("source", "choice", False, ["ad", "referral", "social post", "website", "message", "other"]),
+             ("stage", "choice", False, ["new", "contacted", "call booked", "won", "lost"]),
+             ("next_follow_up", "date", False), ("notes", "longtext", False)],
     "booking": [("title", "text", True), ("starts_at", "datetime", True), ("notes", "longtext", False)],
     "appointment": [("title", "text", True), ("starts_at", "datetime", True), ("notes", "longtext", False)],
     "order": [("reference", "text", True), ("amount", "money", False), ("paid", "boolean", False)],

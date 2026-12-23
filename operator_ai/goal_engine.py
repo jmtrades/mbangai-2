@@ -64,6 +64,7 @@ TRANSITIONS = {
     "completed": set(), "cancelled": set(), "expired": set(), "failed": set(),
 }
 PLAN_STATES = ("proposed", "approved", "superseded", "finished")
+_PLAIN_STATUS = {"needs_input": "Needs your input", "awaiting_approval": "Needs your approval", "executing": "Working on it", "waiting": "Following up", "incomplete": "Not reached"}
 ENDED_WORDS = {"completed": "finished (all its checks were met)", "cancelled": "been cancelled", "expired": "reached its time limit", "failed": "stopped after an error"}
 FACT_CLASSES = ("measured", "member_reported", "member_instruction", "source_method", "forecast", "hypothesis")
 OUTCOMES = {"inbound_qualification": "Consented inbound enquiry qualification and appointment preparation",
@@ -392,7 +393,7 @@ def _assess(g):
         ex = dt.datetime.fromtimestamp(now() + 14 * 86400, ZoneInfo("Europe/London")).strftime("%Y-%m-%d") + " 19:00 Europe/London"   # the example is always a future date (it is shown as a sample answer, never applied for the member)
         questions.append({"id": "q_event_start", "text": f"When should the session start? Type the date, time and time zone (for example '{ex}' or 'next Thursday 7pm UK').",
                           "options": [], "why": "the date is a business decision I won't invent", "example": ex})
-    if outcome in GJ.OUTCOMES: questions += GJ.questions(outcome, intake, dec)
+    if outcome in GJ.OUTCOMES: questions += GJ.questions(outcome, intake, dec, g.get("member"))
     hyp, fc = [], []
     if outcome == "inbound_qualification":
         hyp.append(_fact("hypothesis.qualify_first", "Qualifying before offering times reduces unsuitable bookings", "hypothesis", "goal engine",
@@ -706,7 +707,7 @@ def answer(user, gid, qid, choice=None, text=None):
         if not str(text or "").strip(): raise GoalError("Type your answer.")
         dec["offer"] = str(text).strip()[:200]
     elif qid in ("q_client", "q_ads_budget"):
-        err = GJ.answer(qid, text, dec)
+        err = GJ.answer(qid, text, dec, g.get("member"))
         if err: raise GoalError(err)
     dec.setdefault("log", []).append({"q": qid, "choice": choice, "text": (text or "")[:200], "by": _who(user), "at": now()})
     _set(gid, decisions=dec)
@@ -746,6 +747,9 @@ def _approved(g, p):
 
 def control(user, gid, action):
     g = _goal_for(user, gid)
+    if action == "archive":   # v6 P1-16
+        if g["status"] not in FINAL: raise TransitionError("Cancel this goal first, then archive it.")
+        goals.archive(gid, user); return view(user, gid)
     if action not in ("pause", "resume", "cancel"): raise GoalError("action must be pause, resume or cancel")
     if g["status"] in FINAL: raise TransitionError(f"This goal has {ENDED_WORDS.get(g['status'], 'ended')}, so it can't be paused, resumed or cancelled. Nothing more runs.")
     p = db.q("SELECT run_id FROM ge_plans WHERE goal_id=? AND version=?", (gid, g["version"]), one=True)
@@ -2437,9 +2441,9 @@ def evaluation_view(user, gid):
     return {**out, "criteria": crit}
 
 def list_goals(user):
-    init()
-    if _is_owner(user): rows = db.q("SELECT id, title, status, outcome, version, member, updated FROM ge_goals WHERE tenant=? ORDER BY updated DESC LIMIT 100", (tenant_key(),))
-    else: rows = db.q("SELECT id, title, status, outcome, version, member, updated FROM ge_goals WHERE tenant=? AND member=? ORDER BY updated DESC LIMIT 100", (tenant_key(), _who(user)))
+    init(); goals._ensure()
+    if _is_owner(user): rows = db.q("SELECT id, title, status, outcome, version, member, updated FROM ge_goals WHERE tenant=? AND id NOT IN (SELECT id FROM goal_archive) ORDER BY updated DESC LIMIT 100", (tenant_key(),))
+    else: rows = db.q("SELECT id, title, status, outcome, version, member, updated FROM ge_goals WHERE tenant=? AND member=? AND id NOT IN (SELECT id FROM goal_archive) ORDER BY updated DESC LIMIT 100", (tenant_key(), _who(user)))
     return [dict(r) for r in rows]
 
 def plan_version(user, gid, version):
@@ -2808,7 +2812,7 @@ def t_goal_engine_intake(turn, sid, c, user):
     try: chat_pending_clear(tid, user)
     except Exception: _sw.note("goal_engine.t_goal_engine_intake")
     q = (v.get("questions") or [None])[0]
-    turn.step(sid, label=f"Goal recorded: {_preview(v['title'], 80)}", status="done", tool="goal_engine_intake", detail=f"plan v{v.get('version') or 0}, {v['status'].replace('_', ' ')}")
+    turn.step(sid, label=f"Goal recorded: {_preview(v['title'], 80)}", status="done", tool="goal_engine_intake", detail=_PLAIN_STATUS.get(v["status"], v["status"].replace("_", " ").capitalize()))   # v6 P1-16: no plan number or state name in the chat
     _chat_card(turn, v)
     when = dt.datetime.fromtimestamp(float(v["deadline"]), ZoneInfo("Europe/London")).strftime("%d %b %Y") if v.get("deadline") else "no deadline"
     turn.say(f"Taken on as a goal: \"{v['title']}\" (success: {'; '.join(p['criteria'])}; by {when}). "
