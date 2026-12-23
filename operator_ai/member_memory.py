@@ -333,6 +333,9 @@ def list_(user, kinds=None, limit=500):
             t = plain_title(_shown(t))
             if re.fullmatch(r"dl:\d+", x.get("key") or ""):
                 x["link"] = "#/deliverables?id=" + x["key"][3:]
+            if x["kind"] == "coaching":
+                from . import display_request as _dr
+                t = _dr.coaching_note(t)   # v5 P0-6: notes saved earlier lose source labels and cut-off fragments when read
             if not t.strip(): continue
         x["text"] = x["fact"] = t; out.append(x)
     return out
@@ -491,9 +494,9 @@ def after_turn(turn, status="done"):
         pasted = scoped or is_pasted(txt, tools)
         for kind, t, key in ([] if pasted else extract(txt)): _auto(u, kind, t, "auto", turn.tid, key)
         if "coach" in tools and turn.text and not scoped:
-            from . import member_face
-            gist = _clean(re.sub(r"\[[A-Z]{1,2}\d+\]|[*#>`_]", "", member_face.presentation(turn.text)), 220)
-            _auto(u, "coaching", f"Coaching ({time.strftime('%d %b %Y')}): you asked \"{_clean(txt, 140)}\". Gist: {gist}",
+            from . import member_face, display_request as _dr
+            gist = _dr.gist(member_face.presentation(turn.text))   # v5 P0-6: one whole sentence, or none
+            _auto(u, "coaching", f"Coaching ({time.strftime('%d %b %Y')}): you asked \"{_clean(txt, 140)}\"." + (f" Gist: {gist}" if gist else ""),
                  "auto", turn.tid)
         for e in evs:
             if e.get("t") == "deliverable" and e.get("id"):

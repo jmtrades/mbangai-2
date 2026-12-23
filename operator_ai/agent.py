@@ -2265,6 +2265,7 @@ def t_build(turn, sid, c, user):
     req = scrub(str(c.get("request") or "").strip())[:1900] or turn.user_text
     if offer_scope.CURRENT.get():
         req = scrub(turn.user_text)[:1900]
+    asked = req   # what the member asked, before the scanned evidence goes in front of it: this is what an open question carries forward
     if sk in ("optimise", "funnel", "kpis", "report"):
         scan = None
         turn.step(sid, label="Scanning your site, CRM, calls, and numbers…", status="running")
@@ -2283,7 +2284,7 @@ def t_build(turn, sid, c, user):
             return _bn.report(turn, sid, user, scan)
     q = None if c.get("launch") else _needs_fact(turn, sk, req, user, c)   # t1062u: the whole launch never stops on a question; gaps are marked in the piece
     if q:   # never a generic asset: one question, prefilled suggestions from memory, then build
-        if turn.tid: _ask_set(turn.tid, {"field": q["field"], "skill": sk, "request": req, "at": time.time(), "client_id": c.get("client_id") or member_context.FOR_CLIENT.get(),
+        if turn.tid: _ask_set(turn.tid, {"field": q["field"], "skill": sk, "request": asked, "at": time.time(), "client_id": c.get("client_id") or member_context.FOR_CLIENT.get(),
                                          "chat_client": member_context.FOR_CLIENT.get(), "asked": list(c.get("asked") or [])})
         turn.step(sid, label="Need one detail first", status="done")
         turn.question(f"{q['question']} {q['why']}", (q.get("suggestions") or [])[:3])
@@ -2310,7 +2311,10 @@ def t_build(turn, sid, c, user):
                 m = capmap.match(scrub(str(c.get("request") or "")) or turn.user_text)
                 if m and m[0][1] >= capmap.STRONG: pbid, pbs = m[0][0]["id"], m[0][1]
         except Exception: traceback.print_exc()
-    out, rid = _tail(turn, sid, f"Building: {title}", mbang.run_chat, req, {"username": user["username"], "role": user["role"]}, [sk], **({"playbook": pbid, "pb_score": pbs} if pbid else {}))
+    from . import display_request as _dreq   # v5 P0-6: the builder reads req; the saved piece keeps the member's own words
+    _tok = _dreq.ASKED.set(_dreq.asked_for(scrub(turn.user_text), c.get("request"), bool(c.get("answered"))))
+    try: out, rid = _tail(turn, sid, f"Building: {title}", mbang.run_chat, req, {"username": user["username"], "role": user["role"]}, [sk], **({"playbook": pbid, "pb_score": pbs} if pbid else {}))
+    finally: _dreq.ASKED.reset(_tok)
     dls = []
     for d in out.get("deliverables") or []:
         try: saved = _dl(d["id"], _ownf(user))

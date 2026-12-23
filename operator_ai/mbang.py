@@ -381,6 +381,9 @@ MUST = {
 }
 
 
+from . import display_request as _dreq
+
+
 def clean_request(text: str) -> str:
     """The user's own words, without the internal guidance blocks the agent adds (locked names, guard rules, earlier-chat facts)."""
     t = re.sub(r"LOCKED NAMES FROM THE OFFER.*?(?:\n\n|$)", "", text or "", flags=re.S)
@@ -1213,8 +1216,8 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
     try:   # audit 596beae5 items 10/11: every saved piece (builders and roles alike): stored facts only, a lead is never the business or the sender
         from . import member_facts as _mf596; title, md = _mf596.guard_deliverable(title, md, owner, request, skill)
     except Exception: pass
-    request = clean_request(request)
     title = clean_request(title)
+    request = _dreq.display_request(_dreq.ASKED.get() or request, title)   # v5 P0-6: the member's words, never the evidence or rules the builder was given
     if isinstance(meta, dict):
         for field in ("instruction", "edit"):
             if isinstance(meta.get(field),str):
@@ -1270,7 +1273,8 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
         from . import deck_design as _ddm; _ddm.MEMBER.set(user.get("username") or None)
     except Exception: pass
     demo = bool(db.is_demo_db()) if hasattr(db, "is_demo_db") else False
-    r = Run("mbang_ai", (lambda c: c if len(c) <= 72 else c[:71].rsplit(" ", 1)[0] + "…")(clean_request(text)), {"request": clean_request(text)}, subject=user.get("username", ""))
+    _shown_ask = _dreq.display_request(_dreq.ASKED.get() or text)
+    r = Run("mbang_ai", (lambda c: c if len(c) <= 72 else c[:71].rsplit(" ", 1)[0] + "…")(_shown_ask), {"request": _shown_ask}, subject=user.get("username", ""))
     if _started: _started(r.id)
     r.plan(["Understand the request and pick the right skills"])
     if skills: ks, how = [k for k in skills if k in BY][:4] or ["offer"], "chosen"
@@ -1477,7 +1481,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
     try: built = _build_real(text, user, results, ids, r) if build_real and not _NO_BUILD.get() else []   # the chat agent builds its own (agent._make_real)   # build1: a funnel / tool ask ends in real pages, a live preview and a download pack
     except Exception:
         import traceback; traceback.print_exc(); built = []
-    out = {"request": text, "skills": ks, "route": how, "sites": built, "deliverables": [{"id": x, "skill": sk["key"], "stage": sk["stage"], "title": scrub(str(d.get("title") or sk["title"]))[:160], "flags": m.get("flags", []),
+    out = {"request": _shown_ask, "skills": ks, "route": how, "sites": built, "deliverables": [{"id": x, "skill": sk["key"], "stage": sk["stage"], "title": scrub(str(d.get("title") or sk["title"]))[:160], "flags": m.get("flags", []),
                             "practice_build": bool(m.get("practice_build")), "queued": queued_count(m.get("queued")), "missing": list(m.get("missing") or []),
                             **({"unaddressed": m["unaddressed"]} if m.get("unaddressed") else {}),
                             **({"needs_input": m["needs_input"]} if m.get("needs_input") else {}),
@@ -1579,7 +1583,7 @@ def _skill_title(skill, meta=None):
     return str(skill or "").replace("_", " ").replace("-", " ").strip().capitalize() or "Document"
 def _row(r):
     if not r: return None
-    d = dict(r); d["request"] = clean_request(d.get("request")); d["title"] = clean_request(d.get("title") or _skill_title(d.get("skill"))); d["sources"] = json.loads(d.get("sources") or "[]"); d["meta"] = json.loads(d.get("meta") or "{}")
+    d = dict(r); d["title"] = clean_request(d.get("title") or _skill_title(d.get("skill"))); d["request"] = _dreq.display_request(d.get("request"), d["title"]); d["sources"] = json.loads(d.get("sources") or "[]"); d["meta"] = json.loads(d.get("meta") or "{}")
     if d.get("markdown"): d["markdown"] = _LEGACY_BP.sub(f"## {BP}\n\n", d["markdown"])   # docs saved before the 03:11 order
     if d.get("markdown"):   # B6: assets saved before the seed filter never show QA seed text ("QA test ... (fake ...)"): those lines are hidden
         from . import workers as _wk
@@ -1629,7 +1633,7 @@ def deliverables(owner=None, skill=None, limit=60, *, for_client=None):
     if _hid: rows = [r for r in rows if str(r["id"]) not in _hid]
     out = []
     for r in rows:
-        d = dict(r); d["request"] = clean_request(d.get("request")); d["title"] = clean_request(d["title"]); m = _meta_of(d.pop("meta")); sk = BY.get(d["skill"]) or EXTRA_SKILLS.get(d["skill"]) or {}
+        d = dict(r); d["title"] = clean_request(d["title"]); d["request"] = _dreq.display_request(d.get("request"), d["title"]); m = _meta_of(d.pop("meta")); sk = BY.get(d["skill"]) or EXTRA_SKILLS.get(d["skill"]) or {}
         d.update(stage=sk.get("stage", ""), skill_title=_skill_title(d["skill"], m), ai=bool(m.get("ai")), queued=queued_count(m.get("queued")), practice=bool(m.get("practice_build")))
         out.append(d)
     return out
@@ -1727,7 +1731,7 @@ def versions(did, owner=None):
         m = json.loads(r["meta"] or "{}")
         if r["id"] == root or int(m.get("root") or m.get("edited_from") or 0) == root:
             out.append({"id": r["id"], "title": clean_request(r["title"]), "created": r["created"], "version": int(m.get("version") or (1 if r["id"] == root else 2)),
-                        "mode": m.get("mode") or ("edit" if m.get("edited_from") else "build"), "instruction": clean_request(str(m.get("instruction") or m.get("edit") or "Build"))[:120], "ai": bool(m.get("ai"))})
+                        "mode": m.get("mode") or ("edit" if m.get("edited_from") else "build"), "instruction": _dreq.display_request(str(m.get("instruction") or m.get("edit") or "Build"), r["title"])[:120], "ai": bool(m.get("ai"))})
     return out
 
 def _next_version(d, owner):
@@ -1770,7 +1774,9 @@ def revise(did, instruction, user, mode="edit", _started=None):
                "Rebuild it step by step on the programme's method: follow the structure, order and frameworks in the SOURCES closely and cite every line you take from them")
         text = (f"{base}. {how}." + (f" My instructions: {instr}" if instr else "") +
                 f"\n\nEarlier in this chat (the previous version, for context only; change what my instructions ask): {prev}")[:2000]
-        out = ask(text, user, [d["skill"]], _started)
+        _tok = _dreq.ASKED.set(_dreq.display_request(d.get("request"), d["title"]))   # a new version keeps the original ask, not the rewrite rules
+        try: out = ask(text, user, [d["skill"]], _started)
+        finally: _dreq.ASKED.reset(_tok)
         ids = [x["id"] for x in (out.get("deliverables") or [])]
         if ids:
             n = _next_version(d, owner); nid = ids[0]; row = deliverable(nid)
