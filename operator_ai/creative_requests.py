@@ -68,6 +68,9 @@ def order(text):
 def request(text):
     if not text or len(text) > 180:
         return None
+    from . import dm_reply   # v5 P0-2: a pasted message never orders a picture or a clip
+    if dm_reply.about_a_message(text) and not dm_reply.orders_media(text):
+        return None
     stills = static_spec(text)
     # A single explicitly requested image uses the ordinary image tool.
     # Static campaigns (including a single static Meta placement) use ad-set composition.

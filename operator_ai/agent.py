@@ -718,6 +718,8 @@ class Turn:
             from . import meaning_guard as _mg
             self.text, _h = _mg.honour(self.text, Turn.constraints(self))
         except Exception: pass
+        if status == "done":
+            from . import member_facts as _mfi; self.text = _mfi.no_bare_interjection(self.text)
         try:   # R10: ad budgets in a reply are written in the account's currency ('$20/day' for a GBP account becomes '£20/day'; a relabel)
             _u = getattr(self, "user", None)
             if isinstance(_u, dict) and _u.get("username") and self.text and not self.__dict__.get("_sourced_text"):
@@ -1058,9 +1060,14 @@ def launch_ask(text):
 
 CREATIVES_FOLLOWUP = re.compile(r"\b(?:where(?:'?s|\s+(?:is|are))|show\s+me|let\s+me\s+see|i\s+(?:want|need)\s+to\s+see)\s+(?:the|my|those|them)\s+(?:\w+\s+){0,2}?(?:creatives?|static\s+ads?|image\s+ads?|ad\s+(?:images?|visuals?|graphics?))\b", re.I)
 
+_LOOKS_AT = re.compile(r"^\W*(?:(?:can|could|would)\s+(?:you|u)\s+|pls\s+|please\s+)?(?:review|critique|score|rate|audit|roast|check|look\s+(?:at|over)|feedback\s+on|reply|respond|answer)\b", re.I)
+
 def creative_intent(t):
     """A request for an actual generated image/video (not the written ads package)."""
-    t = t or ""
+    from . import dm_reply as _dm   # v5 P0-2: words inside a pasted message never choose the tool, and a message to answer or review is not a render
+    if _dm.about_a_message(t) and not _dm.orders_media(t): return None
+    t = _dm.own_words(t)
+    if MEDIA_AD.search(t) and _LOOKS_AT.search(t) and not _dm.orders_media(t) and not CREATIVE_INTENT.search(t): return None   # "review my video ad" looks at one
     if re.search(r"\b(?:package|hooks?|scripts?|copy|briefs?|campaign)\b", t, re.I) and not MEDIA_AD.search(t): return None
     # v4 B5 (AG-30): "write a 30-second video ad script" is a script ask, not a render, unless the render is asked for in words.
     # NEW-58: a video / ad to make FROM a script that is supplied or pointed at ("turn this script into a video ad") is a render.
@@ -1574,7 +1581,8 @@ def direct_action(text, owner=False):
     if url and LR.kind_of(url) == "page" and re.search(r"\b(?:scan|check|audit|look|open|read|site|website|page|funnel|competitor)\b", t, re.I):
         return {"action": "tools", "say": "On it. Opening that page and reading what's actually there.",
                 "calls": [{"tool": "browse", "url": url}]}
-    if creative_intent(raw) == "video" or (re.search(r"\b(?:video ad|reel)\b", t, re.I) and _DO.search(t)):
+    from . import dm_reply as _dm
+    if creative_intent(raw) == "video" or _dm.orders_video(raw):   # v5 P0-2: the member's own order to make one, never a noun in a pasted message
         return {"action": "tools", "say": "On it. Making the video ad now.", "calls": [{"tool": "creative", "kind": "video", "prompt": raw}]}
     if creative_intent(raw) == "image":
         return {"action": "tools", "say": "On it. Making the image ad now.", "calls": [{"tool": "creative", "kind": "image", "prompt": raw}]}
@@ -1937,6 +1945,9 @@ def plan(text, tid, user):
         if not isinstance(out, dict) or out.get("action") not in ("tools", "clarify", "reply"): raise llm.LLMError("bad plan")
         from . import call_args as _ca   # 15 Dec, item 7: the model's arguments are coerced before anything reads them (a dict as "skill" crashed the plan)
         calls = [c for c in (_ca.coerce(x) for x in (out.get("calls") if isinstance(out.get("calls"), list) else [])) if c and c.get("tool") in TOOLS and (owner or c.get("tool") != "find_leads")]
+        from . import dm_reply as _dmp
+        if _dmp.about_a_message(text) and not _dmp.orders_media(text) and any(c["tool"] == "creative" for c in calls):   # v5 P0-2: the planner never renders for a pasted message
+            calls = [c for c in calls if c["tool"] != "creative"] or [{"tool": "coach", "question": text}]
         for c in calls:
             if c["tool"] == "build" and c.get("skill") not in mbang.BY: c["skill"] = (mbang.route_rules(text)[0] or ["offer"])[0]
         out["calls"] = calls[:MAX_CALLS + (2 if any(c.get("tool") == "build" for c in calls) and LAUNCH_INTENT.search(text) else 0)]
@@ -4886,6 +4897,10 @@ def _run_turn(tid, mid, user, text):
             if _th.answer_live(turn, tid, user, raw) or _th.answer_actions(turn, user, raw) or _th.answer_handle(turn, user, raw):
                 if tid: _forget_pending(tid)
                 turn.emit({"t": "plan", "how": "honest", "tools": []})
+                return turn.finish()
+            from . import dm_reply as _dmr   # v5 P0-2: a pasted message to review or answer, before any creative route
+            if _dmr.handle(turn, user):
+                if tid: _forget_pending(tid)
                 return turn.finish()
         if static_review.handle(turn, user): return turn.finish()
         task = request_scope.purpose(text if getattr(turn, "corrected", False) else raw)
