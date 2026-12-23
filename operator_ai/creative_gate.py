@@ -137,13 +137,25 @@ def safe_ad_lines(plan):
     return not text or not any(x["severity"] == "high" for x in ad_compliance.check(text)["issues"])
 
 
+def _letterboxed(im):
+    from PIL import ImageStat
+    gray = im.convert("L").resize((100, 100))
+    # Only reject paired, solid black margins with an abrupt lighter interior.
+    for frame in (gray, gray.rotate(90)):
+        def level(a, b, frame=frame):
+            return ImageStat.Stat(frame.crop((a, 0, b, 100))).mean[0]
+        if max(level(0, 4), level(96, 100)) < 3 and min(level(10, 25), level(75, 90)) > 40:
+            return True
+    return False
+
+
 def check_static(path, plan, report):
     """The base still already passed check(). Audit the final pixels and actual draw calls separately."""
     from .static_ad import SIZES
     from PIL import Image
     with Image.open(path) as im:
         im.load()
-        if im.size != SIZES[plan["aspect"]] or _blank(im)[0]:
+        if im.size != SIZES[plan["aspect"]] or _blank(im)[0] or _letterboxed(im):
             raise ValueError("Incorrect placement or empty creative.")
     if len(plan["headline"])>90 or not safe_ad_lines(plan):
         raise ValueError("Unsafe ad copy")

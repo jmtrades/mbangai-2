@@ -188,6 +188,10 @@ def scrub(text, turn, queue_before=None):
         if k == "approvals": continue
         line = HONEST.get(k)
         if k == "sent":
+            request = getattr(turn, "raw_text", None) or getattr(turn, "user_text", "") or ""
+            if (re.search(r"\b(?:pull|show|report|check|write|draft|critique|roas)\b", request, re.I)
+                    and not re.search(r"\b(?:send|deliver|publish|schedule)\b", request, re.I)):
+                continue
             n = _pending_count()
             if n: line += f" {n} item{'s are' if n != 1 else ' is'} waiting there now."
         if line and line not in lines: lines.append(line)

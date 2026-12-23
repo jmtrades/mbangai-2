@@ -821,6 +821,8 @@ def decide(xid, decision, user, wait=None):
                 except SG.Duplicate: return public(xid)
                 except SG.Blocked as e:
                     if e.kind in ("not_human", "not_owner"): raise PermissionError(str(e))
+                    from . import ops_alerts
+                    ops_alerts.failure_event("approval", e)
                     db.x("UPDATE ex_actions SET status='failed', error=? WHERE id=? AND status='awaiting'", (json.dumps(e.public()), xid))
                     if r["qid"]:
                         try: db.x("UPDATE queue SET status='failed', decided=? WHERE id=? AND status IN ('pending','approved')", (time.time(), r["qid"]))
@@ -851,6 +853,8 @@ def on_queue_decision(item, decision, by="owner"):
 def _refuse_bound(r, why, by="system"):
     """Close an action whose binding no longer matches: nothing runs, the card and the queue item say why."""
     err = ExError(f"Not run: {why}, so nothing was sent or changed.", "Ask again and I'll show you a fresh card to approve.", "binding", 409)
+    from . import ops_alerts
+    ops_alerts.failure_event("approval", err)
     db.x("UPDATE ex_actions SET status='failed', error=? WHERE id=? AND status IN ('awaiting','running')", (json.dumps(err.public()), r["id"]))
     if r["area"] in AD_AREAS: SG.close("ex", r["id"], "void")
     if r.get("qid"):
@@ -904,6 +908,8 @@ def _run(xid):
                 metrics.incr("unknown_outcome_holds")
             except Exception: _sw.note("exec_hub._run")
         else:
+            from . import ops_alerts
+            ops_alerts.failure_event("approval", e)
             db.x("UPDATE ex_actions SET status='failed', error=?, calls=? WHERE id=?", (json.dumps(e.public()), json.dumps(h.calls), xid))
             db.audit("exec_hub", "ex_failed", xid, f"{aid}.{op} {e.kind} {e.code}")
             if r["mode"] == "live": _note_conn_failure(aid, e, stamp.get("gen"))
@@ -911,9 +917,13 @@ def _run(xid):
         _sw.note("exec_hub._run")
         return   # already ran / running elsewhere: change nothing
     except SG.Blocked as e:
+        from . import ops_alerts
+        ops_alerts.failure_event("approval", e)
         db.x("UPDATE ex_actions SET status='failed', error=?, calls=? WHERE id=?", (json.dumps(e.public()), json.dumps(h.calls), xid))
         db.audit("exec_hub", "ex_blocked", xid, f"{aid}.{op} {e.kind}")
     except Exception as e:
+        from . import ops_alerts
+        ops_alerts.failure_event("approval", e)
         db.x("UPDATE ex_actions SET status='failed', error=?, calls=? WHERE id=?",
              (json.dumps({"message": f"Unexpected error ({type(e).__name__}).", "fix": "Nothing else was changed. Try again.", "kind": "bug"}), json.dumps(h.calls), xid))
         db.audit("exec_hub", "ex_failed", xid, f"{aid}.{op} {type(e).__name__}")

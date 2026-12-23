@@ -192,6 +192,8 @@ def repair(md):
             if cur: runs.append(cur); cur = []
             continue
         if code: continue
+        line = re.sub(r"\[(\d{1,3}\s*[-–]\s*\d{1,3}s)(?![\w\]])", r"[\1]", line)
+        lines[i] = re.sub(r"\bwant to of fat\b", "want to lose fat", line, flags=re.I)
         m = _OL.match(line)
         if m:
             if cur and len(m.group(1)) != len(_OL.match(lines[cur[-1]]).group(1)): runs.append(cur); cur = []

@@ -6,7 +6,7 @@ Every booking now carries an explicit choice, sends it (GoHighLevel toNotify, Go
 same words everywhere. A notifying booking reaches a person: it is prospect-facing and waits for the owner's tap like any send."""
 import datetime as dt
 
-GHL_WILL = "The contact WILL get a confirmation from GoHighLevel and its automations will run."
+GHL_WILL = "The contact WILL get a confirmation from CRM and its automations will run."
 GOOGLE_WILL = "The guest WILL get the calendar invite by email from Google."
 NOBODY = "Nobody is notified."
 SETTING = "booking_notify"   # the owner's standing choice for bookings that don't say (True / False); unset = the default below

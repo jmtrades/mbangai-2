@@ -6,8 +6,8 @@ from here, nobody is messaged."""
 import re
 
 ASK = re.compile(r"\b(?:set\s?up|setup|build|create|make|design|map\s+out|organi[sz]e|structure|plan)\b[^.?!\n]{0,40}?\b(?:crm\s+)?(?:sales\s+)?pipeline\b"
-                 r"|\bcrm\s+(?:pipeline|set\s?up|stages)\b|\bpipeline\s+stages\b", re.I)
-NOT = re.compile(r"\b(?:what(?:'s| is)\s+in|show|report|summary|summari[sz]e|how many|export|download|excel|spreadsheet|csv|pdf|review|data\s+pipeline|content\s+pipeline|"
+                 r"|\bcrm\s+set\s?up\b", re.I)
+NOT = re.compile(r"\b(?:what(?:'s| is)\s+in|pull|get|check|live numbers|meta ads?|roas|campaigns?|show|report|summary|summari[sz]e|how many|export|download|excel|spreadsheet|csv|pdf|review|data\s+pipeline|content\s+pipeline|"
                  r"hiring\s+pipeline|recruit\w*|add\s+\w+\s+to|move\s+\w+\s+to)\b", re.I)
 
 STAGES = [("Lead", "a new enquiry, form fill or reply lands", "reply within 24 hours"),

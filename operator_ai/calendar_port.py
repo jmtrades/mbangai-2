@@ -185,8 +185,8 @@ class GHLCalendarAdapter:
     def __init__(self, ad, tenant="owner"):
         self.ad, self.tenant = ad, tenant
         self.demo = getattr(ad, "mode", "mock") != "live"
-    def source_label(self): return "GoHighLevel calendar" if not self.demo else "GoHighLevel calendar (practice)"
-    def note(self): return "GoHighLevel calendar: approved bookings create the appointment there"
+    def source_label(self): return "CRM calendar" if not self.demo else "CRM calendar (practice)"
+    def note(self): return "CRM calendar: approved bookings create the appointment there"
     def _cal_id(self):
         cals = self.ad.calendars() or []
         return cals[0]["id"] if cals else None

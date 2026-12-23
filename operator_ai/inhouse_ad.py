@@ -69,11 +69,13 @@ def default_copy(offer="the programme", niche="business owners", req=""):
             topics = ("Which records should I bring?", "What period should they cover?", "What happens after the review?")
         elif re.search(r"\b(webinar|workshop|masterclass)\b", offer, re.I):
             topics = ("Which topics are covered?", "Can I bring a question?", "Is there a replay?")
-    action = "See details"
+    action = "Get the plan" if re.search(r"coach|fitness|consult", offer, re.I) else "See details"
+    benefit = "Find a training routine that fits your week." if re.search(r"fitness|pilates|yoga|boxing", offer, re.I) else (
+        "Choose a practical next step for your goals." if action == "Get the plan" else f"See how {offer} fits your needs.")
     reason = f"Is {offer} right for me?" if named and len(offer) <= 38 else "What should I ask before I start?"
     lead = "Three questions to ask before you start" if named else "There's a simpler way."
     return {"eyebrow": f"For {niche}", "headline": title, "highlight": "",
-            "sub": " ".join(topics), "bullets": list(topics), "cta": action, "offer": offer,
+            "sub": benefit, "bullets": list(topics), "cta": action, "offer": offer,
             "hook_lines": [title, lead, *topics, action],
             "vo": " ".join([title.rstrip(".") + ".", *topics, action + "."]),
             "pain": reason, "old_way": [] if named else ["Scope unclear", "Preparation unknown", "Time left open"],
@@ -161,7 +163,7 @@ def brief_copy(profile, base):
     items = parts("deliverables")
     pain = line(profile.get("pain"), 60)
     question = line(profile.get("objections"), 60).split("?")[0] if "?" in str(profile.get("objections")) else ""
-    cta = line(profile.get("funnel"), 34) or "Learn more"
+    cta = line(profile.get("funnel"), 34) or "Get the plan"
     if re.search(r"\b(?:free\s+)?DEMO\b", cta):
         cta = "See details"
     headline = (question + "?") if question else (pain if pain.endswith("?") else offer)

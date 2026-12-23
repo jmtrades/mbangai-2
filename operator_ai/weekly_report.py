@@ -93,22 +93,22 @@ def crm_numbers(s, e):
         p = crm.provider()
     except Exception: p = None
     if p is None:
-        return [_num("GoHighLevel appointments booked", None, "GoHighLevel", e, f"GoHighLevel is {NOT_CONNECTED}"),
-                _num("GoHighLevel open deals by stage", None, "GoHighLevel", e, f"GoHighLevel is {NOT_CONNECTED}")]
+        return [_num("CRM appointments booked", None, "CRM", e, f"CRM is {NOT_CONNECTED}"),
+                _num("CRM open deals by stage", None, "CRM", e, f"CRM is {NOT_CONNECTED}")]
     try:
         w = p.week(dt.datetime.fromtimestamp(s, dt.timezone.utc), dt.datetime.fromtimestamp(e, dt.timezone.utc))
     except Exception as ex:
-        return [_num("GoHighLevel appointments booked", None, p.label, e, f"GoHighLevel did not answer ({type(ex).__name__}); nothing is shown rather than guessed")]
+        return [_num("CRM appointments booked", None, p.label, e, f"CRM did not answer ({type(ex).__name__}); nothing is shown rather than guessed")]
     src = p.label; out = []
     cal = ", ".join(f"{k} {v}" for k, v in w["by_calendar"].items())
-    out.append(_num("GoHighLevel appointments booked", int(w["appointments"]), f"{src}: calendar events" + (f" ({cal})" if cal else ""), e))
-    out.append(_num("GoHighLevel appointments showed", int(w["showed"]), f"{src}: calendar events marked showed", e))
-    out.append(_num("GoHighLevel new contacts", int(w["new_contacts"]), f"{src}: contacts (date added)", e))
-    if not w["by_stage"]: out.append(_num("GoHighLevel open deals by stage", None, src, e, "GoHighLevel returned no pipelines"))
+    out.append(_num("CRM appointments booked", int(w["appointments"]), f"{src}: calendar events" + (f" ({cal})" if cal else ""), e))
+    out.append(_num("CRM appointments showed", int(w["showed"]), f"{src}: calendar events marked showed", e))
+    out.append(_num("CRM new contacts", int(w["new_contacts"]), f"{src}: contacts (date added)", e))
+    if not w["by_stage"]: out.append(_num("CRM open deals by stage", None, src, e, "CRM returned no pipelines"))
     for r in w["by_stage"]:
-        out.append(_num(f"GoHighLevel open deals: {r['pipeline']} / {r['stage']}", int(r["deals"]), f"{src}: opportunities (open, by stage)", e))
-    out.append(_num("GoHighLevel deals won", int(w["won"]), f"{src}: opportunities (status won)", e))
-    out.append(_num("GoHighLevel value won", f"{w['won_value']:,.2f}", f"{src}: opportunities (status won, monetary value)", e))
+        out.append(_num(f"CRM open deals: {r['pipeline']} / {r['stage']}", int(r["deals"]), f"{src}: opportunities (open, by stage)", e))
+    out.append(_num("CRM deals won", int(w["won"]), f"{src}: opportunities (status won)", e))
+    out.append(_num("CRM value won", f"{w['won_value']:,.2f}", f"{src}: opportunities (status won, monetary value)", e))
     return out
 
 

@@ -41,7 +41,7 @@ CONNECT_OFF = ("connection_cleared", "oauth_grant_revoked")
 NOT_ACTIVITY = ("setting_changed", "tenant_provisioned", "view_as_start", "view_as_end", "credits_renewed", "billing_notice")
 GAPS = [
     "Page views and time on page are not recorded (no tracking script is installed), so 'active' means signed in, chatted or did something.",
-    "Visits without a fresh sign-in or chat were not recorded before this release; last_seen and daily-active rows start from the day it goes live.",
+    "Earlier visits may be missing if the member was already signed in and did not start a chat.",
     "Link reads and Fathom/Loom watches are only visible as tool steps inside chat replies; there is no separate history before that.",
     "Chat contents stay private to each member (existing privacy rule): the owner sees thread titles, counts and timings, never the text.",
     "AI model cost exists only for calls that went through the AI spend ledger; anything before the ledger was switched on is not costed.",

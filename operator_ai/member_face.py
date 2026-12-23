@@ -85,6 +85,11 @@ _INTERNAL = re.compile(
     r"top objection|to set|proof:[^\]\n]*)\]|\{\{?(?:first[_ ]name|name|date|booking_link)\}?\}|"
     r"\(?\bmastering_vsls:[\d/]+\)?|/api/mbang/deliverables/\d+|(?<!\w)ad-\d{12,}\b")
 _DISPLAY = (
+    (re.compile(r"(?is)\s*(?:Earlier in this chat the owner said|Apply this ONLY to the|Apply this to the ad the member was just shown|\(Write this for my high-ticket business, exactly as asked).*"), ""),
+    (re.compile(r"(?i)\b(?:programme library|course materials|lessons|programme['’]s method|programme['’]s frameworks)\b"), "guidance"),
+    (re.compile(r"(?i)\bfu_[a-z0-9_-]+\b|\s*\(platform\)|\{(?:who_short|offer_short|book_url)\}"), ""),
+    (re.compile(r"(?i)\blocation id\b"), "workspace"),
+    (re.compile(r"(?<![\w(])/(?:api|s)/[^\s)]+"), ""),
     (re.compile(r"\b(?:built by MBang AI on the programme['’]s method|built on the programme['’]s method|course playbook|programme['’]s frameworks|Answers cite them\.|cite)\b",re.I),""),
     (re.compile(r"\b(?:your )?(?:GoHighLevel|HighLevel|GHL)\b",re.I),"CRM"),
     (re.compile(r"\b(?:Whop|Commas)\b"),"the payment service"),
@@ -123,7 +128,7 @@ def presentation(value, *, public_subjects=(), revision_history=False):
     return assistant_text(attribution.no_lessons_text(s), public_subjects=public_subjects)
 
 
-_DISPLAY_FIELDS = frozenset("text message status_text label title summary hint fallback_label subtitle error detail note reason description markdown body preview feedback member_text member_message display_name title_text answer reply what needs instructions content tooltip explanation subject gist caption stage feature source".split())
+_DISPLAY_FIELDS = frozenset("text message status_text label title summary hint fallback_label subtitle error detail note reason description markdown body preview feedback member_text member_message display_name title_text answer reply what needs instructions content tooltip explanation subject gist caption request instruction stage feature source".split())
 
 def displayed(value,key=""):
     """Redact generated prose only. Never translate the keys used for connectors and callbacks."""

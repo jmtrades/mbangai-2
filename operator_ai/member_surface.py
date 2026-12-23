@@ -182,7 +182,7 @@ async def middleware(request, call_next):
     path = request.url.path
     if not path.startswith("/api/"): return r
     member = _member()
-    display = re.match(r"^/api/(?:(?:assistant|mbang)/agent/(?:threads|shared|memory)|mbang/(?:exec|deliverables|agent/library|creatives/jobs|agent/cuts)|connectors|connections|autodial|office/rules|weekly|live/weekly|reports|tenant/billing|support/chat|owner/support/chat|approvals|queue|settings|credits/summary|billing|creative-cuts)(?:/|$)",path)
+    display = re.match(r"^/api/(?:(?:assistant|mbang)/agent/(?:threads|shared|memory)|mbang/(?:exec|deliverables|agent/library|creatives/jobs|agent/cuts)|connectors|connections|autodial|office/rules|home|momentum|growth|calendar|weekly|live/weekly|reports|tenant/billing|support/chat|owner/support/chat|approvals|queue|settings|credits/summary|billing|creative-cuts)(?:/|$)",path)
     # Raw, owner-only diagnostic reads retain connector evidence on the legacy API.
     # The UI uses /api/assistant in every workspace. Streams and shared views are always filtered.
     if (not member and request.scope.get("staff_message") and not request.scope.get("workspace_ui") and request.method=="GET"

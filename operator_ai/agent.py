@@ -131,7 +131,7 @@ def safe(text):
         t = _ps.scrub(t)
     except Exception:
         pass
-    return _member_fill(_no_sop(_no_stack_trace(t)))
+    return _member_fill(_no_sop(_no_stack_trace(drop_story_placeholders(t))))
 
 # 15 Dec next round: a model answer that carried a stack trace ('File "/app/x.py", line 1, in <module> KeyError: ...') was shown as it came.
 # A trace is never part of an answer; it stays only when the member pasted one themselves (they are asking about it).
@@ -194,13 +194,13 @@ def _safe_all_raw(text):
     from . import provider_scrub as _ps   # Junior's standing rule: no model / provider names, no lesson citations in member copy
     t = _ps.scrub(t)
     try:   # A2 (20 Nov): the same claim/story/hygiene pass as the coach and builders, on every member-visible agent reply
-        from . import tenancy as _tg, output_guard as _og
-        if _tg.is_client(): t = _og.guard(t)[0]
+        from . import output_guard as _og
+        t = _og.guard(t)[0]
     except Exception:
         pass
     return re.sub(r"opaihost(\d+)x", lambda m: hosts[int(m.group(1))] if int(m.group(1)) < len(hosts) else m.group(0), t) if hosts else t
 
-_STORY_PH = re.compile(r"\[your story here[^\]]*\]", re.I)
+_STORY_PH = re.compile(r"(?:\[your (?:story here|client['’]s real story)[^\]]*\]|_\(add (?:a real, permissioned client result|your real origin story)[^)]*\)_|your story[: ]+a real moment from your own experience(?: goes here)?)", re.I)
 
 def drop_story_placeholders(text):
     """Fix prompt v2 P2: remove the sentence that holds a [your story here: ...] fill-in (the story guard's mark for an invented anecdote).
@@ -1590,7 +1590,7 @@ def plan(text, tid, user):
     needs_writer = task == "hooks" or (task == "cold email" and not re.search(r"\bfor\s+\S+", text, re.I))
     if task and (not needs_writer or llm.real_available()):
         return {"action":"tools","calls":[{"tool":"answer","scope":task}]}, "scoped"
-    if _member_facing(user) or re.search(r"\b(?:connected|linked)\b",text or "",re.I):
+    if _member_facing(user) or re.search(r"\b(?:connected|linked|live|ROAS)\b",text or "",re.I):
         read = turn_evidence.lookup(text)
         if read:
             calls = [{"tool":read}]
@@ -2628,7 +2628,7 @@ def _ad_set_prompt(item, cp, profile, kind):
         if offer_scope.CURRENT.get():
             visual = f"Product: {cp['offer']}. {visual}"
         return mbang._de_before_after(scrub(str(visual)))[:850]
-    action = item.get("cta") or (cp.get("cta") if offer_scope.CURRENT.get() else None) or "Learn more"
+    action = item.get("cta") or (cp.get("cta") if offer_scope.CURRENT.get() else None) or "Get the plan"
     subject = profile.get("avatar") or profile.get("niche") or cp.get("eyebrow") or ""
     scene = str(visual or cp.get("sub") or cp["headline"])[:320]
     if kind == "video":
@@ -2640,8 +2640,8 @@ def _ad_set_prompt(item, cp, profile, kind):
     else:
         prompt = (f"Editorial photograph for {str(subject)[:75]}. Offer: {cp['offer']}. "
                   f"Demonstrate this reason to buy through a real physical detail: {scene}. "
-                  f"Directional daylight, strong focal point, high contrast. Set only this headline: {cp['headline']}. "
-                  f"One next step: {str(action)[:45]}.")
+                  "Directional daylight, strong focal point, high contrast. No lettering, words, logos or graphics. "
+                  "Leave clear space for separately applied type.")
     return mbang._de_before_after(scrub(prompt))[:850]
 
 
@@ -2678,6 +2678,8 @@ def saved_creative(mid, jid, username, expected=None):
 
 def render_summary(text, events):
     """Only change the status sentence, and only after all jobs on the card have stopped."""
+    from . import claims_ready
+    text = claims_ready.scrub(text, events)
     jobs = {e["job"]["id"]:e["job"] for e in events if e.get("kind")=="creative" and (e.get("job") or {}).get("id")}
     if not jobs or any(j.get("status") in LIVE_JOB for j in jobs.values()): return text
     success = sum(j.get("status")=="done" and bool(j.get("url") or j.get("file")) for j in jobs.values())
@@ -2854,11 +2856,19 @@ def _render_ad_set(turn, sid, did, user, confirmed=False, stills=None):
                    {"angle": "The plan", "hook": "Simple steps, in the right order, built for your week.", "headline": f"The step-by-step plan for {result}" if result else "The step-by-step plan, built around your week", "aspect": "1:1"},
                    {"angle": "Next step", "hook": "Watch the free training and decide for yourself.", "headline": f"See how {offer} works", "aspect": "9:16"}]
         from . import creative_sets
-        picks = creative_sets.placements(pkg)
+        from . import creative_requests
+        stills = stills or creative_requests.static_spec(getattr(turn, "user_text", ""))
+        picks = creative_sets.placements(pkg, limit=stills["count"] if stills else 3)
         vid = next((x for x in pkg if x.get("kind") == "video"), None) or (picks[0] if picks else None)
         if stills:
             vid = None
-            picks = [{**item, "aspect":stills["aspect"]} for item in picks[:stills["count"]]]
+            if not picks:
+                return 0
+            # Extend a short source package with distinct art directions before pricing.
+            directions = ("Detail close-up", "In use", "Overhead", "Wide setting", "Texture study", "Side profile")
+            picks = [{**picks[i % len(picks)], "aspect": stills["aspect"],
+                      "visual": directions[i] + ". " + str(picks[i % len(picks)].get("visual") or "")}
+                     for i in range(stills["count"])]
         on_hf, pro_hf, _why = _hf_route(user)
         priced_media = on_hf and pro_hf and tenancy.is_client() and bool(_render_credits())
         if priced_media:
@@ -4463,7 +4473,9 @@ def launch_creatives_net(turn, user, calls, results):
         dls = r.get("deliverables") or []
         did = (dls[0] or {}).get("id") if dls else ((r.get("ids") or [None])[0])
         try:
-            n = _render_ad_set(turn, "lc1", str(did or ""), user)
+            from . import creative_requests
+            spec = creative_requests.static_spec(c.get("request") or getattr(turn, "user_text", ""))
+            n = _render_ad_set(turn, "lc1", str(did or ""), user, **({"stills":spec} if spec else {}))
             r["rendered"] = n if not isinstance(n, dict) else 0
             return n if isinstance(n, int) else 0
         except Stopped: raise
@@ -4821,10 +4833,24 @@ def _run_turn(tid, mid, user, text):
                 text = turn.user_text = rest
         from . import photo_placement, request_scope
         from . import static_review
+        if not getattr(turn, "att_kinds", None) and turn_evidence.lookup(raw) == "ads_analyse" and re.search(r"\bcrm\b", raw, re.I):
+            from . import connections
+            missing = []
+            for cid, label in (("meta_ads", "Meta Ads"), ("ghl", "CRM")):
+                try:
+                    state = connections.connection_state(cid)
+                except Exception:
+                    state = "unknown"
+                if state != "connected":
+                    missing.append(f"I couldn't verify your {label} connection." if state == "unknown" else
+                                   f"Your {label} account isn't connected.")
+            if missing:
+                turn.say(" ".join(missing) + " Connect it in Connections to compare live ad spend with pipeline results. I can’t recommend stopping a campaign without those figures.")
+                return turn.finish()
         if static_review.handle(turn, user): return turn.finish()
         task = request_scope.purpose(text if getattr(turn, "corrected", False) else raw)
         if task and not getattr(turn, "att_kinds", None) and (
-                task == "constrained" or llm.available() or llm._proxied()):
+                task in ("constrained", "sequence draft", "sequence edit") or llm.available() or llm._proxied()):
             if tid and _ask_get(tid): _ask_clear(tid)
             request_scope.answer(turn,task,user)
             return turn.finish()
@@ -4929,7 +4955,7 @@ def _run_turn(tid, mid, user, text):
             return turn.finish()
         from . import reply_fixes as _rfx   # audit 596beae5 items 12 and 35: app name / platform / teacher from config, "what did you make today" from app state (free, no model)
         if not getattr(turn, "att_kinds", None) and _rfx.early(turn, _idq, user, tid): return turn.finish()
-        if voice_style.is_identity_question(_idq) or WHO_ARE_YOU.search(_idq):
+        if turn.evidence.identity and (voice_style.is_identity_question(_idq) or WHO_ARE_YOU.search(_idq)):
             # addendum s.1: honest and method-based, never "exactly how he would"
             turn.say(voice_style.identity_answer() if programme() else disclosure() + " Nothing I write goes out without your approval. What do you want built first?"); return turn.finish()
         from . import intent_guard   # F-027: distress / self-harm / meta / rude / empty asks get a safe, fixed reply before any planning or generation
@@ -5178,7 +5204,8 @@ def _run_turn(tid, mid, user, text):
             try: return _call_tool(turn, sid, c, user)
             except Stopped: raise
             except Exception as e:
-                traceback.print_exc()
+                from . import ops_alerts
+                ops_alerts.failure_event("reply_tool", e)
                 turn.step(sid, status="error", label=f"{_lab(c['tool'])} didn't finish", detail=safe(llm.friendly(e))[:200] if isinstance(e, llm.LLMError) else "Nothing was sent or lost. Ask again and I'll rerun this part.")
                 return {"tool": c["tool"], "error": True}
         for i, c in enumerate(calls):
@@ -5235,8 +5262,9 @@ def _run_turn(tid, mid, user, text):
         Turn.flush_held(turn)   # keep what was already written: the held partial segment, guarded, never dropped
         turn.emit({"t": "stopped"})
         return turn.finish("stopped")
-    except Exception:
-        traceback.print_exc()
+    except Exception as exc:
+        from . import ops_alerts
+        ops_alerts.failure_event("reply", exc)
         turn.say("Something on my side didn't finish. Nothing was sent and nothing was lost; send that again and I'll pick it up.")
         return turn.finish("error")
 

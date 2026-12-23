@@ -18,6 +18,11 @@ OPTION = re.compile(
 )
 
 
+_SEQUENCE = re.compile(r"\b([1-9]|10|one|two|three|four|five|six)\s*[- ]\s*emails?\b", re.I)
+_EMAIL = re.compile(r"(?im)^[ \t#*_]*email\s+(\d+)\b")
+_EDIT_EMAIL = re.compile(r"(?i)\b(?:make|edit|rewrite|shorten|tighten)\s+(?:the )?email\s*#?(\d{1,2})\b")
+
+
 def purpose(text):
     """A read-only writing task never implicitly starts a build, sends, or queues."""
     t = (text or "").strip()
@@ -29,6 +34,12 @@ def purpose(text):
     # A pasted ad can itself promise "without cold DMs". Its words are
     # evidence for the reviewer, not a request to start or cancel a task.
     t = re.sub(r"(?im)^((?:please\s+)?(?:review|critique|score|audit)\s+(?:my|this|the)\s+[^:\n]{0,55}\bad(?: copy)?):[^\n]*",r"\1",t)
+    if _EDIT_EMAIL.search(t) and re.search(r"\b(?:save|sequence|deliverable)\b", t, re.I):
+        return "sequence edit"
+    if (_SEQUENCE.search(t) and re.search(r"\b(?:write|draft|compose)\b", t, re.I)
+            and re.search(r"\b(?:sequence|follow[- ]?up|critique)\b", t, re.I)
+            and not re.search(r"\b(?:activate|switch on|automate|send them)\b", t, re.I)):
+        return "sequence draft"
     if NEGATIVE.search(t):
         return "constrained"
     if "[Attached " in t:
@@ -126,6 +137,16 @@ def answer(turn, purpose, user, facts=""):
         turn.step("read", status="blocked", label="Check the spreadsheet", tool="attachment")
         turn.say(facts, pace=False)
         return
+    editing = purpose == "sequence edit"
+    if editing:
+        from . import mbang
+        previous = next((h for h in reversed(history) if h["role"]=="assistant" and h.get("deliverables")), {})
+        card = next((x for x in previous.get("deliverables", []) if x.get("title","").startswith("Email sequence")), None)
+        if not card:
+            turn.say("Open the email sequence you want to change so I can edit the right draft.")
+            return
+        doc = mbang.deliverable(card["id"], user["username"])
+        history = [{"role":"assistant","text":doc["markdown"]}]
     if purpose == "revision":
         last = next(
             (h["text"] for h in reversed(history) if h["role"] == "assistant"), ""
@@ -175,6 +196,10 @@ For products use product-specific details and a shopping action, never a coachin
 messages without subjects or signatures. Provide a usable answer with no blanks, placeholders, internal notes or source names.
 Never claim an action was taken. Do not invent claims, exclusivity, urgency, results, guarantees, discounts or names.
 Use computed totals exactly and flag missing or partial data. Ask one clear question if an essential fact is absent."""
+    if purpose == "sequence draft":
+        system += "\nWrite the exact number of emails, each beginning on a separate line with Email N, then Subject and body. End with a separate Critique heading and specific feedback if requested. If the hook is missing ask for it. No automation or template variables."
+    if editing:
+        system += "\nReturn only the edited email starting with Email N, preserving its number. Do not repeat other emails."
     turn.step(
         "writing", status="running", label="Working on your request", tool="answer"
     )
@@ -225,6 +250,37 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
                     )
                 )
                 reply = (facts + "\n\n" + reply.strip()).strip()
+        if purpose in ("sequence draft","sequence edit"):
+            from . import mbang
+            reply = agent.safe(reply)
+            if re.search(r"\{[\w_]+\}|(?im:^\s*(?:me|my business)\s*$)|switched on", reply):
+                raise ValueError()
+            numbers = [int(m[1]) for m in _EMAIL.finditer(reply)]
+            meta = {"ai": True, "version": 1}
+            if editing:
+                index = int(_EDIT_EMAIL.search(raw)[1])
+                if numbers != [index]:
+                    raise ValueError()
+                original = history[0]["text"]
+                sections = list(_EMAIL.finditer(original))
+                if not 1 <= index <= len(sections):
+                    raise ValueError()
+                start = sections[index-1].start()
+                end = sections[index].start() if index < len(sections) else len(original)
+                tail = re.search(r"(?im)^[ #*]*(?:critique|hook critique|sources)\b", original[start:end])
+                if tail:
+                    end = start + tail.start()
+                reply = original[:start] + reply.strip() + "\n\n" + original[end:]
+                meta.update(edited_from=doc["id"], root=mbang._root_of(doc), version=mbang._next_version(doc,user["username"]), instruction=f"Edit email {index}")
+            else:
+                count = _SEQUENCE.search(raw)[1].lower()
+                count = int(count) if count.isdigit() else "zero one two three four five six".split().index(count)
+                if numbers != list(range(1,count+1)) or ("critique" in raw.lower() and "critique" not in reply.lower()):
+                    raise ValueError()
+            did = mbang.save(user["username"], "copy", mbang._vtitle("Email sequence", meta["version"]) if editing else "Email sequence", raw, reply, [], meta, None, bool(user.get("demo")))
+            card = agent._dl(did, user["username"])
+            turn.deliverables.append(card)
+            turn.emit({"t":"deliverable", **card})
         turn.step("writing", status="done", tool="answer")
         turn.say(agent.unbacked_claims(reply, [{"tool": "answer"}]), pace=False)
     except (llm.LLMError, ValueError):

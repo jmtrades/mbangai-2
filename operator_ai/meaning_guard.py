@@ -331,7 +331,7 @@ def _best_line(o_line, t_lines, used):
     return best if score >= 0.4 else None
 
 # ---------------------------------------------------------------- preserve
-def preserve(original, transformed, *, hold=True, rescrub=None, only=None):
+def preserve(original, transformed, *, hold=True, rescrub=None, only=None, verify_restored=False):
     """See the module docstring. hold=True: a banned fragment in a restored sentence becomes its placeholder; hold="soften": it is removed
     with no bracket (chat replies); hold=False: restored verbatim (owner views). Returns (text, report);
     report = {"restored": [...], "held": bool, "missing": [...], "dropped_deceptive": [...]}."""
@@ -361,6 +361,25 @@ def preserve(original, transformed, *, hold=True, rescrub=None, only=None):
         if hold:
             R, h = _hold(R, hold)
             if h: report["held"] = True
+        if verify_restored and R:
+            from . import claim_check, output_guard
+            # Assess the intact sentence before a partial deletion leaves an orphan number.
+            if claim_check._STORY3.search(S) and claim_check.RESULT in output_guard.guard(S)[1]:
+                R = " ".join(part for part in re.split(r"[,;]\s*(?:but\s+)?", S, flags=re.I)
+                             if re.match(r"(?:never|do not|don't|only if|unless|not suitable|not for)\b", part, re.I))
+                if not R:
+                    continue
+        if verify_restored and R and hold == "soften":
+            # Check only the candidate, after removing deceptive language.
+            # An independent opt-out clause survives a rejected claim.
+            clean, _, removed = output_guard.guard(R)
+            if removed or not clean.strip():
+                clean = " ".join(part for part in re.split(r"(?:[,;]\s*(?:but\s+)?|\s+but\s+)", R, flags=re.I)
+                                 if re.match(r"(?:never|do not|don't|only if|unless)\b",part,re.I)
+                                 and output_guard.guard(part)[0] == part)
+            R = clean.strip()
+            if not R:
+                continue
         if rescrub:
             try:
                 R2 = (rescrub(R) or "").strip()
@@ -434,7 +453,7 @@ def _shift(mapping, pos):
 
 def preserve_final(original, transformed, **kw):
     """Text-only form for publishers: run once on the COMPLETED text (streamed deltas are not guarded one by one). Idempotent."""
-    return preserve(original, transformed, **kw)[0]
+    return preserve(original, transformed, verify_restored=True, **kw)[0]
 
 
 # ================================================================ streaming guard (Package 03, incremental)

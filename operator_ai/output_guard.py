@@ -70,6 +70,7 @@ def hygiene(text, profile=None):
         if line.strip().startswith("```"): fence = not fence; out.append(line); continue
         if fence or not line.strip(): out.append(line); continue
         orig = line
+        line = re.sub(r"\[(\d{1,3}\s*[-–]\s*\d{1,3}s)(?![\w\]])", r"[\1]", line)
         line = re.sub(r"(?:\bAdd:\s*)?\brewrite:\s*[^.\n|]*\.?", "", line, flags=re.I)   # "Add: rewrite: no guarantee" leftovers
         # a raw profile value glued into prose ("…(online fitness coaching), UK He switched…")
         for pv in profs:

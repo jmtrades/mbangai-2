@@ -184,7 +184,9 @@ def write(request, user, kind=None):
     from .. import gen_guard
     stated = re.search(r"[$£€]\s?\d[\d,.]*[kK]?", request)
     f = {**f, "price": stated[0].rstrip(".,") if stated else gen_guard.fmt_money(f["price"])}
-    prompt = (f"ASSET: {spec}\n" + (EMAIL_RULES + "\n" if kind == "email" else "") +
+    prompt = ("Use only supplied proof. Never invent clients, testimonials, weights, percentages, revenue or transformations. "
+              "If proof is absent, demonstrate the mechanism instead. Omit story slots and all fill-in text.\n"
+              f"ASSET: {spec}\n" + (EMAIL_RULES + "\n" if kind == "email" else "") +
               f"BUSINESS: {f.get('business') or '-'}; offer={_given(f, 'offer')}; niche={_given(f, 'niche')}; promise={_given(f, 'promise')}; price={_given(f, 'price')}\n"
               f"MEMBER MEMORY: {'; '.join(mem) or '-'}\nREQUEST: {request[:800]}\n{ctx}")
     out = core.ai_json(SYS, prompt, max_tokens=ROOM.get(kind, 1400))

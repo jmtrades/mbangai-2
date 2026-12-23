@@ -45,12 +45,12 @@ class GHLMember:
     def _connection(self):
         if self._conn is not None: return self._conn
         from . import connections, exec_hub as hub
-        if not connections.has("ghl"): raise NotConnected("GoHighLevel isn't connected in this workspace.")
+        if not connections.has("ghl"): raise NotConnected("CRM isn't connected in this workspace.")
         self._conn = hub._live_conn("ghl_full") or connections.get("ghl")
         return self._conn
 
     def _call(self, method, path, body=None, params=None):
-        if not enabled(): raise Disabled(f"The member GoHighLevel client is off ({FLAG}).")
+        if not enabled(): raise Disabled(f"The member CRM client is off ({FLAG}).")
         if self._transport is not None: return self._transport(method, path, body, params) or {}
         from . import exec_hub as hub
         from .areas import ghl_full
@@ -108,7 +108,7 @@ class GHLMember:
 
     # ---- writes: always through the approval hub
     def propose_write(self, kind, payload, user, thread_id=None):
-        if not enabled(): raise Disabled(f"The member GoHighLevel client is off ({FLAG}).")
+        if not enabled(): raise Disabled(f"The member CRM client is off ({FLAG}).")
         if kind not in WRITES: raise ValueError(f"unknown write '{kind}' (allowed: {', '.join(WRITES)})")
         from . import exec_hub as hub
         return hub.propose("ghl_full", WRITES[kind], dict(payload or {}), user, thread_id)

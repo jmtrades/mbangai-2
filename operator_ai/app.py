@@ -840,6 +840,17 @@ def _mail_link(request):
     """True for /?token=SU-... or /?token=PR-... (the link in the sign-up and password-reset emails)."""
     try: return bool(request is not None and request.url.path == "/" and _MAIL_TOKEN.match(request.query_params.get("token") or ""))
     except Exception: return False
+def _door_prices(content):
+    from html import escape
+    from .commas_billing import public_offer
+    offer = public_offer()
+    if not offer["trial_days"]:
+        return content
+    line = escape(offer["trial_line"])
+    content = content.replace('<span data-monthly="">$297 a month</span>', f'<span data-monthly="">{line}</span>')
+    return content.replace("<head>", f'<head><meta name="membership-trial" content="{line}">', 1)
+
+
 @app.get("/", include_in_schema=False)
 def home(request: Request = None):
     """The new interface (web/dist) is the default since 21 Oct 12:53 BST; the classic UI stays reachable at /classic/.
@@ -851,6 +862,7 @@ def home(request: Request = None):
     from . import public_site as _ps_home
     if _ps_home.public_index(request):   # launch D (13 Nov: also on the real public host mbangai.com): the home page is indexable only in production (robots.txt agrees); dev/staging stay noindex
         h = (WEB_DIST / page).read_text(encoding="utf-8").replace('<meta name="robots" content="noindex" />', '<meta name="robots" content="index,follow" />')
+        if page == "door.html": h = _door_prices(h)
         return HTMLResponse(h, headers={k: v for k, v in _PREVIEW_HEADERS.items() if k != "X-Robots-Tag"})
     return preview(page if page == "door.html" else "", request)
 def _classic_ok(request):
@@ -2238,15 +2250,8 @@ def preview(path: str = "", request: Request = None):
     if "/assets/" in Path(f).as_posix(): h["Cache-Control"] = "public, max-age=31536000, immutable"
     elif "/media/" in Path(f).as_posix(): h["Cache-Control"] = "public, max-age=604800"   # Higgsfield stills/loops (docs/MEDIA.md)
     if Path(f).name == "door.html":
-        from .commas_billing import public_offer
-        offer = public_offer()
-        if offer["trial_days"]:
-            from fastapi.responses import HTMLResponse
-            from html import escape
-            line = escape(offer["trial_line"])
-            content = Path(f).read_text(encoding="utf-8").replace('<span data-monthly="">$297 a month</span>',f'<span data-monthly="">{line}</span>')
-            content = content.replace("<head>",f'<head><meta name="membership-trial" content="{line}">',1)
-            return HTMLResponse(content,headers=h)
+        from fastapi.responses import HTMLResponse
+        return HTMLResponse(_door_prices(Path(f).read_text(encoding="utf-8")), headers=h)
     return FileResponse(f, headers=h)
 
 # Neutral alias: the web UI calls /api/assistant/... so no buyer ever sees the owner's name in a URL (network tab, image links).

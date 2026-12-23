@@ -77,7 +77,7 @@ export default function Queue({ me }: { me: Me; go: (k: string) => void }) {
       <PageHeader title="Approval queue"
         subtitle="Every draft waits here for your OK. Approve one and it goes out through the account you connected. With no account connected, or in practice mode, nothing is sent: it is marked ready for you to send by hand."
         actions={<div className="flex items-center gap-2">{items.length > 0 && items.every((i) => i.demo) && <Demo title="Every draft here is fictional demo data" />}<Button size="sm" onClick={reload}>Refresh</Button></div>} />
-      {error ? <ErrorBox error={error} /> : (
+      {loading && !data ? <div role="status" className="flex items-center gap-2 py-6"><span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />Loading approvals…</div> : error ? <ErrorBox error={error} /> : (
         <>
           <div role="tablist" aria-label="Filter by status" className="mb-4 flex flex-wrap gap-1.5">
             {FILTERS.map(([k, label, p]) => {
@@ -109,7 +109,7 @@ export default function Queue({ me }: { me: Me; go: (k: string) => void }) {
                               <Badge tone={(STATUS[i.status] ?? ["", "neutral"])[1]}>{(STATUS[i.status] ?? [titleCase(i.status)])[0]}</Badge>
                             </span>
                             <span className="flex items-center gap-2 text-[12px] text-muted-foreground">
-                              <span className="min-w-0 flex-1 truncate">{subj(i.subject) || scrub(i.recipient)}</span>
+                              <span className="min-w-0 flex-1 truncate">{subj(i.subject) || scrub(i.recipient).replace(/^[‘’'"]+/, "")}</span>
                               <span className="shrink-0 tabular-nums">{ago(ts(i.created))}</span>
                             </span>
                           </button>
@@ -246,7 +246,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
       </header>
 
       <dl className="grid grid-cols-1 gap-x-6 gap-y-2 border-b border-border px-5 py-3 text-[13px] sm:grid-cols-2">
-        <Field k="To" v={scrub(item.recipient)} wide />
+        <Field k="To" v={scrub(item.recipient).replace(/^[‘’'"]+/, "")} wide />
         <Field k="Channel" v={item.channel?.replace(/_/g," ").replace(/^./, c => c.toUpperCase())} />
         <Field k="Drafted" v={when(ts(item.created))} />
         {item.decided ? <Field k="Decided" v={`${when(ts(item.decided))}${item.decided_by ? ` by ${item.decided_by}` : ""}`} /> : <Field k="Decided" v="Waiting for you" />}

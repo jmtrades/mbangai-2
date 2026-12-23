@@ -325,10 +325,8 @@ CONN = {
                       "Invites only go out after an approval tap.",
                   fields=[F("client_id", "OAuth client id", False), F("client_secret", "OAuth client secret"), F("refresh_token", "OAuth refresh token"),
                           F("calendar_id", "Calendar id (e.g. bookings@yourdomain or the calendar's id)", False)], test=lambda c: _t_gcal(c)),
- "ghl": dict(label="GoHighLevel", rows=[21], login="CRM agency or sub-account admin login",
-             how="In the sub-account: Settings > Private Integrations > Create, tick contacts, opportunities, workflows, conversations/message, "
-                 "calendars, calendars/events and locations (read-only scopes are enough until you want approved changes). Copy the token; the "
-                 "location id is in Settings > Business Profile. One card for everything: chat, goals and the voice setter all use it. " + GHL_POLICY_TEXT,
+ "ghl": dict(label="CRM", rows=[21], login="CRM agency or sub-account admin login",
+             how="Connect your CRM and choose the workspace you want to use. Review permissions before approving changes.",
              fields=[F("private_token", "Private Integration token"), F("location_id", "Location id", False),
                      F("calendar_id", "Booking calendar id (optional)", False, False), F("pipeline_id", "Sales pipeline id (optional)", False, False)], test=_t_ghl),
  "hubspot": dict(label="HubSpot (read-only export for migration)", rows=[], login="HubSpot super admin login",
@@ -361,7 +359,7 @@ CONN = {
  "mailbox": dict(label="Mailbox (email channel, inbound only)", rows=[18], login="Your mail service's admin login (IMAP read access)",
                  how="An app password with IMAP read access. SENDING IS UNDER A FULL STOP: inbound read only until the owner lifts it.",
                  fields=[F("imap_host", "IMAP host", False), F("imap_port", "IMAP port", False, False), F("username", "Mailbox username", False), F("password", "App password")], test=_t_mailbox),
- "hosting": dict(label="Hosting (public minis, embed, webhooks)", rows=[27, 33], login="Hosting account login + DNS (registrar) login",
+ "hosting": dict(label="Website hosting", rows=[27, 33], login="Hosting account login + DNS (registrar) login",
                  how="Deploy the app to an HTTPS host and point a subdomain at it; paste the public URL. Publishing needs the owner's approval.",
                  fields=[F("public_base_url", "Public https:// URL", False)], test=_t_hosting),
 }
@@ -553,14 +551,14 @@ def providers(cards):
 # ---- bot fix on 0811935b: the Connections page (K-2, K-3, K-4, K-5, K-6, K-7) -------------------------------------------------
 PLATFORM_ONLY = ("hosting", "mailbox", "drive", "voice", "hubspot", "stripe")   # MBang's own plumbing: never a client workspace's card
 TITLES = {
-    "stripe": "Stripe: member billing and webhooks for MBang (platform)",
+    "stripe": "Stripe billing",
     "stripe_pay": "Stripe: your payment links and invoices",
     "notify": "Notifications to you (Slack, Telegram or WhatsApp alerts)",
     "slack": "Slack app (members chat with the coach)",
     "telegram": "Telegram bot (members chat with the coach)",
     "whatsapp": "WhatsApp Cloud API (members message the coach)",
     "community": "Community group (Telegram or Slack)",
-    "hubspot": "HubSpot (read-only export for migration, platform)",
+    "hubspot": "HubSpot (read-only import)",
 }
 GROUPS = (
     ("CRM", ("ghl", "hubspot", "close", "salesforce", "pipedrive", "keap", "activecampaign", "clickfunnels")),

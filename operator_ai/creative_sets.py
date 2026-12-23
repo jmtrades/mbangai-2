@@ -1051,7 +1051,7 @@ def make(username, copy, title="", request="", want=None, topic=""):
     return save(username, st)
 
 
-def placements(items):
+def placements(items, limit=3):
     """An explicit format list expands each hook. Legacy sets keep one still per angle."""
     seen, picks = set(), []
     for item in items:
@@ -1061,7 +1061,7 @@ def placements(items):
         angle = item.get("angle")
         for ratio in formats or [item.get("aspect")]:
             key = (angle, item.get("hook"), ratio) if formats else angle
-            if key in seen or (not formats and len(picks)>=3):
+            if key in seen or (not formats and len(picks)>=limit):
                 continue
             seen.add(key)
             picks.append({**item, "aspect":ratio, "angle": f"{angle} · {ratio}" if formats else angle})

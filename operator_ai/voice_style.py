@@ -203,7 +203,9 @@ IDENTITY_Q = re.compile(r"^\s*(?:hey|hi|yo|so|ok(?:ay)?)?[,\s]*(?:who\s+(?:are|r
                         # F-023: provenance questions get the same fixed, honest answer (was a non-answer, then a competitor plan)
                         r"|where\s+(?:does|do|did)\s+(?:this|that|your|the|these|those)\s+(?:advice|answers?|info(?:rmation)?|knowledge|ideas?)\s+come\s+from"
                         r"|what\s+(?:is|are)\s+(?:your|this|the)\s+(?:advice|answers?)\s+based\s+on|what\s+(?:are|were)\s+(?:you|u)\s+trained\s+on)\s*[?.!]*\s*$", re.I)
-def is_identity_question(q): return bool(IDENTITY_Q.search(q or ""))
+def is_identity_question(q):
+    from .identity_q import substantive
+    return not substantive(q) and bool(IDENTITY_Q.search(q or ""))
 OWNER_IDENTITY = (PROGRAMME_DISCLOSURE + " "
                   "Offers, ads, funnels, webinars, sales, follow-up, running the business: I do the work with you, end to end, and anything "
                   "that goes out waits for your approval. So what's the bottleneck right now? Bring it.")

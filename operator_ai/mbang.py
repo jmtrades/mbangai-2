@@ -381,7 +381,7 @@ MUST = {
 def clean_request(text: str) -> str:
     """The user's own words, without the internal guidance blocks the agent adds (locked names, guard rules, earlier-chat facts)."""
     t = re.sub(r"LOCKED NAMES FROM THE OFFER.*?(?:\n\n|$)", "", text or "", flags=re.S)
-    t = re.split(r"\s*(?:Strict rules:|Earlier in this chat|SAVED BUSINESS INFO|\[Attached )", t)[0]
+    t = re.split(r"\s*(?:Strict rules:|Earlier in this chat|Apply this ONLY to the|Apply this to the ad the member|\\?\(Write this for my high-ticket business|SAVED BUSINESS INFO|\[Attached )", t)[0]
     t = re.sub(r"\s+", " ", t).strip()
     return t or "Build"
 
@@ -1201,6 +1201,20 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
     try:   # audit 596beae5 items 10/11: every saved piece (builders and roles alike): stored facts only, a lead is never the business or the sender
         from . import member_facts as _mf596; title, md = _mf596.guard_deliverable(title, md, owner, request, skill)
     except Exception: pass
+    request = clean_request(request)
+    title = clean_request(title)
+    if isinstance(meta, dict):
+        for field in ("instruction", "edit"):
+            if isinstance(meta.get(field),str):
+                meta[field] = clean_request(meta[field])[:120]
+    if not (meta or {}).get("edited_from") and not (meta or {}).get("root"):
+        # Only reuse exact same-owner retries in the same client and demo context.
+        previous = db.q("SELECT id,meta FROM deliverables WHERE owner=? AND skill=? AND demo=? AND title=? AND request=? AND markdown=? AND created>? ORDER BY id DESC LIMIT 1",
+                        (owner,skill,int(demo),title[:160],request[:2000],md,time.time()-15),one=True)
+        if previous and _meta_of(previous["meta"]) == (meta or {}):
+            from . import sample_scope
+            if sample_scope.visible("deliv", previous["id"]):
+                return previous["id"]
     did = db.x("INSERT INTO deliverables(owner,skill,title,request,markdown,sources,meta,run_id,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",
                (owner, skill, title[:160], request[:2000], md, json.dumps(src)[:60000], _meta_json(meta), run_id, time.time(), int(demo)))
     from . import sample_scope; sample_scope.own("deliv", did)
@@ -1531,7 +1545,7 @@ def _skill_title(skill, meta=None):
     return str(skill or "").replace("_", " ").replace("-", " ").strip().capitalize() or "Document"
 def _row(r):
     if not r: return None
-    d = dict(r); d["sources"] = json.loads(d.get("sources") or "[]"); d["meta"] = json.loads(d.get("meta") or "{}")
+    d = dict(r); d["request"] = clean_request(d.get("request")); d["title"] = clean_request(d["title"]); d["sources"] = json.loads(d.get("sources") or "[]"); d["meta"] = json.loads(d.get("meta") or "{}")
     if d.get("markdown"): d["markdown"] = _LEGACY_BP.sub(f"## {BP}\n\n", d["markdown"])   # docs saved before the 03:11 order
     if d.get("markdown"):   # B6: assets saved before the seed filter never show QA seed text ("QA test ... (fake ...)"): those lines are hidden
         from . import workers as _wk
@@ -1581,7 +1595,7 @@ def deliverables(owner=None, skill=None, limit=60, *, for_client=None):
     if _hid: rows = [r for r in rows if str(r["id"]) not in _hid]
     out = []
     for r in rows:
-        d = dict(r); m = _meta_of(d.pop("meta")); sk = BY.get(d["skill"]) or EXTRA_SKILLS.get(d["skill"]) or {}
+        d = dict(r); d["request"] = clean_request(d.get("request")); d["title"] = clean_request(d["title"]); m = _meta_of(d.pop("meta")); sk = BY.get(d["skill"]) or EXTRA_SKILLS.get(d["skill"]) or {}
         d.update(stage=sk.get("stage", ""), skill_title=_skill_title(d["skill"], m), ai=bool(m.get("ai")), queued=queued_count(m.get("queued")), practice=bool(m.get("practice_build")))
         out.append(d)
     return out
@@ -1678,8 +1692,8 @@ def versions(did, owner=None):
     for r in db.q(sql + " ORDER BY id", tuple(a)):
         m = json.loads(r["meta"] or "{}")
         if r["id"] == root or int(m.get("root") or m.get("edited_from") or 0) == root:
-            out.append({"id": r["id"], "title": r["title"], "created": r["created"], "version": int(m.get("version") or (1 if r["id"] == root else 2)),
-                        "mode": m.get("mode") or ("edit" if m.get("edited_from") else "build"), "instruction": (m.get("instruction") or m.get("edit") or "")[:300], "ai": bool(m.get("ai"))})
+            out.append({"id": r["id"], "title": clean_request(r["title"]), "created": r["created"], "version": int(m.get("version") or (1 if r["id"] == root else 2)),
+                        "mode": m.get("mode") or ("edit" if m.get("edited_from") else "build"), "instruction": clean_request(str(m.get("instruction") or m.get("edit") or "Build"))[:120], "ai": bool(m.get("ai"))})
     return out
 
 def _next_version(d, owner):

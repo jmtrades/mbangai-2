@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 BG, INK, ACC, MUTED = (14, 13, 10), (246, 243, 234), (255, 106, 43), (190, 184, 170)
 _FONTS = {
@@ -209,11 +209,7 @@ def _fit_panel(draw, words, name, width, height, max_size, minimum, bold=True):
 
 
 def _photo(image, size):
-    # Keep all edges of the true product. Extend only the background to the panel edges.
-    clean = ImageOps.contain(image,size,method=Image.Resampling.LANCZOS)
-    bg = ImageOps.fit(image,size).filter(ImageFilter.GaussianBlur(36))
-    bg.paste(clean,((size[0]-clean.width)//2,(size[1]-clean.height)//2))
-    return bg
+    return ImageOps.fit(image, size, method=Image.Resampling.LANCZOS)
 
 
 def compose_photo(src, dest, copy, kit, sizes, seed=""):

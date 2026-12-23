@@ -537,7 +537,7 @@ INTEGRATIONS = [
     ("phone", "Phone calls", "channel", "built (mock provider)", channels.GO_LIVE["phone"], "channels"),
     ("voice", "Web voice calls", "channel", "built (mock provider)", channels.GO_LIVE["voice"], "chat"),
     ("meta_ads", "Meta Ads (read-only)", "data", "built (fixtures)", connectors.GO_LIVE, "console"),
-    ("ghl", "GoHighLevel (read-only)", "data", "built (fixtures)", connectors.GO_LIVE, "console"),
+    ("ghl", "CRM (read-only)", "data", "built (fixtures)", connectors.GO_LIVE, "console"),
     ("payments", "Payments webhook (Stripe-shaped)", "members", "built (mock payments)", "needs credentials + approval", "console"),
     ("mcp", "MCP server (read-only)", "developer", "built (local)", "local only: hosting it needs approval", "console"),
     ("canva", "Canva design brief", "creative", "built (text brief)", "making the design in Canva needs approval", "deck"),

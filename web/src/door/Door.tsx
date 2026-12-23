@@ -203,7 +203,7 @@ export function Door() {
           <a href="/pricing" className="hidden sm:inline-flex min-h-[44px] items-center px-0.5 text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">Pricing</a>
           <a href="/contact" className="hidden sm:inline-flex min-h-[44px] items-center px-0.5 text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">Contact</a>
           {view !== "signin" && <Btn kind="ghost" className={cx("h-11 whitespace-nowrap max-sm:!px-2 max-sm:!text-[13px] sm:h-10 sm:px-3.5 sm:text-[14px]", view === "home" && "!text-white !ring-white/30 hover:!bg-white/[0.06]")} onClick={() => go("signin")}>Sign in</Btn>}
-          {view !== "signup" && <span className="hidden sm:inline-flex"><Btn className={cx("h-10 px-4 text-[14px]", view === "home" && "font-semibold")} onClick={() => go("signup")}>Join · $297/mo</Btn></span>}
+          {view !== "signup" && <span className="hidden sm:inline-flex"><Btn className={cx("h-10 px-4 text-[14px]", view === "home" && "font-semibold")} onClick={() => go("signup")}>{trial ? "Start free trial" : "Join · $297/mo"}</Btn></span>}
           <button type="button" aria-haspopup="dialog" aria-label="Open navigation" onClick={() => menu.current?.showModal()} className="grid size-11 place-items-center rounded-lg sm:hidden">
             <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" d="M2 6h18M2 11h18M2 16h18"/></svg>
           </button>

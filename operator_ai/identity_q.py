@@ -25,11 +25,19 @@ MODEL_Q = re.compile(
     r"|\bwhat\s+engine\s+runs\s+you\b", re.I)
 
 
+def substantive(text):
+    """A second task takes precedence over a disclosure question in either order."""
+    return bool(re.search(
+        r"\b(?:diagnos\w*|bottleneck\w*|action plan|scale to|i run|my (?:business|offer|sales|ads?|funnel|clients?)|"
+        r"write|draft|critique|audit|analyse|analyze|rewrite|give me|help me|how (?:can|do|should) i|"
+        r"build (?:me |a |my )|create (?:me |a |my )|review my|what should i)\b|[$£€]\d", text or "", re.I))
+
+
 def is_identity(text):
     """Who/what am I talking to, including which AI model or provider. Short questions only: a request to WRITE something that mentions a
     tool ("write me a ChatGPT prompt") is not an identity question."""
     t = (text or "").strip()
-    if not t or len(t) > 240: return False
+    if not t or len(t) > 240 or substantive(t): return False
     if re.match(r"^\s*(?:write|draft|make|build|create|give\s+me|help\s+me\s+write|should\s+i|how\s+do\s+i|can\s+i)\b", t, re.I): return False
     if MODEL_Q.search(t): return True
     try:
@@ -51,7 +59,7 @@ def answer(programme=None):
             programme = (not tenancy.is_client()) or tenancy.is_programme()
         except Exception:
             programme = False
-    who = ("I'm MBang AI, an AI assistant built on the programme's method." if programme else
+    who = ("I'm MBang AI, your AI assistant for business." if programme else
            "I'm MBang AI, an AI assistant for coaching and course businesses.")
     return (who + " I'm not a person and I don't speak for anyone. The AI services I run on are chosen and managed by MBang AI, and I don't "
             "name or compare them. Nothing I write goes out without your approval, and this answer cost nothing. What do you want built first?")

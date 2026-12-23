@@ -62,14 +62,14 @@ def _scope(path, method):
 def ghl(status, body, path="", method="GET"):
     """ProviderError for one GoHighLevel answer (status >= 400)."""
     pm = message_of(body); meta = (body.get("meta") if isinstance(body, dict) else None) or {}
-    low = pm.lower(); quoted = f' GoHighLevel said: "{pm}"' if pm else ""
+    low = pm.lower(); quoted = f' CRM said: "{pm}"' if pm else ""
     if status == 401:
-        return ProviderError("GoHighLevel refused the token: it is invalid, expired or was revoked." + quoted,
-                             "Paste a fresh Private Integration token on the GoHighLevel card. Retrying won't help until then.", False, status, "auth", pm)
+        return ProviderError("CRM refused the token: it is invalid, expired or was revoked." + quoted,
+                             "Paste a fresh Private Integration token on the CRM card. Retrying won't help until then.", False, status, "auth", pm)
     if status == 403:
         what, scope = _scope(path, method)
-        return ProviderError(f"GoHighLevel refused: the token is missing the {what} scope" + (f" ({scope})" if scope else "") + "." + quoted,
-                             "Edit the Private Integration in GoHighLevel, tick that scope, and paste the new token. Retrying won't help until then.", False, status, "permission", pm)
+        return ProviderError(f"CRM refused: the token is missing the {what} scope" + (f" ({scope})" if scope else "") + "." + quoted,
+                             "Edit the Private Integration in CRM, tick that scope, and paste the new token. Retrying won't help until then.", False, status, "permission", pm)
     if "duplicated contacts" in low or "duplicate" in low and "contact" in low:
         name = meta.get("contactName") or "an existing contact"
         return ProviderError(f"Already exists as {name}" + (f" (matched on {meta['matchingField']})" if meta.get("matchingField") else "") + ". No second contact was created." + quoted,

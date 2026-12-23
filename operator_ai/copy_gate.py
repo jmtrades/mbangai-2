@@ -59,7 +59,12 @@ def hits(text, rules=None):
     out = []
     for rule, label, rx in RULES:
         if rules and rule not in rules: continue
-        m = rx.search(t)
+        candidate = t
+        if rule == "income_claim":
+            candidate = re.sub(
+                r"\b(?:for\s+)?(?:agencies|businesses|founders|coaches|companies|stores|teams|owners)\s+(?:already\s+)?(?:doing|making|earning|at|generating|billing)\s+"
+                r"[$£€]\d+k\s*[–-]\s*[$£€]?\d+k(?:\s*(?:/|a |per )\s*(?:month|mo))?\b", "", t, flags=re.I)
+        m = rx.search(candidate)
         if m: out.append((rule, label, m.group(0)[:80]))
     return out
 

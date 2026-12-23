@@ -23,8 +23,10 @@ def produced(events):
         if not isinstance(e, dict): continue
         if e.get("t") == "card" and e.get("kind") == "creative":
             k = ((e.get("job") or {}).get("kind") or "").lower()
-            if k in ("image", "video", "carousel"): have.add(k)
-            else: have |= {"image", "video", "carousel"}   # unknown job shape: never strip a claim we can't check
+            job = e["job"] or {}
+            if k in ("image", "video", "carousel") and (set(job) == {"kind"} or
+                    (job.get("status") == "done" and (job.get("url") or job.get("file")))):
+                have.add(k)
         elif e.get("t") == "card" and e.get("kind") == "creative_set": have |= {"image", "carousel"}   # upgrade round C: real pictures were drawn (never a video)
         elif e.get("t") == "card" and e.get("kind") in ("site", "sites", "funnel", "page"): have.add("page")
         elif e.get("t") == "card" and "video" in str(e.get("kind") or ""): have.add("video")
@@ -38,12 +40,23 @@ def scrub(text, events):
     """Drop sentences that claim a missing asset is ready; add one line naming what wasn't made. Returns text unchanged otherwise."""
     if not text or not CLAIM.search(text): return text
     have, missing, out = produced(events), [], []
+    jobs = {e["job"]["id"]:e["job"] for e in events or [] if isinstance(e,dict)
+            and e.get("kind")=="creative" and (e.get("job") or {}).get("id")}
     for s in SENT.findall(text):
         if s == "\n" or not CLAIM.search(s) or HEDGE.search(s): out.append(s); continue
         miss = [label for k, (rx, label) in ASSETS.items() if rx.search(s) and k not in have]
+        media = re.search(r"\b(?:(\d+|one|two|three|four|five|six)\s+)?(?:(static|still|image|video|motion)\s+)?(?:meta\s+)?(?:ad\s+)?(?:creatives?|ads?|images?|videos?)\b",s,re.I)
+        if media and (jobs or media[1]) and not re.search(r"\b(?:script|copy|brief|outline)s?\b",s,re.I):
+            number, kind = media.groups()
+            kind = "video" if re.search(r"video|motion",media[0],re.I) else "image" if kind or "image" in media[0].lower() else None
+            matching = [j for j in jobs.values() if not kind or j.get("kind")==kind]
+            count = int(number) if number and number.isdigit() and len(number)<5 else ("zero one two three four five six".split().index(number.lower()) if number and not number.isdigit() else len(matching))
+            if not matching or len(matching)!=count or any(j.get("status")!="done" or not (j.get("url") or j.get("file")) for j in matching):
+                out.append("The full set isn't confirmed ready. Check the render cards for progress. ")
+                continue
         if not miss: out.append(s); continue
         missing += [m for m in miss if m not in missing]
-    if not missing: return text
+    if not missing: return "".join(out).rstrip() if jobs or out != SENT.findall(text) else text
     t = re.sub(r"[ \t]+\n", "\n", "".join(out)).strip()
     t = re.sub(r"\n{3,}", "\n\n", t)
     names = " or ".join(missing)

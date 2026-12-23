@@ -285,7 +285,7 @@ for _p, (_pause, _scale, _dup, _prac, _strat) in OPS.items():
 
 # ---------------------------------------------------------------- chat
 R_ANALYSE = re.compile(
-    r"\b(?:analy[sz]e|audit|diagnose|review|break ?down|look (?:at|over)|check)\b[^.?!\n]{0,30}\b(?:my |our |the |client'?s? )?(?:\w+ )?(?:ads?|campaigns?|ad accounts?|ad spend|facebook ads|meta ads|google ads|tik ?tok ads)\b"
+    r"\b(?:pull|show|get|analy[sz]e|audit|diagnose|review|break ?down|look (?:at|over)|check)\b[^.?!\n]{0,30}\b(?:my |our |the |client'?s? )?(?:\w+ )?(?:ads?|campaigns?|ad accounts?|ad spend|facebook ads|meta ads|google ads|tik ?tok ads)\b"
     r"|\b(?:bottlenecks?|what'?s (?:wrong|broken|not working) with (?:my|our|the) (?:\w+ )?(?:ads?|campaigns?)|why (?:are|aren'?t|is|isn'?t) (?:my|our|the) (?:\w+ )?(?:ads?|campaigns?) (?:not )?(?:working|converting|performing|getting))\b"
     r"|\bads? (?:analysis|audit|diagnosis|health check)\b", re.I)
 R_BARE_BN = re.compile(r"\bbottlenecks?\b", re.I)
