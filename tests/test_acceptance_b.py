@@ -50,7 +50,7 @@ _agent_schedules._started = True
 # no timer thread can exist whatever the flags say. The last test of the file still checks that none is running.
 def _quiet(real):
     def noop(*a, **k): return None
-    noop.__wrapped__ = real   # a later test file that reads the real function's source still gets it
+    noop.__wrapped__ = getattr(real, "__wrapped__", real); noop._iso_quiet = True   # one layer only, as in conftest.py: a later file can still reach the real one
     return noop
 goals.start_ticker = _quiet(goals.start_ticker)
 _agent_schedules.start = _quiet(_agent_schedules.start)
