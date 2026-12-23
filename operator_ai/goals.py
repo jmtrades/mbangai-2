@@ -977,8 +977,8 @@ TOOLS = {"brief": tool_brief, "research": tool_research, "prospects": tool_prosp
 
 # ---------------- orchestrator ----------------
 def _finish_if_done(rid):
-    rows = db.q("SELECT status FROM goal_steps WHERE run_id=?", (rid,))
-    st = {r["status"] for r in rows}; now = time.time()
+    rows = db.q("SELECT status, output FROM goal_steps WHERE run_id=?", (rid,))
+    st = {"waiting_approval" if still_waiting(r) else r["status"] for r in rows}; now = time.time()
     if run_status(rid) == "stopped": return "stopped"   # t985u: a run the member stopped is final (it used to be relabelled done / partial / failed)
     if st <= {"done", "skipped", "blocked"} and "blocked" in st:
         db.x("UPDATE goal_runs SET status='partial', updated=?, finished=? WHERE id=? AND status NOT IN ('cancelled','superseded')", (now, now, rid))
@@ -1182,6 +1182,7 @@ def _exec_step(rid, sid):
     finally:
         _bump(rid, steps=1, active_secs=time.time() - t0)
         with _LOCK: _INFLIGHT.pop(sid, None)
+        with _MOVED: _MOVED.notify_all()
 
 def _skip_dependants(rid, sid, why="an earlier step failed"):
     rows = db.q("SELECT id,tool,depends_on,status FROM goal_steps WHERE run_id=?", (rid,))
@@ -1194,9 +1195,34 @@ def _skip_dependants(rid, sid, why="an earlier step failed"):
                 dead.add(r["id"]); changed = True
                 db.x("UPDATE goal_steps SET status='skipped', error=? WHERE id=?", (why, r["id"]))
 
-def ready_steps(rid, now=None):
-    now = now or time.time()
+_MOVED = threading.Condition()   # told whenever a step this process ran has finished
+
+def _live(rows): return [r for r in rows if r["status"] == "running" and time.time() - (r["heartbeat"] or 0) < 600]
+
+def wait_idle(rid, until):
+    """Wait until no worker is running a step of this run. False when one still is at `until` (time.monotonic) or the app is stopping."""
+    from . import shutdown
+    while _live(db.q("SELECT status, heartbeat FROM goal_steps WHERE run_id=?", (rid,))):
+        if time.monotonic() >= until or shutdown.requested(): return False
+        with _MOVED: _MOVED.wait(0.05)   # the step may belong to another process, so look again even when nothing was announced
+    return True
+
+def moving(rid, now=None):
+    """True when a step is running or could start. One read, so a step can't slip between "not ready any more" and "not running yet"."""
     rows = db.q("SELECT * FROM goal_steps WHERE run_id=? ORDER BY idx", (rid,))
+    return bool(_live(rows) or ready_steps(rid, now, rows))
+
+def still_waiting(step):
+    """The ticker looks at a waiting step again every minute or so, and it is 'running' for that moment. While its card is undecided it is
+    still waiting on a person, and is shown that way."""
+    if step["status"] != "running": return False
+    ids = (_j(step.get("output"), None) or {}).get("queue")
+    ids = [i for i in ids if isinstance(i, int)] if isinstance(ids, list) else []
+    return bool(ids and db.q(f"SELECT 1 FROM queue WHERE status IN ('pending','blocked_guardrail') AND id IN ({','.join('?' * len(ids))}) LIMIT 1", tuple(ids), one=True))
+
+def ready_steps(rid, now=None, rows=None):
+    now = now or time.time()
+    if rows is None: rows = db.q("SELECT * FROM goal_steps WHERE run_id=? ORDER BY idx", (rid,))
     st = {r["id"]: r["status"] for r in rows}
     # a queued step whose ancestry holds an 'unknown' step can't move until the owner resolves it: for the report it counts
     # as settled, so the owner gets an interim report that lists what needs their decision (the report re-runs after resolution)
