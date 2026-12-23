@@ -6,9 +6,8 @@ import re
 import zipfile
 
 import pytest
-from operator_ai import (adset_diagnosis, agent, agent_schedules, ask_shape, brief_doc, browse, claim_clean, copy_desk, export_clean,
-                         goal_engine, goals, llm, mbang, member_context, member_face, off_topic, review_input, state_answers, tools_builder,
-                         told_numbers, webapp_spec)
+from operator_ai import (agent, agent_schedules, brief_doc, claim_clean, copy_desk, goal_engine, mbang, member_face, review_input,
+                         tools_builder, told_numbers)
 from tests.test_chat_media_edits import chat, post  # noqa: F401
 
 OWNER = {"username": "opus-v6@example.com", "role": "owner"}
@@ -321,7 +320,6 @@ def test_a_finished_goal_can_be_archived(chat):
 
 # ------------------------------------------------------------------ P1-17: nothing about the server's secrets
 def test_the_meta_message_names_no_server_setting(chat):
-    from operator_ai import meta_ads
     _, m = post(chat, "connect my meta ads", [])
     assert not re.search(r"app id|secret|META_APP|redirect uri", m["text"], re.I), m["text"]
     assert "please contact support" in _web("components/MetaCards.tsx" if (__import__("pathlib").Path(__file__).parent.parent / "web/src/components/MetaCards.tsx").exists() else "views/MetaCards.tsx")

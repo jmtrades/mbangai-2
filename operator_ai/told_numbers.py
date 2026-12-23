@@ -47,7 +47,7 @@ def fix(text, ask="", earlier=(), known="", quoting=False):
         for n in re.findall(r"(?<![A-Za-z$])\$\s?(\d[\d,]*(?:\.\d+)?)", t): sym.setdefault(_digits(n), "$")
     for n, s in sym.items():
         if s == "$": continue
-        text = re.sub(r"(?<![A-Za-z$])\$(\s?)(\d[\d,]*(?:\.\d+)?)", lambda m: s + m[2] if _digits(m[2]) == n else m[0], text)
+        text = re.sub(r"(?<![A-Za-z$])\$(\s?)(\d[\d,]*(?:\.\d+)?)", lambda m, s=s, n=n: s + m[2] if _digits(m[2]) == n else m[0], text)
     if quoting: return text
     told = _numbers(" ".join(said) + " " + (known or ""))
     text = _SAVE.sub(lambda m: m[0] if _digits(m[2]) in told else re.sub(r"\b(?:your|their)\s*$", lambda k: "you " if k[0].lower().startswith("your") else "them ", m[1]).rstrip() + " money", text)

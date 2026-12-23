@@ -199,7 +199,7 @@ def _has_webinar(user):
         if W.mine(user): return True
     except Exception: pass
     try:
-        from . import sites, db
+        from . import sites
         return any(x.get("kind") in ("webinar", "webr") and not x.get("demo") for x in sites.mine(user))
     except Exception: return False
 
