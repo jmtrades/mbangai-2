@@ -19,6 +19,7 @@ def detect(text):
     if not ASK.search(t) or len(t) > 600: return None
     low = t.lower()
     if NOT_TOOL.search(low) and not re.search(r"calculator|quiz|checklist|tracker|planner", low): return None
+    if re.search(r"calculator|planner", low) and named_inputs(t): return "calc"   # A2: the member listed their own inputs, so no fixed template stands in for them
     if re.search(r"\broi\b|return on|profit|break[- ]?even", low): return "roi"
     if re.search(r"\b(?:ad|ads|cpa|cpl|cost per|budget|roas)\b", low) and re.search(r"calculator|planner|tool", low): return "ads"
     if "quiz" in low or "assessment" in low or "scorecard" in low: return "quiz"
@@ -36,14 +37,14 @@ def _num(rx, t, default):
     except ValueError: return default
 
 def params(kind, text):
-    t = text or ""; cur = "£" if "£" in t else "$" if "$" in t else "€" if "€" in t else "£"
+    t = text or ""; cur = currency_for(t)
     p = {"currency": cur}
     price = _num(r"[£$€]\s?([\d,]+(?:\.\d+)?)", t, 0) or _num(r"(?:price|priced at|costs?|offer (?:is|at))\s+([\d,]+)", t, 0)
     if kind == "roi": p.update(price=price or 2000, close=_num(r"([\d.]+)\s?%\s*close", t, 20), calls=_num(r"(\d+)\s*(?:sales )?calls", t, 10))
     if kind == "ads": p.update(price=price or 2000, cpl=_num(r"cpl\s*(?:of|is|=)?\s*[£$€]?([\d.]+)", t, 15), close=_num(r"([\d.]+)\s?%\s*close", t, 20),
                                book=_num(r"([\d.]+)\s?%\s*(?:book|booking)", t, 15), show=_num(r"([\d.]+)\s?%\s*show", t, 70))
     if kind == "calories": p["goal"] = "lose" if re.search(r"\b(?:lose|loss|cut|fat)\b", t, re.I) else "gain" if re.search(r"\b(?:gain|bulk|muscle)\b", t, re.I) else "lose"
-    if kind == "calc": p["spec"] = calc_spec(t)
+    if kind == "calc": p["spec"] = funnel_spec(t, cur) or calc_spec(t)
     if kind == "custom": p["spec"] = track_spec(t)
     if kind == "checklist":
         m = re.search(r":\s*(.+)$", t, re.S)
@@ -90,6 +91,79 @@ def calc_spec(text):
     return {"title": sites._clean(str(out.get("title") or ""), 50), "sub": sites._clean(str(out.get("sub") or ""), 120), "inputs": ins, "outputs": outs,
             "note": sites._clean(str(out.get("note") or ""), 200)}
 
+# ---- a calculator built to the inputs the member named (A2) ----
+# "an ROI calculator with monthly ad spend, CPL, booking rate, show rate, close rate and offer price -> monthly cash and ROAS" is a
+# specification, not a keyword. Each named input becomes a field with the member's own label, and the results are the standard funnel
+# arithmetic over exactly those fields. Nothing is asked of a model, so the page never shows inputs the member did not name.
+_F_INPUTS = (
+    ("spend", r"(?:(?:monthly|daily|weekly)\s+)?(?:ad|ads|media|marketing)\s*(?:spend|budget)", "Monthly ad spend", 3000, True),
+    ("cpl", r"cpl|cost\s+per\s+lead", "Cost per lead (CPL)", 20, True),
+    ("book", r"(?:call\s+)?book(?:ing|ed)?(?:[- ]call)?\s+rate|lead[- ]to[- ](?:call|booking)(?:\s+rate)?", "Booking rate (%)", 15, False),
+    ("show", r"(?:call\s+)?show(?:[- ]?up)?\s+rate", "Show rate (%)", 70, False),
+    ("close", r"clos(?:e|ing)\s+rate", "Close rate (%)", 20, False),
+    ("price", r"offer\s+price|price\s+per\s+(?:client|customer|sale)|(?:average\s+)?(?:deal|order)\s+(?:size|value)|ticket\s+price|\baov\b", "Offer price", 3000, True),
+    ("cost", r"(?:delivery|fulfil+ment)\s+costs?|cost\s+to\s+deliver|(?:monthly\s+)?overheads?", "Monthly cost to deliver", 0, True),
+)
+_F_SPLIT = re.compile(r"(?:\u2192|->|=>|\boutputs?\b|\bto\s+(?:show|calculate|project|work\s+out|give|get|see)\b|\b(?:and|that)\s+(?:shows?|calculates?|projects?|outputs?|works?\s+out)\b)", re.I)
+
+def funnel_spec(text, cur="$"):
+    """The calculator spec for a request that names at least three funnel inputs, else None."""
+    t = text or ""
+    m = _F_SPLIT.search(t)
+    head, tail = (t[:m.start()], t[m.end():]) if m else (t, "")
+    found = []
+    for fid, rx, label, default, money in _F_INPUTS:
+        hit = re.search(r"\b(?:" + rx + r")", head, re.I)
+        if hit: found.append((hit.start(), fid, label, default, money))
+    if len(found) < 3: return None
+    found.sort()
+    ids = [f[1] for f in found]
+    ins = [{"id": fid, "label": label + (f" ({cur})" if money else ""), "default": float(default)} for _, fid, label, default, money in found]
+    has = lambda *k: all(x in ids for x in k)
+    outs, sales = [], None
+    if has("spend", "cpl"):
+        outs.append({"label": "Leads per month", "expr": "spend / cpl", "fmt": "number"}); stage = "(spend / cpl)"
+        if "book" in ids:
+            stage = f"({stage} * book / 100)"; outs.append({"label": "Booked calls", "expr": stage, "fmt": "number"})
+        if "show" in ids:
+            stage = f"({stage} * show / 100)"; outs.append({"label": "Calls that show", "expr": stage, "fmt": "number"})
+        if "close" in ids:
+            sales = f"({stage} * close / 100)"; outs.append({"label": "New clients per month", "expr": sales, "fmt": "decimal"})
+    if not sales or "price" not in ids: return None   # without spend, cost per lead, a close rate and a price there is no cash figure to work out
+    cash = f"({sales} * price)"
+    outs.append({"label": "Projected monthly cash", "expr": cash, "fmt": "money"})
+    outs.append({"label": "ROAS (cash \u00f7 ad spend)", "expr": f"{cash} / spend", "fmt": "decimal"})
+    if "cost" in ids or re.search(r"\bprofit\b|after\s+(?:ad\s+)?(?:spend|costs?)", tail, re.I):
+        outs.append({"label": "After ad spend" + (" and delivery" if "cost" in ids else ""), "expr": f"{cash} - spend" + (" - cost" if "cost" in ids else ""), "fmt": "money"})
+    if re.search(r"\bcpa\b|cost\s+per\s+(?:client|customer|sale|acquisition)", t, re.I):
+        outs.append({"label": "Cost per new client", "expr": f"spend / {sales}", "fmt": "money"})
+    lead = [o for o in outs if o["fmt"] in ("number", "decimal") and "ROAS" not in o["label"]]
+    keep = [o for o in outs if o not in lead]
+    outs = lead[:max(0, 7 - len(keep))] + keep   # the figures the member asked for always make the page
+    title = "Coaching funnel ROI calculator" if re.search(r"\bcoach", t, re.I) else "Funnel ROI calculator"
+    return {"title": title, "sub": "Change any number and the results update instantly.", "inputs": ins, "outputs": outs,
+            "note": "Worked out from the numbers you type, nothing else. A planning figure, not a forecast or a promise.", "exact": True}
+
+def named_inputs(text):
+    """True when the request spells out its own inputs ("with 6 inputs: ...", or three or more funnel metrics by name)."""
+    t = text or ""
+    if re.search(r"\b(?:\d+\s+)?(?:specific\s+|exact\s+)?(?:inputs?|fields?)\b\s*[:(]", t, re.I): return True
+    head = t[:_F_SPLIT.search(t).start()] if _F_SPLIT.search(t) else t
+    return sum(1 for _, rx, *_ in _F_INPUTS if re.search(r"\b(?:" + rx + r")", head, re.I)) >= 3
+
+def currency_for(text):
+    """The symbol the member typed, else the one their profile or workspace uses, else the dollar sign."""
+    t = text or ""
+    for s in ("£", "$", "€"):
+        if s in t: return s
+    try:
+        from . import member_context as _mc
+        s = _mc.symbol(_mc.workspace_offer_currency())
+        if s: return s
+    except Exception:
+        pass
+    return "$"
+
 def title_for(kind, p):
     if kind == "custom" and (p.get("spec") or {}).get("title"): return p["spec"]["title"]
     if kind == "calc" and (p.get("spec") or {}).get("title"): return p["spec"]["title"]
@@ -107,7 +181,7 @@ def build(user, text, thread_id=None, kind=None, spec=None, title=None):
     kind = kind or detect(text)
     if kind not in KINDS: raise ValueError("I can build calculators, quizzes, checklists, intake forms and trackers.")
     if kind == "form" and not spec: raise ValueError("A form needs its questions.")
-    p = params(kind if kind != "form" else "intake", text) if not (spec and kind in ("custom", "form")) else {"currency": "£", "for": ""}
+    p = params(kind if kind != "form" else "intake", text) if not (spec and kind in ("custom", "form")) else {"currency": currency_for(text), "for": ""}
     if spec and kind == "custom": p["spec"] = _clean_spec(spec) or default_spec(text)
     if kind == "form": p["form"] = _clean_form(spec)
     if kind == "calc" and not p.get("spec"): raise ValueError("I couldn't design that calculator. Tell me the inputs and what it should work out, e.g. \"a pricing calculator: hours, hourly rate, margin\".")
@@ -115,9 +189,9 @@ def build(user, text, thread_id=None, kind=None, spec=None, title=None):
     slug = secrets.token_hex(6); d = sites.root() / slug; d.mkdir(parents=True, exist_ok=False)
     meta = {"slug": slug, "kind": "tool", "tool": kind, "params": p, "title": title, "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id,
             "created": time.time(), "pages": ["app", "thanks"], "copy": {"brand": ""}, "ai": False, "brand": "",
-            "ai_spec": bool(kind in ("calc", "custom", "track") and p.get("spec") and _llm_on())}
+            "ai_spec": bool(kind in ("calc", "custom", "track") and p.get("spec") and not (p.get("spec") or {}).get("exact") and _llm_on())}
     (d / "site.json").write_text(json.dumps(meta))
-    return {**sites.public(meta), **({"spec": p["spec"]} if kind == "custom" else {})}
+    return {**sites.public(meta), **({"spec": p["spec"]} if kind in ("custom", "calc") and p.get("spec") else {})}
 
 def _clean_form(sp):
     """t215u: a hosted form built to the questions a system needs (onboarding portal, referral page, feedback survey). Fixed field types only."""
@@ -279,7 +353,7 @@ def _render_raw(m, page):
         return _page(t, "Tracker", "Log each day and watch the ratios.", body, js)
     return _page(t, "Tool", "", "<div class='card'><p class='muted'>This tool isn't available.</p></div>")
 
-TEMPLATE_FOOT = "built from a ready-made template, no AI writing"
+TEMPLATE_FOOT = "ready-made layout"
 def render(m, page):
     """build1: the footer only says 'built with AI' when AI actually designed the tool (an AI calculator/custom/tracker spec); fixed templates
     (ROI, quiz, checklist, intake form) and AI-off / sample builds say they came from a template."""

@@ -361,6 +361,8 @@ MUST = {
     "vsl": "VSL: the FIRST section is the hook (heading like 'Hook (0:00-0:30)') and its body opens on the exact spoken words, no lead-in. Keep the summary to one line of notes for the operator (it is shown after the script). No coaching preamble or note to the operator inside the script. "
            "Write for the ear: short spoken lines, stage directions in [brackets], a timing on every section, ONE call to action.",
     "webinar": "WEBINAR: give the slide-by-slide script with the exact words, what the offer includes and the close. Every slide has a purpose line. "
+               "Describe ONLY the offer parts THEIR BUSINESS / the request gives. Never invent a programme length (weeks, months), what is included "
+               "(calls, coaching cadence, templates, scripts, checklists, community, bonuses) or how many places there are; if they gave none, name the offer and invite the next step. "
                "B3: use ONLY facts in THEIR BUSINESS / the request. Never write a first-person backstory or origin story (no 'how I got here', 'it left me', "
                "'my low point'): write [your real origin story]. Never write client results, testimonials, anecdotes or crowd claims ('one dad hit…', "
                "'most dads say…', 'pays for itself'): write [a real client result]. No £/$ value for any bonus or total value stack, no guarantee or refund, "
@@ -373,7 +375,8 @@ MUST = {
                 "proves it worked) and what to ignore. Choose it the method's way: the metric easiest to double with the biggest downstream effect "
                 "(earlier stages compound; CPM alone is never the bottleneck), leave strong stages alone, and put a weekly cost on not fixing it.",
     "funnel": "FUNNEL: walk each stage in order with its conversion number (or [number needed]) and the single biggest leak, then the ONE fix for that leak first (fastest known fix, fixed fully before the next).",
-    "outreach": "OUTREACH: every DM under 60 words, one question per message, a personalised first line with a [placeholder], and 3 follow-ups spaced by day, each adding value (a relevant asset, idea or proof), never 'just checking in'.",
+    "outreach": "OUTREACH: every DM under 60 words, one question per message, a personalised first line with a [placeholder], and 3 follow-ups spaced by day, each adding value (a relevant asset, idea or proof), never 'just checking in'. "
+                "Never promise a result, an income figure or a timeframe the request does not give (no '$X in N days'): say who it is for and ask one question. The member's own revenue goal is private, never a promise to a prospect.",
     "report": "REPORT: lead with the 3 numbers that moved and why, then the one bottleneck, then this week's move. Missing numbers are shown as [number needed], never guessed.",
 }
 
@@ -1010,6 +1013,15 @@ def _unset_prices(md):
 # R4: a saved document either cites at least one passage or says, in these words, that it cites none
 UNCITED = "No sources cited. This draft does not rest on a cited passage; it is built from your own details and general practice."
 
+def member_build(user=None):
+    """True when the finished piece is read by a member: every buyer workspace, and everyone on the platform workspace except its own
+    staff. Their builds get real values or a plain note in place of brackets, and never the staff demo tables."""
+    try:
+        from . import member_face
+        return bool(tenancy.is_client() or member_face.for_member(user))
+    except Exception:
+        return True
+
 def member_plain(md):
     """A document as a member sees it: without the staff note that it has no sources (wherever an older save put it)."""
     out = str(md or "").replace("_" + UNCITED + "_", "").replace(UNCITED, "")
@@ -1296,6 +1308,8 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
         fb = None
         if k in full_build.FULL and (llm.available() or llm._proxied()) and os.environ.get("OPERATOR_FULL_BUILD", "1") != "0":
             try:
+                from . import grounding as _grb
+                _grb.MEMBER_BUILD.set(bool(member_build(user)))   # read inside full_build (the tool runs in this context)
                 (d, fb) = r.tool("build_full_deliverable", {"skill": k, "parallel": True}, lambda sk=sk, ev=ev, wctx=wctx: full_build.build(sk, text, ev, (wctx.strip() + pbx).strip(), r), plan_idx=i,
                                  summarize=lambda o: {"sections": len(o[0].get("sections") or []), "seconds": o[1].get("seconds"), "failed": o[1].get("failed_parts")})
                 ai = True
@@ -1393,7 +1407,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
             ws = _tidy(ws)
             md = md.replace("\n## Sources", "\n" + ws + "\n## Sources", 1) if "\n## Sources" in md else md.replace("\n---\n_AI-generated", "\n" + ws + "\n---\n_AI-generated", 1)
             meta["work"] = {"angle": showwork.angle(work), "page": (work.get("page") or {}).get("url"), "image_briefs": len(work.get("image_briefs") or [])}
-        if k == "outreach" and not tenancy.is_client():
+        if k == "outreach" and not member_build(user):   # the practice prospect table is a staff demo: a member who asked for scripts gets scripts
             from . import prospect_scan
             ps = r.tool("prospect_scan.match", {"request": text[:120]}, lambda: prospect_scan.section(text), plan_idx=None, summarize=lambda s: {"rows": s.count("\n| ") - 1 if s else 0})
             if ps:
@@ -1423,7 +1437,17 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
                 meta["claims_flagged"] = _slots
                 r.note(f"Claim check: {_pl.n(len(_slots), 'kind')} of claim I can't stand behind became marked slots for you to fill.")
                 if not tenancy.is_client(): meta["needs_input"] = list(dict.fromkeys(list(meta.get("needs_input") or []) + _slots)); meta["status"] = "needs_input"
-        if tenancy.is_client():   # P9 addendum L1: pages and funnels built from md get the member's values too, not brackets.
+        if member_build(user) and k in ("webinar", "outreach"):   # A4: copy that sells the member's offer says only what they told us about it
+            try:
+                from . import grounding as _gr, fallback as _fbg, signoff as _so
+                _gp = _fb_prof(user)
+                if k == "outreach":
+                    md = _gr.outreach_fill(md, _so.first_name(user), _fbg.placeholder_value("business name", _gp), _fbg.placeholder_value("booking link", _gp))
+                md, _gone = _gr.ground(md, f"{_member_words(text)} {_profile_text(user.get('username', ''))}", clean_request(text))
+                if _gone: meta["ungrounded_removed"] = len(_gone); r.note(f"Took out {_pl.n(len(_gone), 'offer detail')} nobody supplied (length, inclusions, scarcity or a result on a clock).")
+            except Exception:
+                import traceback; traceback.print_exc()
+        if member_build(user):   # P9 addendum L1: pages and funnels built from md get the member's values too, not brackets.
             from . import fallback as _fb   # Outbound queue drafts are NOT filled: CONTENT_HOLE must still hold a draft with a hole back.
             md = _fb.fill_placeholders(md, _fb_prof(user))
             from . import output_guard as _og   # A2/A3: every build kind, AFTER the placeholders are filled (doubled slots, dangling "[")

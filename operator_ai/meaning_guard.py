@@ -229,6 +229,7 @@ def _spans(s, exclusion=False):
         m = _EXTEND.match(s, b); b = m.end() if m else b
         if b < len(s) and b > 0 and s[b - 1].isalnum() and s[b].isalnum(): b += re.match(r"\w*", s[b:]).end()
         while b > a and s[b - 1].isspace(): b -= 1
+        if a > 0 and s[a].isdigit() and s[a - 1] in "$£€": a -= 1   # the amount's own currency sign goes with it: no bare "$" is left in front of the next word
         return (a, b, p)
     spans = sorted((_ext(a, b, p) for a, b, p in spans if exclusion or not _discussed(s, a)), key=lambda x: (x[0], -x[1]))
     merged = []   # overlapping matches ('our clients have made' + 'made £100k') become ONE placeholder
@@ -372,8 +373,10 @@ def preserve(original, transformed, *, hold=True, rescrub=None, only=None, verif
         if verify_restored and R and hold == "soften":
             # Check only the candidate, after removing deceptive language.
             # An independent opt-out clause survives a rejected claim.
+            from . import completeness as _cmq
             clean, _, removed = output_guard.guard(R)
-            if removed or not clean.strip():
+            # A banned fragment cut out of the middle can leave a sentence with a hole in it ("who want to of fat"): never restored.
+            if removed or not clean.strip() or (_cmq.broken_joints(clean) - _cmq.broken_joints(S)):
                 clean = " ".join(part for part in re.split(r"(?:[,;]\s*(?:but\s+)?|\s+but\s+)", R, flags=re.I)
                                  if re.match(r"(?:never|do not|don't|only if|unless)\b",part,re.I)
                                  and output_guard.guard(part)[0] == part)

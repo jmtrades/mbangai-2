@@ -152,6 +152,17 @@ def _dec_compiled():
         _DEC_C = (anyp, comp)
     return _DEC_C
 
+# "for $30k+/mo fitness coaches", "agencies doing 10k+ a month": a revenue band that says WHO the reader is. It promises nothing, so it is
+# not an income claim. Only the bare "30k+" figure rule is exempt, and only when the people it describes follow it directly.
+_BARE_BAND = re.compile(r"\d{1,3}(?:[.,]\d+)?\s?[kKmM]\s?\+")
+_BAND_AUDIENCE = re.compile(
+    r"(?:\s*(?:/|per|a|an)\s*(?:month|mo|year|yr)\b)?[ \t]+(?:[A-Za-z0-9&'’-]+[ \t]+){0,3}?"
+    r"(?:coaches|founders|owners|agencies|businesses|earners|consultants|creators|clinics|gyms|sellers|brands|operators|entrepreneurs|"
+    r"companies|firms|practices|trainers|professionals|freelancers|stores|studios|advisors|advisers|agents|contractors|practitioners)\b", re.I)
+def audience_band(text, start, end):
+    """True when the figure at text[start:end] is a bare revenue band describing an audience ("$30k+/mo fitness coaches")."""
+    return bool(_BARE_BAND.fullmatch(text[start:end].strip()) and _BAND_AUDIENCE.match(text, end))
+
 def deception_flags(text, negation=True):
     t = text or ""; out = []
     anyp, comp = _dec_compiled()
@@ -160,6 +171,7 @@ def deception_flags(text, negation=True):
         for m in rx.finditer(t):
             if any(a <= m.start() < b for a, b in spans): continue
             if negation and NEGATED.search(t[max(0, m.start() - 40):m.start()]): continue
+            if label == T_INCOME and audience_band(t, m.start(), m.end()): continue
             if any(f["rule"] == label and f["at"] <= m.start() < f["at"] + len(f["match"]) + 2 for f in out): continue
             out.append({"group": "deception", "rule": label, "match": m.group(0)[:80], "at": m.start()})
     # Safety rules (operator_ai/content_policy.py): drug/stimulant promotion (weekly_20), evading platform bans, stereotyping,

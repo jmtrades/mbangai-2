@@ -25,7 +25,9 @@ STYLE = ("STYLE (match the programme's coaching structure): direct and plain-spo
          "check in with a short 'right?' now and then, then give the move. Short punchy lines. Use the programme's own frameworks only when they "
          "appear in the SOURCES, with [S#]. If THEIR BUSINESS gives a name, niche, offer, price or tone, write for exactly that business in that tone. ")
 RULES = ("RULES: never invent results, testimonials, client names, income claims, guarantees or statistics; use placeholders like [client result], "
-         "[your proof], [price], [real deadline]. No fake scarcity or false urgency (never 'limited spots', 'spots filling', 'before spots fill', 'only N left'). Do not speak as MBang or any real person; the presenter is "
+         "[your proof], [price], [real deadline]. No fake scarcity or false urgency (never 'limited spots', 'spots filling', 'before spots fill', 'only N left'). "
+         "Describe the offer ONLY with what THEIR BUSINESS gives: never invent a programme length (weeks, months), a session cadence, templates, checklists, community or bonuses. "
+         "Do not speak as MBang or any real person; the presenter is "
          "[your name]. British spelling. Cite [S#] only for lines that come from the SOURCES. ")
 
 _GUIDANCE = contextvars.ContextVar("full_build_guidance", default=())
@@ -427,7 +429,16 @@ def build(skill, request, ev, ctx_line, r=None):
         _cm = re.search(r"money amount in \S+ \(([A-Z]{3})\)", ctx_line or "")
         meta["currency"] = _mc.offer_currency({"currency": _cm.group(1) if _cm else ""}, request)
     except Exception: pass
-    if k == "webinar": d = _w_assemble(spine, results, skill, meta)
+    if k == "webinar":
+        try:   # A4: a member's deck and script describe the offer only with what they supplied (the files are written from these parts)
+            from . import grounding as _gr
+            if _gr.MEMBER_BUILD.get():
+                _sup = f"{request} {ctx_line}"; _req = _gr.own_words(request)
+                _g = lambda v: (_gr.ground(v, _sup, _req)[0] if isinstance(v, str) and v else [_g(x) for x in v] if isinstance(v, list)
+                                else {kk: _g(x) for kk, x in v.items()} if isinstance(v, dict) else v)
+                spine = _g(spine); results = {kk: _g(v) for kk, v in results.items()}
+        except Exception: pass
+        d = _w_assemble(spine, results, skill, meta)
     else:
         d = _a_assemble(spine, results, meta)
         qa = [p for k2 in sorted(results) if k2.startswith("angle") for p in ((results[k2] or {}).get("_qa") or [])]

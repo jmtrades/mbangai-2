@@ -29,6 +29,9 @@ def substantive(text):
     """A second task takes precedence over a disclosure question in either order."""
     return bool(re.search(
         r"\b(?:diagnos\w*|bottleneck\w*|action plan|scale to|i run|my (?:business|offer|sales|ads?|funnel|clients?)|"
+        r"my (?:[\w'-]+ ){1,2}(?:business|offer|sales|ads?|funnel|clients?)|my (?:[\w'-]+ ){0,2}(?:pric(?:e|es|ing)|emails?|webinar|vsl|script|hooks?|"
+        r"headlines?|leads?|landing page|launch|niche|audience|campaigns?)|best (?:hook|offer|price|angle|headline|strategy|way to)|"
+        r"can you (?:write|draft|make|build|create|review|audit|fix)|"
         r"write|draft|critique|audit|analyse|analyze|rewrite|give me|help me|how (?:can|do|should) i|"
         r"build (?:me |a |my )|create (?:me |a |my )|review my|what should i)\b|[$£€]\d", text or "", re.I))
 

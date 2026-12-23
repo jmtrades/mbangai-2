@@ -132,6 +132,11 @@ def safe(text):
         t = _ps.scrub(t)
     except Exception:
         pass
+    try:   # a cut that left a sentence with a hole in it, or a label with nothing after it, is finished here: the leftover goes too
+        from . import completeness as _cmq
+        t = _cmq.drop_emptied_labels(_cmq.drop_broken(t, text or ""), text or "")
+    except Exception:
+        pass
     return _member_fill(_no_sop(_no_stack_trace(t)))
 
 # 15 Dec next round: a model answer that carried a stack trace ('File "/app/x.py", line 1, in <module> KeyError: ...') was shown as it came.
@@ -665,6 +670,19 @@ class Turn:
             try:   # audit 596beae5 item 2: never say sent / published / paused / queued / booked / scheduled / switched off unless this turn did it
                 from . import action_claims as _ac
                 self.text = _ac.scrub(self.text, self, self.__dict__.get("queue_before"))
+            except Exception: pass
+            try:   # A4: a webinar or cold script written straight into the chat is held to the same rule as a built one
+                from . import grounding as _grd, mbang as _mbg
+                _ut = getattr(self, "user_text", "") or ""
+                if _grd.promo_request(_ut) and _mbg.member_build(getattr(self, "user", None)):
+                    from . import story_guard as _sgg
+                    _sup = f"{_ut}\n{_sgg.MEMBER_TEXT.get() or ''}\n{_mbg._profile_text((getattr(self, 'user', None) or {}).get('username', ''))}"
+                    self.text = _grd.ground(self.text, _sup, _ut)[0]
+            except Exception: pass
+            try:   # A5: every outside action the message asked for gets a line, also the ones no tool picked up
+                from . import turn_honesty as _thf
+                _miss = _thf.unaddressed(getattr(self, "user_text", "") or "", self.text)
+                if _miss: self.text = (self.text.rstrip() + "\n\n" + _miss).strip()
             except Exception: traceback.print_exc()
             try:   # audit 596beae5 items 12, 18, 25: true capability copy, service tone, coach USD labels + markers, brand phrases (reply_fixes.py)
                 from . import reply_fixes as _rfx
@@ -1133,7 +1151,7 @@ You are the chat-first agent inside {brand()}. You decide which tool to run for 
 operator-to-operator, direct, sharp, confident, 'you' not 'one', British spelling, no corporate filler, no help-desk warmth, no emoji, never 'As an AI' in the middle of an answer. If asked who you are, answer plainly as {brand()}.
 Never name a lesson, module, or SOP, and never say 'Module N'. Give the next move.
 Never say anything was sent, posted or launched: outward messages are drafts in the approval queue until the user approves them.
-Never invent results, testimonials, income figures, client names or scarcity. Never put a specific weight, money or time result (like '15kg lighter' or '£10k months') in hooks or copy unless the user gave it; write [result] instead.
+Never invent results, testimonials, income figures, client names or scarcity. Never put a specific weight, money or time result (like '15kg lighter' or '£10k months') in hooks or copy unless the user gave it. With no real result on file, write about the situation, the mechanism or who it is for instead: finished hooks, scripts and ads carry no brackets, no fill-in slots and no 'your story goes here' lines.
 Ask a clarifying question ONLY when the job truly can't start (e.g. a call review with no transcript, or no idea what the business sells AND no profile).
 If the profile already says what they sell, just build it. Prefer doing over asking.
 Routing rules: any question about HOW to do something in their business (sales, offers, ads, objections, hiring, pricing, fulfilment, mindset) -> the coach tool,
@@ -2091,6 +2109,12 @@ def _forget_pending(tid):
     _ask_clear(tid)
     from . import automation
     if automation.peek(tid): automation.take(tid)
+    for _mod in ("webinarrun", "vslfunnel"):   # an open webinar or funnel card is a pending question too: a correction or a new subject closes it
+        try:
+            import importlib
+            importlib.import_module("." + _mod, __package__)._clear_pending(tid)
+        except Exception:
+            pass
 
 
 def set_for(tid, user, cid):
@@ -3163,6 +3187,15 @@ def stills_card(out, cites=None):
     if card and not _at.hide_lessons(): card["label"] = "From the programme library"   # t963u: members never see a programme-library source chip; owner QA still does
     return card
 
+def _unreach(turn, link):
+    """A6: the page could not be opened. Name the address and say that nothing about it was made up."""
+    try:
+        from . import turn_honesty as _th
+        return _th.unreachable_note(getattr(turn, "user_text", "") or "", link)
+    except Exception:
+        from . import review_input as _ri0
+        return _ri0.PAGE_MSG
+
 def _review_unfetchable(turn, sid, msg, reason=""):
     """Retest 29b01706 #4/#5: a link that couldn't be opened is never scored, rewritten or charged: one honest line, 0 credits."""
     try:
@@ -3205,9 +3238,9 @@ def t_review_work(turn, sid, c, user):
                 text = _ut.strip_directives(got["text"])[:12000]
                 turn.step(sid, label=f"Read the page ({got['words']} words)", status="done", detail=link[:120])
             except _ri.Unfetchable:
-                return _review_unfetchable(turn, sid, _ri.PAGE_MSG, safe(str(e)))
+                return _review_unfetchable(turn, sid, _unreach(turn, link), safe(str(e)))
             except Exception:
-                return _review_unfetchable(turn, sid, _ri.PAGE_MSG, safe(str(e)))
+                return _review_unfetchable(turn, sid, _unreach(turn, link), safe(str(e)))
     if len((text or "").split()) < 15 and not m:   # details given in the message itself ("headline 'Get fit fast', a 12-field form, button 'Submit'")
         det = given_details(turn.user_text)
         if det:
@@ -3370,6 +3403,12 @@ def _open_page(turn, url, look=True):
                "label": "Opened read-only in a sandboxed browser: no login, nothing clicked or submitted."})
     return pg
 
+def _login_hint(e):
+    """A6: a login wall is only suggested when the site answered. An address that didn't resolve or load gets no such guess."""
+    if re.search(r"didn(?:'|\u2019)t resolve|doesn(?:'|\u2019)t resolve|couldn(?:'|\u2019)t reach|didn(?:'|\u2019)t load|isn(?:'|\u2019)t there|took too long", str(e), re.I):
+        return " Check the address is right. I haven't seen the page, so I won't describe it."
+    return " If it's behind a login, paste the copy or drop a screenshot here instead."
+
 def t_browse(turn, sid, c, user):
     from . import link_reader as _lr0
     raw = str(c.get("url") or "")
@@ -3390,7 +3429,7 @@ def t_browse(turn, sid, c, user):
             from . import untrusted as _ut
             return {"tool": "browse", "url": got.get("final_url"), "title": got.get("title"), "words": got.get("words"), "page_text": _ut.strip_directives(got.get("text") or "")[:6000]}
         turn.step(sid, label="Couldn't open the page", status="blocked", detail=safe(str(e))[:160])
-        turn.say(f"{safe(str(e))} If it's behind a login, paste the copy or drop a screenshot here instead. Nothing was charged for it.")   # AJ-10
+        turn.say(f"{safe(str(e))}{_login_hint(e)} Nothing was charged for it.")   # AJ-10
         return {"tool": "browse", "blocked": True, "credits": 0, "final": True}
     turn.step(sid, label=f"Read {pg.get('words', 0)} words and took desktop + phone screenshots", status="done", detail=(pg.get("title") or "")[:120])
     return {"tool": "browse", "url": pg.get("final_url"), "title": pg.get("title"), "words": pg.get("words"), "design": pg.get("design"),
@@ -4842,21 +4881,11 @@ def _run_turn(tid, mid, user, text):
                 text = turn.user_text = rest
         from . import photo_placement, request_scope
         from . import static_review
-        if not getattr(turn, "att_kinds", None) and turn_evidence.lookup(raw) == "ads_analyse" and re.search(r"\bcrm\b", raw, re.I):
-            from . import connections
-            missing, connected = [], []
-            for cid, label in (("meta_ads", "Meta Ads"), ("ghl", "CRM")):
-                try:
-                    state = connections.connection_state(cid)
-                except Exception:
-                    state = "unknown"
-                if state == "connected":
-                    connected.append(f"Your {label} account is connected.")
-                else:
-                    missing.append(f"I couldn't verify your {label} connection." if state == "unknown" else
-                                   f"Your {label} account isn't connected.")
-            if missing:
-                turn.say(" ".join(connected + missing) + " Check Connections to compare live ad spend with pipeline results. I can’t recommend stopping a campaign without those figures.")
+        from . import turn_honesty as _th   # live numbers, false premises, several outside actions, a handle that isn't there: answered from records, no model
+        if not getattr(turn, "att_kinds", None):
+            if _th.answer_live(turn, tid, user, raw) or _th.answer_actions(turn, user, raw) or _th.answer_handle(turn, user, raw):
+                if tid: _forget_pending(tid)
+                turn.emit({"t": "plan", "how": "honest", "tools": []})
                 return turn.finish()
         if static_review.handle(turn, user): return turn.finish()
         task = request_scope.purpose(text if getattr(turn, "corrected", False) else raw)
@@ -5562,7 +5591,7 @@ def _wrap(turn, results, locked=None):
                           f"It is not a finished draft yet. Fill the gaps marked in it, or {_fix}.")
                 if r.get("site"):   # build1: the AI-off / sample path still ends in real pages + a download pack; say so plainly
                     _u = str(r["site"].get("url") or "")
-                    fb.append(f"I still built your {len(r['site'].get('pages') or [])}-page funnel from a fixed template (no AI writing). "
+                    fb.append(f"I still built your {len(r['site'].get('pages') or [])}-page funnel from the standard layout. "
                               + (f"Your funnel is live: {_u}\n\n" if _u.startswith("https://") else "Open your funnel from the card above. ")
                               + "Test the form; entries land in your workspace. The page copy is template wording marked 'template copy': "
                               "tell me what to change, or switch AI on and ask again for copy in your words.")

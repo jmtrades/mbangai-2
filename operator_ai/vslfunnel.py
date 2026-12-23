@@ -2221,7 +2221,9 @@ def chat_turn(turn, tid, user, text, force=False):
         if re.match(r"^\s*(?:cancel|stop|never ?mind|forget it)\b", t, re.I): _clear_pending(tid); turn.say("No problem, I've stopped the funnel setup."); return True
         if not (ANSWERS_HDR.match(t) or DEFAULTS.match(t) or wants_funnel(t)):
             if re.search(r"\?\s*$", t) and not re.search(r"[£$€]", t): return False   # a side question: answer normally, the card stays open
+            from . import intake_exit as _ix
             got = parse_free(t)
+            if _ix.pivot(t, links_ok=bool(got.get("booking") or got.get("video_url"))): _clear_pending(tid); return False   # A1: a different request closes the card and goes to the normal chat
             if OTHER_ASK.match(t) and not any(got.get(k) for k in ("price", "booking", "video_url", "not_for")) \
                     and not (got.get("who") and re.match(r"^\s*(?:please\s+)?(?:make|build|create)\b", t, re.I)):
                 return False   # t980u: "write me 3 emails for new leads" read "new leads" as the audience; a different ask goes to the normal chat, the card stays open
