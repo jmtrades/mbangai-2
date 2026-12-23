@@ -120,7 +120,13 @@ def messages(tid):
 
 def auto_title(tid, first):
     t = db.q("SELECT title FROM threads WHERE id=?", (tid,), one=True)
-    if t and t["title"] in ("New chat", ""): db.x("UPDATE threads SET title=? WHERE id=?", (scrub(re.sub(r"\s+", " ", first)).strip()[:60] or "New chat", tid))
+    if t and t["title"] in ("New chat", ""): db.x("UPDATE threads SET title=? WHERE id=?", (_title(scrub(re.sub(r"\s+", " ", first)).strip()) or "New chat", tid))
+
+def _title(t, n=60):
+    """v5 P2-1: a chat title is cut at a word, with an ellipsis, never through the middle of one."""
+    if len(t) <= n: return t
+    cut = t[:n].rsplit(" ", 1)[0].rstrip(" ,.;:-") if " " in t[:n] else t[:n - 1]
+    return cut + "\u2026"
 
 def rename(tid, user, title): get(tid, user); db.x("UPDATE threads SET title=? WHERE id=?", (scrub(title)[:120], tid))
 def move(tid, user, project): get(tid, user); db.x("UPDATE threads SET project=? WHERE id=?", (project or "general", tid))

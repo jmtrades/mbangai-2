@@ -452,7 +452,15 @@ export function MemoryCard({ c }: { c: Ev }) {
     </div>
   );
 }
-interface MemItem { id: number; kind: string; text: string; created: number }
+interface MemItem { id: number; kind: string; text: string; created: number; link?: string }
+/** A remembered line as words, not markup: **bold** and [label](link) are drawn, and only links inside the app or https open. */
+export function MemoryText({ text }: { text: string }) {
+  return <>{text.split(/(\*\*[^*\n]+\*\*|\[[^\]\n]+\]\([^)\s]+\))/).map((p, i) => {
+    const l = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(p); const b = /^\*\*([^*]+)\*\*$/.exec(p);
+    if (l) return /^(?:#\/|https:\/\/)/.test(l[2]) ? <a key={i} href={l[2]} className="text-signal hover:underline">{l[1]}</a> : <React.Fragment key={i}>{l[1]}</React.Fragment>;
+    return b ? <strong key={i}>{b[1]}</strong> : <React.Fragment key={i}>{p}</React.Fragment>;
+  })}</>;
+}
 const KIND_LABEL: Record<string, string> = { fact: "About you", preference: "Preferences", goal: "Goals", progress: "Progress", coaching: "Coaching", deliverable: "Things I built", conversation: "Past chats", recommendation: "My recommendations" };
 /** Everything saved about this member, grouped by kind: edit or delete any line, or clear a group. Never expires; private to this member. */
 export function MemoryManager({ startOpen = false, onChange }: { startOpen?: boolean; onChange?: () => void } = {}) {
@@ -480,7 +488,7 @@ export function MemoryManager({ startOpen = false, onChange }: { startOpen?: boo
                   <button className="text-signal" onClick={() => void act(async () => { await send("PATCH", `${A}/memory/${x.id}`, { text: edit.text }); setEdit(null); })}>Save</button>
                   <button className="text-muted-foreground" onClick={() => setEdit(null)}>Cancel</button></>
                 : <>
-                  <span className="min-w-0 flex-1 break-words">{x.text}</span>
+                  <span className="min-w-0 flex-1 break-words"><MemoryText text={x.text} />{x.link && <> <a href={x.link} className="text-signal hover:underline">Open</a></>}</span>
                   <button className="text-[11.5px] text-muted-foreground hover:text-signal" onClick={() => setEdit({ id: x.id, text: x.text })}>Edit</button>
                   <button aria-label="Delete memory" className="text-muted-foreground hover:text-destructive" onClick={() => void act(() => send("DELETE", `${A}/memory/${x.id}`))}><X size={12} /></button></>}
               </li>))}</ul>

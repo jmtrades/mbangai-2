@@ -324,7 +324,7 @@ def list_(user, kinds=None, limit=500):
     rows = db.q(f"SELECT * FROM member_memory WHERE username=? AND kind IN ({','.join('?' * len(kinds))}) AND {LIVE} ORDER BY updated DESC, id DESC LIMIT ?", (user, *kinds, limit))
     out = []
     for r in rows:   # never surface a template slot (rows saved before the save-time filter)
-        if r["source"] == "auto" and r["kind"] in ABOUT and scenario(r["text"]): continue
+        if r["source"] == "auto" and r["kind"] in ABOUT and (scenario(r["text"]) or task_prompt(r["text"])): continue
         x = _row(r); t = scrub(x["text"])
         if t is None: continue
         if x.get("source") == "auto":
@@ -417,10 +417,19 @@ def scenario(text):
     return bool(_THIRD_PARTY.search(text or "") or _EXAMPLE.search(text or ""))
 
 
+# v5 P2-1: "DEMO TEST: Write a 3-step outreach sequence ... always include a CTA" was saved as a standing preference
+_TASK_LABEL = re.compile(r"^\s*(?:(?:demo|test|qa|sample|task|prompt|brief|request)\b[\s:#\d-]*)+(?:[:\-\u2013]\s*)", re.I)
+_TASK_VERB = re.compile(r"^\s*(?:please\s+)?(?:write|build|create|make|draft|design|generate|give|produce|plan|review|analy[sz]e|summari[sz]e)\b", re.I)
+def task_prompt(text):
+    """A labelled test or task prompt: something to do once, never a fact or a preference."""
+    m = _TASK_LABEL.match(text or "")
+    return bool(m and (re.match(r"\s*(?:demo|qa)?\s*test\b", m.group(0), re.I) or _TASK_VERB.match((text or "")[m.end():])))
+
+
 def extract(text):
     """[(kind, text, key)] picked up from what the member said about themselves. Questions and requests are skipped."""
     out = []
-    if not text or len(text) > 4000 or scenario(text): return out
+    if not text or len(text) > 4000 or scenario(text) or task_prompt(text): return out
     style_only = None
     for s in _sentences(text):
         if s.endswith("?") or _Q.match(s) or _QMID.search(s) or _secret(s): continue
@@ -454,7 +463,7 @@ def _summary(turn):
     title = (db.q("SELECT title FROM threads WHERE id=?", (turn.tid,), one=True) or {}).get("title") or "Chat"
     if mixed or scenario(title): title = "Chat"
     first = _clean(re.sub(r"\[Attached[^\]]*\][\s\S]*", "", us[0] if us else turn.user_text or ""), 140)
-    last = _clean(turn.user_text, 140)
+    last = _clean(re.sub(r"\[Attached[^\]]*\][\s\S]*", "", us[-1] if us else turn.user_text or ""), 140)   # v5 P2-1: the member's own latest words
     from . import member_face
     reply = _clean(member_face.presentation(turn.text or ""), 480)
     d = time.strftime("%d %b %Y", time.localtime())

@@ -27,10 +27,12 @@ interface Conn { private?: { label: string; help: string } | null; id: string; l
 interface ProviderT { key: string; group: string; title: string; ids: string[]; unlocks: string[] }
 type List = { connections: Conn[]; providers?: ProviderT[]; groups?: string[]; storage: string; tests: string };
 
+/** "needs Your Porkbun account" -> "add your Porkbun account" */
+const plainNeeds = (s?: string | null) => (s || "add your account").replace(/^needs Your /, "add your ");
 function badgeOf(c: Conn): BadgeT {
   if (c.badge) return c.badge;
   return c.last_test ? (c.last_test.ok ? { state: "connected", tone: "ok", text: "Connected" } : { state: "error", tone: "warn", text: `Error: ${c.last_test.message}` })
-    : c.ready ? { state: "untested", tone: "neutral", text: "Saved, not tested yet" } : { state: "not_connected", tone: "warn", text: `Not connected: ${c.needs}` };
+    : c.ready ? { state: "untested", tone: "neutral", text: "Saved, not tested yet" } : { state: "not_connected", tone: "warn", text: `Not connected: ${plainNeeds(c.needs)}` };
 }
 
 const filters = { all: "All", attention: "Needs attention", working: "Working", available: "Available", later: "Coming soon" };
@@ -196,7 +198,7 @@ function Row({ c, onDone, sub }: { c: Conn; onDone: () => void; sub?: string }) 
         </details>)}
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="primary" onClick={save} disabled={!!busy || !Object.values(vals).some((v) => v.trim())}>{busy === "save" ? "Saving…" : "Save"}</Button>
-        <Button size="sm" onClick={test} disabled={!!busy || !c.ready} title={c.ready ? "One read-only call" : c.needs}>{busy === "test" ? "Testing…" : "Test connection"}</Button>
+        <Button size="sm" onClick={test} disabled={!!busy || !c.ready} title={c.ready ? "One read-only call" : plainNeeds(c.needs)}>{busy === "test" ? "Testing…" : "Test connection"}</Button>
         {c.ready && <Button size="sm" variant="danger" onClick={clear} disabled={!!busy}>Remove</Button>}
       </div>
     </div>);

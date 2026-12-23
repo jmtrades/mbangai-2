@@ -39,7 +39,7 @@ export function AutoDialCard({ platformOwner }: { platformOwner: boolean }) {
           <h3 className="text-[13px] font-medium">What's needed to make calls</h3>
           <ul className="grid gap-1 text-[12.5px]" data-testid="autodial-checklist">
             {(d.connection.checklist || []).map((i) => (
-              <li key={i.key}><Badge tone={i.ok ? "ok" : "neutral"}>{i.ok ? "Done" : "Not yet"}</Badge> <strong>{i.label}</strong> · <span className="text-muted-foreground">{i.detail}</span></li>
+              <li key={i.key}><Badge tone={i.ok ? "ok" : "neutral"}>{i.ok ? "Done" : "To do"}</Badge> <strong>{!i.ok && i.key === "crm" ? "CRM not connected yet" : i.label}</strong> · <span className="text-muted-foreground">{i.detail}</span></li>
             ))}
           </ul>
           <p role="status" data-testid="autodial-connection" className="text-[12.5px] text-muted-foreground">{d.connection.status_text}</p>

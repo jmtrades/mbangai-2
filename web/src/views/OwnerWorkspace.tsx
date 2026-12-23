@@ -86,13 +86,18 @@ type AiBudget = { state: string | null; reason?: string | null; cap_usd: number 
   member: { state: string; today_usd: number | null; daily_cap_usd: number | null; workspace_daily_cap_usd: number | null; per_call_max_usd: number | null; reasons: string[] };
   activation: { state: string; deploy_commit: string | null; activated_commit: string | null; rerun_needed: boolean; message: string | null } };
 const usd = (v: number | null | undefined) => (v == null ? "not known" : `$${v.toFixed(2)}`);
+/** The server keeps the exact versions for support; the owner reads what it means and what to do. */
+function plainActivation(a: AiBudget["activation"]): string {
+  if (a.state === "ACTIVE") return "AI is switched on for this version of the app.";
+  return a.rerun_needed ? "AI is on hold for your own calls because the app was updated since it was last switched on. Ask whoever runs your server to switch it on again." : "AI is on hold for your own calls. Ask whoever runs your server to check why.";
+}
 /** E3 (c0c8e26a): AI state, cap, spend, today's member spend vs the daily cap, and a plain "re-run activation" line when HELD. */
 export function AiBudgetCard() {
   const b = useAsync(() => api<AiBudget>("/api/ops/ai-budget"), []);
   const d = b.data;
-  return <Card className="sm:col-span-2"><CardHeader title="AI spend" subtitle="Real money spent on AI calls. Read-only here: spending caps are set in the server settings, not in the app." />
+  return <Card className="sm:col-span-2"><CardHeader title="AI spend" subtitle="Real money spent on AI calls. Read-only here: the spending limits are set outside the app." />
     {b.error !== undefined ? <p role="alert" className="text-[13px] text-muted-foreground">Couldn't load the AI spend just now. Refresh the page to try again.</p> : !d ? <LoadingOrSlow label="Loading your AI spend…" className="h-16" onRetry={b.reload} /> : <div data-testid="ai-budget-card">
-      {d.activation.message && <p role="alert" className="mb-3 rounded-[10px] border border-[var(--warn,#c98a1b)] px-3 py-2 text-[13px]">{d.activation.message}</p>}
+      {d.activation.message && <p role="alert" className="mb-3 rounded-[10px] border border-[var(--warn,#c98a1b)] px-3 py-2 text-[13px]">{plainActivation(d.activation)}</p>}
       <dl className="grid gap-2 text-[13.5px] sm:grid-cols-2">
         <div className="flex justify-between gap-3"><dt>AI state</dt><dd className="font-medium">{d.state ?? "not known"}</dd></div>
         <div className="flex justify-between gap-3"><dt>Lifetime cap</dt><dd className="font-mono">{usd(d.cap_usd)}</dd></div>
@@ -114,7 +119,7 @@ export function OwnerPlan({ go }: { me: Me; go: (k: string) => void }) {
     <>
       <PageHeader eyebrow="Workspace" title="Plan and usage" subtitle="Your own instance. No card on file and nothing billed from here; client workspaces have their own plan page." />
       <div className="grid max-w-[880px] gap-4 sm:grid-cols-2">
-        <Card><CardHeader title="AI budget" subtitle="Approved token budgets. Changed only by you, outside the app." />
+        <Card><CardHeader title="AI budget" subtitle="How much AI use you have approved. Only you can change it, outside the app." />
           {s.data ? <dl className="grid gap-2 text-[13.5px]"><div className="flex justify-between"><dt>Builds and answers</dt><dd className="font-mono">{n(s.data.ai_token_budget)} tokens</dd></div>
             <div className="flex justify-between"><dt>Self-critique AI rewrites</dt><dd className="font-mono">{s.data.critique_token_budget ? `${n(s.data.critique_token_budget)} tokens` : "off (rules checks still run)"}</dd></div></dl> : <Skeleton className="h-12" />}</Card>
         <AiBudgetCard />
