@@ -1484,6 +1484,10 @@ def call_route(text):
     if not looks_like_transcript(t) and work_route(t): return None   # "review my landing page: ... Book a call" is a page review
     if looks_like_transcript(t) and not re.search(r"\b(?:summar\w*|recap|notes|action items|tl;?dr|follow[- ]?up (?:email|message)|write)\b", head, re.I):
         return {"action": "tools", "calls": [{"tool": "review_call", "parties": [], "consent_confirmed": bool(CONSENT_YES.search(t))}]}
+    from . import call_excerpt as _cx   # v5 P0-5: "critique this call: <a few lines>", however the lines are laid out
+    ask = re.split(r"[:\n]", t, maxsplit=1)[0]
+    if CALL_REVIEW_ASK.search(ask) and not CALL_NOT.search(ask) and not SUMMARY_WORDS.search(ask) and _cx.body(text):
+        return {"action": "tools", "calls": [{"tool": "review_call", "parties": [], "consent_confirmed": bool(CONSENT_YES.search(t))}]}
     if len(t) <= 300 and CALL_REVIEW_ASK.search(t) and not CALL_NOT.search(t) and not SUMMARY_WORDS.search(t):
         return {"action": "tools", "calls": [{"tool": "review_call", "parties": [], "consent_confirmed": bool(CONSENT_YES.search(t))}]}
     return None
@@ -3536,23 +3540,28 @@ def _call_people():
     except Exception: return ""
 
 
+def _corrupt_call(turn, sid):
+    turn.step(sid, label="That transcript can't be read", status="blocked", detail="Nothing was scored or stored")
+    turn.say("That transcript looks corrupt (not readable text), so it wasn't reviewed or stored. Paste the text version.")
+    return {"tool": "review_call", "blocked": "corrupt", "final": True}
+
+
 def t_review_call(turn, sid, c, user):
     from . import call_review
     tr, link = _call_source(turn, c)
     if link: return _review_call_link(turn, sid, c, user, link)
+    from . import call_excerpt as _cx   # v5 P0-5: a few pasted lines are coached as they are (no scorecard, nothing stored), labelled or not
+    ex = "" if c.get("consent_answer") else _cx.body(turn.user_text)
+    if ex and not call_review._unreadable(ex) and len(turn.user_text.split()) < 80:
+        try: call_review.check_transcript(ex)   # 40+ words with six labelled turns is a real call: scored, after consent
+        except ValueError: return _cx.coach(turn, sid, ex)
     tr = tr or (turn.user_text if len(turn.user_text.split()) >= 80 or looks_like_transcript(turn.user_text) else (_pasted(turn.tid, 80) or _pasted_transcript(turn.tid)))
-    if not tr and len(re.findall(r"(?:^|[\s'\"])(?:me|them|rep|prospect|lead|client|i|she|he|[A-Z][a-z]{1,14})\s*:", turn.user_text, re.I)) >= 3:
-        # a short excerpt the member typed themselves: coach it straight from the training (no scorecard, nothing stored)
-        ex = re.sub(r"^.*?(?=['\"]?\b(?:me|them|rep|prospect|lead|i)\s*:)", "", turn.user_text, count=1, flags=re.I | re.S)[:1500]
-        turn.step(sid, label="Short call excerpt: coaching it directly", status="done", detail="under 80 words, so no scorecard and nothing stored")
-        return {"tool": "review_call", "excerpt": ex, "note": _call_people() + " " + "Short excerpt the member typed. Coach it now from the training: what went wrong line by line, "
-                "the exact better lines to say (discovery, cost of the problem, the close, handling 'I need to think about it'), and one thing to practise. "
-                "Mention once, briefly, that a full transcript (80+ words) gets a scored review. Do not ask for the transcript first."}
     if not tr:
         turn.step(sid, label="Waiting for the transcript", status="blocked")
         turn.question("Paste the call recording link (Fathom, Loom, Zoom, Read.ai, YouTube) or the transcript here (80+ words, speaker labels help), or attach the recording. "
                       "And tell me: did everyone on the call agree to it being recorded and reviewed?", [])
         return {"tool": "review_call", "needs": "transcript", "final": True}
+    if call_review._unreadable(tr): return _corrupt_call(turn, sid)
     said = " ".join(h["text"] for h in _hist(turn.tid, 6) if h["role"] == "user")
     if not (c.get("consent_confirmed") is True and (CONSENT_YES.search(said) or (c.get("consent_answer") and YES.search(turn.user_text)))) and not CONSENT_YES.search(turn.user_text):
         turn.step(sid, label="Consent check", status="blocked", detail="Nothing is scored or stored until every person on the call has agreed")
@@ -3571,7 +3580,10 @@ def t_review_call(turn, sid, c, user):
                                      user["username"], note="confirmed by the user in the agent chat")
     turn.step(sid, label="Reviewing the call (scorecard, leak, rewritten lines)", status="running", detail=f"consent #{cid} recorded for {len(names)} people")
     rep = next((p["name"] for p in names if str(p.get("role", "")).lower() in ("rep", "closer", "setter", "me")), names[0]["name"])
-    res = call_review.review(cid, rep, user["username"], transcript=tr, demo=bool(db.is_demo_db()))
+    try: res = call_review.review(cid, rep, user["username"], transcript=tr, demo=bool(db.is_demo_db()))
+    except ValueError as e:   # v5 P0-5: refused before anything was scored or stored (no usable speaker turns): the words are still coached
+        if "corrupt" in str(e): return _corrupt_call(turn, sid)
+        return _cx.coach(turn, sid, _cx.body(tr) or tr[:4000])
     deep = res.get("deep") or {}
     turn.emit({"t": "card", "kind": "call", "overall": res.get("overall"), "call_id": res.get("call_id"),
                "leak": {"label": safe((res.get("biggest_leak") or {}).get("label", "")), "why": safe((res.get("biggest_leak") or {}).get("why", ""))[:500]} if res.get("biggest_leak") else None,
