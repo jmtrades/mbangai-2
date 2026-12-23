@@ -488,6 +488,9 @@ def _w_assemble(spine, res, skill, meta):
             "next_steps": ["Fill every [placeholder] with your real story, proof and dates", "Download the deck and drop in your brand", "Load the reminder sequence into your email/SMS tool as drafts"]}
 
 def _a_assemble(spine, res, meta):
+    from . import creative_requests as _crq
+    _still = _crq.STILLS.get()   # v5 P0-9: a still-image request has no video script and no video cards
+    if _still: meta["static_only"] = _still["count"]
     from . import gen_guard as _gg   # addendum 1 item 5: nothing internal, garbled or about spend that never happened reaches the member
     angles = [_gg.clean_notes(a) for a in (spine.get("angles") or []) if isinstance(a, dict)][:3]
     secs = [{"heading": "Angles to test", "body": "\n".join(f"{i}. **{a.get('name')}** ({a.get('format') or 'static'}): {a.get('core_idea') or ''} _{a.get('why') or ''}_" for i, a in enumerate(angles, 1))}]
@@ -498,9 +501,10 @@ def _a_assemble(spine, res, meta):
         if isinstance(o.get("video"), dict):
             o = {**o, "video": {**o["video"], "caption": _gg.clean_notes(o["video"].get("caption")),
                                 "shots": [_gg.clean_ad(s) if isinstance(s, dict) else s for s in (o["video"].get("shots") or [])]}}
+        if _still: o = {**o, "video": None}
         if not ads and not o.get("video"): continue
         body = "\n".join(_ad_md(x) for x in ads) + "\n" + _video_md(o.get("video"))
-        secs.append({"heading": f"Angle {i + 1}: {a.get('name')} · {len(ads)} ads + video script", "body": body})
+        secs.append({"heading": f"Angle {i + 1}: {a.get('name')} · {len(ads)} ads" + ("" if _still else " + video script"), "body": body})
         for x in ads:
             cb = x.get("creative_brief") if isinstance(x.get("creative_brief"), dict) else {}
             pkg.append({"angle": str(a.get("name") or ""), "name": str(x.get("name") or ""), "placement": str(x.get("placement") or ""), "aspect": str(x.get("aspect") or "1:1"),
@@ -526,6 +530,9 @@ def _a_assemble(spine, res, meta):
         from .mbang import _deurge, _deproof, _deoutcome, _de_before_after, _ad_safe, ad_guard
         # Package 03: ads.json is published to the creative generator; its scrubbed fields keep their safety restrictions and the member's rules
         pkg = [{k: (ad_guard(v, _ad_safe(_de_before_after(_deoutcome(_deproof(_deurge(v))))).strip()).strip() if isinstance(v, str) else v) for k, v in x.items()} for x in pkg]
+        if _still:   # one card per still asked for, from different angles first
+            _first = {}; [_first.setdefault(x.get("angle"), x) for x in pkg]
+            pkg = _crq.stills_only(list(_first.values()) + [x for x in pkg if x is not _first[x.get("angle")]], _still["count"])
         (d / "ads.json").write_text(json.dumps(pkg[:24])); meta["ad_package"] = {"dir": d.name, "items": len(pkg[:24])}
     except Exception as e: meta["ad_package"] = {"error": type(e).__name__}
     n_ads = sum(1 for p in pkg if p.get("kind") != "video")
@@ -536,6 +543,6 @@ def _a_assemble(spine, res, meta):
         if _nb: _sm = re.sub(r"\b(\d{1,3}|twelve|ten)\s+(scroll[- ]stoppers|scroll[- ]stopping\s+\w+|hooks|first lines|openers)\b", lambda m: f"{_nb} {m.group(2)}", _sm, flags=re.I)
     except Exception: pass
     return {"title": str(spine.get("title") or "Ad package"),
-            "summary": str(_sm or f"{len(angles)} angles, {n_ads} finished ads across feed, stories and desktop, a video script per angle and a creative brief for every ad. Test angles, not tiny wording changes."),
+            "summary": str(_sm or f"{len(angles)} angles, {n_ads} finished ad{'' if n_ads == 1 else 's'}" + ("" if _still else " across feed, stories and desktop, a video script per angle") + f" and a creative brief for every ad. Test angles, not tiny wording changes."),
             "sections": secs, "best_practice": ex.get("best_practice") or "- One idea per ad; make the first line stop the scroll.",   # fix5m: a list renders as bullets (str() gave "['…', '…']")
             "next_steps": [str(x) for x in (ex.get("next_steps") or [])][:3] or ["Generate the image for each ad", "Load the ads as drafts, paused", "Judge after 3 days on cost per lead"]}

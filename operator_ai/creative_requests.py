@@ -1,5 +1,14 @@
 """Narrow chat requests with explicit duration, placement or a saved image."""
+import contextvars
 import re
+
+STILLS = contextvars.ContextVar("stills_only", default=None)   # the static_spec of the request being built (agent.t_build -> full_build)
+
+
+def stills_only(items, count=None):
+    """An ad package for a still-image request: no video cards, and only as many as were asked for."""
+    stills = [x for x in items or [] if (x or {}).get("kind") != "video"]
+    return stills[:count] if count else stills
 
 
 def static_spec(text):

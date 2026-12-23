@@ -2300,8 +2300,10 @@ def t_build(turn, sid, c, user):
         said = [x for x in said if not LEAD_MSG.search(x)]
         req += ("\n\nThe new client is NOT named. Don't assume they are any lead or prospect mentioned earlier in this chat: never reuse a lead's name, "
                 "words, situation or numbers. Write it for [client name], a typical ideal client of this offer, with fill-ins for their details.")
+    from . import build_context as _bctx   # v5 P0-9: a new request never carries an earlier turn's task into the build
+    said = _bctx.earlier(turn.user_text, said, answering=bool(c.get("answered") or c.get("asked")))
     if said and not offer_scope.CURRENT.get():   # facts the owner gave earlier in this chat outrank the saved profile ("my offer is now X")
-        req += "\n\nEarlier in this chat the owner said (use these facts over the saved profile where they differ): " + " | ".join(scrub(x)[:300] for x in said)
+        req += "\n\n" + _bctx.LABEL + " | ".join(scrub(x)[:300] for x in said)
     pbid, pbs = c.get("playbook"), c.get("pb_score")
     if not pbid:   # capmap-v1: a build of this skill whose ask matches one of the skill's course playbooks follows it
         try:
@@ -2314,8 +2316,10 @@ def t_build(turn, sid, c, user):
         except Exception: traceback.print_exc()
     from . import display_request as _dreq   # v5 P0-6: the builder reads req; the saved piece keeps the member's own words
     _tok = _dreq.ASKED.set(_dreq.asked_for(scrub(turn.user_text), c.get("request"), bool(c.get("answered"))))
+    from . import creative_requests as _crq   # v5 P0-9: "a static ad image" gets that many stills and no video cards
+    _stk = _crq.STILLS.set((_crq.static_spec(turn.user_text) or _crq.static_spec(asked)) if sk == "ads" else None)
     try: out, rid = _tail(turn, sid, f"Building: {title}", mbang.run_chat, req, {"username": user["username"], "role": user["role"]}, [sk], **({"playbook": pbid, "pb_score": pbs} if pbid else {}))
-    finally: _dreq.ASKED.reset(_tok)
+    finally: _dreq.ASKED.reset(_tok); _crq.STILLS.reset(_stk)
     dls = []
     for d in out.get("deliverables") or []:
         try: saved = _dl(d["id"], _ownf(user))

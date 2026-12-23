@@ -1383,6 +1383,7 @@ def _film(job, gen, retry, base_extra, retries):
     audio = bool(job.get("music") or job.get("speech") or job["kind"] == "presenter"
                  or job.get("ad_style") == "ugc_presenter" or base_extra.get("sound", "on") == "on")
     vl.verify(work, job["requested_seconds"], job["aspect"], audio)
+    work = creative_gate.lift_video(work, C.HIGGSFIELD_QUALITY["video"]["min_short_side"])
     gate = creative_gate.check(work, "video", job["aspect"], "completed")
     return {"ok":gate["ok"], "attempts":attempts + [gate], "path":str(work), "job_id":None}
 

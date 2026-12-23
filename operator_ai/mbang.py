@@ -1325,7 +1325,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
                            summarize=lambda o: {"sections": len(o[0].get("sections") or []), "ai": o[1]})
         i += 1
         meta = {"ai": ai, "stage": sk["stage"], "route": how}
-        if fb: meta.update({x: fb[x] for x in ("full_build", "seconds", "failed_parts", "key", "deck", "ad_package", "method_passages") if x in fb})
+        if fb: meta.update({x: fb[x] for x in ("full_build", "seconds", "failed_parts", "key", "deck", "ad_package", "method_passages", "static_only") if x in fb})
         if fb and ai and not tenancy.is_client():   # long build: score the voice only (a rewrite pass would cut long scripts)
             from . import voice_gate
             v = voice_gate.score("\n\n".join(str(s.get("body") or "") for s in d["sections"][:3]), seed=len(text))

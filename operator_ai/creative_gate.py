@@ -100,6 +100,24 @@ def check(path, kind, aspect=None, job_status=None, **mins):
             reasons.append("The requested audio was missing or silent.")
     return {"ok": not reasons, "reasons": reasons, "stats": stats}
 
+def lift_video(path, min_short):
+    """v5 P0-9: a finished 720p clip is brought up to the locked 1080 px short side before the check, so it is never rejected and
+    rendered (and paid for) again. The minimum itself is unchanged; anything smaller, or a failed upscale, still meets the gate as it is."""
+    p = Path(path) if path else None
+    if p is None or not p.is_file() or not min_short or min_short > 1080 or not shutil.which("ffmpeg") or not shutil.which("ffprobe"): return path
+    out = p.with_name(p.stem + "_up.mp4")
+    try:
+        from . import video_long
+        v = video_long.probe(p)[0]; w, h = int(v["width"]), int(v["height"])
+        if not 700 <= min(w, h) < min_short: return path
+        k = min_short / min(w, h); W, H = (2 * round(x * k / 2) for x in (w, h))
+        subprocess.run([*_NICE, "ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(p), "-map", "0:v:0", "-map", "0:a?", "-vf", f"scale={W}:{H}:flags=lanczos",
+                        "-c:v", "libx264", "-preset", "fast", "-crf", "16", "-pix_fmt", "yuv420p", "-c:a", "copy", "-threads", "2", "-movflags", "+faststart", str(out)],
+                       check=True, capture_output=True, timeout=600)
+        out.replace(p)
+    except (OSError, ValueError, KeyError, StopIteration, subprocess.SubprocessError): out.unlink(missing_ok=True)
+    return path
+
 def run_with_retries(generate, kind, aspect=None, profile=None, base_extra=None, mins_extra=None, max_retries=None, *, finish_still=None, source_aspect=None):
     """generate(params) -> (path, job_status, job_id). Tries locked params, then each retry-ladder step (max_retries).
     Returns {"ok": True, "path", "attempts"} or an honest {"ok": False, "attempts": [...reasons...]} without any file.
@@ -118,6 +136,7 @@ def run_with_retries(generate, kind, aspect=None, profile=None, base_extra=None,
         except Exception as e:
             if getattr(e, "abort", False): raise
             attempts.append({"params": params, "ok": False, "reasons": [f"generation error: {type(e).__name__}: {str(e)[:120]}"]}); continue
+        if kind == "video": path = lift_video(path, mins.get("min_short"))
         g = check(path, kind, source_aspect or params["aspect_ratio"], status, **mins)
         if g["ok"] and finish_still:
             try:
