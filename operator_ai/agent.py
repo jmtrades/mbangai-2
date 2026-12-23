@@ -722,6 +722,9 @@ class Turn:
         except Exception: pass
         if status == "done":
             from . import member_facts as _mfi; self.text = _mfi.no_bare_interjection(self.text)
+            from . import memory_recall as _mrf; self.text = _mrf.consistent(self.text)   # v5 P1-5
+            if "/s/" in self.text:
+                from . import sites as _srl; self.text = _srl.real_links(self.text)   # v5 P1-6
             from . import clean_text as _ctx; self.text = _ctx.finish(self.text, getattr(self, "user_text", "") or "") or self.text   # v5 P0-7/P0-8: no marker and no hole a guard left
         try:   # R10: ad budgets in a reply are written in the account's currency ('$20/day' for a GBP account becomes '£20/day'; a relabel)
             _u = getattr(self, "user", None)
@@ -1031,7 +1034,10 @@ LAUNCH_INTENT = re.compile(r"\b(?:run|build|do|launch|set up|plan)\b[^.?!\n]{0,2
 REMEMBER = re.compile(r"^\s*(?:(?:can|could|will|would)\s+(?:you|u)\s+(?:please\s+)?)?(?:please\s+)?(?:remember|note|keep in mind|don'?t forget|fyi)\b[:,]?\s*(?:that\s+)?"
                       r"(?!\s*(?:what|when|where|who|why|how|which|if|whether|anything|everything|me)\b)(.{3,300}?)[\s?.!]*(?:,?\s*please)?[\s?.!]*$", re.I | re.S)
 FORGET = re.compile(r"^\s*(?:forget|stop remembering|delete (?:the )?memory|clear (?:your |my )?memory)\b[:,]?\s*(?:that\s+|about\s+)?(.*)$", re.I | re.S)
-RECALL = re.compile(r"\bwhat do you (?:know|remember) about (?:me|my business|us)\b|\bwhat(?:'s| is) in your memory\b|\bshow (?:me )?(?:your|my) memory\b", re.I)
+_ABOUT_ME = r"(?:me|us|my (?:business|company|offer|numbers|goals?|situation))"
+RECALL = re.compile(r"\bwhat (?:do|can) you (?:already |currently |still |actually )?(?:know|remember|recall) (?:about|of|on|from) " + _ABOUT_ME + r"\b|\bwhat(?:'s| is| do you have| have you got)(?: \w+)? in (?:your|my) memory\b|\bshow (?:me )?(?:your|my) memory\b"
+                    r"|\bwhat (?:do you have|have you (?:got|saved|stored|remembered))(?: (?:saved|stored|remembered|on file))? (?:about|on|for) " + _ABOUT_ME + r"\b|\bdo you (?:still )?remember (?:me|my business|anything about (?:me|my business)|what i(?:'ve)? told you)\b"
+                    r"|\bwhat have i told you\b(?! to\b)|\bwhat did i tell you about " + _ABOUT_ME + r"\b|\bremind me what you (?:know|remember) about " + _ABOUT_ME + r"\b", re.I)
 LAUNCH_SKILLS = ["offer", "funnel", "vsl", "webinar", "ads", "copy", "outreach", "sales_call"]   # t1057u (Junior, live): the WHOLE launch, never webinar-only
 # t1062u (Junior, live: "it only makes slides and mds"): the VSL and the webinar are now the REAL hosted funnels (their own cards, Leads
 # backend, Publish live), the ad pack renders real ad images, and the written pieces are only the ones with no hosted card.
@@ -1984,7 +1990,7 @@ def _dedupe_plan(planv):
     return out
 
 REVIEW_LABEL = {"email": "Reviewing your email", "ad": "Reviewing your ad", "funnel_page": "Reviewing your page", "vsl": "Reviewing your script",
-                "dm_script": "Reviewing your DM script", "loom_transcript": "Reviewing your video script"}
+                "dm_script": "Reviewing your DM script", "loom_transcript": "Reviewing your video script", "loom_opener": "Reviewing your video opener"}
 
 def _tail(turn, sid, label, fn, *a, **kw):
     """Run a capability that writes a runtime.Run, mirroring its live plan/notes into the step card."""
@@ -2615,7 +2621,7 @@ def _make_real(turn, sid, sk, dls, user, lock, req, launch=False):
             out["site"] = {"url": live_url, "pages": [p["label"] for p in site["pages"]],
                            "note": f"These pages are BUILT and PUBLISHED at the public link {live_url} . Put that exact full URL in your reply on its own line. Tell them anyone can open it now, to test the "
                                    + ("registration" if kind == "webinar" else "application") + " form (entries land in their workspace, nothing is emailed), and that they can say 'change the headline to …', 'make it blue', 'add my video <link>', or 'put it on my own domain'."
-                                   + ((f" The live training date on the page is {site['when']['label']}" + (" (what they asked for)." if site['when']['picked'] else ": a suggested default; they can change it with 'Change date' on the card.")) if site.get("when") else "")}
+                                   + ((f" The live training date on the page is {site['when']['label']} (what they asked for)." if site['when']['picked'] else " No date was given, so the page says 'Date and time to be announced'. Say that, and that 'Change date' on the card sets it. Never name a date yourself.") if site.get("when") else "")}
         elif site:
             turn.emit({"t": "card", "kind": "site", "site": site, "label": "Draft preview: only you can see this. Say 'publish it' when you're happy. Nothing is emailed or sent."})
             turn.step(ssid, label=f"Built {len(site['pages'])} draft preview pages", status="done", detail="Only you can open them until you say 'publish it'")
@@ -2623,7 +2629,7 @@ def _make_real(turn, sid, sk, dls, user, lock, req, launch=False):
                            "publish_pending": bool(pend),
                            "note": ("PUBLISHING IS WAITING FOR APPROVAL: an approval card is in this chat and in the approval queue; the pages go public only when the workspace owner taps Approve. Say that in one line; never say they are live or published. " if pend else "")
                                    + "These " + ("webinar funnel" if kind == "webinar" else ("VSL" if site["pages"][0]["label"] == "VSL page" else "landing-page funnel")) + " pages are BUILT as a private draft preview (card above): only the member can open them, the public can't yet. Say so plainly, tell them to open the " + site["pages"][0]["label"] + " and check it, and that it goes live on their public link when they say 'publish it'. Never say anyone can open it or that it is live. Entries land in their Leads and follow-up system; nothing is emailed and no email tool is connected, so never say the form connects to an email tool or delivers anything. Don't quote targets, show rates or conversion rates the member didn't give you."
-                                   + ((f" The live training date on the page is {site['when']['label']}" + (" (what they asked for)." if site['when']['picked'] else ": a suggested default, so say it's a placeholder they can change with 'Change date' on the card.")) if site.get("when") else "")}
+                                   + ((f" The live training date on the page is {site['when']['label']} (what they asked for)." if site['when']['picked'] else " No date was given, so the page says 'Date and time to be announced'. Say that, and that 'Change date' on the card sets it. Never name a date yourself.") if site.get("when") else "")}
     if out.get("site") and site and site.get("kit"):   # build1: say the files are there to download
         out["site"]["download"] = site["kit"]["zip"]
         out["site"]["note"] += (" The card's main button opens their funnel; there is also a small optional 'Download a copy' link. Lead with the link, not files: never tell them to "
@@ -3323,6 +3329,7 @@ def t_review_work(turn, sid, c, user):
         usage.relabel("Funnel page review" if kind == "funnel_page" else "VSL review" if kind == "vsl" else "Ad review" if kind in ("ad", "auto", None) else "Work review")
     except Exception: pass
     kind = kind if kind in reviewer.RUBRICS else "auto"   # 'landing' used to miss the rubric key and fall back to auto-detect (funnels scored as ads)
+    reviewer.ASK.set(turn.user_text or "")   # v5 P1-3: "30-second Loom opener" decides what it is judged on
     _lab0 = f"Reviewing your page: {turn._reviewed_page[0]}" if turn.__dict__.get("_reviewed_page") else REVIEW_LABEL.get(kind, "Reviewing your copy")
     out, rid = _tail(turn, sid, (_lab0 if client() else "Reviewing against the programme rubric"), reviewer.run, text[:12000], kind, user["username"])   # t988u: one label per step, distinct from its sub-steps
     if not out.get("not_reviewed") and out.get("score") is not None:
@@ -4810,7 +4817,9 @@ def _run_turn(tid, mid, user, text):
         if not hasattr(turn, "chat_client"): turn.chat_client = for_client(tid, user)
         member_context.FOR_CLIENT.set(turn.chat_client)
     except Exception: member_context.FOR_CLIENT.set(None)
-    try: member_context.THREAD_CURRENCY.set(next((c for c in (workers.currency_typed(h["text"][:4000]) for h in reversed(_prior_turns(tid, 30)) if h["role"] == "user") if c), ""))   # v5 P1-2
+    try:
+        from . import workers as _wkc
+        member_context.THREAD_CURRENCY.set(next((c for c in (_wkc.currency_typed(h["text"][:4000]) for h in reversed(_prior_turns(tid, 30)) if h["role"] == "user") if c), ""))   # v5 P1-2
     except Exception: pass
     raw = getattr(turn, "raw_text", None) or text
     from . import attached_creative
@@ -4935,8 +4944,9 @@ def _run_turn(tid, mid, user, text):
                 return turn.finish()
             from . import dm_reply as _dmr   # v5 P0-2: a pasted message to review or answer, before any creative route
             from . import objection as _obj   # v5 P0-10: a named sales objection gets the words to say
+            from . import carousel_copy as _cc, vague_ads as _va   # v5 P1-4: N slides of copy, in the chat. P1-5: a bare "make ads" gets one question
             from . import item_edit as _ie   # v5 P1-1: "rewrite only hook 2" changes that one item of the latest set
-            if _dmr.handle(turn, user) or _obj.handle(turn, user) or _ie.handle(turn, user):
+            if _dmr.handle(turn, user) or _obj.handle(turn, user) or _ie.handle(turn, user) or _cc.handle(turn, user) or _va.handle(turn, user):
                 if tid: _forget_pending(tid)
                 return turn.finish()
         if static_review.handle(turn, user): return turn.finish()
@@ -5499,11 +5509,10 @@ def _memory_turn(turn, text, user):
                 turn.say(a); return True
     except Exception: pass
     if RECALL.search(text):
-        it = [x["fact"] for x in agent_memory.items(user["username"])]
-        prof = mbang._context(user["username"]).split("; also remember")[0]
+        from . import memory_recall as _mrc   # v5 P1-5: one answer from everything saved; never "nothing stored" next to stored facts
+        it, said = _mrc.answer(user, lambda it: "\n".join("- " + str(x).strip() for x in it[-12:]))
         turn.emit({"t": "card", "kind": "memory", "items": it[-12:], "title": "What I remember"})
-        turn.say(("From your business profile: " + prof + ". " if prof else "") + (f"Plus {len(it)} thing{'s' if len(it) != 1 else ''} you told me to remember" + (f" (the latest {min(len(it), 12)})" if len(it) > 12 else "") + ":\n\n" + "\n".join("- " + str(x).strip() for x in it[-12:]) if it else
-                 "Nothing extra saved yet: say \"remember my close rate is 22%\" and I'll use it everywhere.")); return True
+        turn.say(said); return True
     return False
 
 def _recent_work(user, tid, n=8):

@@ -4,6 +4,7 @@ No AI image/video model is involved: the ad is laid out from the written copy (h
 designed HTML/CSS templates with real typefaces, rendered by headless Chrome to PNG, and for video frame-by-frame into a 9:16
 kinetic-type MP4 with burned-in captions (ffmpeg). Every output is labelled "made in-house" in the chat, never passed off as Higgsfield.
 Copy rules: no income figures, results, testimonials, guarantees or scarcity; no real person's name."""
+import contextvars
 import html
 import re
 import shutil
@@ -739,7 +740,35 @@ def duplicate_of(name, jid):
     return None
 
 
-def carousel_slides(copy):
+SLIDES = contextvars.ContextVar("inhouse_carousel_slides", default=0)   # v5 P1-4: the number of slides the member asked for; 0 = not said
+
+
+def _exact(slides, n):
+    """Exactly n cards: the cover and the end card count. Spare points are joined onto the cards that stay (the type shrinks to fit); a short set
+    gets more cards from the copy's own words, and is left short when there are none."""
+    if not 2 <= n <= 12 or len(slides) == n: return slides
+    cover, mid, end = slides[0], list(slides[1:-1]), slides[-1]; want = n - 2
+    if len(mid) > want:
+        if want:
+            groups = [mid[i::want] for i in range(want)]
+            mid = [{**g[0], "headline": ". ".join(str(x["headline"]).strip().rstrip(".") for x in g), "pain": ". ".join(str(x["pain"]).strip().rstrip(".") for x in g)} if len(g) > 1 else g[0] for g in groups]
+        else: mid = []
+    base = mid[-1] if mid else {**cover, "highlight": "", "sub": "", "bullets": [], "cta": "", "old_way": []}
+    used = {str(x.get("headline") or "").strip().casefold() for x in (cover, *mid, end)}
+    more = [str(x).strip() for k in ("sub", "pain", "new_way", "old_way", "hook_lines", "vo", "offer") for x in (lambda v: v if isinstance(v, (list, tuple)) else re.split(r"(?<=[.!?])\s+", str(v or "")))(cover.get(k))]
+    for t in more:
+        if len(mid) >= want: break
+        if len(t.split()) >= 2 and t.casefold() not in used: used.add(t.casefold()); mid.append({**base, "headline": t[:160], "pain": t[:160]})
+    for i, x in enumerate(mid, 1):
+        x = mid[i - 1] = {**x, **({"sequence": (i, len(mid))} if x.get("sequence") else {"eyebrow": f"{i} / {len(mid)}"})}
+    return [cover, *mid, end]
+
+
+def carousel_slides(copy, n=0):
+    return _exact(_carousel_slides(copy), n or SLIDES.get())
+
+
+def _carousel_slides(copy):
     """Cover (the headline), one card per point (bullets, then the hook lines), and a CTA end card: 3-7 slides, all from the copy.
 
     Mid-cards set `pain` to the point as well as `headline`: the in-house callout layout (used for every

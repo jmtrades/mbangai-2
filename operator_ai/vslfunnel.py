@@ -610,7 +610,7 @@ def _merge_ai(base, j, c):
         if v: out[k] = v
     out["chapters"] = lst("chapters", 4, base["chapters"], 80); out["bullets"] = lst("bullets", 5, base["bullets"], 140)
     out["for"] = lst("for", 3, base["for"], 140); out["not_for"] = lst("not_for", 3, base["not_for"], 140)
-    fq = [{"q": L(x.get("q"), 140), "a": L(x.get("a"), 260)} for x in (j.get("faq") or []) if isinstance(x, dict)]
+    fq = [{"q": L(x.get("q"), 140), "a": L(x.get("a"), 260)} for x in (j.get("faq") or []) if isinstance(x, dict) and L(x.get("q"), 140) and L(x.get("a"), 260)]   # v5 P1-6: no question without its answer
     fq = [x for x in fq if x["q"] and x["a"]]
     if len(fq) >= 2: out["faq"] = fq[:3]
     for L_, key in (("short", "script_short"), ("long", "script_long")):
@@ -1117,7 +1117,7 @@ def render_page(m, page, ctx):
             body_letter = _not_recorded(m, ctx) + body_letter
         bl = "".join(f"<div>{e(b)}</div>" for b in c.get("bullets") or [])
         fo = "".join(f"<div>{e(b)}</div>" for b in c.get("for") or []); no = "".join(f'<div><span aria-hidden="true" style="color:#b42318">✕</span> {e(_cap(b))}</div>' for b in c.get("not_for") or [])
-        faq = "".join(f"<details><summary>{e(x['q'])}</summary><p>{e(x['a'])}</p></details>" for x in c.get("faq") or [] if not re.search(r"^Tell people", x.get("a") or ""))
+        faq = "".join(f"<details><summary>{e(x['q'])}</summary><p>{e(x['a'])}</p></details>" for x in c.get("faq") or [] if str(x.get("a") or "").strip() and not re.search(r"^Tell people", x.get("a") or ""))
         band = lambda h: f'<section><div class="wrap"><div class="band"><h2>{e(h)}</h2><a class="btn" href="{e(apply)}">{e(cta)}</a></div></div></section>'
         body = (hero + _proof_block(m, ctx) + body_letter +
                 f'<section><div class="wrap"><h2>What you&#39;ll get</h2><div class="list">{bl}</div><div class="cta"><a class="btn" href="{e(apply)}">{e(cta)}</a></div></div></section>'
