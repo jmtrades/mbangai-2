@@ -9,6 +9,12 @@ on:
   push:
     branches: [windows-local-setup, master, main, staging, 'mbang-launch-*', astra-release-123-e5cb4a63]   # G7: staging is tested before it is promoted to master
   workflow_dispatch:
+    inputs:
+      order:
+        description: "separate: one process per test file (as on every push). shared: each shard runs its files in ONE process, to find tests that depend on what ran before. shared-reverse: the same, backwards."
+        type: choice
+        options: [separate, shared, shared-reverse]
+        default: separate
 
 env:
   PY: "3.13"
@@ -51,14 +57,30 @@ jobs:
       - name: Build web
         run: cd web && npm ci && npm run build
       - name: Pick this shard's test files
+        env:
+          ORDER: ${{ inputs.order || 'separate' }}
         run: |
           python - <<'EOF' > shard.txt
-          import pathlib
-          files = sorted(str(p) for p in pathlib.Path("tests").glob("test_*.py"))
-          print("\n".join(files[${{ matrix.shard }}::8]))
+          import os, pathlib
+          files = sorted(str(p) for p in pathlib.Path("tests").glob("test_*.py")); n = ${{ matrix.shard }}
+          if os.environ["ORDER"] == "separate": files = files[n::8]
+          else:   # neighbours stay neighbours, as in a run of the whole folder
+              files = files[len(files) * n // 8:len(files) * (n + 1) // 8]
+              if os.environ["ORDER"] == "shared-reverse": files.reverse()
+          print("\n".join(files))
           EOF
           wc -l shard.txt
+      - name: Run this shard in one process
+        if: inputs.order == 'shared' || inputs.order == 'shared-reverse'
+        env:
+          GIT_LFS_SKIP_SMUDGE: "1"
+        run: |
+          set -o pipefail   # tee must not hide a failed run
+          mkdir -p junit
+          xargs -a shard.txt timeout 7800 python -m pytest -q -rfE --tb=short -p no:cacheprovider -o faulthandler_timeout=600 \
+            --junitxml="junit/shared-${{ matrix.shard }}.xml" 2>&1 | tee pytest-${{ matrix.shard }}.txt | tail -400
       - name: Run Python tests with isolated reports
+        if: inputs.order != 'shared' && inputs.order != 'shared-reverse'
         env:
           # The watchdog test clones this checkout. Only the container workflow needs the LFS payloads.
           GIT_LFS_SKIP_SMUDGE: "1"
