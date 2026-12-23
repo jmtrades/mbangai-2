@@ -4894,6 +4894,10 @@ def _run_turn(tid, mid, user, text):
         from . import static_review
         from . import turn_honesty as _th   # live numbers, false premises, several outside actions, a handle that isn't there: answered from records, no model
         if not getattr(turn, "att_kinds", None):
+            from . import scenario_math as _sm   # v5 P0-3: a what-if with its own numbers is worked out from them
+            if _sm.handle(turn, user):
+                if tid: _forget_pending(tid)
+                return turn.finish()
             if _th.answer_live(turn, tid, user, raw) or _th.answer_actions(turn, user, raw) or _th.answer_handle(turn, user, raw):
                 if tid: _forget_pending(tid)
                 turn.emit({"t": "plan", "how": "honest", "tools": []})
