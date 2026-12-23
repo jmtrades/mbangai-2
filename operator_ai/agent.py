@@ -3377,7 +3377,7 @@ def t_review_work(turn, sid, c, user):
             "criteria": ([{"label": x["label"], "score": x["score"], "fix": _rfx.whole(safe(x.get("fix", "")), 400)} for x in out.get("criteria") or [] if x.get("status") != "not_assessable"] +
                          [{"label": x["label"], "score": None, "status": x.get("shown_as") or "Not shown", "fix": ""} for x in out.get("criteria") or [] if x.get("status") == "not_assessable"])[:8],   # G17/P1-1: "Not shown" rows are listed, never scored
             "verdict": _rfx.whole(_review_lead_safe(str(deep.get("verdict") or "")), 900), "deep_rewrite": safe(str(deep.get("rewrite") or ""))[:6000],
-            "evidence": [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote")} for e in (out.get("evidence") or [])][:6]}
+            "evidence": [] if _member_facing(user) else [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote")} for e in (out.get("evidence") or [])][:6]}   # a lesson's title, file and words never leave with a member's reply
     from . import attribution as _atm   # QA audit 8 Dec: "[E1][E2]" after a fix means nothing to the reader (the card lists no numbered evidence): out of every line, for everyone
     for k in ("summary", "rewrite", "verdict", "deep_rewrite"): card[k] = _atm.no_ref_marks(card[k])
     card["top_fixes"] = [_atm.no_ref_marks(f) for f in card["top_fixes"]]
