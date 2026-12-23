@@ -68,7 +68,7 @@ def scrub(text):
         kept.append(m.group(0)); return f"\x00u{len(kept) - 1}\x00"
     s = _URL.sub(_k, text)
     for rx, rep in _RULES: s = rx.sub(rep, s)
-    s = re.sub(r"[ \t]{2,}", " ", s)
+    s = re.sub(r"(?<=\S)[ \t]{2,}", " ", s)   # an indent at the start of a line (a nested list, a template) stays
     s = re.sub(r" +([.,;:!?])", r"\1", s)
     s = re.sub(r"\(\s*\)", "", s)
     return re.sub(r"\x00u(\d+)\x00", lambda m: kept[int(m.group(1))], s) if kept else s
@@ -118,6 +118,12 @@ def no_method_sources(s):
         return (m[1] + "\n" + "\n".join(kept) + "\n\n") if kept else ""
     return _SOURCES_SEC.sub(rep, s)
 
+_SOURCE_LINE = re.compile(r"[ \t]*_(?:From|Related)[^_\n]*(?:programme|program|lessons?)[^_\n]*_[ \t]*", re.I)
+def no_source_line(s):
+    """v6 P1-13: "_From your programme: Programme, Challenge Funnel, 12:04_" is never shown, to a member or to the owner."""
+    if not isinstance(s, str) or not re.search(r"_(?:From|Related)", s, re.I): return s
+    return re.sub(r"\n{3,}", "\n\n", _SOURCE_LINE.sub("", s)).rstrip()
+
 _HOLE = re.compile(r"(?m)(^[ \t>*_#-]*|[:;])[ \t]*,[ \t]*(\w)")
 def close_holes(s):
     """A fill-in taken out of "Day 4: [first name], one more thing" leaves "Day 4:, one more thing". The orphaned comma goes and the
@@ -129,9 +135,10 @@ def presentation(value, *, public_subjects=(), revision_history=False):
     # This fixed progress label is about a member upload, not a source
     # attribution ("from the video" in generated prose is still filtered).
     if value=="Pulling the audio from the video": return value
-    from . import attribution
+    from . import attribution, claim_clean
+    value = claim_clean.shown(value)   # v6 P0-4: never a raw "[claim removed: ...]" token, nor the hole it would leave
     value = re.sub(r"(?ms)^## Positioning check \(structured\).*?(?=^## Sources\b|^---$|\Z)", "",value)
-    value = no_method_sources(value)
+    value = no_method_sources(no_source_line(value))
     value = re.sub(r"(?im)^_[^\n]*built by MBang AI on the programme['’]s method[._ \t]*$", "", value)
     value = re.sub(r"(?<=\]\()/api/mbang/deliverables/(\d+)(?=\))", r"#/deliverables?id=\1", value)
     if revision_history:

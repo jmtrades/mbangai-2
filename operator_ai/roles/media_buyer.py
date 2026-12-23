@@ -57,7 +57,7 @@ def plan(request, username):
                       "No income/weight/result claims, no invented numbers, no names of course authors.", f"OFFER: {f['offer']}\nAUDIENCE: {f['niche']}\nOBJECTIVE: {obj}\nREQUEST: {request[:400]}", max_tokens=400)
     if ai:
         ints = [core.scrub(x)[:40] for x in (ai.get("interests") or []) if isinstance(x, str)][:3]
-        hs = [core.scrub(x)[:110] for x in (ai.get("hooks") or []) if isinstance(x, str) and "[claim removed" not in core.scrub(x)][:3]
+        hs = [core.scrub(x)[:110] for x in (ai.get("hooks") or []) if isinstance(x, str) and not core.tainted(x)][:3]
         if len(ints) >= 2: audiences[1]["targeting"]["interests"] = ints
         if len(hs) == 3: hooks = hs
     budgets = {a["name"]: round(daily * a["share"], 2) for a in audiences}

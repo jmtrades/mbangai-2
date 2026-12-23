@@ -109,6 +109,9 @@ def lib(skill: str = "", show_test: int = 0, u=Depends(R("mbang")), for_client: 
 @router.get("/api/mbang/deliverables/{did}")
 def one(did: int, u=Depends(R("mbang")), request: Request = None):
     d = _get(did, u, request=request)
+    if request is not None and request.scope.get("workspace_ui") and not request.scope.get("practice_audit"):   # v6 P0-4: on screen too, owner included
+        from . import export_clean
+        d["markdown"], d["title"] = export_clean.clean(d.get("markdown") or "", u), export_clean.title(d.get("title"), u)
     try:   # build1: the real pages + download pack built from this piece (chat or Start/Watch path)
         from . import sites
         slug = ((d.get("meta") or {}).get("site") or {}).get("slug") or sites.for_deliverable(did)
@@ -122,22 +125,24 @@ def rm(did: int, u=Depends(R("mbang"))):
 
 @router.get("/api/mbang/deliverables/{did}/md")
 def md(did: int, u=Depends(R("mbang"))):
-    d = _get(did, u)
+    from . import export_clean
+    d = _get(did, u); d["markdown"], d["title"] = export_clean.clean(d.get("markdown") or "", u), export_clean.title(d.get("title"), u)
     return PlainTextResponse(d["markdown"], media_type="text/markdown; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{_fname(d["title"])}.md"'})
 
 @router.get("/api/mbang/deliverables/{did}/docx")
 def docx(did: int, u=Depends(R("mbang"))):
     """t980u: the saved piece as a Word file (the same export the chat 'download as Word' uses), nothing rewritten or charged."""
     from fastapi.responses import Response
-    from . import build_kit, deliverable_export as dx
-    d = _get(did, u); title = str(d.get("title") or "Document").strip()[:120]
-    body = build_kit.docx_bytes(dx.md_blocks(d.get("markdown") or "", title), title)
+    from . import build_kit, export_clean, deliverable_export as dx
+    d = _get(did, u); title = export_clean.title(d.get("title"), u)[:120]
+    body = build_kit.docx_bytes(dx.md_blocks(export_clean.clean(d.get("markdown") or "", u), title), title)
     return Response(body, media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                     headers={"Content-Disposition": f'attachment; filename="{_fname(title)}.docx"'})
 
 @router.get("/api/mbang/deliverables/{did}/print")
 def pr(did: int, u=Depends(R("mbang"))):
-    d = _get(did, u); return HTMLResponse(mbang.to_html(d["markdown"], d["title"]))
+    from . import export_clean
+    d = _get(did, u); return HTMLResponse(mbang.to_html(export_clean.clean(d.get("markdown") or "", u), export_clean.title(d.get("title"), u)))
 
 
 @router.get("/api/mbang/prospects")

@@ -369,7 +369,8 @@ def answer(text, tid, user, before=None):
     m = TZ_Q.search(t)
     if m and tid and re.sub(r"[^a-z ]", "", m.group(1).lower()).strip() in CITIES: return "timezone", tz_answer(tid, before, user, m.group(1))
     if LIVE_Q.match(t): return "live", live_answer(tid, before, user)
-    if BLOCK_Q.search(t) and tid: return "blocking", blocking_answer(tid, before, user)
+    from . import ask_shape   # v6 P1-3: "review my sales script: ... what's stopping you from scaling?" is their copy, not a question about this chat
+    if BLOCK_Q.search(t) and tid and not ask_shape.review_paste(t) and not ask_shape.split_paste(t)[1] and not ask_shape.written(t): return "blocking", blocking_answer(tid, before, user)
     return None
 
 def turn(turn_, text, user, tid):

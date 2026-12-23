@@ -96,12 +96,13 @@ def clean(raw, n, thing=""):
         if not isinstance(x, str): continue
         line = re.sub(r"^\s*(?:[-*•]+|\(?\d{1,2}[.):]|#+)\s*", "", x.strip()).strip()
         line = re.sub(r"\s+", " ", line.replace("**", "")).strip()
+        if core.tainted(line): continue
         try:
             from . import agent, provider_scrub
             line = agent.safe(provider_scrub.scrub(core.scrub(line))).strip()
         except Exception:
             line = core.scrub(line).strip()
-        if not line or "[claim removed" in line or "[PROOF" in line or "placeholder" in line.lower(): continue
+        if not line or "[PROOF" in line or "placeholder" in line.lower(): continue
         line = ID.whole(ID.short(line, 220), min_words=1 if short else 3)
         k = ID.same_key(line)
         if not line or not k or k in seen: continue

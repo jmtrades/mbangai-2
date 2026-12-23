@@ -243,14 +243,18 @@ def _hold(s, mode=True):
     cleanly with no bracket (chat replies never show a fill-in). Returns (text, held)."""
     merged = _spans(s)
     if not merged: return s, False
+    if mode == "soften":   # v6 P0-4: the words that only introduced the claim go with it ("a section with a guarantee." -> "a section.")
+        from . import claim_clean
+        if re.search(r"\?[\"'”’*_)]*\s*$", s): return s, False   # "Is this guaranteed?" asks, it doesn't claim
+        t = s
+        for a, b, _p in reversed(merged): t = claim_clean.cut(t, a, b)
+        return _tidy(re.sub(r"^\W+", "", t)), True
     out, last = [], 0
     for a, b, p in merged:
-        out.append(s[last:a])
-        if mode != "soften": out.append(p)
+        out.append(s[last:a]); out.append(p)
         last = b
     out.append(s[last:])
     t = re.sub(r"\s+([.!?,;])", r"\1", re.sub(r"[ \t]{2,}", " ", "".join(out))).strip()
-    if mode == "soften": t = _tidy(re.sub(r"^\W+", "", t))
     return t, True
 
 def _holdable():

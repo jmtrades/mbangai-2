@@ -323,6 +323,8 @@ def run(text, kind="auto", student=None, _started=None, source=None):
     from ..full_build import _ctx_runner
     try: ctx_line = mbang._context(student) if student else ""
     except Exception: ctx_line = ""
+    outside = _ri.OUTSIDE.get()   # v6 P0-4: another business's page is judged for that business; the member's profile stays out of it
+    if outside: ctx_line = ""
     ctx_line = review_ctx(ctx_line)   # t988u live: only the reviewed work and the member's profile; never facts remembered from other reviews or uploads
     _ex = ThreadPoolExecutor(1); deep_f = _ex.submit(_ctx_runner(), deep_review.work, text, rub["label"], ev_all, ctx_line); _ex.shutdown(wait=False)
     try:
@@ -334,6 +336,7 @@ def run(text, kind="auto", student=None, _started=None, source=None):
             "Never give the reader or the student's client a situation the asset doesn't state (a job, children, a partner, money trouble, health, a backstory): use only the asset's own words. Be strict: generic hooks ('business owner who wants growth') score 4 or below. "
             "no pricing or fee wording in fixes. Return JSON: {\"criteria\":[{\"key\":..,\"score\":0-10,\"issue\":..,\"quote\":..,\"fix\":..,\"refs\":[\"E1\"]}],"
             "\"summary\":\"2-3 sentences\",\"top_fixes\":[\"3 most important fixes, each with [E#]\"],\"rewrite\":\"improved version of the first 1-3 lines/hook\"}")
+        if outside: sysmsg += _ri.OUTSIDE_NOTE.format(site=outside)
         rubtxt = "\n".join(f"- {c['key']}: {c['label']} (evidence: {', '.join(crit_ev[c['key']])})" for c in rub["criteria"])
         out, secs = r.tool("llm.score_asset", {"criteria": len(rub["criteria"]), "evidence": len(ev_all)}, lambda: llm.chat(
             sysmsg, f"ASSET TYPE: {rub['label']}\nRULE CHECKS: {h}\n\nRUBRIC:\n{rubtxt}\n\nEVIDENCE:\n{tools.fmt_evidence(ev_all, 700)}\n\nASSET:\n\"\"\"\n{text[:12000]}\n\"\"\"",
@@ -391,7 +394,7 @@ def run(text, kind="auto", student=None, _started=None, source=None):
     from .. import review_guard, critique
     try:
         from .. import member_context
-        prof = member_context.profile(student) if student else None
+        prof = member_context.profile(student) if student and not outside else None
     except Exception:
         prof = None
     cr = review_guard.clean_review({"criteria": crit_out, "summary": summary, "top_fixes": top_fixes, "rewrite": rewrite, "deep": deep}, text, prof)
@@ -427,7 +430,7 @@ def run(text, kind="auto", student=None, _started=None, source=None):
         refd = [e for e in ev_all if e["ref"] in used] or [e for e in ev_all if e.get("_origin") == "programme"]   # P8 #4: the lessons the points were checked against
         labs = [attribution.member_cite(e) for e in refd][:6]
         marker = grounded_marker(labs) if labs else ""
-        if marker and ans: ans = ans.rstrip() + "\n\n" + marker
+        # v6 P1-13: kept on the run record only (programme_refs below); the review the member reads never names a lesson
     except Exception: marker = ""
     return r.finish({"answer": ans, "deep": deep, "type": kind, "type_label": rub["label"], "score": total, "blocked": blocked, "formula":
                      "score = weighted average of the scores (0-10) of the criteria the work shows evidence for, x 10; criteria not shown are left "

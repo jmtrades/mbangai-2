@@ -71,6 +71,8 @@ def _sources(ev, used):
             for e in ev if e["ref"] in used]
 
 def _ctx_block(ctx_line, seller=False):
+    from . import review_input
+    if not seller and review_input.OUTSIDE.get(): return review_input.OUTSIDE_NOTE.format(site=review_input.OUTSIDE.get())   # v6 P0-4
     if not ctx_line: return ""
     if seller:   # call review: this is the business the REP sells for, never the prospect's own business
         return (f"\nTHE SELLER'S BUSINESS (the rep sells this offer; it is NOT the prospect's business, never name it as theirs): {ctx_line}\n"

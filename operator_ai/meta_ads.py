@@ -126,7 +126,7 @@ class SetupNeeded(Exception): pass
 
 def oauth_start(redirect_uri, by, write=False, social=False):
     a = app_config()
-    if not a["ready"]: raise SetupNeeded("Meta app id/secret are not set on the server")
+    if not a["ready"]: raise SetupNeeded("Meta Ads connection isn't available yet — please contact support.")   # v6 P1-17: what's missing on the server is never shown
     init(); st = secrets.token_urlsafe(24)
     db.x("DELETE FROM meta_oauth WHERE created<?", (time.time() - 900,))
     db.x("INSERT INTO meta_oauth(state,by,redirect,created) VALUES(?,?,?,?)", (st, by, redirect_uri, time.time()))

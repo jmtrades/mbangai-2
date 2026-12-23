@@ -164,12 +164,19 @@ def _stat_sub(m):
     return m.group(0) if n and n.group(0).replace(",", "") in _ALLOW.get() else "[PROOF: your real number]"
 
 
+def tainted(t):
+    """True when the text carries an income, guarantee or promised-result claim (a generated idea or hook built on one is not used)."""
+    t = str(t or ""); return bool(CLAIMS.search(t) or RESULT_CLAIM.search(t))
+
+
 def scrub(t):
+    """v6 P0-4: a claim is rewritten out of its sentence; the reader never sees a "[claim removed: ...]" token or a hole."""
+    from .. import claim_clean
     t = str(t or "")
     if member(): t = NAMES.sub("the programme", t)
-    t = CLAIMS.sub("[claim removed: no income or guarantee claims]", t)
+    t = claim_clean.drop(claim_clean.strip(t), CLAIMS)
     t = FAKE_PROOF.sub("[testimonial placeholder: use a real, consented quote]", t)
-    t = RESULT_CLAIM.sub("[claim removed: no promised results]", t)
+    t = claim_clean.drop(t, RESULT_CLAIM)
     return INVENTED_STAT.sub(_stat_sub, t)
 
 def ai_json(system, prompt, max_tokens=1400):

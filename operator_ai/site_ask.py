@@ -44,7 +44,10 @@ PAGE_LABEL = {"landing": "landing page", "optin": "opt-in page", "sales": "sales
 def page_kind(text):
     """t974u: 'landing' | 'optin' | 'sales' | None. 'build me a landing page for my coaching offer', 'create an opt-in page',
     'landing page for my dog grooming business' -> a page build; questions, reviews, edits, copy-only and VSL / webinar asks are not."""
+    from . import ask_shape
     t = str(text or "")
+    if ask_shape.review_paste(t): return None   # pasted copy to look at, not an order for a page
+    t = ask_shape.before_paste(t)
     if not t or len(t) > 800 or "[Attached " in t or _Q.search(t) or _YES.match(t) or t.rstrip().endswith("?") and not VERB.search(t): return None
     m = PAGE.search(t)
     if not m or NOT_PAGE.search(t) or NOT_PAGE_VERB.search(t): return None
@@ -83,7 +86,10 @@ def kind(text):
     """'booking' | 'website' | 'landing' | 'optin' | 'sales' | None for a chat message."""
     pk = page_kind(text)
     if pk: return pk
+    from . import ask_shape
     t = str(text or "")
+    if ask_shape.review_paste(t): return None
+    t = ask_shape.before_paste(t)
     if not t or len(t) > 800 or "[Attached " in t or NOT_SITE.search(t) or _Q.search(t) or _YES.match(t) or not VERB.search(t): return None
     if BOOKING.search(t) or (BOOKING2.search(t) and not CAL_CONNECT.search(t)): return "booking"
     if WEBSITE.search(t): return "website"
@@ -164,6 +170,8 @@ def facts(text):
 
 
 def _facts(text):
+    from . import ask_shape
+    text = ask_shape.before_paste(text)   # v6 P1-1: "landing page copy: Make a video ad ..." named the business "Make"
     t = re.sub(r"\s*\([^)]{0,40}\)", "", str(text or "")).strip()   # '(TEST DATA)' labels are not part of a name
     out = {}
     m = (re.search(r"\b(?:called|named)\s+[\"“']?" + _NAME, t) or re.search(r"[\"“]([^\"”]{3,48})[\"”]", t)

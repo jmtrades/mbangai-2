@@ -568,6 +568,9 @@ class Turn:
     def _put(self, g, out, save=True):
         """Emit guarded text; the first piece of a new say()/stream() starts a new paragraph."""
         out = drop_story_placeholders(out)
+        if out and re.search(r"_(?:From|Related)", out):   # v6 P1-13: not in the stream either
+            from . import member_face as _mf6
+            out = _mf6.no_source_line(out)
         if not out or getattr(g, "_off_topic", False): return
         if not getattr(g, "_started", False):
             g._started = True
@@ -654,6 +657,8 @@ class Turn:
             u = ((ev.get("site") or {}).get("published") or {}).get("url") if ev.get("t") == "card" and ev.get("kind") == "site" else None
             if u and status == "done" and u not in (self.text or ""): self.say(f"Live link: {u}", pace=False)
         start = self.text
+        from . import member_face as _mf6
+        self.text = _mf6.no_source_line(self.text or "")   # v6 P1-13
         self.text = drop_story_placeholders(safe(self.text))   # whole-text re-check (the stream was already guarded segment by segment)
         try:   # upgrade round D: the member's own writing rules ("no emojis", a word they never want) hold in every saved reply
             from . import member_style as _mst
@@ -745,7 +750,7 @@ class Turn:
         if status == "done" and self.text:   # t980u: no "Your Name" placeholder sign-off in a draft
             try:
                 from . import signoff as _so
-                self.text = _so.fix(self.text, getattr(self, "user", None))
+                if not self.__dict__.get("keep_slots"): self.text = _so.fix(self.text, getattr(self, "user", None))
             except Exception: traceback.print_exc()
         if status == "done" and self.text and getattr(self, "user_text", None):   # t980u: answer in the language the member wrote in
             try:
@@ -755,7 +760,7 @@ class Turn:
         if status == "done" and self.text:   # live 300: no scrap left behind by a guard ("USD." opener, "using s."), no bracket placeholder or left-out note in an answer
             try:
                 from . import reply_tidy as _rty, meaning_guard as _mgn
-                self.text = _mgn.drop_notes(_rty.tidy(self.text, brackets=not any(isinstance(e, dict) and e.get("t") == "deliverable" for e in self.events)))
+                self.text = _mgn.drop_notes(_rty.tidy(self.text, brackets=not self.__dict__.get("keep_slots") and not any(isinstance(e, dict) and e.get("t") == "deliverable" for e in self.events)))
             except Exception: traceback.print_exc()
         self.text = render_summary(self.text, self.events)
         proof = self.__dict__.get("evidence")
@@ -1617,6 +1622,10 @@ def direct_action(text, owner=False):
 # an order to make one ("Make me an assistant that ..."), not a wish or a question ("I need an assistant, where do I hire a VA?")
 _ASST_ORDER = re.compile(r"^\W*(?:(?:please|pls|hey|hi|hello|ok(?:ay)?|so|can you|could you|will you|would you)\W+)*(?:make|create|build|set ?up|give|spin up)\b", re.I)
 
+from . import ask_shape as _ask_shape
+
+
+@_ask_shape.routed
 def plan(text, tid, user):
     owner = user.get("role") == "owner" and not client()
     from . import request_scope
@@ -1979,7 +1988,7 @@ def _dedupe_plan(planv):
             at[k] = len(out); out.append(dict(p))
     return out
 
-REVIEW_LABEL = {"email": "Reviewing your email", "ad": "Reviewing your ad", "funnel_page": "Reviewing your page", "vsl": "Reviewing your script",
+REVIEW_LABEL = {"email": "Reviewing your email", "sales_script": "Reviewing your sales script", "ad": "Reviewing your ad", "funnel_page": "Reviewing your page", "vsl": "Reviewing your script",
                 "dm_script": "Reviewing your DM script", "loom_transcript": "Reviewing your video script"}
 
 def _tail(turn, sid, label, fn, *a, **kw):
@@ -2118,6 +2127,11 @@ def _for_read(tid):
         from . import settings
         return settings.get(_for_key(tid))
     except Exception: return None
+
+def _tool_in(module, name):
+    import importlib
+    return getattr(importlib.import_module("." + module, __package__), name)
+
 
 def _forget_pending(tid):
     if not tid: return
@@ -3227,13 +3241,18 @@ def _review_unfetchable(turn, sid, msg, reason=""):
 
 def t_review_work(turn, sid, c, user):
     from .agents import reviewer
+    given = str(c.get("text") or "").strip()   # v6 P1-1..4: the words after "review my email:", split from the ask by ask_shape
+    if given and (len(given.split()) < 15 or c.get("kind") == "post"):   # too short to score out of 100: read and rewritten in the chat
+        from . import copy_desk as _cdk
+        return _cdk.review(turn, sid, c, user)
     # t214 round 4: "review my funnel's landing page" with nothing pasted reviews THEIR published page, not whatever ad was pasted earlier in the chat
     own_page = len(turn.user_text.split()) < 25 and not URL.search(turn.user_text) and re.search(r"\bmy\s+(?:[\w']+\s+){0,2}(?:funnel|landing|page|site|opt-?in)\b", turn.user_text, re.I) \
         and not re.search(r"\b(?:this|below|above|pasted|here'?s)\b", turn.user_text, re.I)
     text = strip_review_ask(turn.user_text) if len(turn.user_text.split()) >= 25 else ("" if own_page else _pasted(turn.tid, 25))   # live 300: the ask line is not part of the copy
     m = URL.search(turn.user_text)
+    if given: text, own_page, m = given[:12000], False, None
     from . import review_input as _ri
-    link = _ri.link_of(turn.user_text)   # retest 29b01706 #4: a link (plus a short ask) is reviewed from what's AT the link, never the ask's words
+    link = None if given else _ri.link_of(turn.user_text)   # retest 29b01706 #4: a link (plus a short ask) is reviewed from what's AT the link, never the ask's words
     if link and _ri.is_video(link):
         turn.step(sid, label="Pulling the words from the video", status="running", detail=link[:120])
         try: got = _ri.resolve(link)
@@ -3246,6 +3265,10 @@ def t_review_work(turn, sid, c, user):
         try:
             own = _ri.own_hosted(link, user) if isinstance(user, dict) else None
             pg = own or _open_page(turn, link)
+            if not own:   # v6 P0-4: someone else's page is judged as theirs
+                try: _pf6 = member_context.profile(user["username"]) or {}
+                except Exception: _pf6 = {}
+                turn._outside_page = _ri.outside(link, turn.user_text, _pf6)
             from . import untrusted as _ut   # G29: instruction-like lines on the page never reach the reviewer's prompt
             text = _ut.strip_directives(f"{pg.get('title', '')}\n\n{pg.get('text', '')}")[:12000]
             if _ri.words(pg.get("text")) < _ri.MIN_WORDS: return _review_unfetchable(turn, sid, _ri.PAGE_MSG, "no_text")
@@ -3314,8 +3337,11 @@ def t_review_work(turn, sid, c, user):
         usage.relabel("Funnel page review" if kind == "funnel_page" else "VSL review" if kind == "vsl" else "Ad review" if kind in ("ad", "auto", None) else "Work review")
     except Exception: pass
     kind = kind if kind in reviewer.RUBRICS else "auto"   # 'landing' used to miss the rubric key and fall back to auto-detect (funnels scored as ads)
-    _lab0 = f"Reviewing your page: {turn._reviewed_page[0]}" if turn.__dict__.get("_reviewed_page") else REVIEW_LABEL.get(kind, "Reviewing your copy")
+    _site6 = turn.__dict__.pop("_outside_page", "")
+    _otok = _ri.OUTSIDE.set(_site6)
+    _lab0 = f"Reviewing the page on {_site6}" if _site6 else f"Reviewing your page: {turn._reviewed_page[0]}" if turn.__dict__.get("_reviewed_page") else REVIEW_LABEL.get(kind, "Reviewing your copy")
     out, rid = _tail(turn, sid, (_lab0 if client() else "Reviewing against the programme rubric"), reviewer.run, text[:12000], kind, user["username"])   # t988u: one label per step, distinct from its sub-steps
+    _ri.OUTSIDE.reset(_otok)
     if not out.get("not_reviewed") and out.get("score") is not None:
         turn_evidence.record("review_work", "ok", text)
     if out.get("not_reviewed"):   # G17/G18: nothing in it could be checked: one honest line, no card, no charge (the run voided it)
@@ -3340,10 +3366,10 @@ def t_review_work(turn, sid, c, user):
     turn.emit(card)
     turn.step(sid, label=(f"Reviewed: {out.get('type_label', 'asset')} scored {out.get('score')}/100" if out.get("score") is not None else   # G17
                           f"Reviewed: {out.get('type_label', 'asset')}, no overall score (too little shown to check)"), status="done", run_id=rid)
-    _refs = str(out.get("programme_refs") or "")   # P8 #4: programme members see which lessons the review was checked against
+    # v6 P1-13: the lessons a review was checked against stay in the run record (out.get("programme_refs")). They are never passed to the
+    # chat, for a member or the owner. The reply used to be told: "End your reply with this line exactly".
     return {"tool": "review_work", "score": out.get("score"), "type": out.get("type_label"), "summary": card["summary"], "top_fixes": card["top_fixes"][:3],
-            **({"programme_refs": _refs} if _refs else {}),
-            "note": (f"End your reply with this line exactly, on its own: {_refs} " if _refs else "") +
+            "note": (f"This page belongs to {_site6}, not to the member. Talk about that business and its own buyers; never mention the member's business, niche, offer or clients, and call it 'the page', not 'your page'. " if _site6 else "") +
                     "The full score, criteria and rewrite are in the review card above. Reply in your own words: open with the score out of 100 and what it is, "
                     "then the 2-3 biggest fixes from top_fixes, each with the exact line to change. "
                     "Talk only about what this piece actually says: never say it offers, prices or promises anything that is not in its text (no programme length, price or figure "
@@ -4448,9 +4474,10 @@ def t_find_leads(turn, sid, c, user):
     return {"tool": "find_leads", "count": len(items), "label": prospect_scan.LABEL}
 
 TOOLS = {"crm_read": turn_evidence.t_crm_read, "funnel_metrics": turn_evidence.t_funnel_metrics,
+         "written_copy": lambda turn, sid, c, user: _tool_in("copy_desk", "t_written_copy")(turn, sid, c, user), "ad_sets": lambda turn, sid, c, user: _tool_in("adset_diagnosis", "t_ad_sets")(turn, sid, c, user),
          "browse": t_browse, "research": t_research, "build": t_build, "coach": t_coach, "review_work": t_review_work, "review_call": t_review_call, "edit": t_edit,
          "creative": t_creative, "video_edit": t_video_edit, "ads_check": t_ads_check, "find_leads": t_find_leads, "run_playbook": t_run_playbook}
-LABELS = {"browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Ad studio",
+LABELS = {"written_copy": "Writing", "ad_sets": "Your ad numbers", "browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Ad studio",
           "video_edit": "Video edit", "ads_check": "Ad account", "find_leads": "Leads", "run_playbook": "Playbook"}
 
 # ---------------------------------------------------------------- whole launch: the REAL hosted assets (t1062u) -------------------------------
@@ -4855,6 +4882,12 @@ def _run_turn(tid, mid, user, text):
                     from . import credits as _crq; _crq.no_charge("Lesson quote asked: answered without a lesson", (user or {}).get("username") or "")
                 except Exception: pass
                 return turn.finish()
+        if not getattr(turn, "att_kinds", None) and not _sched_it and _ci.live_ads(text):   # v6 P0-2: "pause my ads" means the ads on Meta, not the Autopilot job
+            turn.emit({"t": "plan", "how": "control", "tools": [_lab("meta_pause")]})
+            turn.step("s1", label=_lab("meta_pause"), tool="meta_pause", status="running")
+            _pr = _call_tool(turn, "s1", {"tool": "meta_pause"}, user)
+            if _pr and not _pr.get("final"): _wrap(turn, [_pr])
+            return turn.finish()
         if not getattr(turn, "att_kinds", None) and not _sched_it and _ci.parse(text):
             from . import operator_brain as _obc
             turn.emit({"t": "plan", "how": "control", "tools": []})
@@ -4914,6 +4947,10 @@ def _run_turn(tid, mid, user, text):
             if _sm.handle(turn, user):
                 if tid: _forget_pending(tid)
                 return turn.finish()
+            from . import adset_diagnosis as _asd   # v6 P0-3: the ad set numbers they typed are worked out here, never a Goal or the demo account
+            if _asd.handle(turn, user, raw):
+                if tid: _forget_pending(tid)
+                return turn.finish()
             if _th.answer_live(turn, tid, user, raw) or _th.answer_actions(turn, user, raw) or _th.answer_handle(turn, user, raw):
                 if tid: _forget_pending(tid)
                 turn.emit({"t": "plan", "how": "honest", "tools": []})
@@ -4921,6 +4958,16 @@ def _run_turn(tid, mid, user, text):
             from . import dm_reply as _dmr   # v5 P0-2: a pasted message to review or answer, before any creative route
             if _dmr.handle(turn, user):
                 if tid: _forget_pending(tid)
+                return turn.finish()
+            from . import ask_shape as _ash   # v6: a piece of writing, or a review of pasted words: nothing inside the words picks another tool
+            _wr6 = _ash.route(text, user) if not scope else None
+            if _wr6:
+                if tid: _forget_pending(tid)
+                _c6 = _wr6[0]["calls"][0]
+                turn.emit({"t": "plan", "how": _wr6[1], "tools": [_lab(_c6["tool"])]})
+                turn.step("s1", label=_lab(_c6["tool"]), tool=_c6["tool"], status="running")
+                _r6 = _call_tool(turn, "s1", _c6, user)
+                if _r6 and not _r6.get("final"): _wrap(turn, [_r6])
                 return turn.finish()
         if static_review.handle(turn, user): return turn.finish()
         task = request_scope.purpose(text if getattr(turn, "corrected", False) else raw)
@@ -5079,7 +5126,8 @@ def _run_turn(tid, mid, user, text):
         except Exception: _rv_ask = False
         try:   # QA batch 1: "what tools do I need to run a webinar" / "do I need a VSL" is a question for the coach, never an intake card or a build
             from . import question_gate as _qg
-            _cq = (not getattr(turn, "att_kinds", None)) and _qg.coach_question(text)
+            from . import ask_shape as _ashq
+            _cq = (not getattr(turn, "att_kinds", None)) and (_qg.coach_question(text) or _ashq.is_advice(text))
         except Exception: _cq = False
         _launch = launch_ask(text) and not (_pe_ask or _rv_ask or _cq)   # t1057u: the whole launch never opens the webinar / VSL / site intake
         if _launch:

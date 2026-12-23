@@ -87,7 +87,8 @@ def _ads_from_chat(question, student, _started=None):
     """A 'make ads' / 'ad creative' ask builds the ad pack, instead of a how-to coaching reply."""
     try:
         from .. import ads_intent, mbang, runtime
-        if not ads_intent.wants(question): return None
+        from .. import ask_shape
+        if not ads_intent.wants(question) or ask_shape.is_advice(question) or ask_shape.route(question): return None   # v6 P0-1: an opinion question never builds ads
         run_id = runtime.launch(mbang.run, question, {"username": student or "", "role": "student"}, ["ads"])
         payload = {
             "answer": ("I'm building your ads now — hooks, copy and a finished set, not a how-to. "

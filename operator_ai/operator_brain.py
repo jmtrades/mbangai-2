@@ -566,6 +566,12 @@ def explain_turn(turn, text, user):
     return True
 
 
+def ads_job_on(username):
+    """True when the member's Autopilot ads job is running (paused and stopped ones don't count)."""
+    init()
+    return bool(username and db.q("SELECT 1 FROM brain_jobs WHERE member=? AND domain='ads' AND status NOT IN ('stopped','paused')", (username,), one=True))
+
+
 def control_turn(turn, text, user):
     from . import control_intent
     c = control_intent.parse(text)

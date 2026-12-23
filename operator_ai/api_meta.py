@@ -13,7 +13,7 @@ CALLBACK = "/api/assistant/meta/oauth/callback"   # neutral alias of P (buyer wo
 
 def _err(e):
     if isinstance(e, MetaError): raise HTTPException(400, {"message": str(e), "fix": e.fix, "kind": e.kind, "code": e.code})
-    if isinstance(e, meta_ads.SetupNeeded): raise HTTPException(409, {"message": str(e), "fix": "Add OPERATOR_META_APP_ID and OPERATOR_META_APP_SECRET on the server, or paste a system-user token instead.", "kind": "setup"})
+    if isinstance(e, meta_ads.SetupNeeded): raise HTTPException(409, {"message": str(e), "fix": "", "kind": "setup"})
     if isinstance(e, PermissionError): raise HTTPException(403, str(e))
     if isinstance(e, KeyError): raise HTTPException(404, "Not found")
     if isinstance(e, ValueError): raise HTTPException(400, str(e))
