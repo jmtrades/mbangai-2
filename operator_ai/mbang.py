@@ -1207,10 +1207,20 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
         for field in ("instruction", "edit"):
             if isinstance(meta.get(field),str):
                 meta[field] = clean_request(meta[field])[:120]
+    from . import task_events
+    thread = task_events.CHAT_THREAD.get()
+    if thread:
+        meta = {**(meta or {}), "origin_thread": thread}
     if not (meta or {}).get("edited_from") and not (meta or {}).get("root"):
         # Only reuse exact same-owner retries in the same client and demo context.
-        previous = db.q("SELECT id,meta FROM deliverables WHERE owner=? AND skill=? AND demo=? AND title=? AND request=? AND markdown=? AND created>? ORDER BY id DESC LIMIT 1",
+        import sqlite3
+        try:
+            previous = db.q("SELECT id,meta FROM deliverables WHERE owner=? AND skill=? AND demo=? AND title=? AND request=? AND markdown=? AND created>? ORDER BY id DESC LIMIT 1",
                         (owner,skill,int(demo),title[:160],request[:2000],md,time.time()-15),one=True)
+        except sqlite3.OperationalError as exc:
+            if "no such table: deliverables" not in str(exc):
+                raise
+            previous = None
         if previous and _meta_of(previous["meta"]) == (meta or {}):
             from . import sample_scope
             if sample_scope.visible("deliv", previous["id"]):
@@ -1545,7 +1555,7 @@ def _skill_title(skill, meta=None):
     return str(skill or "").replace("_", " ").replace("-", " ").strip().capitalize() or "Document"
 def _row(r):
     if not r: return None
-    d = dict(r); d["request"] = clean_request(d.get("request")); d["title"] = clean_request(d["title"]); d["sources"] = json.loads(d.get("sources") or "[]"); d["meta"] = json.loads(d.get("meta") or "{}")
+    d = dict(r); d["request"] = clean_request(d.get("request")); d["title"] = clean_request(d.get("title") or _skill_title(d.get("skill"))); d["sources"] = json.loads(d.get("sources") or "[]"); d["meta"] = json.loads(d.get("meta") or "{}")
     if d.get("markdown"): d["markdown"] = _LEGACY_BP.sub(f"## {BP}\n\n", d["markdown"])   # docs saved before the 03:11 order
     if d.get("markdown"):   # B6: assets saved before the seed filter never show QA seed text ("QA test ... (fake ...)"): those lines are hidden
         from . import workers as _wk

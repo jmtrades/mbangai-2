@@ -145,7 +145,8 @@ def _clean(t, n=400):
     text = re.sub(r"\s+", " ", str(t or "")).strip()
     if len(text) <= n:
         return text
-    return (text[:n].rsplit(" ", 1)[0][:n-1] + "…")
+    boundary = text.rfind(" ", 0, n)
+    return text[:boundary].rstrip() + "…" if boundary > 0 else "…"
 
 
 def plain_title(text):

@@ -328,7 +328,7 @@ def merge_answers(text, pre):
         if re.match(r"(?i)^(?:please )?(?:build|make|create|write|design)\b.*\b(?:funnel|page)\b",value):
             field.pop("offer", None)
     match = re.search(r"(?i)\b(?:funnel(?: landing page)?|landing page) for (?:an? |my )?([^,.;\n]{3,100}?)(?=\s+(?:for|targeting|aimed at)\b|[,.;\n]|$)", text or "")
-    if match and not a.get("offer"):
+    if match and not a.get("offer") and match[1].strip().casefold() != str(got.get("who") or a.get("who") or "").strip().casefold():
         got.setdefault("offer", _plain(match[1], 100))
     for k, v in got.items():
         if k == "proof" and isinstance(v, list): a["proof_list"] = v; continue

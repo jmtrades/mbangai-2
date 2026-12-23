@@ -120,6 +120,7 @@ def safe(text):
     negation, opt-out, condition, warning, number, budget, duration or retention clause a dropped line carried is put back with only
     its source pointers removed and any banned fragment in it softened away (chat never shows a fill-in). Sentences the scrubs rewrote
     in place (fake urgency, plain terms, fake targets) are compared on their protected clauses, not their words, so they stay rewritten."""
+    text = drop_story_placeholders(text)
     t = _safe_all(text)
     try:
         from . import meaning_guard
@@ -131,7 +132,7 @@ def safe(text):
         t = _ps.scrub(t)
     except Exception:
         pass
-    return _member_fill(_no_sop(_no_stack_trace(drop_story_placeholders(t))))
+    return _member_fill(_no_sop(_no_stack_trace(t)))
 
 # 15 Dec next round: a model answer that carried a stack trace ('File "/app/x.py", line 1, in <module> KeyError: ...') was shown as it came.
 # A trace is never part of an answer; it stays only when the member pasted one themselves (they are asking about it).
@@ -195,7 +196,11 @@ def _safe_all_raw(text):
     t = _ps.scrub(t)
     try:   # A2 (20 Nov): the same claim/story/hygiene pass as the coach and builders, on every member-visible agent reply
         from . import output_guard as _og
-        t = _og.guard(t)[0]
+        # A stream fragment can be a heading whose body arrives next.
+        # Preserve the internal origin-story boundary until _put drops the
+        # whole unsupported sentence, including any dangling introduction.
+        t = _sg.PLACEHOLDER.join(_og.guard(part, fragment=True)[0]
+                                 for part in t.split(_sg.PLACEHOLDER))
     except Exception:
         pass
     return re.sub(r"opaihost(\d+)x", lambda m: hosts[int(m.group(1))] if int(m.group(1)) < len(hosts) else m.group(0), t) if hosts else t
@@ -557,7 +562,8 @@ class Turn:
 
     def _put(self, g, out, save=True):
         """Emit guarded text; the first piece of a new say()/stream() starts a new paragraph."""
-        if getattr(g, "_off_topic", False): return
+        out = drop_story_placeholders(out)
+        if not out or getattr(g, "_off_topic", False): return
         if not getattr(g, "_started", False):
             g._started = True
             if getattr(self, "text", "") and not self.text.endswith("\n\n"): self.emit({"t": "delta", "text": "\n" if self.text.endswith("\n") else "\n\n"}, save=False)
@@ -643,7 +649,7 @@ class Turn:
             u = ((ev.get("site") or {}).get("published") or {}).get("url") if ev.get("t") == "card" and ev.get("kind") == "site" else None
             if u and status == "done" and u not in (self.text or ""): self.say(f"Live link: {u}", pace=False)
         start = self.text
-        self.text = safe(self.text)   # whole-text re-check (the stream was already guarded segment by segment)
+        self.text = drop_story_placeholders(safe(self.text))   # whole-text re-check (the stream was already guarded segment by segment)
         try:   # upgrade round D: the member's own writing rules ("no emojis", a word they never want) hold in every saved reply
             from . import member_style as _mst
             _un = (getattr(self, "user", None) or {}).get("username")

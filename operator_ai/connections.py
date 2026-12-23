@@ -551,7 +551,7 @@ def providers(cards):
 # ---- bot fix on 0811935b: the Connections page (K-2, K-3, K-4, K-5, K-6, K-7) -------------------------------------------------
 PLATFORM_ONLY = ("hosting", "mailbox", "drive", "voice", "hubspot", "stripe")   # MBang's own plumbing: never a client workspace's card
 TITLES = {
-    "stripe": "Stripe billing",
+    "stripe": "Stripe: subscription billing",
     "stripe_pay": "Stripe: your payment links and invoices",
     "notify": "Notifications to you (Slack, Telegram or WhatsApp alerts)",
     "slack": "Slack app (members chat with the coach)",

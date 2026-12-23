@@ -69,6 +69,9 @@ def hygiene(text, profile=None):
     for line in text.split("\n"):
         if line.strip().startswith("```"): fence = not fence; out.append(line); continue
         if fence or not line.strip(): out.append(line); continue
+        if re.fullmatch(r"\s*(?:\w+\s*=\s*\[|\d+(?:,\s*\d+)*\])\s*", line):
+            out.append(line)
+            continue
         orig = line
         line = re.sub(r"\[(\d{1,3}\s*[-–]\s*\d{1,3}s)(?![\w\]])", r"[\1]", line)
         line = re.sub(r"(?:\bAdd:\s*)?\brewrite:\s*[^.\n|]*\.?", "", line, flags=re.I)   # "Add: rewrite: no guarantee" leftovers
@@ -111,7 +114,7 @@ def use_profile(username):
         return PROFILE.set({})
 
 
-def guard(text, profile=None, member_text=""):
+def guard(text, profile=None, member_text="", *, fragment=False):
     """-> (text, slots, removed). The one pass every member/prospect-visible text goes through. With no profile known (None and none
     set for this context) prices are left alone (we can't tell the member's own from an invented one); every other claim is checked."""
     if not text or not isinstance(text, str): return text, [], 0
@@ -142,7 +145,9 @@ def guard(text, profile=None, member_text=""):
     removed = max(0, removed) + len(story_slots)
     try:   # A15: never show empty headings / "Label:" items or dangling fragments. fix-all P0-4: no cut-short notice here: this pass also
         from . import completeness as _cm   # runs on streamed segments and previews, so completeness is decided once on the saved deliverable
-        t, _ = _cm.tidy(_cm.hygiene(t))
+        t = _cm.hygiene(t)
+        if not fragment:
+            t, _ = _cm.tidy(t)
         t = _cm.repair(t)   # C-19: renumber a list a removal left with a gap; close "to and" joints
     except Exception:
         pass

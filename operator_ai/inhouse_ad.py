@@ -217,6 +217,8 @@ def write_copy(kind, req, context, offer, niche, profile=None):
                 profile[labels[label.strip().lower()]] = value.strip()[:160]
         offer, niche = profile.get("offer"), profile.get("avatar") or profile.get("niche")
         context = {k: v for k, v in profile.items() if v}
+    if kind == "carousel" and client and not profile.get("funnel"):
+        profile = {**profile, "funnel": "Learn more"}
     base = brief_copy(profile or {}, default_copy(offer, niche, req))
 
     def fallback():

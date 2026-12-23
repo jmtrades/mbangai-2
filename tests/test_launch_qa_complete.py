@@ -192,3 +192,25 @@ def test_identity_plus_business_turn(chat, monkeypatch):
 def test_image_prompt_has_no_typesetting():
     prompt = agent._ad_set_prompt({"framing":"Close up.", "image_prompt":"Cup on counter"}, {"offer":"Cup"}, {}, "image")
     assert "No text" in prompt and "Close up." in prompt and "Cup on counter" in prompt
+
+
+def test_structural_fragments_and_billing_are_not_marketing_claims():
+    assert "would answer:" in agent.safe("**Support** would answer:")
+    assert "refund requests" in agent.safe("You have no open billing or refund requests.")
+    assert "full refund" not in agent.safe("We guarantee a full refund.").lower()
+    assert json.loads(agent.safe('{"refunds":0}')) == {"refunds":0}
+    for field in ("body", "confirmation", "delivery", "fix", "live_note"):
+        view = member_face.displayed({field:"GoHighLevel testing GHL"})
+        assert "HighLevel" not in view[field] and "GHL" not in view[field]
+
+
+def test_retry_does_not_reuse_a_different_thread(chat):
+    from operator_ai import task_events
+    def save(tid):
+        tok = task_events.CHAT_THREAD.set(tid)
+        try:
+            return mbang.save("demo","copy","Newsletter","Draft it","Compare the plans.",[],{},None,True)
+        finally:
+            task_events.CHAT_THREAD.reset(tok)
+    first = save(100)
+    assert save(100) == first and save(101) != first

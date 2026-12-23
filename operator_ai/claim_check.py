@@ -144,8 +144,12 @@ def _claim(n, ctx):
     for rx, lab in ((_BACK, ORIGIN), (_BACK2, ORIGIN), (_RES, RESULT), (_STORY3, RESULT)):
         m = rx.search(n)
         if m and not _ADVICE.search(n[:m.start()]): return lab
-    if (_GUAR.search(n) or _GUAR2.search(n)) and not ctx["guarantee"] and not _DISCLAIM.search(n) and not n.rstrip().endswith("?"): return GUARANTEE
-    if (_DEAD.search(n) or _DEAD2.search(n)) and not ctx["deadline"]: return DEADLINE
+    # Billing tickets and numeric field labels aren't promises to buyers.
+    guarantees = re.sub(r'(?i)"refunds?"\s*:|\brefund requests?\b', "", n)
+    if (_GUAR.search(guarantees) or _GUAR2.search(guarantees)) and not ctx["guarantee"] and not _DISCLAIM.search(n) and not n.rstrip().endswith("?"): return GUARANTEE
+    scarcity = re.sub(r"""(?i)\b(?:drop|remove|delete|cut|avoid) (?:the )?['"‘“]limited spots!?['"’”]?""", "", n)
+    scarcity = re.sub(r"(?i)\bend on the (?:product|checkout|landing) page\b", "", scarcity)
+    if (_DEAD.search(scarcity) or _DEAD2.search(scarcity)) and not ctx["deadline"]: return DEADLINE
     return None
 
 

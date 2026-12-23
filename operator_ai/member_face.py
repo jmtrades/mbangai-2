@@ -128,7 +128,7 @@ def presentation(value, *, public_subjects=(), revision_history=False):
     return assistant_text(attribution.no_lessons_text(s), public_subjects=public_subjects)
 
 
-_DISPLAY_FIELDS = frozenset("text message status_text label title summary hint fallback_label subtitle error detail note reason description markdown body preview feedback member_text member_message display_name title_text answer reply what needs instructions content tooltip explanation subject gist caption request instruction stage feature source".split())
+_DISPLAY_FIELDS = frozenset("text message status_text label title summary hint fallback_label subtitle error detail note reason description markdown body preview feedback member_text member_message display_name title_text answer reply what needs instructions content tooltip explanation subject gist caption request instruction stage feature source confirmation delivery fix live_note".split())
 
 def displayed(value,key=""):
     """Redact generated prose only. Never translate the keys used for connectors and callbacks."""

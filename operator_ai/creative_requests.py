@@ -4,6 +4,8 @@ import re
 
 def static_spec(text):
     t = " ".join((text or "").lower().split())
+    if re.search(r"\brender options?\b", t):
+        return None
     if not re.search(r"\b(?:make|design|create|generate|render|build|produce|give me|i (?:need|want))\b", t):
         return None
     positive = re.sub(r"\b(?:without|no|not a|instead of)\s+(?:a\s+)?(?:video|motion|reel)s?\b", "", t)
@@ -66,7 +68,12 @@ def order(text):
 def request(text):
     if not text or len(text) > 180:
         return None
-    if static_spec(text):
+    stills = static_spec(text)
+    # A single explicitly requested image uses the ordinary image tool.
+    # Static campaigns (including a single static Meta placement) use ad-set composition.
+    if stills and stills["count"] == 1 and re.search(r"(?i)\b(?:an?|one|1) (?:image|still) ad\b", text):
+        return {"tool": "creative", "kind": "image", "prompt": text, "aspect": stills["aspect"]}
+    if stills:
         return {"tool": "build", "skill": "ads", "request": text}
     spec = order(text)
     if spec:
