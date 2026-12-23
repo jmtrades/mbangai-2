@@ -138,7 +138,7 @@ COPY_SYS = ("You turn a finished marketing document into the on-page copy for a 
             "no names of real people; UK spelling; plain words.")
 def _ask_brand(ask):
     """'build me a VSL funnel for Acme Fitness' -> 'Acme Fitness' (a capitalised name after for/called/named)."""
-    m = re.search(r"\b(?:for|called|named)\s+(?:my\s+|our\s+)?((?:[A-Z][\w&'’.-]*\s?){1,4})", ask or "")
+    m = re.search(r"\b(?:for|called|named)\s+(?:my\s+|our\s+)?(?:(?:new\s+)?(?:client|customer),?\s+)?((?:[A-Z][\w&'’.-]*\s?){1,4})", ask or "")
     if not m: return ""
     b = re.sub(r"\s+(?:VSL|Webinar|Funnel|Page)s?$", "", m.group(1).strip()).strip(" .'’")
     return b if 2 < len(b) <= 40 and b.lower() not in ("my", "the", "a") else ""
@@ -176,19 +176,25 @@ def _landing_brief(ask, prof, lock):
     else:
         training = intent in ("learning", "practice")
         label = label or ("Training" if training else "Consultation")
+        priced = label[:1] in "$£€"; the_offer = f"the {label}" if priced else label   # "Is the £95 injury assessment right for you?"
         headline = headline or (f"{label} for {who}" if who else "What would you like to work on?")
         intro = ("Bring one skill you want to practise and an example of where you get stuck. We’ll talk through how to begin."
                  if training else "Tell us what is taking up your time, what you’ve tried and where you need help. We’ll work out whether this is a fit.")
         bullets = (["Your goal for the first session", "The part you can already do independently", "What to practise next and how to check your progress"]
-                   if training else [f"The scope of {label}", "What you can handle yourself", "Questions to settle before committing"])
+                   if training else [f"What {the_offer} covers" if priced else f"The scope of {label}", "What you can handle yourself", "Questions to settle before committing"])
         steps = ["Describe one specific goal.", "Share the biggest obstacle you’ve run into.", "Decide together whether to go ahead."]
         audience_fit = [audience or "You have a specific goal in mind.", "You want to understand what’s involved.", "You’re weighing up your next step."]
         question = "What should I bring?"
         answer = "One example of the problem you want to solve is enough. Leave out personal or confidential details."
-        closing = f"Is {label} right for you?"
+        closing = f"Is {the_offer} right for you?"
     if result:
         intro = f"Your goal is to {result[3:]}. " + intro if result.lower().startswith("to ") else f"Your goal — {result}. " + intro
-    return {
+    from . import offer_scope
+    theirs = {}
+    if (offer_scope.CURRENT.get() or {}).get("business_name"):   # v5 P0-4: a client's page speaks to the client's customers, not to business owners
+        theirs = {"questions": ["What would you like help with?", "How long has it been going on?", "What have you tried so far?", "When would suit you best?"],
+                  "steps": ["Watch for the reminder before your appointment", "Block the time in your calendar", "Bring any questions you have"], "optin_cta": "Continue"}
+    return {**theirs,
         "brand": name or label, "eyebrow": audience or "An introductory call",
         "headline": headline, "sub": intro, "bullets": bullets, "how": steps, "for_who": audience_fit,
         "apply_head": closing, "apply_sub": "Tell us what you’d like to discuss. Leave out private customer details.",
