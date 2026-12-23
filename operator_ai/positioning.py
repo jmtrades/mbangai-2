@@ -84,7 +84,7 @@ def _bool(v: Any) -> Optional[bool]:
 def _list(v: Any) -> list[str]:
     if v in (None, "", UNKNOWN): return []
     if isinstance(v, (list, tuple, set)): return [_s(x) for x in v if _s(x)]
-    return [p.strip() for p in re.split(r"[;,\n]| and ", str(v)) if p.strip()]
+    return [p.strip() for p in re.split(r"(?:,(?!\d{3}(?!\d))|[;\n])| and ", str(v)) if p.strip()]
 
 # ----------------------------------------------------------------------------------------------------------------------
 # member facts (profile + settings) -> one dict with a provenance map

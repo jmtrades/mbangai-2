@@ -381,7 +381,7 @@ MUST = {
 }
 
 
-from . import display_request as _dreq
+from . import display_request as _dreq, clean_text as _ct
 
 
 def clean_request(text: str) -> str:
@@ -836,7 +836,7 @@ def ad_guard(original, cleaned, allow_guarantee=False):
         from . import meaning_guard as _mg
         from .inhouse_ad import _CLAIMS
         def only(u):   # the restriction itself (comma part) must not be the guarantee / refund promise the policy cuts
-            keep = [p for p in re.split(r",\s*|\s+-\s+", u["clause"]) if p.strip() and ((set(_mg._triggers(p)[0]) & AD_KEEP) or _AD_PROHIBIT.search(p))]
+            keep = [p for p in re.split(r",(?!\d{3}(?!\d))\s*|\s+-\s+", u["clause"]) if p.strip() and ((set(_mg._triggers(p)[0]) & AD_KEEP) or _AD_PROHIBIT.search(p))]
             promise = lambda p: AD_GUAR.search(p) and not re.search(r"\b(?:no|non|not|never)[- ]\w*\s*refund|non-refundable", p, re.I)   # 'no refunds after 14 days' is a restriction
             return bool(keep) and (allow_guarantee or not all(promise(p) for p in keep))
         _GW = re.compile(r"money[- ]back|guarantee|risk[- ]free", re.I)
@@ -1216,7 +1216,7 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
     try:   # audit 596beae5 items 10/11: every saved piece (builders and roles alike): stored facts only, a lead is never the business or the sender
         from . import member_facts as _mf596; title, md = _mf596.guard_deliverable(title, md, owner, request, skill)
     except Exception: pass
-    title = clean_request(title)
+    title, md = (_ct.finish(clean_request(title)) or _skill_title(skill)), _ct.finish(md)
     request = _dreq.display_request(_dreq.ASKED.get() or request, title)   # v5 P0-6: the member's words, never the evidence or rules the builder was given
     if isinstance(meta, dict):
         for field in ("instruction", "edit"):
@@ -1411,8 +1411,8 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
             ws = _tidy(ws)
             md = md.replace("\n## Sources", "\n" + ws + "\n## Sources", 1) if "\n## Sources" in md else md.replace("\n---\n_AI-generated", "\n" + ws + "\n---\n_AI-generated", 1)
             meta["work"] = {"angle": showwork.angle(work), "page": (work.get("page") or {}).get("url"), "image_briefs": len(work.get("image_briefs") or [])}
-        if k == "outreach" and not member_build(user):   # the practice prospect table is a staff demo: a member who asked for scripts gets scripts
-            from . import prospect_scan
+        from . import prospect_scan
+        if k == "outreach" and not member_build(user) and prospect_scan.asked(text) and not prospect_scan.stale():   # v5 P0-7: a labelled practice list, for staff who asked for a list, never an old one
             ps = r.tool("prospect_scan.match", {"request": text[:120]}, lambda: prospect_scan.section(text), plan_idx=None, summarize=lambda s: {"rows": s.count("\n| ") - 1 if s else 0})
             if ps:
                 md = md.replace("\n## Sources", "\n" + ps + "\n## Sources", 1) if "\n## Sources" in md else md.replace("\n---\n_AI-generated", "\n" + ps + "\n---\n_AI-generated", 1)
@@ -1441,28 +1441,30 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
                 meta["claims_flagged"] = _slots
                 r.note(f"Claim check: {_pl.n(len(_slots), 'kind')} of claim I can't stand behind became marked slots for you to fill.")
                 if not tenancy.is_client(): meta["needs_input"] = list(dict.fromkeys(list(meta.get("needs_input") or []) + _slots)); meta["status"] = "needs_input"
-        if member_build(user) and k in ("webinar", "outreach"):   # A4: copy that sells the member's offer says only what they told us about it
+        if k in ("webinar", "outreach"):   # v5 P0-7: the owner workspace too, its builds are read the same way. A4: copy that sells the member's offer says only what they told us about it
             try:
                 from . import grounding as _gr, fallback as _fbg, signoff as _so
                 _gp = _fb_prof(user)
                 if k == "outreach":
+                    md = _gr.WHO_FOR.sub(lambda _m: _fbg.placeholder_value("who it's for", _gp) or "people like you", md)
                     md = _gr.outreach_fill(md, _so.first_name(user), _fbg.placeholder_value("business name", _gp), _fbg.placeholder_value("booking link", _gp))
                 md, _gone = _gr.ground(md, f"{_member_words(text)} {_profile_text(user.get('username', ''))}", clean_request(text))
                 if _gone: meta["ungrounded_removed"] = len(_gone); r.note(f"Took out {_pl.n(len(_gone), 'offer detail')} nobody supplied (length, inclusions, scarcity or a result on a clock).")
             except Exception:
                 import traceback; traceback.print_exc()
-        if member_build(user):   # P9 addendum L1: pages and funnels built from md get the member's values too, not brackets.
-            from . import fallback as _fb   # Outbound queue drafts are NOT filled: CONTENT_HOLE must still hold a draft with a hole back.
-            md = _fb.fill_placeholders(md, _fb_prof(user))
-            from . import output_guard as _og   # A2/A3: every build kind, AFTER the placeholders are filled (doubled slots, dangling "[")
-            md, _s2, _rm = _og.guard(md, _fb_prof(user), _member_words(text))
-            from . import claim_check as _cc2
-            md = _cc2.place_slots(md, "build")[0]   # P0-2: a slot the hygiene pass left inside a sentence goes on its own line
-            if _rm:
-                meta["claims_flagged"] = list(dict.fromkeys(list(meta.get("claims_flagged") or []) + _s2))
-                meta["claims_removed"] = int(meta.get("claims_removed") or 0) + _rm
-            need = _fb.needs_input(md)   # live fix A7: a build with gaps is "needs your input", not done
-            if need: meta["needs_input"] = need; meta["status"] = "needs_input"
+        # v5 P0-7: every build, the owner workspace included. P9 addendum L1: pages and funnels built from md get the member's values too, not brackets.
+        from . import fallback as _fb   # Outbound queue drafts are NOT filled: CONTENT_HOLE must still hold a draft with a hole back.
+        md = _fb.fill_placeholders(md, _fb_prof(user))
+        from . import output_guard as _og   # A2/A3: every build kind, AFTER the placeholders are filled (doubled slots, dangling "[")
+        md, _s2, _rm = _og.guard(md, _fb_prof(user), _member_words(text))
+        from . import claim_check as _cc2
+        md = _cc2.place_slots(md, "build")[0]   # P0-2: a slot the hygiene pass left inside a sentence goes on its own line
+        if _rm:
+            meta["claims_flagged"] = list(dict.fromkeys(list(meta.get("claims_flagged") or []) + _s2))
+            meta["claims_removed"] = int(meta.get("claims_removed") or 0) + _rm
+        md = _ct.finish(md)   # v5 P0-7/P0-8: no marker, dangling bracket or sentence with a hole is ever saved
+        need = _fb.needs_input(md)   # live fix A7: a build with gaps is "needs your input", not done
+        if need: meta["needs_input"] = need; meta["status"] = "needs_input"
         results.append((sk, d, md, used, meta))
         if sk.get("outbound") and not OWN_REPORT.match(text or ""):   # fix6: the member's OWN weekly report is for them; it never drafts an email to a client
             meta["queued"] = list(meta.get("queued") or []) + r.tool("approval_queue.add", {"items": len(d.get("outbound") or [])}, lambda sk=sk, d=d: _queue_outbound(sk, d, r.id, demo), plan_idx=i,
@@ -1584,6 +1586,8 @@ def _skill_title(skill, meta=None):
 def _row(r):
     if not r: return None
     d = dict(r); d["title"] = clean_request(d.get("title") or _skill_title(d.get("skill"))); d["request"] = _dreq.display_request(d.get("request"), d["title"]); d["sources"] = json.loads(d.get("sources") or "[]"); d["meta"] = json.loads(d.get("meta") or "{}")
+    d["title"] = _ct.finish(d["title"]) or _skill_title(d.get("skill"))
+    if d.get("markdown"): d["markdown"] = _ct.finish(d["markdown"])   # v5 P0-7: pieces saved with markers read clean, here and in every export
     if d.get("markdown"): d["markdown"] = _LEGACY_BP.sub(f"## {BP}\n\n", d["markdown"])   # docs saved before the 03:11 order
     if d.get("markdown"):   # B6: assets saved before the seed filter never show QA seed text ("QA test ... (fake ...)"): those lines are hidden
         from . import workers as _wk

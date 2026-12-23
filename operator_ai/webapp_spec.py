@@ -105,7 +105,7 @@ def _named_fields(text):
     typed from the name. [] when fewer than two are listed or one can't be a field name."""
     m = re.search(r"(?::|\bwith\s+(?:the\s+)?(?:fields?|columns?)\b\s*:?)\s*([^\n.?!:;]{3,300})", str(text or ""), re.I)
     if not m: return []
-    parts = [re.sub(r"^\s*(?:and|a|an|the|their|its)\s+", "", x, flags=re.I).strip(" -") for x in re.split(r",|\band\b|/|\+", m.group(1))]
+    parts = [re.sub(r"^\s*(?:and|a|an|the|their|its)\s+", "", x, flags=re.I).strip(" -") for x in re.split(r",(?!\d{3}(?!\d))|\band\b|/|\+", m.group(1))]
     parts = [x for x in parts if x]
     if not 2 <= len(parts) <= MAX_FIELDS or any(len(x) > 40 or len(x.split()) > 5 for x in parts): return []
     from .webapp_chat import guess_type

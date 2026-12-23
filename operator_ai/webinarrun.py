@@ -176,7 +176,7 @@ def persona(user):
     used = sorted([k for k in pub if k != "voice"] + (["tone (memory)"] if prefs and not p.get("tone") and pub["voice"] != "plain" else []))
     return pub, {**priv, "used": used, "held": held, "memory_rows": len(mem)}
 
-def _deliv(a): return [x.strip() for x in re.split(r"[,;\n]", (a or {}).get("deliverables") or "") if x.strip()][:4]
+def _deliv(a): return [x.strip() for x in re.split(r"(?:,(?!\d{3}(?!\d))|[;\n])", (a or {}).get("deliverables") or "") if x.strip()][:4]
 def _tf(a):
     d = (a or {}).get("timeframe_days")
     try: d = int(float(d))

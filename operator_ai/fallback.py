@@ -79,7 +79,7 @@ def _prof_value(key, prof):
 
 def _pains(prof):
     raw = _prof_value("pain", prof)
-    return [p.strip(" .") for p in re.split(r"[;\n,]|\band\b", raw) if p.strip(" .")] if raw else []
+    return [p.strip(" .") for p in re.split(r"(?:,(?!\d{3}(?!\d))|[;\n])|\band\b", raw) if p.strip(" .")] if raw else []
 
 def placeholder_value(inner, prof):
     """The member's own value for one placeholder's inner text, or '' when their profile doesn't have it."""

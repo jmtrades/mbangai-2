@@ -14,7 +14,7 @@ INVENTED_STAT = re.compile(r"\b\d[\d,]*\+?\s+(?:(?:busy|happy|real|other|local|w
 RESULT_CLAIM = re.compile(r"\b(?:lose|drop|shed|make|earn|add|double|triple)\s+(?:up to\s+)?[£$]?\d[\d,.]*\s*(?:kg|kgs|lbs?|pounds|stone|dress sizes?|k|%|x)?\s*(?:in|within)\s+\d+\s*(?:days?|weeks?|months?)\b", re.I)
 CLAIMS = re.compile(r"\b(?:guaranteed?|make \$?\d[\d,]*k?\s*(?:/|per|a)\s*(?:month|week|day)|\d+x your (?:income|revenue)|get rich|risk[- ]free income)\b", re.I)
 FAKE_PROOF = re.compile(r"[\"\u201c][^\"\u201d]{10,200}[\"\u201d]\s*[-\u2014]\s*[A-Z][a-z]+ [A-Z]\.?", re.M)
-DISCLOSURE = "_Drafted by AI from your profile and the course playbook. Review before you use it; nothing has been sent or published._"
+DISCLOSURE = "_Drafted by MBang AI from your profile and what you asked for. Review before you use it; nothing has been sent or published._"
 MEMBER_DISCLOSURE = "_Drafted by AI from your profile and the built-in growth method. Review before you use it; nothing has been sent or published._"   # fix4: members never see 'course'
 PROGRAMME_DISCLOSURE = "_Drafted by MBang AI from your profile and what you asked for. Review before you use it; nothing has been sent or published._"
 def disclosure():

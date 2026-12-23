@@ -674,7 +674,7 @@ class Turn:
             try:   # A4: a webinar or cold script written straight into the chat is held to the same rule as a built one
                 from . import grounding as _grd, mbang as _mbg
                 _ut = getattr(self, "user_text", "") or ""
-                if _grd.promo_request(_ut) and _mbg.member_build(getattr(self, "user", None)):
+                if _grd.promo_request(_ut):   # v5 P0-7: the owner workspace too
                     from . import story_guard as _sgg
                     _sup = f"{_ut}\n{_sgg.MEMBER_TEXT.get() or ''}\n{_mbg._profile_text((getattr(self, 'user', None) or {}).get('username', ''))}"
                     self.text = _grd.ground(self.text, _sup, _ut)[0]
@@ -720,6 +720,7 @@ class Turn:
         except Exception: pass
         if status == "done":
             from . import member_facts as _mfi; self.text = _mfi.no_bare_interjection(self.text)
+            from . import clean_text as _ctx; self.text = _ctx.finish(self.text, getattr(self, "user_text", "") or "") or self.text   # v5 P0-7/P0-8: no marker and no hole a guard left
         try:   # R10: ad budgets in a reply are written in the account's currency ('$20/day' for a GBP account becomes '£20/day'; a relabel)
             _u = getattr(self, "user", None)
             if isinstance(_u, dict) and _u.get("username") and self.text and not self.__dict__.get("_sourced_text"):
@@ -4439,6 +4440,10 @@ def t_find_leads(turn, sid, c, user):
         return {"tool": "find_leads", "count": len(items), "label": res["label"] or "not connected", "connected": res["connected"], "message": res["message"],
                 "saved_lead_ids": [s["lead_id"] for s in res["saved"]], "openers": len(res["openers"]), "opener_ids": list(res["openers"]),
                 "items": items}   # P0-5: agent_web.t_prospect_find runs this same path (one lead search)
+    if prospect_scan.stale():   # v5 P0-7: an old practice list is never shown as an answer
+        turn.step(sid, label="No current prospect list", status="done", detail="Live lead search isn't connected")
+        return {"tool": "find_leads", "count": 0, "label": "not connected", "connected": False, "items": [],
+                "message": "Live lead search isn't connected and there is no up-to-date saved list, so nobody was found."}
     turn.step(sid, label="Ranking verified public prospects", status="running")
     rows, gen = prospect_scan.match(str(c.get("query") or turn.user_text), n=20)
     keep = ("name", "handle", "platform", "niche", "offer", "url", "followers", "fit", "verified_status")

@@ -104,7 +104,7 @@ _PAID = ("ads", "facebook", "meta", "google", "tiktok", "youtube ads", "paid")
 def _team(text):
     """'Dana (editor), Raj (setter)' -> {'assets': 'Dana (editor)', 'message': 'Dana (editor)', 'funnel': 'Raj (setter)'}; '1 setter' -> {'funnel': 'your setter (unnamed)'}."""
     out = {}
-    for chunk in _re.split(r"[,;\n]|\band\b|\+", str(text or "")):
+    for chunk in _re.split(r"(?:,(?!\d{3}(?!\d))|[;\n])|\band\b|\+", str(text or "")):
         c = chunk.strip()
         if not c: continue
         low = c.lower()

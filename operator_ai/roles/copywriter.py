@@ -166,7 +166,7 @@ def norm_hooks(md):
 
 def short_niche(n):
     """'Adults in Leeds who have avoided the dentist. Not for cosmetic deals.' -> 'adults in Leeds' (rule-set top-ups read as one sentence)."""
-    n = re.split(r"\.\s|;|\s+who\s+|\s+that\s+|\s+-\s+|,", (n or "").strip(), maxsplit=1)[0].strip(" .")
+    n = re.split(r"\.\s|;|\s+who\s+|\s+that\s+|\s+-\s+|,(?!\d{3}(?!\d))", (n or "").strip(), maxsplit=1)[0].strip(" .")
     return (n[:1].lower() + n[1:] if n[:2] != n[:2].upper() else n)[:60] or "your ideal clients"
 
 # 15 Dec evening, item 5: the long pieces need more room than a short one, or the answer is cut off and nothing is saved

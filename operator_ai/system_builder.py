@@ -232,7 +232,7 @@ PRESETS = [
 def _cols_from_text(text):
     m = re.search(r"\bcolumns?\s*(?:for|of|:|-)?\s*([^.?!\n]{3,300})", text, re.I) or re.search(r"\b(?:track(?:ing)?|with)\s+([\w £$()/?-]+(?:,\s*[\w £$()/?-]+){1,}\s*(?:,?\s*and\s+[\w £$()/?-]+)?)", text, re.I)
     if not m: return []
-    parts = [p.strip(" .'\"") for p in re.split(r",|\band\b", m.group(1)) if p.strip(" .'\"")]
+    parts = [p.strip(" .'\"") for p in re.split(r",(?!\d{3}(?!\d))|\band\b", m.group(1)) if p.strip(" .'\"")]
     return [p[:40].capitalize() for p in parts if 1 <= len(p.split()) <= 5][:15]
 
 _WORDN = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "eight": 8, "twelve": 12}
