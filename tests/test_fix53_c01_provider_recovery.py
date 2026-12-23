@@ -57,7 +57,6 @@ def provider(tmp_path, monkeypatch):
     # the wait between key checks is made long, so the result never depends on how slow the machine is: on 53d72055 the next turn
     # inside that wait is held (the bug, whatever the clock); now a failure newer than the last check is re-checked straight away
     monkeypatch.setattr(llm, "SUPPLIER_RECHECK", 3600.0)
-    monkeypatch.setattr(llm, "SUPPLIER_RECHECK_MIN", 3600.0)   # P-2 added a 1 s minimum after this was written, and that is the wait that applied
     saved = dict(llm._ST); llm._ST.update(last_ok=None, last_err=None, last_err_at=None, kind=None, fails=0, model_err_at=None)
     llm._sup["at"] = 0.0; llm.clear_fallback()
     from operator_ai import embeddings   # keyword search only: loading the embedding model takes minutes on a cold machine and is not under test
@@ -102,6 +101,9 @@ def test_provider_500_then_recovers_next_turn(provider):
 
 def test_supplier_unverified_label_not_budget(provider, monkeypatch):
     """While the provider is still failing, the hold is called what it is: a provider failure being re-checked. Never the budget."""
+    # P-2 added a 1 s minimum wait after this was written, and that is the wait that applied here. Set in this test only:
+    # tests/test_botfix_p2_recheck.py shares the fixture and checks that the wait grows from that minimum
+    monkeypatch.setattr(llm, "SUPPLIER_RECHECK_MIN", 3600.0)
     o = client("owner")
     turn(o, "Write me a two line thank-you note for a new client")
     llm._sup["at"] = llm.time.time()
