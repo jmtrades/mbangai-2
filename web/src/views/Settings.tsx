@@ -87,7 +87,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
         </Card>
         {!_.me.tenant && _.me.user.role === "owner" && <Card data-testid="source-names-setting">
           <CardHeader title="Show where your knowledge came from" subtitle="On your own pages: Your knowledge, Knowledge import, Owner console and Live. When off, they say “Library source A”, “Library source B” and so on instead of the real names. Members never see source names either way." />
-          <label className="flex items-center gap-2 text-[13.5px]"><input type="checkbox" checked={form.show_source_names !== false} onChange={(e) => set("show_source_names", e.target.checked)} />Show the real names on my own pages</label>
+          <label className="flex items-center gap-2 text-[13.5px]"><input type="checkbox" checked={form.show_source_names !== false} onChange={(e) => set("show_source_names", e.target.checked)} />Show source names on my owner pages</label>
         </Card>}
         <div className="sticky bottom-0 z-[2] -mx-1 flex flex-wrap items-center gap-3 rounded-[14px] bg-background/95 px-1 py-3">
           <Button variant="primary" disabled={!changed.length || !valid || busy} onClick={save}>{busy ? "Saving…" : changed.length ? `Save ${changed.length} change${changed.length === 1 ? "" : "s"}` : "No changes"}</Button>
