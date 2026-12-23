@@ -188,7 +188,8 @@ def test_mbang_ad_generation_path_end_to_end(monkeypatch):
     run = wait(o, rid); o.delete("/api/mbang/agent/memory")   # leave the shared demo owner's memory as it was
     assert run["status"] == "done", run
     d = o.get(f"/api/mbang/deliverables/{run['output']['deliverables'][0]['id']}").json(); md = d["markdown"]
-    assert "**Primary text:** [cut: a claim you can't back up], not for anyone with a heart condition unless their GP says yes." in md, md   # restriction kept, claim held
+    assert "**Primary text:** Not for anyone with a heart condition unless their GP says yes." in md, md   # restriction kept as a whole sentence, claim held
+    assert not any(k in md for k in ("[cut", "[rewrite", "[claim removed")), md   # v6: the member never sees a raw marker
     assert "guaranteed" not in md.lower() and "Results in 30 days" not in md
     assert "Follow up by SMS within 5 minutes" not in md and 'your saved rule "Never follow up by SMS"' in md   # member opt-out honoured
     assert d["meta"].get("memory", {}).get("rules")
