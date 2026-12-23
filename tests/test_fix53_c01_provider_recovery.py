@@ -57,6 +57,7 @@ def provider(tmp_path, monkeypatch):
     # the wait between key checks is made long, so the result never depends on how slow the machine is: on 53d72055 the next turn
     # inside that wait is held (the bug, whatever the clock); now a failure newer than the last check is re-checked straight away
     monkeypatch.setattr(llm, "SUPPLIER_RECHECK", 3600.0)
+    monkeypatch.setattr(llm, "SUPPLIER_RECHECK_MIN", 3600.0)   # P-2 added a 1 s minimum after this was written, and that is the wait that applied
     saved = dict(llm._ST); llm._ST.update(last_ok=None, last_err=None, last_err_at=None, kind=None, fails=0, model_err_at=None)
     llm._sup["at"] = 0.0; llm.clear_fallback()
     from operator_ai import embeddings   # keyword search only: loading the embedding model takes minutes on a cold machine and is not under test

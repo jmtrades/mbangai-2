@@ -147,6 +147,23 @@ def _iso_stop_workers():
     except Exception: pass
     leader._state["started"] = False
 
+# Many tests switch time.sleep off (monkeypatch) so a retry doesn't really wait. That is the one time module of the whole process, so a
+# background loop that woke meanwhile ("while True: time.sleep(15); sweep()") span with no pause and starved the test: 0.3 s became
+# 22 minutes in a one-process run (2026-12-23). These loops keep the real sleep; everything else gets the test's.
+_LOOP_THREADS = {"agent-stall-monitor", "flows-worker", "owner-command-refresh", "browser-reaper", "leader-wait", "leader-fallback"}
+def _install_loop_safe_sleep():
+    import threading, time
+    real, orig = time.sleep, _pytest.MonkeyPatch.setattr
+    def setattr_(self, target, name, *a, **kw):
+        if target is time and name == "sleep" and a and callable(a[0]):
+            fake = a[0]
+            def sleep(s): return (real if threading.current_thread().name in _LOOP_THREADS else fake)(s)
+            a = (sleep, *a[1:])
+        return orig(self, target, name, *a, **kw)
+    _pytest.MonkeyPatch.setattr = setattr_
+_install_loop_safe_sleep()
+
+
 @_pytest.fixture(scope="module", autouse=True)
 def _file_isolation():
     if not _ISO["multi"]:
