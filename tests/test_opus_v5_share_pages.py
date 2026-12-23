@@ -84,3 +84,9 @@ def test_a_reply_only_gives_links_that_open(app, net):
     out = sites.real_links(f"Here it is: https://mbangai.com/s/{slug}/watch and the thank-you page /s/{slug}/confirm.")
     assert f"/s/{slug}/register" in out and "/watch" not in out and f"/s/{slug}/confirm" in out
     assert sites.real_links("Open /s/0123456789ab/watch") == "Open /s/0123456789ab/watch"
+
+
+def test_a_market_label_is_never_the_brand_on_a_hosted_page():
+    from operator_ai import vslfunnel
+    assert vslfunnel._business("B2B") == "" and vslfunnel._business("SaaS B2B") == ""
+    assert vslfunnel._business("Northline Studio") == "Northline Studio" and vslfunnel._business("B2B Growth Partners") == "B2B Growth Partners"

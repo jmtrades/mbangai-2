@@ -232,6 +232,7 @@ def _business(value):
     value = re.sub(r"^DEMO(?:\s*[-:–]\s*|\s+|$)", "", value.strip())
     if len(value) > 48 or re.search(r"[/<>@]|https?:|www\.", value, re.I): return ""
     if not value or name_scrub.scrub(value) != value or REAL_PERSON.search(value): return ""
+    if sites.descriptor(value, strict=True): return ""   # v5 P1-6: "B2B" says who it is for; it is nobody's business name
     return _plain(value, 48)
 
 
@@ -934,7 +935,6 @@ EVENT_MATRIX = {
     "received": {"Q": {"*": ["PageView"]}, "S": {"*": ["PageView"]}, "H": {"*": ["PageView"]}, "": {"*": ["PageView"]}},
 }
 def _ai_footer():
-    from . import sites
     return sites.ai_footer_on()
 
 def pixel_events(page, route, state, px=None):
