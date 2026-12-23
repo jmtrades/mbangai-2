@@ -64,11 +64,11 @@ def ghl(status, body, path="", method="GET"):
     pm = message_of(body); meta = (body.get("meta") if isinstance(body, dict) else None) or {}
     low = pm.lower(); quoted = f' CRM said: "{pm}"' if pm else ""
     if status == 401:
-        return ProviderError("CRM refused the token: it is invalid, expired or was revoked." + quoted,
+        return ProviderError("GoHighLevel refused the token: it is invalid, expired or was revoked." + quoted,
                              "Paste a fresh Private Integration token on the CRM card. Retrying won't help until then.", False, status, "auth", pm)
     if status == 403:
         what, scope = _scope(path, method)
-        return ProviderError(f"CRM refused: the token is missing the {what} scope" + (f" ({scope})" if scope else "") + "." + quoted,
+        return ProviderError(f"GoHighLevel refused: the token is missing the {what} scope" + (f" ({scope})" if scope else "") + "." + quoted,
                              "Edit the Private Integration in CRM, tick that scope, and paste the new token. Retrying won't help until then.", False, status, "permission", pm)
     if "duplicated contacts" in low or "duplicate" in low and "contact" in low:
         name = meta.get("contactName") or "an existing contact"

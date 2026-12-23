@@ -537,7 +537,7 @@ def _wallet_stamp(t):
 
 def _credits_row(t):
     import time
-    key = (str(tenancy.db_path(t)), t.get("name"), t.get("status"))
+    key = (t["id"], str(tenancy.db_path(t)), t.get("name"), t.get("status"))
     try:
         before = _wallet_stamp(t)
     except OSError:

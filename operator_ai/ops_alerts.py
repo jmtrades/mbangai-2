@@ -134,9 +134,12 @@ def _send_event(url, ev, auth, now):
 def failure_event(stage, exc):
     """No input, exception text, headers, payload or account identifiers."""
     import logging
+    reason = getattr(exc, "kind", None)
+    allowed = ("auth", "permission", "binding", "invalid", "busy", "not_found", "timeout", "unknown", "provider")
     logging.getLogger("operator_ai.runtime").error(json.dumps({
         "event": "operation_failed", "stage": stage,
-        "category": type(exc).__name__ if exc else "failed"}))
+        "reason": reason if reason in allowed else "unspecified",
+        "category": type(exc).__name__ if exc is not None else "failed"}))
 
 
 def capture_exception(exc, method="", path="", now=None):

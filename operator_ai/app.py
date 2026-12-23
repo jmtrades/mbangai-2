@@ -1824,12 +1824,21 @@ def _run_delivery(r, by):
         r["delivery"] = "Already delivered from your first tap; not sent again."; r["delivery_ok"] = True; return r
     d = _AS.safe_deliver(r, fn, label, by)
     r["delivery"] = d["text"]; r["delivery_ok"] = d["ok"]
+    if d["ok"] is False:
+        from . import ops_alerts
+        ops_alerts.failure_event("queue_delivery", None)
     if "sent" in d: r["delivery_sent"], r["delivery_state"] = d["sent"], d.get("state")
     if not d["ok"]: r["delivery_retry"] = d.get("retry", True)
     return r
 
 @app.post("/api/queue/{qid}/decide")
-def decide(qid: int, p: dict = Body(...), u=Depends(_queue_user)):
+def decide(qid: int, p: dict = Body(...), u=Depends(_queue_user), request: Request = None):
+    from . import tenancy
+    # Preserve provider diagnostics for the internal owner audit API only.
+    # Browser responses and every tenant always go through member_surface.
+    if (request is not None and u["role"] == "owner" and not tenancy.is_client()
+            and not any(h in request.headers for h in ("sec-fetch-mode", "origin", "referer"))):
+        request.scope["owner_decision_audit"] = True
     from . import action_safety as _AS
     if p.get("decision") not in ("approved", "rejected"): raise HTTPException(400, "decision must be approved or rejected")
     item = db.q("SELECT kind FROM queue WHERE id=?", (qid,), one=True)

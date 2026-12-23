@@ -12,7 +12,9 @@ def static_spec(text):
     found = re.search(r"\b(?:(static|still|image)\s+(?:(?:meta|facebook|instagram|image|feed|single|paid|social)\s+){0,3}ads?|ad images?)\b", t)
     if not found or re.match(r"\s+(?:copy|ideas?|concepts?|prompts?|hooks?|scripts?|captions?)\b", t[found.end():]):
         return None
-    counts = re.findall(r"\b(\d+|one|two|three|four|five|six)\b(?![:.,]\d)",t[:found.start()])
+    # Prices, dimensions and placement ratios aren't quantities.
+    prefix = re.sub(r"[$£€]\s*[\d,.]+[km]?|\b\d+\s*[:x×]\s*\d+\b", "", t[:found.start()])
+    counts = re.findall(r"\b(\d+|one|two|three|four|five|six)\b(?![.,]\d)", prefix)
     value = counts[-1] if counts else ("3" if found[0].endswith("s") else "1")
     count = int(value) if value.isdigit() and len(value)<3 else (0 if value.isdigit() else "zero one two three four five six".split().index(value))
     aspect = re.search(r"\b(4:5|9:16|1:1|16:9)\b",t)

@@ -2627,10 +2627,13 @@ def _ad_set_prompt(item, cp, profile, kind):
     if kind == "image" and visual:
         if offer_scope.CURRENT.get():
             visual = f"Product: {cp['offer']}. {visual}"
-        return mbang._de_before_after(scrub(str(visual)))[:850]
+        framing = str(item.get("framing") or "")
+        scene = mbang._de_before_after(scrub(str(visual)))[:680]
+        return (f"{framing} {scene}. Photo only. No text, words, lettering, logos or graphics. "
+                "Leave clean space for separate typography.").strip()
     action = item.get("cta") or (cp.get("cta") if offer_scope.CURRENT.get() else None) or "Get the plan"
     subject = profile.get("avatar") or profile.get("niche") or cp.get("eyebrow") or ""
-    scene = str(visual or cp.get("sub") or cp["headline"])[:320]
+    scene = (str(item.get("framing") or "") + " " + str(visual or cp.get("sub") or cp["headline"])).strip()[:320]
     if kind == "video":
         prompt = (f"Vertical direct response footage for {str(subject)[:75]}. Offer: {cp['offer']}. "
                   f"Opening shot: {scene}. Begin in motion and show this step unfolding in one continuous take. "
@@ -2867,7 +2870,7 @@ def _render_ad_set(turn, sid, did, user, confirmed=False, stills=None):
             # Extend a short source package with distinct art directions before pricing.
             directions = ("Detail close-up", "In use", "Overhead", "Wide setting", "Texture study", "Side profile")
             picks = [{**picks[i % len(picks)], "aspect": stills["aspect"],
-                      "visual": directions[i] + ". " + str(picks[i % len(picks)].get("visual") or "")}
+                      "framing": directions[i] + "."}
                      for i in range(stills["count"])]
         on_hf, pro_hf, _why = _hf_route(user)
         priced_media = on_hf and pro_hf and tenancy.is_client() and bool(_render_credits())
@@ -4835,17 +4838,19 @@ def _run_turn(tid, mid, user, text):
         from . import static_review
         if not getattr(turn, "att_kinds", None) and turn_evidence.lookup(raw) == "ads_analyse" and re.search(r"\bcrm\b", raw, re.I):
             from . import connections
-            missing = []
+            missing, connected = [], []
             for cid, label in (("meta_ads", "Meta Ads"), ("ghl", "CRM")):
                 try:
                     state = connections.connection_state(cid)
                 except Exception:
                     state = "unknown"
-                if state != "connected":
+                if state == "connected":
+                    connected.append(f"Your {label} account is connected.")
+                else:
                     missing.append(f"I couldn't verify your {label} connection." if state == "unknown" else
                                    f"Your {label} account isn't connected.")
             if missing:
-                turn.say(" ".join(missing) + " Connect it in Connections to compare live ad spend with pipeline results. I can’t recommend stopping a campaign without those figures.")
+                turn.say(" ".join(connected + missing) + " Check Connections to compare live ad spend with pipeline results. I can’t recommend stopping a campaign without those figures.")
                 return turn.finish()
         if static_review.handle(turn, user): return turn.finish()
         task = request_scope.purpose(text if getattr(turn, "corrected", False) else raw)

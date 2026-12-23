@@ -2,7 +2,7 @@ import * as React from "react";
 import { api, ApiError, type Me } from "@/lib/api";
 import { Badge, Button, Card, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync, useStaffSources } from "@/components/ui";
 import { agentName, ago, n, titleCase, when } from "@/lib/format";
-import { scrub } from "@/lib/scrub";
+import { scrub, visibleLabel } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
 
 interface Flag { group?: string; rule: string; match?: string; at?: number }
@@ -225,7 +225,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
       const r = await api<Decided>(`/api/queue/${item.id}/decide`, { decision, note: note || undefined, ...(edited && !isChange(item) ? { body } : {}) });
       if (r.status === "blocked_guardrail") setResult({ tone: "bad", text: "Still held: the copy rules flagged the edited text. Change the highlighted wording and try again." });
       else if (decision === "rejected") setResult({ tone: "neutral", text: "Rejected. The draft stays here for the record." });
-      else if (r.delivery && !isChange(item)) setResult({ tone: r.delivery_ok === false ? "bad" : r.delivery_sent ? "ok" : "neutral", text: `Approved. ${scrub(r.delivery).replace(/Applied on the MOCK [^:]+: .*/i, "Practice action completed. Nothing was sent.")}` });
+      else if (r.delivery && !isChange(item)) setResult({ tone: r.delivery_ok === false ? "bad" : r.delivery_sent ? "ok" : "neutral", text: `Approved. ${visibleLabel(scrub(r.delivery)).replace(/Applied on the MOCK [^:]+: .*/i, "Practice action completed. Nothing was sent.")}` });
       else setResult({ tone: "ok", text: isGoalChange(item) ? "Approved. Running now: the goal carries out exactly this change and reads it back; see Goals for the result." : isChange(item) ? "Approved. The change ran on the practice account and can be reverted from Actions." : "Approved. Nothing was sent: the message is ready to send by hand." });
       onDone();
     } catch (e) { setErr(e instanceof ApiError && e.status === 403 ? new Error("Only the owner can approve changes to an ad account.") : e); }

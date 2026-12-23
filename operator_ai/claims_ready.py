@@ -12,7 +12,7 @@ ASSETS = {
 }
 CLAIM = re.compile(r"\b(?:is|are|'s|'re)\s+(?:all\s+|both\s+|now\s+)?(?:ready|done|built|finished|live|sent|rendered|attached)\b|\b(?:ready|done)\s+too\b"
                    r"|\b(?:I'?ve|I have|we'?ve|we have)\s+(?:also\s+|already\s+)?(?:made|built|created|designed|rendered|sent|attached|finished)\b", re.I)
-HEDGE = re.compile(r"\b(?:not|n't|never|will|won't|once|when|if|after|soon|being|queued|rendering|still|until|can|could|would|should|want)\b|\?", re.I)
+HEDGE = re.compile(r"\b(?:not|n't|never|will|won't|once|when|if|after|soon|being|queued|rendering|still(?!\s+(?:meta\s+)?ads?\b)|until|can|could|would|should|want)\b|\?", re.I)
 SENT = re.compile(r"[^.!?\n]+[.!?]*[ \t]*|\n")
 
 
@@ -42,6 +42,7 @@ def scrub(text, events):
     have, missing, out = produced(events), [], []
     jobs = {e["job"]["id"]:e["job"] for e in events or [] if isinstance(e,dict)
             and e.get("kind")=="creative" and (e.get("job") or {}).get("id")}
+    changed = False
     for s in SENT.findall(text):
         if s == "\n" or not CLAIM.search(s) or HEDGE.search(s): out.append(s); continue
         miss = [label for k, (rx, label) in ASSETS.items() if rx.search(s) and k not in have]
@@ -52,11 +53,12 @@ def scrub(text, events):
             matching = [j for j in jobs.values() if not kind or j.get("kind")==kind]
             count = int(number) if number and number.isdigit() and len(number)<5 else ("zero one two three four five six".split().index(number.lower()) if number and not number.isdigit() else len(matching))
             if not matching or len(matching)!=count or any(j.get("status")!="done" or not (j.get("url") or j.get("file")) for j in matching):
-                out.append("The full set isn't confirmed ready. Check the render cards for progress. ")
+                changed = True
+                out.append("I can’t confirm all the requested files are ready. " + ("Check the render cards for progress. " if jobs else ""))
                 continue
         if not miss: out.append(s); continue
         missing += [m for m in miss if m not in missing]
-    if not missing: return "".join(out).rstrip() if jobs or out != SENT.findall(text) else text
+    if not missing: return "".join(out).rstrip() if changed else text
     t = re.sub(r"[ \t]+\n", "\n", "".join(out)).strip()
     t = re.sub(r"\n{3,}", "\n\n", t)
     names = " or ".join(missing)

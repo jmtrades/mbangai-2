@@ -50,7 +50,7 @@ def _need(p, *keys):
         if not id_ok(p.get(k)):
             got = "nothing" if p.get(k) in (None, "") else repr(str(p.get(k))[:20])
             lead = "This needs a recipient: the contact" if k == "contact_id" else f"This needs {_WHAT.get(k, k)}"   # audit item 3's words for a send with nobody to send it to
-            raise hub.ExError(f"{lead} ({k}) as a real CRM id, and it got {got}, so nothing was queued, sent or changed.",
+            raise hub.ExError(f"{lead} ({k}) as a real GoHighLevel id, and it got {got}, so nothing was queued, sent or changed.",
                               "Tell me who or what it is for (an email I can look up works) and ask again.", "invalid", 422)
 def v_tag(p):
     _need(p, "contact_id")
@@ -64,7 +64,7 @@ def v_book(p):
 def v_enroll(p):
     ids = p.get("contact_ids")
     if not isinstance(ids, list) or not ids or not all(id_ok(x) for x in ids):
-        raise hub.ExError("Enrolling needs at least one real CRM contact id, and one was missing or empty, so nothing was queued or sent.", "Tell me who to enrol and ask again.", "invalid", 422)
+        raise hub.ExError("Enrolling needs at least one real GoHighLevel contact id, and one was missing or empty, so nothing was queued or sent.", "Tell me who to enrol and ask again.", "invalid", 422)
     if p.get("workflow_id") is not None: _need(p, "workflow_id")
     elif not str(p.get("workflow_name") or "").strip(): raise hub.ExError("Enrolling needs the workflow's name, so nothing was queued.", "Say which workflow.", "invalid", 422)
 def v_opportunity(p):

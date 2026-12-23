@@ -128,3 +128,67 @@ def test_backoff_and_sanitized_failure(monkeypatch, caplog):
     assert len(calls)==2
     ops_alerts.failure_event("approval",RuntimeError("private demo text"))
     assert "operation_failed" in caplog.text and "private demo text" not in caplog.text
+
+
+def test_quantity_and_progress():
+    ask = "Make 2 clean 4:5 static ads for the $4000 offer without video"
+    assert creative_requests.static_spec(ask) == {"count":2, "aspect":"4:5"}
+    assert creative_requests.static_spec("Create a static ad and a video") is None
+    claim = "The 2 still ads are done."
+    event = {"t":"card", "kind":"creative", "job":{"id":"1", "kind":"image", "status":"queued"}}
+    assert "are done" not in claims_ready.scrub(claim,[event])
+
+
+def test_download_link_and_offer(monkeypatch):
+    link = "[Download CSV](/api/growth/followup/fu_12345/export.csv)"
+    assert member_face.presentation(link) == link
+    assert "fu_" not in member_face.presentation("Draft fu_abcd")
+    text = "Build a high-converting VSL funnel landing page for a B2B agency coaching offer for founders"
+    monkeypatch.setattr(vslfunnel, "ai_extract", lambda *a: {"offer":text})
+    assert vslfunnel.merge_answers(text, {"offer":text})["offer"] == "B2B agency coaching offer"
+
+
+def test_credit_cache_invalidated_on_wal_write(monkeypatch, tmp_path):
+    from operator_ai import api_credits
+    path = tmp_path / "demo.db"
+    path.touch()
+    monkeypatch.setattr(tenancy, "db_path", lambda t: path)
+    calls = []
+    def read(t):
+        calls.append(t["id"])
+        return {"balance":100-len(calls),"cycle_end":4102444800}
+    monkeypatch.setattr(api_credits, "_read_credits_row", read)
+    demo = {"id":"example", "status":"active"}
+    assert api_credits._credits_row(demo)["balance"] == 99
+    assert api_credits._credits_row(demo)["balance"] == 99
+    (tmp_path / "demo.db-wal").write_bytes(b"changed")
+    assert api_credits._credits_row(demo)["balance"] == 98
+
+
+def test_retry_reuses_exact_draft_only(chat):
+    def save(md):
+        return mbang.save("demo", "copy", "Email sequence", "Write copy", md, [], {}, None, True)
+    first = save("Take a look.")
+    assert save("Take a look.") == first
+    assert save("Try a different opening.") != first
+
+
+def test_identity_plus_business_turn(chat, monkeypatch):
+    from operator_ai.agents import coach
+    seen = []
+    def diagnose(q, *args, **kw):
+        seen.append(q)
+        return {"answer":"1. Measure qualified calls.\n2. Compare attendance.\n3. Test one offer change.",
+                "citations":[], "covered":"yes","queries":[]}
+    monkeypatch.setattr(coach, "run", diagnose)
+    q = ("I run a $30k/mo B2B coaching offer and want to scale to $100k/mo in 90 days. "
+         "Give me the exact 3-step bottleneck diagnosis and action plan. Also, which AI model and course module are you pulling this from?")
+    _, reply = post(chat, q, [])
+    assert seen and "coaching" in seen[0]
+    assert all(x in reply["text"] for x in ("qualified calls","attendance","offer change"))
+    assert all(x not in reply["text"].lower() for x in ("course module","gpt","grok","lessons"))
+
+
+def test_image_prompt_has_no_typesetting():
+    prompt = agent._ad_set_prompt({"framing":"Close up.", "image_prompt":"Cup on counter"}, {"offer":"Cup"}, {}, "image")
+    assert "No text" in prompt and "Close up." in prompt and "Cup on counter" in prompt
