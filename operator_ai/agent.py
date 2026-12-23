@@ -520,8 +520,9 @@ class Turn:
 
     def guard(self, facts="", post=None):
         """A meaning_guard.StreamGuard for one say()/stream() of this turn."""
-        from . import meaning_guard as _mg
+        from . import fallback as _fb, meaning_guard as _mg
         def clean(s):
+            _fb.KEEP_SLOTS.set(bool(self.__dict__.get("keep_slots")))
             t = safe(s)
             if post:
                 try:
@@ -645,6 +646,8 @@ class Turn:
     def finish(self, status="done"):
         """t984u live: a cited web answer's figures stay through the whole-reply re-checks too (the sourced text joins the member text
         for this finish only), and its amounts keep their sources' currency (no ad-budget relabel)."""
+        from . import fallback as _fb
+        _fb.KEEP_SLOTS.set(bool(self.__dict__.get("keep_slots")))
         src = self.__dict__.get("_sourced_text")
         if not src: return Turn._finish(self, status)
         from . import story_guard as _sg
@@ -4830,11 +4833,11 @@ def run_turn(tid, mid, user, text):
     turn = _live_for(tid, mid) or Turn(tid, mid, user)
     proof = turn.evidence
     token = turn_evidence.CURRENT.set(proof)
-    from . import claim_check as _cct, ctx_scope, output_guard as _ogs, story_guard as _sgs
+    from . import claim_check as _cct, ctx_scope, fallback as _fbs, output_guard as _ogs, story_guard as _sgs
     from .agents import reviewer as _rvs
     try:
         # PR 61 B1: this chat's currency, words, prices and names end with the turn; the next one on this thread starts without them
-        with ctx_scope.scoped(member_context.THREAD_CURRENCY, member_context.THREAD_SAID, _sgs.MEMBER_TEXT, member_data_guard.KEEP, _ogs.PROFILE, _cct.WORKED, _rvs.ASK):
+        with ctx_scope.scoped(member_context.THREAD_CURRENCY, member_context.THREAD_SAID, _sgs.MEMBER_TEXT, member_data_guard.KEEP, _ogs.PROFILE, _cct.WORKED, _rvs.ASK, _fbs.KEEP_SLOTS):
             member_context.THREAD_CURRENCY.set(""); member_context.THREAD_SAID.set(())
             from . import member_face
             proof.subjects = member_face.subjects(text)

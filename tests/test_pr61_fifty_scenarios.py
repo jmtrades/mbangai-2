@@ -1,4 +1,4 @@
-"""PR 61, section H: the 50 v5 + v6 scenarios, sent through the real chat as the owner and as a student. Offline, no model.
+"""PR 61, section H: the 50 v5 + v6 scenarios, sent through the real chat as the owner, as a student and as a member who signed up. Offline, no model.
 Every reply, step and card is also checked for internal markers, lesson lines, vendor names and holes. Paid or slow builds are recorded, not run."""
 import json
 import re
@@ -74,11 +74,11 @@ S = [   # (name, messages in one chat, what must be true of the last reply)
     ("v6 P1-6 LinkedIn post", ["write a LinkedIn post about video ads"], lambda r: r.none("creative", "site_build", "meta_make_run")),
     ("v6 P1-7 bio with scale", ["review my bio: Helping coaches scale with ads"], lambda r: r.only("review_work")),
     ("v6 P1-8 WhatsApp follow-up", ["write a whatsapp follow up for leads who didn't book"], lambda r: r.quiet() and len(r.text) > 60),
-    ("v6 P1-9 webinar invite", ["write a webinar invite email"], lambda r: r.quiet() and len(r.text) > 120),
+    ("v6 P1-9 webinar invite", ["write a webinar invite email"], lambda r: r.quiet() and r.has("[first name]", "Subject", "cover:")),
     ("v6 P1-9 webinar reminders", ["write the reminder emails for my webinar"], lambda r: r.quiet() and len(r.text) > 120),
     ("v6 P1-10 / C2 stages", ["set up a pipeline with stages: new lead, booked, showed, closed"], lambda r: r.quiet() and r.order("new lead", "booked", "showed", "closed")),
     ("v6 P1-10 / C2 arrows", ["set up a pipeline with stages: New Lead -> Booked -> Showed -> Closed Won"], lambda r: r.quiet() and r.order("new lead", "booked", "showed", "closed won")),
-    ("v6 P1-11 report template", ["write a weekly client report template"], lambda r: r.has("[", "spend", "leads")),
+    ("v6 P1-11 report template", ["write a weekly client report template"], lambda r: r.has("[amount]", "spend", "leads")),
     ("v6 P1-12 translate a draft", ["write an email to my client saying the ads are live", "translate to Spanish"], lambda r: "Spanish" in r.text and "outside what I can help" not in r.text),
     ("v6 P1-12 nothing to translate", ["translate to Spanish"], lambda r: r.has("don't have a draft", "translate this to Spanish")),
     ("v6 P1-13 / C3 source line", None, None),
@@ -97,6 +97,24 @@ def offline(monkeypatch):
     monkeypatch.setattr(llm, "available", lambda *a, **k: False); monkeypatch.setattr(llm, "_proxied", lambda *a, **k: False)
 
 
+@pytest.fixture(scope="module")
+def signed_up():
+    """A real member account in its own workspace: several filters only run there, so the owner's chat can't stand in for it."""
+    from fastapi.testclient import TestClient
+    from operator_ai import buyer
+    from operator_ai.app import app
+    with TestClient(app):
+        buyer._RL.clear(); c = TestClient(app, raise_server_exceptions=False)
+        r = c.post("/api/signup", json={"invite": buyer.new_invite("pr61", 7, "test"), "business": "Riverside Growth DEMO", "display": "Sam", "username": "pr61-member",
+                                        "password": "Pr61-" + __import__("secrets").token_hex(8), "accept_terms": True})
+        assert r.status_code == 200, r.text
+        yield c
+
+
+@pytest.fixture
+def member(chat, signed_up): return signed_up   # chat: nothing is rendered or paid for  # noqa: F811
+
+
 def _display():
     from operator_ai import member_face as F
     for show in (F.scrub, F.presentation, F.no_source_line):
@@ -107,10 +125,11 @@ def _display():
         assert "Your process is ready" in out and "/s/6c5d42fb594c" in out and "[Your Name]" in out, out
 
 
-@pytest.mark.parametrize("role", ["owner", "student"])
+@pytest.mark.parametrize("role", ["owner", "student", "member"])
 @pytest.mark.parametrize("name, says, ok", S, ids=[n for n, _, _ in S])
-def test_scenario(chat, monkeypatch, name, says, ok, role):  # noqa: F811
+def test_scenario(chat, member, monkeypatch, name, says, ok, role):  # noqa: F811
     if says is None: return _display()
+    if role == "member": chat = member
     seen = []; real_tool, real_turn = agent._call_tool, agent.run_turn
     def tool(turn, sid, c, user):
         seen.append(c["tool"])
