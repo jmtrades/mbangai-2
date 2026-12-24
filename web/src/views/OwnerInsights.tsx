@@ -5,7 +5,7 @@
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Card, CardHeader, Demo, ErrorBox, LoadingOrSlow, PageHeader, Stat, useAsync } from "@/components/ui";
-import { ReplyChecks } from "@/views/OwnerReplyChecks";
+import { ReplyChecks } from "@/components/OwnerReplyChecks";
 import { TestTag, useShowTest } from "@/components/TestFilter";
 import { cn } from "@/lib/utils";
 
