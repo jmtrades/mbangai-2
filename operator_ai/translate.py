@@ -10,9 +10,28 @@ STOP = {
  "de": {"der", "die", "das", "und", "ist", "wie", "warum", "ich", "mein", "meine", "mit", "für", "nicht", "ein", "eine", "auf", "zu", "kann", "soll", "sollte", "wir", "sie", "mehr", "verbessern", "meiner", "meinen", "bei"},
  "it": {"il", "lo", "gli", "è", "come", "perché", "mio", "mia", "miei", "con", "per", "una", "che", "non", "posso", "fare", "della", "delle", "nel", "sono", "migliorare", "ho", "cosa", "quale", "di"},
  "nl": {"het", "een", "hoe", "waarom", "ik", "mijn", "met", "voor", "niet", "kan", "moet", "wat", "zijn", "verbeteren", "meer", "ook", "naar", "bij", "van", "deze", "dat", "mijn"},
- "pt": {"o", "os", "as", "é", "como", "por", "que", "meu", "minha", "uma", "com", "para", "em", "qual", "fazer", "mas", "você", "do", "da", "muito", "tenho", "posso", "não", "nas", "nos", "na", "no", "de", "melhorar", "aumentar", "um", "eu", "devo", "faço", "escrevo", "cobrar", "seu", "sua", "teu", "tua"},   # C-09
+ "pt": {"o", "os", "as", "é", "como", "por", "que", "meu", "minha", "uma", "com", "para", "em", "qual", "fazer", "mas", "você", "do", "da", "muito", "tenho", "posso", "não", "nas", "nos", "na", "no", "de", "melhorar", "aumentar", "um", "eu", "devo", "faço", "escrevo", "cobrar", "seu", "sua", "teu", "tua",   # C-09
+        "você", "vocês", "fala", "falas", "português", "podes", "pode", "cinco", "anúncio", "anúncios", "negócio", "consigo", "clientes", "preço", "preciso", "quero", "quanto", "meus", "minhas", "mais", "isso", "obrigado", "obrigada", "escreva", "escreve", "oferta", "entende", "sobre"},
+ "sv": {"och", "jag", "är", "det", "att", "inte", "för", "på", "med", "som", "till", "min", "mitt", "mina", "du", "kan", "hur", "vad", "varför", "vill", "ska", "skulle", "behöver", "någon", "något", "några",
+        "av", "från", "men", "eller", "om", "mig", "dig", "vi", "en", "ett", "den", "har", "fattar", "förstår", "svenska", "göra", "gör", "skriv", "skriva", "hjälp", "tack", "företag", "kunder", "annonser", "fem", "mer",
+        "fler", "bra", "får", "få", "var", "vilken", "vilka", "när", "pris", "mitt", "hej", "nej", "också", "bara", "nu"},
+ "no": {"og", "jeg", "er", "det", "å", "at", "ikke", "for", "på", "med", "som", "til", "min", "mitt", "mine", "du", "kan", "hvordan", "hva", "hvorfor", "vil", "skal", "skulle", "trenger", "noen", "noe",
+        "av", "fra", "men", "eller", "om", "meg", "deg", "vi", "en", "et", "ei", "den", "har", "forstår", "skjønner", "norsk", "gjøre", "gjør", "lag", "lage", "skriv", "skrive", "hjelp", "hjelpe", "takk", "bedriften", "bedrift",
+        "kunder", "annonser", "fem", "mer", "flere", "bra", "får", "få", "hvor", "hvilken", "hvilke", "når", "pris", "prisen", "hei", "nei", "var", "dem", "også", "bare", "nå", "tilbudet"},
+ "da": {"og", "jeg", "er", "det", "at", "ikke", "for", "på", "med", "som", "til", "min", "mit", "mine", "du", "kan", "hvordan", "hvad", "hvorfor", "vil", "skal", "skulle", "nogen", "noget",
+        "af", "fra", "men", "eller", "om", "mig", "dig", "vi", "en", "et", "den", "har", "forstår", "dansk", "gøre", "gør", "lav", "lave", "skriv", "skrive", "hjælp", "hjælpe", "tak", "virksomhed", "firma",
+        "kunder", "annoncer", "fem", "mere", "flere", "godt", "får", "få", "hvor", "hvilken", "hvilke", "hvornår", "pris", "prisen", "hej", "nej", "var", "dem", "mail", "også", "kun", "nu", "brug", "tilbud", "opkald"},
+ "fi": {"ja", "on", "ei", "se", "että", "minä", "minun", "sinä", "olen", "olet", "ovat", "miten", "mitä", "mikä", "miksi", "voitko", "voinko", "voiko", "haluan", "tarvitsen", "kuinka", "tämä", "tämän", "kanssa", "mutta",
+        "tai", "kun", "jos", "niin", "myös", "vain", "nyt", "puhutko", "ymmärrätkö", "suomea", "suomeksi", "kirjoita", "tee", "auta", "apua", "kiitos", "yritykselleni", "yritykseni", "asiakkaita", "asiakkaat", "lisää", "viisi",
+        "mainosta", "mainoksia", "hinta", "hintani", "minulle", "tarjous", "tarjoukseni", "hei", "enemmän", "saan", "pitäisi", "onko", "paljon"},
 }
-EN = {"the", "is", "how", "why", "what", "my", "with", "for", "in", "do", "can", "i", "to", "of", "and", "should",
+STOP["de"] |= {"du", "kannst", "bitte", "deutsch", "sprichst", "verstehst", "schreib", "schreibe", "mir", "mich", "es", "auch", "aber", "oder", "wenn", "von", "den", "dem", "fünf", "brauche", "will", "möchte", "machen", "mach", "hallo", "danke",
+               "was", "kunden", "unternehmen", "firma", "anzeigen", "werbung", "wieviel", "viel", "preis", "angebot", "noch", "nur", "sind", "haben", "habe", "hat", "im", "am", "uns", "dir"}
+STOP["fr"] |= {"tu", "parles", "français", "comprends", "peux", "peut", "écris", "écrire", "veux", "besoin", "publicités", "cinq", "entreprise", "merci", "bonjour", "combien", "prix", "offre", "ce", "cette", "et", "ou", "suis", "ai", "il", "elle", "en", "que", "moi", "plus", "clients"}
+STOP["es"] |= {"hablas", "entiendes", "español", "puedes", "escribe", "escríbeme", "quiero", "necesito", "cinco", "anuncios", "empresa", "negocio", "gracias", "hola", "cuánto", "precio", "oferta", "este", "esta", "y", "o", "me", "un", "clientes", "más", "la", "se", "lo", "al", "soy", "tu"}
+STOP["it"] |= {"parli", "capisci", "italiano", "puoi", "scrivi", "scrivimi", "voglio", "bisogno", "cinque", "annunci", "azienda", "attività", "grazie", "ciao", "quanto", "prezzo", "offerta", "questo", "questa", "e", "o", "mi", "un", "la", "i", "le", "clienti", "più", "del", "sto", "devo", "al"}
+STOP["nl"] |= {"jij", "je", "spreek", "begrijp", "nederlands", "kun", "kunt", "schrijf", "wil", "nodig", "vijf", "advertenties", "bedrijf", "dank", "bedankt", "hallo", "hoeveel", "prijs", "aanbod", "de", "en", "of", "is", "mij", "klanten", "ben", "heb", "dit", "te", "op", "maar", "krijg"}
+EN = {"make", "it", "write", "you", "your", "this", "that", "are", "have", "want", "need", "please", "thanks", "give", "just", "shorter", "when", "who", "the", "is", "how", "why", "what", "my", "with", "for", "in", "do", "can", "i", "to", "of", "and", "should",
       # t980u live: "actually no, do a sales call script instead" came back in Portuguese ("no" and "do" count as pt stop words)
       "an", "no", "it", "this", "that", "me", "you", "your", "we", "our", "want", "need", "write", "make", "build", "give", "show", "get",
       "actually", "instead", "please", "pls", "now", "just", "on", "at", "be", "are", "was", "about", "from", "not", "but", "or", "if", "so",
@@ -48,6 +67,10 @@ NOTE = {
  "de": "Die zitierten Stellen sind auf Englisch, direkt aus dem Kurs. Die vollständige Übersetzung der Antwort braucht ein KI-Budget.",
  "it": "I passaggi citati sono in inglese, presi direttamente dal corso. Tradurre la risposta completa richiede un budget IA.",
  "nl": "De geciteerde passages zijn in het Engels, rechtstreeks uit de cursus. Het volledig vertalen van het antwoord vraagt AI-budget.",
+ "sv": "De citerade avsnitten är på engelska, tagna direkt från materialet. Att översätta hela svaret kräver AI-budget.",
+ "no": "De siterte avsnittene er på engelsk, hentet direkte fra materialet. Å oversette hele svaret krever AI-budsjett.",
+ "da": "De citerede afsnit er på engelsk, taget direkte fra materialet. At oversætte hele svaret kræver AI-budget.",
+ "fi": "Lainatut kohdat ovat englanniksi, suoraan materiaalista. Koko vastauksen kääntäminen vaatii tekoälybudjetin.",
  "ar": "المقاطع المقتبسة باللغة الإنجليزية، مأخوذة مباشرة من الدورة. ترجمة الإجابة كاملة تحتاج إلى ميزانية ذكاء اصطناعي.",
  "ru": "Цитируемые фрагменты на английском, взяты прямо из курса. Для полного перевода ответа нужен бюджет ИИ.",
  "zh": "引用的段落为英文，直接取自课程。完整翻译答案需要 AI 预算。",
@@ -62,6 +85,10 @@ NOTE_DONE = {
  "de": "Antwort übersetzt. Die Zitate [S#] verweisen auf die englischen Kursstellen.",
  "it": "Risposta tradotta. Le citazioni [S#] rimandano ai passaggi in inglese del corso.",
  "nl": "Antwoord vertaald. De bronnen [S#] verwijzen naar de Engelse cursuspassages.",
+ "sv": "Svaret är översatt. Hänvisningarna [S#] pekar på de engelska avsnitten.",
+ "no": "Svaret er oversatt. Henvisningene [S#] peker til de engelske avsnittene.",
+ "da": "Svaret er oversat. Henvisningerne [S#] peger på de engelske afsnit.",
+ "fi": "Vastaus on käännetty. Viitteet [S#] osoittavat englanninkielisiin kohtiin.",
  "ar": "تمت ترجمة الإجابة. تشير المراجع [S#] إلى مقاطع الدورة باللغة الإنجليزية.",
  "ru": "Ответ переведён. Ссылки [S#] ведут на английские фрагменты курса.",
  "zh": "答案已翻译。引用 [S#] 指向课程的英文段落。",
@@ -70,14 +97,21 @@ NOTE_DONE = {
  "hi": "उत्तर का अनुवाद किया गया। उद्धरण [S#] कोर्स के अंग्रेज़ी अंशों की ओर इशारा करते हैं।",
 }
 LANG_FULL = {"fr": "French", "es": "Spanish", "pt": "Portuguese", "de": "German", "it": "Italian", "nl": "Dutch",
+             "sv": "Swedish", "no": "Norwegian", "da": "Danish", "fi": "Finnish",
              "ar": "Arabic", "ru": "Russian", "zh": "Chinese", "ja": "Japanese", "ko": "Korean", "hi": "Hindi"}
 NAMES = {**LANG_FULL, "en": "English"}
 SCRIPTS = [("ja", r"[\u3040-\u30ff]"), ("ko", r"[\uac00-\ud7af]"), ("zh", r"[\u4e00-\u9fff]"), ("ar", r"[\u0600-\u06ff]"),
            ("ru", r"[\u0400-\u04ff]"), ("hi", r"[\u0900-\u097f]")]   # order matters: Japanese text also uses CJK ideographs
 
-MARKS = {"es": r"[¿¡ñ]", "pt": r"[ãõ]|ção|ções|ço\b", "de": r"[ßäöü]", "fr": r"[èêëœ]|ç(?!ão|o\b)"}   # C-09: "faço" is Portuguese
+MARKS = {"es": r"[¿¡ñ]", "pt": r"[ãõ]|ção|ções|ço\b", "de": r"ß", "fr": r"[èêëœ]|ç(?!ão|o\b)"}   # C-09: "faço" is Portuguese
+# B2: ä, ö, ü and å are shared by several languages, so they decide nothing on their own. They only help a language that already has a
+# word in the message, and count against one that never writes them ("göra" is not German for having an ö; "å" rules German out).
+LETTERS = {"de": "äöüß", "sv": "åäöé", "fi": "äöå", "no": "æøåéòóôê", "da": "æøåé", "fr": "àâæçéèêëîïôœùûüÿ", "es": "áéíñóúü", "pt": "áâãàçéêíóôõú", "it": "àèéìíîòóùú", "nl": "éèëïóöüij"}
+_WEIGHT = {w: 1 + (sum(w in s for s in STOP.values()) == 1) for s in STOP.values() for w in s}   # a word only one language uses says more than one shared by four
 
-def detect(text):
+
+def guess(text):
+    """The language a message is clearly in, or None when it does not say enough. Never a coin flip: the caller keeps the thread's language."""
     t = text or ""
     letters = len(re.findall(r"\w", t))
     for code, rx in SCRIPTS:   # non-Latin scripts: decided by script share (>= 30% of letters)
@@ -86,14 +120,21 @@ def detect(text):
     low = t.lower()
     words = re.findall(r"[a-zà-ÿ']+", low)
     marks = {k: len(re.findall(rx, low)) for k, rx in MARKS.items()}   # letters/punctuation only one language uses
-    if len(words) < 3 and not any(marks.values()): return "en"
-    votes = {k: sum(w in s for w in words) + 2 * marks.get(k, 0) for k, s in STOP.items()}; en = sum(w in EN for w in words)
+    if len(words) < 2 and not any(marks.values()): return None
+    odd = [c for w in words for c in set(w) if c > "z"]   # every accented letter, once a word
+    count = {k: sum(w in s for w in words) + 2 * marks.get(k, 0) for k, s in STOP.items()}; en = sum(w in EN for w in words)
+    votes = {k: 0 if not n else sum(_WEIGHT[w] for w in words if w in STOP[k]) + 2 * marks.get(k, 0) + sum(0.5 if c in LETTERS[k] else -1.5 for c in odd) for k, n in count.items()}
     best = max(votes, key=votes.get)
-    if votes[best] >= 2 and votes[best] > en:
+    if count[best] >= 2 and count[best] > en and votes[best] > 0 and (len(words) > 2 or votes[best] >= 3):
         if best in ("es", "pt") and abs(votes["es"] - votes["pt"]) <= 0:   # tie-break on letters only one language uses
             best = "pt" if re.search(r"[ãõç]|ção|ções", text.lower()) else "es"
         return best
-    return "en"
+    return "en" if en >= 2 or en and not count[best] else None
+
+
+def detect(text):
+    """guess(), with English for a message that doesn't say."""
+    return guess(text) or "en"
 
 def to_english_query(text):
     """Returns (lang, english_query, terms_mapped). English questions pass through unchanged."""

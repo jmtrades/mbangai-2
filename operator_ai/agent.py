@@ -824,7 +824,7 @@ class Turn:
             run("debris", _debris)
         if status == "done" and self.text and getattr(self, "user_text", None):   # t980u: answer in the language the member wrote in. A3: last, on the checked English draft; it keeps every figure and link or keeps the English
             def _lang(t):
-                from . import reply_lang as _rl; return _rl.apply(t, self.user_text, self.user.get("_reply_language"))[0]
+                from . import reply_lang as _rl; return _rl.apply(t, getattr(self, "raw_text", None) or self.user_text, self.user.get("_reply_language"), _said_before(self.tid, self.mid))[0]
             run("reply_language", _lang)
         if self.text != start:
             self.stream_fixups = getattr(self, "stream_fixups", 0) + 1
@@ -980,6 +980,15 @@ def _hist(tid, limit=10):
             if out[i]["role"] == "assistant" and m.get("status") != "running" and m.get("product_brief") != scope:
                 return out[i+1:]
     return out
+
+def _said_before(tid, mid):
+    """The member's earlier messages in this chat, newest first, without the one now being answered."""
+    if not tid: return []
+    try: rows = db.q("SELECT text FROM messages WHERE thread_id=? AND role='user' AND id<? ORDER BY id DESC LIMIT 40", (tid, mid or 1 << 60))
+    except Exception as e:
+        from . import swallowed as _swn; _swn.note("agent._said_before", e); return []   # the message itself still decides the language
+    return [r["text"] or "" for r in rows][1:]
+
 
 def _prior_turns(tid, limit):
     """Don't teach the planner that today's ask is also an earlier instruction."""
@@ -5129,6 +5138,11 @@ def _run_turn(tid, mid, user, text):
                     turn.emit({"t": "plan", "how": "product", "tools": []})
                     turn.say(offer_scope.draft(scope))
                     return turn.finish()
+        from . import reply_lang as _rlg
+        _yes = _rlg.greeting(getattr(turn, "raw_text", None) or text) if not getattr(turn, "att_kinds", None) else ""
+        if _yes:   # B2: "do you understand Swedish?" is a question about the language. Nothing about their business is assumed
+            turn.emit({"t": "plan", "how": "question", "tools": []}); turn.say(_yes, pace=False)
+            return turn.finish()
         from . import attachment_review, deck_rebuild
         if not constrained_file and deck_rebuild.handle(turn, user): return turn.finish()   # B1: their own deck, slide for slide
         if not constrained_file and (attachment_review.handle(turn, user) or attached_creative.handle(turn, user)):
