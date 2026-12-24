@@ -76,6 +76,37 @@ def test_run_waits_for_a_step_the_runner_already_started(http, monkeypatch):
     v, cards = _waiting(c, gid); _reads_waiting(c, gid, v, cards)
 
 
+def test_run_waits_for_a_step_the_runner_has_taken_but_not_yet_marked_running(http, monkeypatch):
+    """Linux run 51462012283: the runner had taken the first step and was about to write 'running'. The table still said 'queued', so /run
+    used up its passes in 0.1 s and answered "executing". The runner is held exactly there until /run has gone round (or would have)."""
+    c = http; gid = _new(c); taken, go, looked = threading.Event(), threading.Event(), threading.Event(); real_xn, real_idle = db.xn, goals.wait_idle
+    def xn(sql, args=()):
+        if threading.current_thread() is runner and sql.startswith("UPDATE goal_steps SET status='running'") and not taken.is_set(): taken.set(); assert go.wait(20)
+        return real_xn(sql, args)
+    def wait_idle(rid, until): looked.set(); return real_idle(rid, until)
+    monkeypatch.setattr(db, "xn", xn); monkeypatch.setattr(goals, "wait_idle", wait_idle)
+    runner = threading.Thread(target=goals.tick, daemon=True); runner.start(); assert taken.wait(10)
+    out = {}
+    def ask():
+        try: out["v"] = _waiting(c, gid)
+        except AssertionError as e: out["e"] = e
+    asker = threading.Thread(target=ask, daemon=True); asker.start(); assert looked.wait(10)
+    asker.join(1.0); early = not asker.is_alive()   # it must still be waiting for the runner's step
+    go.set(); asker.join(40); runner.join(20)
+    assert not early and "e" not in out, out.get("e")
+    _reads_waiting(c, gid, *out["v"])
+
+
+def test_a_step_whose_start_could_not_be_written_is_let_go(http, monkeypatch):
+    c = http; gid = _new(c); real = db.xn; failed = []
+    def xn(sql, args=()):
+        if sql.startswith("UPDATE goal_steps SET status='running'") and not failed: failed.append(args[-1]); raise RuntimeError("database is locked (test)")
+        return real(sql, args)
+    monkeypatch.setattr(db, "xn", xn); goals.tick()
+    assert failed and failed[0] not in goals._INFLIGHT   # it used to stay "taken" until the app restarted
+    v, cards = _waiting(c, gid); _reads_waiting(c, gid, v, cards)
+
+
 def test_the_runner_never_moves_a_goal_past_an_undecided_card(http):
     c = http; gid = _new(c); v, cards = _waiting(c, gid)
     before = [(s["id"], s["status"]) for s in v["plan"]["steps"]]

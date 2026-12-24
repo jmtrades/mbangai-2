@@ -1200,9 +1200,12 @@ _MOVED = threading.Condition()   # told whenever a step this process ran has fin
 def _live(rows): return [r for r in rows if r["status"] == "running" and time.time() - (r["heartbeat"] or 0) < 600]
 
 def wait_idle(rid, until):
-    """Wait until no worker is running a step of this run. False when one still is at `until` (time.monotonic) or the app is stopping."""
+    """Wait until no worker is running a step of this run. False when one still is at `until` (time.monotonic) or the app is stopping.
+    A step another thread has just taken (in _INFLIGHT) but not yet written as 'running' counts too: the table alone still says 'queued'."""
     from . import shutdown
-    while _live(db.q("SELECT status, heartbeat FROM goal_steps WHERE run_id=?", (rid,))):
+    def taken():
+        with _LOCK: return any(k.startswith(rid + "_") for k in _INFLIGHT)
+    while taken() or _live(db.q("SELECT status, heartbeat FROM goal_steps WHERE run_id=?", (rid,))):
         if time.monotonic() >= until or shutdown.requested(): return False
         with _MOVED: _MOVED.wait(0.05)   # the step may belong to another process, so look again even when nothing was announced
     return True
@@ -1265,12 +1268,16 @@ def step_run(rid, now=None, wait=True):
         with _LOCK:
             if r["id"] in _INFLIGHT: continue
             _INFLIGHT[r["id"]] = time.time()
-        # the start transition is atomic: of several workers/threads passing at once, exactly one gets to run this step
-        if db.xn("UPDATE goal_steps SET status='running', started=COALESCE(started, ?), heartbeat=? WHERE id=? AND status IN ('queued','waiting_approval')", (time.time(), time.time(), r["id"])) != 1:
-            with _LOCK: _INFLIGHT.pop(r["id"], None)
-            continue
-        ctx = contextvars.copy_context()
-        futs.append(_POOL.submit(ctx.run, _exec_step, rid, r["id"]))
+        handed = False
+        try:
+            # the start transition is atomic: of several workers/threads passing at once, exactly one gets to run this step
+            if db.xn("UPDATE goal_steps SET status='running', started=COALESCE(started, ?), heartbeat=? WHERE id=? AND status IN ('queued','waiting_approval')", (time.time(), time.time(), r["id"])) != 1: continue
+            ctx = contextvars.copy_context()
+            futs.append(_POOL.submit(ctx.run, _exec_step, rid, r["id"])); handed = True
+        finally:
+            if not handed:   # taken by another worker, or the write failed: let go of it, or this process would never start it again
+                with _LOCK: _INFLIGHT.pop(r["id"], None)
+                with _MOVED: _MOVED.notify_all()
     if futs or inflight_here:
         try:
             from . import task_events as te
