@@ -4961,7 +4961,7 @@ def _run_turn(tid, mid, user, text):
                 "SELECT meta FROM messages WHERE thread_id=? AND role='user' ORDER BY id DESC LIMIT 12", (tid,))) if a), ())
         except Exception: guard_events.crashed("docs")
     except Exception: guard_events.crashed("figure_owners")
-    try: member_context.THREAD_SAID.set(tuple(h["text"][:4000] for h in _prior_turns(tid, 30) if h["role"] == "user" and h.get("text") and h["text"] != text))   # v6 P2-9
+    try: member_context.THREAD_SAID.set(tuple(t[:4000] for t in reversed(_said_before(tid, turn.mid)) if t != text))   # v6 P2-9. As typed: a check that takes an old client's figure out has to see the figure (A6.1 masks it for the writer)
     except Exception: traceback.print_exc()
     try:
         from . import workers as _wkc

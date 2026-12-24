@@ -364,6 +364,9 @@ def ledger_mode():
     return v if v in ("on", "shadow", "off") else "on"
 
 
+_OF_PAIR = re.compile(r"(?<![\w.,/£$€-])(\d{1,3}(?:,\d{3})+|\d+)\s+(?:out\s+)?of\s+(?:the\s+|your\s+|my\s+|our\s+|those\s+|these\s+)?(\d{1,3}(?:,\d{3})+|\d+)(?![\w%]|[.,]\d)", re.I)
+
+
 class Evidence:
     def __init__(self, thread_id, *, member=True):
         from . import tenancy
@@ -395,6 +398,7 @@ class Evidence:
         self.copy_ask = False                   # the reply is a piece of copy: its "you" is the reader, not the member
         self.withheld, self.whole, self.needs = [], "", {}
         self.docs = ()                          # B1: the files this chat is about, with how many pages were really read
+        self.pairs_said = {}                    # B6: {count: {what the member said it is out of}}
         self.cuts = []                          # B5: the last words of an answer that stopped at the length limit and could not be finished
         self.past = None                        # A6.3: () -> (what this member said or saved, is this their first chat); read only when a reply claims a shared past
         self.foreign = {}                       # A6.1: {value: whose} figures that belong to a client, not to who this reply is about
@@ -453,6 +457,17 @@ class Evidence:
             return part
         return kept
 
+    def wrong_pair(self, sentence):
+        """"22 of 249" when the member said 22 of 35, and 249 counts something else. -> their own pair in one line, or ''."""
+        if self.copy_ask or not self.pairs_said or EXAMPLE.search(sentence): return ""
+        for m in _OF_PAIR.finditer(sentence):
+            n, d = int(m[1].replace(",", "")), int(m[2].replace(",", "")); theirs = self.pairs_said.get(n)
+            if n < 3 or not theirs or d in theirs or not any(v == d and "member_said" in s for (v, _), s in self.facts.items()): continue
+            base = max(theirs)
+            if base < n: continue
+            return f"You told me {n} of {base}, which is {100 * n / base:.1f}%."
+        return ""
+
     def misplaced(self, sentence):
         """States a figure that belongs to a different business, without naming that business."""
         if not self.foreign: return False
@@ -487,6 +502,7 @@ class Evidence:
         if not current and self.switched:
             return
         scoped = in_scope(text)
+        for m in _OF_PAIR.finditer(scoped): self.pairs_said.setdefault(int(m[1].replace(",", "")), set()).add(int(m[2].replace(",", "")))
         if _FOREIGN.search(text or ""):
             self.out_of_scope.update(numbers(text) - numbers(scoped))
         # Keep links supplied in questions, but do not treat a goal, a hypothetical
@@ -538,6 +554,9 @@ class Evidence:
             rate = 100 * calls["showed"] / calls["booked"]
             for pct in {round(rate, 2), round(rate, 1), round(rate)}:   # the sum, and the same sum as anyone would say it
                 self.remember(f"show rate {pct:g}%. Attendance {pct:g}%.", source="computed")
+        if calls.get("showed") and 0 <= calls.get("closed", -1) <= calls["showed"]:   # B6
+            rate = 100 * calls["closed"] / calls["showed"]
+            for pct in {round(rate, 2), round(rate, 1), round(rate)}: self.remember(f"close rate {pct:g}%.", source="computed")
         if calls.get("closed"): self.remember(f"closed {calls['closed']:g} deals. {calls['closed']:g} sales.")
         if ads.get("leads") and "spend" in ads:
             currency = re.search(r"[$£€]", scoped)
@@ -904,6 +923,15 @@ class Evidence:
                                 v not in measured.get(key, ()) for key, v in pairs):
                             reason = "metric"
                             break
+            pair = "" if reason or ledger_mode() == "off" else self.wrong_pair(stripped)
+            if pair:
+                if ledger_mode() == "shadow":
+                    from . import guard_events
+                    guard_events.record("ledger", "pass", "would_repair_pair")
+                else:
+                    if self.gate != "blocked": self.gate, self.reason = "rewritten", "pair"
+                    if pair not in "".join(result): result.append(pair + part[len(part.rstrip()):])
+                    continue
             if not reason and self.misplaced(stripped): reason = "metric"
             if not reason and self.unproven(stripped):
                 if ledger_mode() == "on": reason = "metric"
