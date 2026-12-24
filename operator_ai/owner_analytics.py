@@ -12,7 +12,7 @@ Owner-only: GET routes need the 'usage_admin' feature (owner role), refuse a cli
 /api/owner/* off the client allowlist. Test, QA, E2E and demo workspaces are flagged and left out of every number unless include_test=1."""
 from __future__ import annotations
 
-import concurrent.futures, csv, datetime as dt, io, json, re, threading, time
+import concurrent.futures, csv, datetime as dt, io, json, threading, time
 from collections import Counter, defaultdict
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 
-from . import auth, tenancy
+from . import auth, tenancy, workspace_kind
 from . import owner_command as oc
 
 router = APIRouter()
@@ -34,8 +34,6 @@ _CACHE: dict = {}           # tid -> (sig, scan)
 _L = threading.Lock()
 _AI = {"sig": None, "rows": []}
 
-TEST_USER_RX = re.compile(r"(^|[^a-z])(e2e|qa|test|tester|smoke|livetest)([^a-z]|$)", re.I)
-TEST_EMAIL_DOMAINS = ("example.com", "example.org", "mail.grokbot.com", "test.com")
 CONNECT_ON = ("connection_saved", "oauth_connected")
 CONNECT_OFF = ("connection_cleared", "oauth_grant_revoked")
 NOT_ACTIVITY = ("setting_changed", "tenant_provisioned", "view_as_start", "view_as_end", "credits_renewed", "billing_notice")
@@ -72,18 +70,8 @@ def pct(a, b):
 
 
 def test_reason(t, users, email=""):
-    """Why a workspace counts as test/demo ('' = a real member). Server-side markers first (tenancy.is_test, demo ids), then the
-    member's own name/email (E2E Tester 23, qa-..., test inboxes)."""
-    if oc.is_demo(t): return "demo or sample workspace"
-    if tenancy.is_test(t): return "marked as a test workspace"
-    for u in users or []:
-        for v in (u.get("display") or "", u.get("username") or ""):
-            if TEST_USER_RX.search(v): return f"test-style name: {v[:40]}"
-    for e in [email] + [u.get("username") or "" for u in users or []]:
-        e = (e or "").lower()
-        if "@" in e and (e.split("@", 1)[1] in TEST_EMAIL_DOMAINS or "+e2e" in e or "+test" in e or "+mbang-" in e):
-            return f"test email: {e[:60]}"
-    return ""
+    """Why a workspace counts as test/demo ('' = a real member): the one rule in workspace_kind (B10)."""
+    return workspace_kind.reason(t, users, email)
 
 
 def connectors_from_audit(rows):
@@ -194,7 +182,7 @@ def _scan_one(t, sig, reg, now):
     try: s = scan(t, reg, now)
     except Exception as e:
         s = {"id": t["id"], "workspace": t.get("name") or t["id"], "name": t.get("name") or t["id"],
-             "error": type(e).__name__, "test": oc.is_demo(t) or tenancy.is_test(t), "test_why": "", "created": t.get("created")}
+             "error": type(e).__name__, "test": workspace_kind.is_test(t), "test_why": "", "created": t.get("created")}
     s["_at"] = now
     with _L: _CACHE[t["id"]] = (sig, s)
     return t["id"], s

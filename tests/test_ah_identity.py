@@ -4,7 +4,7 @@ import re
 import pytest
 
 from operator_ai import brand_copy, member_face, shared_history as SH, voice_style
-from tests.audit596_kit import client, model, model_off, turn
+from tests.audit596_kit import client, model_off, turn
 
 LEAK = re.compile(r"guidance|programme|method\b|lesson|built on (?:the)?\s*[.,]", re.I)
 

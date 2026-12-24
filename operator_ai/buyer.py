@@ -1188,9 +1188,10 @@ def buyers_overview(u=Depends(OWNER), fresh: bool = False):
     sig = {r["tid"]: r for r in tenancy.reg_exec("SELECT * FROM signups")}
     day = time.time() - 86400
 
+    from . import workspace_kind
     def read(t):
         r = {"id": t["id"], "name": t["name"], "status": t["status"], "created": t["created"], "via": (sig.get(t["id"]) or {}).get("via", "cli"),
-             "owner": (sig.get(t["id"]) or {}).get("username", ""), "test": tenancy.is_test(t)}   # D3: the owner's list hides these by default
+             "owner": (sig.get(t["id"]) or {}).get("username", ""), "test": workspace_kind.is_test(t)}   # D3: the owner's list hides these by default
         try:
             with tenancy.use(t) if t["status"] == "active" else _null():
                 if t["status"] == "active":

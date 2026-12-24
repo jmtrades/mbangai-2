@@ -1,5 +1,5 @@
 /* D3 (J4): test and QA workspaces ("TEST ... DELETE ME", "QA LIVETEST", "(test 2)") are hidden from the owner's lists by default.
-   The server decides what counts as a test workspace (tenancy.is_test); totals and the support queue already leave them out.
+   The server decides what counts as a test or demo workspace (workspace_kind.why, one rule for every owner page); totals and the support queue already leave them out.
    The choice is remembered in this browser only. */
 import * as React from "react";
 
@@ -24,7 +24,7 @@ export function TestToggle({ count, show, onChange }: { count: number; show: boo
   return (
     <label className="inline-flex items-center gap-2 text-[12.5px] text-muted-foreground" data-testid="show-test-workspaces">
       <input type="checkbox" checked={show} onChange={(e) => onChange(e.target.checked)} />
-      Show test workspaces ({count}){show ? "" : ", hidden"}
+      Show test and demo workspaces ({count}){show ? "" : ", hidden"}
     </label>
   );
 }

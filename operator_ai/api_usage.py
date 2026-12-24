@@ -56,10 +56,12 @@ def set_limits(tid: str, p: dict = Body(...), u=Depends(R("usage_admin"))):
 @router.get("/api/owner/workspaces")
 def workspaces(u=Depends(R("usage_admin"))):
     _owner_only()
+    from . import workspace_kind
+    from .buyer import SAMPLE_TID
     return {"workspaces": [{"id": t["id"], "name": t.get("name") or t["id"], "kind": t.get("kind"), "status": t.get("status"), "created": t.get("created"),
                             "programme": tenancy._effective_programme(t), "programme_mark": tenancy.programme_mark(t["id"]),
-                            "test": tenancy.is_test(t), "test_mark": tenancy.test_mark(t["id"])}
-                           for t in tenancy.all_tenants() if t.get("kind") == "client"]}
+                            "test": workspace_kind.is_test(t), "test_mark": tenancy.test_mark(t["id"])}
+                           for t in tenancy.all_tenants() if t.get("kind") == "client" and t["id"] != SAMPLE_TID]}
 
 @router.post("/api/owner/workspaces/{tid}/programme")
 def set_programme(tid: str, p: dict = Body(...), u=Depends(R("usage_admin"))):
