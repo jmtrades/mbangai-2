@@ -3,7 +3,7 @@ import secrets
 
 import pytest
 
-from operator_ai import db, shared_history as SH, tenancy, turn_evidence as te
+from operator_ai import turn_evidence as te
 from tests.audit596_kit import client, model, turn
 
 SAID = "I sell a call-booking system to dentists in Leeds. Our show rate is 45% and I want more referrals."

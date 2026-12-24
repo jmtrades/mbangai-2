@@ -452,7 +452,8 @@ class Turn:
         """One streamed piece after the grounding check. What it withholds goes back in its place at the end, for the check on the whole reply."""
         out = _final_check(proof, piece, True); have = getattr(self, "text", "") or ""
         for at, part in getattr(proof, "withheld", None) or []: self.__dict__.setdefault("_held", []).append((len(have) + min(at, len(out)), part))
-        if proof.needs and not out.strip() and not have.strip(): return turn_evidence.MISSING[next(iter(proof.needs))] + (piece[len(piece.rstrip()):] or " ")   # never a silent stream
+        if proof.needs and not out.strip() and not have.strip(): return turn_evidence.MISSING[next(iter(proof.needs))] + piece[len(piece.rstrip()):]   # never a silent stream
+        if out[:1].strip() and have.endswith(tuple(turn_evidence.MISSING.values())): return " " + out
         return out
 
     def _card_currency(self):
@@ -3409,10 +3410,9 @@ def t_review_work(turn, sid, c, user):
     kind = kind if kind in reviewer.RUBRICS else "auto"   # 'landing' used to miss the rubric key and fall back to auto-detect (funnels scored as ads)
     reviewer.ASK.set(turn.user_text or "")   # v5 P1-3: "30-second Loom opener" decides what it is judged on
     _site6 = turn.__dict__.pop("_outside_page", "")
-    _otok = _ri.OUTSIDE.set(_site6)
+    _rctx = contextvars.copy_context(); _rctx.run(_ri.OUTSIDE.set, _site6)   # A6.4: whose page it is, for this review only: a review that fails leaves nothing behind
     _lab0 = f"Reviewing the page on {_site6}" if _site6 else f"Reviewing your page: {turn._reviewed_page[0]}" if turn.__dict__.get("_reviewed_page") else REVIEW_LABEL.get(kind, "Reviewing your copy")
-    out, rid = _tail(turn, sid, (_lab0 if client() else "Reviewing against the programme rubric"), reviewer.run, text[:12000], kind, user["username"])   # t988u: one label per step, distinct from its sub-steps
-    _ri.OUTSIDE.reset(_otok)
+    out, rid = _rctx.run(_tail, turn, sid, (_lab0 if client() else "Reviewing against the programme rubric"), reviewer.run, text[:12000], kind, user["username"])   # t988u: one label per step, distinct from its sub-steps
     if not out.get("not_reviewed") and out.get("score") is not None:
         turn_evidence.record("review_work", "ok", text)
     if out.get("not_reviewed"):   # G17/G18: nothing in it could be checked: one honest line, no card, no charge (the run voided it)
