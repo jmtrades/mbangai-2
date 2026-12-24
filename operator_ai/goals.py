@@ -1113,7 +1113,7 @@ def _reconcile(rid, sid, run, step, claim):
 def _exec_step(rid, sid):
     run = db.q("SELECT * FROM goal_runs WHERE id=?", (rid,), one=True)
     step = db.q("SELECT * FROM goal_steps WHERE id=?", (sid,), one=True)
-    t0 = time.time(); meta = tool_meta(step["tool"]); key = None; fresh = False
+    t0 = time.time(); meta = tool_meta(step["tool"]); key = None; fresh = False; used = 1
     if step["tool"] not in TOOLS: _plugins()
     try:
         # ---- binding: the run belongs to one tenant and one plan; the payload is the one that was claimed
@@ -1157,6 +1157,7 @@ def _exec_step(rid, sid):
         db.x("UPDATE goal_steps SET status='blocked', output=?, error=?, finished=? WHERE id=?", (json.dumps(b.output, default=str), str(b.reason)[:300], time.time(), sid))
         _skip_dependants(rid, sid, f"waiting on a blocked step ({str(b.reason)[:120]})")
     except Wait as w:
+        if step.get("output"): used = 0   # it was waiting (nothing else leaves an output on a step that runs again) and still is: a look, not a step
         db.x("UPDATE goal_steps SET status='waiting_approval', output=?, not_before=? WHERE id=?", (json.dumps(w.output, default=str), w.not_before, sid))
         if key: _claim_state(key, "waiting", w.output)
         _ev(rid, "approval_requested", f"Waiting for your decision on step {step['idx'] + 1} ({step['label']}) in the approval queue.", f"{sid}:wait", run=run, action_id=sid)
@@ -1180,7 +1181,9 @@ def _exec_step(rid, sid):
             # dependants can't run; the reporter still runs so the owner gets a report
             _skip_dependants(rid, sid)
     finally:
-        _bump(rid, steps=1, active_secs=time.time() - t0)
+        # looking again at a waiting step every minute used to count: a goal with 80 steps was stopped by "the step limit" after 25 minutes
+        # of waiting for an approval that is allowed 72 hours. How long a goal may wait is limited by its time limit, not by its steps.
+        _bump(rid, steps=used, active_secs=time.time() - t0)
         with _LOCK: _INFLIGHT.pop(sid, None)
         with _MOVED: _MOVED.notify_all()
 
