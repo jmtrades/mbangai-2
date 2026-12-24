@@ -546,6 +546,13 @@ _LAST_END = threading.local()   # B5: the provider says why it stopped. "length"
 def _ended(choice): _LAST_END.r = (choice or {}).get("finish_reason") or None
 
 
+def _wrote(system, user, out):
+    """B7: credit prices the model came up with itself are kept with the turn, so a reply can't state one as the app's price."""
+    from . import turn_evidence
+    ev = turn_evidence.CURRENT.get()
+    if ev is not None: ev.model_wrote(f"{system}\n{user}", out[0] if isinstance(out, tuple) else out)
+
+
 def cut_off():
     """True when the last answer on this thread stopped at the token cap instead of finishing."""
     return getattr(_LAST_END, "r", None) == "length"
@@ -561,10 +568,10 @@ def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe
     m = model or config.LLM_MODEL
     _ended(None)
     try:
-        out = _chat_one(system, user, json_mode, temperature, max_tokens, _probe, m); _record_model(m)
+        out = _chat_one(system, user, json_mode, temperature, max_tokens, _probe, m); _record_model(m); _wrote(system, user, out)
         if json_mode or _probe or not isinstance(out, tuple) or not (cut_off() and near_cut(out[0]) or broken(out[0], max_tokens)): return out
         try:   # F-025/F-027 rest: one regenerate (same chat-turn charge, F-141) with more room; else close what was left open
-            out2 = _chat_one(system, user, json_mode, temperature, min(4000, int(max_tokens * 1.6) + 1), _probe, m)
+            out2 = _chat_one(system, user, json_mode, temperature, min(4000, int(max_tokens * 1.6) + 1), _probe, m); _wrote(system, user, out2)
             if not (cut_off() and near_cut(out2[0]) or broken(out2[0], int(max_tokens * 1.6) + 1)): return out2
         except LLMError: pass
         whole = repair(out[0])
@@ -578,7 +585,7 @@ def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe
     except LLMError as e:
         if _probe or model or not BACKUP_MODEL or BACKUP_MODEL == m or not getattr(e, "unbilled", False): raise
         try:
-            out = _chat_one(system, user, json_mode, temperature, max_tokens, False, BACKUP_MODEL); _record_model(BACKUP_MODEL)
+            out = _chat_one(system, user, json_mode, temperature, max_tokens, False, BACKUP_MODEL); _record_model(BACKUP_MODEL); _wrote(system, user, out)
             print(f"[llm] primary {m} unavailable ({str(e)[:60]}); answered by backup {BACKUP_MODEL}", flush=True)
             return out
         except LLMError:
@@ -699,6 +706,7 @@ def stream(system, user, temperature=0.4, max_tokens=900, model=None):
         with closing(_stream_one(system, user, temperature, max_tokens, model)) as source:
             for piece in source:
                 started = True; said.append(piece)
+                if "credit" in "".join(said[-6:]).lower(): _wrote(system, user, "".join(said))   # before the piece is shown
                 yield piece
         if cut_off(): yield from _carry_on(system, user, temperature, max_tokens, model, "".join(said))
     except LLMError as exc:

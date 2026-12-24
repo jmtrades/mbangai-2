@@ -364,6 +364,36 @@ def ledger_mode():
     return v if v in ("on", "shadow", "off") else "on"
 
 
+_CREDITS = re.compile(r"((?:\d[\d,]*(?:\.\d+)?\s*(?:-|–|to|/|or|and)\s*)*\d[\d,]*(?:\.\d+)?)\s*\**\s*credits?\b(?!\s+(?:score|card|hours?|union))", re.I)
+
+
+def _credit_figures(text):
+    out = set()
+    for m in _CREDITS.finditer(text or ""):
+        if re.search(r"\b(?:cpd|cpe|ceu?|college|university|store|course|tax|academic)\s*$", text[max(0, m.start() - 14):m.start()], re.I): continue
+        out |= {float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", m[1]) if x.strip(",")}
+    return out
+
+
+def _credit_book():
+    """Every credit figure the app itself publishes: actions, caps, plans, packs, and what this workspace has left."""
+    from . import credits, price_book, usage
+    out = set()
+    def walk(v, key=""):
+        if isinstance(v, dict): [walk(x, k) for k, x in v.items()]
+        elif isinstance(v, (list, tuple)): [walk(x, key) for x in v]
+        elif type(v) in (int, float) and ("credit" in key or key in ("balance", "available")): out.add(float(v))
+    walk({k: v for k, v in (price_book.view() or {}).items() if k != "cost_basis"})
+    for f in (usage.chat_cap, usage.web_cap, usage.page_read_cap, usage.answer_cap):
+        try: out.add(float(f()))
+        except Exception: continue
+    try: walk(credits.balance() or {})
+    except Exception:
+        from . import guard_events
+        guard_events.crashed("credit_balance")
+    return out
+
+
 _OF_PAIR = re.compile(r"(?<![\w.,/£$€-])(\d{1,3}(?:,\d{3})+|\d+)\s+(?:out\s+)?of\s+(?:the\s+|your\s+|my\s+|our\s+|those\s+|these\s+)?(\d{1,3}(?:,\d{3})+|\d+)(?![\w%]|[.,]\d)", re.I)
 
 
@@ -398,6 +428,8 @@ class Evidence:
         self.copy_ask = False                   # the reply is a piece of copy: its "you" is the reader, not the member
         self.withheld, self.whole, self.needs = [], "", {}
         self.docs = ()                          # B1: the files this chat is about, with how many pages were really read
+        self.credits_made_up = set()            # B7: credit figures the model wrote that nothing gave it
+        self.asked = ""
         self.pairs_said = {}                    # B6: {count: {what the member said it is out of}}
         self.cuts = []                          # B5: the last words of an answer that stopped at the length limit and could not be finished
         self.past = None                        # A6.3: () -> (what this member said or saved, is this their first chat); read only when a reply claims a shared past
@@ -457,6 +489,24 @@ class Evidence:
             return part
         return kept
 
+    def model_wrote(self, prompt, out):
+        text = out if isinstance(out, str) else json.dumps(out, ensure_ascii=False, default=str) if out else ""
+        if "credit" not in text.lower(): return
+        self.credits_made_up |= _credit_figures(text) - _credit_figures(prompt)
+
+    def credit_price(self, sentence):
+        """The model's own idea of a price in credits -> the app's real quote. A figure from the price book, the balance or this turn's quote stands."""
+        if not self.credits_made_up or "credit" not in sentence.lower(): return ""
+        if self.copy_ask and not re.search(r"\b(?:costs?|charged?|uses?|takes?|needs?|price|total|up to|will be|would be|that['’]?s|estimate)\b", sentence, re.I): return ""   # "500 free credits" in the member's own ad
+        bad = _credit_figures(sentence) & self.credits_made_up
+        if not bad: return ""
+        from . import chat_quote
+        try: q = chat_quote.quote(self.asked)
+        except Exception: q = {}
+        if not bad - _credit_book() - {float(q.get("credits_max") or 0), float(q.get("render") or 0)}: return ""
+        if q.get("render") or q.get("action") or q.get("web_task") or chat_quote.PLANNER.search(self.asked): return q["label"]
+        return "The app works out the credit price and shows it to you before anything bigger than a normal reply runs."
+
     def wrong_pair(self, sentence):
         """"22 of 249" when the member said 22 of 35, and 249 counts something else. -> their own pair in one line, or ''."""
         if self.copy_ask or not self.pairs_said or EXAMPLE.search(sentence): return ""
@@ -492,6 +542,7 @@ class Evidence:
         """Keep prior messages as evidence only for their stated facts. Compute simple
         rates from a single labelled period, never across messages or clients."""
         if current and isinstance(text, str):
+            self.asked = text[:2000]
             from . import question_gate
             latest = re.split(r"\b(?:latest|current)(?: request| question)?\s*:\s*", text, flags=re.I)[-1]
             correction = question_gate.correction(latest)
@@ -923,13 +974,13 @@ class Evidence:
                                 v not in measured.get(key, ()) for key, v in pairs):
                             reason = "metric"
                             break
-            pair = "" if reason or ledger_mode() == "off" else self.wrong_pair(stripped)
+            pair = "" if reason or ledger_mode() == "off" else self.credit_price(stripped) or self.wrong_pair(stripped)
             if pair:
                 if ledger_mode() == "shadow":
                     from . import guard_events
-                    guard_events.record("ledger", "pass", "would_repair_pair")
+                    guard_events.record("ledger", "pass", "would_repair_figure")
                 else:
-                    if self.gate != "blocked": self.gate, self.reason = "rewritten", "pair"
+                    if self.gate != "blocked": self.gate, self.reason = "rewritten", "credits" if "credit" in stripped.lower() else "pair"
                     if pair not in "".join(result): result.append(pair + part[len(part.rstrip()):])
                     continue
             if not reason and self.misplaced(stripped): reason = "metric"
