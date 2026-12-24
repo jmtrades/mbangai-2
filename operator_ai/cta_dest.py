@@ -46,6 +46,18 @@ def abs_url(url):
     return u
 
 
+ASK_PAGE = " These ads don't have a page to send people to yet. What's the https:// link? They can't go live without it."
+
+
+def page_ok(url, practice=False):
+    """B3: can an ad plan carry this landing page? A real https link, yes. A made-up one, never. No link at all only in the practice
+    account, where nothing runs: the plan says so and asks for the link (ASK_PAGE)."""
+    u = str(url or "").strip()
+    if not u: return bool(practice)
+    if practice and re.match(r"https://(?:[\w-]+\.)*example\.(?:org|net)(?:/|$)", u, re.I): return True   # the member's own test link, in the account where nothing runs
+    return u.startswith("https://") and not is_placeholder(u)
+
+
 def is_placeholder(url):
     u = str(url or "").strip()
     if not u:

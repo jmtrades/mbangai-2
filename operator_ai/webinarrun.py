@@ -358,7 +358,8 @@ def wants_hosting(text):
 def wants_webinar(text):
     t = text or ""
     if len(t) > 1500 or not INTENT.search(t) or NOT_RUN.search(t) or coaching_question(t): return False
-    return bool(BUILD.search(t))
+    from . import build_intent
+    return build_intent.asks(t, INTENT.pattern, verbs="run|host|plan|schedule|put\\s+on")   # B3: the verb has to act on the webinar, not on a title for it
 
 FIELDS = [
     {"key": "topic", "q": 1, "label": "What will people learn?", "ph": "e.g. how busy dads lose 10 kg without living in the gym", "required": True},
@@ -2203,10 +2204,15 @@ def chat_turn(turn, tid, user, text, force=False):
                      f"afterwards and draft every follow-up for you to approve.")
             return True
         host_it = force or bool(HOST_IT.match(t))   # force: C-12 routed a paid hosted webinar build here. A5: the answer to HOST_LINE ("host it for me") opens the hosted intake card
-        if not pend and not (wants_webinar(t) or ANSWERS_HDR.match(t) or host_it): return False
-        if not pend and not ANSWERS_HDR.match(t) and not host_it and not wants_hosting(t):   # A5: "build my webinar" -> script + slides (the builder), no hosted hold
+        if pend is None and not (wants_webinar(t) or ANSWERS_HDR.match(t) or host_it): return False
+        if pend is None and not ANSWERS_HDR.match(t) and not host_it and not wants_hosting(t):   # A5: "build my webinar" -> script + slides (the builder), no hosted hold
             return False
-        if re.match(r"^\s*(?:cancel|stop|never ?mind|forget it)\b", t, re.I) and pend is not None: _clear_pending(tid); turn.say("No problem, I've stopped the webinar setup."); return True
+        if pend is not None and not (ANSWERS_HDR.match(t) or wants_webinar(t) or GO_DEFAULTS.search(t)):
+            from . import build_intent
+            out = build_intent.leaves(t)   # B3: "no", "just the title", "rate this" closes the card; anything they asked for is answered in the normal chat
+            if out: _clear_pending(tid)
+            if out == "stop": turn.say("No problem, I've stopped the webinar setup."); return True
+            if out: return False
         if pend is not None and not (ANSWERS_HDR.match(t) or wants_webinar(t) or re.match(r"(?i)^\s*(?:use )?defaults?\b", t)):
             if re.search(r"\?\s*$", t): return False
             from . import intake_exit as _ix
@@ -2232,6 +2238,11 @@ def chat_turn(turn, tid, user, text, force=False):
             return True
         if GO_DEFAULTS.search(t): a = fill_defaults(a, user)   # F-142: 'use defaults' / 'build it' fills what it can, so the intake never loops
         miss = missing(a)
+        if miss and a == pend and not ANSWERS_HDR.match(t):   # B3: nothing new in the message, so the same card is not shown again
+            if wants_webinar(t) or GO_DEFAULTS.search(t):
+                turn.say("The webinar card above is still open. I only need " + " and ".join({"topic": "what people will learn", "who": "who it's for"}[k] for k in miss) + ". Say \"stop\" to close it.")
+                return True
+            _clear_pending(tid); return False
         if miss:
             _set_pending(tid, user, a); turn.emit(intake_card(a))
             turn.say("Nearly there. I just need " + " and ".join({"topic": "what people will learn", "who": "who it's for"}[k] for k in miss) + ".")

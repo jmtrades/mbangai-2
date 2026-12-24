@@ -6,6 +6,7 @@ TikTok answers HTTP 200 with a non-zero "code" on errors, so every call is check
 from .. import plurals as _pl
 import datetime as dt, json, random, re
 from .. import connections, exec_hub as hub
+from ..cta_dest import page_ok
 
 PROD = "https://business-api.tiktok.com/open_api/v1.3"
 SANDBOX = "https://sandbox-ads.tiktok.com/open_api/v1.3"
@@ -46,7 +47,7 @@ def call(h, c, method, path, body=None, params=None):
 
 def validate(p):
     errs = []
-    if not str(p.get("landing_url", "")).startswith("https://"): errs.append("The landing page must be an https:// link.")
+    if not page_ok(p.get("landing_url"), p.get("practice")): errs.append("The landing page must be an https:// link.")
     if not str(p.get("video_url", "")).startswith("https://"): errs.append("TikTok needs a video (an https link to an MP4, 9:16, 5-60s).")
     if not str(p.get("cover_url", "")).startswith("https://"): errs.append("Add a cover image link for the video.")
     t = str(p.get("ad_text", "")).strip()
@@ -58,7 +59,7 @@ def validate(p):
 def _adv(ctx): return str(ctx["conn"].get("advertiser_id")) if ctx["mode"] == "live" else "7000000000000000000"
 
 def run_launch(h, p, ctx):
-    errs = validate(p)
+    errs = validate({**p, "practice": ctx["mode"] != "live"})
     if errs: raise hub.ExError(" ".join(errs), "Fix it and ask again.", "invalid")
     c, adv = ctx["conn"], _adv(ctx); days = int(p.get("days") or 7); start = dt.datetime.combine(dt.date.today() + dt.timedelta(days=1), dt.time())
     camp = call(h, c, "POST", "campaign/create/", {"advertiser_id": adv, "campaign_name": p["name"][:512], "objective_type": "TRAFFIC",
@@ -136,7 +137,7 @@ def verify_budget(h, p, res, ctx):
 # ---- A/B hook test from the video pipeline: one ad group per hook (same audience + budget), all DISABLED until everything exists
 def validate_hook_test(p):
     errs = []
-    if not str(p.get("landing_url", "")).startswith("https://"): errs.append("The landing page must be an https:// link.")
+    if not page_ok(p.get("landing_url"), p.get("practice")): errs.append("The landing page must be an https:// link.")
     ads = p.get("ads") or []
     if not 2 <= len(ads) <= 5: errs.append("A hook test needs 2 to 5 finished 9:16 cuts.")
     for a in ads:
@@ -156,7 +157,7 @@ def _media_urls(h, p, a):
     return v, c
 
 def run_hook_test(h, p, ctx):
-    errs = validate_hook_test(p)
+    errs = validate_hook_test({**p, "practice": ctx["mode"] != "live"})
     if errs: raise hub.ExError(" ".join(errs), "Fix it and ask again.", "invalid")
     c, adv = ctx["conn"], _adv(ctx); days = int(p.get("days") or 7); start = dt.datetime.combine(dt.date.today() + dt.timedelta(days=1), dt.time())
     media = [_media_urls(h, p, a) for a in p["ads"]]          # resolve every link first: no half-built campaign if one is missing
@@ -205,10 +206,10 @@ def _money(p): return float(p.get("daily_budget") or 0)
 hub.area("tiktok_ads", "TikTok Ads", "tiktok_ads", {
     "launch": {"gate": "spend", "run": run_launch, "verify": verify_campaign, "money": _money,
                "describe": lambda p: f"Launch TikTok traffic campaign '{p.get('name')}' at {hub.fmt_money(p.get('daily_budget'))}/day for {p.get('days', 7)} days "
-                                     f"(most it can spend: {hub.fmt_money(float(p.get('daily_budget') or 0) * int(p.get('days') or 7))}), 1 video ad, to {p.get('landing_url')}"},
+                                     f"(most it can spend: {hub.fmt_money(float(p.get('daily_budget') or 0) * int(p.get('days') or 7))}), 1 video ad, to {p.get('landing_url') or 'no page yet'}"},
     "hook_test": {"gate": "spend", "always_ask": True, "run": run_hook_test, "verify": verify_campaign, "money": lambda p: float(p.get("per_adgroup") or 0) * len(p.get("ads") or []),
                   "describe": lambda p: f"A/B hook test on TikTok: {len(p.get('ads') or [])} ad groups (one per hook) at {hub.fmt_money(p.get('per_adgroup'))}/day each for "
-                                        f"{p.get('days', 7)} days (most it can spend: {hub.fmt_money(float(p.get('per_adgroup') or 0) * len(p.get('ads') or []) * int(p.get('days') or 7))}), to {p.get('landing_url')}"},
+                                        f"{p.get('days', 7)} days (most it can spend: {hub.fmt_money(float(p.get('per_adgroup') or 0) * len(p.get('ads') or []) * int(p.get('days') or 7))}), to {p.get('landing_url') or 'no page yet'}"},
     "budget": {"gate": "spend", "run": run_budget, "verify": verify_budget, "money": lambda p: float(p["daily_budget"]) - float(p["was"]),
                "describe": lambda p: f"Change ad group budget {hub.fmt_money(p.get('was'))} → {hub.fmt_money(p.get('daily_budget'))} (max +20%/day)"},
     "perf": {"gate": None, "run": run_perf,"describe": lambda p: "Read last-7-day TikTok results"},
@@ -229,11 +230,11 @@ def chat(X):
         urls = re.findall(r"https://\S+", text or ""); vid = next((u for u in urls if re.search(r"\.(?:mp4|mov)(?:\?|$)", u, re.I)), "")
         cover = next((u for u in urls if re.search(r"\.(?:jpe?g|png)(?:\?|$)", u, re.I)), ""); link = next((u for u in urls if u not in (vid, cover)), "") or p.get("website") or __import__("operator_ai.sites", fromlist=["x"]).landing_url(user) or ""
         if hub.mode("tiktok_ads") == "practice":
-            link = link or "https://example.com/your-landing-page"; vid = vid or "https://example.com/practice-video.mp4"; cover = cover or "https://example.com/practice-cover.jpg"
+            vid = vid or "https://practice.invalid/video.mp4"; cover = cover or "https://practice.invalid/cover.jpg"   # practice files are never fetched. B3: the landing page is never made up
         offer = (p.get("offer") or p.get("niche") or "what we do")[:60]
         text_ = re.sub(r"[#{}]", "", f"{biz}: {offer}. See how it works.")[:100]
         return {"name": f"AI Launch · {biz} · {dt.date.today():%d %b %Y} · TikTok", "daily_budget": max(20, r.get("daily") or 20), "days": r.get("days") or 7,
-                "countries": r.get("countries") or ["GB"], "landing_url": link, "video_url": vid, "cover_url": cover, "ad_text": text_, "display_name": biz}
+                "countries": r.get("countries") or ["GB"], "landing_url": link, "video_url": vid, "cover_url": cover, "ad_text": text_, "display_name": biz, "practice": hub.mode("tiktok_ads") == "practice"}
 
     def t_run(turn, sid, c, user):
         if not X._owner_or_coach(turn, sid, user, "Running TikTok ads"): return {"tool": "tt_run", "final": True}
