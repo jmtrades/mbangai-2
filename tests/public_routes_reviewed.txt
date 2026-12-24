@@ -207,6 +207,10 @@ GET /api/owner/insights/guards
 GET /api/owner/insights/members
 GET /api/owner/insights/members.csv
 GET /api/owner/insights/members/{tid}
+GET /api/owner/insights/reports
+GET /api/owner/insights/reports/export.json
+GET /api/owner/insights/reports/{rid}
+POST /api/owner/insights/reports/{rid}
 GET /video-call
 GET /video-call/
 # Random, expiring handle for active render inputs only. JPEG continuity or permission-confirmed owned still/MP4. No tenant or filesystem path.

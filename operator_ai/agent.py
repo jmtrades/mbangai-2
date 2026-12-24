@@ -6542,7 +6542,7 @@ def regenerate(tid, user, mid):
         db.x("UPDATE messages SET meta=? WHERE id=?", (json.dumps(m, default=str),mid))
         raise
 
-def feedback(tid, user, mid, rating, note=""):
+def feedback(tid, user, mid, rating, note="", reason=""):
     get_thread(tid, user)
     r = db.q("SELECT meta FROM messages WHERE id=? AND thread_id=? AND role='assistant'", (mid, tid), one=True)
     if not r: raise KeyError(mid)
@@ -6551,7 +6551,9 @@ def feedback(tid, user, mid, rating, note=""):
     # Always use the original turn. The member may have selected a different client since then.
     eligible = "chat_client" in m and m.get("status") == "done" and not m.get("superseded")
     clean, _, category = member_prefs.feedback_text(note, rating)
-    m["feedback"] = {"rating": rating, "note": clean, "at": time.time()} if rating else None
+    from . import reply_reports
+    m["feedback"] = {"rating": rating, "note": clean, "at": time.time(), **({"reason": reason} if rating < 0 and reason in reply_reports.REASONS else {})} if rating else None
+    reply_reports.report(tid, mid, rating, reason, category)   # C3: ids, a reason code and the build, for the platform owner
     db.x("UPDATE messages SET meta=json_set(COALESCE(NULLIF(meta, ''), '{}'), '$.feedback', json(?)) WHERE id=? AND thread_id=?",
          (json.dumps(m["feedback"]), mid, tid))
     learned = {"saved": None, "ask": None}

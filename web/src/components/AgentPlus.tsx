@@ -370,6 +370,9 @@ export function ChatFilters({ q, setQ, folder, setFolder, folders, reload }: { q
 }
 
 /* ---------- message actions: thumbs + regenerate ---------- */
+/** C3: the reason codes operator_ai/reply_reports.py knows. One tap sends the reason with the thumbs-down. */
+const WRONG: [string, string][] = [["made_up_number", "Made-up number"], ["wrong_person", "Wrong person"], ["said_it_did_something", "Said it did something"],
+  ["wrong_language", "Wrong language"], ["cut_off", "Cut off"], ["other", "Other"]];
 export function MsgActions({ tid, mid, feedback, canRegen, onRegen }: { tid: number; mid: number; feedback?: { rating: number } | null; canRegen: boolean; onRegen: () => void }) {
   const [r, setR] = React.useState<number>(feedback?.rating ?? 0);
   const [thanks, setThanks] = React.useState("");
@@ -377,19 +380,19 @@ export function MsgActions({ tid, mid, feedback, canRegen, onRegen }: { tid: num
   const [saving, setSaving] = React.useState(false);
   const clearThanks = React.useRef<number | undefined>(undefined);
   React.useEffect(() => () => window.clearTimeout(clearThanks.current), []);
-  const rate = async (v: number, n = "") => {
+  const rate = async (v: number, n = "", reason = "") => {
     if (saving) return;
-    const nv = n ? v : r === v ? 0 : v;
+    const nv = n || reason ? v : r === v ? 0 : v;
     window.clearTimeout(clearThanks.current);
     setSaving(true); setThanks("");
     try {
       const res = await api<{ feedback: { ask?: string; preference?: { text: string; scope?: string }; notice?: string } | null }>(
-        `${AG}/threads/${tid}/messages/${mid}/feedback`, { rating: nv, note: n });
+        `${AG}/threads/${tid}/messages/${mid}/feedback`, { rating: nv, note: n, ...(reason ? { reason } : {}) });
       const f = res.feedback ?? {};
-      setR(nv); setAsk(f.ask ?? ""); setNote("");
+      setR(nv); setAsk(reason ? "" : f.ask ?? ""); setNote("");
       setThanks(f.notice ?? (f.preference
         ? (f.preference.scope === "client" ? "Saved only in this client’s notes." : "Saved to Memory. You can delete it there.")
-        : nv === 1 ? "Thanks for the feedback." : nv === 0 ? "Rating removed." : f.ask ? "" : "Thanks for letting me know."));
+        : nv === 1 ? "Thanks for the feedback." : nv === 0 ? "Rating removed." : f.ask && !reason ? "" : "Thanks for letting me know."));
       clearThanks.current = window.setTimeout(() => setThanks(""), 5000);
     } catch {
       setThanks("Couldn’t save feedback. Try again.");
@@ -410,6 +413,13 @@ export function MsgActions({ tid, mid, feedback, canRegen, onRegen }: { tid: num
         <span className="flex w-full flex-wrap gap-1">
           {["Wrong client", "Repeated script", "Wrong numbers", "Missed my file"].map(label => (
             <button key={label} type="button" disabled={saving} onClick={() => setNote(label)}
+              className="rounded-full border px-2 py-1 text-xs hover:bg-muted">{label}</button>
+          ))}
+        </span>
+        <span className="flex w-full flex-wrap items-center gap-1" role="group" aria-label="Something looks wrong">
+          <span className="text-xs text-muted-foreground">Something looks wrong:</span>
+          {WRONG.map(([code, label]) => (
+            <button key={code} type="button" disabled={saving} onClick={() => void rate(-1, note.trim(), code)}
               className="rounded-full border px-2 py-1 text-xs hover:bg-muted">{label}</button>
           ))}
         </span>

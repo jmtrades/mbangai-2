@@ -6,6 +6,7 @@ import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Card, CardHeader, Demo, ErrorBox, LoadingOrSlow, PageHeader, Stat, useAsync } from "@/components/ui";
 import { ReplyChecks } from "@/components/OwnerReplyChecks";
+import { ReplyReports } from "@/components/OwnerReplyReports";
 import { TestTag, useShowTest } from "@/components/TestFilter";
 import { cn } from "@/lib/utils";
 
@@ -250,6 +251,7 @@ export default function OwnerInsights(_: { me: Me; go: (k: string) => void }) {
       {s.error ? <ErrorBox error={s.error} /> : !s.data ? <LoadingOrSlow label="Loading your dashboard…" className="h-44" onRetry={s.reload} /> : <Overview d={s.data} />}
       <Members inc={inc} />
       <ReplyChecks inc={inc} />
+      <ReplyReports />
       {s.data && (
         <Card>
           <CardHeader title="What isn't recorded" subtitle="So you know what these numbers can't show." />
