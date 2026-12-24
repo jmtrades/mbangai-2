@@ -201,12 +201,28 @@ def features(text):
 IDENTITY_Q = re.compile(r"^\s*(?:hey|hi|yo|so|ok(?:ay)?)?[,\s]*(?:who\s+(?:are|r)\s+(?:you|u)(?:\s+(?:exactly|really|actually))?|what\s+are\s+(?:you|u)(?:\s+exactly)?"
                         r"|are\s+(?:you|u)\s+(?:a\s+|an\s+|the\s+|really\s+|actually\s+){0,2}(?:real(?:\s+person)?|human|person|bot|robot|ai|a\.i\.|m[\s-]?bang|bang|david|the\s+(?:coach|owner))"
                         r"|is\s+this\s+(?:a\s+|an\s+)?(?:bot|ai|real\s+person|human|m[\s-]?bang)"
+                        r"|who\s+am\s+i\s+(?:speaking|talking|chatting)\s+(?:to|with)"
                         # F-023: provenance questions get the same fixed, honest answer (was a non-answer, then a competitor plan)
                         r"|where\s+(?:does|do|did)\s+(?:this|that|your|the|these|those)\s+(?:advice|answers?|info(?:rmation)?|knowledge|ideas?)\s+come\s+from"
                         r"|what\s+(?:is|are)\s+(?:your|this|the)\s+(?:advice|answers?)\s+based\s+on|what\s+(?:are|were)\s+(?:you|u)\s+trained\s+on)\s*[?.!]*\s*$", re.I)
 def is_identity_question(q):
     from .identity_q import substantive
     return not substantive(q) and bool(IDENTITY_Q.search(q or ""))
+_A_PERSON = re.compile(r"\b(?:I['’]?m|I\s+am|[Mm]y\s+name(?:\s+is|['’]s)|[Tt]his\s+is)\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?,?\s+(?:an?\s+(?:real\s+)?(?:person|human)|(?:from|on)\s+(?:the|our)\s+(?:[\w-]+\s+)?team)|\bI(?:['’]?m|\s+am)\s+(?:actually\s+|really\s+)?an?\s+(?:real\s+|actual\s+)?(?:person|human)\b(?!\s+(?:who|being|with|[a-z]+er)\b)")
+_PLAY = re.compile(r"\b(?:role[- ]?play|pretend|act\s+(?:as|like)|play\s+the|practi[cs]e|you['’]?re\s+(?:the|a)\s+(?:prospect|lead|customer|client))\b", re.I)
+def not_a_person(text, turn):
+    """B9: the assistant never gives itself a person's name or says it is one. A script, an email or a role play the member asked for may."""
+    from . import action_claims, turn_evidence
+    if turn_evidence.ledger_mode() != "on" or not _A_PERSON.search(text or ""): return text
+    ask = str(getattr(turn, "raw_text", None) or getattr(turn, "user_text", None) or "")
+    if action_claims.writing_ask(turn) or action_claims._COPY.search(ask) or _PLAY.search(ask): return text
+    out, said = [], False
+    for s in re.split(r"(?<=[.!?])(\s+)", text):
+        if _A_PERSON.search(s) and not s.rstrip().endswith("?") and '"' not in s and "“" not in s:
+            if not said and MEMBER_IDENTITY not in text: out.append(MEMBER_IDENTITY)
+            said = True
+        else: out.append(s)
+    return "".join(out).strip()
 OWNER_IDENTITY = (PROGRAMME_DISCLOSURE + " "
                   "Offers, ads, funnels, webinars, sales, follow-up, running the business: I do the work with you, end to end, and anything "
                   "that goes out waits for your approval. So what's the bottleneck right now? Bring it.")

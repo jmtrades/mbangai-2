@@ -9,7 +9,7 @@ _DANGLING = re.compile(r"\s+(?:using|with|via|from)\s+[b-hj-z]\s*(?=[.!?](?:\s|$
 _HALF_RANGE = re.compile(r"(?<=[a-z])\s[–—](?=[$£€]\d)")
 _COLON_GLUE = re.compile(r"(?<=[a-z]):(?=[A-Z][a-z])")
 _BRACKET = re.compile(r"\[\s*(?:(?:your|insert|add|proof|placeholder|fill\s+in)\b[^\]\n]{0,160}|[^\]\n]{0,80}\bhere\b[^\]\n]{0,80})\](?!\()\"?", re.I)
-_EMPTY_BRACKETS = re.compile(r"\(\s*\)|\[\s*\]")
+_EMPTY_BRACKETS = re.compile(r"\(\s*\)|(?<!^- )(?<!^\* )\[\s*\]", re.M)   # "- [ ] Confirm the call" is a tick box, not a hole
 
 
 def _slot(m):

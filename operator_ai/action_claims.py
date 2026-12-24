@@ -184,6 +184,7 @@ _THEN_DO = re.compile(r"\b(?:and|then|also|&)\s+(?:then\s+)?(?:send|publish|laun
 _AT_THEM = re.compile(r"\b(?:your|you|the (?:email|page|campaign|ad|list|booking|post)s?)\b", re.I)
 
 def _asked_text(turn): return getattr(turn, "raw_text", None) or getattr(turn, "user_text", None) or ""
+_LETTER = re.compile(r"(?im)^\W*(?:subject\s*:|(?:hi|hello|hey|dear)\s+\[)")
 def writing_ask(turn):
     """The reply is a piece of writing: "I sent everyone home" is a line of their story, not something done here."""
     t = _asked_text(turn); return bool(_WRITE.search(t)) and not _THEN_DO.search(t)
@@ -262,7 +263,8 @@ def scrub(text, turn, queue_before=None):
     have = None; out, missing = [], []
     for s in SENT.findall(text):
         if s == "\n" or vouched(turn, s): out.append(s); continue
-        s, fine = made(s, turn, text)
+        from .turn_evidence import switched
+        s, fine = switched("made", (s, True), made(s, turn, text))
         if not fine:
             if "made" not in missing: missing.append("made")
             continue
@@ -274,6 +276,7 @@ def scrub(text, turn, queue_before=None):
                 continue
             ks.discard("turned_off"); ks.add("updated")                      # any other switch is an ordinary change
         if not asked: ks = {k for k in ks if k in STRICT and not (copy and not _AT_THEM.search(s))} | own_claims(s, turn)   # advice that describes a state is not a claim of work done; "I paused your campaign" is, asked or not
+        if copy and "booked" in ks and _LETTER.search(text) and not own_claims(s, turn): ks.discard("booked")   # "Your call is confirmed for [date]" is the email they asked for
         if not ks: out.append(s); continue
         if have is None: have = evidence(turn, queue_before)
         bad = [k for k in ks if k not in have] or miscounted(s, turn, ks)

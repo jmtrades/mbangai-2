@@ -17,6 +17,15 @@ def test_a_member_gets_one_clean_line(monkeypatch, said):
     assert not LEAK.search(m["text"]), m["text"]
 
 
+@pytest.mark.parametrize("line", ["I'm Dana, a real person on the support team.", "I am a real person.", "My name is Dana, from the support team.", "I'm actually a human."])
+def test_the_assistant_never_says_it_is_a_person(line):
+    from types import SimpleNamespace as T
+    t = T(raw_text="how do I open a call?", user_text="how do I open a call?")
+    assert voice_style.not_a_person(line + " Start with why they booked.", t) == voice_style.MEMBER_IDENTITY + " Start with why they booked."
+    for ask in ("write me a call script", "let's role play a sales call"): assert voice_style.not_a_person(line, T(raw_text=ask, user_text=ask)) == line
+    for ok in ("I'm an AI assistant, not a real person.", "This is a human problem, not a script problem.", "Say: \"I'm Dana, from the support team.\"", "Ask to speak to a real person."): assert voice_style.not_a_person(ok, t) == ok
+
+
 def test_the_source_line_needs_no_scrubbing():
     assert member_face.displayed(voice_style.MEMBER_IDENTITY, "text") == voice_style.MEMBER_IDENTITY
 

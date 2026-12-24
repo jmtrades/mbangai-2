@@ -131,6 +131,22 @@ def test_streaming_shows_no_refusal_mid_text_and_the_end_says_it_once(finish, mo
     assert t.text.count("verified figures") == 1 and t.text.startswith("Lead with one promise. Then ask for the call.")
 
 
+def test_one_switch_covers_every_new_check(monkeypatch):
+    from types import SimpleNamespace as T
+    from operator_ai import reply_fixes
+    ask = "how do I open a call?"; seen = []
+    def turn(text): return T(text=text, user_text=ask, raw_text=ask, events=[], user=dict(MEMBER), tid=1, mid=1)
+    lines = ["I cannot create slides in PowerPoint.", "I'm Dana, a real person on the support team."]; made = "I've rebuilt your deck."
+    for s in lines: assert reply_fixes.finish(turn(s)) != s
+    assert action_claims.scrub(made, turn(made)) != made
+    monkeypatch.setattr("operator_ai.guard_events.record", lambda *a, **k: seen.append(a[:2]))
+    for mode in ("off", "shadow"):
+        monkeypatch.setenv("OPERATOR_TURN_LEDGER", mode)
+        for s in lines: assert reply_fixes.finish(turn(s)) == s, mode
+        assert action_claims.scrub(made, turn(made)) == made
+    assert ("can_do", "shadow") in seen and ("made", "shadow") in seen
+
+
 def test_shadow_mode_records_and_changes_nothing(monkeypatch):
     monkeypatch.setenv("OPERATOR_TURN_LEDGER", "shadow")
     from operator_ai import guard_events as ge

@@ -48,9 +48,11 @@ def finish(turn):
     try:
         from . import capability_copy as cc
         text = cc.explain_nothing_sent(cc.true_capability(text))
-        from . import can_do
-        text = can_do.true(text)   # B7: decks do come as PowerPoint and PDF; Canva only when it's connected
+        from . import can_do, turn_evidence
+        text = turn_evidence.switched("can_do", text, can_do.true(text))   # B7: decks do come as PowerPoint and PDF; Canva only when it's connected
         if cc.active_service(): text = cc.service_tone(text)
+        from . import voice_style
+        text = voice_style.not_a_person(text, turn)
     except Exception: traceback.print_exc()
     try:
         from . import coach_fix

@@ -177,7 +177,7 @@ def hygiene(md):
 
 
 _OL = re.compile(r"^(\s*)(\d{1,3})([.)])(\s+)")
-_JOINTS = ((re.compile(r"\bto\s+(?:and|or)\s+"), "to "),                       # "who want to and get strong" (a removed verb phrase)
+_JOINTS = ((re.compile(r"\bto\s+(?:and|or)\s+(?!(?:I|we|you|they|he|she|it)\b)"), "to "),                       # "who want to and get strong" (a removed verb phrase)
            (re.compile(r"\b(and|or)\s+(?:and|or)\b"), r"\1"),                    # "want and and grow"
            (re.compile(r"[ \t]+([,.;:!?])(?=\s|$)"), r"\1"))                    # "clarity , then proof ."
 
