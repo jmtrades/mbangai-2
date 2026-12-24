@@ -146,11 +146,17 @@ def no_method_sources(s):
         return (m[1] + "\n" + "\n".join(kept) + "\n\n") if kept else ""
     return _SOURCES_SEC.sub(rep, s)
 
-_SOURCE_LINE = re.compile(r"[ \t]*_(?:From|Related)[^_\n]*(?:programme|program|lessons?)[^_\n]*_[ \t]*", re.I)
+_SOURCE_LINE = re.compile(r"[ \t]*(?:_(?:From|Related)[^_\n]*(?:programme|program|lessons?)[^_\n]*_[ \t]*)+", re.I)
+def _source_gap(m):
+    """What a removed source line leaves: one space between two words, nothing at either end of a line or before punctuation.
+    "Draft ready _From your programme: Module 3, 03:10_ done" used to become "Draft readydone"."""
+    before, after = m.string[:m.start()][-1:], m.string[m.end():][:1]
+    if before in ("", "\n", "(", "[") or after in ("", "\n") or after in ".,;:!?)]": return ""
+    return " " if m[0][-1] in " \t" or (m[0][0] in " \t" and after.isalnum()) else ""
 def no_source_line(s):
     """v6 P1-13: "_From your programme: Programme, Challenge Funnel, 12:04_" is never shown, to a member or to the owner."""
     if not isinstance(s, str) or not re.search(r"_(?:From|Related)", s, re.I): return s
-    return re.sub(r"\n{3,}", "\n\n", _SOURCE_LINE.sub("", s)).rstrip()
+    return re.sub(r"\n{3,}", "\n\n", _SOURCE_LINE.sub(_source_gap, s)).rstrip()
 
 _HOLE = re.compile(r"(?m)(^[ \t>*_#-]*|[:;])[ \t]*,[ \t]*(\w)")
 def close_holes(s):

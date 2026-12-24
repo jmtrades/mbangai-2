@@ -257,6 +257,32 @@ def test_no_lesson_line_in_any_view(line):
         assert "programme" not in out and "60/100" in out, out
 
 
+_TAG = "_From your programme: Module 3, 03:10_"
+@pytest.mark.parametrize("raw, want", [
+    (f"Draft ready {_TAG} done", "Draft ready done"), (f"Draft ready  {_TAG}\tdone", "Draft ready done"), (f"Draft ready {_TAG}done", "Draft ready done"),   # mid-sentence
+    (f"ready {_TAG} _Related lessons: Offer Design, 12:00_ done", "ready done"), (f"Draft ready {_TAG} **done**", "Draft ready **done**"),
+    (f"ready {_TAG}.", "ready."), (f"ready {_TAG} , then go", "ready, then go"), (f"Is it ready {_TAG}?", "Is it ready?"), (f"(ready {_TAG})", "(ready)"),   # before punctuation
+    (f"**ready {_TAG}**", "**ready**"), (f"({_TAG} see below)", "(see below)"),
+    (_TAG, ""), (f"Score 60/100.\n\n{_TAG}\n\nNext part.", "Score 60/100.\n\nNext part."), (f"{_TAG} Next part.", "Next part."), (f"Ready. {_TAG}\nNext.", "Ready.\nNext."),   # on its own, or at an end
+])
+def test_a_removed_lesson_line_leaves_the_right_gap(raw, want):
+    assert member_face.no_source_line(raw) == want
+    assert member_face.scrub(raw) == want
+
+
+@pytest.mark.parametrize("text, want", [(f"Draft ready {_TAG} done. Next line here.\nThird.", "Draft ready done. Next line here.\nThird."),
+                                        (f"Your score is 60.\n\n{_TAG}\n\nNow the next part.", "Your score is 60.\n\nNow the next part."),
+                                        (f"Ready to go {_TAG}. Then more.", "Ready to go. Then more.")])
+def test_a_removed_lesson_line_does_not_join_two_streamed_pieces(text, want):
+    from operator_ai import agent
+    class Shown:
+        text = user_text = ""; events = (); user = {}
+        def emit(self, e, save=True): self.text += e["text"]
+        def persist(self): pass
+    t = Shown(); agent.Turn.say(t, text, pace=False)
+    assert t.text == want
+
+
 @pytest.mark.parametrize("raw, want", [("Your SOP for onboarding is ready.", "Your process for onboarding is ready."), ("Follow the SOPs for setters.", "Follow the processes for setters.")])
 def test_sop_reads_as_a_sentence(raw, want): assert member_face.scrub(raw) == want
 

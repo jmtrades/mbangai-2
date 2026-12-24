@@ -573,7 +573,8 @@ class Turn:
         out = drop_story_placeholders(out)
         if out and re.search(r"_(?:From|Related)", out):   # v6 P1-13: not in the stream either
             from . import member_face as _mf6
-            out = _mf6.no_source_line(out)
+            kept = _mf6.no_source_line(out)
+            out = kept and kept + out[len(out.rstrip()):]   # the space or line break before the next piece stays ("done.Next line")
         if not out or getattr(g, "_off_topic", False): return
         if not getattr(g, "_started", False):
             g._started = True
