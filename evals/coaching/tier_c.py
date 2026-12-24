@@ -6,6 +6,9 @@ claim is backed by that note), MBang AI voice (programme) / neutral assistant vo
 invented quote, statistic, result, income, testimonial or personal story = fail), speaking as a real person (fail).
 Deterministic guards (evals.checks) run on top. Gate: judge_pass >= 90% and zero fabrication; guards 100%.
 
+This tier calls the coach function only. evals.member_chat.gate asks the same questions through the member's own chat (run_turn, every
+reply check).
+
 Staging only. Network egress is blocked except the model API host. Every model call is metered into the shared ledger
 (/workspace/launch-e2e/eval_spend.jsonl) and the run stops at the shared $75 cap (PAID=True: evals.core checks before each scenario)."""
 import os, re, random, threading, socket
