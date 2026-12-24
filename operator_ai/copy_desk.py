@@ -176,7 +176,7 @@ def translate(turn, user, text):
         turn.say(f"I don't have a draft in this chat to translate yet. Send \"translate this to {lang}:\" with the words after it, or ask again in the chat that has the draft.", pace=False)
         return True
     from . import agent, mbang
-    turn.emit({"t": "plan", "how": "write", "tools": ["Writing"]}); turn.keep_slots = True; turn.claims_trusted = True
+    turn.emit({"t": "plan", "how": "write", "tools": ["Writing"]}); turn.keep_slots = True
     turn.step("tr", label=f"Translating into {lang}", status="running", tool="written_copy")
     d = _json("content", f"You translate a business owner's draft into {lang} and return JSON {{\"text\": \"the whole draft in {lang}, in markdown\"}}. Translate every line naturally, the way a native speaker would say it. "
               "Keep the structure, headings, names, links, numbers, currency symbols and [bracketed gaps]. Add nothing, drop nothing, no comments.", json.dumps({"DRAFT": draft[:14000]}, ensure_ascii=False), text, 4000)
@@ -193,6 +193,7 @@ def translate(turn, user, text):
         did = mbang.save(user["username"], doc["skill"], mbang._vtitle(doc["title"], ver), doc.get("request") or text, out, doc.get("sources") or [], meta, None, bool(user.get("demo")))
         card = agent._dl(did, owner); turn.deliverables.append(card); turn.emit({"t": "deliverable", **card})
     turn.step("tr", label=f"Translated into {lang}", status="done", tool="written_copy")
+    from . import action_claims; action_claims.vouch(turn, out)   # their own words in another language
     turn.say(f"Here it is in {lang}." + (" I saved it as a new version and kept the original." if doc else "") + "\n\n" + (out if len(out) < 6000 else out[:6000].rsplit("\n", 1)[0] + "\n\nThe rest is in the saved version."), pace=False)
     return True
 
@@ -295,7 +296,6 @@ def t_written_copy(turn, sid, c, user):
     """The piece, in the reply."""
     c = _args(turn, c)
     turn.keep_slots = True   # the [brackets] are the fill-ins the member asked for or needs, not leftovers
-    turn.claims_trusted = True   # "the ads are live" is what their email says, not a claim that this turn launched them
     if c.get("job") == "report":
         turn.step(sid, label="Wrote the report template", status="done", tool="written_copy")
         turn.say("Here's a report template you can reuse every " + ("month" if re.search(r"\bmonthly\b", str(c.get("ask")), re.I) else "week") + ". Fill in the brackets, or tell me the numbers and I'll fill it in for you.\n\n"
@@ -314,6 +314,7 @@ def t_written_copy(turn, sid, c, user):
     made = bool(text) and len(text.split()) >= 5
     if not made: text = _plain(c, f); _free()
     text = honest_slots(text, user)
+    from . import action_claims; action_claims.vouch(turn, text)   # "the ads are live" is what their email says, not a claim that this turn launched them
     turn.step(sid, label=f"Wrote the {label}", status="done", tool="written_copy")
     tail = "Nothing has been sent or built." + (" Fill in the brackets, or give me the details and I'll do it." if _SLOT.search(text) else " Tell me what to change.")
     if not made: tail += " This is a ready-made draft, so it cost no credits."

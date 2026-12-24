@@ -334,7 +334,7 @@ def _safe(text):
 
 def _final_check(proof, text, streaming=False):
     """A2: the last grounding check, on a streamed piece or the whole reply. If it breaks, no unchecked claim or figure goes out."""
-    try: return proof.check(text)
+    try: return proof.check(text, True) if streaming else proof.check(text)
     except Exception:
         guard_events.crashed("grounding")
         out = guard_events.safe_actions(guard_events.safe_numbers(text))
@@ -423,7 +423,7 @@ class Turn:
                 from . import member_face
                 ev = {k: member_face.assistant_text(v) if k in ("detail", "label", "text") else v for k,v in ev.items()}
             if ev.get("t") in ("delta", "final_text") and ev.get("text") and not ev.get("checked"):   # A3: the finished text was checked in English; it may be in the member's language now
-                ev = {**ev, "text": _final_check(proof, ev["text"], ev["t"] == "delta")}
+                ev = {**ev, "text": self._show(proof, ev["text"]) if ev["t"] == "delta" else _final_check(proof, ev["text"])}
         if "checked" in ev: ev = {k: v for k, v in ev.items() if k != "checked"}
         if ev.get("t") == "card" and ev.get("kind") == "sources" and _member_facing(getattr(self, "user", None)):
             from . import attribution as _at   # live-fixes-4: a member is never told which lesson advice comes from: no sources card at all;
@@ -447,6 +447,13 @@ class Turn:
             gap = time.time() - self.last_save   # step/card events save at most every SAVE_GAP_S; finish() always saves the final state
             if (ev.get("t") in _SAVE_NOW) or gap > (1.5 if ev.get("t") == "delta" else SAVE_GAP_S): self.persist()
         return ev
+
+    def _show(self, proof, piece):
+        """One streamed piece after the grounding check. What it withholds goes back in its place at the end, for the check on the whole reply."""
+        out = _final_check(proof, piece, True); have = getattr(self, "text", "") or ""
+        for at, part in getattr(proof, "withheld", None) or []: self.__dict__.setdefault("_held", []).append((len(have) + min(at, len(out)), part))
+        if proof.needs and not out.strip() and not have.strip(): return turn_evidence.MISSING[next(iter(proof.needs))] + (piece[len(piece.rstrip()):] or " ")   # never a silent stream
+        return out
 
     def _card_currency(self):
         """t984u live: a spend card this turn showed (meta_preview) fixes the budget currency of the reply: the practice GBP launch card said
@@ -4933,7 +4940,7 @@ def _run_turn(tid, mid, user, text):
         _own = [text or ""] + [h["text"] or "" for h in _hist(tid, 30) if h["role"] == "user"]
         turn.evidence.history(_own[1:])
         if turn.evidence.member:
-            try: turn.evidence.remember(member_context.profile(user), background=True)
+            try: turn.evidence.remember(member_context.profile(user), background=True, source="saved_profile")
             except Exception: turn.evidence.record("profile", "fail")
         _sg.MEMBER_TEXT.set("\n".join(_own)[:200000])   # set first: a memory read that fails must not lose what the member typed
         _un = (user or {}).get("username", "") if isinstance(user, dict) else str(user or "")   # nextround 15 Dec: list_ takes the username (the dict raised, so this was never set)

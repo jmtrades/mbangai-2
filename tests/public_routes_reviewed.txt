@@ -203,6 +203,7 @@ GET /owner
 GET /owner/
 # owner insights: Depends(signed_in) answers 401, then _gate() requires the owner role or admin allowlist (403 otherwise); see tests/test_owner_route_matrix_20261204.py
 GET /api/owner/insights
+GET /api/owner/insights/guards
 GET /api/owner/insights/members
 GET /api/owner/insights/members.csv
 GET /api/owner/insights/members/{tid}

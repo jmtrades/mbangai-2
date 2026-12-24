@@ -381,7 +381,7 @@ def turn(turn_, text, user, tid):
     from . import action_claims
     from . import turn_evidence
     turn_evidence.record("state_answer", "ok", text_out)
-    action_claims.trust(turn_)
+    action_claims.vouch(turn_, text_out)
     turn_.emit({"t": "plan", "how": "state", "tools": []})
     turn_.step("s1", label="Checked your workspace" if kind not in ("recall", "sources", "timezone", "spend") else "Checked this chat", tool="state_answer", status="done", detail=kind)
     turn_.say(re.sub(r"\s*\[S\d+\]", "", text_out))
