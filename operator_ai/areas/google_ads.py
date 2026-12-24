@@ -91,7 +91,7 @@ def _mutate(h, hd, cust, svc, ops):
 
 def validate(p):
     errs = []
-    if not page_ok(p.get("final_url"), p.get("practice")): errs.append("The landing page must be an https:// link.")
+    if not page_ok(p.get("final_url"), p.get("practice"), p.get("approved")): errs.append("The landing page must be an https:// link.")
     hl = [x for x in p.get("headlines", []) if x]; ds = [x for x in p.get("descriptions", []) if x]
     if len(hl) < 3: errs.append("A responsive search ad needs at least 3 headlines.")
     if len(ds) < 2: errs.append("It needs at least 2 descriptions.")
@@ -102,7 +102,7 @@ def validate(p):
     return errs
 
 def run_launch(h, p, ctx):
-    errs = validate({**p, "practice": ctx["mode"] != "live"})
+    errs = validate({**p, "practice": ctx["mode"] != "live", "approved": True})
     if errs: raise hub.ExError(" ".join(errs), "Fix the ad copy and ask again.", "invalid")
     c = ctx["conn"]; hd = headers(h, c) if ctx["mode"] == "live" else {}; cust = _cust(ctx)
     if ctx["mode"] == "live":   # S10: checked before the first mutate, so an approved launch never dies half-built in a manager account

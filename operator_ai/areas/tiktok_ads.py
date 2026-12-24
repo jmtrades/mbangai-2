@@ -47,7 +47,7 @@ def call(h, c, method, path, body=None, params=None):
 
 def validate(p):
     errs = []
-    if not page_ok(p.get("landing_url"), p.get("practice")): errs.append("The landing page must be an https:// link.")
+    if not page_ok(p.get("landing_url"), p.get("practice"), p.get("approved")): errs.append("The landing page must be an https:// link.")
     if not str(p.get("video_url", "")).startswith("https://"): errs.append("TikTok needs a video (an https link to an MP4, 9:16, 5-60s).")
     if not str(p.get("cover_url", "")).startswith("https://"): errs.append("Add a cover image link for the video.")
     t = str(p.get("ad_text", "")).strip()
@@ -59,7 +59,7 @@ def validate(p):
 def _adv(ctx): return str(ctx["conn"].get("advertiser_id")) if ctx["mode"] == "live" else "7000000000000000000"
 
 def run_launch(h, p, ctx):
-    errs = validate({**p, "practice": ctx["mode"] != "live"})
+    errs = validate({**p, "practice": ctx["mode"] != "live", "approved": True})
     if errs: raise hub.ExError(" ".join(errs), "Fix it and ask again.", "invalid")
     c, adv = ctx["conn"], _adv(ctx); days = int(p.get("days") or 7); start = dt.datetime.combine(dt.date.today() + dt.timedelta(days=1), dt.time())
     camp = call(h, c, "POST", "campaign/create/", {"advertiser_id": adv, "campaign_name": p["name"][:512], "objective_type": "TRAFFIC",
@@ -137,7 +137,7 @@ def verify_budget(h, p, res, ctx):
 # ---- A/B hook test from the video pipeline: one ad group per hook (same audience + budget), all DISABLED until everything exists
 def validate_hook_test(p):
     errs = []
-    if not page_ok(p.get("landing_url"), p.get("practice")): errs.append("The landing page must be an https:// link.")
+    if not page_ok(p.get("landing_url"), p.get("practice"), p.get("approved")): errs.append("The landing page must be an https:// link.")
     ads = p.get("ads") or []
     if not 2 <= len(ads) <= 5: errs.append("A hook test needs 2 to 5 finished 9:16 cuts.")
     for a in ads:
@@ -157,7 +157,7 @@ def _media_urls(h, p, a):
     return v, c
 
 def run_hook_test(h, p, ctx):
-    errs = validate_hook_test({**p, "practice": ctx["mode"] != "live"})
+    errs = validate_hook_test({**p, "practice": ctx["mode"] != "live", "approved": True})
     if errs: raise hub.ExError(" ".join(errs), "Fix it and ask again.", "invalid")
     c, adv = ctx["conn"], _adv(ctx); days = int(p.get("days") or 7); start = dt.datetime.combine(dt.date.today() + dt.timedelta(days=1), dt.time())
     media = [_media_urls(h, p, a) for a in p["ads"]]          # resolve every link first: no half-built campaign if one is missing

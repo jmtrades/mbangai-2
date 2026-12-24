@@ -88,7 +88,8 @@ def test_no_ad_plan_points_at_a_made_up_page(monkeypatch):
         spec = meta_ads.build_spec(user, "run my ads for £20 a day", [], {})
         assert "example.com" not in str(spec) and spec["link"] == ""      # practice: no page is shown as no page, and the member is asked for it
         assert any("landing page link" in p for p in meta_ads.problems({**spec, "mode": "live"}))
-        assert any("landing page link" in p for p in meta_ads.build_spec(user, "run them to https://example.com/offer", [], {})["problems"])
+        typed = meta_ads.build_spec(user, "run them to https://example.com/offer", [], {})   # a test link they typed: fine where nothing runs, refused on a live account
+        assert any("landing page link" in p for p in meta_ads.problems({**typed, "mode": "live"}))
         assert not any("landing page link" in p for p in meta_ads.build_spec(user, "run them to https://acmecoaching.co.uk/offer", [], {})["problems"])
         monkeypatch.setattr(agent_exec, "gads_copy", lambda u, t: ("Acme", ["One", "Two", "Three"], ["First line", "Second line"], ["coach"], {}))
         g = agent_exec.gads_spec(user, "run google ads")
@@ -99,3 +100,7 @@ def test_no_ad_plan_points_at_a_made_up_page(monkeypatch):
         assert "What's the https:// link?" in t.said[-1]
     assert any("landing page" in e for e in tiktok_ads.validate({"landing_url": "https://example.com/your-landing-page"}))
     assert any("landing page" in e for e in tiktok_ads.validate_hook_test({"landing_url": "https://example.com/your-landing-page"}))
+    from operator_ai.cta_dest import page_ok
+    assert page_ok("https://example.com/my-test", True) and page_ok("https://example.com/my-test", approved=True) and not page_ok("https://example.com/my-test")
+    for filler in ("https://example.com/your-landing-page", "https://example.com", "http://acme.co.uk"): assert not page_ok(filler, True) and not page_ok(filler, approved=True)
+    assert not page_ok("", approved=True)
