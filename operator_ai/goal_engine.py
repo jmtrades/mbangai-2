@@ -734,7 +734,7 @@ def approve_plan(user, gid, version):
     db.x("UPDATE ge_plans SET state='approved' WHERE goal_id=? AND version=?", (gid, int(version)))
     db.audit(_who(user), "goal_plan_approved", gid, f"v{version} scope {p['scope_hash']}")
     if _goal(gid)["status"] == "awaiting_approval": _status(gid, "executing", f"plan v{version} approved")
-    if p["run_id"]: db.x("UPDATE goal_steps SET not_before=0 WHERE run_id=? AND status='waiting_approval'", (p["run_id"],))
+    if p["run_id"]: goals.wake_run(p["run_id"])
     _emit(_goal(gid), "milestone", f"Plan v{version} approved by {_who(user)} until {time.strftime('%d %b %H:%M', time.localtime(ap['expires']))}. Steps that act for you can now proceed; sending, publishing and spending still need their own approvals.",
           f"approved:{version}:{int(ap['at'])}", actor=_who(user))
     return view(user, gid)
@@ -2259,7 +2259,7 @@ def _wake(gid):
     g = _goal(gid)
     p = db.q("SELECT run_id FROM ge_plans WHERE goal_id=? AND version=?", (gid, g["version"]), one=True)
     if p and p["run_id"]:
-        db.x("UPDATE goal_steps SET not_before=0 WHERE run_id=? AND status='waiting_approval' AND tool IN ('ge_follow_updates')", (p["run_id"],))
+        goals.wake_run(p["run_id"], "ge_follow_updates")
 
 def _apply_b(g, plan, a, kind, d, e):
     from . import webinar_system as W

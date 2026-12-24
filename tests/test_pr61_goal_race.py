@@ -26,9 +26,9 @@ def http():
         for n in list(GA._REG): GA.unregister(n)
 
 
-def _new(c):
+def _new(c, crm="physio-596"):
     from tests.test_goal_scenarios import A_GOAL
-    r = c.post(EP, json={**A_GOAL, "adapter": "physio-596"}); assert r.status_code == 200, r.text
+    r = c.post(EP, json={**A_GOAL, "adapter": crm}); assert r.status_code == 200, r.text
     return r.json()["id"]
 
 
@@ -186,6 +186,59 @@ def test_waiting_for_an_approval_does_not_use_up_the_goals_steps(http):
         assert len(looks) >= 80, "control: the runner really did look more often than the goal has steps"
         with tenancy.use(mine[0]): db.decide(cards[0], "approved", by="pr61-boss")   # and the approval still moves the goal on
         minute(41); assert steps()["crm_fields"] == "done"
+
+
+def test_an_approval_given_while_the_runner_is_looking_is_not_missed(http, monkeypatch):
+    """The runner looks at a waiting step every minute, and the step is 'running' for that moment. An approval given then woke only steps
+    marked waiting, so the look, which had already read the card as undecided, put the step back to sleep for a minute. Here the owner
+    approves exactly between that read and the write, and the runner's real clock is used: the next pass must carry the approval out."""
+    from operator_ai import tenancy
+    c = http; mine = [x for x in tenancy.all_tenants() if x.get("kind") != "owner" and not x.get("legacy")]; assert len(mine) == 1, mine
+    with tenancy.use(mine[0]): GE.init(); left = [g["id"] for g in db.q("SELECT id, status FROM ge_goals") if g["status"] not in GE.FINAL]
+    for g in left: assert c.post(EP + f"/{g}/cancel").status_code == 200
+    from tests.test_goal_scenarios import adapter, physio
+    adapter("physio-look", physio())   # its own CRM: once the test above has approved the new fields, the shared one needs no card
+    gid = _new(c, "physio-look"); v, cards = _waiting(c, gid); real = db.x; approved = []
+    with tenancy.use(mine[0]):
+        rid = db.q("SELECT run_id FROM ge_plans WHERE goal_id=? AND version=?", (gid, v["version"]), one=True)["run_id"]
+        sid = json.loads(db.q("SELECT meta FROM queue WHERE id=?", (cards[0],), one=True)["meta"])["step_id"]   # the step this card belongs to
+        step = lambda: db.q("SELECT status, not_before, args FROM goal_steps WHERE id=?", (sid,), one=True)
+        assert json.loads(step()["args"])["sid"] == "crm_fields" and step()["status"] == "waiting_approval"
+        def x(sql, args=()):
+            if not approved and sql.startswith("UPDATE goal_steps SET status='waiting_approval', output=?, not_before") and args[-1] == sid:
+                approved.append(cards[0]); db.decide(cards[0], "approved", by="pr61-boss")
+            return real(sql, args)
+        with monkeypatch.context() as m:
+            m.setattr(db, "x", x); until = time.monotonic() + 60
+            while not approved:
+                assert time.monotonic() < until, step()
+                goals.tick(time.time() + 61); assert goals.wait_idle(rid, until)
+        assert step()["status"] != "waiting_approval" or (step()["not_before"] or 0) <= time.time(), "the approval was missed: the step sleeps on"
+        while step()["status"] != "done":   # another pass of the app's own runner may hold the step for a moment
+            assert time.monotonic() < until, step()
+            goals.tick(); assert goals.wait_idle(rid, until)
+
+
+def test_a_decision_during_a_look_does_not_cut_a_real_schedule_short(monkeypatch):
+    """Only a step polling for a decision is looked at again at once. One that waits for a set time (a reply window) keeps that time, unless
+    what it waits for (an event) arrives during the look."""
+    db.init(); goals._ensure(); now = time.time(); rid = f"pr61-look-{time.time_ns()}"; due = {"poll": now + 60, "window": now + 5 * 86400, "quiet": now + 60, "event": now + 5 * 86400}
+    db.x("INSERT INTO goal_runs(id, username, goal, kind, status, budget, used, created, updated, tenant) VALUES(?,?,?,?,?,?,?,?,?,?)",
+         (rid, "owner", "g", "custom", "running", json.dumps(goals.DEFAULT_BUDGET), "{}", now, now, goals._tenant_id()))
+    for i, n in enumerate(due):
+        db.x("INSERT INTO goal_steps(id, run_id, idx, role, label, tool, args, depends_on, status, attempts, max_attempts, not_before) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+             (f"{rid}_{n}", rid, i, "reporter", n, "pr61_look", "{}", "[]", "waiting_approval", 0, 3, 0))
+    def tool(run, step):
+        if step["label"] == "event": goals.wake_run(rid, "pr61_look")
+        elif step["label"] != "quiet": goals.wake_after_decision()   # someone decides a card while this step is being looked at
+        raise goals.Wait({"waiting": True}, due[step["label"]])
+    monkeypatch.setitem(goals.TOOLS, "pr61_look", tool); monkeypatch.setattr(goals, "cap", lambda: 1)
+    try:
+        for n in ("event", "window", "poll", "quiet"):   # one at a time, "event" before the others are put to sleep: each hears only of its own
+            db.x("UPDATE goal_steps SET status='running', not_before=0 WHERE id=?", (f"{rid}_{n}",)); goals._exec_step(rid, f"{rid}_{n}")
+        got = {r["label"]: r["not_before"] for r in db.q("SELECT label, not_before FROM goal_steps WHERE run_id=?", (rid,))}
+        assert got["poll"] == got["event"] == 0 and got["window"] == due["window"] and got["quiet"] == due["quiet"], got
+    finally: db.x("DELETE FROM goal_steps WHERE run_id=?", (rid,)); db.x("DELETE FROM goal_runs WHERE id=?", (rid,))
 
 
 def test_a_step_being_looked_at_again_is_still_waiting(monkeypatch):

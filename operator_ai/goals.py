@@ -506,9 +506,23 @@ DECISION_POLL_S = 180
 def wake_after_decision():
     """S11 (sandbox wiring run): the owner just decided a card. A goal step that is only polling for that decision (its Wait asked to
     be looked at again within a couple of minutes) is due NOW, so the next run acts on the approval instead of ~60 s later. A step
-    waiting on a real schedule (a reply window, an event time) has a later not_before and is left alone. Returns how many woke."""
-    try: return db.xn("UPDATE goal_steps SET not_before=0 WHERE status='waiting_approval' AND not_before>0 AND not_before<=?", (time.time() + DECISION_POLL_S,))
+    waiting on a real schedule (a reply window, an event time) has a later not_before and is left alone. Returns how many woke.
+    A step the runner is looking at right now may have read the card before the decision, so it is marked: see _MISSED."""
+    try:
+        db.x("UPDATE goal_steps SET not_before=MIN(COALESCE(not_before,0),?) WHERE status='running'", (_MISSED,))
+        return db.xn("UPDATE goal_steps SET not_before=0 WHERE status='waiting_approval' AND not_before>0 AND not_before<=?", (time.time() + DECISION_POLL_S,))
     except Exception: return 0
+
+# A waiting step is 'running' for the moment the runner looks at it. A decision made then found no waiting step to wake, and the look, which
+# had already read "undecided", put the step back to sleep for a minute. So the wake leaves a mark in not_before of a running step (starting
+# a step clears it), and the write that puts the step back to waiting reads it in the same statement: marked means due again at once.
+_MISSED, _MISSED_ANY = -1, -2   # a decision: only for a step polling for one / the plan's approval or an event: whatever the step waits for
+
+def wake_run(rid, tool=None):
+    """This run's plan was approved, or an event it waits for arrived: its waiting steps (only `tool`'s, when given) are due now."""
+    w, a = (" AND tool=?", (tool,)) if tool else ("", ())
+    db.x(f"UPDATE goal_steps SET not_before=? WHERE run_id=? AND status='running'{w}", (_MISSED_ANY, rid, *a))
+    db.x(f"UPDATE goal_steps SET not_before=0 WHERE run_id=? AND status='waiting_approval'{w}", (rid, *a))
 
 class Wait(Exception):
     def __init__(self, output, not_before=0): super().__init__("wait"); self.output, self.not_before = output, not_before
@@ -1162,7 +1176,8 @@ def _exec_step(rid, sid):
         _skip_dependants(rid, sid, f"waiting on a blocked step ({str(b.reason)[:120]})")
     except Wait as w:
         if step.get("output"): used = 0   # it was waiting (nothing else leaves an output on a step that runs again) and still is: a look, not a step
-        db.x("UPDATE goal_steps SET status='waiting_approval', output=?, not_before=? WHERE id=?", (json.dumps(w.output, default=str), w.not_before, sid))
+        db.x("UPDATE goal_steps SET status='waiting_approval', output=?, not_before=CASE WHEN not_before<=? OR (not_before<=? AND ?<=?) THEN 0 ELSE ? END WHERE id=?",
+             (json.dumps(w.output, default=str), _MISSED_ANY, _MISSED, w.not_before, time.time() + DECISION_POLL_S, w.not_before, sid))
         if key: _claim_state(key, "waiting", w.output)
         _ev(rid, "approval_requested", f"Waiting for your decision on step {step['idx'] + 1} ({step['label']}) in the approval queue.", f"{sid}:wait", run=run, action_id=sid)
     except Exception as e:
@@ -1278,7 +1293,7 @@ def step_run(rid, now=None, wait=True):
         handed = False
         try:
             # the start transition is atomic: of several workers/threads passing at once, exactly one gets to run this step
-            if db.xn("UPDATE goal_steps SET status='running', started=COALESCE(started, ?), heartbeat=? WHERE id=? AND status IN ('queued','waiting_approval')", (time.time(), time.time(), r["id"])) != 1: continue
+            if db.xn("UPDATE goal_steps SET status='running', not_before=0, started=COALESCE(started, ?), heartbeat=? WHERE id=? AND status IN ('queued','waiting_approval')", (time.time(), time.time(), r["id"])) != 1: continue
             ctx = contextvars.copy_context()
             futs.append(_POOL.submit(ctx.run, _exec_step, rid, r["id"])); handed = True
         finally:
