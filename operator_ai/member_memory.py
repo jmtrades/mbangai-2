@@ -456,10 +456,14 @@ def extract(text, user=None):
     return out[:6]
 
 def _their_figures(reply, said):
-    """A6.1: a recap of our own answer keeps no money figure the member didn't type. Saved, it came back in a later chat as if it were theirs."""
-    from . import whose_fact
+    """A6.1: a recap of our own answer keeps no money figure the member didn't type. Saved, it came back in a later chat as if it were theirs.
+    B8: the same goes for a rate or a count of calls, leads or sales, so an example number never turns into their number."""
+    from . import example_numbers, whose_fact
+    from .turn_evidence import magnitude
     have = {v for t in said for _, v in whose_fact.figures(t)}
-    return " ".join(s for s in re.split(r"(?<=[.!?])\s+|\n+", reply or "") if all(v in have for _, v in whose_fact.figures(s)))
+    typed = {magnitude(n) for t in said for n in re.findall(r"\d[\d,]*(?:\.\d+)?", t or "")}
+    return " ".join(s for s in re.split(r"(?<=[.!?])\s+|\n+", reply or "") if all(v in have for _, v in whose_fact.figures(s))
+                    and not example_numbers._made_up(s, lambda n: magnitude(n) in typed))
 
 
 def _summary(turn):

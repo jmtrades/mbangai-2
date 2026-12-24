@@ -432,6 +432,7 @@ class Evidence:
         self.asked = ""
         self.pairs_said = {}                    # B6: {count: {what the member said it is out of}}
         self.cuts = []                          # B5: the last words of an answer that stopped at the length limit and could not be finished
+        self.heard = []                         # B8: what the member typed, to see which number they gave for what
         self.past = None                        # A6.3: () -> (what this member said or saved, is this their first chat); read only when a reply claims a shared past
         self.foreign = {}                       # A6.1: {value: whose} figures that belong to a client, not to who this reply is about
 
@@ -525,6 +526,20 @@ class Evidence:
         low = sentence.lower()
         return any(v in self.foreign and self.foreign[v].lower() not in low for _, v in whose_fact.figures(sentence))
 
+    def swapped(self, label, rest):
+        """A figure the member gave for one thing, shown as another thing they also gave a figure for."""
+        m = re.search(r"\d[\d,.]*\s?%", rest)
+        return bool(m and any(m[0].replace(" ", "") in t.replace(" ", "") for t in self.heard) and not self.said_beside(label, rest)
+                    and any(self.said_beside(label, n) for t in self.heard for n in re.findall(r"\d+(?:\.\d+)?(?=\s?%)", t)))
+
+    def said_beside(self, label, rest):
+        """The member gave every figure in this row, for this thing: "40% show" backs "Show rate: 40%", never "Close rate: 40%"."""
+        from .example_numbers import STAGE
+        stage = re.search(rf"\b{STAGE}\b", label, re.I); want = re.findall(r"\d[\d,]*(?:\.\d+)?", rest)
+        if not stage or not want: return False
+        stem = re.escape(stage[0][:4]); gap = r"(?:(?!\b(?:and|but|then)\b)[^\d.,\n]){0,25}?"   # within one clause: "40% show and I close 25%" is two facts
+        return all(any(re.search(rf"(?<![\d.]){re.escape(n)}(?![\d.]*\d){gap}\b{stem}|\b{stem}\w*{gap}(?<![\d.]){re.escape(n)}(?![\d.]*\d)", t, re.I) for t in self.heard) for n in want)
+
     def unproven(self, sentence):
         """A figure stated as a fact about the member that nothing on this turn supports. Advice, examples, targets and questions pass."""
         if self.copy_ask or not re.search(r"\d", sentence) or EXAMPLE.search(sentence): return False
@@ -553,6 +568,7 @@ class Evidence:
         if not current and self.switched:
             return
         scoped = in_scope(text)
+        self.heard.append(scoped[:4000])
         for m in _OF_PAIR.finditer(scoped): self.pairs_said.setdefault(int(m[1].replace(",", "")), set()).add(int(m[2].replace(",", "")))
         if _FOREIGN.search(text or ""):
             self.out_of_scope.update(numbers(text) - numbers(scoped))
@@ -901,6 +917,15 @@ class Evidence:
         worked = {_plain(x) for x in SPLIT.split(claim_check.WORKED.get())} - {""}   # sums worked out in this turn from the member's own numbers, line for line
         if '"' in text and ":" in text and not EXAMPLE.search(text):
             text = self._check_report(text)
+        from . import example_numbers
+        aimed = False
+        if not self.copy_ask and ledger_mode() != "off":
+            from . import guard_events
+            shown = example_numbers.label(text, self.backs, reported=bool(self.ok & DATA))
+            if shown != text and ledger_mode() == "shadow": guard_events.record("ledger", "pass", "would_label_example")
+            elif shown != text:
+                text = shown
+                if self.gate != "blocked": self.gate, self.reason = "rewritten", "example"
         for part in SPLIT.split(text):
             if _plain(part) in worked:
                 result.append(part)
@@ -989,6 +1014,10 @@ class Evidence:
                 elif ledger_mode() == "shadow":
                     from . import guard_events
                     guard_events.record("ledger", "pass", "would_block")
+            row = example_numbers.metric_row(part)
+            if part.strip() and not row: aimed = part.rstrip().endswith(":") and bool(example_numbers.AIM.search(part))
+            if row and not reason and not aimed and ledger_mode() == "on" and not example_numbers.AIM.search(stripped) and self.swapped(row["label"], row["rest"]): reason = "metric"
+            if reason == "metric" and row and ledger_mode() == "on" and (aimed or self.said_beside(row["label"], row["rest"])): reason = ""   # B8: a list of targets, or their own numbers read back
             if reason:
                 if reason == "metric" and self.out_of_scope and "sale" in measures(stripped):
                     reason = "sales"
