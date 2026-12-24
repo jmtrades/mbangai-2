@@ -982,7 +982,8 @@ def _hist(tid, limit=10):
 
 def _prior_turns(tid, limit):
     """Don't teach the planner that today's ask is also an earlier instruction."""
-    rows = _hist(tid, limit + 2)
+    from . import web_match
+    rows = [web_match.label(r) for r in _hist(tid, limit + 2)]
     if rows and rows[-1]["role"] == "assistant" and rows[-1].get("meta", {}).get("status") == "running":
         rows.pop()
         if rows and rows[-1]["role"] == "user": rows.pop()
@@ -3596,6 +3597,11 @@ def t_research(turn, sid, c, user):
         turn.step(sid, label="No results", status="blocked")
         turn.say("Search came back with nothing I can use. Give me a sharper niche or a specific name and I'll run it again. I won't fill the gap with a guess.")
         return {"tool": "research", "query": q, "sources": [], "answer": "", "final": True}
+    from . import web_match
+    _who = web_match.right_one(user, turn.user_text, hits)
+    if _who:
+        turn.step(sid, label="Couldn't confirm it's the right one", status="blocked"); turn.say(web_match.ask(_who))
+        return {"tool": "research", "query": q, "sources": [], "blocked": True, "final": True}
     reads = []
     for h in hits[:2]:
         turn.step(sid, label=f"Reading {urllib.parse.urlsplit(h['url']).hostname}", status="running")
@@ -5398,6 +5404,9 @@ def _run_turn(tid, mid, user, text):
         except Exception: traceback.print_exc()
         try: p = ensure_pieces(p, text)   # live 300: every piece the ask names gets its own step
         except Exception: traceback.print_exc()
+        if p.get("action") == "tools" and p.get("calls"):   # A6.2: copy for a named person is written from what the member said, never from a search of that name
+            from . import web_match
+            p = {**p, "calls": web_match.without_search(p["calls"], text, lambda: plan_rules(text, tid, _ownf(user)))}
         turn.emit({"t": "plan", "how": how, "tools": [_lab(c["tool"]) for c in p.get("calls") or []]})
         if p.get("say") and p["action"] == "tools" and not _will_ask(p.get("calls"), text, user) and not all(c.get("tool") == "coach" for c in p.get("calls") or []) \
                 and not any(c.get("tool") == "review_call" for c in p.get("calls") or []) \

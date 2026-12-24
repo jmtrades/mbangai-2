@@ -159,7 +159,8 @@ def _last_draft(turn, user):
             try: full = mbang.deliverable(int(d["id"]), agent._ownf(user))
             except Exception: full = None
             if full and (full.get("markdown") or "").strip(): return full["markdown"], full
-        t = str(h.get("text") or "").strip()
+        from . import web_match
+        t = str(h.get("text") or "").removeprefix(web_match.NOTE).strip()
         t = re.split(r"\n+Nothing has been sent or built\.", t)[0].strip()
         if len(t.split()) >= 8 and not re.match(r"I (?:can['\u2019]t|couldn['\u2019]t|translated|don['\u2019]t have a draft|need the AI switched on)\b", t): return t, None
     return "", None
