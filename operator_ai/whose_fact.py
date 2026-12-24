@@ -132,7 +132,7 @@ def _clean_card(tid, values):
             guard_events.crashed("figure_owners")
 
 
-def _sentences(text): return [s.strip() for s in re.split(r"(?<=[.!?;])\s+|\n+|,?\s+but\s+(?=(?:my|our)\b)", re.sub(r"\[Attached[^\]]*\][\s\S]*", "", text or "")) if s.strip()]
+def _sentences(text): return [s.strip() for s in re.split(r"(?<=[.!?;])\s+|\n+|,?\s+but\s+(?=(?:my|our)\b)|(?:,|\s[-–—])\s+(?=(?:and\s+|so\s+)?(?:what|how|which|where|who|why|when|can|could|should|would|is|are|do|does)\b[^.!?\n]*\?)", re.sub(r"\[Attached[^\]]*\][\s\S]*", "", text or "")) if s.strip()]
 
 
 def learn(user, text, tid=None, client_id=None):

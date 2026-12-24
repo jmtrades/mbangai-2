@@ -58,6 +58,17 @@ def test_the_profile_goal_is_left_out_once_it_is_a_clients(who):
     assert "goal_90d" not in member_context.profile(who)
 
 
+@pytest.mark.parametrize("ask", [", what matters most?", ", how do we get there?", " - what matters most?", ". What matters most?"])
+def test_a_target_followed_by_a_question_still_has_its_owner(who, ask):
+    """Found by the release gate: the question at the end hid the client's figure, and it came back as the member's own goal."""
+    W.learn(who, "we want to hit £427K with this for Northwind Studio" + ask, None)
+    assert list(W.foreign(who, "what is my own goal?").values()) == ["Northwind Studio"]
+
+
+def test_a_question_about_a_figure_gives_it_to_nobody(who):
+    W.learn(who, "should we aim for £427K for Northwind Studio?", None); assert W.foreign(who) == {}
+
+
 def test_two_clients_and_the_agency_are_three_separate_scopes(who):
     user = {"username": who, "role": "student"}
     a, _ = client_memory.add(user, "Northwind Studio", research=False); b, _ = client_memory.add(user, "Bluebell Dental", research=False)
