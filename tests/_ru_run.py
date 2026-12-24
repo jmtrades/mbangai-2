@@ -151,6 +151,7 @@ class Env:
         import re as _re
         from operator_ai import llm, tenancy, usage, client_memory
         _re._MAXCACHE = 30000
+        self.pool.clear(); self.used.clear()   # a second test file has its own data folder: the first one's workspaces aren't in it
         memo = {}
         for name in ("is_programme", "programme_mark"):
             fn = getattr(tenancy, name)

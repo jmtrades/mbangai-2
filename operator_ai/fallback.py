@@ -6,6 +6,7 @@ void_charge() cancels the credit charge of the one_charge() box the current answ
 the tokens a failed AI attempt used are absorbed by the platform (the $ ledger still records real spend for the owner), the member is
 not debited."""
 import re
+from contextvars import ContextVar
 
 LABEL = "Built-in version (no AI used, no credits)"
 MARK = f"_{LABEL}._"
@@ -71,6 +72,9 @@ def mark(out, text_key="answer"):
 # profile; anything the profile doesn't have becomes a plain, un-bracketed note saying what to add (never an invented value).
 # Kept as they are: markdown links [text](url), task boxes [ ] / [x], and short source refs such as [1], [S2], [E14].
 _PH = re.compile(r"\[(?!\s?\]|x\])([^\[\]\n]{2,80})\](?!\()")
+# PR 61: a ready-to-copy draft (welcome email, webinar invite, cold DM) marks its own gaps on purpose: "Your link: [webinar link]". Set for the
+# length of a chat turn that wrote one (Turn.keep_slots). Without it a member got the draft with every such sentence missing.
+KEEP_SLOTS = ContextVar("draft_keeps_its_slots", default=False)
 _REF = re.compile(r"^(?:[A-Z]{0,3}\d{1,4}|[A-Z]{1,3}-\d{1,4}|\d+(?:[,\-–]\s?\d+)*|DEMO|TEST|AI|PAUSED|ACTIVE)$")
 
 def _prof_value(key, prof):
@@ -131,6 +135,7 @@ def fill_placeholders(text, prof=None, place=True):
     drops the sentence (chat / prospect) or puts the slot on its own line (build, see claim_check.mode). place=False for one-line
     fields such as a title, where the caller decides."""
     if not text or "[" not in text: return _place(text) if place and text and "_(add " in text else text
+    if place and KEEP_SLOTS.get(): return _PH.sub(lambda m: "" if _NOISE.match(m.group(1)) else m.group(0), text)
     # P0-2: a greeting merge field is not a gap to fill ("Hi [name]," shipped as "Hi Add: name,"): the greeting just loses the name
     text = re.sub(r"\b(Hi|Hey|Hello|Dear|Thanks|Thank you)\s+\[(?:first[ _]?name|name|their name|client name|lead name|prospect name)\]", r"\1", text, flags=re.I)
     if "[" not in text: return _place(text) if place and "_(add " in text else text

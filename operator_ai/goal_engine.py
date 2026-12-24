@@ -734,7 +734,7 @@ def approve_plan(user, gid, version):
     db.x("UPDATE ge_plans SET state='approved' WHERE goal_id=? AND version=?", (gid, int(version)))
     db.audit(_who(user), "goal_plan_approved", gid, f"v{version} scope {p['scope_hash']}")
     if _goal(gid)["status"] == "awaiting_approval": _status(gid, "executing", f"plan v{version} approved")
-    if p["run_id"]: db.x("UPDATE goal_steps SET not_before=0 WHERE run_id=? AND status='waiting_approval'", (p["run_id"],))
+    if p["run_id"]: goals.wake_run(p["run_id"])
     _emit(_goal(gid), "milestone", f"Plan v{version} approved by {_who(user)} until {time.strftime('%d %b %H:%M', time.localtime(ap['expires']))}. Steps that act for you can now proceed; sending, publishing and spending still need their own approvals.",
           f"approved:{version}:{int(ap['at'])}", actor=_who(user))
     return view(user, gid)
@@ -2213,7 +2213,8 @@ def settle(gid):
 def _open_cards(run_id):
     """Queue ids of approval cards this plan run opened that are still pending (its own agent name, or listed by a waiting step)."""
     ids = [r["id"] for r in db.q("SELECT id FROM queue WHERE agent=? AND status IN ('pending','blocked_guardrail')", (f"goal:{run_id}",))]
-    for r in db.q("SELECT tool, output FROM goal_steps WHERE run_id=? AND status='waiting_approval'", (run_id,)):
+    for r in db.q("SELECT tool, status, output FROM goal_steps WHERE run_id=? AND status IN ('waiting_approval','running')", (run_id,)):
+        if r["status"] == "running" and not goals.still_waiting(r): continue
         o = _j(r["output"], None) or {}
         if o.get("action_status") == "awaiting": ids.append(f"{r['tool']}:spend_card")   # an ad spend card waiting on your tap
         for q in o.get("queue") or []:
@@ -2258,7 +2259,7 @@ def _wake(gid):
     g = _goal(gid)
     p = db.q("SELECT run_id FROM ge_plans WHERE goal_id=? AND version=?", (gid, g["version"]), one=True)
     if p and p["run_id"]:
-        db.x("UPDATE goal_steps SET not_before=0 WHERE run_id=? AND status='waiting_approval' AND tool IN ('ge_follow_updates')", (p["run_id"],))
+        goals.wake_run(p["run_id"], "ge_follow_updates")
 
 def _apply_b(g, plan, a, kind, d, e):
     from . import webinar_system as W
@@ -2320,9 +2321,13 @@ def tick(at=None):
     finally:
         if tok is not None: _CLOCK.reset(tok)
 
+DRIVE_WAIT_S = 30   # how long one drive() stays with steps another worker is running; after that the ticker carries on alone
+
 def drive(gid, at=None, passes=30):
-    """Run a goal's current plan synchronously until it waits or ends (tests, chat kick-off). Same code path as the ticker."""
-    tok = _CLOCK.set(at) if at is not None else None
+    """Run a goal's current plan synchronously until it waits or ends (tests, chat kick-off). Same code path as the ticker.
+    PR 61: when the ticker (or another worker) had already picked up some of the goal's steps, the passes were used up in milliseconds
+    and this returned with the goal still "executing", before its approval card existed. It now waits for those steps to finish."""
+    tok = _CLOCK.set(at) if at is not None else None; until = time.monotonic() + DRIVE_WAIT_S
     try:
         for _ in range(passes):
             tick(at)
@@ -2331,6 +2336,8 @@ def drive(gid, at=None, passes=30):
             p = db.q("SELECT run_id FROM ge_plans WHERE goal_id=? AND version=?", (gid, g["version"]), one=True)
             if not p or not p["run_id"]: break
             n = goals.step_run(p["run_id"], at)
+            if not goals.wait_idle(p["run_id"], until): break
+            goals._finish_if_done(p["run_id"])   # the last step may have been the other worker's
             tick(at)
             g2 = _goal(gid)
             if g2["version"] != g["version"]: continue          # a replan from evidence: carry on with the new version
@@ -2338,30 +2345,37 @@ def drive(gid, at=None, passes=30):
             r = db.q("SELECT status FROM goal_runs WHERE id=?", (p["run_id"],), one=True)["status"]
             if r in goals.FINAL_RUN and not _j(g2["pending_replan"], None):
                 settle(gid); break
-            if n == 0 and not goals.ready_steps(p["run_id"], at) and not _j(g2["pending_replan"], None): break
+            if n == 0 and not _j(g2["pending_replan"], None):
+                if not goals.moving(p["run_id"], at): break
+                with goals._MOVED: goals._MOVED.wait(0.05)   # every slot is taken by other goals: give them a moment
         return _goal(gid)
     finally:
         if tok is not None: _CLOCK.reset(tok)
 
 
 # ------------------------------------------------------------------------------------------------------------------- views
-def _steps_view(run_id, plan):
+def _steps_view(run_id, plan, approved=True):
     rows = {(_j(r["args"]).get("sid")): r for r in db.q("SELECT * FROM goal_steps WHERE run_id=? ORDER BY idx", (run_id,))} if run_id else {}
     out = []
     for s in plan["steps"]:
         r = rows.get(s["id"]) or {}
         o = _j(r.get("output"), None) or {}
+        if r and (goals.still_waiting(r) or (r["status"] == "running" and not approved and str(o.get("needs") or "").startswith("plan approval"))): r = {**r, "status": "waiting_approval"}
         out.append({**{k: s[k] for k in ("id", "kind", "agent", "label", "deps", "boundary", "effect", "artifacts", "prereqs", "acceptance", "verify", "risk")}, "cites": s.get("cites") or [],
                     "status": r.get("status") or "planned", "error": r.get("error"), "verification": o.get("verification"),
                     "waiting_for": o.get("needs") if r.get("status") == "waiting_approval" else None})
     return out
 
 def view(user, gid, secret=False):
+    init()   # before the snapshot: a table made after it started would not be seen
+    with db.snapshot(): return _view(user, gid, secret)
+
+def _view(user, gid, secret=False):
     g = _goal_for(user, gid)
     plans = db.q("SELECT goal_id, version, state, plan_hash, scope_hash, reason, run_id, created FROM ge_plans WHERE goal_id=? AND tenant=? ORDER BY version", (gid, tenant_key()))
     cur = _plan(gid, g["version"]) if g["version"] else None
     ap = _j(g["approval"]) or None
-    needs = []
+    needs = []; ok = True
     if cur:
         ok, why = _approved(g, cur)
         if not ok and any(s["boundary"] == "plan_approval" for s in cur["plan"]["steps"]):
@@ -2390,7 +2404,7 @@ def view(user, gid, secret=False):
            "version": g["version"], "approval": ap, "approvals_needed": needs, "deadline": g["deadline"], "expires": g["expires"], "limits": _j(g["limits"]),
            "evaluation": _j(g["evaluation"], None) or None, "adapter": GA.describe(GA.get(g["adapter"])) if g["adapter"] else None,
            "plans": [dict(p) for p in plans], "plan": ({**cur["plan"], "version": cur["version"], "state": cur["state"], "plan_hash": cur["plan_hash"], "scope_hash": cur["scope_hash"],
-                                                       "steps": _steps_view(cur["run_id"], cur["plan"])} if cur else draft),
+                                                       "steps": _steps_view(cur["run_id"], cur["plan"], ok)} if cur else draft),
            "effects": [{k: e[k] for k in ("key", "kind", "target", "state", "version", "ref")} for e in effects(gid)],
            "progress": [{k: e.get(k) for k in ("seq", "kind", "phase", "summary", "occurred", "action_id", "effect")} for e in evs],
            "checks": [dict(r) for r in db.q("SELECT kind, due, what, state FROM ge_checks WHERE goal_id=? AND state='open' ORDER BY due LIMIT 5", (gid,))],
@@ -2410,7 +2424,8 @@ def _evaluation_view(user, gid):
     plan_need = next((n for n in v["approvals_needed"] if n.get("kind") == "plan"), None)
     cur = _plan(gid, v["version"]) if v["version"] else None
     if cur and cur["run_id"]:   # cards a waiting step opened under another agent name (e.g. an ad spend card)
-        for r in db.q("SELECT output FROM goal_steps WHERE run_id=? AND status='waiting_approval' ORDER BY idx", (cur["run_id"],)):
+        for r in db.q("SELECT status, output FROM goal_steps WHERE run_id=? AND status IN ('waiting_approval','running') ORDER BY idx", (cur["run_id"],)):
+            if r["status"] == "running" and not goals.still_waiting(r): continue
             for q in (_j(r["output"], None) or {}).get("queue") or []:
                 if q in qids: continue
                 row = db.q("SELECT status FROM queue WHERE id=?", (q,), one=True)
@@ -2427,7 +2442,12 @@ def _evaluation_view(user, gid):
 def evaluation_view(user, gid):
     """B-06c (system-builder): the owner always reads the goal's written success criteria back, at the top level as well as inside
     'evaluation'. Before the evaluate step has run (and with no approval to wait on) each one is listed met false with the goal's own
-    status as the reason, marked provisional; a goal with no plan yet lists the criteria it was given at intake."""
+    status as the reason, marked provisional; a goal with no plan yet lists the criteria it was given at intake.
+    PR 61: the status, the cards and the criteria all come from one moment, so the ticker can't change one of them halfway."""
+    init()
+    with db.snapshot(): return _evaluation_now(user, gid)
+
+def _evaluation_now(user, gid):
     out = _evaluation_view(user, gid)
     ev = out.get("evaluation") or None
     crit = (ev or {}).get("criteria") or []

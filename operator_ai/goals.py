@@ -312,14 +312,17 @@ def start(user, goal, thread_id=None, budget=None, test=False):
     planner = "ai" if steps_ else "rules"
     rid = "g_" + uuid.uuid4().hex[:10]; now = time.time()
     steps_ = steps_ or plan(goal, kind); ph = plan_hash(steps_); actor = user.get("username") or "owner"
-    db.x("INSERT INTO goal_runs(id,username,goal,kind,status,thread_id,budget,used,created,updated,test,actor,tenant,plan_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+    # the run and its steps are written together: the runner used to be able to find the run before its steps, and a run with no steps
+    # looks finished, so it was marked done and never ran (PR 61)
+    rows = [("INSERT INTO goal_runs(id,username,goal,kind,status,thread_id,budget,used,created,updated,test,actor,tenant,plan_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
          (rid, actor, goal, kind, "queued", thread_id, json.dumps(b), json.dumps({"steps": 0, "browser_secs": 0, "ai_tokens": ai_used, "active_secs": 0, "planner": planner, "planner_note": why}),
-          now, now, int(bool(test)), actor, _tenant_id(), ph))
+          now, now, int(bool(test)), actor, _tenant_id(), ph))]
     ids = []
     for i, (role, tool, label, deps) in enumerate(steps_):
         sid = f"{rid}_{i}"; ids.append(sid)
-        db.x("INSERT INTO goal_steps(id,run_id,idx,role,tool,label,args,depends_on,status,plan_hash) VALUES(?,?,?,?,?,?,?,?,?,?)",
-             (sid, rid, i, role, tool, label, "{}", json.dumps([ids[d] for d in deps]), "queued", ph))
+        rows.append(("INSERT INTO goal_steps(id,run_id,idx,role,tool,label,args,depends_on,status,plan_hash) VALUES(?,?,?,?,?,?,?,?,?,?)",
+             (sid, rid, i, role, tool, label, "{}", json.dumps([ids[d] for d in deps]), "queued", ph)))
+    db.xs(rows)
     db.audit(actor, "goal_started", rid, f"{kind} ({planner} plan): {goal[:200]}")
     _ev(rid, "action_started", f"Goal started: \"{_preview(goal, 140)}\" ({len(steps_)} steps planned)", "start", phase="preparing")
     if not test:   # LB-09 (F-12 + N10): the chat goal's measurable parts run as Autopilot jobs (shown on the Autopilot page)
@@ -342,15 +345,16 @@ def start_planned(user, title, steps, *, goal_id, plan_hash_=None, budget=None, 
         if tool not in TOOLS: raise ValueError(f"unknown goal tool {tool!r}")
     b = {**DEFAULT_BUDGET, **{k: v for k, v in (budget or {}).items() if k in DEFAULT_BUDGET}}
     rid = "g_" + uuid.uuid4().hex[:10]; now = time.time(); ph = plan_hash_ or plan_hash(steps); actor = user.get("username") or "owner"
-    db.x("INSERT INTO goal_runs(id,username,goal,kind,status,thread_id,budget,used,created,updated,test,actor,tenant,plan_hash,goal_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+    rows = [("INSERT INTO goal_runs(id,username,goal,kind,status,thread_id,budget,used,created,updated,test,actor,tenant,plan_hash,goal_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
          (rid, actor, re.sub(r"\s+", " ", title or "")[:500], "engine", "queued", thread_id, json.dumps(b),
           json.dumps({"steps": 0, "browser_secs": 0, "ai_tokens": 0, "active_secs": 0, "planner": "goal_engine", "planner_note": "versioned plan"}),
-          now, now, 0, actor, _tenant_id(), ph, goal_id))
+          now, now, 0, actor, _tenant_id(), ph, goal_id))]
     ids = []
     for i, (role, tool, label, deps) in enumerate(steps):
         sid = f"{rid}_{i}"; ids.append(sid)
-        db.x("INSERT INTO goal_steps(id,run_id,idx,role,tool,label,args,depends_on,status,plan_hash) VALUES(?,?,?,?,?,?,?,?,?,?)",
-             (sid, rid, i, role, tool, label, json.dumps((args or [{}] * len(steps))[i] or {}, sort_keys=True), json.dumps([ids[d] for d in deps]), "queued", ph))
+        rows.append(("INSERT INTO goal_steps(id,run_id,idx,role,tool,label,args,depends_on,status,plan_hash) VALUES(?,?,?,?,?,?,?,?,?,?)",
+             (sid, rid, i, role, tool, label, json.dumps((args or [{}] * len(steps))[i] or {}, sort_keys=True), json.dumps([ids[d] for d in deps]), "queued", ph)))
+    db.xs(rows)   # together, as in start()
     db.audit(actor, "goal_started", rid, f"engine plan for goal {goal_id}: {(title or '')[:200]}")
     return get(rid)
 
@@ -502,9 +506,23 @@ DECISION_POLL_S = 180
 def wake_after_decision():
     """S11 (sandbox wiring run): the owner just decided a card. A goal step that is only polling for that decision (its Wait asked to
     be looked at again within a couple of minutes) is due NOW, so the next run acts on the approval instead of ~60 s later. A step
-    waiting on a real schedule (a reply window, an event time) has a later not_before and is left alone. Returns how many woke."""
-    try: return db.xn("UPDATE goal_steps SET not_before=0 WHERE status='waiting_approval' AND not_before>0 AND not_before<=?", (time.time() + DECISION_POLL_S,))
+    waiting on a real schedule (a reply window, an event time) has a later not_before and is left alone. Returns how many woke.
+    A step the runner is looking at right now may have read the card before the decision, so it is marked: see _MISSED."""
+    try:
+        db.x("UPDATE goal_steps SET not_before=MIN(COALESCE(not_before,0),?) WHERE status='running'", (_MISSED,))
+        return db.xn("UPDATE goal_steps SET not_before=0 WHERE status='waiting_approval' AND not_before>0 AND not_before<=?", (time.time() + DECISION_POLL_S,))
     except Exception: return 0
+
+# A waiting step is 'running' for the moment the runner looks at it. A decision made then found no waiting step to wake, and the look, which
+# had already read "undecided", put the step back to sleep for a minute. So the wake leaves a mark in not_before of a running step (starting
+# a step clears it), and the write that puts the step back to waiting reads it in the same statement: marked means due again at once.
+_MISSED, _MISSED_ANY = -1, -2   # a decision: only for a step polling for one / the plan's approval or an event: whatever the step waits for
+
+def wake_run(rid, tool=None):
+    """This run's plan was approved, or an event it waits for arrived: its waiting steps (only `tool`'s, when given) are due now."""
+    w, a = (" AND tool=?", (tool,)) if tool else ("", ())
+    db.x(f"UPDATE goal_steps SET not_before=? WHERE run_id=? AND status='running'{w}", (_MISSED_ANY, rid, *a))
+    db.x(f"UPDATE goal_steps SET not_before=0 WHERE run_id=? AND status='waiting_approval'{w}", (rid, *a))
 
 class Wait(Exception):
     def __init__(self, output, not_before=0): super().__init__("wait"); self.output, self.not_before = output, not_before
@@ -977,8 +995,8 @@ TOOLS = {"brief": tool_brief, "research": tool_research, "prospects": tool_prosp
 
 # ---------------- orchestrator ----------------
 def _finish_if_done(rid):
-    rows = db.q("SELECT status FROM goal_steps WHERE run_id=?", (rid,))
-    st = {r["status"] for r in rows}; now = time.time()
+    rows = db.q("SELECT status, output FROM goal_steps WHERE run_id=?", (rid,))
+    st = {"waiting_approval" if still_waiting(r) else r["status"] for r in rows}; now = time.time()
     if run_status(rid) == "stopped": return "stopped"   # t985u: a run the member stopped is final (it used to be relabelled done / partial / failed)
     if st <= {"done", "skipped", "blocked"} and "blocked" in st:
         db.x("UPDATE goal_runs SET status='partial', updated=?, finished=? WHERE id=? AND status NOT IN ('cancelled','superseded')", (now, now, rid))
@@ -1113,7 +1131,7 @@ def _reconcile(rid, sid, run, step, claim):
 def _exec_step(rid, sid):
     run = db.q("SELECT * FROM goal_runs WHERE id=?", (rid,), one=True)
     step = db.q("SELECT * FROM goal_steps WHERE id=?", (sid,), one=True)
-    t0 = time.time(); meta = tool_meta(step["tool"]); key = None; fresh = False
+    t0 = time.time(); meta = tool_meta(step["tool"]); key = None; fresh = False; used = 1
     if step["tool"] not in TOOLS: _plugins()
     try:
         # ---- binding: the run belongs to one tenant and one plan; the payload is the one that was claimed
@@ -1157,7 +1175,9 @@ def _exec_step(rid, sid):
         db.x("UPDATE goal_steps SET status='blocked', output=?, error=?, finished=? WHERE id=?", (json.dumps(b.output, default=str), str(b.reason)[:300], time.time(), sid))
         _skip_dependants(rid, sid, f"waiting on a blocked step ({str(b.reason)[:120]})")
     except Wait as w:
-        db.x("UPDATE goal_steps SET status='waiting_approval', output=?, not_before=? WHERE id=?", (json.dumps(w.output, default=str), w.not_before, sid))
+        if step.get("output"): used = 0   # it was waiting (nothing else leaves an output on a step that runs again) and still is: a look, not a step
+        db.x("UPDATE goal_steps SET status='waiting_approval', output=?, not_before=CASE WHEN not_before<=? OR (not_before<=? AND ?<=?) THEN 0 ELSE ? END WHERE id=?",
+             (json.dumps(w.output, default=str), _MISSED_ANY, _MISSED, w.not_before, time.time() + DECISION_POLL_S, w.not_before, sid))
         if key: _claim_state(key, "waiting", w.output)
         _ev(rid, "approval_requested", f"Waiting for your decision on step {step['idx'] + 1} ({step['label']}) in the approval queue.", f"{sid}:wait", run=run, action_id=sid)
     except Exception as e:
@@ -1180,8 +1200,11 @@ def _exec_step(rid, sid):
             # dependants can't run; the reporter still runs so the owner gets a report
             _skip_dependants(rid, sid)
     finally:
-        _bump(rid, steps=1, active_secs=time.time() - t0)
+        # looking again at a waiting step every minute used to count: a goal with 80 steps was stopped by "the step limit" after 25 minutes
+        # of waiting for an approval that is allowed 72 hours. How long a goal may wait is limited by its time limit, not by its steps.
+        _bump(rid, steps=used, active_secs=time.time() - t0)
         with _LOCK: _INFLIGHT.pop(sid, None)
+        with _MOVED: _MOVED.notify_all()
 
 def _skip_dependants(rid, sid, why="an earlier step failed"):
     rows = db.q("SELECT id,tool,depends_on,status FROM goal_steps WHERE run_id=?", (rid,))
@@ -1194,9 +1217,37 @@ def _skip_dependants(rid, sid, why="an earlier step failed"):
                 dead.add(r["id"]); changed = True
                 db.x("UPDATE goal_steps SET status='skipped', error=? WHERE id=?", (why, r["id"]))
 
-def ready_steps(rid, now=None):
-    now = now or time.time()
+_MOVED = threading.Condition()   # told whenever a step this process ran has finished
+
+def _live(rows): return [r for r in rows if r["status"] == "running" and time.time() - (r["heartbeat"] or 0) < 600]
+
+def wait_idle(rid, until):
+    """Wait until no worker is running a step of this run. False when one still is at `until` (time.monotonic) or the app is stopping.
+    A step another thread has just taken (in _INFLIGHT) but not yet written as 'running' counts too: the table alone still says 'queued'."""
+    from . import shutdown
+    def taken():
+        with _LOCK: return any(k.startswith(rid + "_") for k in _INFLIGHT)
+    while taken() or _live(db.q("SELECT status, heartbeat FROM goal_steps WHERE run_id=?", (rid,))):
+        if time.monotonic() >= until or shutdown.requested(): return False
+        with _MOVED: _MOVED.wait(0.05)   # the step may belong to another process, so look again even when nothing was announced
+    return True
+
+def moving(rid, now=None):
+    """True when a step is running or could start. One read, so a step can't slip between "not ready any more" and "not running yet"."""
     rows = db.q("SELECT * FROM goal_steps WHERE run_id=? ORDER BY idx", (rid,))
+    return bool(_live(rows) or ready_steps(rid, now, rows))
+
+def still_waiting(step):
+    """The ticker looks at a waiting step again every minute or so, and it is 'running' for that moment. While its card is undecided it is
+    still waiting on a person, and is shown that way."""
+    if step["status"] != "running": return False
+    ids = (_j(step.get("output"), None) or {}).get("queue")
+    ids = [i for i in ids if isinstance(i, int)] if isinstance(ids, list) else []
+    return bool(ids and db.q(f"SELECT 1 FROM queue WHERE status IN ('pending','blocked_guardrail') AND id IN ({','.join('?' * len(ids))}) LIMIT 1", tuple(ids), one=True))
+
+def ready_steps(rid, now=None, rows=None):
+    now = now or time.time()
+    if rows is None: rows = db.q("SELECT * FROM goal_steps WHERE run_id=? ORDER BY idx", (rid,))
     st = {r["id"]: r["status"] for r in rows}
     # a queued step whose ancestry holds an 'unknown' step can't move until the owner resolves it: for the report it counts
     # as settled, so the owner gets an interim report that lists what needs their decision (the report re-runs after resolution)
@@ -1239,12 +1290,16 @@ def step_run(rid, now=None, wait=True):
         with _LOCK:
             if r["id"] in _INFLIGHT: continue
             _INFLIGHT[r["id"]] = time.time()
-        # the start transition is atomic: of several workers/threads passing at once, exactly one gets to run this step
-        if db.xn("UPDATE goal_steps SET status='running', started=COALESCE(started, ?), heartbeat=? WHERE id=? AND status IN ('queued','waiting_approval')", (time.time(), time.time(), r["id"])) != 1:
-            with _LOCK: _INFLIGHT.pop(r["id"], None)
-            continue
-        ctx = contextvars.copy_context()
-        futs.append(_POOL.submit(ctx.run, _exec_step, rid, r["id"]))
+        handed = False
+        try:
+            # the start transition is atomic: of several workers/threads passing at once, exactly one gets to run this step
+            if db.xn("UPDATE goal_steps SET status='running', not_before=0, started=COALESCE(started, ?), heartbeat=? WHERE id=? AND status IN ('queued','waiting_approval')", (time.time(), time.time(), r["id"])) != 1: continue
+            ctx = contextvars.copy_context()
+            futs.append(_POOL.submit(ctx.run, _exec_step, rid, r["id"])); handed = True
+        finally:
+            if not handed:   # taken by another worker, or the write failed: let go of it, or this process would never start it again
+                with _LOCK: _INFLIGHT.pop(r["id"], None)
+                with _MOVED: _MOVED.notify_all()
     if futs or inflight_here:
         try:
             from . import task_events as te

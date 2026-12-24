@@ -520,8 +520,9 @@ class Turn:
 
     def guard(self, facts="", post=None):
         """A meaning_guard.StreamGuard for one say()/stream() of this turn."""
-        from . import meaning_guard as _mg
+        from . import fallback as _fb, meaning_guard as _mg
         def clean(s):
+            _fb.KEEP_SLOTS.set(bool(self.__dict__.get("keep_slots")))
             t = safe(s)
             if post:
                 try:
@@ -572,7 +573,8 @@ class Turn:
         out = drop_story_placeholders(out)
         if out and re.search(r"_(?:From|Related)", out):   # v6 P1-13: not in the stream either
             from . import member_face as _mf6
-            out = _mf6.no_source_line(out)
+            kept = _mf6.no_source_line(out)
+            out = kept and kept + out[len(out.rstrip()):]   # the space or line break before the next piece stays ("done.Next line")
         if not out or getattr(g, "_off_topic", False): return
         if not getattr(g, "_started", False):
             g._started = True
@@ -645,6 +647,8 @@ class Turn:
     def finish(self, status="done"):
         """t984u live: a cited web answer's figures stay through the whole-reply re-checks too (the sourced text joins the member text
         for this finish only), and its amounts keep their sources' currency (no ad-budget relabel)."""
+        from . import fallback as _fb
+        _fb.KEEP_SLOTS.set(bool(self.__dict__.get("keep_slots")))
         src = self.__dict__.get("_sourced_text")
         if not src: return Turn._finish(self, status)
         from . import story_guard as _sg
@@ -3377,7 +3381,7 @@ def t_review_work(turn, sid, c, user):
             "criteria": ([{"label": x["label"], "score": x["score"], "fix": _rfx.whole(safe(x.get("fix", "")), 400)} for x in out.get("criteria") or [] if x.get("status") != "not_assessable"] +
                          [{"label": x["label"], "score": None, "status": x.get("shown_as") or "Not shown", "fix": ""} for x in out.get("criteria") or [] if x.get("status") == "not_assessable"])[:8],   # G17/P1-1: "Not shown" rows are listed, never scored
             "verdict": _rfx.whole(_review_lead_safe(str(deep.get("verdict") or "")), 900), "deep_rewrite": safe(str(deep.get("rewrite") or ""))[:6000],
-            "evidence": [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote")} for e in (out.get("evidence") or [])][:6]}
+            "evidence": [] if _member_facing(user) else [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote")} for e in (out.get("evidence") or [])][:6]}   # a lesson's title, file and words never leave with a member's reply
     from . import attribution as _atm   # QA audit 8 Dec: "[E1][E2]" after a fix means nothing to the reader (the card lists no numbered evidence): out of every line, for everyone
     for k in ("summary", "rewrite", "verdict", "deep_rewrite"): card[k] = _atm.no_ref_marks(card[k])
     card["top_fixes"] = [_atm.no_ref_marks(f) for f in card["top_fixes"]]
@@ -4503,9 +4507,10 @@ def t_find_leads(turn, sid, c, user):
 
 TOOLS = {"crm_read": turn_evidence.t_crm_read, "funnel_metrics": turn_evidence.t_funnel_metrics,
          "mini_app": lambda turn, sid, c, user: _tool_in("copy_desk", "t_mini_app")(turn, sid, c, user), "written_copy": lambda turn, sid, c, user: _tool_in("copy_desk", "t_written_copy")(turn, sid, c, user), "ad_sets": lambda turn, sid, c, user: _tool_in("adset_diagnosis", "t_ad_sets")(turn, sid, c, user),
+         "crm_setup": lambda turn, sid, c, user: _tool_in("crm_setup", "t_crm_setup")(turn, sid, c, user),
          "browse": t_browse, "research": t_research, "build": t_build, "coach": t_coach, "review_work": t_review_work, "review_call": t_review_call, "edit": t_edit,
          "creative": t_creative, "video_edit": t_video_edit, "ads_check": t_ads_check, "find_leads": t_find_leads, "run_playbook": t_run_playbook}
-LABELS = {"written_copy": "Writing", "mini_app": "Your tool", "ad_sets": "Your ad numbers", "browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Ad studio",
+LABELS = {"written_copy": "Writing", "mini_app": "Your tool", "ad_sets": "Your ad numbers", "crm_setup": "Set up your pipeline", "browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Ad studio",
           "video_edit": "Video edit", "ads_check": "Ad account", "find_leads": "Leads", "run_playbook": "Playbook"}
 
 # ---------------------------------------------------------------- whole launch: the REAL hosted assets (t1062u) -------------------------------
@@ -4825,15 +4830,20 @@ def run_turn(tid, mid, user, text):
     _quiet_tok = _mgq.QUIET.set(True)
     _th_tok = _te_th.CHAT_THREAD.set(tid)
     brief_token = offer_scope.CURRENT.set(None)
-    client_token = member_context.FOR_CLIENT.set(None); member_context.THREAD_CURRENCY.set(""); member_context.THREAD_SAID.set(())
+    client_token = member_context.FOR_CLIENT.set(None)
     turn = _live_for(tid, mid) or Turn(tid, mid, user)
     proof = turn.evidence
     token = turn_evidence.CURRENT.set(proof)
+    from . import claim_check as _cct, ctx_scope, fallback as _fbs, output_guard as _ogs, story_guard as _sgs
+    from .agents import reviewer as _rvs
     try:
-        from . import member_face
-        proof.subjects = member_face.subjects(text)
-        proof.member_input(text, current=True)
-        return _run_turn(tid, mid, user, text)
+        # PR 61 B1: this chat's currency, words, prices and names end with the turn; the next one on this thread starts without them
+        with ctx_scope.scoped(member_context.THREAD_CURRENCY, member_context.THREAD_SAID, _sgs.MEMBER_TEXT, member_data_guard.KEEP, _ogs.PROFILE, _cct.WORKED, _rvs.ASK, _fbs.KEEP_SLOTS):
+            member_context.THREAD_CURRENCY.set(""); member_context.THREAD_SAID.set(())
+            from . import member_face
+            proof.subjects = member_face.subjects(text)
+            proof.member_input(text, current=True)
+            return _run_turn(tid, mid, user, text)
     finally:
         offer_scope.CURRENT.reset(brief_token)
         turn_evidence.CURRENT.reset(token)

@@ -40,8 +40,12 @@ _agent_schedules._started = True
 # 16 Dec 2026: since a63aa9d5 the two start functions restart a timer whose thread is not alive, so the flag alone no longer
 # holds them off (that is right for the app: a dead timer must come back). Here the start functions themselves do nothing, so
 # no timer thread can exist whatever the flags say. The last test of the file still checks that none is running.
-goals.start_ticker = lambda *a, **k: None
-_agent_schedules.start = lambda *a, **k: None
+def _quiet(real):
+    def noop(*a, **k): return None
+    noop.__wrapped__ = getattr(real, "__wrapped__", real); noop._iso_quiet = True   # one layer only, as in conftest.py: a later file can still reach the real one
+    return noop
+goals.start_ticker = _quiet(goals.start_ticker)
+_agent_schedules.start = _quiet(_agent_schedules.start)
 
 @pytest.fixture(autouse=True)
 def _preconfirmed(monkeypatch):   # these tests are about the built pages; the cost card / Go ahead step has its own tests (test_phase2_pause_resume)

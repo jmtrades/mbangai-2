@@ -104,6 +104,7 @@ def _report_metric(key):
 EXAMPLE = re.compile(r"^\s*[*_># -]*(?:(?:illustrative|hypothetical|worked|fictional) example|for example|"
                      r"example[: ]|suppose |imagine |if |demo\b|target[: ])", re.I)
 SPLIT = re.compile(r"(?<=[.!?])(?=\s)|(?<=\n)")
+def _plain(line): return re.sub(r"[^a-z0-9£$€%.]+", "", line.casefold())
 DATA = {"ads_analyse", "crm_contacts", "crm_pipeline", "ghl_pipeline", "pipeline", "calendar",
         "numbers_summary", "funnel_metrics", "analytics", "booking_events", "gads_perf", "crm_week", "crm_slots", "ads_report"}
 WEB = {"research", "browse", "deep_research", "web_search", "web"}
@@ -644,9 +645,14 @@ class Evidence:
                 self.script_blocks += 1
                 return self.recovery
         result = []
+        from . import claim_check
+        worked = {_plain(x) for x in SPLIT.split(claim_check.WORKED.get())} - {""}   # sums worked out in this turn from the member's own numbers, line for line
         if '"' in text and ":" in text and not EXAMPLE.search(text):
             text = self._check_report(text)
         for part in SPLIT.split(text):
+            if _plain(part) in worked:
+                result.append(part)
+                continue
             reason = ""
             if urls(part) - self.sources: reason = "url"
             for match in CLAIM.finditer(part):

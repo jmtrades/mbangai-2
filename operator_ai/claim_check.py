@@ -91,6 +91,14 @@ _HEAD_BACK = re.compile(r"\bmy (?:own )?(?:story|journey|low point|lowest point|
 def _norm(x): return (x or "").replace("’", "'").replace("‘", "'")
 
 
+# The app's own arithmetic on the member's figures ("5.25 x $5,000 = $26,250"), set for the turn that shows it. The result is a figure
+# nobody typed, so the price check took it for an invented one and dropped the line (PR 61, B2).
+WORKED = contextvars.ContextVar("claim_check_worked", default="")
+def worked_out(text):
+    """Call before showing a calculation done here (never a model's text): its figures and wording pass the claim check this turn."""
+    WORKED.set((WORKED.get() + "\n" + (text or "")).strip())
+
+
 def _allowed_numbers(profile, member_text):
     vals = []
     for v in (profile or {}).values():
@@ -193,7 +201,7 @@ def check(text, profile=None, member_text="", money=True, mode=None):
     P0-2 (fix-all 81b79317): a slot never sits inside a sentence. See place_slots(): chat/advice drops the sentence, a build puts one
     slot on its own line, prospect-facing text never carries a slot."""
     if not text: return text, []
-    p = profile or {}
+    p = profile or {}; member_text = ((member_text or "") + "\n" + WORKED.get()).strip()
     told = " ".join(str(p.get(k) or "") for k in ("proof", "testimonials", "case_studies", "story", "origin_story", "about")) + " " + (member_text or "")
     ctx = {"told": told.strip(), "numbers": _allowed_numbers(p, member_text),
            "guarantee": _has(p, "guarantee", "guarantee_terms", "refund_policy"),

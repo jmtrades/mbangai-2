@@ -9,6 +9,20 @@ on:
   push:
     branches: [windows-local-setup, master, main, staging, 'mbang-launch-*', astra-release-123-e5cb4a63]   # G7: staging is tested before it is promoted to master
   workflow_dispatch:
+    inputs:
+      order:
+        description: "separate: one process per test file (as on every push). shared: each shard runs its files in ONE process, to find tests that depend on what ran before. shared-reverse: the same, backwards. whole: every file in one process, nothing split. repeat: only the files named below, many times over, to prove a flaky test is fixed."
+        type: choice
+        options: [separate, shared, shared-reverse, whole, repeat]
+        default: separate
+      repeat_files:
+        description: "repeat only: what to give pytest, one group per shard, groups split by |. Each group runs in one process, each time a fresh one."
+        type: string
+        default: ""
+      repeat_times:
+        description: "repeat only: how many times in a row"
+        type: string
+        default: "25"
 
 env:
   PY: "3.13"
@@ -51,14 +65,50 @@ jobs:
       - name: Build web
         run: cd web && npm ci && npm run build
       - name: Pick this shard's test files
+        env:
+          ORDER: ${{ inputs.order || 'separate' }}
+          REPEAT_FILES: ${{ inputs.repeat_files }}
         run: |
           python - <<'EOF' > shard.txt
-          import pathlib
-          files = sorted(str(p) for p in pathlib.Path("tests").glob("test_*.py"))
-          print("\n".join(files[${{ matrix.shard }}::8]))
+          import os, pathlib
+          files = sorted(str(p) for p in pathlib.Path("tests").glob("test_*.py")); n = ${{ matrix.shard }}
+          if os.environ["ORDER"] == "separate": files = files[n::8]
+          elif os.environ["ORDER"] == "whole": files = files if n == 0 else []
+          elif os.environ["ORDER"] == "repeat": files = dict(enumerate(g.split() for g in os.environ["REPEAT_FILES"].split("|"))).get(n, [])
+          else:   # neighbours stay neighbours, as in a run of the whole folder
+              files = files[len(files) * n // 8:len(files) * (n + 1) // 8]
+              if os.environ["ORDER"] == "shared-reverse": files.reverse()
+          print("\n".join(files))
           EOF
           wc -l shard.txt
+      - name: Run this shard in one process
+        if: inputs.order == 'shared' || inputs.order == 'shared-reverse' || inputs.order == 'whole'
+        env:
+          GIT_LFS_SKIP_SMUDGE: "1"
+        run: |
+          set -o pipefail   # tee must not hide a failed run
+          mkdir -p junit
+          grep -q . shard.txt || { echo "no files for this shard" | tee pytest-${{ matrix.shard }}.txt; exit 0; }
+          xargs -a shard.txt timeout 7800 python -m pytest -q -rfE --tb=short -p no:cacheprovider -o faulthandler_timeout=600 \
+            --junitxml="junit/shared-${{ matrix.shard }}.xml" 2>&1 | tee pytest-${{ matrix.shard }}.txt | tail -400
+      - name: Run this shard's files again and again
+        if: inputs.order == 'repeat'
+        env:
+          GIT_LFS_SKIP_SMUDGE: "1"
+          TIMES: ${{ inputs.repeat_times }}
+        run: |
+          report=pytest-${{ matrix.shard }}.txt; mkdir -p junit
+          grep -q . shard.txt || { echo "no files for this shard" | tee "$report"; exit 0; }
+          bad=0
+          for i in $(seq 1 "$TIMES"); do
+            rc=0; xargs -a shard.txt timeout 1800 python -m pytest -q -rfE --tb=short -p no:cacheprovider -o faulthandler_timeout=600 > one.txt 2>&1 || rc=$?
+            echo "run $i of $TIMES: rc=$rc $(tail -1 one.txt)" | tee -a "$report"
+            if [ "$rc" -ne 0 ]; then bad=$((bad + 1)); cat one.txt; fi
+          done
+          echo "$((TIMES - bad)) of $TIMES runs passed" | tee -a "$report"
+          [ "$bad" -eq 0 ]
       - name: Run Python tests with isolated reports
+        if: inputs.order != 'shared' && inputs.order != 'shared-reverse' && inputs.order != 'whole' && inputs.order != 'repeat'
         env:
           # The watchdog test clones this checkout. Only the container workflow needs the LFS payloads.
           GIT_LFS_SKIP_SMUDGE: "1"

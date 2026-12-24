@@ -72,6 +72,11 @@ def parse_lead(text):
 OUTREACH_TO = re.compile(r"\b(?:draft|write|prepare|create)\s+(?:me\s+)?(?:an?\s+|the\s+|my\s+)?(?:first\s+|cold\s+|short\s+)?"
                          r"(?:outreach|opener|opening message|dm|message|email|cold email|intro(?:duction)?)(?:\s+(?:message|email|dm))?\s+(?:to|for)\s+(?P<who>[^\n.?!]{2,120})", re.I)
 
+# "a UK dental implant clinic", "dentists", "gym owners": who the message is written for, not one lead's name (PR 61, section D)
+_KIND = re.compile(r"(?:an?|one)\s+(?!.*\b(?:called|named)\b)|(?:[a-z0-9&/-]+\s+){0,4}(?:owners|coaches|consultants|trainers|therapists|founders|freelancers|creators|agents|realtors|lawyers|doctors|dentists|"
+                   r"physios|surgeons|accountants|contractors|roofers|plumbers|builders|agencies|clinics|practices|gyms|studios|salons|shops|stores|restaurants|firms|brands|businesses|companies|startups|"
+                   r"teams|leads|prospects|clients|customers|people)\b")
+
 def outreach_target(text):
     """The lead named in a 'draft outreach to <lead>' ask, in a member workspace; None otherwise (owner workspace keeps its own route)."""
     from . import tenancy as _tn
@@ -81,6 +86,7 @@ def outreach_target(text):
     who = m.group("who").strip()
     em = EMAIL.search(who) or EMAIL.search(text or "")
     if re.match(r"(?:my|our|the|all|every|each|some|these|those|new|cold|warm)\b", who, re.I) and not em: return None   # "to my list" / "for cold leads": a system, not one lead
+    if _KIND.match(who) and not em: return None
     name = re.split(r"\s+(?:about|re|regarding|who|that|at|from|on|offering|asking|saying|,)\b|[,(]", EMAIL.sub("", who), maxsplit=1)[0].strip(" -:'\"")
     name = " ".join(name.split()[:5])
     if not name and em: name = em.group(0).split("@")[0].replace(".", " ").title()

@@ -141,6 +141,15 @@ def language(text):
     return ((m["how"] or "").strip() + " " + m["l"]).strip().title()
 
 
+_PASTED = re.compile(r"^\W*(?:(?:please|can\s+you|could\s+you)\s+)?translate\s+(?:(?:this|the\s+following|these)\s+(?:\w+\s+)?)?(?:in)?to\s+(?P<l>[a-z]+)\s*(?::|\n)\s*(?P<text>\S.*)$", re.I | re.S)
+
+
+def _pasted(text):
+    """("Spanish", the words) for "translate this to Spanish: ...", else ("", "")."""
+    m = _PASTED.match(str(text or ""))
+    return (m["l"].title(), m["text"].strip()) if m and m["l"].lower() in _LANGS else ("", "")
+
+
 def _last_draft(turn, user):
     """(text, deliverable or None) of the newest draft in this chat."""
     from . import agent, mbang
@@ -152,16 +161,20 @@ def _last_draft(turn, user):
             if full and (full.get("markdown") or "").strip(): return full["markdown"], full
         t = str(h.get("text") or "").strip()
         t = re.split(r"\n+Nothing has been sent or built\.", t)[0].strip()
-        if len(t.split()) >= 8 and not re.match(r"I (?:can't|couldn't|translated)\b", t): return t, None
+        if len(t.split()) >= 8 and not re.match(r"I (?:can['\u2019]t|couldn['\u2019]t|translated|don['\u2019]t have a draft|need the AI switched on)\b", t): return t, None
     return "", None
 
 
 def translate(turn, user, text):
-    """"translate to Spanish" after a draft: the whole draft in that language, nothing else changed. False when it isn't that, or there is no draft."""
-    lang = language(text)
+    """"translate to Spanish" after a draft: the whole draft in that language, nothing else changed. Pasted words work too. False when it isn't that."""
+    lang, draft = _pasted(text); pasted = bool(draft); doc = None
+    lang = lang or language(text)
     if not lang or getattr(turn, "att_kinds", None): return False
-    draft, doc = _last_draft(turn, user)
-    if not draft: return False
+    if not pasted: draft, doc = _last_draft(turn, user)
+    if not draft:   # PR 61: this fell through to the off-topic reply
+        turn.emit({"t": "plan", "how": "write", "tools": []})
+        turn.say(f"I don't have a draft in this chat to translate yet. Send \"translate this to {lang}:\" with the words after it, or ask again in the chat that has the draft.", pace=False)
+        return True
     from . import agent, mbang
     turn.emit({"t": "plan", "how": "write", "tools": ["Writing"]}); turn.keep_slots = True; turn.claims_trusted = True
     turn.step("tr", label=f"Translating into {lang}", status="running", tool="written_copy")
@@ -171,7 +184,7 @@ def translate(turn, user, text):
     if len(out.split()) < 0.4 * len(draft.split()) and lang not in ("Chinese", "Mandarin", "Cantonese", "Japanese", "Thai"): out = ""
     if not out:
         _free(); turn.step("tr", label="Not translated", status="blocked", tool="written_copy")
-        turn.say(f"I couldn't translate your last draft into {lang} just now, so it's unchanged and nothing was charged. Send \"translate to {lang}\" again in a minute.", pace=False)
+        turn.say(f"I couldn't translate {'that' if pasted else 'your last draft'} into {lang} just now, so it's unchanged and nothing was charged. Send {'the same message' if pasted else f'\"translate to {lang}\"'} again in a minute.", pace=False)
         return True
     if doc:
         owner = agent._ownf(user); ver = mbang._next_version(doc, owner)

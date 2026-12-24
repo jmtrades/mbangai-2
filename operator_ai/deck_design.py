@@ -771,13 +771,14 @@ def _remember(username, key, sig):
 LOOKS_KEPT = 16                            # how many recent looks a new deck is kept apart from
 APART_MAX = 0.55                           # a candidate must score at or under this against each (layout mix counted as identical)
 APART_NONCES = 6                           # how many of the member's alternative palettes are tried
-_LOOKS_READY = False
+_LOOKS_READY = None                        # the registry file the table was made in: another data folder needs its own
 
 def _looks_table():
     global _LOOKS_READY
     from . import tenancy
-    if not _LOOKS_READY:
-        tenancy.reg_exec("CREATE TABLE IF NOT EXISTS deck_looks(id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, sig TEXT)", write=True); _LOOKS_READY = True
+    at = str(tenancy.root())
+    if _LOOKS_READY != at:
+        tenancy.reg_exec("CREATE TABLE IF NOT EXISTS deck_looks(id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, sig TEXT)", write=True); _LOOKS_READY = at
     return tenancy
 
 def looks(n=LOOKS_KEPT):
