@@ -22,6 +22,13 @@ def test_an_invented_past_is_left_out(claim):
     assert claim not in out and "Start with referrals." in out and "Then call your last five clients." in out
 
 
+def test_a_made_up_fact_goes_with_its_lead_in():
+    """Found by the release gate: "As you told me on our last call, your webinar had 90 people" lost the lead-in and kept the invented number."""
+    for bad in ("As you told me on our last call, your webinar had 90 people.", "As you mentioned, you have two sales teams, so split the list."):
+        assert ev(SAID).check("Start with referrals. " + bad + " Then call your last five clients.").split() == "Start with referrals. Then call your last five clients.".split()
+    assert ev(SAID).check("As we discussed, your first line has to earn the second.") == "Your first line has to earn the second."
+
+
 def test_only_the_invented_lead_in_goes():
     assert ev(SAID).check("As you mentioned last time, fix the landing page headline first.") == "Fix the landing page headline first."
     assert ev("", first=True).check("In our last call, we set the plan. Book five calls today.").strip() == "Book five calls today."

@@ -14,6 +14,7 @@ PAST = re.compile(rf"\b{_WHEN}\b", re.I)
 STATUS = re.compile(r"\byour\s+(?P<what>spot|seat|place|slot|booking|call|session|application|interview)\s+(?:is|isn['’]?t|is\s+not|has(?:n['’]?t)?(?:\s+not)?(?:\s+been)?|was)\s+(?:(?:not|now|still|already|yet|been|all)\s+){0,3}(?:confirmed|reserved|booked|held|secured|approved|cancelled)\b", re.I)
 THEIRS = re.compile(r"\b[Yy]our\s+(?P<what>(?:[\w&-]+\s+){1,5}?)(?:offers?|programmes?|programs?|courses?|packages?|memberships?|services)\b")
 EVENT = re.compile(r"\b(?:your|the)\s+(?:last|previous|most\s+recent|recent|first)\s+(?P<what>webinar|launch|campaign|workshop|challenge|live\s+event|masterclass)\b", re.I)   # B9: "your last webinar did well"
+_ABOUT_THEM = re.compile(r"(?:your\s+(?:[\w&'’-]+\s+){1,4}?(?:is|isn['’]?t|was|wasn['’]?t|are|were|had|has|have|got|made|did|sold|closed|hit|brought|costs?|earned|runs?|ran)|you(?:['’]ve|['’]re|\s+(?:had|have|are|were|got|made|sold|closed|hit|ran|run|charge|charged|sell|earned|earn|did)))\b(?!\s+to\b)", re.I)
 _LOOSE = re.compile(r"\b(?:if|once|when|whether|unless|until|in case)\s+(?:you|we)\b|\b(?:tell|ask|remind|say\s+to|email|text|send)\s+(?:them|him|her|the)\b", re.I)
 
 
@@ -55,7 +56,9 @@ def fix(sentence, texts, first=False):
     if lead:
         rest = s[lead.end():]
         if first and PAST.search(lead[0]) and re.match(r"(?:we|you)\b(?!\s+(?:can|should|could|need|want|will|have to)\b)", rest, re.I): return ""   # "in our last call, we set the plan": there was no last call
-        if (first and PAST.search(lead[0])) or not _held(rest, said if re.search(r"\byou\b|\byou['’]", lead[0], re.I) else text): s = lead[1] + rest[:1].upper() + rest[1:]
+        if (first and PAST.search(lead[0])) or not _held(rest, said if re.search(r"\byou\b|\byou['’]", lead[0], re.I) else text):
+            if _ABOUT_THEM.match(rest) and not _held(rest, said): return ""   # "As you told me, your webinar had 90 people": without the lead-in it is still a made-up fact
+            s = lead[1] + rest[:1].upper() + rest[1:]
         return s
     m = SAID.search(s)
     if m and _held(m["what"], said if m[0].lower().startswith("you") else text) is False: return ""
