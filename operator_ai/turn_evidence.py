@@ -392,6 +392,7 @@ class Evidence:
         self.facts, self.receipts = {}, []     # A4: (value, unit) -> sources; what was really done, with its object and tool
         self.copy_ask = False                   # the reply is a piece of copy: its "you" is the reader, not the member
         self.withheld, self.whole, self.needs = [], "", {}
+        self.past = None                        # A6.3: () -> (what this member said or saved, is this their first chat); read only when a reply claims a shared past
         self.foreign = {}                       # A6.1: {value: whose} figures that belong to a client, not to who this reply is about
 
     def fact(self, raw, source):
@@ -426,6 +427,19 @@ class Evidence:
             for b in base:
                 if b and (near(a - b) or near(a / b) or near(a * b / 100) or near(100 * a / b) or (n > 10 and (near(a * b) or near(a + b)))): return True
         return False
+
+    def shared(self, part):
+        """"You told me", "we discussed", "your spot is confirmed": kept only when this member's own records hold it."""
+        from . import shared_history as SH
+        if ledger_mode() == "off" or self.copy_ask or self.past is None or EXAMPLE.search(part) or not any(rx.search(part) for rx in (SH.LEAD, SH.SAID, SH.PAST, SH.STATUS, SH.THEIRS)): return part
+        if SH.STATUS.search(part) and any(re.search(r"book|calend|appoint|call|queue|approv", str(k), re.I) for k in [*self.ok, *(r["kind"] for r in self.done())]): return part   # read from the calendar this turn
+        if callable(self.past): self.past = self.past()
+        kept = SH.fix(part, *self.past)
+        if kept != part and ledger_mode() == "shadow":
+            from . import guard_events
+            guard_events.record("shared_history", "shadow", "history")
+            return part
+        return kept
 
     def misplaced(self, sentence):
         """States a figure that belongs to a different business, without naming that business."""
@@ -810,6 +824,13 @@ class Evidence:
                 result.append(part)
                 continue
             reason = ""
+            kept = self.shared(part)
+            if kept != part:
+                if self.gate != "blocked": self.gate, self.reason = "rewritten", "history"
+                if not kept.strip():
+                    self.withheld.append((sum(map(len, result)), part))
+                    continue
+                part = kept
             if urls(part) - self.sources: reason = "url"
             for match in CLAIM.finditer(part):
                 reason = reason or self._claim(match, part)

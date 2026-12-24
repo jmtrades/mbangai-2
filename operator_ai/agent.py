@@ -4921,6 +4921,11 @@ def _run_turn(tid, mid, user, text):
         _u = user.get("username"); _said = whose_fact.learn(_u, getattr(turn, "raw_text", None) or text, tid, member_context.FOR_CLIENT.get())
         turn.evidence.foreign = whose_fact.foreign(_u, "" if _said["correction"] else text, member_context.FOR_CLIENT.get())
         turn.figures_said = _said
+        def _past(u=_u, c=member_context.FOR_CLIENT.get()):   # A6.3: read only if a reply says "you told me" or "we discussed"
+            from . import shared_history
+            seen = db.q("SELECT COUNT(*) AS n FROM messages WHERE role='user' AND thread_id IN (SELECT id FROM threads WHERE username=?)", (u,), one=True)
+            return shared_history.records(u, tid, c), (seen["n"] if seen else 0) <= 1
+        turn.evidence.past = _past
     except Exception: guard_events.crashed("figure_owners")
     try: member_context.THREAD_SAID.set(tuple(h["text"][:4000] for h in _prior_turns(tid, 30) if h["role"] == "user" and h.get("text") and h["text"] != text))   # v6 P2-9
     except Exception: traceback.print_exc()
