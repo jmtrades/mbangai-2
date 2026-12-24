@@ -422,8 +422,9 @@ class Turn:
             if proof.member and ev.get("t") in ("step", "status"):
                 from . import member_face
                 ev = {k: member_face.assistant_text(v) if k in ("detail", "label", "text") else v for k,v in ev.items()}
-            if ev.get("t") in ("delta", "final_text") and ev.get("text"):
+            if ev.get("t") in ("delta", "final_text") and ev.get("text") and not ev.get("checked"):   # A3: the finished text was checked in English; it may be in the member's language now
                 ev = {**ev, "text": _final_check(proof, ev["text"], ev["t"] == "delta")}
+        if "checked" in ev: ev = {k: v for k, v in ev.items() if k != "checked"}
         if ev.get("t") == "card" and ev.get("kind") == "sources" and _member_facing(getattr(self, "user", None)):
             from . import attribution as _at   # live-fixes-4: a member is never told which lesson advice comes from: no sources card at all;
             raw = [x for x in (ev.get("items") or []) if isinstance(x, dict)]   # the true sources still go to the owner-only log
@@ -596,11 +597,30 @@ class Turn:
         except Exception: guard_events.crashed("renumber")
         proof = self.__dict__.get("evidence")
         before = proof.script_blocks if proof else 0
-        self.emit({"t": "delta", "text": out}, save=save)
+        out = Turn._hold(self, out)
+        if out: self.emit({"t": "delta", "text": out}, save=save)
         if proof and proof.script_blocks > before:
             # Drop the rest of this unwanted script, even when the model streams
             # the next line separately. A fresh say/stream gets a fresh guard.
             g._off_topic = True
+
+    def _hold(self, out):
+        """A3: a sentence that says something was done, with nothing on this turn to back it, isn't shown while it streams. It is kept with its
+        place: the tool's receipt may still arrive. _finish puts it back and its own checks, which then have the whole turn, decide."""
+        from . import action_claims as _ac, claims_ready as _cr
+        try:
+            if not (_ac.CLAIM.search(out) or _cr.CLAIM.search(out)): return out
+            shown = ""
+            for s in _ac.SENT.findall(out):
+                if s.strip() and (_ac.unbacked(s, self) or _cr.scrub(s, self.events) != s):
+                    self.__dict__.setdefault("_held", []).append((len(getattr(self, "text", "") or "") + len(shown), s))
+                else: shown += s
+            return shown
+        except Exception:
+            guard_events.crashed("stream_claims"); return guard_events.safe_actions(out) if guard_events.safe_actions(out) == out else ""
+
+    def _release(self):
+        for at, s in reversed(self.__dict__.pop("_held", None) or []): self.text = self.text[:at] + s + self.text[at:]
 
     def say(self, text, pace=True, facts="", post=None):
         """Show a line as a stream (pacing only). Every segment passes the meaning guard before it is emitted. -> the text shown."""
@@ -672,6 +692,7 @@ class Turn:
             u = ((ev.get("site") or {}).get("published") or {}).get("url") if ev.get("t") == "card" and ev.get("kind") == "site" else None
             if u and status == "done" and u not in (self.text or ""): self.say(f"Live link: {u}", pace=False)
         start = self.text
+        if status == "done": Turn._release(self)
         _ge = guard_events
         def run(name, fn, **k): self.text = _ge.run_guard(name, fn, self.text, **k)   # A2: a crash is logged, recorded and never silent
         events, own = (getattr(self, "events", None) or []), getattr(self, "user_text", "") or ""
@@ -778,10 +799,6 @@ class Turn:
             def _sign(t):
                 from . import signoff as _so; return _so.fix(t, getattr(self, "user", None))
             run("signoff", _sign)
-        if status == "done" and self.text and getattr(self, "user_text", None):   # t980u: answer in the language the member wrote in
-            def _lang(t):
-                from . import reply_lang as _rl; return _rl.apply(t, self.user_text, self.user.get("_reply_language"))[0]
-            run("reply_language", _lang)
         if status == "done" and self.text:   # live 300: no scrap left behind by a guard ("USD." opener, "using s."), no bracket placeholder or left-out note in an answer
             def _tidy(t):
                 from . import reply_tidy as _rty, meaning_guard as _mgn
@@ -793,9 +810,13 @@ class Turn:
             self.text = _final_check(proof, self.text)
             if proof.gate == "blocked" and self.__dict__.get("charge_box") is not None:
                 self.charge_box["closed"] = True
+        if status == "done" and self.text and getattr(self, "user_text", None):   # t980u: answer in the language the member wrote in. A3: last, on the checked English draft; it keeps every figure and link or keeps the English
+            def _lang(t):
+                from . import reply_lang as _rl; return _rl.apply(t, self.user_text, self.user.get("_reply_language"))[0]
+            run("reply_language", _lang)
         if self.text != start:
             self.stream_fixups = getattr(self, "stream_fixups", 0) + 1
-            self.emit({"t": "final_text", "text": self.text, "orig": len(start)})
+            self.emit({"t": "final_text", "text": self.text, "orig": len(start), "checked": True})
         if status == "done":   # t214: a finished reply never leaves a step spinning ('Clients' stuck on running)
             for _sid, _st in list((self.__dict__.get("_step_status") or {}).items()):
                 if _st == "running": self.step(_sid, status="done")

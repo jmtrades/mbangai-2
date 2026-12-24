@@ -151,6 +151,16 @@ HONEST = {
     "refunded": "Nothing was refunded: I can't issue refunds from chat. Use the \"I'm stuck\" button to send the request to support, with the payment date and amount.",
 }
 
+def unbacked(sentence, turn, queue_before=None):
+    """The kinds of change this sentence claims that the turn has no record of (empty: it may be shown)."""
+    if not CLAIM.search(sentence or "") or getattr(turn, "claims_trusted", False): return set()
+    ks = claims(sentence)
+    if "turned_off" in ks:
+        if APPROVALS.search(sentence): return {"approvals"}
+        ks.discard("turned_off"); ks.add("updated")
+    if not ASKED.search(getattr(turn, "raw_text", None) or getattr(turn, "user_text", None) or ""): ks = {k for k in ks if k in STRICT}
+    return ks - evidence(turn, turn.__dict__.get("queue_before") if queue_before is None else queue_before) if ks else set()
+
 _ACK = re.compile(r"^(?:done|all done|sorted|all set|understood|sure|ok(?:ay)?|got it|no problem|absolutely|on it|consider it done|anything else\??|perfect|great)[.!…,:]*$", re.I)
 _OPEN_NOW = re.compile(r"\banyone with the link can (?:open|see|view) it\b|\bopen to the public\b", re.I)
 
