@@ -188,6 +188,8 @@ def presentation(value, *, public_subjects=(), revision_history=False):
         value = _GREET_HOLE.sub(lambda m: m[1] + m[2].upper(), value)
         s = _INTERNAL.sub("", value)
     if s != value: s = close_holes(s)
+    from .voice_style import MEMBER_IDENTITY, PROGRAMME_DISCLOSURE
+    s = s.replace(PROGRAMME_DISCLOSURE.split(". ", 1)[0] + ".", MEMBER_IDENTITY.split(". ", 1)[0] + ".")   # B9: saved chats and the greeting hold the old line; it is shown whole, never as "built on the guidance"
     for pattern,replacement in _DISPLAY:
         s = pattern.sub(replacement,s)
     s = clean_text.our_team(s)

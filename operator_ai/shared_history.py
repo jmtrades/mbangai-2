@@ -13,6 +13,7 @@ SAID = re.compile(rf"\b{_WHO}\s+(?:that\s+)?(?P<what>[^.?!\n]+)", re.I)
 PAST = re.compile(rf"\b{_WHEN}\b", re.I)
 STATUS = re.compile(r"\byour\s+(?P<what>spot|seat|place|slot|booking|call|session|application|interview)\s+(?:is|isn['’]?t|is\s+not|has(?:n['’]?t)?(?:\s+not)?(?:\s+been)?|was)\s+(?:(?:not|now|still|already|yet|been|all)\s+){0,3}(?:confirmed|reserved|booked|held|secured|approved|cancelled)\b", re.I)
 THEIRS = re.compile(r"\b[Yy]our\s+(?P<what>(?:[\w&-]+\s+){1,5}?)(?:offers?|programmes?|programs?|courses?|packages?|memberships?|services)\b")
+EVENT = re.compile(r"\b(?:your|the)\s+(?:last|previous|most\s+recent|recent|first)\s+(?P<what>webinar|launch|campaign|workshop|challenge|live\s+event|masterclass)\b", re.I)   # B9: "your last webinar did well"
 _LOOSE = re.compile(r"\b(?:if|once|when|whether|unless|until|in case)\s+(?:you|we)\b|\b(?:tell|ask|remind|say\s+to|email|text|send)\s+(?:them|him|her|the)\b", re.I)
 
 
@@ -46,6 +47,10 @@ def fix(sentence, texts, first=False):
         from .agent_deep_research import _NOT_PERSON, _term
         named = [w for w in re.findall(r"[A-Z][\w&-]+", m["what"]) if not _NOT_PERSON.match(w) and not _term(w)]
         if named and not any(re.search(rf"(?<!\w){re.escape(w)}", text, re.I) for w in named): return ""
+    m = EVENT.search(s)
+    if m and not re.search(r"\b(?:if|any|ever|unless|send|invite|email)\b", s, re.I) and not re.search(rf"\b{m['what'].split()[-1]}", said, re.I):
+        lead = re.match(rf"\W*(?:after|since|based\s+on|following|from|given)\b[^,\n]*{re.escape(m[0])}[^,\n]*,\s*", s, re.I)
+        return s[lead.end():][:1].upper() + s[lead.end():][1:] if lead else ""
     lead = LEAD.match(s)
     if lead:
         rest = s[lead.end():]

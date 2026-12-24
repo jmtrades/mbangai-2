@@ -18,7 +18,8 @@ def early(turn, text, user, tid=None):
     """True = answered here (the caller finishes the turn)."""
     try:
         from . import brand_copy
-        a = brand_copy.identity_answer(text)
+        from .agent import _member_facing
+        a = brand_copy.identity_answer(text, member=_member_facing(user))
         if a:
             turn.emit({"t": "plan", "how": "identity", "tools": []}); turn.say(a); return True
     except Exception: traceback.print_exc()

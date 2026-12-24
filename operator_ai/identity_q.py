@@ -63,7 +63,7 @@ def answer(programme=None):
         except Exception:
             programme = False
     who = ("I'm MBang AI, your AI assistant for business." if programme else
-           "I'm MBang AI, an AI assistant for coaching and course businesses.")
+           "I'm MBang AI, an AI assistant for your business.")
     return (who + " I'm not a person and I don't speak for anyone. The AI services I run on are chosen and managed by MBang AI, and I don't "
             "name or compare them. Nothing I write goes out without your approval, and this answer cost nothing. What do you want built first?")
 
