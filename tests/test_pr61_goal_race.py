@@ -158,24 +158,34 @@ def test_waiting_for_an_approval_does_not_use_up_the_goals_steps(http):
     """The runner looks at a waiting step every minute. Each look counted as a step, so after 25 minutes the rest of the plan was skipped
     ("stopped: the step limit") with the card still on show, and approving it did nothing. The runner's clock here moves on 40 minutes."""
     from operator_ai import tenancy
-    c = http; gid = _new(c); v, cards = _waiting(c, gid); t = time.time(); looks = []; real = goals._exec_step
-    mine = [x for x in tenancy.all_tenants() if x.get("kind") != "owner" and not x.get("legacy")]; assert len(mine) == 1, mine
-    def look(r, sid): looks.append(sid); return real(r, sid)
+    c = http; mine = [x for x in tenancy.all_tenants() if x.get("kind") != "owner" and not x.get("legacy")]; assert len(mine) == 1, mine
+    # goals left waiting by the tests above share the workspace's slots, and with the clock this far on they are always due: stop them first
+    with tenancy.use(mine[0]): GE.init(); left = [g["id"] for g in db.q("SELECT id, status FROM ge_goals") if g["status"] not in GE.FINAL]
+    for g in left: assert c.post(EP + f"/{g}/cancel").status_code == 200
+    gid = _new(c); v, cards = _waiting(c, gid); t = time.time(); looks = []; real = goals._exec_step   # looks: at this goal's steps only
+    def look(r, sid):
+        if r == rid: looks.append(sid)
+        return real(r, sid)
     def minute(i):
-        goals.tick(t + 61 * i)
-        with tenancy.use(mine[0]): assert goals.wait_idle(rid, time.monotonic() + 20)
+        """The runner passes until it has looked at every waiting step (the app's own runner may have just taken one of them)."""
+        n, until = len(looks), time.monotonic() + 60
+        while not waiting <= set(looks[n:]):
+            assert time.monotonic() < until, f"minute {i}: only looked at {looks[n:]} of {waiting}"
+            goals.tick(t + 61 * i)
+            with tenancy.use(mine[0]): assert goals.wait_idle(rid, until)
     def used():
         with tenancy.use(mine[0]): return json.loads(db.q("SELECT used FROM goal_runs WHERE id=?", (rid,), one=True)["used"])["steps"]
     steps = lambda: {s["id"]: s["status"] for s in c.get(EP + f"/{gid}").json()["plan"]["steps"]}
     with tenancy.use(mine[0]): rid = db.q("SELECT run_id FROM ge_plans WHERE goal_id=? AND version=?", (gid, v["version"]), one=True)["run_id"]
-    before, was = used(), steps(); assert was["crm_fields"] == "waiting_approval"
+    with tenancy.use(mine[0]): waiting = {r["id"] for r in db.q("SELECT id FROM goal_steps WHERE run_id=? AND status='waiting_approval'", (rid,))}
+    before, was = used(), steps(); assert was["crm_fields"] == "waiting_approval" and waiting
     with pytest.MonkeyPatch.context() as m:
         m.setattr(goals, "_exec_step", look)
         for i in range(1, 41): minute(i)
-    assert steps() == was and used() == before
-    assert len(looks) >= 80, "control: the runner really did look more often than the goal has steps"
-    with tenancy.use(mine[0]): db.decide(cards[0], "approved", by="pr61-boss")   # and the approval still moves the goal on
-    minute(41); assert steps()["crm_fields"] == "done"
+        assert steps() == was and used() == before
+        assert len(looks) >= 80, "control: the runner really did look more often than the goal has steps"
+        with tenancy.use(mine[0]): db.decide(cards[0], "approved", by="pr61-boss")   # and the approval still moves the goal on
+        minute(41); assert steps()["crm_fields"] == "done"
 
 
 def test_a_step_being_looked_at_again_is_still_waiting(monkeypatch):

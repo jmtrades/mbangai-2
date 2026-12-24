@@ -2,6 +2,8 @@
 that second), and then every turn for the next 30 s was held with "re-checking" although the provider was healthy again (tester: the
 fake provider's call count stayed flat until a 35 s wait). Now the wait between key checks starts at 1 s and doubles per failed check.
 Same real ledger (cap $1.00) and loopback provider stand-in as tests/test_fix53_c01_provider_recovery.py."""
+import time
+
 import pytest
 
 from operator_ai import ai_ledger, llm
@@ -36,8 +38,17 @@ def test_turn_two_seconds_after_a_failed_recheck_reaches_the_provider(provider):
     assert ai_ledger.budget_status()["state"] == "ACTIVE"
 
 
-def test_backoff_doubles_while_the_provider_stays_down(provider):
+class _StillClock:
+    """llm's clock, standing still: only _age() moves time on. On a slow machine more than the first 1 s wait passed between two calls that
+    are meant to be back to back, and the second one rightly checked again."""
+    def __init__(self): self.now = time.time()
+    def time(self): return self.now
+    def __getattr__(self, name): return getattr(time, name)
+
+
+def test_backoff_doubles_while_the_provider_stays_down(provider, monkeypatch):
     client("owner")
+    monkeypatch.setattr(llm, "time", _StillClock())
     llm._sup.update(at=llm.time.time(), fails=0)
     provider.codes = [500] * 50
     probes = lambda: len([c for c in provider.calls if c.get("max_tokens") == 1])
