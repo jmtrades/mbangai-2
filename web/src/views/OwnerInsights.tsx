@@ -248,6 +248,7 @@ export default function OwnerInsights(_: { me: Me; go: (k: string) => void }) {
       <PageHeader title="Members and usage" subtitle="Who signed up, who is using it, what they use, what it costs you and what it earns. Real members only unless you tick test accounts." actions={toggle} />
       {s.error ? <ErrorBox error={s.error} /> : !s.data ? <LoadingOrSlow label="Loading your dashboard…" className="h-44" onRetry={s.reload} /> : <Overview d={s.data} />}
       <Members inc={inc} />
+      <ReplyChecks inc={inc} />
       {s.data && (
         <Card>
           <CardHeader title="What isn't recorded" subtitle="So you know what these numbers can't show." />
@@ -255,6 +256,37 @@ export default function OwnerInsights(_: { me: Me; go: (k: string) => void }) {
           {s.data.privacy && <p className="mt-3 text-[12.5px] text-muted-foreground">{s.data.privacy}</p>}
         </Card>)}
     </>
+  );
+}
+
+interface GuardRow { guard: string; rewritten: number; blocked: number; error: number; error_rate_pct: number }
+interface GuardWindow { turns: number; rows: GuardRow[] }
+/** What the checks on each chat reply did. Counts only: which check, how often it changed, blocked or crashed. */
+function ReplyChecks({ inc }: { inc: number }) {
+  const g = useAsync(() => api<{ day: GuardWindow; week: GuardWindow }>(`/api/owner/insights/guards?include_test=${inc}`), [inc]);
+  const day = new Map((g.data?.day.rows || []).map((r) => [r.guard, r]));
+  return (
+    <Card data-testid="insights-guards">
+      <CardHeader title="Reply checks" subtitle={g.data ? `${n(g.data.day.turns)} replies checked in 24 hours, ${n(g.data.week.turns)} in 7 days. Counts only, never chat text.` : "What the checks on each chat reply changed, blocked or failed to run."} />
+      {g.error ? <ErrorBox error={g.error} /> : !g.data ? <LoadingOrSlow label="Loading reply checks…" onRetry={g.reload} />
+        : !g.data.week.rows.length ? <p className="text-[13px] text-muted-foreground">No check has changed or blocked a reply in the last 7 days.</p> : (
+        <div className="max-w-full overflow-x-auto">
+          <table className="w-full min-w-[620px] text-left text-[13px]">
+            <thead className="text-[12px] text-muted-foreground"><tr>
+              {["Check", "Changed 24h", "Blocked 24h", "Crashed 24h", "Changed 7d", "Blocked 7d", "Crashed 7d", "Crash rate 7d"].map((h, i) => <th key={h} className={cn("py-2 pr-3 font-medium", i && "text-right")}>{h}</th>)}
+            </tr></thead>
+            <tbody>{g.data.week.rows.map((r) => {
+              const d = day.get(r.guard);
+              return (
+                <tr key={r.guard} className="border-t border-rule">
+                  <td className="py-2 pr-3">{r.guard.replace(/_/g, " ")}</td>
+                  {[d?.rewritten || 0, d?.blocked || 0, d?.error || 0, r.rewritten, r.blocked, r.error].map((v, i) => <td key={i} className={cn("py-2 pr-3 text-right tabular-nums", i % 3 === 2 && v > 0 && "font-medium text-bad")}>{n(v)}</td>)}
+                  <td className="py-2 pr-3 text-right tabular-nums">{r.error_rate_pct}%</td>
+                </tr>);
+            })}</tbody>
+          </table>
+        </div>)}
+    </Card>
   );
 }
 

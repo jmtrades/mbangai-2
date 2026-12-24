@@ -15,7 +15,7 @@ import contextvars, hashlib, urllib.parse, json, re, threading, time, traceback
 from . import db, llm, mbang, threads, tenancy, guardrails, voice_style, browse, usage, member_context, member_data_guard
 from .runtime import scrub, scrub_persona
 
-from . import turn_evidence, offer_scope
+from . import turn_evidence, offer_scope, guard_events
 
 SOURCE = "agent"
 MAX_CALLS = 4
@@ -4834,6 +4834,7 @@ def run_turn(tid, mid, user, text):
     turn = _live_for(tid, mid) or Turn(tid, mid, user)
     proof = turn.evidence
     token = turn_evidence.CURRENT.set(proof)
+    seen = guard_events.turn(tid, mid); box = seen.__enter__()   # A1: what the guards did on this reply, written when it ends
     from . import claim_check as _cct, ctx_scope, fallback as _fbs, output_guard as _ogs, story_guard as _sgs
     from .agents import reviewer as _rvs
     try:
@@ -4848,6 +4849,11 @@ def run_turn(tid, mid, user, text):
         offer_scope.CURRENT.reset(brief_token)
         turn_evidence.CURRENT.reset(token)
         proof.log()
+        try:
+            if proof.member and proof.gate != "pass": guard_events.record("grounding", proof.gate, proof.reason)
+            did = {r[5] for r in box["rows"]}
+            guard_events.record(guard_events.TURN, next((a for a in ("error", "blocked", "rewritten") if a in did), "pass"))
+        finally: seen.__exit__(None, None, None)
         member_context.FOR_CLIENT.reset(client_token)
         _te_th.CHAT_THREAD.reset(_th_tok)
         _mgq.QUIET.reset(_quiet_tok)

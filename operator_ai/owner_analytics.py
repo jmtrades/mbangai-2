@@ -579,6 +579,16 @@ def members_csv(include_test: int = 0, q: str = "", sort: str = "signed_up", des
                     headers={"Content-Disposition": 'attachment; filename="mbang_members.csv"', "Cache-Control": "no-store"})
 
 
+@router.get("/api/owner/insights/guards")
+def guard_counts(include_test: int = 0, u=Depends(signed_in)):
+    """What the reply checks did in the last 24 hours and 7 days: counts per check, never a word of any chat."""
+    _gate(u)
+    from . import guard_events
+    now = time.time()
+    keep = None if include_test else {s["id"] for s in scans(now) if not s.get("test")}
+    return {"generated": now, "include_test": bool(include_test), "day": guard_events.counts(now, 24, keep), "week": guard_events.counts(now, 168, keep)}
+
+
 TIMELINE_SKIP = ("setting_changed",)
 
 

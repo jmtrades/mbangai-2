@@ -734,7 +734,10 @@ class Evidence:
                     reason=self.reason, latency_ms=round((time.monotonic()-self.start)*1000))
 
     def log(self):
-        LOG.info("turn_grounding %s", json.dumps(self.report(), separators=(",", ":")))
+        report = self.report()
+        from . import guard_events
+        guard_events.line("turn_grounding", report)   # stdout: the web server's own handler writes to stderr
+        LOG.info("turn_grounding %s", json.dumps(report, separators=(",", ":")))
 
 
 def model_used(model):
