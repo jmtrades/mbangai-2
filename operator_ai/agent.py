@@ -5635,8 +5635,13 @@ def _memory_turn(turn, text, user):
     """'remember …' / 'forget …' / 'what do you know about my business' are answered straight from the user's private memory."""
     from . import agent_memory
     if len(text) > 320 or "[Attached " in text: return False
-    m = REMEMBER.match(text)
+    from . import remember_ask
+    m = REMEMBER.match(text) if remember_ask.saves(text) else None   # B4: "can you remember things in chat?" is a question, not a note called "things in chat"
     cid = member_context.FOR_CLIENT.get()
+    if remember_ask.asks(text):
+        turn.say(safe(remember_ask.answer(user, cid))); return True
+    if remember_ask.empty(text):
+        turn.say(remember_ask.WHAT); return True
     if cid:
         from . import client_memory, member_memory
         if m:
