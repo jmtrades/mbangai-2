@@ -71,6 +71,22 @@ def test_a_right_pair_is_left_alone(reply):
     assert ev("I had 249 leads last month and 22 of 35 showed").check(reply).strip() == reply
 
 
+@pytest.mark.parametrize("bought", ["7 bought", "7 signed up", "7 closed"])
+def test_their_own_rates_shown_with_the_working_are_kept(bought):
+    """Found by the release gate: the right answer was replaced with "I don't have verified figures for that"."""
+    e = ev(f"I had 35 booked calls, 22 showed up and {bought}. What are my show rate and close rate?")
+    right = "Your show rate is 63% (22 of 35) and your close rate is 32% (7 of 22)."
+    assert e.check(right) == right
+    for wrong in ("Your show rate is 80% (22 of 35).", "Your show rate is 63% (22 of 40).", "Your show rate is 63% (12 of 35)."): assert wrong not in ev("I had 35 booked calls, 22 showed up").check(wrong)
+
+
+def test_their_own_rates_are_not_called_a_rule_of_thumb():
+    from operator_ai.agents import coach
+    ask = "I had 35 booked calls, 22 showed up and 7 bought. What are my show rate and close rate?"
+    assert coach._not_their_sum(["63%", "32%"], ask) == []
+    assert coach._not_their_sum(["63%", "20%", "£500"], ask) == ["20%", "£500"] and coach._not_their_sum(["63%"], "how do I sell more?") == ["63%"]
+
+
 def test_in_chat_a_stated_rate_is_not_thrown_away(monkeypatch):
     o = client("student"); model(monkeypatch, reply="Ok.")
     _, m = turn(o, "my close rate is 32%, where am I leaking?")

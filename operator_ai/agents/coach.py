@@ -495,6 +495,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         answer = no_assumed_currency(answer, _known)
     figs = unsourced_figures(answer, [str(e.get("quote") or "") for e in ev] + list(getattr(r, "method_texts", []) or []), _known) if real else []
     general = real and not cites
+    if figs: figs = _not_their_sum(figs, question)
     if real and figs and FIG_NOTE_MARK not in answer:
         answer = answer.rstrip() + "\n\n" + FIG_NOTE.format(figs=", ".join(figs[:4]))
     if general and not tenancy_client() and not answer.lstrip().startswith((BP_LABEL, CLIENT_BP_LABEL)) and GENERAL_NOTE not in answer:   # F-021: members never see the stamped label; provenance stays in the record
@@ -929,6 +930,13 @@ def unsourced_figures(answer, sources, known=""):
         vals = _fig_values(m.group(0))
         if vals and not all(ok(k, v) for k, v in vals): out.append(re.sub(r"\s+", " ", m.group(0)).strip())
     return list(dict.fromkeys(out))[:8]
+
+def _not_their_sum(figs, question):
+    """B6: "63% (22 of 35)" is worked out from the counts they just gave. It is their own number, never a "general rule of thumb"."""
+    from ..turn_evidence import Evidence
+    e = Evidence(1); e.member_input(str(question or ""), current=True)
+    theirs = {v for (v, u), s in e.facts.items() if u == "%" and "computed" in s}
+    return [f for f in figs if not (v := _fig_values(f)) or not all(k == "pct" and n in theirs for k, n in v)]
 
 BP_PROMPT = ("\nThe retrieved lessons are thin on this question. Answer it fully and confidently anyway, the way this coach would on a live call: predict his "
              "answer from his frameworks plus solid operator expertise. NEVER say the lessons/course/material/database don't cover it, never refuse, never hedge about "

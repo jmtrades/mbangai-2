@@ -358,6 +358,15 @@ def _unit(raw):
     raw = str(raw); return "%" if "%" in raw else next((c for c in "$£€" if c in raw), "x" if raw[-1:].lower() == "x" else "")
 
 
+def switched(name, before, after):
+    """`after` when the checks are on. In shadow the change is only recorded, and off keeps `before`: every new check that rewrites a reply has the one switch."""
+    if after == before or ledger_mode() == "on": return after
+    if ledger_mode() == "shadow":
+        from . import guard_events
+        guard_events.record(name, "shadow", "would_change")
+    return before
+
+
 def ledger_mode():
     """on (default) | shadow: record what would change and change nothing | off."""
     v = os.environ.get("OPERATOR_TURN_LEDGER", "on").strip().lower()
@@ -384,7 +393,7 @@ def _credit_book():
         elif isinstance(v, (list, tuple)): [walk(x, key) for x in v]
         elif type(v) in (int, float) and ("credit" in key or key in ("balance", "available")): out.add(float(v))
     walk({k: v for k, v in (price_book.view() or {}).items() if k != "cost_basis"})
-    for f in (usage.chat_cap, usage.web_cap, usage.page_read_cap, usage.answer_cap):
+    for f in (usage.chat_cap, usage.web_cap, usage.page_read_cap, usage.answer_cap, lambda: credits.cost("media_render", 1)):   # media_render: what one image or video render charges
         try: out.add(float(f()))
         except Exception: continue
     try: walk(credits.balance() or {})
@@ -508,6 +517,12 @@ class Evidence:
         if q.get("render") or q.get("action") or q.get("web_task") or chat_quote.PLANNER.search(self.asked): return q["label"]
         return "The app works out the credit price and shows it to you before anything bigger than a normal reply runs."
 
+    def own_sum(self, pair, clause):
+        """"63% (22 of 35)": the member's own two counts, next to the rate they work out to, are the working and not one more claim."""
+        n, d = (magnitude(x) for x in (pair[1], pair[2]))
+        if not d or not all(any(v == x and "member_said" in s and v not in self.foreign for (v, _), s in self.facts.items()) for x in (n, d)): return False
+        return any(abs(float(p) - 100 * n / d) <= 0.51 for p in re.findall(r"(\d+(?:\.\d+)?)\s?%", clause))
+
     def wrong_pair(self, sentence):
         """"22 of 249" when the member said 22 of 35, and 249 counts something else. -> their own pair in one line, or ''."""
         if self.copy_ask or not self.pairs_said or EXAMPLE.search(sentence): return ""
@@ -608,6 +623,7 @@ class Evidence:
         # Keep webinar registrations separate from booked sales calls.
         if not re.search(r"\b(?:webinars?|registrations?|attendees)\b", scoped, re.I):
             scoped = re.sub(r"\battended\b", "showed", scoped, flags=re.I)
+            if re.search(r"\b(?:showed|calls?)\b", scoped, re.I): scoped = re.sub(r"\b(\d[\d,]*)\s+(?:of\s+(?:them|those)\s+)?(?:bought|purchased|signed\s+up|joined|paid|said\s+yes|became\s+(?:a\s+)?clients?)\b", r"\1 closed", scoped, flags=re.I)
         try:
             data = measured_funnel.from_message(scoped)
             # Preserve the original checks for ranges and multiple windows.
@@ -985,6 +1001,7 @@ class Evidence:
                 stripped = _ZERO.sub("0 ", stripped)
                 stripped = re.sub(r"^\s*\d+[.)]\s+", "", stripped)
                 for public, clause in _scoped_clauses(stripped, web_context=bool(self.public_values)):
+                    if not public and ledger_mode() == "on": clause = _OF_PAIR.sub(lambda m, c=clause: "" if self.own_sum(m, c) else m[0], clause)
                     values = numbers(clause)
                     if not values: continue
                     known = self.public_values if public else self.values

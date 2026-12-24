@@ -58,6 +58,9 @@ def test_a_plan_is_quoted_by_the_same_function_as_the_card():
 def test_real_prices_stand():
     n = price_book.action_credits("funnel_build"); line = f"A funnel build is {n:,.0f} credits."
     assert ev("what does a funnel cost?", line).check(line) == line
+    from operator_ai import credits
+    line = f"One video render costs {credits.cost('media_render', 1):g} credits."
+    assert ev("how many credits is a video ad?", line).check(line) == line
     line = "This render needs up to 777 credits."
     assert ev("make it", line, prompt="Relay this plainly: the video render needs up to 777 credits").check(line) == line
     assert ev("hi", "nothing here").check("It costs 123 credits.") == "It costs 123 credits."   # written by the app's own code, not the model
