@@ -205,7 +205,9 @@ def deck_files(slides, title, key, footer=None):
     """Write the slide deck as .pptx (python-pptx: headline, bullets, speaker notes) and a self-contained .html deck. Returns names.
     The footer label is an optional 4th argument. Callers that only pass (slides, title, key) keep working; the label then comes from _DECK_FOOTER."""
     if footer is None: footer = _DECK_FOOTER.get()
-    title = re.sub(r"[*_`#]+", "", str(title or "")).strip()
+    from .clean_text import decode
+    title = decode(str(title or "")); slides = [{k: [decode(x) for x in v] if isinstance(v, list) else decode(v) for k, v in s.items()} if isinstance(s, dict) else s for s in slides or []]   # A5
+    title = re.sub(r"[*_`#]+", "", title).strip()
     if not re.search(r"[A-Za-z0-9]", title): title = "Webinar slides"   # 14 Dec (live): a deck was titled "****"
     d = FILES / re.sub(r"[^A-Za-z0-9_-]", "", str(key)); d.mkdir(parents=True, exist_ok=True)
     try:   # upgrade round B: the designed deck (the member's own look, checked before it is saved). Any problem -> the plain deck below.

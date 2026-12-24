@@ -20,6 +20,22 @@ def _slot(m):
     return f"_(add {inner}; nothing is invented for you)_"
 
 
+_UNIT_LEFT = re.compile(r"(?<=\))[KkMm]\b(?=[\s.,;:!?)]|$)")   # "USD 427 (...)K"
+_MARKER = re.compile(r"\[object Object\]|\[\s*(?:slot|cut|rewrite|marker|todo|tbd)\s*:[^\]\n]*\]|<<[A-Z_]{2,40}>>|__[A-Z]{3,20}__(?=\s|$)", re.I)
+
+
+def last(text, original=""):
+    """A5: the one look at debris after every check has run. Entities read as characters, no internal marker, no unit letter without its number,
+    no sentence with a hole a check made (clean_text.finish compares with `original`, so the writer's own wording is left alone)."""
+    if not isinstance(text, str) or not text.strip(): return text
+    from . import clean_text
+    text = clean_text.decode_reply(text)
+    parts = re.split(r"(```.*?(?:```|$))", text, flags=re.S)
+    for i in range(0, len(parts), 2): parts[i] = _DANGLING.sub("", _MARKER.sub("", _UNIT_LEFT.sub("", parts[i])))
+    out = "".join(parts)
+    return clean_text.finish(out, original) if original and out != original else out
+
+
 def tidy(text, brackets=True):
     if not isinstance(text, str) or not text.strip(): return text
     paras = text.split("\n\n")

@@ -42,6 +42,7 @@ _RULES = (
     (re.compile(r"\b(is|are|was|were|been)\s+cited\b", re.I), r"\1 used"),
     (re.compile(r"\bcitations\b", re.I), "sources"), (re.compile(r"\bcitation\b", re.I), "source"),
     (re.compile(r"\bcited\b", re.I), ""),
+    (re.compile(r"\bthe course['’]s own\b", re.I), "the"),   # A5: "the course's own figures" became "the approach own figures"
     (re.compile(r"\b(?:programme library|programme['’]s method|the course['’]s)\b", re.I), "the approach"),
 )
 

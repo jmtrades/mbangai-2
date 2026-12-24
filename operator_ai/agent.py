@@ -817,6 +817,10 @@ class Turn:
             self.text = _final_check(proof, self.text)
             if proof.gate == "blocked" and self.__dict__.get("charge_box") is not None:
                 self.charge_box["closed"] = True
+        if status == "done" and self.text:   # A5: nothing a check took out leaves a scrap, and no "&amp;" reaches the member
+            def _debris(t):
+                from . import reply_tidy as _rtl; return _rtl.last(t, start)
+            run("debris", _debris)
         if status == "done" and self.text and getattr(self, "user_text", None):   # t980u: answer in the language the member wrote in. A3: last, on the checked English draft; it keeps every figure and link or keeps the English
             def _lang(t):
                 from . import reply_lang as _rl; return _rl.apply(t, self.user_text, self.user.get("_reply_language"))[0]

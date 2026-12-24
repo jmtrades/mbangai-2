@@ -184,6 +184,9 @@ def save(user, name, data: bytes, content_type="", *, original=False):
     except voice.VoiceError: note = "Audio saved. I couldn't transcribe it. Paste the transcript to review the words."
     except UploadError: raise
     except Exception: note = "Saved, but I couldn't pull the text out of it."
+    if ext not in ("csv", "json"):   # A5: a page or a Word file stores "&amp;"; the person wrote "&"
+        from .clean_text import decode
+        text = decode(text)
     _refuse_known_bad(text, drop=(path,))
     extra = {}
     if ext == "csv":
