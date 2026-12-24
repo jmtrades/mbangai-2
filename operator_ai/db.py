@@ -174,6 +174,14 @@ def x(sql, args=()):
     if "sessions" in sql and sql.lstrip()[:6].upper() in ("DELETE", "UPDATE"): sessions_changed()   # sign-out / password reset / removal
     return rid
 
+def xs(stmts):
+    """Several writes as one: [(sql, args), ...]. Another thread or worker sees all of them or none, and if one fails none are kept."""
+    with _lock:
+        c = _cached()
+        with c:
+            for sql, args in stmts: _exec(c, sql, args)
+        _rekey(c)
+
 # ---- short session-check cache (ent-v1). Every request with a member token checked its sessions row in SQLite. A 5s cache keyed
 # by (database, token) skips that read; ANY delete/update of a sessions table (logout, password reset, member removed, workspace
 # suspended, refund revoke) bumps a generation file, which clears the cache in this and every other worker process at once.

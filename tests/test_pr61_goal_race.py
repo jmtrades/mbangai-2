@@ -97,6 +97,41 @@ def test_run_waits_for_a_step_the_runner_has_taken_but_not_yet_marked_running(ht
     _reads_waiting(c, gid, *out["v"])
 
 
+def test_the_runner_never_finds_a_new_run_without_its_steps(http, monkeypatch):
+    """Linux run 51462012283: the run was written before its steps. The runner looked in between, took a run with no steps for a finished
+    one and marked it done, so the goal said "executing" for good and never ran. Here the runner looks after every write of a new goal."""
+    from operator_ai import tenancy
+    c = http; seen = []; looking = threading.local(); mine = [x for x in tenancy.all_tenants() if x.get("kind") != "owner" and not x.get("legacy")]; assert len(mine) == 1
+    def look():
+        with tenancy.use(mine[0]):
+            for r in db.q("SELECT id FROM goal_runs WHERE status IN ('queued','running','waiting_approval')"):
+                seen.append(db.q("SELECT COUNT(*) n FROM goal_steps WHERE run_id=?", (r["id"],), one=True)["n"]); goals._finish_if_done(r["id"])
+    def spy(real):
+        def f(*a, **k):
+            out = real(*a, **k)
+            if not getattr(looking, "on", False):
+                looking.on = True
+                try: look()
+                finally: looking.on = False
+            return out
+        return f
+    with monkeypatch.context() as m:
+        for n in ("x", "xn", "xs"):
+            if hasattr(db, n): m.setattr(db, n, spy(getattr(db, n)))
+        gid = _new(c)
+    with tenancy.use(mine[0]): run = db.q("SELECT r.status FROM goal_runs r JOIN ge_plans p ON p.run_id=r.id WHERE p.goal_id=?", (gid,), one=True)
+    assert run["status"] in ("queued", "running"), run
+    assert seen and 0 not in seen, "the runner found a run with no steps"
+    v, cards = _waiting(c, gid); _reads_waiting(c, gid, v, cards)
+
+
+def test_several_writes_are_kept_together_or_not_at_all():
+    db.init(); db.x("CREATE TABLE IF NOT EXISTS pr61_xs(v INTEGER UNIQUE)"); db.x("DELETE FROM pr61_xs"); put = "INSERT INTO pr61_xs VALUES(?)"
+    db.xs([(put, (1,)), (put, (2,))])
+    with pytest.raises(Exception): db.xs([(put, (3,)), (put, (1,))])
+    assert [r["v"] for r in db.q("SELECT v FROM pr61_xs ORDER BY v")] == [1, 2]
+
+
 def test_a_step_whose_start_could_not_be_written_is_let_go(http, monkeypatch):
     c = http; gid = _new(c); real = db.xn; failed = []
     def xn(sql, args=()):

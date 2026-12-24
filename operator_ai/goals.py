@@ -312,14 +312,17 @@ def start(user, goal, thread_id=None, budget=None, test=False):
     planner = "ai" if steps_ else "rules"
     rid = "g_" + uuid.uuid4().hex[:10]; now = time.time()
     steps_ = steps_ or plan(goal, kind); ph = plan_hash(steps_); actor = user.get("username") or "owner"
-    db.x("INSERT INTO goal_runs(id,username,goal,kind,status,thread_id,budget,used,created,updated,test,actor,tenant,plan_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+    # the run and its steps are written together: the runner used to be able to find the run before its steps, and a run with no steps
+    # looks finished, so it was marked done and never ran (PR 61)
+    rows = [("INSERT INTO goal_runs(id,username,goal,kind,status,thread_id,budget,used,created,updated,test,actor,tenant,plan_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
          (rid, actor, goal, kind, "queued", thread_id, json.dumps(b), json.dumps({"steps": 0, "browser_secs": 0, "ai_tokens": ai_used, "active_secs": 0, "planner": planner, "planner_note": why}),
-          now, now, int(bool(test)), actor, _tenant_id(), ph))
+          now, now, int(bool(test)), actor, _tenant_id(), ph))]
     ids = []
     for i, (role, tool, label, deps) in enumerate(steps_):
         sid = f"{rid}_{i}"; ids.append(sid)
-        db.x("INSERT INTO goal_steps(id,run_id,idx,role,tool,label,args,depends_on,status,plan_hash) VALUES(?,?,?,?,?,?,?,?,?,?)",
-             (sid, rid, i, role, tool, label, "{}", json.dumps([ids[d] for d in deps]), "queued", ph))
+        rows.append(("INSERT INTO goal_steps(id,run_id,idx,role,tool,label,args,depends_on,status,plan_hash) VALUES(?,?,?,?,?,?,?,?,?,?)",
+             (sid, rid, i, role, tool, label, "{}", json.dumps([ids[d] for d in deps]), "queued", ph)))
+    db.xs(rows)
     db.audit(actor, "goal_started", rid, f"{kind} ({planner} plan): {goal[:200]}")
     _ev(rid, "action_started", f"Goal started: \"{_preview(goal, 140)}\" ({len(steps_)} steps planned)", "start", phase="preparing")
     if not test:   # LB-09 (F-12 + N10): the chat goal's measurable parts run as Autopilot jobs (shown on the Autopilot page)
@@ -342,15 +345,16 @@ def start_planned(user, title, steps, *, goal_id, plan_hash_=None, budget=None, 
         if tool not in TOOLS: raise ValueError(f"unknown goal tool {tool!r}")
     b = {**DEFAULT_BUDGET, **{k: v for k, v in (budget or {}).items() if k in DEFAULT_BUDGET}}
     rid = "g_" + uuid.uuid4().hex[:10]; now = time.time(); ph = plan_hash_ or plan_hash(steps); actor = user.get("username") or "owner"
-    db.x("INSERT INTO goal_runs(id,username,goal,kind,status,thread_id,budget,used,created,updated,test,actor,tenant,plan_hash,goal_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+    rows = [("INSERT INTO goal_runs(id,username,goal,kind,status,thread_id,budget,used,created,updated,test,actor,tenant,plan_hash,goal_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
          (rid, actor, re.sub(r"\s+", " ", title or "")[:500], "engine", "queued", thread_id, json.dumps(b),
           json.dumps({"steps": 0, "browser_secs": 0, "ai_tokens": 0, "active_secs": 0, "planner": "goal_engine", "planner_note": "versioned plan"}),
-          now, now, 0, actor, _tenant_id(), ph, goal_id))
+          now, now, 0, actor, _tenant_id(), ph, goal_id))]
     ids = []
     for i, (role, tool, label, deps) in enumerate(steps):
         sid = f"{rid}_{i}"; ids.append(sid)
-        db.x("INSERT INTO goal_steps(id,run_id,idx,role,tool,label,args,depends_on,status,plan_hash) VALUES(?,?,?,?,?,?,?,?,?,?)",
-             (sid, rid, i, role, tool, label, json.dumps((args or [{}] * len(steps))[i] or {}, sort_keys=True), json.dumps([ids[d] for d in deps]), "queued", ph))
+        rows.append(("INSERT INTO goal_steps(id,run_id,idx,role,tool,label,args,depends_on,status,plan_hash) VALUES(?,?,?,?,?,?,?,?,?,?)",
+             (sid, rid, i, role, tool, label, json.dumps((args or [{}] * len(steps))[i] or {}, sort_keys=True), json.dumps([ids[d] for d in deps]), "queued", ph)))
+    db.xs(rows)   # together, as in start()
     db.audit(actor, "goal_started", rid, f"engine plan for goal {goal_id}: {(title or '')[:200]}")
     return get(rid)
 
