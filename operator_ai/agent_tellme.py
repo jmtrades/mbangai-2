@@ -54,6 +54,9 @@ def t_style_ack(turn, sid, c, user):
 
 def t_goal_set(turn, sid, c, user):
     A = _agent(); un = _uname(user); goal = re.sub(r"\s+", " ", str(c.get("goal") or "")).strip()[:160]
+    from . import whose_fact
+    if not whose_fact.typed(un, getattr(turn, "tid", None), goal, getattr(turn, "raw_text", None) or getattr(turn, "user_text", "")):   # A6.1: only figures the member typed, about their own business
+        turn.say("I haven't saved that as your goal, because the figure didn't come from you or belongs to a client. What's your own 90-day goal, in clients or revenue?"); return {"tool": "goal_set", "final": True}
     try:
         from . import workers
         workers.put_profile(un, {"goal_90d": goal}, un)

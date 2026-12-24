@@ -334,13 +334,14 @@ _N = "(?P<n>" + _RAW + ")"
 _NEAR = r"(?:\s+(?!(?:best|top|warmest|latest|first|next|oldest|hottest|favou?rite|to|or|and)\b)[a-z-]+){0,2}?\s+" + _THING + r"\b"
 _HAS = (r"\b(?:you(?:['’]ve| have)?\s+(?:(?:currently|already|now|just|only|recently)\s+)?(?:have|had|got|get|book(?:ed)?|closed?|ran|run|signed|sold|made|make|took|spen[dt]|average[d]?|convert(?:ed)?|earn(?:ed)?)|"
         r"you(?:['’]re| are| were)\s+(?:(?:currently|already|now|only)\s+)?(?:at|on|getting|booking|closing|running|making|doing|averaging|spending|converting|sitting at)|"
-        r"your\s+(?:[a-z-]+\s+){1,4}(?:is|are|was|were|sits? at|runs? at))\s+(?:(?:about|around|roughly|over|only|just|currently|at|a|an|the)\s+)*")
+        r"your\s+(?:[a-z-]+\s+){1,4}(?:is|are|was|were|sits? at|runs? at|of))\s+(?:(?:about|around|roughly|over|only|just|currently|at|a|an|the)\s+)*")
 MEMBER_FACT = re.compile(_HAS + _N + r"(?P<after>" + _NEAR + r")?|\b(?:your|those)\s+(?P<m>" + _RAW + r")" + _NEAR
                          + r"|(?:^|[,(]\s*)(?:so\s+|and\s+)?(?:at|with|based on|given|from)\s+(?:(?:about|around|roughly|a|an|the|your)\s+)*(?P<b>" + _RAW + r")" + _NEAR, re.I)
 _FRAMED = re.compile(r"\b(?:if|would|could|should|can|might|may|aim(?:ing)?|targets?|goals?|want|needs?|once|until|examples?|assum\w*|suppos\w*|say|let['’]?s|imagine|hypothetical\w*|e\.g\.|typical(?:ly)?|"
                      r"benchmarks?|usually|often|plan(?:ning)? for|start with|test|cap|limit|up to|at least|minimum|next|will|you['’]ll|to (?:get|hit|reach)|illustrative|placeholder|whether|unless|when)\b|\?\s*$", re.I)
 # "A good show rate is 60% or more" is advice about rates, not a claim about theirs
 _BENCHMARK = re.compile(r"^\W*(?:a|an|the)\s+(?:good|healthy|strong|typical|normal|solid|decent|reasonable)\s+(?!.{0,60}\b(?:you|your|our|client'?s?)\b)", re.I)
+_GOAL_IS = re.compile(r"\byour\s+(?:[\w-]+\s+){0,2}(?:goal|target)\s+(?:is|was|of|sits at)\b", re.I)
 _COPY_ASK = re.compile(r"\b(?:write|draft|script|rewrite|give me|make|create|need|translate)\b.{0,60}\b(?:ads?|emails?|posts?|hooks?|scripts?|captions?|headlines?|copy|dms?|texts?|sms|vsl|letters?|sequence|bio|tagline|subject lines?)\b", re.I | re.S)
 _WORDS = {w: str(i) for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split())}
 
@@ -391,6 +392,7 @@ class Evidence:
         self.facts, self.receipts = {}, []     # A4: (value, unit) -> sources; what was really done, with its object and tool
         self.copy_ask = False                   # the reply is a piece of copy: its "you" is the reader, not the member
         self.withheld, self.whole, self.needs = [], "", {}
+        self.foreign = {}                       # A6.1: {value: whose} figures that belong to a client, not to who this reply is about
 
     def fact(self, raw, source):
         """One typed entry: {value, unit, source, client_id, thread_id}. Figures of another client never get in (member_input drops them)."""
@@ -415,7 +417,7 @@ class Evidence:
         """This figure is the member's, a tool's, or a sum of theirs that works out."""
         n = magnitude(raw)
         if n is None: return True
-        have = {v for (v, _), s in self.facts.items() if s & {"member_said", "saved_profile", "tool_result", "computed"}}
+        have = {v for (v, _), s in self.facts.items() if s & {"member_said", "saved_profile", "tool_result", "computed"} and v not in self.foreign}
         if n in have: return True
         near = lambda x: abs(x - n) <= max(0.005 * abs(n), 0.051 if n % 1 else 0.5 if n > 10 else 1e-9)
         base = sorted(have)[:40]
@@ -425,11 +427,19 @@ class Evidence:
                 if b and (near(a - b) or near(a / b) or near(a * b / 100) or near(100 * a / b) or (n > 10 and (near(a * b) or near(a + b)))): return True
         return False
 
+    def misplaced(self, sentence):
+        """States a figure that belongs to a different business, without naming that business."""
+        if not self.foreign: return False
+        from . import whose_fact
+        low = sentence.lower()
+        return any(v in self.foreign and self.foreign[v].lower() not in low for _, v in whose_fact.figures(sentence))
+
     def unproven(self, sentence):
         """A figure stated as a fact about the member that nothing on this turn supports. Advice, examples, targets and questions pass."""
         if self.copy_ask or not re.search(r"\d", sentence) or EXAMPLE.search(sentence): return False
         for m in MEMBER_FACT.finditer(sentence):
             raw = m["n"] or m["m"] or m["b"]
+            if _GOAL_IS.search(sentence[:m.end()]) and re.search(r"[$£€]|\d\s?[kKmM]\b", raw) and not self.backs(raw): return True   # "your goal is £427K": theirs only if they said it
             if m["n"] and not m["after"] and not re.search(r"[$£€%]|\dx$", raw, re.I): continue   # "your page is 3 sections", "you have 2 options"
             if _FRAMED.search(sentence[:m.end()]) or sentence.rstrip().endswith("?"): continue
             if not self.backs(raw): return True
@@ -856,6 +866,7 @@ class Evidence:
                                 v not in measured.get(key, ()) for key, v in pairs):
                             reason = "metric"
                             break
+            if not reason and self.misplaced(stripped): reason = "metric"
             if not reason and self.unproven(stripped):
                 if ledger_mode() == "on": reason = "metric"
                 elif ledger_mode() == "shadow":

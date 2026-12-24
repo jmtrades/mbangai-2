@@ -969,6 +969,10 @@ def _hist(tid, limit=10):
         if r["role"] == "assistant" and not member_context.usable_answer(m): continue
         d = m.get("deliverables") or []
         out.append({"role": r["role"], "text": (r["text"] or "") + _att_text(m), "deliverables": d, "meta": m})
+    proof = turn_evidence.CURRENT.get()
+    if proof is not None and proof.foreign and str(getattr(proof, "thread_id", None)) == str(tid):   # A6.1: another business's figure is not in the prompt at all
+        from . import whose_fact
+        for r in out: r["text"] = whose_fact.redact(r["text"], proof.foreign)
     if scope:
         for i in range(len(out) - 1, -1, -1):
             m = out[i]["meta"]
@@ -4906,6 +4910,12 @@ def _run_turn(tid, mid, user, text):
         if not hasattr(turn, "chat_client"): turn.chat_client = for_client(tid, user)
         member_context.FOR_CLIENT.set(turn.chat_client)
     except Exception: member_context.FOR_CLIENT.set(None)
+    try:   # A6.1: a figure for a client, or a correction, counts from this message on, before anything below reads memory, the profile or the chat
+        from . import whose_fact
+        _u = user.get("username"); _said = whose_fact.learn(_u, getattr(turn, "raw_text", None) or text, tid, member_context.FOR_CLIENT.get())
+        turn.evidence.foreign = whose_fact.foreign(_u, "" if _said["correction"] else text, member_context.FOR_CLIENT.get())
+        turn.figures_said = _said
+    except Exception: guard_events.crashed("figure_owners")
     try: member_context.THREAD_SAID.set(tuple(h["text"][:4000] for h in _prior_turns(tid, 30) if h["role"] == "user" and h.get("text") and h["text"] != text))   # v6 P2-9
     except Exception: traceback.print_exc()
     try:
@@ -5006,7 +5016,8 @@ def _run_turn(tid, mid, user, text):
     except Exception: traceback.print_exc()
     try:
         turn.emit({"t": "status", "text": "Reading your request"})
-        from . import question_gate
+        from . import question_gate, whose_fact as _wfc
+        if not getattr(turn, "att_kinds", None) and _wfc.acknowledge(turn, getattr(turn, "figures_said", None), raw): return turn.finish()   # A6.1: "that was for Acme, not us"
         if not getattr(turn, "att_kinds", None):
             reset = question_gate.correction(text)
             if reset or (tid and _ask_get(tid) and question_gate.interrupts_intake(text)):
