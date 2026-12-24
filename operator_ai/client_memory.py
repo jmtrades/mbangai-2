@@ -456,7 +456,7 @@ def _research(o, cid, gen):
                 if isinstance(r, dict) and r.get("url") and not any(s.get("url") == r.get("url") for s in results) and source_on_target(r, target):
                     results.append(r)
         from . import web_match   # A6.2: the name alone doesn't make it them. With something the member said to compare, only pages that agree are kept
-        known = web_match.saved(c); want = {"name": name, "about": web_match.words(known["about"]) - web_match.words(name), "domain": known["domain"]}
+        known = web_match.saved(get(o, cid) or c); want = {"name": name, "about": web_match.words(known["about"]) - web_match.words(name), "domain": known["domain"]}
         strangers = 0
         if want["about"]:
             kept = [r for r in results if web_match.fits(r, want) == "yes"]
