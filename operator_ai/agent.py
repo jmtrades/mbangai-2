@@ -822,6 +822,15 @@ class Turn:
             def _debris(t):
                 from . import reply_tidy as _rtl; return _rtl.last(t, start)
             run("debris", _debris)
+            def _whole(t):   # B5: checked on what is left after every other check, so a piece a check took out counts as missing too
+                from . import completeness as _cpl, turn_evidence as _tev
+                shown = any(isinstance(e, dict) and e.get("t") in ("card", "deliverable", "edit", "offer_build") for e in events)
+                out, why = _cpl.whole_reply(t, own, shown, getattr(proof, "cuts", ()))
+                if not why or _tev.ledger_mode() == "off": return t
+                if _tev.ledger_mode() == "shadow": _ge.record("whole_reply", "shadow", why); return t
+                if why == "nothing_after" and self.__dict__.get("charge_box") is not None: self.charge_box["closed"] = True   # nothing was delivered, so nothing is charged
+                return out
+            run("whole_reply", _whole, reason="cut_or_missing")
         if status == "done" and self.text and getattr(self, "user_text", None):   # t980u: answer in the language the member wrote in. A3: last, on the checked English draft; it keeps every figure and link or keeps the English
             def _lang(t):
                 from . import reply_lang as _rl; return _rl.apply(t, getattr(self, "raw_text", None) or self.user_text, self.user.get("_reply_language"), _said_before(self.tid, self.mid))[0]

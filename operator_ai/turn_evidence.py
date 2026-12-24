@@ -395,6 +395,7 @@ class Evidence:
         self.copy_ask = False                   # the reply is a piece of copy: its "you" is the reader, not the member
         self.withheld, self.whole, self.needs = [], "", {}
         self.docs = ()                          # B1: the files this chat is about, with how many pages were really read
+        self.cuts = []                          # B5: the last words of an answer that stopped at the length limit and could not be finished
         self.past = None                        # A6.3: () -> (what this member said or saved, is this their first chat); read only when a reply claims a shared past
         self.foreign = {}                       # A6.1: {value: whose} figures that belong to a client, not to who this reply is about
 

@@ -17,6 +17,8 @@ _SAVED = re.compile(r"_?That's the start; the full [^\n]*? is saved\._?|[^.\n]*\
                     r"|[^.\n]*\bsaved (?:in|to) your deliverables\b[^.\n]*\.?")
 CUT_MARK = "This was cut short:"
 CUT_NOTE = "_" + CUT_MARK + " {what} {verb} missing. Ask me to \"continue it\" and I'll finish it._"
+UNFINISHED = "_" + CUT_MARK + " the end is missing. Ask me to \"continue it\" and I'll finish it._"
+NOTHING_CAME = "The part I was about to write didn't come through, so there's nothing here to use yet. Say \"try again\" and I'll write it."
 INCOMPLETE_CLOSE = "Because it isn't complete, you were charged half for this one."
 
 
@@ -345,3 +347,46 @@ def honest(md):
         t2, n = tidy(md)          # complete: keep the original wording (incl. a true "saved" line), only empty sections go
         return t2, []
     return t + "\n\n" + note(miss), miss
+
+
+# ---- B5: the last look at a chat reply. A cut answer says so, "here it is:" is never the end, and three ads are not called five.
+_LEAD_IN = re.compile(r"^(?P<said>.*[.!?]\s+)?\W*(?:[^\n.!?]{0,120}\b)?(?:here(?:['’]s| is| are| it is| they are| you go| we go)|below (?:is|are)|as follows|see below)\b[^\n.!?]{0,90}:\W*$", re.I)
+_CLOSER = re.compile(r"^\W*(?:want|let me know|shall|should i|do you|would you|say|tell me|happy to|ready|if you|hope|reply|which one|any)\b[^\n:]{0,220}$", re.I)
+_N = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "twelve": 12, "fifteen": 15, "twenty": 20}
+_PIECES = r"ads?|hooks?|emails?|headlines?|captions?|posts?|openers?|subject lines?|scripts?|texts?|dms?|messages?|reels?|stories|taglines?"
+_ASKED_N = re.compile(rf"\b(?:write|give|make|create|draft|generate|send|do|need|want)\b[^.!?\n]{{0,30}}?\b(\d{{1,2}}|{'|'.join(_N)})\s+(?:[\w'’-]+\s+){{0,3}}?({_PIECES})\b(?!\s+(?:sequence|series|a|an|per|each|every)\b)", re.I)
+_TOP = re.compile(r"^(?:\*\*|#{1,6}\s+)?(\d{1,2})[.)]\s*\S")
+_OWNS_UP = re.compile(r"\b(?:only|couldn['’]?t|could not|the other|the rest|instead of|left out|missing|more if you)\b", re.I)
+
+
+def _written(text, kind):
+    """How many of a kind the reply holds, or None when it can't be counted for sure: "Ad 1 .. Ad 3", or one numbered list and no other."""
+    have = _seen(text).get(kind)
+    if have: return len(have)
+    nums = [int(m[1]) for m in map(_TOP.match, text.split("\n")) if m]
+    return len(nums) if len(nums) >= 2 and nums == list(range(1, len(nums) + 1)) else None
+
+
+def whole_reply(text, asked="", shown=False, cuts=()):
+    """-> (text, reason). shown: this turn also put a card or a saved piece on screen, so the words needn't hold the piece themselves.
+    cuts: the last words of answers that stopped at the length limit and could not be finished."""
+    if not isinstance(text, str) or not text.strip() or "```" in text: return text, ""
+    if not shown:
+        lines = [i for i, l in enumerate(text.split("\n")) if l.strip()]; rows = text.split("\n")
+        for k, i in enumerate(lines):
+            m = _LEAD_IN.match(rows[i])
+            if not m: continue
+            after = [rows[j] for j in lines[k + 1:]]
+            if after and not (len(after) == 1 and _CLOSER.match(after[0])): continue
+            before = "\n".join(rows[:i] + [m["said"] or ""]).rstrip()
+            return (before + "\n\n" if before else "") + NOTHING_CAME, "nothing_after" if len(before.split()) < 25 else "last_part_empty"
+    if CUT_MARK in text: return text, ""
+    end = text.rstrip()[-400:]
+    if any(c and c in end for c in cuts): return text.rstrip() + "\n\n" + UNFINISHED, "cut"
+    m = None if shown else _ASKED_N.search(asked or "")
+    if m and not _OWNS_UP.search(text):
+        want = _N.get(m[1].lower()) or int(m[1]); word = m[2].lower(); have = _written(text, _singular(word))
+        if have and 2 <= want <= 30 and have < want:
+            left = want - have
+            return text.rstrip() + f"\n\nYou asked for {want} {word} and this has {have}. Say \"write the other {left}\" and I'll add {'it' if left == 1 else 'them'}.", "fewer_than_asked"
+    return text, ""
