@@ -1006,8 +1006,19 @@ def _att_text(meta, limit=40000, statuses=None):
         # "system:", tool-call JSON) are taken out before it joins the member's message, the same rule a fetched web page gets.
         text = _untrusted.strip_directives(str(full.get("text") or "")).strip()
         if text:
-            line = f"\n\n[Attached {kind}: {name}]\n{text}"
-            status = "read" if len(line) <= size and not full.get("partial") else "partial"
+            total, got = int(full.get("pages_total") or 0), int(full.get("pages_read") or 0); seen = ""
+            if total:   # B1: how much of the file is here, in the same place as the file
+                pages = full.get("pages") or []; room = size - len(name) - 260
+                if len(text) > room and len(pages) > 1:
+                    got, used = 0, 0
+                    for p in pages:
+                        used += len(p) + 2
+                        if used > room: break
+                        got += 1
+                    text = _untrusted.strip_directives("\n\n".join(pages[:got])).strip()
+                seen = f"[{got} of {total} pages are here{'' if got == total else '. The rest was NOT read: say so, and never describe it'}.]\n"
+            line = f"\n\n[Attached {kind}: {name}]\n{seen}{text}"
+            status = "read" if len(line) <= size and not full.get("partial") and got == total else "partial"
             if status == "partial": line = line[:max(0, size-52)] + "\n[Partial reading. Do not infer the rest.]"
         else:
             status = "unheard" if kind in ("recording", "audio", "video") else "unread"
@@ -4557,8 +4568,9 @@ TOOLS = {"crm_read": turn_evidence.t_crm_read, "funnel_metrics": turn_evidence.t
          "mini_app": lambda turn, sid, c, user: _tool_in("copy_desk", "t_mini_app")(turn, sid, c, user), "written_copy": lambda turn, sid, c, user: _tool_in("copy_desk", "t_written_copy")(turn, sid, c, user), "ad_sets": lambda turn, sid, c, user: _tool_in("adset_diagnosis", "t_ad_sets")(turn, sid, c, user),
          "crm_setup": lambda turn, sid, c, user: _tool_in("crm_setup", "t_crm_setup")(turn, sid, c, user),
          "browse": t_browse, "research": t_research, "build": t_build, "coach": t_coach, "review_work": t_review_work, "review_call": t_review_call, "edit": t_edit,
+         "rebuild_deck": lambda turn, sid, c, user: _tool_in("deck_rebuild", "t_rebuild_deck")(turn, sid, c, user),
          "creative": t_creative, "video_edit": t_video_edit, "ads_check": t_ads_check, "find_leads": t_find_leads, "run_playbook": t_run_playbook}
-LABELS = {"written_copy": "Writing", "mini_app": "Your tool", "ad_sets": "Your ad numbers", "crm_setup": "Set up your pipeline", "browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Ad studio",
+LABELS = {"written_copy": "Writing", "rebuild_deck": "Your slide deck", "mini_app": "Your tool", "ad_sets": "Your ad numbers", "crm_setup": "Set up your pipeline", "browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Ad studio",
           "video_edit": "Video edit", "ads_check": "Ad account", "find_leads": "Leads", "run_playbook": "Playbook"}
 
 # ---------------------------------------------------------------- whole launch: the REAL hosted assets (t1062u) -------------------------------
@@ -4926,6 +4938,10 @@ def _run_turn(tid, mid, user, text):
             seen = db.q("SELECT COUNT(*) AS n FROM messages WHERE role='user' AND thread_id IN (SELECT id FROM threads WHERE username=?)", (u,), one=True)
             return shared_history.records(u, tid, c), (seen["n"] if seen else 0) <= 1
         turn.evidence.past = _past
+        try:
+            turn.evidence.docs = getattr(turn, "atts", None) or next((a for a in (json.loads(r["meta"] or "{}").get("attachments") for r in db.q(
+                "SELECT meta FROM messages WHERE thread_id=? AND role='user' ORDER BY id DESC LIMIT 12", (tid,))) if a), ())
+        except Exception: guard_events.crashed("docs")
     except Exception: guard_events.crashed("figure_owners")
     try: member_context.THREAD_SAID.set(tuple(h["text"][:4000] for h in _prior_turns(tid, 30) if h["role"] == "user" and h.get("text") and h["text"] != text))   # v6 P2-9
     except Exception: traceback.print_exc()
@@ -5113,7 +5129,8 @@ def _run_turn(tid, mid, user, text):
                     turn.emit({"t": "plan", "how": "product", "tools": []})
                     turn.say(offer_scope.draft(scope))
                     return turn.finish()
-        from . import attachment_review
+        from . import attachment_review, deck_rebuild
+        if not constrained_file and deck_rebuild.handle(turn, user): return turn.finish()   # B1: their own deck, slide for slide
         if not constrained_file and (attachment_review.handle(turn, user) or attached_creative.handle(turn, user)):
             return turn.finish()
         failed_files = [i for i, value in enumerate(turn.evidence.attachments, 1) if value in ("unread", "unheard")]
@@ -5138,6 +5155,9 @@ def _run_turn(tid, mid, user, text):
             route = None if constrained_file else _attachment_plan(turn)
             if constrained_file or (route and route[1] == "file_question"):
                 request_scope.answer(turn,"attachment",user,request_scope.csv_facts(turn,user))
+                from . import uploads as _upl
+                for _a in turn.atts:   # B1: what was not read is said by us, not left to the model
+                    if _upl.read_note(_a): turn.say("\n\n" + _upl.read_note(_a), pace=False)
                 return turn.finish()
         if getattr(turn, "assistant_test", None) and not getattr(turn, "att_kinds", None):   # C-4: "Test it: ..." is answered by that assistant, from its own rules
             from . import assistant_test as _astt
@@ -6198,7 +6218,7 @@ def post(tid, user, text, attachments=None, regen=False, *, edit_job=None):
     for fid in attachments or []:
         a = uploads.load(user["username"], str(fid))
         if not a: raise ValueError("That attachment has expired. Attach it again.")
-        atts.append({k: a.get(k) for k in ("id", "name", "ext", "kind", "bytes", "words", "note", "video", "secs", "has_audio", "partial", "width", "height", "rows", "columns", "label")} | {"owner": user["username"]})
+        atts.append({k: a.get(k) for k in ("id", "name", "ext", "kind", "bytes", "words", "note", "video", "secs", "has_audio", "partial", "width", "height", "rows", "columns", "label", "pages_total", "pages_read", "truncated")} | {"owner": user["username"]})
     if not text and not atts: raise ValueError("Type a message")
     if not text and any(a.get("video") for a in atts): text = "Review this video."
     if not text: text = "Review this call." if any(a["kind"] in ("recording", "transcript") for a in atts) else "Review this."
@@ -6227,7 +6247,7 @@ def post(tid, user, text, attachments=None, regen=False, *, edit_job=None):
     mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running", "events": [], "chat_client": chat_client, "w": WORKER_ID, **({"assistant": helper["name"]} if helper else {})})
     if not atts and not regen: _single_flight_mark(user, tid, text, mid)
     statuses = []
-    full = run_text + _att_text({"attachments": atts}, statuses=statuses) if atts else run_text
+    full = run_text + _att_text({"attachments": atts}, limit=uploads.PDF_TEXT + 2000 if any(a.get("pages_total") for a in atts) else 40000, statuses=statuses) if atts else run_text
     turn = Turn(tid, mid, user); turn.user_text = full; turn.raw_text = run_text; turn.chat_client = chat_client
     try:   # live-fixes-3 (#2): what the member confirmed in the cost dialog for this send (X-Confirm-Credits), if anything
         from . import cost_confirm as _ccf; turn.confirmed_credits = _ccf._CONFIRMED.get()

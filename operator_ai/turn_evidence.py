@@ -342,6 +342,8 @@ _FRAMED = re.compile(r"\b(?:if|would|could|should|can|might|may|aim(?:ing)?|targ
 # "A good show rate is 60% or more" is advice about rates, not a claim about theirs
 _BENCHMARK = re.compile(r"^\W*(?:a|an|the)\s+(?:good|healthy|strong|typical|normal|solid|decent|reasonable)\s+(?!.{0,60}\b(?:you|your|our|client'?s?)\b)", re.I)
 _GOAL_IS = re.compile(r"\byour\s+(?:[\w-]+\s+){0,2}(?:goal|target)\s+(?:is|was|of|sits at)\b", re.I)
+_READ_ALL = re.compile(r"\bI(?:['’]ve| have)?\s+(?:now\s+|just\s+|successfully\s+)?(?:(?:fully|completely|thoroughly)\s+(?:read|parsed|processed|reviewed|analy[sz]ed|stored)|"
+                       r"(?:read|parsed|processed|reviewed|analy[sz]ed|gone\s+through|been\s+through|stored)\b[^.?!\n]{0,30}\b(?:all|every|entire|whole|full|complete)\b)", re.I)
 _COPY_ASK = re.compile(r"\b(?:write|draft|script|rewrite|give me|make|create|need|translate)\b.{0,60}\b(?:ads?|emails?|posts?|hooks?|scripts?|captions?|headlines?|copy|dms?|texts?|sms|vsl|letters?|sequence|bio|tagline|subject lines?)\b", re.I | re.S)
 _WORDS = {w: str(i) for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split())}
 
@@ -392,6 +394,7 @@ class Evidence:
         self.facts, self.receipts = {}, []     # A4: (value, unit) -> sources; what was really done, with its object and tool
         self.copy_ask = False                   # the reply is a piece of copy: its "you" is the reader, not the member
         self.withheld, self.whole, self.needs = [], "", {}
+        self.docs = ()                          # B1: the files this chat is about, with how many pages were really read
         self.past = None                        # A6.3: () -> (what this member said or saved, is this their first chat); read only when a reply claims a shared past
         self.foreign = {}                       # A6.1: {value: whose} figures that belong to a client, not to who this reply is about
 
@@ -427,6 +430,14 @@ class Evidence:
             for b in base:
                 if b and (near(a - b) or near(a / b) or near(a * b / 100) or near(100 * a / b) or (n > 10 and (near(a * b) or near(a + b)))): return True
         return False
+
+    def overread(self, part):
+        """"I've read all 114 pages", "fully read, parsed and stored": true only when every page of every file here was read."""
+        if not _READ_ALL.search(part) or EXAMPLE.search(part): return ""
+        from . import uploads
+        short = next((d for d in self.docs or () if d.get("truncated") or d.get("partial") or not d.get("words")), None)
+        if not short: return ""
+        return uploads.read_note(short) or f"I could only read part of {short.get('name') or 'that file'}."
 
     def shared(self, part):
         """"You told me", "we discussed", "your spot is confirmed": kept only when this member's own records hold it."""
@@ -824,6 +835,11 @@ class Evidence:
                 result.append(part)
                 continue
             reason = ""
+            honest = self.overread(part)
+            if honest:
+                if self.gate != "blocked": self.gate, self.reason = "rewritten", "media"
+                if honest not in "".join(result): result.append(honest + part[len(part.rstrip()):])
+                continue
             kept = self.shared(part)
             if kept != part:
                 if self.gate != "blocked": self.gate, self.reason = "rewritten", "history"
