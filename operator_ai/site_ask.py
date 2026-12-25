@@ -50,7 +50,7 @@ def page_kind(text):
     t = ask_shape.before_paste(t)
     if not t or len(t) > 800 or "[Attached " in t or _Q.search(t) or _YES.match(t) or t.rstrip().endswith("?") and not VERB.search(t): return None
     m = PAGE.search(t)
-    if not m or NOT_PAGE.search(t) or NOT_PAGE_VERB.search(t): return None
+    if not m or NOT_PAGE.search(ask_shape.without_offer_words(t)) or NOT_PAGE_VERB.search(t): return None
     if not (VERB.search(t) or _NOUN_ASK.search(t)): return None
     if re.search(r"(?i)^\s*(?:write|draft)\b", t) and not re.search(r"(?i)\b(?:build|make|create|design|set ?up|host)\b", t): return None   # 'write my sales page' = the copywriter
     if m.group("optin") or re.search(r"(?i)\bopt[- ]?in\s*(?:\+|&|and\b|,|/)", t): return "optin"   # v5 P0-4: "opt-in + booking funnel page" keeps its opt-in step
@@ -90,7 +90,7 @@ def kind(text):
     t = str(text or "")
     if ask_shape.review_paste(t): return None
     t = ask_shape.before_paste(t)
-    if not t or len(t) > 800 or "[Attached " in t or NOT_SITE.search(t) or _Q.search(t) or _YES.match(t) or not VERB.search(t): return None
+    if not t or len(t) > 800 or "[Attached " in t or NOT_SITE.search(ask_shape.without_offer_words(t)) or _Q.search(t) or _YES.match(t) or not VERB.search(t): return None
     if BOOKING.search(t) or (BOOKING2.search(t) and not CAL_CONNECT.search(t)): return "booking"
     if WEBSITE.search(t): return "website"
     return None
@@ -275,7 +275,7 @@ def t_site_build(turn, sid, c, user):
     except Exception: prof = merged({}, request)
     if not (prof.get("business_name") or prof.get("offer")):   # t936u (B): no name or offer anywhere: ask, never build "Your Main Service"
         say = (f"Happy to build your {label}. So it's written about your business and not placeholder text, tell me in one message: "
-               "your business name, what you sell (the offer or programme) and who it's for. For example: \"Build my website: Acme Fitness, 12-week programme for busy dads\".")
+               "your business name, what you sell and who it's for. For example: \"Build my website: Acme Fitness, 12-week coaching for busy dads\".")
         turn.step(sid, label=f"Your {label}: a few details first", status="done", detail="business name, offer, who it's for")
         turn.emit({"t": "offer_build", "calls": [{"tool": "site_build", "kind": k, "needs_details": True, "request": request[:800]}], "ask": say})   # t936u: the reply resumes this build
         turn.question(say, [])

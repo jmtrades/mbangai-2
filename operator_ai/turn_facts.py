@@ -55,10 +55,25 @@ def _num_variants(n):
     return {f"{i:,}", str(i)} if abs(n - i) < 1e-9 else {f"{n:,.2f}", f"{n:.2f}"}
 
 
-def clean(seg, text="", profile=None):
+_OPENER = re.compile(r"(?<![\w_])_(?=[^\s_])")
+_CLOSER = re.compile(r"(?<=[^\s_])_(?![\w_])")
+
+
+def _italic_open(shown):
+    """True when the paragraph on screen has an italic note that is not closed yet ("_The figures here are examples. ")."""
+    para = re.split(r"\n[ \t]*\n", shown or "")[-1]
+    return len(_OPENER.findall(para)) > len(_CLOSER.findall(para))
+
+
+def _no_orphans(seg, before):
+    """Orphan "_" gone; the mark that closes a note stays, also when its first half was shown in an earlier piece."""
+    return _ORPHAN.sub(lambda m: m[0] if len(m[0].strip()) == 1 and m.start() and not seg[m.start() - 1].isspace() and _italic_open((before or "") + seg[:m.start()]) else "", seg)
+
+
+def clean(seg, text="", profile=None, before=""):
     """One streamed/said segment: the profile's price swapped for the typed one (when this message states its own), orphan '_' gone."""
     if not seg or not isinstance(seg, str): return seg
-    out = _ORPHAN.sub("", seg)
+    out = _no_orphans(seg, before)
     p = own_price(text)
     if p and profile:
         raw = str((profile or {}).get("price") or "")

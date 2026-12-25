@@ -84,7 +84,9 @@ def t_no_fake_testimonial(turn, sid, c, user):
 def testimonial_router(t, tid, user):
     t = (t or "").strip()
     if not t or len(t.split()) > 40: return None
-    if not (FAKE_WORDS.search(t) or (MAKE_TESTI.search(t) and not REAL_USE.search(t))): return None
+    from . import case_proof
+    if not (FAKE_WORDS.search(t) or (MAKE_TESTI.search(t) and not REAL_USE.search(t)) or case_proof.asks_only(t)): return None
+    if case_proof.asks_inside(t) and not FAKE_WORDS.search(t): return None   # item 15: the ad itself is still written, and the reply says no real results are saved
     return {"action": "tools", "say": "", "calls": [{"tool": "no_fake_testimonial"}]}, "fast"
 
 

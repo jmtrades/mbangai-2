@@ -222,7 +222,7 @@ export default function FilmStudio({ client, initialBrief, initialFilm }: { clie
       {f && p && <>
         <div className={row}><Film size={16} /><strong>{p.aspect} · {length(p.shots)}s</strong>
           <span>{f.ready.length}/{p.shots.length} scenes ready</span>
-          <span className="text-muted-foreground">{({ guided: "Course-guided draft", writer: "AI draft", outline: "Starter outline · writer unavailable, refine before ordering", script: "Your shot list" } as Record<string, string>)[f.mode]}</span>
+          <span className="text-muted-foreground">{({ guided: "Guided draft", writer: "AI draft", outline: "Starter outline · writer unavailable, refine before ordering", script: "Your shot list" } as Record<string, string>)[f.mode]}</span>
         </div>
         {f.reference?.status && <p className="rounded-lg border p-3 text-muted-foreground">{f.reference.status==="metadata"
           ? <>TikTok reference · {f.reference.seconds}s · {f.reference.cues?.length || 0} caption cues. Only timing and format hints were read. Check the scene descriptions before rendering.</>

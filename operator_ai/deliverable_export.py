@@ -95,8 +95,9 @@ def export(user, d):
     (v6 P0-4: without lesson, book or source names, and without filter tokens)."""
     from . import mbang, build_kit, export_clean, system_builder as SB
     full = mbang.deliverable(d["id"])
-    title = export_clean.title(full.get("title") or d.get("title") or "Document", user)[:120]
-    B = md_blocks(export_clean.clean(full.get("markdown") or "", user), title)
+    own = str(full.get("request") or "")
+    title = export_clean.title(full.get("title") or d.get("title") or "Document", user, own)[:120]
+    B = md_blocks(export_clean.clean(full.get("markdown") or "", user, own), title)
     fn = SB._slug(title)
     files = {f"{fn}.docx": build_kit.docx_bytes(B, title), f"{fn}.pdf": build_kit.pdf_bytes(B, title, cta=False), f"{fn}.html": SB.preview_html({"title": title}, B)}
     m = SB.save(user, "docx", title, files, {"ai": False, "from_deliverable": d["id"]})

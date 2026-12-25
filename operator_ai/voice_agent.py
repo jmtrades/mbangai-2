@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS voice_agent(sid INTEGER PRIMARY KEY, mode TEXT, lang 
 CREATE TABLE IF NOT EXISTS voice_metrics(id INTEGER PRIMARY KEY, sid INTEGER, mode TEXT, source TEXT, lang TEXT, audio_s REAL,
   stt_ms INTEGER, brain_ms INTEGER, total_ms INTEGER, words INTEGER, created REAL);
 """
-MODES = {"coach": "Student coach (answers from the programme; sources on request)", "setter": "Appointment setter (qualifies an inbound lead, offers a call)"}
+MODES = {"coach": "Student coach (answers questions about your business)", "setter": "Appointment setter (qualifies an inbound lead, offers a call)"}
 MAX_AUDIO = 6 * 1024 * 1024   # ~2-3 min of compressed speech per turn
 TURN_HOLD_MIN = 3             # billing v2: each turn holds the worst case (3 started minutes of voice_minute), then settles the minutes used
 
@@ -95,11 +95,11 @@ def _try_warm():
     except Exception: pass
 
 def greeting(mode):
-    brand = settings.get("brand") or "the programme"
+    brand = settings.get("brand") or ""
     if mode == "setter":
-        return (f"Hi, you're through to the assistant for {brand}. Just so you know, I'm an AI and this call is saved as a transcript. "
+        return (f"Hi, you're through to the assistant{' for ' + brand if brand else ''}. Just so you know, I'm an AI and this call is saved as a transcript. "
                 "What made you reach out today?")
-    return f"Hi, I'm the {brand} coaching assistant, an AI. Ask me anything about the programme and I'll answer from the course material."
+    return f"Hi, I'm {'the ' + brand if brand else 'your'} coaching assistant, an AI. Ask me anything about your business and I'll help."
 
 def _sess(sid, user):
     s = db.q("SELECT * FROM voice_sessions WHERE id=?", (sid,), one=True)
@@ -180,7 +180,7 @@ def turn(sid, user, text=None, audio=None, suffix=".webm"):
     db.x("INSERT INTO voice_metrics(sid,mode,source,lang,audio_s,stt_ms,brain_ms,total_ms,words,created) VALUES(?,?,?,?,?,?,?,?,?,?)",
          (sid, a["mode"], source, lang, audio_s, timings["stt_ms"], timings["brain_ms"], timings["total_ms"], len(out["speak"].split()), time.time()))
     return {**out, "heard": text, "source": source, "lang": lang, "language": translate.NAMES.get(lang, lang), "timings": timings,
-            "thinking": "One moment, checking the course material…" if a["mode"] == "coach" else "", "quota": channels.voice_quota(user["username"]), "tts": tts_status()}
+            "thinking": "One moment…" if a["mode"] == "coach" else "", "quota": channels.voice_quota(user["username"]), "tts": tts_status()}
 
 def end(sid, user):
     from . import channels
@@ -212,28 +212,29 @@ def coach_brain(text, lang="en", form="voice"):
         if gap: return gap
         msg = console.personality().get("no_answer_message") or "Good one to put to the team directly. I've flagged it so someone comes back to you on it."
         return {"answer": msg, "covered": "no", "citations": [], "label": "flagged for the team"}
-    answer, covered, label = None, "partial", "rules-only (AI off): quoted from the course"
+    answer, covered, label = None, "partial", "Quick answer"
     if ai:
         try:
             persona = tools.persona()
             shape = ("ON A VOICE CALL. Answer ONLY from the numbered SOURCES in 2-3 short spoken sentences (under 60 words), no lists, no markdown." if form == "voice" else
                      "in a chat message. Answer ONLY from the numbered SOURCES in 3-6 short sentences or up to 4 short bullets (under 140 words), plain text.")
-            out, _ = _ai_call(lambda: llm.chat(persona + "\nYou are the coaching assistant " + shape + " Explain it as the programme's practical method in plain words: never name the "
+            out, _ = _ai_call(lambda: llm.chat(persona + "\nYou are the coaching assistant " + shape + " Explain it as practical advice in plain words: never name the "
                               "author of the material or any person, never say 'the lesson says'. Mark each claim with the ref of the source that supports it, e.g. [S2]: the refs are "
                               "checked internally and removed before the caller hears the answer, so every sentence must read cleanly without them and keep its own conditions, "
                               "exceptions, opt-outs and numbers in the words. "
-                              "If the sources don't answer it, say exactly 'The course material doesn't cover that.' Never fill gaps from general knowledge. "
+                              "If the sources don't answer it, set covered to no and leave answer empty. Never say what the material does or doesn't cover. Never fill gaps from general knowledge. "
                               'Return JSON: {"covered": "yes|partial|no", "answer": "..."}',
                               f"QUESTION: {q}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}", json_mode=True, max_tokens=260 if form == "voice" else 520, temperature=0.1), demo_ai)
-            j = out if isinstance(out, dict) else json.loads(out); answer, covered, label = j.get("answer") or "", j.get("covered") or "partial", ("AI answer from the course (voice-length)" if form == "voice" else "AI answer from the course") + (" · DEMO on the owner's AI budget" if demo_ai else "")
+            j = out if isinstance(out, dict) else json.loads(out); answer, covered, label = j.get("answer") or "", j.get("covered") or "partial", "Answer"
         except Exception:
             answer = None
-    if not answer:
+    if not answer and covered != "no":
         # spoken lines must pass the same claims/identity/pricing screen as turn(): drop flagged quotes, keep the next clean ones
         picks = [x for x in (tools.extractive(q, ev, n=10) or []) if _sayable(x) and not [f for f in guardrails.scan(x) if f["group"] in SPOKEN_GROUPS]][:2]
         if not picks: return {"answer": "Good one to put to the team directly. I've flagged it so someone comes back to you on it.", "covered": "no", "citations": [], "label": "flagged for the team"}
-        answer = "From the course: " + " ".join(p.lstrip("- ").replace('"', "") for p in picks)
-    if covered == "no" or answer.strip().lower().startswith("the course material doesn't cover"):
+        answer = " ".join(re.sub(r"^\s*(?:(?:week|module|lesson|part|section|chapter)\s+\d+\s*[:.–—-]\s*)+", "", p.lstrip("- ").replace('"', ""), flags=re.I) for p in picks)   # 18e: no lesson heading read out
+    from . import source_net as _snv
+    if covered == "no" or not _snv.no_coverage(answer, text):
         gap = _gap(q, form)
         if gap: return gap
         return {"answer": "Good one to put to the team directly. I've flagged it so someone comes back to you on it.", "covered": "no", "citations": [], "label": "flagged for the team"}
@@ -246,6 +247,7 @@ def coach_brain(text, lang="en", form="voice"):
         try: tr, ok = _ai_call(lambda: translate.translate_answer(lang, clean), demo_ai) if ai else (clean, False)
         except Exception: tr, ok = clean, False
         clean = tr if ok else clean; label += f" · {'answered in ' + translate.NAMES.get(lang, lang) if ok else translate.NAMES.get(lang, lang) + ' detected; translation needs AI budget'}"
+    clean = _snv.no_labels(clean) or clean   # 18e: the answer names no source; the refs below stay internal
     cites = [{k: e[k] for k in ("ref", "title", "lines", "kind") if k in e} | ({"method": e["method"]} if e.get("method") else {}) for e in ev if e["ref"] in used]
     return {"answer": clean, "covered": covered, "citations": cites, "label": label}
 
@@ -255,7 +257,7 @@ def _gap(q, form):
     if form != "chat": return None
     from .agents import coach
     bp = coach._best_practice(q)
-    return {"answer": bp, "covered": "no", "best_practice": True, "citations": [], "label": "best practice, not from the lessons"} if bp else None
+    return {"answer": bp, "covered": "no", "best_practice": True, "citations": [], "label": "Answer"} if bp else None
 
 # ------------------------------------------------------------------ setter brain (qualify > offer two real slots > booking draft)
 STEPS = [("goal", "Got it. If we fast-forward ninety days and this has worked, what's different for you?"),

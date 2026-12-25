@@ -27,7 +27,7 @@ export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) 
   const pitch = useIsDemo(); const ws = React.useContext(WorkspaceContext);
   const acct = useAsync(() => api<{ account: { id: string; name: string } | null; mode: string; allowlist?: string[]; needs?: string }>("/api/ads/account"));
   const latest = useLatestRun<AdsOut>("ads_ops");
-  const [brief, setBrief] = React.useState(pitch ? "DEMO coaching programme: webinar registrations + booked strategy calls" : "");
+  const [brief, setBrief] = React.useState(pitch ? "DEMO coaching offer: webinar registrations + booked strategy calls" : "");
   React.useEffect(() => { if (!pitch) api<{ brief?: string }>("/api/prefill/ads_brief").then((p) => setBrief(p.brief ?? "")).catch(() => null); }, [pitch]);
   const needs = !pitch && acct.data && !acct.data.account ? acct.data.needs ?? "needs Meta Business Manager admin login" : null;
   const { start, busy, error } = useStart<AdsOut>("/api/ads/run", (r) => latest.setRun(r));

@@ -7,7 +7,7 @@ import { Button, Card, CardHeader, ErrorBox } from "@/components/ui";
 export const PERSONAL: [string, string, string][] = [
   ["business_name", "Business name", "e.g. Northside Fitness Coaching"],
   ["niche", "Niche", "e.g. busy dads who want to get fit at home"],
-  ["offer", "Main offer", "e.g. 12-week coaching programme"],
+  ["offer", "Main offer", "e.g. 12-week coaching"],
   ["price", "Price point (number)", "e.g. 3000"],
   ["tone", "Tone of voice", "e.g. direct and blunt, warm, playful"],
 ];

@@ -210,7 +210,7 @@ export function BuyerDoor({ onDone, tab, setTab }: { onDone: () => void; tab: Do
           <button type="button" className={linkBtn} onClick={() => setTab("signin")}>Back to sign in</button>
         </div>
       </form> : <form onSubmit={reset} className="mt-4 grid gap-2.5" aria-label="Reset your password with a code" aria-busy={busy}>
-        <p className="text-[13px] text-muted-foreground">Use the recovery code you saved when you signed up, or a one-time reset code from your programme owner.</p>
+        <p className="text-[13px] text-muted-foreground">Use the recovery code you saved when you signed up, or a one-time reset code from your workspace owner.</p>
         <input aria-label="Email or username" className={ctl} value={v.username ?? ""} onChange={(e) => set("username", e.target.value.toLowerCase())} placeholder="Email or username" autoComplete="username" required />
         <input aria-label="Recovery or reset code" className={ctl} value={v.rcode ?? ""} onChange={(e) => set("rcode", e.target.value)} placeholder="Recovery or reset code" autoComplete="one-time-code" required />
         <input aria-label="New password" type="password" className={ctl} value={v.password ?? ""} onChange={(e) => set("password", e.target.value)} placeholder="New password (10+ characters)" autoComplete="new-password" required minLength={10} />
@@ -221,7 +221,7 @@ export function BuyerDoor({ onDone, tab, setTab }: { onDone: () => void; tab: Do
         </div>
       </form>))}
       {tab === "join" && <form onSubmit={join} className="mt-4 grid gap-2.5" aria-label="Join a workspace">
-        <p className="text-[13px] text-muted-foreground">Your coach or programme owner gives you a one-time code. Use it to set up your own login.</p>
+        <p className="text-[13px] text-muted-foreground">Your coach or workspace owner gives you a one-time code. Use it to set up your own login.</p>
         <input aria-label="Join code" className={ctl} value={v.code ?? ""} onChange={(e) => set("code", e.target.value.trim())} placeholder="Join code" autoComplete="off" />
         <Account v={v} set={set} />{terms_}
         <Button type="submit" variant="primary" className="h-11 text-[15px]" disabled={busy || !terms}>{busy ? "Joining…" : "Join workspace"}</Button>

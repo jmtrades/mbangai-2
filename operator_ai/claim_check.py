@@ -149,6 +149,11 @@ _HABIT = re.compile(r"\b(?:mistakes?|errors?|assumptions?|traps?|excuses?|questi
                     r"|\b(?:most|many)\s+(?:[\w-]+\s+)?" + _WHO + r"\s+make\s+(?:(?:this|it|that|things)\s+(?:harder|too\s+\w+|more\s+(?:complicated|difficult))|(?:the\s+same|this|that|one)\s+(?:\w+\s+)?mistakes?)\b", re.I)
 
 
+def _own_offer(n, a, b):
+    from . import copy_proof
+    return copy_proof.own_offer(n, a, b)
+
+
 def _claim(n, ctx):
     """The slot a claim sentence becomes, or None. n has its existing slots removed."""
     if _told(n, ctx["told"]): return None
@@ -157,7 +162,7 @@ def _claim(n, ctx):
     if ex and _STORY3.search(n[ex.start():]): return RESULT   # "Say something like: 'This busy dad, 38, dropped 9kg…'" is a testimonial
     for rx, lab in ((_BACK, ORIGIN), (_BACK2, ORIGIN), (_RES, RESULT), (_STORY3, RESULT)):
         m = rx.search(n)
-        if m and not _ADVICE.search(n[:m.start()]): return lab
+        if m and not _ADVICE.search(n[:m.start()]) and not (lab == RESULT and _own_offer(n, m.start(), m.end())): return lab
     # Billing tickets and numeric field labels aren't promises to buyers.
     guarantees = re.sub(r'(?i)"refunds?"\s*:|\brefund requests?\b', "", n)
     if (_GUAR.search(guarantees) or _GUAR2.search(guarantees)) and not ctx["guarantee"] and not _DISCLAIM.search(n) and not n.rstrip().endswith("?"): return GUARANTEE

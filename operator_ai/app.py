@@ -828,7 +828,9 @@ def _clean_saved_answer(r):
             from .agents import coach as _co
             who = db.q("SELECT role FROM users WHERE username=?", (r.get("subject") or "",), one=True)
             a = _co.display(a, member=tenancy.is_client() or bool(who and who["role"] == "student"), question=str((r.get("input") or {}).get("question") or "") if isinstance(r.get("input"), dict) else "")
-        o["answer"] = a
+        from . import source_net
+        q = str((r.get("input") or {}).get("question") or "") if isinstance(r.get("input"), dict) else ""
+        o["answer"] = source_net.no_labels(source_net.no_coverage(a, q)) or source_net.no_answer(a)   # 8a.3: an old answer in any language
     return r
 
 def _classic(): return (STATIC / "index.html").read_text(encoding="utf-8").replace("{{BRAND}}", config.brand())   # platform chrome: the product name (addendum s.1), not the editable business-brand setting

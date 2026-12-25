@@ -49,7 +49,7 @@ export function Customise({ d, onNew }: { d: Deliverable; onNew: (nd: Deliverabl
     } catch (e) { setMsg({ tone: "warn", text: e instanceof Error && e.message ? `${e.message}. Nothing changed.` : "Couldn't start. Nothing changed; try again in a moment." }); }
     setBusy(null);
   };
-  const methodLabel = brandOwner ? METHOD_LABEL.ownerRebuild : "Rebuild on the proven method";
+  const methodLabel = brandOwner ? METHOD_LABEL.ownerRebuild : "Rebuild on the proven approach";
   return (
     <section aria-label="Customise with AI" data-testid="customise-ai" className="min-w-0 rounded-[14px] p-4 ring-1 ring-[color-mix(in_oklab,var(--signal)_30%,transparent)]">
       <h3 className="mb-1 flex items-center gap-2 text-[14px] font-semibold"><Sparkles size={14} aria-hidden className="text-signal" />Customise with AI</h3>
@@ -60,7 +60,7 @@ export function Customise({ d, onNew }: { d: Deliverable; onNew: (nd: Deliverabl
       <div className="mt-2 flex flex-wrap gap-2">
         <Button size="sm" variant="primary" disabled={!!busy} onClick={() => go("edit")}>{busy === "edit" ? <><Loader2 size={13} className="mr-1 animate-spin" />Applying…</> : "Apply my changes"}</Button>
         <Button size="sm" disabled={!!busy} onClick={() => go("rewrite")} title="A fresh, fully custom version written from scratch with your instructions">{busy === "rewrite" ? <><Loader2 size={13} className="mr-1 animate-spin" />Writing…</> : "Rewrite fully (custom)"}</Button>
-        <Button size="sm" disabled={!!busy} onClick={() => go("method")} title={owner ? "Rebuilt step by step on the course SOPs and lessons, with sources cited" : "Rebuilt step by step on the method in your workspace material"}>{busy === "method" ? <><Loader2 size={13} className="mr-1 animate-spin" />Rebuilding…</> : methodLabel}</Button>
+        <Button size="sm" disabled={!!busy} onClick={() => go("method")} title={owner ? "Rebuilt step by step on the proven approach" : "Rebuilt step by step on the proven approach"}>{busy === "method" ? <><Loader2 size={13} className="mr-1 animate-spin" />Rebuilding…</> : methodLabel}</Button>
       </div>
       {busy && notes.length > 0 && <ul aria-live="polite" className="mt-2 grid gap-1 text-[12px] text-muted-foreground">{notes.slice(-3).map((n, i) => <li key={i}>· {n}</li>)}</ul>}
       {msg && <p role="status" className={cn("mt-2 rounded-md border p-2 text-[13px]", msg.tone === "ok" ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-amber-300 bg-amber-50 text-amber-900")}>{msg.text}</p>}

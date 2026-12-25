@@ -20,6 +20,10 @@ def _json_items(user):
     try: return json.loads(_p(user).read_text())
     except Exception: return []
 def items(user):
+    """rows(), with only the latest line where two say the same thing (lines saved before facts had keys: 22%, then "now 31%")."""
+    from . import memory_facts
+    return memory_facts.newest(rows(user))
+def rows(user):
     """The member's 'about my business' memory (facts, preferences, goals, progress), oldest first. Durable rows in their own workspace
     database since 1 Nov (member_memory); the old JSON notes are imported once. Falls back to the JSON if the database can't be read."""
     try:
@@ -27,35 +31,41 @@ def items(user):
         return list(reversed(member_memory.list_(user, member_memory.ABOUT, MAX * 10)))
     except Exception: return _json_items(user)
 def add(user, fact):
-    fact = re.sub(r"\s+", " ", fact or "").strip().rstrip(".")[:240]
+    return save(user, fact).text
+def save(user, fact):
+    """The fact without what was asked of the assistant, saved by what it is about (items 7, 14): memory_facts.Saved."""
+    fact = re.sub(r"\s+", " ", fact or "").strip().rstrip(".")
     fact = re.sub(r"^(?:this|the following|these)\s*(?:about\s+|:\s*)(?=\S)", "", fact, flags=re.I)   # "remember this about my client X: ..."
     if len(fact) < 3: raise ValueError("Nothing to remember.")
-    from . import member_memory
+    from . import member_memory, memory_facts
     if SECRETY.search(fact) or member_memory._secret(fact):
         member_memory._audit(user, "refused_secret", "fact", '{"source": "remembered"}')
         raise ValueError("I don't store passwords, keys, card numbers or codes. Keep those in your password manager.")
-    member_memory.save(user, "fact", fact, "remembered")
-    return fact
+    return memory_facts.save(user, fact)
 def forget(user, what=None):
     from . import member_memory
     with _L:
-        cur = items(user)
+        cur = rows(user)
         w = re.sub(r"^(?:everything|all|anything)\s+(?:you\s+know\s+)?(?:about\s+)?", "", (what or "").strip(), flags=re.I).strip(" .!?:,") if what else ""
         if what and not w: keep = []   # "forget everything"
         elif not what: keep = []
         else:
             words = [x for x in re.findall(r"[\w']+", w.lower()) if x not in _STOP]
             hit = lambda f: w.lower() in f.lower() or (words and all(x in re.findall(r"[\w']+", f.lower()) for x in words))
-            keep = [x for x in cur if not hit(x["fact"])]
+            from . import memory_facts as _mf
+            gone = {k for x in cur if hit(x["fact"]) for k in [x.get("key") or _mf.own_key(x["fact"])] if k}   # an older line about the same thing never comes back
+            keep = [x for x in cur if not hit(x["fact"]) and (x.get("key") or _mf.own_key(x["fact"])) not in gone]
         ids = {x.get("id") for x in keep}
         for x in cur:
             if x.get("id") not in ids: member_memory.delete(user, x["id"])
     return len(cur) - len(keep)
 def context(user, limit=600):
+    from . import memory_facts
     out, n = [], 0
-    for x in reversed(items(user)):
+    for x in reversed(memory_facts.own(items(user))):   # a client's figures are never the member's own (items 14, 15)
         if n + len(x["fact"]) > limit: break
-        out.append(x["fact"]); n += len(x["fact"]) + 2
+        f = memory_facts.cut(x["fact"])[0] or x["fact"]   # lines saved with an instruction in them (item 7) are read without it
+        out.append(f); n += len(f) + 2
     return "; ".join(reversed(out))
 
 # ---- recall: saved facts are used in ANY chat when they're relevant (31 Oct) ----
@@ -86,7 +96,8 @@ def relevant(user, text, k=4, min_hits=1):
     q = set(_toks(text))
     if not q: return []
     out = []
-    for x in items(user):
+    from . import memory_facts
+    for x in memory_facts.own(items(user)):
         f = x["fact"]; hits = len(q & set(_toks(f)))
         if hits < min_hits: continue
         cl = sorted(((len(q & set(_toks(c))), c) for c in _clauses(f)), key=lambda t: -t[0])
@@ -161,6 +172,11 @@ def context_for(user, text, k=4, tid=None, limit=1600):
         mx = member_memory.context_for(user, text, tid, limit); mb = mx["block"]; ids += mx["ids"]   # rules, past chats, coaching, deliverables, goals, preferences (bounded)
         cons, prov = list(mx.get("constraints") or []), list(mx.get("provenance") or [])
     except Exception: mb = ""
+    try:   # item 14: what the member told us about the client this message names, and about no other client
+        from . import member_context, memory_facts
+        fb = "" if member_context.FOR_CLIENT.get() else memory_facts.block(user, text)
+        if fb: cb = (cb + "\n" if cb else "") + fb
+    except Exception: pass
     if mb: cb = (cb + "\n" if cb else "") + mb
     rel = [r for r in relevant(user, text, k=k) if r["fact"] not in cons]   # a rule already listed under MEMBER RULES is not repeated
     try:   # live 300: a saved problem ("What feels stuck: ...") is context only for a question about it

@@ -72,7 +72,7 @@ function Business({ d, ro, onSave }: { d: SetupState; ro: boolean; onSave: (b: R
       <form className="grid gap-3" aria-label="Your business details" onSubmit={(e) => { e.preventDefault(); onSave(b); }}>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Business name"><Input value={b.name ?? ""} onChange={(e) => set("name", e.target.value)} maxLength={120} /></Field>
-          <Field label="Price point" hint={`Optional, e.g. ${example("1,500")} programme`}><Input value={b.price ?? ""} onChange={(e) => set("price", e.target.value)} maxLength={120} /></Field>
+          <Field label="Price point" hint={`Optional, e.g. ${example("1,500")}`}><Input value={b.price ?? ""} onChange={(e) => set("price", e.target.value)} maxLength={120} /></Field>
         </div>
         <Field label="Your offer" hint="What clients get, how it's delivered, how long."><TextArea rows={3} value={b.offer ?? ""} onChange={(e) => set("offer", e.target.value)} maxLength={600} /></Field>
         <Field label="Ideal client" hint="Who it's for and who it isn't for. Setters qualify leads against this."><TextArea rows={3} value={b.icp ?? ""} onChange={(e) => set("icp", e.target.value)} maxLength={600} /></Field>

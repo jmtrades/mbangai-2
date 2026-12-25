@@ -93,7 +93,10 @@ def _clean(s, n=220):
     from .agent import safe
     from . import mbang
     s = re.sub(r"\[S\d+\]|\*\*|__|`|#+\s*", "", str(s or ""))
-    s = mbang._de_before_after(safe(s)) if hasattr(mbang, "_de_before_after") else safe(s)
+    from . import source_net
+    tok = source_net.COPY.set(True)
+    try: s = mbang._de_before_after(safe(s)) if hasattr(mbang, "_de_before_after") else safe(s)
+    finally: source_net.COPY.reset(tok)
     return re.sub(r"\s+", " ", s).strip(" -–—:")[:n]
 
 _INTERNAL_LINE = re.compile(r"\b(?:students?|programme|coach(?:es|ing)?|mentor\w*|reviewing|celebrate|prospects?|outreach|cold (?:dm|email|call)s?|dms?|sop|framework|checklist|rubric|in order|"
@@ -103,7 +106,7 @@ def _rules_copy(kind, md, prof, lock, title):
     h1 = next((re.sub(r"^#+\s*", "", l) for l in lines if l.startswith("# ")), "") or title
     bullets = [re.sub(r"^(?:[-*]|\d+[.)])\s+", "", l) for l in lines if re.match(r"^(?:[-*]|\d+[.)])\s+\S", l)]
     bullets = [b for b in bullets if 18 <= len(b) <= 160 and not _INTERNAL_LINE.search(b)][:12]   # build1: no coaching-internal lines on a buyer page
-    offer = (lock or {}).get("offer") or prof.get("offer") or "the programme"
+    offer = (lock or {}).get("offer") or prof.get("offer") or "the programme"; named = offer.strip().lower() != "the programme"   # nothing saved: the page never says "the programme"
     mech = (lock or {}).get("mechanism") or prof.get("mechanism") or ""
     niche = prof.get("niche") or __import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners")
     # master I-2: the generic "a predictable way to win clients" made the copy gate hold the whole register/confirm page ("check back soon").
@@ -117,10 +120,10 @@ def _rules_copy(kind, md, prof, lock, title):
     head = h1 if len(h1) > 20 and not re.search(r"webinar|funnel|vsl|script|deck|package", h1, re.I) else f"How {niche} get {result} without guessing"
     learn = bullets[:3] or [f"The one shift that makes {niche} stop guessing", f"The {mech or 'step-by-step'} plan, start to finish", "The first move to make this week"]
     return {"brand": offer, "eyebrow": ("Free live training" if kind == "webinar" else "Watch the short video") + f" for {niche}",
-            "headline": head, "highlight": "", "sub": f"{offer[:1].upper() + offer[1:]} shows {niche} exactly how to get {result}, step by step." + (f" Built around {mech}." if mech else ""),
+            "headline": head, "highlight": "", "sub": (f"{offer[:1].upper() + offer[1:]} shows {niche} exactly how to get {result}, step by step." if named else f"See exactly how {niche} get {result}, step by step.") + (f" Built around {mech}." if mech else ""),
             "bullets": learn, "for_who": [f"{niche.capitalize()} who want {result}", "You've tried posting and hoping, and want a plan", "You'll act on a clear plan this month"],
             "cta": "Save my free seat" if kind == "webinar" else "Book a call", "steps": ["Watch for the reminder before it starts", "Block the time in your calendar", "Bring one question about your business"],
-            "replay_head": "The replay", "replay_sub": "Missed it live? Watch the full training here.", "apply_head": f"Apply to work with {offer}",
+            "replay_head": "The replay", "replay_sub": "Missed it live? Watch the full training here.", "apply_head": f"Apply to work with {offer if named else 'us'}",
             "apply_sub": "A few short questions so the call is useful. If it isn't a fit, we'll say so.",
             "questions": ["What does your business do, and who for?", "Where are you now, and where do you want to be in 90 days?", "What's the biggest thing in the way right now?", "Why now?"],
             "faq": [{"q": "Is it really free?", "a": "Yes. The training is free to attend."}, {"q": "Is there a replay?", "a": "Yes, the replay page goes up after the live session."},

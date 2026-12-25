@@ -29,6 +29,7 @@ _RULES = (
     (re.compile(r"\b(?:the\s+)?(?:Jeremy\s+)?Haynes['\u2019]s?\s+", re.I), "the "),
     (re.compile(r"\b(?:the\s+|a\s+)?(?:Jeremy\s+)?Haynes\s+(?=(?:method|approach|framework|process|system|way|playbook|style)\b)", re.I), "the "),
     (re.compile(r"\s+(?:with|from|by|like|via|and)\s+(?:Jeremy\s+)?Haynes\b", re.I), ""),
+    (re.compile(r"(^|[.!?\n]\s*)?\b(?:Jeremy\s+)?Haynes(?=\s+(?:is|was|has|had|does|did|will|can|would|tested|found|built|uses?|used|makes?|made|runs?|ran|likes?|wants?|thinks?|believes?|calls?|starts?|started|helped|helps|works?|worked|sells?|sold|charges?|charged|gets?|got|keeps?|kept)\b)", re.I), lambda m: "the team" if m[1] is None else m[1] + "The team"),
     (re.compile(r"\b(?:Jeremy\s+)?Haynes\b", re.I), ""),
     # Model names stay here. provider_scrub already removes them, and it keeps a name that is the subject of a sourced news answer
     # ("OpenAI announced a partnership with AWS"). A second pass here deleted that name.
@@ -94,6 +95,8 @@ def scrub(text):
     def _k(m):
         kept.append(m.group(0)); return f"\x00u{len(kept) - 1}\x00"
     s = no_source_line(_URL.sub(_k, text))   # v6 P1-13: every path that scrubs also drops "_From your programme: <lesson>, 03:10_"
+    from . import source_net
+    s = source_net.no_credit(s, course=False)   # "As Jeremy Haynes says, call fast" -> "Call fast": the whole credit, before a name is taken out of it
     for rx, rep in _RULES: s = rx.sub(rep, s)
     s = re.sub(r"(?<=\S)[ \t]{2,}", " ", s)   # an indent at the start of a line (a nested list, a template) stays
     s = re.sub(r" +([.,;:!?])", r"\1", s)
@@ -116,7 +119,8 @@ _INTERNAL = re.compile(
 _GREET_HOLE = re.compile(r"(?im)((?:^|:)[ \t>*_#-]*)\[(?:first name|top objection)\],?\s+(\w)")
 _DISPLAY = (
     (re.compile(r"(?is)\s*(?:Earlier in this chat the owner said|Apply this ONLY to the|Apply this to the ad the member was just shown|\(Write this for my high-ticket business, exactly as asked).*"), ""),
-    (re.compile(r"(?i)\b(?:programme library|course materials|lessons|programme['’]s method|programme['’]s frameworks)\b"), "guidance"),
+    (re.compile(r"(?i)\b(?:the\s+|your\s+)?(?:programme['’]s method|programme['’]s frameworks)\b"), "the approach"),
+    (re.compile(r"(?i)\b(?:programme library|course materials)\b"), "notes"), (re.compile(r"\bLessons\b"), "Takeaways"), (re.compile(r"(?i)\blessons\b"), "takeaways"),
     (re.compile(r"(?i)(?<!/api/growth/followup/)\bfu_[a-z0-9_-]+\b|\s*\(platform\)|\{(?:who_short|offer_short|book_url)\}"), ""),
     (re.compile(r"(?i)\blocation id\b"), "workspace"),
     (re.compile(r"(?<![\w(])/api/[^\s)]+|(?<![\w(])/s/[\w-]+/(?:app|admin|edit|api)\b[^\s)]*"), ""),   # the public page link /s/<name> stays
@@ -147,17 +151,19 @@ def no_method_sources(s):
         return (m[1] + "\n" + "\n".join(kept) + "\n\n") if kept else ""
     return _SOURCES_SEC.sub(rep, s)
 
-_SOURCE_LINE = re.compile(r"[ \t]*(?:_(?:From|Related)[^_\n]*(?:programme|program|lessons?)[^_\n]*_[ \t]*)+", re.I)
+_SOURCE_LINE = re.compile(r"[ \t]*(?:_(?:From|Related)[^_\n]*(?:programme|program|lessons?|playbook)[^_\n]*_[ \t]*)+", re.I)
 def _source_gap(m):
     """What a removed source line leaves: one space between two words, nothing at either end of a line or before punctuation.
     "Draft ready _From your programme: Module 3, 03:10_ done" used to become "Draft readydone"."""
     before, after = m.string[:m.start()][-1:], m.string[m.end():][:1]
     if before in ("", "\n", "(", "[") or after in ("", "\n") or after in ".,;:!?)]": return ""
+    if before in ".!?…" and not after.isspace(): return " \x02"   # "always._From ..._For this week": two sentences, one space between them
     return " " if m[0][-1] in " \t" or (m[0][0] in " \t" and after.isalnum()) else ""
 def no_source_line(s):
     """v6 P1-13: "_From your programme: Programme, Challenge Funnel, 12:04_" is never shown, to a member or to the owner."""
     if not isinstance(s, str) or not re.search(r"_(?:From|Related)", s, re.I): return s
-    return re.sub(r"\n{3,}", "\n\n", _SOURCE_LINE.sub(_source_gap, s)).rstrip()
+    s = re.sub(r"\x02(\W*)(\w)", lambda m: m[1] + m[2].upper(), _SOURCE_LINE.sub(_source_gap, s))
+    return re.sub(r"\n{3,}", "\n\n", s).rstrip()
 
 _HOLE = re.compile(r"(?m)(^[ \t>*_#-]*|[:;])[ \t]*,[ \t]*(\w)")
 def close_holes(s):
@@ -165,13 +171,16 @@ def close_holes(s):
     next word starts the line."""
     return _HOLE.sub(lambda m: (m[1] + " " if m[1].strip() else m[1]) + m[2].upper(), s)
 
-def presentation(value, *, public_subjects=(), revision_history=False):
+def presentation(value, *, public_subjects=(), revision_history=False, reply=False):
+    """reply=True: `value` is a chat answer, so "according to the course" is our credit and not the member's own copy."""
     if not value or not isinstance(value,str): return value
     # This fixed progress label is about a member upload, not a source
     # attribution ("from the video" in generated prose is still filtered).
     if value=="Pulling the audio from the video": return value
     from . import attribution, claim_clean, clean_text
     value = clean_text.finish(value)   # v5 P0-7/P0-8: markers, fixed footers and holes first, as whole sentences, before any word is swapped
+    from . import source_net
+    value = source_net.clean(no_source_line(value), course=reply)
     value = claim_clean.strip(value)   # v6 P0-4: nor a raw "[claim removed: ...]" token or the hole it would leave
     value = re.sub(r"(?ms)^## Positioning check \(structured\).*?(?=^## Sources\b|^---$|\Z)", "",value)
     value = no_method_sources(no_source_line(value))

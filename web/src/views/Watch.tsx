@@ -4,7 +4,7 @@ import { CheckCircle2, CircleDashed, FileText, Loader2, TriangleAlert } from "lu
 import { api, ApiError, type Me } from "@/lib/api";
 import { hashParams } from "@/lib/ask";
 import { Button, Empty, ErrorBox, useStaffSources } from "@/components/ui";
-import { memberProgress } from "@/lib/scrub";
+import { progressLine } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
 import { SiteCard, type Site } from "@/components/SiteCard";
 
@@ -35,7 +35,7 @@ const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: "2-digit
 
 export default function Watch({ go }: { me: Me; go: (k: string) => void }) {
   const showSources = useStaffSources();
-  const say = (s: string) => (showSources ? s : memberProgress(s));
+  const say = (s: string) => (showSources ? s : progressLine(s));
   const [hash, setHash] = React.useState(location.hash);
   React.useEffect(() => { const on = () => setHash(location.hash); addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
   const id = Number(React.useMemo(() => hashParams().get("id"), [hash]) || 0); // eslint-disable-line react-hooks/exhaustive-deps

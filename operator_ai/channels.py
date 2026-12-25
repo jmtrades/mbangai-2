@@ -50,7 +50,7 @@ def _memory_history(username, question):
     from . import member_memory
     try: block = member_memory.block(username, question)
     except Exception: return None
-    return [{"role": "student", "text": "MEMBER MEMORY (what this member told us; not course material):\n" + block}] if block else None
+    return [{"role": "student", "text": "MEMBER MEMORY (what this member told us):\n" + block}] if block else None
 
 def ask_coach(question, username=None, private=True):
     """Coach answer for a channel (no UI). Budget 0 -> replay/rules-only, labelled."""
@@ -62,7 +62,7 @@ def ask_coach(question, username=None, private=True):
         try:
             from . import voice_agent
             o = voice_agent.coach_brain(question, translate.detect(question), form="text")
-            if o.get("label", "").startswith("AI answer"):
+            if o.get("label", "").startswith("Answer") and not o.get("best_practice"):
                 return {"answer": o["answer"], "covered": o["covered"], "citations": o["citations"]}, o["label"]
         except Exception:
             pass
@@ -251,7 +251,7 @@ def voice_say(sid, user, text):
     if voice_quota(user["username"])["left_min"] <= 0: raise ValueError("Monthly voice minutes used up.")
     tr = json.loads(s["transcript"] or "[]"); text = scrub(text)[:2000]
     tr.append({"who": "caller", "text": text, "t": time.time()})
-    thinking = "One moment, checking the course material…"
+    thinking = "One moment…"
     out, label = ask_coach(text, user["username"])
     ans = _plain(out.get("answer", ""), 900)
     _cites = [] if _lessons_hidden(user) else out.get("citations", [])[:4]   # live-fixes-4

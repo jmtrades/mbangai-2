@@ -203,7 +203,7 @@ def scrub_internal_notes(text):
         if line.strip().startswith("```"): fence = not fence; out.append(line); continue
         if not fence:
             line = _WL_METHOD.sub(lambda m: "this " + m.group(1), line)
-            line = _WL_ANY.sub("the programme", line)
+            line = _WL_ANY.sub("the team", line)
             line = _STEP_NOTE.sub("", line)
             line = _STEP_DONE.sub(r"\1", line)
         out.append(line)

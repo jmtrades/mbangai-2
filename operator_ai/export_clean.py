@@ -50,7 +50,19 @@ def source_names(text):
     return re.sub(r"\n{3,}", "\n\n", s)
 
 
-def clean(md, user=None):
+_UNCITED = re.compile(r"[ \t]*[_*]{0,2}\bNo sources(?: are| were)? cited\b[^.\n]*(?:\.|$)(?:[ \t]*This draft (?:does not|doesn['’]t) rest on a cited passage[^\n]*?(?:general practice\.|\.(?=\s|$)|$))?[_*]{0,2}", re.I | re.M)
+
+
+def _no_names(s, own=""):
+    """v8 item 9a: no AI provider, no outside author and no source label in anything handed over, for the owner as well. A name the member
+    asked to have in the piece (`own`, their request) is theirs and stays."""
+    from . import provider_scrub, source_net
+    s = _UNCITED.sub("", s)
+    s = source_net.clean(s, own, course=False)
+    return provider_scrub.scrub(s, {own} if own else ())
+
+
+def clean(md, user=None, own=""):
     """The whole document, ready to hand over."""
     if not isinstance(md, str) or not md: return md
     from . import attribution, claim_clean, member_face
@@ -59,12 +71,12 @@ def clean(md, user=None):
     s = source_names(s)
     s = attribution._REF_MARK.sub("", s)
     s = _DISCLOSED.sub("from your profile", s)
-    try:
-        if member_face.for_member(user): s = member_face.scrub(s)
-    except Exception: pass
+    s = member_face.scrub(_no_names(s, own))
+    s = re.sub(r"(?m)^#{1,6}[ \t]*(?:Sources|References)[ \t]*\n(?=\s*(?:#|---|\Z))", "", s)
     return re.sub(r"\n{3,}", "\n\n", s).strip() + "\n"
 
 
-def title(t, user=None):
-    t = re.sub(r"\s+", " ", source_names(str(t or ""))).strip(" -:,")
+def title(t, user=None, own=""):
+    from . import member_face
+    t = re.sub(r"\s+", " ", member_face.scrub(_no_names(source_names(str(t or "")), own))).strip(" -:,")
     return t or "Document"

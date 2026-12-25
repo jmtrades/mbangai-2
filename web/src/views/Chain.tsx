@@ -85,7 +85,7 @@ function Fact({ k, v }: { k: string; v: string }) {
 
 // The chain mixes SOPs and lessons whose provenance isn't confirmed, so runs saved before 21 Oct 12:41 that say
 // "Programme method" show the neutral label (operator_ai/provenance.py; no ownership claim).
-const chainMethod = (m: string) => (m === "Programme method" ? "Method taught in the course" : neutral(m));
+const chainMethod = (m: string) => (m === "Programme method" ? "Proven approach" : neutral(m));
 
 function StepRow({ s, i, last, status, onOpen }: { s: Step; i: number; last: boolean; status: string; onOpen?: () => void }) {
   // ?step=N in the hash opens that step instead of the first (deep link; read-only)

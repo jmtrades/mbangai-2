@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { api, ApiError, newClientId, sendOnce, type Me } from "@/lib/api";
 import { BrandMark, ErrorBox, NeutralContext, WorkspaceContext } from "@/components/ui";
-import { assistantProse, memberProgress, PRIVATE_NOTE, visibleLabel } from "@/lib/scrub";
+import { assistantProse, progressLine, PRIVATE_NOTE, visibleLabel } from "@/lib/scrub";
 import { Md } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
 import { MetaActionCard, MetaConnectCard, MetaPerfCard } from "@/components/MetaCards";
@@ -104,15 +104,17 @@ function useThread(id: number | null, onTurnDone: () => void) {
   const stop = () => { window.clearTimeout(live.current.idle); live.current.es?.close(); if (live.current.poll) clearInterval(live.current.poll); live.current = {}; };
   const patch = (mid: number, f: (m: Msg) => Msg) => setMsgs((ms) => (ms ? ms.map((m) => (m.id === mid ? f(m) : m)) : ms));
 
-  const poll = React.useCallback((t: number, mid: number) => {
+  // `ended`: the stream already said "done". A saved row that lags behind never puts the reply back to "On it…".
+  const poll = React.useCallback((t: number, mid: number, ended = false) => {
     stop(); live.current.mid = mid;
-    let reading = false;
+    let reading = false, reads = 0;
     const timer = window.setInterval(async () => {
       if (reading) return;
       reading = true;
       try {
         const m = await api<Msg>(`${A}/threads/${t}/messages/${mid}`);
         if (live.current.poll !== timer) return;
+        if (ended && m.meta.status === "running") { if (++reads >= 20) stop(); return; }
         patch(mid, () => m);
         if (m.meta.status !== "running") { stop(); onTurnDone(); if (!noteCreditEvent({ t: "done", credits: m.meta.credits })) creditsChanged(); }   // B12 / P1-7: every balance refetches after every turn
       } catch { /* keep polling quietly; the turn keeps running server-side */ }
@@ -152,7 +154,7 @@ function useThread(id: number | null, onTurnDone: () => void) {
       if (e.t === "done") {
         ended = true; es.close(); live.current = {}; onTurnDone(); if (!noteCreditEvent(e)) creditsChanged();   // P1-7: a charge refetches the shared balance
         // t936u (A): read the saved row once at the end; if it is somehow still running, keep polling it instead of showing an empty reply
-        api<Msg>(`${A}/threads/${t}/messages/${mid}`).then((m) => { if (request !== generation.current || live.current.mid) return; if (m.meta.status === "running") poll(t, mid); else if (m.text) patch(mid, (x) => ({ ...x, text: m.text, meta: { ...x.meta, ...m.meta } })); }).catch(() => refreshFailed("The final reply could not be refreshed. Reopen the chat to check it."));
+        api<Msg>(`${A}/threads/${t}/messages/${mid}`).then((m) => { if (request !== generation.current || live.current.mid) return; if (m.meta.status === "running") poll(t, mid, true); else if (m.text) patch(mid, (x) => ({ ...x, text: m.text, meta: { ...x.meta, ...m.meta } })); }).catch(() => refreshFailed("The final reply could not be refreshed. Reopen the chat to check it."));
       }
     };
     es.onerror = () => { if (ended || live.current.es !== es) return; es.close(); poll(t, mid); };   // a buffering proxy or a dropped link: fall back to polling the saved state
@@ -836,7 +838,7 @@ const TOOL_ICON: Record<string, LucideIcon> = { browse: Globe, research: Search,
 const TOOL_NAME: Record<string, string> = { browse: "Browser", research: "Web research", build: "Builder", coach: "Coach", review_work: "Reviewer", review_call: "Call review", edit: "Editor", creative: "Ad studio", ads_check: "Ads check", find_leads: "Lead finder", quick_answer: "Quick answer", answer: "Answer" };
 function Steps({ steps, running, ms }: { steps: Ev[]; running: boolean; ms?: number }) {
   const showSources = false;
-  const say = (s: string) => (showSources ? s : memberProgress(s));
+  const say = (s: string) => (showSources ? s : progressLine(s));
   const [open, setOpen] = React.useState<boolean | null>(null);
   const done = steps.filter((s) => s.status === "done").length;
   // A stopped turn can leave a running step. Never give it a success tick.

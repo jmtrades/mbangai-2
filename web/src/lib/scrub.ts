@@ -16,7 +16,7 @@ const OWN_HOST = /\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:ts\.net|ngrok(?:-free)?\.(?:
 export const scrub = (s: string | undefined | null) => {
   const hosts: string[] = [];
   const t = (s ?? "").replace(OWN_HOST, (h) => { hosts.push(h); return `\u0002${hosts.length - 1}\u0002`; });
-  return t.replace(BYLINE, "").replace(CLAIM, "the $1").replace(GENERIC, "the $1").replace(NAME, "the programme").replace(SOURCE, "[source]")
+  return t.replace(BYLINE, "").replace(CLAIM, "the $1").replace(GENERIC, "the $1").replace(NAME, "the team").replace(SOURCE, "[source]")
     .replace(/\u0002(\d+)\u0002/g, (_, i) => hosts[Number(i)]);
 };
 /** Server-built citation labels (attribution-v1) already speak in the right brand: only the outside-name pass runs on them. */
@@ -72,6 +72,9 @@ export const memberProgress = (s?: string | null) => (s ?? "")
   .replace(/\s{2,}/g, " ")
   .replace(/\s+([,.:])/g, "$1")
   .trim();
+
+/** The line as it is drawn. The old trace note names a source; what is shown says what it means for the member. */
+export const progressLine = (s?: string | null) => memberProgress(s).replace("Answered from your programme material.", "Answered from your saved business info.");
 
 export const neutralFor = (s: string | undefined | null, owner: boolean) => {
   if (!owner) return neutral(s);

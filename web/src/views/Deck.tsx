@@ -26,7 +26,7 @@ export default function Deck({ me }: { me: Me; go: (k: string) => void }) {
   const toChain = async () => { setErr(undefined); setBusy("Running the webinar chain…"); try { setChain(await runAgent("/api/deck/to-webinar-chain", { outline: o }, setChain)); } catch (e) { setErr(e); } finally { setBusy(""); } };
   return (
     <>
-      <PageHeader title="Voice note to deck" subtitle={<>Record or paste a voice note. It becomes a slide outline on the seven webinar segments: every bullet is drawn from your own note, and each segment follows the programme's training. Then send it to the webinar chain and a Canva brief. <Demo className="ml-1 align-middle" /></>} />
+      <PageHeader title="Voice note to deck" subtitle={<>Record or paste a voice note. It becomes a slide outline on the seven webinar segments: every bullet is drawn from your own note, and each segment follows a proven structure. Then send it to the webinar chain and a Canva brief. <Demo className="ml-1 align-middle" /></>} />
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <Card className="xl:sticky xl:top-6">
           <div className="grid gap-3">
@@ -47,7 +47,7 @@ export default function Deck({ me }: { me: Me; go: (k: string) => void }) {
                 <li key={i} className="border-t border-rule py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[13.5px] font-medium">Slide {i + 1}: {s.title}</p><Badge>{s.segment}</Badge></div>
                   <ul className="mt-1.5 grid list-disc gap-1 pl-5 text-[13px]">{s.bullets.map((b, k) => <li key={k}>{b.text} <span className="text-[11.5px] text-muted-foreground">({b.cite})</span></li>)}</ul>
-                  {s.library && <p className="mt-1.5 text-[11.5px] text-muted-foreground">Course support: {neutral(s.library.title)}{s.library.at ? ` at ${s.library.at}` : s.library.lines ? `, lines ${s.library.lines}` : ""}</p>}
+                  {s.library && <p className="mt-1.5 text-[11.5px] text-muted-foreground">Based on: {neutral(s.library.title)}{s.library.at ? ` at ${s.library.at}` : s.library.lines ? `, lines ${s.library.lines}` : ""}</p>}
                 </li>))}</ol>
             </Card>
             <Card>

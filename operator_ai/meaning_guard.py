@@ -215,7 +215,7 @@ def _spans(s, exclusion=False):
         ph = GUAR_PH if f["rule"] == "guarantee" else INCOME_PH if ("income" in f["rule"] or "promise" in f["rule"] or "result" in f["rule"]) else CLAIM_PH
         spans.append((f["at"], f["at"] + len(f["match"]), ph))
     for m in mbang.OUTCOME.finditer(s):
-        if not mbang.NEG.search(s[:m.start()]): spans.append((m.start(), m.end(), OUTCOME_PH))
+        if not mbang.NEG.search(s[:m.start()]) and not mbang._own_offer(s, m.start(), m.end()): spans.append((m.start(), m.end(), OUTCOME_PH))
     for m in mbang.PROOFLINE.finditer(s): spans.append((m.start(), m.end(), PROOF_PH))
     def _short(a, b):   # a scarcity match runs to the end of the sentence: stop it at the first clause break so 'unless they have paid' survives
         m = _CLAUSE_BREAK.search(s, a, b)
@@ -543,7 +543,9 @@ class StreamGuard:
         self.restored += rep.get("restored") or []
         t, hits = honour(t, self.constraints); self.honoured += hits
         g = (t or "").strip()
-        if not g: return ""
+        if not g:   # the line break after a removed sentence stays, so what follows starts on its own line
+            gap = "".join(re.findall(r"\n", trail or ""))[:2]
+            return gap if gap and self.out and not self.out.endswith("\n") else ""
         return (lead if self.out else "") + g + trail
 
     def _emit(self, seg):

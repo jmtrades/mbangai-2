@@ -681,10 +681,10 @@ def reset_verify(request: Request, resp: Response, p: dict = Body(...)):
     if not _pw_ok(password, email):
         _untake_token(row); raise HTTPException(400, "That password is too easy to guess. Mix in a few different characters.")
     t = tenancy.login_tenant(email)
-    if not t or t.get("kind") != "client" or t.get("status") != "active": raise HTTPException(403, "That account isn't available. Ask the programme owner.")
+    if not t or t.get("kind") != "client" or t.get("status") != "active": raise HTTPException(403, "That account isn't available. Ask the workspace owner.")
     with tenancy.use(t):
         u = db.q("SELECT * FROM users WHERE username=? AND demo=0", (email,), one=True)
-        if not u: raise HTTPException(403, "That account isn't available. Ask the programme owner.")
+        if not u: raise HTTPException(403, "That account isn't available. Ask the workspace owner.")
         db.x("UPDATE users SET pw=? WHERE id=?", (auth.hashpw(password), u["id"])); db.x("DELETE FROM sessions WHERE user_id=?", (u["id"],))
         db.audit(email, "password_reset", f"user:{email}", "email_link")
         auth.forget_devices(email)   # B2: a reset also ends every device's way round the account lock
@@ -742,7 +742,7 @@ def reset_password(request: Request, resp: Response, p: dict = Body(...)):
     now = time.time()
     with _RLL:
         fails = [x for x in _RESET_FAILS.get(username, []) if now - x < 3600]; _RESET_FAILS[username] = fails
-        if len(fails) >= 5: raise HTTPException(429, "Too many wrong codes for this username. Try again in an hour or ask the programme owner for a reset code.")
+        if len(fails) >= 5: raise HTTPException(429, "Too many wrong codes for this username. Try again in an hour or ask the workspace owner for a reset code.")
     t = tenancy.login_tenant(username) if username else None
     row = None
     if t and code:
@@ -751,7 +751,7 @@ def reset_password(request: Request, resp: Response, p: dict = Body(...)):
             if r and secrets.compare_digest(r["code_hash"], _h("rc|" + code)) and (not r["expires"] or r["expires"] > now): row = r; break
     if not row or t.get("kind") != "client" or t.get("status") != "active":
         with _RLL: _RESET_FAILS.setdefault(username, []).append(now)
-        raise HTTPException(403, "That email (or username) and recovery code don't match. Check the code you saved at sign-up, or ask the programme owner for a reset code.")
+        raise HTTPException(403, "That email (or username) and recovery code don't match. Check the code you saved at sign-up, or ask the workspace owner for a reset code.")
     if not _pw_ok(password, username):
         raise HTTPException(400, f"Choose a stronger password: at least {PW_MIN} characters, with a few different ones")
     with tenancy.use(t):

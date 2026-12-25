@@ -32,7 +32,7 @@ def is_production():
     env = (os.environ.get("OPERATOR_ENV") or "").strip().lower()
     return env in ("production", "prod", "live") or (os.environ.get("OPERATOR_COOKIE_SECURE") or "0").strip() == "1"
 
-MAIL_OFF = ("Email isn't set up on this server yet, so I can't send you a link. Ask the programme team for an invite code, "
+MAIL_OFF = ("Email isn't set up on this server yet, so I can't send you a link. Ask your workspace owner for an invite code, "
             "or use your recovery code to reset a password.")
 
 def ready():

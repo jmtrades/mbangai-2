@@ -289,7 +289,7 @@ def invite(rows, by):
         email = (r.get("email") or "").strip().lower()
         if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email): out.append({"email": email, "error": "bad email"}); continue
         code = secrets.token_urlsafe(6).upper()
-        db.enqueue(None, "members", "invite", "email (draft)", email, "Invitation", f"Hi {(r.get('name') or 'there').split()[0]},\n\nYou've been invited to the programme's AI coach. Your invite code: {code}\n\n{owner_name()}",
+        db.enqueue(None, "members", "invite", "email (draft)", email, "Invitation", f"Hi {(r.get('name') or 'there').split()[0]},\n\nYou've been invited to your AI coach. Your invite code: {code}\n\n{owner_name()}",
                    {"invite": True, "code_hash": hashlib.sha256(code.encode()).hexdigest(), "prospect_facing": False}, True)
         out.append({"email": email, "invite": "drafted (not sent)"})
     db.audit(by, "members_invited", "members", f"{len(out)} rows"); return out

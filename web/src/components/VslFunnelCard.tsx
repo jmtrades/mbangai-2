@@ -272,7 +272,7 @@ export function VslBuildCard({ onBuilt }: { onBuilt?: () => void }) {
     <form data-testid="vsl-build" className={cn(card, "px-5 py-4")} onSubmit={(e) => { e.preventDefault(); go(); }}>
       <p className={eyebrow}>Build a VSL funnel</p>
       <div className="mt-2 grid gap-3 sm:grid-cols-2">
-        {f("offer", "What do you sell?", "e.g. a 12-week 1:1 fat-loss coaching programme")}{f("price", "What does it cost?", `e.g. ${example("3,000")}`)}
+        {f("offer", "What do you sell?", "e.g. a 12-week 1:1 fat-loss coaching")}{f("price", "What does it cost?", `e.g. ${example("3,000")}`)}
         {f("who", "Who is it for?", "e.g. busy dads over 35")}{f("result", "What result do they get?", "e.g. lose 10 kg in 12 weeks")}
       </div>
       <CostLines className="mt-3" items={[{ key: "funnel_build", label: "VSL funnel", note: "script, every page, the emails and follow-ups" }]} />
