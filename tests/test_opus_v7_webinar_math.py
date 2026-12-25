@@ -7,6 +7,7 @@ from tests.opus_v7_kit import ROLES, who
 
 LIVE = ("My client's webinar had 120 registrants and 36 attendees, and we closed 4 deals at £3,000 each. What is our show rate, close rate from attendees, "
         "and total revenue, and what should we fix first?")
+CALLS = "I had 40 booked calls, 30 showed up and 6 bought. What are my show rate and close rate?"
 READOUTS = ("Show my pipeline", "What's my revenue this month?", "Give me a summary of my pipeline", "What's in my pipeline?")
 
 
@@ -35,8 +36,16 @@ def test_the_sums(text, want):
 @pytest.mark.parametrize("text", [
     "I want to close 4 deals at £3,000 each this month. What should I fix first?", "What if 40% of our 120 registrants showed up?",
     "Write a follow-up email for the 36 attendees of our webinar, 4 bought at £3,000 each. What should we fix?", "What is a good show rate for a webinar?",
-    "How do I get more webinar attendees?", *READOUTS])
+    "How do I get more webinar attendees?", CALLS, *READOUTS])
 def test_other_questions_are_left_alone(text): assert W.answer(text) == ""
+
+
+@pytest.mark.parametrize("role", ROLES)
+def test_a_right_answer_about_calls_goes_out_as_written(monkeypatch, role):
+    said = "Your show rate is 75% (30 of 40) and your close rate is 20% (6 of 30)."
+    c = who(role); model(monkeypatch, said, plan={"action": "reply", "reply": said, "answer": said, "text": said})
+    _, m = turn(c, CALLS)
+    assert said in m["text"] and "Your pipeline" not in str(m["meta"].get("events")), m["text"]
 
 
 def test_numbers_that_cannot_be_right_are_questioned():

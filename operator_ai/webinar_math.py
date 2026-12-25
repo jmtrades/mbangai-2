@@ -120,6 +120,7 @@ def answer(text):
     if not f: return ""
     keys = [k for k, _ in _STAGES if k in f]
     if len(keys) < 2 and not ("closed" in f and f.get("price")): return ""
+    if not (f.get("price") or {"registered", "attended"} & set(keys) or _FIX.search(raw) or re.search(r"\b(?:revenue|income)\b", raw, re.I)): return ""   # call counts alone: the usual answer already gets these right
     from .advice_math import money
     m = lambda x: money(x, f.get("cur") or "$")
     for a, b in zip(keys, keys[1:]):
