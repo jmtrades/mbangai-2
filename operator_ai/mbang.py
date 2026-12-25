@@ -501,6 +501,7 @@ def _deurge(t):
     t = _EMPTYBR.sub("", LASTCH.sub(lambda m: "Final reminder" if m.group(0)[0].isupper() else "final reminder", URGE.sub("", t)))
     return re.sub(r"\x00apcbr(\d+)\x00", lambda m: keep[int(m.group(1))], t) if keep else t
 DECLAIM = [(re.compile(r"\b(?:that|which)(?:'s|’s|\s+has|\s+have)\s+(?:worked|helped|delivered|got results)\s+(?:for|with)\b", re.I), "built for"),
+           (re.compile(r"\b(simple)\b,?\s+proven\s+(?=(?:process|system|method|framework|playbook)\b)", re.I), r"\1 "),   # v7 item 6: never "a simple, simple system"
            (re.compile(r"\bproven\s+(process|system|method|framework|playbook)\b", re.I), r"simple \1"),
            (re.compile(r"\b(?:battle-|field-|time-)?(?:tested and )?proven\s+", re.I), ""), (re.compile(r"\bproven\b", re.I), "tested")]
 def _declaim(t):

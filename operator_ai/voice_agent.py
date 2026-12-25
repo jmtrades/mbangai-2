@@ -17,7 +17,7 @@ meaning guard runs on the final text so a dropped ref never takes a condition, o
 import math
 import json, os, re, subprocess, tempfile, threading, time
 from pathlib import Path
-from . import db, settings, guardrails, translate
+from . import config, db, settings, guardrails, translate
 from .runtime import scrub
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -95,11 +95,11 @@ def _try_warm():
     except Exception: pass
 
 def greeting(mode):
-    brand = settings.get("brand") or "the programme"
+    brand = settings.get("brand") or config.brand()
     if mode == "setter":
         return (f"Hi, you're through to the assistant for {brand}. Just so you know, I'm an AI and this call is saved as a transcript. "
                 "What made you reach out today?")
-    return f"Hi, I'm the {brand} coaching assistant, an AI. Ask me anything about the programme and I'll answer from the course material."
+    return f"Hi, I'm the {brand} coaching assistant, an AI. Ask me anything about your business and I'll help."
 
 def _sess(sid, user):
     s = db.q("SELECT * FROM voice_sessions WHERE id=?", (sid,), one=True)
@@ -180,7 +180,7 @@ def turn(sid, user, text=None, audio=None, suffix=".webm"):
     db.x("INSERT INTO voice_metrics(sid,mode,source,lang,audio_s,stt_ms,brain_ms,total_ms,words,created) VALUES(?,?,?,?,?,?,?,?,?,?)",
          (sid, a["mode"], source, lang, audio_s, timings["stt_ms"], timings["brain_ms"], timings["total_ms"], len(out["speak"].split()), time.time()))
     return {**out, "heard": text, "source": source, "lang": lang, "language": translate.NAMES.get(lang, lang), "timings": timings,
-            "thinking": "One moment, checking the course material…" if a["mode"] == "coach" else "", "quota": channels.voice_quota(user["username"]), "tts": tts_status()}
+            "thinking": "One moment…" if a["mode"] == "coach" else "", "quota": channels.voice_quota(user["username"]), "tts": tts_status()}
 
 def end(sid, user):
     from . import channels
@@ -212,7 +212,7 @@ def coach_brain(text, lang="en", form="voice"):
         if gap: return gap
         msg = console.personality().get("no_answer_message") or "Good one to put to the team directly. I've flagged it so someone comes back to you on it."
         return {"answer": msg, "covered": "no", "citations": [], "label": "flagged for the team"}
-    answer, covered, label = None, "partial", "rules-only (AI off): quoted from the course"
+    answer, covered, label = None, "partial", "rules-only (AI off)"
     if ai:
         try:
             persona = tools.persona()
@@ -222,17 +222,17 @@ def coach_brain(text, lang="en", form="voice"):
                               "author of the material or any person, never say 'the lesson says'. Mark each claim with the ref of the source that supports it, e.g. [S2]: the refs are "
                               "checked internally and removed before the caller hears the answer, so every sentence must read cleanly without them and keep its own conditions, "
                               "exceptions, opt-outs and numbers in the words. "
-                              "If the sources don't answer it, say exactly 'The course material doesn't cover that.' Never fill gaps from general knowledge. "
+                              "If the sources don't answer it, set covered to no. Never say in the answer that a source or any material does or doesn't cover something. Never fill gaps from general knowledge. "
                               'Return JSON: {"covered": "yes|partial|no", "answer": "..."}',
                               f"QUESTION: {q}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}", json_mode=True, max_tokens=260 if form == "voice" else 520, temperature=0.1), demo_ai)
-            j = out if isinstance(out, dict) else json.loads(out); answer, covered, label = j.get("answer") or "", j.get("covered") or "partial", ("AI answer from the course (voice-length)" if form == "voice" else "AI answer from the course") + (" · DEMO on the owner's AI budget" if demo_ai else "")
+            j = out if isinstance(out, dict) else json.loads(out); answer, covered, label = j.get("answer") or "", j.get("covered") or "partial", ("AI answer (voice-length)" if form == "voice" else "AI answer") + (" · DEMO on the owner's AI budget" if demo_ai else "")
         except Exception:
             answer = None
     if not answer:
         # spoken lines must pass the same claims/identity/pricing screen as turn(): drop flagged quotes, keep the next clean ones
         picks = [x for x in (tools.extractive(q, ev, n=10) or []) if _sayable(x) and not [f for f in guardrails.scan(x) if f["group"] in SPOKEN_GROUPS]][:2]
         if not picks: return {"answer": "Good one to put to the team directly. I've flagged it so someone comes back to you on it.", "covered": "no", "citations": [], "label": "flagged for the team"}
-        answer = "From the course: " + " ".join(p.lstrip("- ").replace('"', "") for p in picks)
+        answer = " ".join(p.lstrip("- ").replace('"', "") for p in picks)
     if covered == "no" or answer.strip().lower().startswith("the course material doesn't cover"):
         gap = _gap(q, form)
         if gap: return gap
@@ -255,7 +255,7 @@ def _gap(q, form):
     if form != "chat": return None
     from .agents import coach
     bp = coach._best_practice(q)
-    return {"answer": bp, "covered": "no", "best_practice": True, "citations": [], "label": "best practice, not from the lessons"} if bp else None
+    return {"answer": bp, "covered": "no", "best_practice": True, "citations": [], "label": "best practice"} if bp else None
 
 # ------------------------------------------------------------------ setter brain (qualify > offer two real slots > booking draft)
 STEPS = [("goal", "Got it. If we fast-forward ninety days and this has worked, what's different for you?"),

@@ -34,6 +34,75 @@ _ABOUT_THEM = re.compile(r"(?:your\s+(?:[\w&'’-]+\s+){1,4}?(?:is|isn['’]?t|w
 _LOOSE = re.compile(r"\b(?:if|once|when|whether|unless|until|in case)\s+(?:you|we)\b|\b(?:tell|ask|remind|say\s+to|email|text|send)\s+(?:them|him|her|the)\b", re.I)
 
 
+# v7 item 5: "the structure we modelled", "as we agreed", "what we planned": shared work with no time word. "Let's build the funnel" and "we can model
+# this together" are about what comes next, so only a finished verb counts.
+_DID = (r"(?:modell?ed|built|mapped(?:\s+out)?|set\s+(?:up|out)|planned(?:\s+out)?|worked\s+(?:out|through)|designed|agreed(?:\s+(?:on|to))?|discussed|sketched(?:\s+out)?|drafted|laid\s+out|outlined|"
+        r"put\s+together|settled\s+on|decided(?:\s+on)?|calculated|came\s+up\s+with|landed\s+on|locked\s+in|costed|scoped(?:\s+out)?|priced(?:\s+(?:up|out))?|talked\s+(?:about|through)|went\s+(?:over|through)|covered)")
+_WE = r"we(?:['\u2019](?:ve|d)|\s+(?:have|had))?\s+(?:(?:already|both|just|also|then|all|previously|originally|first|initially)\s+)*"
+_AFTER = r"(?:\s+(?:together|earlier|before|previously|above|already|last\s+(?:time|week|month)|for\s+you|with\s+you))*"
+_THING = (r"(?:plans?|structures?|offers?|pric(?:e|es|ing)|funnels?|models?|numbers?|figures?|maths?|sums?|deals?|packages?|tiers?|terms|strateg(?:y|ies)|roadmaps?|budgets?|targets?|splits?|retainers?|"
+          r"schedules?|calendars?|systems?|process(?:es)?|sequences?|campaigns?|scripts?|steps|goals?|projections?|forecasts?|breakdowns?|rev(?:enue)?[- ]shares?|setups?|approach(?:es)?|options?|angles?)")
+WORK = re.compile(rf"\b(?P<det>the|our|your|that|this|those|these)\s+(?P<np>(?:[^\s.,;:!?]+(?:[.,]\d+[^\s.,;:!?]*)?\s+){{0,7}}?(?P<thing>{_THING}))\s+(?:(?:that|which)\s+)?{_WE}{_DID}{_AFTER}(?![\w-])", re.I)
+WORK_AS = re.compile(rf"(?:,\s*)?\b(?:just\s+)?(?:as|like|the\s+way)\s+{_WE}{_DID}{_AFTER}(?![\w-])(?:\s*,)?", re.I)
+WORK_WHAT = re.compile(rf"\bwhat\s+{_WE}{_DID}{_AFTER}(?![\w-])(?P<be>\s+(?:is|was|were)\b)?", re.I)
+# "First we set up the funnel" is a step to take; "we've set up the funnel" says it was done
+WORK_MAIN = re.compile(rf"\b(?<!once )(?<!if )(?<!when )(?<!until )(?<!after )(?<!before )(?!we\s+(?:set|put)\b){_WE}{_DID}\s+(?:a|an|the|your|our|this|that|these|those)\s+(?:[^\s.,;:!?]+(?:[.,]\d+[^\s.,;:!?]*)?\s+){{0,6}}?(?P<thing>{_THING})\b", re.I)
+WORKED = (WORK, WORK_AS, WORK_WHAT, WORK_MAIN)
+_JOINT = re.compile(rf"\b(?:{_DID}|modell?ing|agree|plan|plans|decided?|chose|picked)\b", re.I)
+_STEMS = lambda w: re.escape(re.sub(r"(?:ies|es|s|ing|e|y)$", "", w.lower()))
+
+
+def _work_held(thing, s, texts):
+    """This member's own words, a saved call or something made for them hold the thing "we" are said to have worked out, and every figure in it."""
+    said, text, *more = texts
+    made = more[1] if len(more) > 1 else ""
+    if not _figures(s) <= _figures("\n".join((text, made))): return False
+    if not thing: return any(_JOINT.search(p) and _held(s, p) for p in re.split(r"(?<=[.!?\n])\s*", text) if p.strip())
+    rx = re.compile(rf"\b{_STEMS(thing)}\w*", re.I)
+    return bool(rx.search(made) or (more and rx.search(more[0]))) or any(rx.search(p) and _JOINT.search(p) for p in re.split(r"(?<=[.!?\n])\s*", said))
+
+
+def _plural(thing): return bool(re.search(r"(?:[^s]s|ing|maths?)$", thing, re.I)) and not re.search(r"process$", thing, re.I)
+
+
+def worked(s, texts):
+    """The sentence without a "we built / modelled / agreed it" that no record holds: the plan stays, as a suggestion. "" when the claim is all there is."""
+    if not any(rx.search(s) for rx in WORKED): return s
+    m = WORK_MAIN.search(s)
+    if m and not WORK.search(s) and not _work_held(m["thing"], s, texts): return ""   # "We agreed a £10k price.": nothing else in it
+    label = False
+    for _ in range(4):
+        m = WORK.search(s)
+        if not m or _work_held(m["thing"], m[0], texts): break
+        np, start = m["np"], not re.search(r"\w", s[:m.start()])
+        if _plural(m["thing"]): new = f"example {np}"
+        elif start: new = f"one possible {np}"
+        else:
+            new = ("an " if re.match(r"[aeio]|u(?!ni|s)|8|11|18", np, re.I) else "a ") + np; label = True
+        s = s[:m.start()] + (new[0].upper() + new[1:] if start else new) + s[m.end():]
+    m = WORK_WHAT.search(s)
+    if m and not _work_held("", s, texts):
+        if not m["be"]: return ""
+        s = s[:m.start()] + ("One option is" if not re.search(r"\w", s[:m.start()]) else "one option is") + s[m.end():]
+    m = WORK_AS.search(s)
+    if m and not _work_held("", s, texts):
+        before, after = s[:m.start()], s[m.end():]
+        if re.search(r"\w", before): s = before.rstrip() + ("" if re.match(r"\s*[.!?,;:]|\s*$", after) else " ") + after.lstrip(" ")
+        else: s = before + after.lstrip()[:1].upper() + after.lstrip()[1:]
+        if _figures(s) - _figures(texts[1]): return ""   # the figure came with the made-up agreement
+    if label and not re.search(r"\bexample|\?[\s\"'\u201d*_)]*$", s, re.I): s = re.sub(r"([.!:]?[\s\"'\u201d*_)]*)$", r", for example\1", s, count=1)
+    return s if re.search(r"\w", s) else ""
+
+
+def made_for(user, tid):
+    """Titles of what was really built for this member: those are things "we" made."""
+    from . import db, member_memory
+    out = [r["text"] or "" for r in member_memory.list_(user, ["deliverable"], 60)] if user else []
+    for r in db.q("SELECT meta FROM messages WHERE thread_id=? AND role='assistant' AND meta LIKE '%deliverable%' ORDER BY id DESC LIMIT 20", (tid,)) if tid else []:
+        out += re.findall(r'"title": "([^"]{2,120})"', r["meta"] or "")
+    return "\n".join(out)
+
+
 def asks_past(text):
     """"What did we discuss in our last call?": they want what was said before, so only a record can answer."""
     return next((m[0] for part in re.split(r"(?<=[.!?\n])\s*", text or "") for m in [ASKS.search(part)] if m and _EARLIER.search(part)), "")
@@ -116,8 +185,10 @@ def _held(what, text):
 def fix(sentence, texts, first=False):
     """The sentence, the sentence without its invented lead-in, or '' when the claim itself is invented. `first`: this chat is the only one there is."""
     s = sentence; said, text = texts[:2]
-    if s.rstrip().endswith("?") or _LOOSE.search(s): return s
+    if s.rstrip().endswith("?") or _LOOSE.search(s): return worked(s, texts) if WORK.search(s) else s
     if past_claim(s) and not _backed(s, texts, first): return ""
+    s = worked(s, texts)
+    if not s: return ""
     m = STATUS.search(s)
     if m and not re.search(rf"\b{m['what']}s?\b[^.?!\n]{{0,60}}\b(?:confirm|reserv|booked|held|secur|approv|cancel)|\b(?:confirm|reserv|booked|secur|approv|cancel)\w*\b[^.?!\n]{{0,60}}\b{m['what']}s?\b", text, re.I): return ""
     m = THEIRS.search(s)

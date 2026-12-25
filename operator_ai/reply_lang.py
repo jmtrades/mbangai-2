@@ -88,13 +88,100 @@ def target(user_text, earlier=(), preference=None):
     return (translate.guess(t) if len(t) >= 8 else None) or said or "en"
 
 
+# ---- v7 item 8b: a reply whose hooks are German and whose opening and closing lines are English is not a German reply ----
+# The stock lines our own voice puts round an answer, in every language written here, so they never depend on a translation being available.
+_FRAME_LANGS = ("sv", "no", "da", "fi", "de", "nl", "fr", "es", "it", "pt")
+_FRAME = (
+    (r"listen(?:\s+up)?", ("Lyssna", "H\u00f8r her", "H\u00f8r her", "Kuuntele", "H\u00f6r zu", "Luister", "\u00c9coute", "Escucha", "Ascolta", "Ouve")),
+    (r"look", ("Titta", "Se her", "Se her", "Katso", "Schau", "Kijk", "Regarde", "Mira", "Guarda", "Olha")),
+    (r"okay,?\s+so|ok,?\s+so", ("Okej", "Ok", "Okay", "Okei", "Okay", "Ok\u00e9", "Ok", "Vale", "Ok", "Ok")),
+    (r"simple(?:\s+as\s+that)?", ("Enkelt", "Enkelt", "Enkelt", "Yksinkertaista", "Ganz einfach", "Simpel", "Simple", "Simple", "Semplice", "Simples")),
+    (r"honestly", ("\u00c4rligt talat", "\u00c6rlig talt", "\u00c6rligt talt", "Rehellisesti", "Ehrlich gesagt", "Eerlijk gezegd", "Honn\u00eatement", "Sinceramente", "Onestamente", "Sinceramente")),
+    (r"your\s+move\s+today|do\s+this\s+today|first\s+move", ("G\u00f6r det h\u00e4r i dag", "Gj\u00f8r dette i dag", "G\u00f8r dette i dag", "Tee t\u00e4m\u00e4 t\u00e4n\u00e4\u00e4n", "Dein Schritt heute", "Jouw stap vandaag", "\u00c0 faire aujourd'hui", "Tu paso de hoy", "Il tuo passo di oggi", "O teu passo de hoje")),
+    (r"your\s+next\s+step", ("Ditt n\u00e4sta steg", "Ditt neste steg", "Dit n\u00e6ste skridt", "Seuraava askeleesi", "Dein n\u00e4chster Schritt", "Jouw volgende stap", "Ta prochaine \u00e9tape", "Tu siguiente paso", "Il tuo prossimo passo", "O teu pr\u00f3ximo passo")),
+    (r"let['\u2019]?s\s+go", ("Nu k\u00f6r vi", "Da kj\u00f8rer vi", "S\u00e5 k\u00f8rer vi", "Nyt menn\u00e4\u00e4n", "Los geht's", "Aan de slag", "C'est parti", "Vamos", "Andiamo", "Vamos")),
+    (r"that['\u2019]?s\s+it|that['\u2019]?s\s+all\s+you\s+need", ("Det \u00e4r allt", "Det er alt", "Det er det hele", "Siin\u00e4 kaikki", "Das ist alles", "Dat is alles", "C'est tout", "Eso es todo", "\u00c8 tutto", "\u00c9 tudo")),
+    (r"take\s+action|execute|make\s+it\s+happen", ("S\u00e4tt i g\u00e5ng", "Sett i gang", "Kom i gang", "Ryhdy toimeen", "Leg los", "Ga aan de slag", "Passe \u00e0 l'action", "Ponte en marcha", "Mettiti all'opera", "M\u00e3os \u00e0 obra")),
+    (r"here\s+are\s+(?P<n>\d{1,2}|two|three|four|five|six|seven|eight|nine|ten)\b[^.!?:\n]{0,90}", ("H\u00e4r \u00e4r {n}", "Her er {n}", "Her er {n}", "T\u00e4ss\u00e4 on {n}", "Hier sind {n}", "Hier zijn er {n}", "En voici {n}", "Aqu\u00ed tienes {n}", "Eccone {n}", "Aqui est\u00e3o {n}")),
+    (r"here\s+(?:are|is)\b[^.!?:\n]{0,90}|here\s+you\s+go", ("H\u00e4r \u00e4r det", "Her er det", "Her er det", "T\u00e4ss\u00e4", "Hier ist es", "Hier is het", "Voici", "Aqu\u00ed tienes", "Ecco", "Aqui est\u00e1")),
+)
+_FRAME_RX = [(re.compile(rf"^(?P<a>\W*)(?:{rx})(?P<z>[.!,:\u2026]*[*_]*)(?=\s|$)", re.I), dict(zip(_FRAME_LANGS, says))) for rx, says in _FRAME]
+_NUMBERS = {w: str(i) for i, w in enumerate("two three four five six seven eight nine ten".split(), 2)}
+_PIECE = re.compile(r"(?:[^.!?\n]|[.!?](?=[^\s*_\"'\u201d)]))+(?:[.!?\u2026:]+[*_\"'\u201d)]*)?[ \t]*|[.!?*_]+[ \t]*")
+_MARK = re.compile(r"^\s*(?:#{1,6}\s+|[-*\u2022]\s+|\d+[.)]\s+|>\s*)+")
+_KEEP = re.compile(r"https?://|#/[\w/]|\]\(")
+
+
+def is_english(sentence):
+    """This sentence is English: one of our stock lines, or more English words in it than words of any other language."""
+    s = _MARK.sub("", sentence or "").strip()
+    if not re.search(r"[A-Za-z]", s): return False
+    if any(rx.match(s) for rx, _ in _FRAME_RX): return True
+    if translate.guess(s) not in (None, "en") or re.search(r"[\u00c0-\u024f\u0400-\u04ff]", s): return False
+    words = re.findall(r"[a-z']+", s.lower().replace("\u2019", "'")); sure = sum(w in _ONLY_EN for w in words); en = sum(w in _ONLY_EN or w in translate.EN for w in words)
+    other = max((sum(w in st and w not in translate.EN for w in words) for st in translate.STOP.values()), default=0)
+    return bool(sure) and en >= 2 and sure >= other and en / len(words) >= 0.35
+
+
+# words no other language here writes ("in", "is", "so", "for", "her" and "was" are all ordinary words of one of them)
+_ONLY_EN = {"the", "you", "your", "this", "that", "are", "have", "with", "and", "how", "why", "what", "when", "who", "should", "these", "those", "their", "there", "they", "them", "every", "before", "after", "because",
+            "which", "people", "keep", "give", "make", "write", "want", "need", "don't", "let's", "from", "about", "just", "into", "than", "then", "only", "more", "would", "could", "has", "been", "does", "it's", "i'm", "you're",
+            "we're", "here", "today", "tomorrow", "first", "each", "where", "while", "until", "without", "whole", "through", "know", "tell", "ask", "send", "pick", "both", "their", "something", "someone", "yours", "won't", "can't"}
+
+
+def _stock(sentence, lang):
+    """Our own stock line at the start of `sentence`, in `lang`; the rest of the sentence is left as it is."""
+    lead = _MARK.match(sentence); lead = lead[0] if lead else ""; body = sentence[len(lead):]
+    for rx, says in _FRAME_RX:
+        m = rx.match(body)
+        if m and says.get(lang):
+            n = m.groupdict().get("n"); said = says[lang].replace("{n}", _NUMBERS.get((n or "").lower(), n or ""))
+            return lead + m["a"] + said + m["z"] + body[m.end():]
+    return sentence
+
+
+def one_language(text, lang, said=""):
+    """`text` with every English sentence in `lang`, and every sentence that already is in it exactly as it was. Text the member wrote stays."""
+    if lang == "en" or not text: return text
+    own = re.sub(r"\s+", " ", said or "").lower(); pieces = []
+    for line in re.split(r"(\n)", text):
+        pieces += [line] if line == "\n" else _PIECE.findall(line)
+    if "".join(pieces) != text: pieces = re.split(r"(\n)", text)
+    todo = lambda s: bool(s.strip()) and s != "\n" and not _KEEP.search(s) and is_english(s) and re.sub(r"\s+", " ", s).strip().lower() not in own
+    if not any(todo(s) for s in pieces): return text
+    out, i, calls = [], 0, 0
+    while i < len(pieces):
+        if not todo(pieces[i]): out.append(pieces[i]); i += 1; continue
+        j = i + 1
+        while j < len(pieces) and (todo(pieces[j]) or not pieces[j].strip() and any(todo(x) for x in pieces[j:j + 3] if x.strip()) and all(not x.strip() or todo(x) for x in pieces[j:j + 3])): j += 1
+        run = "".join(pieces[i:j]); core = run.strip(); tail = run[len(run.rstrip()):]; head = run[:len(run) - len(run.lstrip())]; new, ok = core, False
+        if calls < 6:
+            calls += 1; new, ok = translate.translate_answer(lang, core); new = (new or "").strip()
+            ok = ok and bool(new) and _same_facts(core, new) and new.count("\n") == core.count("\n")
+        if not ok: new = core
+        # a translator that is off, or that left our stock line as it was: the words we know ourselves
+        out.append(head + "".join(_stock(s, lang) if s != "\n" and is_english(s) else s for line in re.split(r"(\n)", new) for s in ([line] if line == "\n" else _PIECE.findall(line) or [line])) + tail)
+        i = j
+    res = "".join(out)
+    return res if sorted(_URL.findall(res)) == sorted(_URL.findall(text)) else text
+
+
+def mixed(text, lang):
+    """Some of `text` is in `lang` already (the hooks they asked for) and some of it is English."""
+    if lang == "en" or not text: return False
+    parts = [s.strip() for line in str(text).split("\n") for s in _PIECE.findall(line) if s.strip()]
+    return any(is_english(s) for s in parts) and any(len(s.split()) >= 4 and not is_english(s) and translate.detect(_MARK.sub("", s)) == lang for s in parts)
+
+
 def apply(text, user_text, preference=None, earlier=()):
     """Returns (text, lang, translated). Never raises; falls back to the original text."""
     try:
         lang = target(user_text, earlier, preference)
         if lang == "en" or not text or len(text) > MAX_CHARS or len(text.split()) < 3: return text, lang, False
         now = translate.detect(text)
-        if now != "en" and (now == lang or re.search(_ANY, user_text or "", re.I)): return text, lang, False   # already right, or copy they asked for in a language they named
+        if mixed(text, lang) or now != "en" and (now == lang or re.search(_ANY, user_text or "", re.I)):   # already right, or copy they asked for in a language they named
+            if re.search(rf"\b(?:{_NAMED['en']})\w*", user_text or "", re.I): return text, lang, False   # they asked for English copy: an English line may be the copy
+            res = one_language(text, lang, user_text); return res, lang, res != text   # v7 item 8b: the lines round it are checked one by one
         parts, outp = _chunks(text), []
         for p in parts:
             if not p.strip(): outp.append(p); continue
@@ -102,6 +189,7 @@ def apply(text, user_text, preference=None, earlier=()):
             if not ok or not _same_facts(p, tr): return text, lang, False
             outp.append(tr.strip() + (p[len(p.rstrip()):] if p != p.rstrip() else ""))
         res = "".join(outp)
+        if translate.detect(res) != "en": res = one_language(res, lang, user_text)   # a stock line the translator left in English
         return (res, lang, True) if _same_facts(text, res) else (text, lang, False)
     except Exception:
         return text, "en", False

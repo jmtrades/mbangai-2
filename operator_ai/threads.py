@@ -110,7 +110,9 @@ def _shown(tid, r, answer):
     from .agents import coach
     t = db.q("SELECT u.role FROM threads t LEFT JOIN users u ON u.username=t.username WHERE t.id=?", (tid,), one=True)
     q = db.q("SELECT text FROM messages WHERE thread_id=? AND id<? AND role='user' ORDER BY id DESC LIMIT 1", (tid, r["id"]), one=True)
-    return coach.display(answer, member=tenancy.is_client() or bool(t and t["role"] == "student"), question=(q or {}).get("text") or "")
+    asked = (q or {}).get("text") or ""
+    from . import coverage
+    return coverage.shown(coach.display(answer, member=tenancy.is_client() or bool(t and t["role"] == "student"), question=asked), asked)
 
 def messages(tid):
     rows = db.q("SELECT * FROM messages WHERE thread_id=? ORDER BY id", (tid,))
@@ -173,7 +175,13 @@ def parse(name, data):
         rows = list(csv.reader(io.StringIO(data.decode("utf8", "ignore")))); return "\n".join(" | ".join(r) for r in rows[:2000]), "csv"
     if ext == ".pdf":
         p = subprocess.run(["pdftotext", "-layout", "-", "-"], input=data, capture_output=True, timeout=60); return p.stdout.decode("utf8", "ignore"), "pdftotext"
-    if ext == ".docx": return _docx(data), "docx"
+    if ext == ".docx":
+        from . import uploads
+        body = _docx(data)
+        try: edges, _ = uploads.docx_edges(data)
+        except Exception: edges = {"header": [], "footer": []}
+        head, foot = ("\n".join(edges[k]) for k in ("header", "footer"))
+        return (f"Header:\n{head}\n\n" if head else "") + body + (f"\n\nFooter:\n{foot}" if foot else ""), "docx"
     if ext in (".png", ".jpg", ".jpeg", ".webp", ".bmp"):
         f = _dir() / f"ocr_{secrets.token_hex(6)}{ext}"; f.write_bytes(data)
         try: return _ocr(f)

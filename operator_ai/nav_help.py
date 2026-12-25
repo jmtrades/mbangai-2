@@ -11,7 +11,7 @@ _OTHERS = re.compile(r"\b(?:other|another|someone else'?s?|everyone(?: else)?'?s
                      r"\b(?:owner|coach|admin|staff|student|member)'?s'?\s+(?:private|personal|own)\b|\bprivate\s+(?:call\s+)?notes?\b|\bother (?:people|users)'?s?\b", re.I)
 # words for things that live inside a screen with another name -> (hash, feature, label, why)
 _HINTS = [
-    (r"\b(?:lessons?|modules?|course|training|videos?|class(?:es)?|programme|program|curriculum)\b", "coach", "coach", "Coach", "ask it about any lesson and it answers from the course, with the lesson named"),
+    (r"\b(?:lessons?|modules?|course|training|videos?|class(?:es)?|programme|program|curriculum)\b", "coach", "coach", "Coach", "ask it anything about your business and it answers for your situation"),
     (r"\b(?:notes?|recordings?|transcripts?)\b", "calls", "calls", "Call review", "your own call reviews and notes"),
     (r"\b(?:invoices?|payments?|receipts?|card)\b", "billing", "billing", "Plan and billing", "your plan, payments and receipts"),
     (r"\b(?:calendar|schedule[sd]?|reminders?)\b", "agent", "mbang", "AI chat", "ask 'what have you scheduled for me?' to see your schedules"),

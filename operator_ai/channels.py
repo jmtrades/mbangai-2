@@ -55,7 +55,7 @@ def _memory_history(username, question):
 def ask_coach(question, username=None, private=True):
     """Coach answer for a channel (no UI). Budget 0 -> replay/rules-only, labelled."""
     from .agents import coach
-    from . import demo_ai, translate
+    from . import coverage, demo_ai, translate
     if db.is_demo_db() and _budget_off() and demo_ai.on():
         # DEMO tenant has no AI budget of its own: same cited, coverage-gated brain as the voice coach, on the owner's existing budget
         # (capped, deadline, OPERATOR_VOICE_DEMO_AI=0 off). Answers in the language the member wrote in; [S#] citations kept.
@@ -67,7 +67,7 @@ def ask_coach(question, username=None, private=True):
         except Exception:
             pass
     out = coach.run(question, history=_memory_history(username, question) if private else None, no_budget=_budget_off())
-    out = {**out, "answer": coach.display(out.get("answer") or "", question=question)}
+    out = {**out, "answer": coverage.shown(coach.display(out.get("answer") or "", question=question), question)}
     label = (out.get("replayed") or {}).get("label") or (out.get("budget_note") or "")
     return out, label
 
@@ -251,7 +251,7 @@ def voice_say(sid, user, text):
     if voice_quota(user["username"])["left_min"] <= 0: raise ValueError("Monthly voice minutes used up.")
     tr = json.loads(s["transcript"] or "[]"); text = scrub(text)[:2000]
     tr.append({"who": "caller", "text": text, "t": time.time()})
-    thinking = "One moment, checking the course material…"
+    thinking = "One moment…"
     out, label = ask_coach(text, user["username"])
     ans = _plain(out.get("answer", ""), 900)
     _cites = [] if _lessons_hidden(user) else out.get("citations", [])[:4]   # live-fixes-4

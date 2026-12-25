@@ -85,6 +85,7 @@ def _persona(l, spans):
     """Haynes never reaches a member. A name the member typed this turn stays. Joel stays for the voice net, which keeps the sentence."""
     if not re.search(r"\bhaynes\b", l, re.I): return l
     if _member_named("haynes", spans) or _member_named("jeremy haynes", spans): return l
+    l = re.sub(r"\s*,?\s*\b(?:just\s+)?as\s+(?:Jeremy\s+)?Haynes\s+(?:taught|teaches|said|says|recommends|recommended|suggests|suggested|explains|explained|puts\s+it|does|did)\b", "", l, flags=re.I)   # ", as Haynes taught" goes whole; the name alone left "as."
     l = re.sub(r"\b(?:Jeremy\s+)?Haynes\s+recommends?\s+(a|an|the)\b", r"Use \1", l, flags=re.I)
     l = re.sub(r"(^|(?<=[.!?\n])\s*)(?:according to|as|per)\s+(?:Jeremy\s+)?Haynes(?:\s+(?:says?|said|teaches|taught))?\s*[,:]\s*(\w)",
                lambda m: m.group(1) + m.group(2).upper(), l, flags=re.I)

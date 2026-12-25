@@ -22,6 +22,7 @@ _RULES = (
     (re.compile(r"\bGoHighLevel\b", re.I), "their CRM"),
     (re.compile(r"\bHighLevel\b", re.I), "their CRM"),
     (re.compile(r"\bGHL\b"), "their CRM"),
+    (re.compile(r"\s*,?\s*\b(?:just\s+)?as\s+(?:Jeremy\s+)?Haynes\s+(?:taught|teaches|said|says|recommends|recommended|suggests|suggested|explains|explained|puts\s+it|does|did)\b|\s*\((?:(?:from|via|by|source:?|per)\s+)?(?:Jeremy\s+)?Haynes\)", re.I), ""),
     # A name with its joining word goes whole, so nothing is left hanging ("as taught by Haynes, start small") (v6 P2-4)
     (re.compile(r"\s*,?\s*\b(?:as\s+)?(?:taught|said|explained|shown|recommended|advised|used|written|made|covered|described)\s+by\s+(?:Jeremy\s+)?Haynes\b", re.I), ""),
     (re.compile(r"\b(?:according\s+to|as\s+per|per)\s+(?:Jeremy\s+)?Haynes\s*,?\s*(\w)", re.I), lambda m: m[1].upper()),
@@ -45,6 +46,24 @@ _RULES = (
     (re.compile(r"\bthe course['’]s own\b", re.I), "the"),   # A5: "the course's own figures" became "the approach own figures"
     (re.compile(r"\b(?:programme library|programme['’]s method|the course['’]s)\b", re.I), "the approach"),
 )
+
+def no_author(text):
+    """The library author's name with the words that attribute something to it, taken out as one phrase. Nothing stands in for it."""
+    if not isinstance(text, str) or not re.search(r"\bHaynes\b", text): return text
+    s = re.sub(r"(?:(?<=[.!?\n])[ \t]*|^)(?:This|That|It|These|Those)\s+(?:all\s+)?(?:comes?|came|is|are|was|were)\s+(?:straight\s+|directly\s+|taken\s+)?from\s+(?:Jeremy\s+)?Haynes\b[^.!?\n]*[.!?]?", "", text)
+    s = re.sub(r"(?:(?<=[.!?\n])[ \t]*|^)(?:This|That|It)(?:['\u2019]s|\s+is)\s+(?:exactly\s+|just\s+)?(?:how|what|why|where)\s+(?:Jeremy\s+)?Haynes\s+\w+(?:\s+it)?[ \t]*[.!]", "", s)
+    s = re.sub(r"(?:(?<=[.!?\n])[ \t]*|^)(?:Jeremy\s+)?Haynes\s+(?:teaches|taught|says|said|recommends|recommended|does|did|suggests|advises)\s+(?:this|that|it|the\s+same)[ \t]*[.!]", "", s)
+    s = re.sub(r"(?:(?<=[.!?\n])([ \t]*)|^)(?:By|From|With|Via)\s+(?:Jeremy\s+)?Haynes\s*[,:]\s*(\w)", lambda m: (m[1] or "") + m[2].upper(), s)
+    s = re.sub(r"\b([Hh])ow\s+(?:Jeremy\s+)?Haynes\s+(?:does|teaches|explains|puts|runs|frames)\s+it\b", r"\1ow it's done", s)
+    s = re.sub(r"\b([Ww])hat\s+(?:Jeremy\s+)?Haynes\s+(?:does|teaches|recommends|suggests|says|advises)\b", r"\1hat works", s)
+    s = re.sub(r"\b((?:Jeremy\s+)?Haynes)\s+(?:recommended|suggested|advised|taught|said|explains|explained|believes|argues|tells\s+you)\s+(?:that\s+|to\s+)?(\w)", lambda m: m[2].upper(), s)
+    for rx, rep in _RULES:
+        if "Haynes" in rx.pattern: s = rx.sub(rep, s)
+    s = re.sub(r"(?<=\S)[ \t]{2,}", " ", s); s = re.sub(r"[ \t]+([.,;:!?])", r"\1", s)
+    if not text[:1].isspace(): s = s.lstrip(" \t")
+    s = re.sub(r"(?m)^([ \t>*#-]*)[,;:][ \t]*(\w)", lambda m: m[1] + m[2].upper(), s)
+    return re.sub(r"^\W*[a-z]", lambda m: m[0].upper(), s) if re.match(r"\W*(?:Jeremy|Haynes)\b", text) else s
+
 
 def for_member(user=None):
     """True for every normal member, including the owner of a buyer workspace (their /api/me role is owner).
@@ -116,7 +135,7 @@ _INTERNAL = re.compile(
 _GREET_HOLE = re.compile(r"(?im)((?:^|:)[ \t>*_#-]*)\[(?:first name|top objection)\],?\s+(\w)")
 _DISPLAY = (
     (re.compile(r"(?is)\s*(?:Earlier in this chat the owner said|Apply this ONLY to the|Apply this to the ad the member was just shown|\(Write this for my high-ticket business, exactly as asked).*"), ""),
-    (re.compile(r"(?i)\b(?:programme library|course materials|lessons|programme['’]s method|programme['’]s frameworks)\b"), "guidance"),
+    (re.compile(r"(?i)\b(?:programme library|course materials|lessons|programme['’]s method|programme['’]s frameworks)\b"), "notes"),
     (re.compile(r"(?i)(?<!/api/growth/followup/)\bfu_[a-z0-9_-]+\b|\s*\(platform\)|\{(?:who_short|offer_short|book_url)\}"), ""),
     (re.compile(r"(?i)\blocation id\b"), "workspace"),
     (re.compile(r"(?<![\w(])/api/[^\s)]+|(?<![\w(])/s/[\w-]+/(?:app|admin|edit|api)\b[^\s)]*"), ""),   # the public page link /s/<name> stays

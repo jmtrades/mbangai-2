@@ -157,6 +157,21 @@ def plain_title(text):
     text = re.sub(r"(?i)\bprogramme\b","plan",member_face.presentation(text))
     return text.strip()
 # Policy placeholders / template slots ("[rewrite without an outcome claim]", "[Proof: ...]", "[your niche]") are never member facts.
+SAVED = "Saved"
+_ANSWERED = "; I answered: "
+def tidy_saved(text):
+    """v7 item 7: what an earlier reply left in a saved note. No line about what our material leaves out (any language), no AI provider's name,
+    no status label. Used when a note is written, and again whenever one is read, so rows saved before this are clean too. The member's own
+    words in it stay as they wrote them."""
+    from . import coverage, display_request as _dr, provider_scrub
+    head, mark, reply = str(text or "").partition(_ANSWERED)
+    if not mark: head, mark, reply = str(text or "").partition(" Gist: ")
+    if not mark: return head
+    reply = _dr.no_status(provider_scrub.scrub(coverage.strip(reply))).strip()
+    return head + mark + reply if re.search(r"\w", reply) else head
+def brief(text):
+    """One line about a saved chat: what it was and what they asked, never the reply itself."""
+    return str(text or "").partition(_ANSWERED)[0].rstrip(" ;")
 PLACEHOLDER = re.compile(r"\[(?:rewrite\b[^\[\]\n]*|proof:[^\[\]\n]*|(?:your|insert|add|enter|client|business|name|niche|price|offer|placeholder|tbd|todo|x)\b[^\[\]\n]{0,60})\](?!\()", re.I)
 def echo(t):
     """A member's own saved line, shown back without any result/outcome clause (so the claim filter never turns it into a placeholder)."""
@@ -168,7 +183,18 @@ def echo(t):
         keep = [c for c in re.split(r",(?!\d{3}(?!\d))\s*|;\s*", body) if c.strip() and not mbang._outcome(c)]
         out = ((lead + " " if lead else "") + ", ".join(keep)) if keep else None
     if out is not None and _guard_keeps(out): return out
-    return (lead[:-1] + " (saved)") if lead else "Saved (shown without the result claim)"
+    if not lead:   # v7 item 7: the sentences that make no claim are shown; when there are none the line says it is saved and nothing more
+        rest = " ".join(s for s in re.split(r"(?<=[.!?])\s+", t) if not mbang._outcome(s) and _guard_keeps(s))
+        if rest and rest != t and _guard_keeps(rest): return rest
+    return (lead[:-1] + " (saved)") if lead else SAVED
+
+def echo_you(t):
+    """echo() said to the member ("your client ..."). A line the reply checks read as a claim in the first person is often plain in the second."""
+    you = lambda s: re.sub(r"\b(?:my|our)\b", "your", re.sub(r"\bI(?:'m| am)\b", "you're", re.sub(r"\b(?:I|we)\b", "you", s)), flags=re.I)
+    out = echo(t)
+    if out != SAVED: return you(out)
+    said = you(str(t or ""))
+    return said if not PLACEHOLDER.search(said) and _guard_keeps(said) else out
 
 def _guard_keeps(line):
     """15 Dec round: "I sell a programme that is guaranteed to earn you $10,000 a month to busy dads" came back as "I sell a programme
@@ -289,6 +315,7 @@ def save(user, kind, text, source="chat", tid=None, key=None, started=None):
     if source == "auto":
         if re.search(r"(?i)\b(?:video|image) render failed\b", text or ""):
             return None
+        if kind in ("conversation", "coaching"): text = tidy_saved(text)
         if kind == "deliverable":
             text = plain_title(_shown(text))
             if not text:
@@ -327,6 +354,7 @@ def list_(user, kinds=None, limit=500):
         if r["source"] == "auto" and r["kind"] in ABOUT and (scenario(r["text"]) or task_prompt(r["text"])): continue
         x = _row(r); t = scrub(x["text"])
         if t is None: continue
+        if x["kind"] in ("conversation", "coaching"): t = tidy_saved(t)
         if x.get("source") == "auto":
             if re.search(r"(?i)\b(?:video|image) render failed\b", t):
                 continue
@@ -484,7 +512,7 @@ def _summary(turn):
     s = f"Chat \"{_clean(title, 60)}\" ({d}, {len(us)} message{'s' if len(us) != 1 else ''} from you): you asked \"{first}\""
     if last and last != first: s += f"; latest: \"{last}\""
     if reply and not re.match(r"^\W*(?:undefined|null|NaN|None|\[object Object\])?\W*$", reply): s += f"; I answered: {reply}"
-    return s
+    return tidy_saved(s)
 
 def after_turn(turn, status="done"):
     """Called when a chat turn finishes (agent.Turn.finish). Never raises.
@@ -676,7 +704,7 @@ def recall_answer(user, tid=None):
     if not (conv or about or coach or dls or list_(user, ["recommendation"], 1)): return None
     parts = []
     if about: parts.append("**What you've told me:**\n" + "\n".join(f"- {echo(r['text'])}" for r in about))
-    if conv: parts.append("**Our recent chats:**\n" + "\n".join(f"- {r['text']}" for r in conv))
+    if conv: parts.append("**Our recent chats:**\n" + "\n".join(f"- {brief(r['text'])}" for r in conv))
     if coach: parts.append("**Recent coaching:**\n" + "\n".join(f"- {r['text']}" for r in coach))
     if dls:
         # Chat renders labelled links. Home and the memory list get plain text and the link separately.

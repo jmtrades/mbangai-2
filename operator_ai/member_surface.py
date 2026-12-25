@@ -35,7 +35,6 @@ _RULES = [
     (re.compile(r"\bRRF(?:\s+fusion)?\b"), "ranking"),
     (re.compile(r"\bxAI\b"), "the AI service"),
     (re.compile(r"\bGrok\b"), "the AI service"),
-    (re.compile(r"\b(?:Jeremy\s+)?Haynes(?:'s|')?\b"), "the course"),
     (re.compile(r"\bKajabi\b"), "the course platform"),
     (re.compile(r"\bap\.j\.[A-Za-z0-9_.:-]+"), ""),
     (re.compile(r"\bneeds a Meta/Instagram Graph API key\b"), "needs Instagram connected"),
@@ -60,6 +59,9 @@ def text(s, protect=()):
     for p in protect:
         if p and p in s:
             s = s.replace(p, f"\x00{len(keep)}\x00"); keep.append(p)
+    if "Haynes" in s:   # v7 item 9b: the name goes with its attribution ("Jeremy Haynes recommends ..."); no source word takes its place
+        from . import member_face
+        s = member_face.no_author(s)
     for rx, rep in _RULES:
         if rx.search(s): s = rx.sub(rep, s)
     for i, p in enumerate(keep): s = s.replace(f"\x00{i}\x00", p)

@@ -27,7 +27,10 @@ def items(user):
         return list(reversed(member_memory.list_(user, member_memory.ABOUT, MAX * 10)))
     except Exception: return _json_items(user)
 def add(user, fact):
-    fact = re.sub(r"\s+", " ", fact or "").strip().rstrip(".")[:240]
+    from . import remember_ask
+    told = re.sub(r"\s+", " ", fact or "").strip()
+    fact = remember_ask.fact_only(told).rstrip(".")[:240]
+    if told and not fact: raise ValueError(remember_ask.NO_FACT)   # v7 item 7: only an instruction ("don't build anything yet, just confirm")
     fact = re.sub(r"^(?:this|the following|these)\s*(?:about\s+|:\s*)(?=\S)", "", fact, flags=re.I)   # "remember this about my client X: ..."
     if len(fact) < 3: raise ValueError("Nothing to remember.")
     from . import member_memory

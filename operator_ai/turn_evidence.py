@@ -445,6 +445,7 @@ class Evidence:
         self.pairs_said = {}                    # B6: {count: {what the member said it is out of}}
         self.cuts = []                          # B5: the last words of an answer that stopped at the length limit and could not be finished
         self.heard = []                         # B8: what the member typed, to see which number they gave for what
+        self.work_unproven = False             # v7 item 5: a "we modelled / agreed / built" with no record behind it was taken out
         self.past = None                        # A6.3: () -> (what this member said or saved, is this their first chat); read only when a reply claims a shared past
         self.foreign = {}                       # A6.1: {value: whose} figures that belong to a client, not to who this reply is about
 
@@ -492,7 +493,7 @@ class Evidence:
     def shared(self, part):
         """"You told me", "we discussed", "your spot is confirmed": kept only when this member's own records hold it."""
         from . import shared_history as SH
-        if ledger_mode() == "off" or self.copy_ask or self.past is None or EXAMPLE.search(part) or not any(rx.search(part) for rx in (SH.LEAD, SH.SAID, SH.PAST, SH.STATUS, SH.THEIRS, SH.EVENT, SH.WHEN_WE, SH.OURS)): return part
+        if ledger_mode() == "off" or self.copy_ask or self.past is None or EXAMPLE.search(part) or not any(rx.search(part) for rx in (SH.LEAD, SH.SAID, SH.PAST, SH.STATUS, SH.THEIRS, SH.EVENT, SH.WHEN_WE, SH.OURS, *SH.WORKED)): return part
         if SH.STATUS.search(part) and any(re.search(r"book|calend|appoint|call|queue|approv", str(k), re.I) for k in [*self.ok, *(r["kind"] for r in self.done())]): return part   # read from the calendar this turn
         if callable(self.past): self.past = self.past()
         kept = SH.fix(part, *self.past)
@@ -500,6 +501,7 @@ class Evidence:
             from . import guard_events
             guard_events.record("shared_history", "shadow", "history")
             return part
+        if kept != part and any(rx.search(part) for rx in SH.WORKED): self.work_unproven = True
         return kept
 
     def model_wrote(self, prompt, out):

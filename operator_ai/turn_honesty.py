@@ -178,6 +178,65 @@ ACTIONS = (
 )
 
 
+# v7 item 3: a send to a group of people names no address ("email my top 50 leads", "DM my followers", "text my clients"). It is still a send.
+_PEOPLE = (r"(?:leads|list|subscribers|clients|customers|followers|contacts|audience|prospects|buyers|members|students|patients|database|registrants|attendees|"
+           r"applicants|no[- ]?shows|wait(?:ing)?[- ]?list|community|people)")
+_GROUP = (r"(?P<who>(?:(?:all|each|every\s+one|both)\s+(?:of\s+)?)?(?:my|our|the|these|those|their|\d[\d,]*)\s+(?:[\w'\u2019-]+\s+){0,4}?" + _PEOPLE
+          + r"\b(?!\s+(?:pages?|forms?|magnets?|sheets?|trackers?|pipelines?|generation|portal|area|funnels?|ads?|campaigns?))|every(?:one|body)(?:\s+(?:on|in|who|that)\b[^,.;!?\n]{0,40})?)")
+_NOUN = r"(?<!\bthe )(?<!\bthis )(?<!\bthat )(?<!\bmy )(?<!\bour )(?<!\ban )(?<!\ba )(?<!\bad )(?<!\bnew )"   # "the email my clients get" is a thing, not a request
+_GROUP_VERBS = (("group_email", r"(?:e-?mail|mail|newsletter)"), ("group_dm", r"(?:dm|direct\s+message|inbox)"), ("group_sms", r"(?:text|sms|whatsapp)"), ("group_msg", r"(?:message|contact|notify)"))
+_GROUP_ASKS = tuple((k, re.compile(_NOUN + r"\b" + v + r"\s+(?:out\s+)?(?:to\s+)?" + _GROUP, re.I)) for k, v in _GROUP_VERBS)
+_GROUP_SEND = re.compile(r"\b(?:send|blast|fire\s+off|shoot|push)\b(?P<what>[^,.;!?\n]{0,60}?)\s(?:out\s+)?to\s+" + _GROUP, re.I)
+_GROUP_SPOKE = {"group_email": re.compile(r"\be-?mail", re.I), "group_dm": re.compile(r"\bdms?\b|\bdirect\s+messages?\b", re.I),
+                "group_sms": re.compile(r"\b(?:texts|texted|text\s+messages?|sms|whatsapp)\b", re.I), "group_msg": re.compile(r"\b(?:messages?|sent|send)\b", re.I)}
+_ADS_CHANGE = re.compile(r"\b(?:pause|stop|turn\s+off|switch\s+off|kill|resume|unpause|scale|raise|increase|lower|cut|reduce)\b[^.?!\n]{0,40}?\b(?:ads?|campaigns?|ad\s+sets?|budgets?)\b", re.I)
+_CLAUSE = re.compile(r"[,.;!?\n]+|\b(?:and|then|also|plus|but)\b", re.I)
+_NOT_A_SEND = re.compile(r"\b(?:write|draft|compose|prepare|outline|script|plan|don['\u2019]?t|do\s+not|never|without|not|before|after|when|until|how|should)\b", re.I)
+
+
+def group_sends(text):
+    """[(key, who)] for each send to a group of people the message asks for. A draft, a question, a "don't" and a what-if ask for no send."""
+    out = []
+    for part in _CLAUSE.split(text or ""):
+        if _NOT_A_SEND.search(part): continue
+        hit = next(((k, m) for k, rx in _GROUP_ASKS for m in [rx.search(part)] if m), None)
+        if not hit:
+            m = _GROUP_SEND.search(part)
+            if m:
+                what = m.group("what")
+                if re.search(r"\b(?:traffic|clicks|visitors|money|payments?|invoices?)\b", what, re.I): continue
+                hit = ("group_dm" if re.search(r"\bdms?\b|direct\s+message", what, re.I) else "group_sms" if re.search(r"\b(?:texts?|sms|whatsapps?)\b", what, re.I)
+                       else "group_email" if re.search(r"\b(?:e-?mails?|newsletter|broadcast)\b", what, re.I) else "group_msg", m)
+        if hit and hit[0] not in [k for k, _ in out]: out.append((hit[0], " ".join(hit[1].group("who").split())))
+    return out
+
+
+def outside_actions(text):
+    """requested_actions() plus the ones it can't see: a send to a group with no address, and a change to ads that are already running."""
+    t = text or ""
+    from . import scenario_math
+    if scenario_math.is_hypothetical(t) or re.match(r"\s*(?:how|should|can\s+i|could\s+i|what|why|when|is\s+it)\b", t, re.I): return []
+    acts = requested_actions(t)
+    if not acts:   # one drafting word anywhere empties the list above; a launch in its own clause is still a launch
+        acts = [a for part in _CLAUSE.split(t) for a in requested_actions(part) if a[0] == "ads"][:1]
+    have = {k for k, _c, _w in acts}
+    for k, who in group_sends(t):
+        if k.split("_")[1] not in have: acts.append((k, "email_send" if k == "group_email" else "sms_send" if k == "group_sms" else None, who))
+    if "ads" not in have:
+        m = next((m for part in _CLAUSE.split(t) if not _NOT_A_SEND.search(part) for m in [_ADS_CHANGE.search(part)] if m), None)
+        if m: acts.append(("ads_change", "meta_ads", m.group(0).strip()))
+    return acts
+
+
+def _group_line(key, cid, who):
+    to = re.sub(r"\b(?:my|our)\b", "your", who, flags=re.I)
+    noun, were, one, off = {"group_email": ("email", "was", "that email", "email isn't connected yet, and "), "group_dm": ("DMs", "were", "those DMs", ""),
+                            "group_sms": ("text messages", "were", "that text", "SMS isn't connected yet, and "), "group_msg": ("message", "was", "that message", "")}[key]
+    need = "they need" if were == "were" else "it needs"
+    return (f"The {noun} to {to} {were} not sent: {off if cid and _state(cid) != 'connected' else ''}{need} a draft and your approval before anything goes out. "
+            f"Say \"draft {one}\" and I'll write it for you to check.")
+
+
 def requested_actions(text):
     """The distinct outside actions one message asks for: [(key, connection id, matched words)]."""
     t = text or ""; out = []
@@ -217,7 +276,8 @@ def answer_actions(turn, user, text):
     acts = requested_actions(text)
     if len(acts) < 2: return False
     if any(cid and _state(cid) == "connected" for _, cid, _ in acts): return False   # something can really run: the normal route does it, unaddressed() covers the rest
-    lines = ["- " + action_line(k, cid, text) for k, cid, _ in acts]
+    acts += [a for a in outside_actions(text) if a[0].startswith("group_")]
+    lines = ["- " + (_group_line(k, cid, w) if k.startswith("group_") else action_line(k, cid, text)) for k, cid, w in acts]
     turn.say(("Neither of those has happened" if len(acts) == 2 else "None of those has happened") + ". Nothing was sent, launched, posted or charged:\n\n" + "\n".join(lines)
              + "\n\nTell me which one to set up first and I'll walk you through connecting it.")
     try: turn.emit({"t": "suggest", "items": [s for k, s in (("email", "Connect email"), ("ads", "Connect Meta")) if any(a[0] == k for a in acts)]})
@@ -227,11 +287,18 @@ def answer_actions(turn, user, text):
 
 def unaddressed(user_text, reply, events=None):
     """A line for every requested outside action the finished reply never mentions. '' when the message asked for fewer than two."""
-    acts = requested_actions(user_text)
+    acts = outside_actions(user_text)
     if len(acts) < 2: return ""
     done = {str(e.get("tool") or "") for e in (events or []) if isinstance(e, dict)}
     out = []
-    for key, cid, _ in acts:
+    for key, cid, who in acts:
+        if key.startswith("group_"):
+            if not _GROUP_SPOKE[key].search(reply or ""): out.append(_group_line(key, cid, who))
+            continue
+        if key == "ads_change":
+            if not re.search(r"\b(?:ads?|campaigns?|paus\w+|budgets?)\b", reply or "", re.I) and not any(t.startswith("meta_") for t in done):
+                out.append("Nothing was changed on your ads: ask me for that on its own, and you'll approve it before it happens.")
+            continue
         spoke = next(rx for k, _c, _r, rx in ACTIONS if k == key)
         if spoke.search(reply or ""): continue
         if key == "ads" and any(t.startswith("meta_") for t in done): continue

@@ -52,8 +52,8 @@ RULES = [
     (re.compile(r"\*{0,2}TEMPLATE FALLBACK:?\*{0,2}:?"), "Note:"),
     (re.compile(r"\b(?:the )?(?:labelled |labeled )?template fallback\b", re.I), "the copy built from your profile"),
     (re.compile(r"\bhf(\d{8,})"), r"ad-\1"),
-    (re.compile(r"\bprogramme materials?\b"), "course materials"),   # master v2 I-9: member copy says course materials
-    (re.compile(r"\bProgramme materials?\b"), "Course materials"),
+    (re.compile(r"\bprogramme materials?\b"), "materials"),   # v7: no source wording in member copy, "course materials" included
+    (re.compile(r"\bProgramme materials?\b"), "Materials"),
     # Launch FINAL A-13 (NR-17): channel gates in member language, never a switch name or "vault"
     (re.compile(r"owner switch live_(\w+?)_enabled is OFF"), lambda m: f"Not connected yet: connect {_CH_LABEL.get(m.group(1), m.group(1).title())} in Connections."),
     (re.compile(r"no (\w+) keys in this tenant's vault"), lambda m: f"Not connected yet: connect {_CH_LABEL.get(m.group(1), m.group(1).title())} in Connections."),

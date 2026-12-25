@@ -50,21 +50,34 @@ def source_names(text):
     return re.sub(r"\n{3,}", "\n\n", s)
 
 
+_UNCITED = re.compile(r"(?im)[ \t>]*[_*]*(?<![A-Za-z])No sources (?:are |were )?cited\b(?:\.[ \t]*This draft does not rest on a cited passage;[^.\n]*\.|[^.\n]*\.?)[_*]*")
+
+
+# what brand_copy puts in place of the author when a member opens a piece: "The library material recommends ..."
+_STAND_IN = re.compile(r"\b[Tt]he library material(?=\s+(?:recommend|suggest|advise|teach|taught|sa(?:ys|id)\b|explain|believe|argue|tells\b))|(?<=[Aa]ccording to )the library material\b")
+
+
+def _face(s):
+    """v7 item 9a: the wording a member reads in the app, in the file too. Every download, whoever saves it: a file is passed on."""
+    from . import member_face, provider_scrub
+    s = _STAND_IN.sub("Haynes", s)
+    return member_face.scrub(provider_scrub.scrub(member_face.no_author(s)))   # the author first: provider_scrub takes the bare name and leaves "as taught."
+
+
 def clean(md, user=None):
     """The whole document, ready to hand over."""
     if not isinstance(md, str) or not md: return md
     from . import attribution, claim_clean, member_face
-    s = claim_clean.strip(md)
+    s = claim_clean.strip(_UNCITED.sub("", md))
     s = member_face.no_method_sources(s)
     s = source_names(s)
     s = attribution._REF_MARK.sub("", s)
     s = _DISCLOSED.sub("from your profile", s)
-    try:
-        if member_face.for_member(user): s = member_face.scrub(s)
-    except Exception: pass
+    s = _face(s)
     return re.sub(r"\n{3,}", "\n\n", s).strip() + "\n"
 
 
 def title(t, user=None):
-    t = re.sub(r"\s+", " ", source_names(str(t or ""))).strip(" -:,")
+    t = re.sub(r"\s+(?:with|by|via|using|from)\s+Claude(?=\s*$|\s+and\b)", "", str(t or ""))   # in a name nothing else says which Claude is meant
+    t = re.sub(r"\s+", " ", _face(source_names(_UNCITED.sub("", str(t or ""))))).strip(" -:,")
     return t or "Document"

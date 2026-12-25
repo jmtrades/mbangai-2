@@ -44,6 +44,38 @@ def _vtt(t):
     return re.sub(r"\n{2,}", "\n", t).strip()
 
 DOCX_MAX_XML = 40 * 1024 * 1024
+_EDGE = re.compile(r"word/(header|footer)\d*\.xml")
+def docx_edges(b):
+    """v7 item 10: ({"header": [text], "footer": [text]}, [the ones that couldn't be read]). Word keeps a copy per section and page kind, so
+    the same words come once. All the parts together stay under the size limit the document itself has."""
+    got, bad, left = {"header": [], "footer": []}, [], DOCX_MAX_XML
+    with zipfile.ZipFile(io.BytesIO(b)) as z:
+        for info in sorted((i for i in z.infolist() if _EDGE.fullmatch(i.filename)), key=lambda i: (len(i.filename), i.filename)):
+            kind = _EDGE.fullmatch(info.filename)[1]
+            try:
+                if info.file_size > left: raise ValueError("too large")
+                with z.open(info) as f: x = f.read(left + 1)
+                if len(x) > left: raise ValueError("too large")
+                left -= len(x); x = x.decode("utf-8", "strict")
+                if "<" not in x: raise ValueError("not a document part")
+            except Exception:
+                if kind not in bad: bad.append(kind)
+                continue
+            x = re.sub(r"(?s)<w:(instrText|delText)\b[^>]*>.*?</w:\1>", "", x)   # "PAGE \* MERGEFORMAT" is Word's own code
+            x = re.sub(r"<w:(?:tab|br|cr)\b[^>]*/>", " ", re.sub(r"</w:p>", "\n", x))
+            text = "\n".join(s for s in (re.sub(r"\s+", " ", ln).strip() for ln in re.sub(r"<[^>]+>", "", x).split("\n")) if s)
+            if re.search(r"[^\W\d_]", text) and text not in got[kind]: got[kind].append(text)
+    return got, bad
+
+def docx_parts(b):
+    """(text, [header/footer that couldn't be read]): the header first, the body, then the footer, each under its own label."""
+    body = _docx(b)
+    try: edges, bad = docx_edges(b)
+    except Exception: return body, ["header", "footer"]
+    head, foot = ("\n".join(edges[k]) for k in ("header", "footer"))
+    if head or foot: body = body.strip()[:max(0, MAX_TEXT - len(head) - len(foot) - 40)]   # a long document never pushes its own footer out
+    return (f"Header:\n{head}\n\n" if head else "") + body + (f"\n\nFooter:\n{foot}\n" if foot else ""), bad
+
 def _docx(b):
     with zipfile.ZipFile(io.BytesIO(b)) as z:
         if z.getinfo("word/document.xml").file_size > DOCX_MAX_XML: raise ValueError("That document is too large to read.")   # a zip bomb unpacks to gigabytes
@@ -83,6 +115,8 @@ def pdf_text(b):
 
 def read_note(meta):
     """What was not read, in one plain sentence. '' when everything was."""
+    unread = [k for k in (meta or {}).get("unread_parts") or () if k in ("header", "footer")]
+    if unread: return f"I read the main text of {meta.get('name') or 'that Word file'} but couldn't read its {' or '.join(unread)}. If it matters here, paste it and I'll use it."
     if not (meta or {}).get("truncated"): return ""
     n, total = int(meta.get("pages_read") or 0), int(meta.get("pages_total") or 0)
     return f"I read {n} of the {total} pages in {meta.get('name') or 'that PDF'}. Send the rest as a separate PDF and I'll read that too."
@@ -189,7 +223,9 @@ def save(user, name, data: bytes, content_type="", *, original=False):
                     if pages:
                         try: text = llm.vision(VISION_SYS, f"File name: {name}. These are the first pages of a scanned PDF. Read them.", [(pg, "image/png") for pg in pages], max_tokens=1200)
                         except llm.LLMError: note = "That PDF is a scan and I couldn't read it just now. Paste the words instead."
-        elif ext == "docx": text = _docx(data)
+        elif ext == "docx":
+            text, unread = docx_parts(data)
+            if unread: extra["unread_parts"] = unread; note = read_note({**extra, "name": name})
         elif ext in IMG_EXT:
             kind = "image"
             if original:

@@ -828,7 +828,8 @@ def _clean_saved_answer(r):
             from .agents import coach as _co
             who = db.q("SELECT role FROM users WHERE username=?", (r.get("subject") or "",), one=True)
             a = _co.display(a, member=tenancy.is_client() or bool(who and who["role"] == "student"), question=str((r.get("input") or {}).get("question") or "") if isinstance(r.get("input"), dict) else "")
-        o["answer"] = a
+        from . import coverage   # v7 item 8a: the same sentence in any other language, for the owner too
+        o["answer"] = coverage.shown(a, str((r.get("input") or {}).get("question") or "") if isinstance(r.get("input"), dict) else "")
     return r
 
 def _classic(): return (STATIC / "index.html").read_text(encoding="utf-8").replace("{{BRAND}}", config.brand())   # platform chrome: the product name (addendum s.1), not the editable business-brand setting

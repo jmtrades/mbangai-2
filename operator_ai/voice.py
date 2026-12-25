@@ -257,7 +257,7 @@ def capabilities():
     verified = settings.get("voice_audio_builder_verified", False) is True
     audio = CAP_AVAILABLE if (live and wired and verified) else (CAP_UNVERIFIED if (live and wired) else CAP_UNSUPPORTED)
     caps = {"typed_turn": CAP_AVAILABLE, "audio_in": audio, "audio_out": audio, "realtime_call": CAP_UNSUPPORTED,
-            "text": {"typed_turn": "Type a question; the assistant answers from the course material (tested).",
+            "text": {"typed_turn": "Type a question; the assistant answers in text (tested).",
                      "audio_in": {CAP_AVAILABLE: "Speech in via the wired provider (Builder-verified).",
                                   CAP_UNVERIFIED: "A speech provider is wired but real audio in has not been verified by the Builder.",
                                   CAP_UNSUPPORTED: "Speech in is not wired in this workspace: type instead."}[audio],

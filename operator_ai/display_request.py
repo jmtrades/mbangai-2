@@ -47,15 +47,26 @@ _LABEL = re.compile(r"(?:[A-Z][\w&'/ -]{2,60}?\s*)?\u00b7\s*reference\s+\d+|\[?\
 _DANGLING = re.compile(r"(?i)\b(?:and|or|but|the|a|an|to|of|for|with|then|your|our|because|so|is|are|most similar guidance|guidance)$")
 
 
+# v7 item 7: words the screen puts above a draft (web/src/lib/scrub.ts offlineStatus and the badges), never something the coach said
+_STATUS = re.compile(r"(?i)(?:\b(?:draft|built-in (?:version|template)|quick reply|saved ai output)\b[^.!?\n;]{0,40}?(?:\bno (?:ai|credits)\b[^.!?\n;)]{0,30}\)?|\bshown again\b)|\bdraft without ai\b|\bbuilt-in (?:version|template)\b(?=\s*(?:[.:\u00b7(]|$))|"
+                     r"^\W*written with ai\b[^.!?\n;]{0,40}|\bsearch-only answer\b|\bno credits used\b)[ \t]*[.\u00b7:;]?")
+
+
+def no_status(text):
+    return re.sub(r"^[\s.;:\u00b7,_*-]+(?=\w)", "", re.sub(r"[ \t]{2,}", " ", _STATUS.sub(" ", str(text or "")))).strip()
+
+
 def gist(text, limit=220):
     """The first whole sentence of a coaching reply that stands on its own, or ''. Never a fragment, a heading or a source label."""
+    from . import coverage
     lines = [ln for ln in str(text or "").splitlines() if not re.match(r"\s*(?:#|\||---|```)", ln)]
     for line in lines:
         line = re.sub(r"[*`_>]+", "", re.sub(r"^\s*(?:[-*\u2022]|\d+[.)])\s+", "", line)).strip()
         if _LABEL.search(line): line = _LABEL.sub("\u0000", line)
+        line = coverage.strip(no_status(line))
         for s in re.split(r"(?<=[.!?])\s+(?=[A-Z\"\u201c'\u00a3$\u20ac\d])", line):
             s = re.sub(r"\s+", " ", s).strip()
-            if "\u0000" in s or len(s.split()) < 4 or len(s) > limit or not re.search(r"[.!?][\"\u201d')]?$", s): continue
+            if "\u0000" in s or len(s.split()) < 4 or len(re.findall(r"[^\W\d_]{2,}", s)) < 4 or len(s) > limit or not re.search(r"[.!?][\"\u201d')]?$", s): continue
             if not re.match(r"[A-Z\"\u201c'\u00a3$\u20ac\d]", s) or re.search(r"[:;]\s*[.!?]?$|:;", s) or _DANGLING.search(s.rstrip(".!?\"\u201d')")): continue
             return s
     return ""
@@ -67,6 +78,6 @@ _NOTE = re.compile(r"^(Coaching \([^)]*\): you asked \".*?\")\.?\s*(?:Gist:\s*(.
 def coaching_note(text):
     """A coaching note as shown: rows saved before v5 lose source labels and cut-off fragments when read."""
     m = _NOTE.match(str(text or "").strip())
-    if not m: return re.sub(r"[\s:;,]+$", "", re.sub(r"\s+", " ", _LABEL.sub(" ", str(text or "")))).strip()
+    if not m: return re.sub(r"[\s:;,]+$", "", re.sub(r"\s+", " ", _LABEL.sub(" ", no_status(text)))).strip()
     g = gist(m[2] or "")
     return m[1] + "." + (f" Gist: {g}" if g else "")

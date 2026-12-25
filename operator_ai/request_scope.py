@@ -227,6 +227,8 @@ Never claim an action was taken. Do not invent claims, exclusivity, urgency, res
 Use computed totals exactly and flag missing or partial data. Ask one clear question if an essential fact is absent."""
     if wanted:
         system += "\nREQUESTED PAGES holds the slides or pages the member named, from their file. Say what is on each one, one line per number, starting with its number. Never skip one."
+    if purpose == "attachment":
+        system += "\nWhen you list fields or items from the file, write a markdown list with one item on each line. Never put two items on one line."
     if purpose == "sequence draft":
         system += "\nWrite the exact number of emails, each beginning on a separate line with Email N, then Subject and body. End with a separate Critique heading and specific feedback if requested. If the hook is missing ask for it. No automation or template variables."
     if editing:
@@ -264,19 +266,36 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
             reply = _no_new_promises(reply, raw, context["attachment_data"])
         if not reply.strip():
             raise ValueError()
-        if facts and _TOTAL_ASK.search(raw):
+        if purpose == "attachment":
+            from . import mend
+            reply = mend.list_lines(reply, context["attachment_data"])
+        from . import csv_rank
+        ranked = getattr(turn, "csv_groups", None) or []
+        ranking = bool(ranked) and csv_rank.asks_ranking(raw)
+        for groups, unit, _ in ranked if len(ranked) == 1 else []:   # with two files, which one a sentence means is a guess
+            checked = csv_rank.correct(reply, groups, unit, raw)
+            if checked != reply:
+                from . import guard_events
+                guard_events.record("csv_ranking", "rewritten", "not_the_computed_one")
+                reply = checked
+        if facts and (_TOTAL_ASK.search(raw) or ranking):
             # Preserve verified figures even when the writer omits or changes them.
-            if re.search(r"\bROAS\s+[\d,.]+x", facts):
+            shown = _figures_shown(facts, ranked, ranking)
+            if re.search(r"\bROAS\s+[\d,.]+x", facts) or ranking:
                 reply = "\n".join(
                     line
                     for line in reply.splitlines()
                     if not re.search(
-                        r"\b(?:ROAS|spend|revenue|return on ad spend|best day|highest)\b.*\d|\d.*\b(?:ROAS|spend|revenue)\b",
+                        r"\b(?:ROAS|spend|revenue|return on ad spend|best day|highest)\b.*\d|\d.*\b(?:ROAS|spend|revenue)\b"
+                        + (r"|\b(?:CPL|cost per lead|lowest)\b.*\d|\d.*\bCPL\b" if ranking else ""),
                         line,
                         re.I,
                     )
                 )
-                reply = (facts + "\n\n" + reply.strip()).strip()
+                reply = (shown + "\n\n" + reply.strip()).strip()
+                if ranked:
+                    from . import claim_check
+                    claim_check.worked_out(shown)
         if purpose in ("sequence draft","sequence edit"):
             from . import mbang
             reply = agent.drop_story_placeholders(agent.safe(reply))
@@ -327,16 +346,25 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
         )
 
 
+def _figures_shown(facts, ranked, ranking):
+    """The totals, with the campaign table only when the question compares campaigns."""
+    for _, _, rows in ranked:
+        facts = facts.replace("\n\n" + rows, "")
+    return facts + "".join("\n\n" + rows for _, _, rows in ranked) if ranking else facts
+
+
 def csv_facts(turn, user):
     from . import uploads
 
     out = []
+    raw = getattr(turn, "raw_text", "") or getattr(turn, "user_text", "") or ""
+    turn.csv_groups = ranked = []
     for a in turn.atts:
         if a.get("ext") == "csv":
             data = uploads.load(user["username"], a["id"]) or {}
             if data.get("partial"):
                 return _CSV_INCOMPLETE
-            report = csv_report(data.get("text", ""), invalid=_CSV_UNSAFE)
+            report = csv_report(data.get("text", ""), invalid=_CSV_UNSAFE, ask=raw, ranked=ranked)
             if report == _CSV_UNSAFE:
                 return report
             if report:
@@ -344,19 +372,24 @@ def csv_facts(turn, user):
     return "\n".join(out)
 
 
-def csv_report(text, *, invalid=""):
-    """Compute totals only for unambiguous, complete money columns. Aggregate dates before ranking."""
+def csv_report(text, *, invalid="", ask="", ranked=None):
+    """Compute totals only for unambiguous, complete money columns. Aggregate dates before ranking.
+
+    With leads, clicks or impressions next to a campaign name, each campaign's ROAS and cost per lead is worked out too and ranked (csv_rank).
+    `ranked`: a list that is given (campaigns, currency sign, table) for every sheet with named rows, whatever else it has."""
     import csv
     import io
     from datetime import date
     from decimal import Decimal, InvalidOperation
+
+    from . import csv_rank
 
     try:
         data = csv.DictReader(io.StringIO(text.lstrip("\ufeff")), strict=True)
         fields = data.fieldnames or []
 
         def column(pattern):
-            matches = [k for k in fields if re.fullmatch(pattern, k.strip(), re.I)]
+            matches = [k for k in fields if re.fullmatch(pattern, k.strip(), re.I) or re.fullmatch(pattern, csv_rank.plain(k)[0], re.I)]
             if len(matches) > 1:
                 raise ValueError("Ambiguous column")
             return matches[0] if matches else None
@@ -365,15 +398,20 @@ def csv_report(text, *, invalid=""):
         revenue = column(
             r"(?:revenue|sales value|purchase conversion value|purchases conversion value)(?: \([A-Z]{3}\))?"
         )
-        if not cost or not revenue:
+        counts = csv_rank.count_columns(fields)
+        name_col = csv_rank.label_column([k for k in fields if k not in (cost, revenue)], ask)
+        if not cost or not revenue and not (counts.get("leads") and name_col):
             return ""
+        if not revenue:
+            invalid = ""  # no revenue to add up: a file that can't be totalled goes to the normal answer
         day = column(r"date|day|reporting starts")
         currency = column(r"(?:account )?currency(?: code)?")
         if len({f.strip().casefold() for f in fields}) != len(fields):
             return invalid
         labels = [k for k in fields if k not in (cost, revenue, currency)]
         money = set()
-        codes = set(re.findall(r"\(([A-Z]{3})\)", (cost + revenue).upper()))
+        codes = set(re.findall(r"\(([A-Z]{3})\)", (cost + (revenue or "")).upper()))
+        codes |= {c for c in (csv_rank.plain(k)[1] for k in (cost, revenue or "")) if c}
 
         def number(s):
             s = (s or "").strip()
@@ -384,6 +422,7 @@ def csv_report(text, *, invalid=""):
             return Decimal(s.lstrip("$£€").replace(",", ""))
 
         dates = {}
+        detail = []
         summary = None
         non_iso = False
         spend = sales = Decimal(0)
@@ -401,7 +440,7 @@ def csv_report(text, *, invalid=""):
                     if not re.fullmatch("[A-Z]{3}", code):
                         return invalid
                     codes.add(code)
-            x, y = number(r[cost]), number(r[revenue])
+            x, y = number(r[cost]), number(r[revenue]) if revenue else Decimal(0)
             if markers:
                 if (summary or len(markers) != 1 or markers[0].lower().startswith("sub")
                         or (day and r[day].strip() and not _TOTAL_ROW.fullmatch(r[day].strip()))):
@@ -412,6 +451,7 @@ def csv_report(text, *, invalid=""):
                 return invalid
             spend += x
             sales += y
+            detail.append((r, x, y))
             if day:
                 d = r[day].strip()
                 if not d:
@@ -431,11 +471,21 @@ def csv_report(text, *, invalid=""):
         if money and code and symbol not in money:
             return invalid
         unit = next(iter(money), symbol)
-        result = f"Spend {unit}{spend:,.2f} · Revenue {unit}{sales:,.2f} · ROAS {sales/spend:.2f}x"
-        ranked = {d: b / a for d, (a, b) in dates.items() if a}
-        if ranked:
-            best = max(ranked.values())
-            result += " · Highest daily ROAS " + ", ".join(d for d, v in ranked.items() if v == best)
-        return result
+        result = f"Spend {unit}{spend:,.2f}"
+        if revenue:
+            result += f" · Revenue {unit}{sales:,.2f} · ROAS {sales/spend:.2f}x"
+        if counts.get("leads"):
+            leads = [csv_rank.whole(r[counts["leads"]]) for r, _, _ in detail]
+            if None not in leads and sum(leads):
+                result += f" · Leads {sum(leads):,.0f} · CPL {unit}{spend/sum(leads):,.2f}"
+        by_day = {d: b / a for d, (a, b) in dates.items() if a} if revenue else {}
+        if by_day:
+            best = max(by_day.values())
+            result += " · Highest daily ROAS " + ", ".join(d for d, v in by_day.items() if v == best)
+        groups = csv_rank.group(detail, name_col, counts, cost, revenue) if name_col else []
+        rows = csv_rank.table(groups, unit, csv_rank.plain(name_col)[0].replace(" name", "").capitalize()) if groups else ""
+        if rows and ranked is not None:
+            ranked.append((groups, unit, rows))
+        return result + ("\n\n" + rows if rows and counts else "")
     except (KeyError, InvalidOperation, ValueError, AttributeError, csv.Error):
         return invalid

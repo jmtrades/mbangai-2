@@ -139,7 +139,8 @@ def safe(text):
         guard_events.crashed("provider_scrub")
     try:   # a cut that left a sentence with a hole in it, or a label with nothing after it, is finished here: the leftover goes too
         from . import completeness as _cmq
-        t = _cmq.drop_emptied_labels(_cmq.drop_broken(t, text or ""), text or "")
+        from . import mend as _mnd
+        t = _cmq.drop_emptied_labels(_mnd.sentences(_cmq.drop_broken(t, text or ""), text or ""), text or "")
     except Exception:
         guard_events.crashed("completeness")
     return _member_fill(_no_sop(_no_stack_trace(t)))
@@ -749,6 +750,11 @@ class Turn:
                 _sup = f"{own}\n{_sgg.MEMBER_TEXT.get() or ''}\n{_mbg._profile_text((getattr(self, 'user', None) or {}).get('username', ''))}"
                 return _grd.ground(t, _sup, own)[0]
             run("promo_grounding", _ground, reason="detail_not_supplied")
+            def _written(t):   # v7 item 6: copy we wrote never claims a result nobody gave us, and each DM starts on its own line
+                from . import grounding as _grw, mend as _mdw, story_guard as _sgw, write_ask as _waw
+                if not (_waw.is_writing_request(own) or _grw.promo_request(own)): return t
+                return _mdw.dm_lines(_mdw.no_invented_proof(t, f"{own}\n{_sgw.MEMBER_TEXT.get() or ''}"))
+            run("written_copy", _written, reason="claim_not_supplied")
             def _asked(t):   # A5: every outside action the message asked for gets a line, also the ones no tool picked up
                 from . import turn_honesty as _thf
                 _miss = _thf.unaddressed(own, t)
@@ -842,10 +848,17 @@ class Turn:
                 def _goal(t):   # "£15k/mo needs 4 clients at £10k each": it needs 2
                     from . import goal_math as _gm; return _gm.fix(t, own)
                 run("goal_math", _goal, reason="sum_does_not_work")
+                def _price_example(t):   # v7 item 5: a price they never gave is an example, and says so once
+                    from . import goal_math as _gme, shared_history as _she
+                    if not _gme.priced(t, own): return t
+                    _r = _she.records((getattr(self, "user", None) or {}).get("username"), self.tid, (member_context.FOR_CLIENT.get() or {}).get("id"))
+                    return _gme.label(t, own, "\n".join((own, _r[1])), proof)
+                run("example_price", _price_example, reason="price_not_given")
                 def _earlier(t):   # "what did we discuss in our last call?": the saved call, or that there is none
                     from . import shared_history as _shh
                     return _shh.recall(t, own, _shh.calls((getattr(self, "user", None) or {}).get("username"), (member_context.FOR_CLIENT.get() or {}).get("id"))) if _shh.asks_past(own) else t if t.strip() or proof.reason != "history" else _shh.NO_RECORD
                 run("shared_history", _earlier, reason="no_record")
+                if getattr(proof, "work_unproven", False): _ge.record("shared_history", "rewritten", "no_record")
         if status == "done" and self.text:   # A5: nothing a check took out leaves a scrap, and no "&amp;" reaches the member
             def _debris(t):
                 from . import reply_tidy as _rtl; return _rtl.last(t, start)
@@ -854,6 +867,13 @@ class Turn:
                 def _named_pages(t):
                     from . import page_ask as _pgs; return _pgs.complete(t, self)
                 run("requested_pages", _named_pages, reason="page_left_out")
+                def _own_lines(t):   # v7 item 10: two items of their file's list never share a line
+                    from . import mend as _mnd; return _mnd.list_lines(t, self.user_text or "")
+                run("list_lines", _own_lines, reason="items_joined")
+            if not self.__dict__.get("atts"):   # v7 item 8a: "write 3 headlines" is answered with 3 numbered headlines, one per line
+                def _listed(t):
+                    from . import write_ask as _wad; return _wad.deliver(t, own)
+                run("copy_list", _listed, reason="copy_on_one_line")
             def _whole(t):   # B5: checked on what is left after every other check, so a piece a check took out counts as missing too
                 from . import completeness as _cpl, turn_evidence as _tev
                 shown = any(isinstance(e, dict) and e.get("t") in ("card", "deliverable", "edit", "offer_build") for e in events)
@@ -863,10 +883,19 @@ class Turn:
                 if why == "nothing_after" and self.__dict__.get("charge_box") is not None: self.charge_box["closed"] = True   # nothing was delivered, so nothing is charged
                 return out
             run("whole_reply", _whole, reason="cut_or_missing")
+        draft = self.text
         if status == "done" and self.text and getattr(self, "user_text", None):   # t980u: answer in the language the member wrote in. A3: last, on the checked English draft; it keeps every figure and link or keeps the English
             def _lang(t):
                 from . import reply_lang as _rl; return _rl.apply(t, getattr(self, "raw_text", None) or self.user_text, self.user.get("_reply_language"), _said_before(self.tid, self.mid))[0]
             run("reply_language", _lang)
+            def _acted_here(t):   # v7 item 9e: the same check on the words the member reads, in the language they read them in
+                from . import action_claims_i18n as _aci, reply_lang as _rlt
+                return _aci.scrub(t, self, draft, self.__dict__.get("queue_before"), _rlt.target(getattr(self, "raw_text", None) or self.user_text, _said_before(self.tid, self.mid), self.user.get("_reply_language")))
+            run("action_claims", _acted_here, safe=_ge.safe_actions, reason="action_not_done")
+        if status == "done" and self.text:   # v7 item 8a: after the language step, so the line is caught in whatever language it is now
+            def _covered(t):
+                from . import coverage as _cvg; return _cvg.shown(t, own)
+            run("coverage_disclaimer", _covered, reason="material_disclaimer")
         if status == "done" and self.text:   # after the language step too: a model's own instruction read back is never part of an answer
             def _echo(t):
                 from . import prompt_echo as _pe; return _pe.strip(t, own) or t
@@ -1145,6 +1174,7 @@ DO_IT = re.compile(r"\b(?:build|write|make|create|draft|do)\s+(?:it|this|that|on
 HOWTO_Q = re.compile(r"^\W*(?:is\s+it\s+worth|are\s+\w+\s+worth|how|hw|hwo|howd|how'?d|why|y|wat|wut|wht|what|whats|what'?s|explain|tell\s+me\s+(?:about|how|why|what)|should\s+i|shud\s+i|do\s+i|is\s+it|whch|which)\b", re.I)
 ASK_DO = re.compile(r"^\W*(?:(?:can|could|would|will|pls|please)\s+(?:you|u)\b|please\b|pls\b)|\b(?:build|write|make|create|draft|do)\s+(?:it|this|that|one|them)\b|\bjust\s+(?:build|write|make|do|draft)\b|\b(?:write|make|build|create|draft|generate|give)\s+(?:me|us)\b", re.I)
 QUESTIONY = re.compile(r"\?\s*$|^\s*(?:how|why|what|when|should|can|do|does|is|which|where)\b", re.I)
+LOOK_AT_PAGE = re.compile(r"\b(?:scan|audit|check|look at|look over)\b", re.I)
 REVIEW_INTENT = re.compile(r"\b(?:review|critique|score|rate|audit|tear down|feedback on|check)\b", re.I)
 CALL_INTENT = re.compile(r"\b(?:sales call|discovery call|closing call|call transcript|my call|this call|the call|call recording)\b", re.I)
 LEADS_INTENT = re.compile(r"\b(?:find|get|pull|give me)\b[^.?!\n]{0,20}\b(?:\d+\s+)?(?:leads|prospects)\b", re.I)
@@ -1231,9 +1261,11 @@ def plan_rules(text, tid, owner):
     if (RESEARCH_INTENT.search(t) or _FIND_EXAMPLES.search(t)) and not um: return {"action": "tools", "calls": [{"tool": "research", "query": t}]}
     if CALL_INTENT.search(t) and (REVIEW_INTENT.search(t) or len(t.split()) > 120) and not SUMMARY_WORDS.search(tn.split("\n", 1)[0]) and not WRITE_DO.search(tn):
         return {"action": "tools", "calls": [{"tool": "review_call", "parties": [], "consent_confirmed": bool(CONSENT_YES.search(t))}]}
-    if (REVIEW_INTENT.search(t) or re.search(r"\[Attached image:", t)) and (URL.search(t) or len(t.split()) >= 25):
+    from . import build_ask   # v7 item 1: "a landing page offering a free posture audit" builds a page; the audit is what it sells
+    _look = build_ask.reviews(t, REVIEW_INTENT)
+    if (_look or re.search(r"\[Attached image:", t)) and (URL.search(t) or len(t.split()) >= 25):
         return {"action": "tools", "calls": [{"tool": "review_work", "kind": "auto"}]}
-    if REVIEW_INTENT.search(t) and re.search(r"\b(?:my|the|our)\s+(?:\w+\s+){0,2}(?:funnel|landing page|sales page|opt-?in page|page|site)\b", t, re.I) and len(t.split()) < 25:
+    if _look and re.search(r"\b(?:my|the|our)\s+(?:\w+\s+){0,2}(?:funnel|landing page|sales page|opt-?in page|page|site)\b", t, re.I) and len(t.split()) < 25:
         return {"action": "tools", "calls": [{"tool": "review_work", "kind": "landing"}]}   # "review my funnel": the member's own page
     if _latest_deliverable(tid) and EDIT_INTENT.search(t) and not mbang.route_rules(t)[0][:1] == ["webinar"] and len(t.split()) < 60:
         return {"action": "tools", "calls": [{"tool": "edit", "instruction": t}]}
@@ -1243,7 +1275,7 @@ def plan_rules(text, tid, owner):
     if owner and LEADS_INTENT.search(t): return {"action": "tools", "calls": [{"tool": "find_leads", "query": t}, {"tool": "build", "skill": "outreach", "request": t}]}
     ck = creative_intent(t)
     if ck: return {"action": "tools", "calls": [{"tool": "creative", "kind": ck, "prompt": t}]}
-    if not um and re.search(r"\b(?:scan|audit|check|look at|look over)\b", tn, re.I) and re.search(r"\b(?:site|website|funnel|landing page|competitor)\b", tn, re.I) and not BIZ_HOWTO.search(tn):
+    if not um and build_ask.reviews(tn, LOOK_AT_PAGE) and re.search(r"\b(?:site|website|funnel|landing page|competitor)\b", tn, re.I) and not BIZ_HOWTO.search(tn):
         return {"action": "tools", "say": "Paste the link and I'll open it and read what's actually there.", "calls": [{"tool": "browse", "url": ""}]}
     ks, how = mbang.route_rules(t)
     try:
@@ -1716,7 +1748,8 @@ def direct_action(text, owner=False):
     url = LR.first_url(raw)
     if url and REVIEW_INTENT.search(t) and re.search(r"\b(?:page|site|funnel|landing)\b", t, re.I):
         return None
-    if not url and re.search(r"\b(?:scan|audit|check|look at|look over)\b", t, re.I) and re.search(r"\b(?:site|website|funnel|landing page|page|competitor)\b", t, re.I):
+    from . import build_ask
+    if not url and build_ask.reviews(t, LOOK_AT_PAGE) and re.search(r"\b(?:site|website|funnel|landing page|page|competitor)\b", t, re.I):
         return {"action": "tools", "say": "Paste the link and I'll open it and read what's actually there.",
                 "calls": [{"tool": "browse", "url": ""}]}
     if url and LR.kind_of(url) == "page" and re.search(r"\b(?:scan|check|audit|look|open|read|site|website|page|funnel|competitor)\b", t, re.I):
@@ -2598,7 +2631,8 @@ def build_inline(dls, extra=None, ai=True, ask=""):
 SITE_KIND = {"webinar": "webinar", "vsl": "vsl"}
 def _site_kind(sk, text):
     if sk in SITE_KIND: return SITE_KIND[sk]
-    if sk == "funnel" and REVIEW_ASK.search((text or "").split(" \u0001 ")[0]) and not BUILD_PAGE_ASK.search((text or "").split(" \u0001 ")[0]):
+    from . import build_ask
+    if sk == "funnel" and build_ask.reviews((text or "").split(" \u0001 ")[0], REVIEW_ASK) and not BUILD_PAGE_ASK.search((text or "").split(" \u0001 ")[0]):
         return None   # build1: "my funnel converts at 1%, what should I fix?" is advice, not a request for new pages
     if sk == "funnel":   # fix6 t214: the member's ask decides; their offer text ("dog training programme", "live Zoom sessions") made a landing+booking ask a webinar funnel
         ask = (text or "").split(" \u0001 ")[0]
@@ -2609,7 +2643,7 @@ def _site_kind(sk, text):
     # build1 (t227u "it didn't build anything"): an explicit "make/build me a page/funnel/site" ask always ends in real pages, whichever
     # skill wrote the copy (e.g. "make me a page that gets leads" was routed to outreach and only produced a document)
     ask = (text or "").split(" \u0001 ")[0]
-    if BUILD_PAGE_ASK.search(ask) and not SOCIAL_PAGE.search(ask) and not REVIEW_ASK.search(ask):
+    if BUILD_PAGE_ASK.search(ask) and not SOCIAL_PAGE.search(ask) and not build_ask.reviews(ask, REVIEW_ASK):
         if READ_LINK_ASK.search(ask) and not BUILD_FOR_ME.search(ask):
             return None   # t919u: "Read <link> and give me 5 takeaways for a coaching landing page" is a read, not a page build
         return "webinar" if re.search(r"\bwebinar|masterclass", ask, re.I) else "vsl"
@@ -4992,7 +5026,7 @@ def _run_turn(tid, mid, user, text):
         def _past(u=_u, c=member_context.FOR_CLIENT.get()):   # A6.3: read only if a reply says "you told me" or "we discussed"
             from . import shared_history
             seen = db.q("SELECT COUNT(*) AS n FROM messages WHERE role='user' AND thread_id IN (SELECT id FROM threads WHERE username=?)", (u,), one=True)
-            return shared_history.records(u, tid, c), (seen["n"] if seen else 0) <= 1
+            return (*shared_history.records(u, tid, c), shared_history.made_for(u, tid)), (seen["n"] if seen else 0) <= 1
         turn.evidence.past = _past
         try:
             turn.evidence.docs = getattr(turn, "atts", None) or next((a for a in (json.loads(r["meta"] or "{}").get("attachments") for r in db.q(
@@ -5133,6 +5167,10 @@ def _run_turn(tid, mid, user, text):
                 return turn.finish()
             from . import adset_diagnosis as _asd   # v6 P0-3: the ad set numbers they typed are worked out here, never a Goal or the demo account
             if _asd.handle(turn, user, raw):
+                if tid: _forget_pending(tid)
+                return turn.finish()
+            from . import webinar_math as _wm   # v7 item 2: registrants, attendees, sales and price typed in the message are worked out here, never the stored pipeline
+            if _wm.handle(turn, user, raw):
                 if tid: _forget_pending(tid)
                 return turn.finish()
             if _th.answer_live(turn, tid, user, raw) or _th.answer_actions(turn, user, raw) or _th.answer_handle(turn, user, raw):
@@ -5703,7 +5741,9 @@ def _memory_turn(turn, text, user):
     if cid:
         from . import client_memory, member_memory
         if m:
-            try: client_memory.add_note(user, cid, m.group(1))
+            note = remember_ask.fact_only(m.group(1))
+            if not note: turn.say(remember_ask.NO_FACT); return True
+            try: client_memory.add_note(user, cid, note)
             except (KeyError, ValueError):
                 turn.say("I couldn’t save that client note. Check the selected client and leave out any private access details.")
                 return True
@@ -5723,8 +5763,9 @@ def _memory_turn(turn, text, user):
         except ValueError as e: turn.say(str(e)); return True
         from . import member_memory as _mm
         turn.emit({"t": "card", "kind": "memory", "items": [_mm.echo(x["fact"]) for x in agent_memory.items(user["username"])][-12:], "added": _mm.echo(f)})
-        shown = re.sub(r"\b(?:my|our)\b", "your", re.sub(r"\bI(?:'m| am)\b", "you're", re.sub(r"\b(?:I|we)\b", "you", _mm.echo(f))), flags=re.I)   # echo it back in second person
-        turn.say(f"Got it. I'll remember: {shown}. It goes into everything I build for you from now on, in every chat. Say \"forget {f.split()[0].lower()}…\" to drop it."); return True
+        shown = _mm.echo_you(f)   # echo it back in second person
+        said = "That's saved" if shown == _mm.SAVED else f"I'll remember: {shown}"
+        turn.say(f"Got it. {said}. It goes into everything I build for you from now on, in every chat. Say \"forget {f.split()[0].lower()}…\" to drop it."); return True
     m = FORGET.match(text)
     if m:
         n = agent_memory.forget(user["username"], m.group(1).strip() or None)
@@ -5732,6 +5773,14 @@ def _memory_turn(turn, text, user):
     a = agreed_answer(user["username"], text)
     if a:   # fix7: "what did we agree I'd do this week?" is answered from the saved commitments only (real-AI run invented a week plan)
         turn.say(a); return True
+    if not RECALL.search(text):   # v7 item 7: a question about one client or subject is answered with what is saved about that, and nothing else
+        from . import memory_recall as _mrs
+        named = _mrs.about(user, text, turn.tid)
+        if named:
+            proof = getattr(turn, "evidence", None)
+            if proof is not None: proof.remember([str(x) for x in named[0]], source="saved_profile")   # their own saved lines, so the figures in them are known
+            if named[0]: turn.emit({"t": "card", "kind": "memory", "title": "From your memory", "items": named[0][:8]})
+            turn.say(named[1]); return True
     d = agent_memory.direct(user["username"], text)
     if d:
         ans, facts = d
@@ -6295,7 +6344,7 @@ def post(tid, user, text, attachments=None, regen=False, *, edit_job=None):
     for fid in attachments or []:
         a = uploads.load(user["username"], str(fid))
         if not a: raise ValueError("That attachment has expired. Attach it again.")
-        atts.append({k: a.get(k) for k in ("id", "name", "ext", "kind", "bytes", "words", "note", "video", "secs", "has_audio", "partial", "width", "height", "rows", "columns", "label", "pages_total", "pages_read", "truncated")} | {"owner": user["username"]})
+        atts.append({k: a.get(k) for k in ("id", "name", "ext", "kind", "bytes", "words", "note", "video", "secs", "has_audio", "partial", "width", "height", "rows", "columns", "label", "pages_total", "pages_read", "truncated", "unread_parts")} | {"owner": user["username"]})
     if not text and not atts: raise ValueError("Type a message")
     if not text and any(a.get("video") for a in atts): text = "Review this video."
     if not text: text = "Review this call." if any(a["kind"] in ("recording", "transcript") for a in atts) else "Review this."

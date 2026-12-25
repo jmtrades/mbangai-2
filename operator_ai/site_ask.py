@@ -41,6 +41,12 @@ NOT_PAGE_VERB = re.compile(r"^\s*(?:please\s+)?(?:check|export|import|post|share
 PAGE_LABEL = {"landing": "landing page", "optin": "opt-in page", "sales": "sales page"}
 
 
+def _job(t):
+    """v7 item 1: the ask without the name of the offer, so a page that sells "a free posture audit" is still a page to build."""
+    from . import build_ask
+    return build_ask.own_verbs(t, True) if build_ask.build_page_ask(t) else t
+
+
 def page_kind(text):
     """t974u: 'landing' | 'optin' | 'sales' | None. 'build me a landing page for my coaching offer', 'create an opt-in page',
     'landing page for my dog grooming business' -> a page build; questions, reviews, edits, copy-only and VSL / webinar asks are not."""
@@ -50,7 +56,7 @@ def page_kind(text):
     t = ask_shape.before_paste(t)
     if not t or len(t) > 800 or "[Attached " in t or _Q.search(t) or _YES.match(t) or t.rstrip().endswith("?") and not VERB.search(t): return None
     m = PAGE.search(t)
-    if not m or NOT_PAGE.search(t) or NOT_PAGE_VERB.search(t): return None
+    if not m or NOT_PAGE.search(_job(t)) or NOT_PAGE_VERB.search(t): return None
     if not (VERB.search(t) or _NOUN_ASK.search(t)): return None
     if re.search(r"(?i)^\s*(?:write|draft)\b", t) and not re.search(r"(?i)\b(?:build|make|create|design|set ?up|host)\b", t): return None   # 'write my sales page' = the copywriter
     if m.group("optin") or re.search(r"(?i)\bopt[- ]?in\s*(?:\+|&|and\b|,|/)", t): return "optin"   # v5 P0-4: "opt-in + booking funnel page" keeps its opt-in step
@@ -90,7 +96,7 @@ def kind(text):
     t = str(text or "")
     if ask_shape.review_paste(t): return None
     t = ask_shape.before_paste(t)
-    if not t or len(t) > 800 or "[Attached " in t or NOT_SITE.search(t) or _Q.search(t) or _YES.match(t) or not VERB.search(t): return None
+    if not t or len(t) > 800 or "[Attached " in t or NOT_SITE.search(_job(t)) or _Q.search(t) or _YES.match(t) or not VERB.search(t): return None
     if BOOKING.search(t) or (BOOKING2.search(t) and not CAL_CONNECT.search(t)): return "booking"
     if WEBSITE.search(t): return "website"
     return None
@@ -197,8 +203,11 @@ def _facts(text):
             d = (dm.group(1) + (dm.group(2) or "")).strip()
             d = re.sub(r"(?i)\s+offer$", "", d)
             if not re.fullmatch(r"(?i)(?:own|new|demo|(?:new )?client|(?:new )?customer|business|company|brand|offer|website|site)", d): out["offer"] = d
+    if not out.get("offer"):   # "a landing page offering a free 15-minute posture audit for desk workers"
+        fm = re.search(r"(?i)\b(?:offering|offers|promoting|promotes|selling|sells|for)\s+(?:an?|my|our)\s+((?:[\w$\u00a3\u20ac'\u2019-]+\s+){0,5}?(?:" + _OFFER_NOUN + r"|review|check)(?:\s+(?:call|session))?)\b", t)
+        if fm: out["offer"] = fm.group(1).strip()
     aud = ""
-    for am in re.finditer(r"(?i)\b(?:for|helps?|helping|who help|to help)\s+([a-z][\w'’ -]{2,48}?)(?=$|[,.;!?)\n]|\s+(?:who|that|to|in|with|so|for)\b)", t):
+    for am in re.finditer(r"(?i)\b(?:for|helps?|helping|who help|to help)\s+([a-z][\w'’ -]{2,48}?)(?=$|[,.;!?)\n]|\s+(?:who|that|to|in|with|so|for)\b|\s+and\s+(?:then\s+)?(?:give|send|share|show|get|make|let|put|tell|host)\b)", t):
         a = am.group(1).strip()
         if a[:1].isupper() or (name and a in name): continue   # a capitalised phrase after 'for' is a name ('for Acme Fitness'), not the audience
         if not _AUD_STOP.match(a) and not re.search(r"(?i)\b(?:web\s?site|page)\b", a): aud = a

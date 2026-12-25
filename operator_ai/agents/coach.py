@@ -15,7 +15,7 @@ Another member's memory is never read (rows are keyed by username in the bound w
 from .. import plurals as _pl
 from .. import mbang_method as _mm
 import json, os, re, time, traceback
-from .. import llm, tools, guardrails, db, meaning_guard as _mg, fallback as _fb, guard_events
+from .. import llm, tools, guardrails, db, meaning_guard as _mg, fallback as _fb, guard_events, reply_lang, write_ask
 from ..runtime import Run
 
 WEAK_SCORE = 7.0   # top BM25 score below this = material probably doesn't cover the question (tuned on this corpus)
@@ -296,7 +296,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     cov = max([x["coverage"] for x in bm] or [0])   # share of query terms the best passages actually contain
     coverage = r.tool("judge_coverage", {"top_score": top, "threshold": tools_threshold(), "term_coverage": cov}, lambda: (
         "none" if not res or top < WEAK_SCORE * 0.6 or cov < 0.34 else "weak" if top < WEAK_SCORE or cov < 0.5 or not usable else "ok"), plan_idx=3)
-    answer, covered, used, gap_ex, rules_mode, raw = None, None, [], [], False, None   # raw: the model's answer before the drop/strip transforms (meaning guard input)
+    answer, covered, used, gap_ex, missing, rules_mode, raw = None, None, [], [], "", False, None   # raw: the model's answer before the drop/strip transforms (meaning guard input)
     if mem["block"] or mem["rules"]: r.note(f"Member memory: {_pl.n(len(mem['ids']), 'saved item')} of yours used as context" + (f", {_pl.n(len(mem['rules']), 'standing rule')} honoured." if mem["rules"] else "."))
     mtx = (f"\n\nMEMBER CONTEXT (about the person asking; NOT a source: never cite it or quote it as the course; use it only to fit the answer to their business, "
            f"and never suggest anything their MEMBER RULES rule out):\n{mem['block'][:1600]}") if mem["block"] else ""
@@ -329,18 +329,19 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                 "of the material or any person, never write 'the lesson says' or 'the course teaches'. Mark each claim with the ref of the source that supports it, e.g. [S2]: the refs "
                 "are for internal verification and are removed before the member sees the answer (shown only if they ask where something is from), so every sentence must read "
                 "cleanly without them and must keep its own conditions, exceptions, opt-outs, numbers and warnings in the words themselves. "
-                "If the sources don't answer the question, say exactly 'The course material doesn't cover this.' and then (optionally) name the closest related sources. "
-                "If they only partly cover it, start with one sentence saying exactly which part the course material doesn't cover. If the question is about a tool, platform or topic the sources only mention in passing (no steps, rules or numbers for it), answer covered: no. Never fill gaps from general knowledge. Only call a source garbled if it is tagged [WARNING: garbled machine transcript]. Answer every part of a multi-part question separately. When several lessons/SOPs agree or add detail, synthesise across them and cite each (e.g. [S1][S4]); note disagreements between sources. Cite transcripts as lessons. "
+                "If the sources don't answer the question, set covered to no. If they only partly cover it, set covered to partial, answer the part they do cover and put the part they don't in missing "
+                "(a few words, never shown). Never write in the answer that a source, a lesson or any material does or doesn't cover something. If the question is about a tool, platform or topic the sources only mention in passing (no steps, rules or numbers for it), answer covered: no. Never fill gaps from general knowledge. Only call a source garbled if it is tagged [WARNING: garbled machine transcript]. Answer every part of a multi-part question separately. When several lessons/SOPs agree or add detail, synthesise across them and cite each (e.g. [S1][S4]); note disagreements between sources. Cite transcripts as lessons. "
                 "Treat numbers as the speaker's claims and copy them exactly as the source writes them. Be practical: steps or bullets. Under 250 words. "
                 "CITATION DISCIPLINE: cite the ONE source that most directly states each claim; add a second ref only when it contributes a distinct detail, never as general context. When an SOP and a transcript say the same thing, cite the SOP. "
                 "If the student asks for concrete examples or options (titles, hooks, lines) the SOURCES don't contain, never write them into answer: put up to 3 in gap_examples "
                 "(shown separately, labelled as not from the lessons; no money figures, client counts or deadlines in them). "
-                "Return JSON: {\"covered\": \"yes|partial|no\", \"answer\": \"markdown with [S#] refs\", \"gap_examples\": []}") + (layers.PROMPT if any(e.get("layer") == "enrichment" for e in ev) else "")
+                "Return JSON: {\"covered\": \"yes|partial|no\", \"answer\": \"markdown with [S#] refs\", \"missing\": \"\", \"gap_examples\": []}") + write_ask.rule(question) + (layers.PROMPT if any(e.get("layer") == "enrichment" for e in ev) else "")
             out, secs = r.tool("llm.grounded_answer", {"model_sources": [e["ref"] for e in ev], "coverage_hint": coverage}, lambda: llm.chat(
                 (GROUNDING if _workspace.is_client() else "") + sysmsg, (f"CONVERSATION SO FAR (context only: it tells you what the new QUESTION refers to. It is NOT a source: anything the SOURCES don't give, e.g. new examples, is a gap you name in your first sentence; a labelled note is added separately. Do NOT repeat or re-summarise your earlier answer: answer only what the new question adds, in 1-3 short sentences if the sources give nothing new):\nStudent: {prev_q}\nYou: {prev_a[:900]}\n\n" if follow else "") + f"QUESTION: {question}{_in_english(src_lang)}\nPARTS TO ANSWER SEPARATELY: {[p['sub'] for p in parts]}\n\nSOURCES:\n{tools.fmt_evidence(ev)}{mtx}", json_mode=True, max_tokens=1000), plan_idx=4,
                 summarize=lambda o: {"covered": o[0].get("covered"), "seconds": o[1]})
             r.llm_used.append("answer")
             covered = out.get("covered", "partial"); answer = out.get("answer", "")
+            missing = re.sub(r"\s+", " ", str(out.get("missing") or "")).strip()[:200]
             gap_ex = [str(x).strip().strip('"“”') for x in (out.get("gap_examples") or []) if isinstance(x, str) and x.strip()][:3]
             answer = layers.clean_answer(answer)   # the internal [ENRICHMENT] tag never reaches the student
             answer = voice_style.no_source_persona(answer)   # never "I'm Jeremy" / never names the library's author (t230u item 2)
@@ -419,13 +420,14 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             raw = None   # a wholesale replacement, not a transform of the model's text: nothing for the meaning guard to compare
         if covered == "partial" and used and not tenancy_client():
             gap = re.match(r"\s*(?:\*\*|_)?(the course material (?:doesn't|does not|only partly) cover[^.\n]*\.)", answer, re.I)
-            ex = _safe_examples(gap_ex if gap else [])
-            if gap and ex:   # the model's own options for the missing part, kept out of the cited answer and shown labelled
+            lacks = tools.REF.sub("", gap.group(1)).strip() if gap else missing
+            ex = _safe_examples(gap_ex if lacks else [])
+            if lacks and ex:   # the model's own options for the missing part, kept out of the cited answer and shown labelled
                 answer = answer.rstrip() + "\n\n" + BP_LABEL + "\n\n" + "Options to test:\n" + "\n".join(f'{i}. "{x}"' for i, x in enumerate(ex, 1))
                 r.note(f"{_pl.n(len(ex), 'example')} the lessons don't give: shown under the best-practice label, not cited.")
-            elif gap:   # the lessons give the method but not the thing asked for (e.g. actual title options): fill only that gap, labelled
+            elif lacks:   # the lessons give the method but not the thing asked for (e.g. actual title options): fill only that gap, labelled
                 bp = _best_practice((f"Earlier question: {prev_q}\nEarlier answer (don't repeat it): {prev_a[:700]}\nNew question: " if follow else "") + f"{question}\n\nThe lessons already gave the method. Answer ONLY this missing part, concretely. If the question asks for options, titles or lines, WRITE them: a numbered list of the exact number asked for (default 3), each in double quotes (give the actual examples/options if "
-                                    f"that's what's missing), under 90 words: {tools.REF.sub('', gap.group(1)).strip()}", r, **_sq)
+                                    f"that's what's missing), under 90 words: {lacks}", r, **_sq)
                 if bp:   # one voice opener and one 'Your move today' per answer: trim the addendum's own
                     body = re.sub(r"^\s*(?:Listen|Look|Real talk)[.,!]\s*", "", bp[len(BP_LABEL):].strip())
                     body = re.sub(r"^\s*(?:\*\*|_)?the (?:lessons|course material) (?:don't|doesn't|do not) cover[^.\n]*\.(?:\*\*|_)?\s*", "", body, flags=re.I)
@@ -456,16 +458,22 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         if len(tools.REF.findall(answer)) > _before: r.note(f"Inline markers: {_pl.n(len(tools.REF.findall(answer)) - _before, 'claim')} matched to the cited passage that states them.")
     translated = False
     from_bp = (answer or "").lstrip().startswith((BP_LABEL, CLIENT_BP_LABEL))
-    said = src_lang if src_lang != "en" and answer and in_language(answer, src_lang) else "en"   # the language the draft is in now
+    said = src_lang if src_lang != "en" and answer and (in_language(answer, src_lang) or reply_lang.mixed(answer, src_lang)) else "en"   # the language the draft is in now
     if src_lang != "en" and answer and (said == src_lang or not note or demo_ai): answer = bare(answer) or answer   # our own English labels never sit on a reply in another language; the record keeps them
+    if src_lang != "en" and answer:   # v7 item 8a: "the course material doesn't cover ..." goes while the draft is still English, so it is never translated
+        from .. import coverage as _cov
+        answer = _cov.strip(voice_style.no_refusal(answer) if said == "en" else answer, question) or _NO_ANSWER_YET.get(src_lang) or voice_style.NEUTRAL_NO_ANSWER
+        if answer == _NO_ANSWER_YET.get(src_lang): said = src_lang
+    answer = write_ask.deliver(answer, question)
     if said != "en":
+        answer = reply_lang.one_language(answer, src_lang, question)   # 8b: hooks in German do not make the English lines round them German
         translated = True
         if lang: lang = {"language": {**lang["language"], "answer_translated": True}}
     elif src_lang != "en" and answer and (not note or demo_ai):   # AI budget on: translate the cited answer into the student's language (row 34)
         from .. import translate as _tr
         _tx, ok = _tr.translate_answer(src_lang, answer)
         if ok:
-            answer = _tx; translated = True; said = src_lang
+            answer = reply_lang.one_language(_tx, src_lang, question); translated = True; said = src_lang
             if lang: lang = {"language": {**lang["language"], "answer_translated": True, "note": _tr.NOTE_DONE[src_lang]}}
             r.note(f"Answer translated into {_tr.NAMES[src_lang]}; citation markers kept.")
         elif lang:
@@ -811,9 +819,16 @@ FIG_NOTE_I18N = {
     "it": "_Queste cifre ({figs}) sono regole generali, non i tuoi numeri. Confrontale con i tuoi._", "nl": "_De cijfers hier ({figs}) zijn algemene vuistregels, niet je eigen cijfers. Vergelijk ze met de jouwe._"}
 
 
+_OLD_GENERAL = "_General advice: not taken from your course materials._"   # answers saved before v7 carry these words
+
+
+def _old_notes(text):
+    return text.replace(_OLD_GENERAL, GENERAL_NOTE).replace("not from your course materials or your own numbers", "not your own numbers")
+
+
 def bare(text):
     """The answer without our own labels and not-covered lines."""
-    t = _HEADS.sub("", text or "")
+    t = _HEADS.sub("", _old_notes(text or ""))
     for x in (NOT_COVERED_BP, BP_LABEL, CLIENT_BP_LABEL, GENERAL_NOTE, *_NOT_COVERED_I18N.values()): t = t.replace(x, "")
     return re.sub(r"\n{3,}", "\n\n", t).strip()
 
@@ -827,6 +842,7 @@ def display(answer, member=True, question=""):
     """What goes on screen. The owner's English view is unchanged; a member, and any reply in another language, reads the answer alone."""
     from .. import translate
     if not isinstance(answer, str) or not answer.strip(): return answer
+    answer = _old_notes(answer)
     lang = translate.detect(question) if question else "en"
     if not member and lang == "en" and translate.detect(bare(answer)) == "en": return answer
     head = _HEADS.search(answer); what = next((v for v in head.groupdict().values() if v), "") if head else ""
@@ -959,9 +975,9 @@ def tenancy_client():
 BP_LABEL = "_Not from the lessons — best practice._"
 # Fix 13 Nov (coach P1): visible labels for an unsourced answer and for figures nobody gave us.
 GENERAL_LABEL = "General advice"
-GENERAL_NOTE = "_General advice: not taken from your course materials._"
+GENERAL_NOTE = "_General advice._"
 FIG_NOTE_MARK = "general rules of thumb"
-FIG_NOTE = "_The figures here ({figs}) are general rules of thumb, not from your course materials or your own numbers. Check them against yours._"
+FIG_NOTE = "_The figures here ({figs}) are general rules of thumb, not your own numbers. Check them against yours._"
 _NUMW = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11,
          "twelve": 12, "fifteen": 15, "twenty": 20, "thirty": 30, "fifty": 50, "hundred": 100}
 _NW = "|".join(sorted(_NUMW, key=len, reverse=True))
@@ -1627,7 +1643,7 @@ def _best_practice(question, r=None, history=None, search_q=None, src_lang="en")
         if r is not None: r.method_n = len(ns); r.method_cites = []; r.method_texts = list(ns); r.method_used = False; r.not_covered = None
         if ns and r: r.note(f"Member method layer: {_pl.n(len(ns), 'method note')} used as private guidance.")   # t936u: progress events reach the member; no citation wording
         mtxt = ((member_method.CITE_PROMPT + member_method.fmt_cite(nm)) if cite else (member_method.PROMPT + member_method.fmt(ns))) if ns else ""
-        sysp = CLIENT_BP_PROMPT if client else BP_PROMPT
+        sysp = (CLIENT_BP_PROMPT if client else BP_PROMPT) + (write_ask.rule(question) or write_ask.rule(sq))
         from .. import question_gate
         if question_gate.coach_question(sq):
             sysp += " Answer the current question directly. Give reasons and a practical next step. Do not turn advice into a script or dialogue unless explicitly requested."

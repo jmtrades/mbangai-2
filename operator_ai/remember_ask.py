@@ -54,6 +54,41 @@ def empty(text):
     return bool(m) and not re.match(r"\W*fyi\b", str(text), re.I) and bool(re.match(r"^(?:this|that|it|these|those|things?|stuff|everything|anything|something)?(?:\s+(?:please|for me|for later|for next time))*\W*$", m["rest"].strip(), re.I))
 
 
+# v7 item 7: "... has a 42% show rate. Don't build anything yet, just confirm." The last part is for this message, not something to keep. A
+# standing rule ("don't use emojis", "never send anything on a Sunday") is what they want remembered, so only words about this one reply match.
+_DO = r"(?:build|make|create|do|write|start|change|send|launch|run|generate|draft|design|reply|respond|answer|add|plan|suggest|say|publish|act on|work on)"
+_THIS_TURN = (r"(?:(?:please|pls|and|but|so|then|now|ok(?:ay)?)\s+)*(?:"
+              rf"(?:don['\u2019]?t|do\s+not|no\s+need\s+to|you\s+don['\u2019]?t\s+(?:need|have)\s+to)\s+{_DO}\b(?:\s+(?:up|out))?(?:\s+(?:me\s+)?(?:anything|any\s+of\s+(?:it|this)|it|this|that|a\s+thing|more))?(?:\s+(?:else|more|yet|for\s+now|now|right\s+now|just\s+yet|at\s+this\s+(?:stage|point)|with\s+(?:it|this|that)|until\s+i\s+(?:say|ask|tell)\b[^.!?;]*))*"
+              rf"|(?:don['\u2019]?t|do\s+not|no\s+need\s+to)\s+{_DO}\b[^.!?;,]{{0,50}}?\b(?:yet|for\s+now|right\s+now|just\s+yet|at\s+this\s+(?:stage|point))"
+              r"|(?:just|only|simply)\s+(?:confirm|acknowledge|say|reply|respond|answer|tell\s+me|let\s+me\s+know|save|store|note|remember|keep)\b[^.!?;]*"
+              r"|(?:confirm|acknowledge)(?:\s+(?:it|this|that|back|receipt|please|once|when|you|to\s+me)\b[^.!?;]*)?"
+              r"|(?:reply|respond|answer)\s+(?:(?:to\s+(?:me|this)\s+)?(?:only|just)|with|only\s+with)\b[^.!?;]*"
+              r"|for\s+now,?\s+(?:just|only|simply|tell|confirm|save|remember|leave|wait|hold)\b[^.!?;]*"
+              r"|(?:nothing|not\s+anything)\s+(?:else|more)(?:\s+(?:for\s+now|yet|needed|please|right\s+now))*|that['\u2019]?s\s+(?:all|it)(?:\s+for\s+now)?|no\s+(?:reply|response|answer|action)\s+(?:needed|required|necessary)"
+              r"|(?:let\s+me\s+know|tell\s+me)\s+(?:when|once)\s+(?:it['\u2019]?s|that['\u2019]?s|you['\u2019]?ve|you\s+have|done|saved)\b[^.!?;]*|say\s+(?:ok(?:ay)?|done|got\s+it|saved|yes|noted)\b[^.!?;]*"
+              r"|wait\s+(?:for\s+(?:me|my)|until\s+i)\b[^.!?;]*|i['\u2019]?ll\s+(?:tell|ask|let)\s+you\s+(?:when|what|know|later)\b[^.!?;]*|thanks|thank\s+you|cheers|please|got\s+it"
+              r")(?:\s+(?:please|thanks|thank\s+you))?")
+_ALL_THIS_TURN = re.compile(rf"^\W*{_THIS_TURN}(?:\s*(?:[,;\u2013\u2014-]|\band\b)\s*{_THIS_TURN})*\W*$", re.I)
+_TAIL = re.compile(rf"(?:\s*[,;\u2013\u2014]\s*|\s+-\s+|\s+(?=(?:and|but|so|then)\s)|\s*\((?=[^()]*\)?$)){_THIS_TURN}\W*$", re.I)
+NO_FACT = "I haven't saved anything, because there was no fact in that to keep. Tell me it in one line, for example \"remember my close rate is 22%\"."
+
+
+def fact_only(text):
+    """What they asked to have remembered, without the words that only tell the assistant how to handle this message. '' when nothing else is there."""
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    parts = [s for s in re.split(r"(?<=[.!?;])\s+", t) if s.strip()]
+    keep = [s for s in parts if not _ALL_THIS_TURN.match(s)]
+    out = " ".join(keep)
+    while True:
+        cut = _TAIL.sub("", out).strip()
+        if cut == out: break
+        out = cut
+    if out == t: return t
+    out = out.strip(" ,;-\u2013\u2014")
+    if out and len(keep) < len(parts): out = out.rstrip(".")
+    return "" if len(out) < 3 or _ALL_THIS_TURN.match(out) or empty("remember " + out) else out
+
+
 def answer(user, client=None):
     lead = "Yes. In this chat I can read back over what we've said. Across chats I keep what you tell me about your business and a short note of what we did. A file stays with the chat you attached it in. "
     if client:

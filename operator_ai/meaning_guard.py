@@ -246,8 +246,14 @@ def _hold(s, mode=True):
     if mode == "soften":   # v6 P0-4: the words that only introduced the claim go with it ("a section with a guarantee." -> "a section.")
         from . import claim_clean
         if re.search(r"\?[\"'”’*_)]*\s*$", s): return s, False   # "Is this guaranteed?" asks, it doesn't claim
+        from . import mend
         t = s
-        for a, b, _p in reversed(merged): t = claim_clean.cut(t, a, b)
+        for a, b, _p in reversed(merged):
+            sides = mend.around(t[:a], t[a:b], t[b:])
+            if sides is None:   # v7 item 6: out of the middle it leaves a hole, so the sentence goes; a condition or opt-out in its own clause stays
+                return " ".join(p.strip() for p in re.split(r"(?:,(?!\d{3}(?!\d))|;)\s*(?:but\s+)?|\s+but\s+", s, flags=re.I)
+                                if re.match(r"\s*(?:never|do not|don't|only if|unless)\b", p, re.I) and not _spans(p)), True
+            t = claim_clean.cut(t, a, b) if sides == (t[:a], t[b:]) else sides[0].rstrip() + " " + sides[1].lstrip()
         return _tidy(re.sub(r"^\W+", "", t)), True
     out, last = [], 0
     for a, b, p in merged:

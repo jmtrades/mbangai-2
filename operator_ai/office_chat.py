@@ -23,7 +23,15 @@ def _general_q(t):
 
 
 R_PIPE = re.compile(r"\b(?:pipeline|deals?|revenue|finances?|financials|mrr|cash ?flow|sales numbers|money coming in)\b", re.I)
-R_PIPE_ASK = re.compile(r"\b(?:summary|summari[sz]e|how(?:'s| is| are)|show|give|what(?:'s| is| are)|where|status|update|overview|report|look(?:ing)?)\b", re.I)
+R_PIPE_ASK = re.compile(r"\b(?:summary|summari[sz]e|how(?:'s| is| are)|(?:(?<=please )|(?<=you )|(?<=and )|(?<=to )|(?<=just ))show(?![- ]?(?:up|rate))|show\s+(?:me|us|my|our|the|all)|give|what(?:'s| is| are)|where|status|update|overview|report|look(?:ing)?)\b|^\s*show\b(?![- ]?(?:up|rate))", re.I)
+R_PIPE_OWN = re.compile(r"\b(?:my|our|mine|ours|i|we|me|us|i'm|we're)\b|\bpipeline\b", re.I)
+
+
+def _stored_numbers(t):
+    """v7 item 2: the readout is for the member's own stored pipeline, deals or revenue. A message that brings its own figures and asks for a rate, a
+    total or what to fix is a sum, and a long question about somebody else's revenue isn't a readout either."""
+    from . import webinar_math
+    return not webinar_math.brings_numbers(t) and bool(R_PIPE_OWN.search(t) or len(t.split()) <= 5)
 R_BOARD = re.compile(r"\b(?:board\s*pack|board\s+(?:report|update|deck|meeting\s+pack)|investor\s+(?:update|report|letter|memo)|shareholder\s+(?:update|letter)|monthly\s+update\s+for\s+(?:my\s+)?(?:investors|board|shareholders|partners))\b", re.I)
 R_TEAM = re.compile(r"\b(?:who(?:'s| is| are)?\s+(?:on|in)\s+(?:my|the|our)\s+team|team\s+directory|my\s+team(?:\s+list)?\s*\??$|who(?:'s| is)\s+(?:off|out|away|on holiday|on leave)|who\s+(?:handles|owns|looks after|does|is responsible for)\b)", re.I)
 R_OFF = re.compile(r"^\s*(?:mark\s+|put\s+|log\s+|note\s+(?:that\s+)?|record\s+(?:that\s+)?)?([A-Z][\w'-]+(?:\s+[A-Z][\w'-]+)?)\s+(?:is|will be|'s|as)\s+(?:off|out|away|on holiday|on leave|on annual leave|unavailable)\b(.*)$", re.I)
@@ -86,7 +94,7 @@ def route(turn, text, user, tid=None):
     if R_TOPUP.search(t) and not re.search(r"\b(?:ads?|campaign|meta|facebook|budget)\b", t, re.I): return topup_turn(turn, user)
     if R_CREDITS.search(t): return credits_turn(turn, user)
     if R_WAITING.search(t) and not _bigger_ask(t): return waiting_turn(turn, user)
-    if R_PIPE.search(t) and R_PIPE_ASK.search(t) and not re.search(r"\b(?:build|make|create|write|design|template|how (?:do|should|can) i|ways? to|ideas?)\b", t, re.I) and not _general_q(t): return pipeline_turn(turn, user)
+    if R_PIPE.search(t) and R_PIPE_ASK.search(t) and not re.search(r"\b(?:build|make|create|write|design|template|how (?:do|should|can) i|ways? to|ideas?)\b", t, re.I) and _stored_numbers(t) and not _general_q(t): return pipeline_turn(turn, user)
     return None
 
 # ------------------------------------------------------------------ credits
