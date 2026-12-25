@@ -157,7 +157,7 @@ def one_language(text, lang, said=""):
         run = "".join(pieces[i:j]); core = run.strip(); tail = run[len(run.rstrip()):]; head = run[:len(run) - len(run.lstrip())]; new, ok = core, False
         if calls < 6:
             calls += 1; new, ok = translate.translate_answer(lang, core); new = (new or "").strip()
-            ok = ok and bool(new) and _same_facts(core, new) and new.count("\n") == core.count("\n")
+            ok = ok and bool(new) and core.lower() not in new.lower() and _same_facts(core, new) and new.count("\n") == core.count("\n")   # the English handed back with more round it is not a translation
         if not ok: new = core
         # a translator that is off, or that left our stock line as it was: the words we know ourselves
         out.append(head + "".join(_stock(s, lang) if s != "\n" and is_english(s) else s for line in re.split(r"(\n)", new) for s in ([line] if line == "\n" else _PIECE.findall(line) or [line])) + tail)
