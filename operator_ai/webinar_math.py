@@ -27,6 +27,8 @@ _RATE = r"(?:show(?:[- ]?up)?|clos(?:e|ing)|conversion|convert|attendance|book(?
 _ASK = re.compile(r"\b" + _RATE + r"[- ]?(?:rates?|ratios?|percentages?|%)|\bconversions?\b|\bratios?\b|\bpercent(?:age)?\b|\b(?:total|overall)\s+(?:revenue|sales|income)\b|"
                   r"\b(?:what|how\s+much)\b[^.?!\n]{0,40}\b(?:revenue|make|made|bring|brought|income)\b|\bhow\s+many\b[^.?!\n]{0,60}\b(?:show|attend|turn|clos|convert|bought|percent)|"
                   r"\b(?:what|where)\b[^.?!\n]{0,40}\b(?:fix|improve|wrong|leak\w*|bottleneck|broken|work\s+on|losing)\b|\b(?:diagnose|bottleneck)\b|\b(?:work\s+out|calculate)\b", re.I)
+_TOTAL = re.compile(r"\b(?:revenue|income)\b", re.I)
+_NAMED = re.compile(r"\b" + _RATE + r"[- ]?(?:rates?|ratios?|percentages?)\b|\b(?:revenue|income)\b", re.I)   # they name the figure they want
 _FIX = re.compile(r"\b(?:fix|improve|wrong|leak\w*|bottleneck|broken|work\s+on|losing|diagnose|priorit\w+|focus)\b", re.I)
 _MAKING = re.compile(r"\b(?:write|draft|build|create|generate|design|script|rewrite)\b|\bmake\s+(?:me|us|a|an)\b", re.I)
 _PLANNED = re.compile(r"\b(?:goal|target)\b|\b(?:i|we)(?:'d|\u2019d)?\s+(?:would\s+)?(?:want|need|aim|plan|hope|like)\s+to\s+(?:close|sign|get|hit|make|reach|book|sell|have)\b|\b(?:what\s+if|if)\b[^.?!\n]{0,60}\d", re.I)
@@ -120,7 +122,9 @@ def answer(text):
     if not f: return ""
     keys = [k for k, _ in _STAGES if k in f]
     if len(keys) < 2 and not ("closed" in f and f.get("price")): return ""
-    if not (f.get("price") or {"registered", "attended"} & set(keys) or _FIX.search(raw) or re.search(r"\b(?:revenue|income)\b", raw, re.I)): return ""   # call counts alone: the usual answer already gets these right
+    if not (f.get("price") or {"registered", "attended"} & set(keys) or _TOTAL.search(raw)): return ""   # call counts alone: the usual answer already gets these right
+    from . import measured_funnel
+    if measured_funnel.requests_calculation(raw) and not _NAMED.search(raw): return ""   # "find my bottleneck" with their numbers has its own answer
     from .advice_math import money
     m = lambda x: money(x, f.get("cur") or "$")
     for a, b in zip(keys, keys[1:]):
