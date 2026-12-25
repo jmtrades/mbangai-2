@@ -155,3 +155,23 @@ def test_guard_rows_are_written_once_and_before_the_turn_ends():
         G.flush(); G.record("demo_two", "pass")
         assert n() == ["demo_one"]
     assert n() == ["demo_one", "demo_two"]
+
+
+def test_b_the_screen_scrub_names_no_source_to_a_member(tmp_path):
+    """web/src/lib/scrub.ts: a member, a student and a programme member read "the team" where a name was. Only a screen that may show
+    sources (owner or coach, knowledge import) keeps the other wording, and every chat screen says which one it is."""
+    import json
+    import shutil
+    import subprocess
+    import sys
+    web = WEB.parent
+    calls = re.findall(r"neutralFor\(.*?owner(, sources)?\)", (WEB / "components/agent.tsx").read_text(encoding="utf-8"))
+    assert calls == [", sources"] * 2, calls
+    esb = web / ("node_modules/.bin/esbuild.cmd" if sys.platform == "win32" else "node_modules/.bin/esbuild")
+    if not esb.exists() or not shutil.which("node"): pytest.skip("no esbuild/node")
+    out = tmp_path / "scrub.mjs"
+    subprocess.run([str(esb), str(web / "src/lib/scrub.ts"), "--format=esm", f"--outfile={out}", "--log-level=error"], check=True)
+    js = (f"import * as s from {json.dumps(out.as_uri())}; const b='Ask MBang.';"
+          "console.log(JSON.stringify([s.neutralFor(b,false), s.neutralFor(b,true,false), s.neutral(b), s.scrub(b), s.neutralFor(b,true)]));")
+    got = json.loads(subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True, check=True).stdout)
+    assert got == ["Ask the team."] * 4 + ["Ask the programme."], got
