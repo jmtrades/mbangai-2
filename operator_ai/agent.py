@@ -86,12 +86,21 @@ DRAFT_FOLLOWUP = re.compile(r"^\s*(?:please\s+|can you\s+|could you\s+)?(?:draft
                             r"(?:\s+at\s+[^.?!\n]{1,120})?\s*(?=[.?!\n]|$)", re.I)
 SEND_INTENT = re.compile(r"\b(?:send|email|dm|message|text|post|publish|launch|go live|push live)\b[^.?!\n]{0,40}\b(?:it|this|them|that|to|out|now|the (?:email|dms?|messages?|ads?|campaign))\b", re.I)
 
-_NET = [(re.compile(r"\bM[\s-]?Bang(?:'s)?\b(?!\s+AI\b)", re.I), "the programme"), (re.compile(r"\b(?:Haynes|Fladlien|Devin)\b", re.I), "the author"),
+_NET = [(re.compile(r"\bM[\s-]?Bang(?:'s)?\b(?!\s+AI\b)", re.I), "the team"), (re.compile(r"\b(?:Haynes|Fladlien|Devin)\b", re.I), "the author"),
         (re.compile(r"(?:/workspace/)?\b(?:course/)?(?:transcripts|sops)/[\w./-]+"), "built-in guide"), (re.compile(r"\bJunior's\b"), "the workspace owner's"),
         (re.compile(r"\bJunior\b"), "the workspace owner")]
 _NET_HINTS = ("bang", "haynes", "fladlien", "devin", "transcripts/", "sops/", "junior")
 def client_net(s, prog=None, keep=None):
-    """Names net for model-written text. t961u: the member's own typed names and executor-card data (keep + this turn's) are shielded."""
+    """Names net for model-written text. t961u: the member's own typed names and executor-card data (keep + this turn's) are shielded.
+    With `keep` handed in, "As MBang says," stays as a neutral marker (tests/test_connector_fixes_t961u.py pins it). What a member is shown
+    goes through client_net_shown, which takes the whole attribution out."""
+    if keep is not None: s = _SAID_BY.sub(r"\1 the programme \2", s)
+    return client_net_shown(s, prog, keep)
+
+_SAID_BY = re.compile(r"\b(as|like)\s+M[\s-]?Bang\s+(says?|said)\b", re.I)
+
+def client_net_shown(s, prog=None, keep=None):
+    """client_net for text on its way to a member: no source word is left where a name was."""
     low = s.lower()
     if "bang" in low:
         spans = set(keep or ()) | member_data_guard.current()
@@ -101,6 +110,8 @@ def client_net(s, prog=None, keep=None):
 def _client_net(s, prog=None):
     low = s.lower()   # fast path (ent-v1): this runs on every streamed event for every member; most events contain none of the names
     if not any(h in low for h in _NET_HINTS): return s
+    from . import source_net as _snn
+    if not (programme() if prog is None else prog): s = _snn.no_name(s if s.lstrip()[:1] in ("{", "[") or re.search(r"\bas\s+M[\s-]?Bang\b(?!\s+(?:says?|said|teach(?:es)?|taught|recommends?|explains?|puts))", s, re.I) else _snn.no_credit(s, course=False))
     from . import brand_copy as _bcn; s = _bcn.net(s, platform=_bcn.platform_hidden())   # audit 596 item 12: whole phrases first, so the noun swaps below leave no nonsense (JSON-safe: phrase for phrase)
     for rx, rep in (_NET[1:] if (programme() if prog is None else prog) else _NET): s = rx.sub(rep, s)   # t216u: programme members see the MBang name; buyers never
     return s
@@ -126,6 +137,12 @@ def safe(text):
     its source pointers removed and any banned fragment in it softened away (chat never shows a fill-in). Sentences the scrubs rewrote
     in place (fake urgency, plain terms, fake targets) are compared on their protected clauses, not their words, so they stay rewritten."""
     text = drop_story_placeholders(text)
+    from . import copy_repair as _cprs
+    text = _cprs.dm_lines(text)   # before the scrubs: a dropped sentence never takes the next DM's label with it
+    mark = _cprs.dm_mark(text)
+    if mark:   # one streamed sentence of a DM
+        rest = safe(text[len(mark):])
+        return mark + rest if rest.strip() else mark.rstrip() + " "
     t = _safe_all(text)
     try:
         from . import meaning_guard
@@ -137,6 +154,11 @@ def safe(text):
         t = _ps.scrub(t)
     except Exception:
         guard_events.crashed("provider_scrub")
+    try:   # no "the course material doesn't cover this", no "from the model", no "according to the course": the advice stands on its own
+        from . import source_net as _snt, story_guard as _sgm
+        t = _snt.clean(t, _sgm.MEMBER_TEXT.get() or "")
+    except Exception:
+        guard_events.crashed("source_net")
     try:   # a cut that left a sentence with a hole in it, or a label with nothing after it, is finished here: the leftover goes too
         from . import completeness as _cmq
         t = _cmq.drop_emptied_labels(_cmq.drop_broken(t, text or ""), text or "")
@@ -211,6 +233,8 @@ def _safe_all_raw(text):
     hosts = []
     def _keep(m): hosts.append(m.group(0)); return f"opaihost{len(hosts) - 1}x"
     said = _their_client_made(text or "")   # "your client made £427k last year" is what they told us, not a claim to scrub
+    from . import source_net as _sn0, story_guard as _sg0
+    said = _sn0.no_credit(said, _sg0.MEMBER_TEXT.get() or "")   # while the credit is still a whole phrase, before any name in it is swapped
     t = _safe(OWN_HOST.sub(_keep, said))
     from . import story_guard as _sg   # gp7: no invented first-person stories, no internal tool names
     t = _sg.scrub_internal_notes(_sg.scrub_build_notes(_sg.scrub_tool_names(_sg.scrub_stories(t))))   # polish2: no [course author] / (step 27) in its own line
@@ -343,7 +367,7 @@ def _safe(text):
     t = _one_cadence(t)
     if client() and not programme():
         t = voice_style.brand_safe(t) if hasattr(voice_style, "brand_safe") else t
-        t = client_net(NAMES_CLIENT.sub("the programme", scrub(t)))
+        t = client_net(NAMES_CLIENT.sub("the team", scrub(t)))
         return t.strip()
     if client(): t = client_net(re.sub(r"\b(?:Haynes|Fladlien|Devin)\b", "the author", t, flags=re.I))   # programme member: MBang's name stays, outside authors never
     return scrub_persona(t).strip()
@@ -485,20 +509,20 @@ class Turn:
         """Upsert a step card: the latest event for a step id wins on the client. Every update repeats the step's tool so no update shows a blank one."""
         if _member_facing(getattr(self, "user", None)):   # t963u: no course/lesson wording on progress steps a member can see
             for k in ("label", "detail"):
-                if isinstance(kw.get(k), str): kw[k] = _member_step_text(kw[k])
+                if isinstance(kw.get(k), str): kw[k] = _step_words(kw[k])
             if isinstance(kw.get("sub"), list):
                 cleaned = []
                 for x in kw["sub"]:
                     if isinstance(x, dict):
                         y = dict(x)
                         for kk in ("step", "label"):
-                            if isinstance(y.get(kk), str): y[kk] = _member_step_text(y[kk])
+                            if isinstance(y.get(kk), str): y[kk] = _step_words(y[kk])
                         cleaned.append(y)
-                    elif isinstance(x, str): cleaned.append(_member_step_text(x))
+                    elif isinstance(x, str): cleaned.append(_step_words(x))
                     else: cleaned.append(x)
                 kw["sub"] = cleaned
             if isinstance(kw.get("notes"), list):
-                kw["notes"] = [_member_step_text(n) if isinstance(n, str) else n for n in kw["notes"]]
+                kw["notes"] = [_step_words(n) if isinstance(n, str) else n for n in kw["notes"]]
         tools = self.__dict__.setdefault("_step_tools", {})
         if kw.get("tool"): tools[sid] = kw["tool"]
         elif sid in tools: kw["tool"] = tools[sid]
@@ -511,7 +535,11 @@ class Turn:
         if kw.get("status"): st[sid] = kw["status"]
         return self.emit({"t": "step", "id": sid, **kw})
 
-    def persist(self, status="running"):
+    def persist(self, status=None):
+        """Save the turn. A save that lands after the turn finished (a late step, a render that came in) keeps the finished status: it used
+        to write "running" back over "done", and the page then waited on "On it…" for a reply it already had."""
+        if status is None: status = (getattr(self, "end_status", None) or "done") if getattr(self, "done", False) else "running"
+        elif status != "running": self.end_status = status
         self.last_save = time.time()
         evs = [e for e in self.events if e.get("t") != "delta"]
         db.x("UPDATE messages SET text=?, meta=? WHERE id=?", (self.text[:20000], json.dumps({"agent": 1, "status": status, "events": evs, "chat_client": getattr(self, "chat_client", None),
@@ -615,10 +643,14 @@ class Turn:
             if getattr(self, "text", "") and not self.text.endswith("\n\n"): self.emit({"t": "delta", "text": "\n" if self.text.endswith("\n") else "\n\n"}, save=False)
         try:   # C-11: after the meaning guard (which keeps every figure it was given): their typed price wins over the profile's; no orphan "_"
             from . import turn_facts as _tf
-            out = _tf.clean(out, getattr(self, "user_text", "") or "", Turn._own_profile(self))
+            out = _tf.clean(out, getattr(self, "user_text", "") or "", Turn._own_profile(self), before=getattr(self, "text", "") or "")
         except Exception: guard_events.crashed("turn_facts")
         try: out = Turn._renumber(self, out)   # C-19: a streamed list a guard took an item out of still counts 1, 2, 3
         except Exception: guard_events.crashed("renumber")
+        try:
+            from . import copy_repair as _cprp
+            if _cprp.dm_mark(out) and getattr(self, "text", "") and not self.text.endswith("\n"): out = "\n\n" + out   # each DM on its own line while it streams, too
+        except Exception: guard_events.crashed("dm_lines")
         proof = self.__dict__.get("evidence")
         before = proof.script_blocks if proof else 0
         out = Turn._hold(self, out)
@@ -842,6 +874,13 @@ class Turn:
                 def _goal(t):   # "£15k/mo needs 4 clients at £10k each": it needs 2
                     from . import goal_math as _gm; return _gm.fix(t, own)
                 run("goal_math", _goal, reason="sum_does_not_work")
+                def _rates(t):   # the rates they asked for, worked out of the counts in their own message
+                    from . import own_math as _om
+                    return _om.checked(t, own)
+                run("own_rates", _rates, reason="sum_does_not_work")
+                def _example(t):   # a price the member never gave is an example, and says so once
+                    from . import goal_math as _gm2; return _gm2.label_examples(t, own, proof)
+                run("example_price", _example, reason="price_not_theirs")
                 def _earlier(t):   # "what did we discuss in our last call?": the saved call, or that there is none
                     from . import shared_history as _shh
                     return _shh.recall(t, own, _shh.calls((getattr(self, "user", None) or {}).get("username"), (member_context.FOR_CLIENT.get() or {}).get("id"))) if _shh.asks_past(own) else t if t.strip() or proof.reason != "history" else _shh.NO_RECORD
@@ -850,6 +889,12 @@ class Turn:
             def _debris(t):
                 from . import reply_tidy as _rtl; return _rtl.last(t, start)
             run("debris", _debris)
+            def _dms(t):
+                from . import copy_repair as _cprd; return _cprd.dm_lines(t)
+            run("dm_lines", _dms, reason="joined_messages")
+            def _no_cases(t):
+                from . import case_proof as _csn; return _csn.note(t, getattr(self, "user_text", "") or "", Turn._own_profile(self))
+            run("case_proof", _no_cases, reason="no_client_results")
             if self.__dict__.get("atts"):   # "what is on slide 110?": every page they named is answered, from the file when the writer left it out
                 def _named_pages(t):
                     from . import page_ask as _pgs; return _pgs.complete(t, self)
@@ -867,10 +912,25 @@ class Turn:
             def _lang(t):
                 from . import reply_lang as _rl; return _rl.apply(t, getattr(self, "raw_text", None) or self.user_text, self.user.get("_reply_language"), _said_before(self.tid, self.mid))[0]
             run("reply_language", _lang)
+            def _acted_in(t):   # item 9e: the same check for a reply that is in the member's language now
+                from . import claims_lang as _clg; return _clg.scrub(t, self, self.__dict__.get("queue_before"))
+            run("action_claims", _acted_in, reason="action_not_done")
         if status == "done" and self.text:   # after the language step too: a model's own instruction read back is never part of an answer
             def _echo(t):
                 from . import prompt_echo as _pe; return _pe.strip(t, own) or t
             run("prompt_echo", _echo, reason="instruction_repeated")
+            def _asked_items(t):   # item 16: "the top 2 things" are two things in a list, taken from the advice the answer already gives
+                from . import asked_items as _aim, translate as _tra
+                return _aim.complete(t, own) if _tra.detect(t) == "en" and not any(isinstance(e, dict) and e.get("t") in ("deliverable", "offer_build") for e in events) else t
+            run("asked_items", _asked_items, reason="fewer_than_asked")
+            def _pieces(t):   # items 8 and 17: "3 accroches, rien d'autre" is three lines, not the lecture around them
+                from . import write_ask as _wrp
+                return t if any(isinstance(e, dict) and e.get("t") in ("deliverable", "offer_build") for e in events) else _wrp.only_pieces(t, own)
+            run("short_pieces", _pieces, reason="more_than_asked")
+            def _covers(t):   # 8a: last, in the language the reply is in now. A translated "the course material doesn't cover this" is the same leak
+                from . import source_net as _snc
+                return _snc.no_labels(_snc.no_coverage(t, own)) or _snc.no_answer(t)
+            run("coverage_disclaimer", _covers, reason="source_named")
         if self.text != start:
             self.stream_fixups = getattr(self, "stream_fixups", 0) + 1
             self.emit({"t": "final_text", "text": self.text, "orig": len(start), "checked": True})
@@ -909,6 +969,7 @@ class Turn:
             if extra: self.cost_credits = round(float(self.__dict__.get("cost_credits") or 0) + extra, 2)
         self.emit({"t": "done", "ms": int((time.time() - self.t0) * 1000), "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "status": status,
                    **({"credits": self.cost_credits} if self.__dict__.get("cost_credits") else {})}, save=False)
+        guard_events.flush()   # before the reply reads as finished: its guard rows are there for whoever looks next
         self.done = True; self.done_at = time.time(); self.persist(status)
         try:   # a slow turn must not expire the provider re-check backoff before the member's next message
             from . import ai_ledger as _aled, llm as _llm
@@ -1225,15 +1286,19 @@ def plan_rules(text, tid, owner):
     _last = re.split(r"(?<=[.!?])\s+", t.strip())[-1] if len(t) > 240 and "\n" not in t.strip() else ""   # background first, the vague ask last
     if VAGUE_FIRST.search(tn) or _vague(t) or (_last and len(_last) <= 80 and _vague(_last)): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # "im stuck", "get me more clients": coached, never a random build
     if LAUNCH_INTENT.search(t) and not _for_my_client(t): return {"action": "tools", "calls": launch_calls(t), "launch": True}
-    um = URL.search(t)
+    um = URL.search(t); tb = _ask_shape.without_offer_words(t)   # a page that sells "a free posture audit" is a build, not a request for an audit
     if um and not REVIEW_INTENT.search(t) and (BROWSE_INTENT.search(t) or re.search(r"\bscan\b", t, re.I) or len(re.sub(URL, "", t).split()) < 6):
         return {"action": "tools", "calls": [{"tool": "browse", "url": um.group(0)}]}
     if (RESEARCH_INTENT.search(t) or _FIND_EXAMPLES.search(t)) and not um: return {"action": "tools", "calls": [{"tool": "research", "query": t}]}
     if CALL_INTENT.search(t) and (REVIEW_INTENT.search(t) or len(t.split()) > 120) and not SUMMARY_WORDS.search(tn.split("\n", 1)[0]) and not WRITE_DO.search(tn):
         return {"action": "tools", "calls": [{"tool": "review_call", "parties": [], "consent_confirmed": bool(CONSENT_YES.search(t))}]}
-    if (REVIEW_INTENT.search(t) or re.search(r"\[Attached image:", t)) and (URL.search(t) or len(t.split()) >= 25):
+    from . import own_math as _om
+    from . import write_ask as _wra
+    if _wra.short_ask(t) and not um and "[Attached " not in t: return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
+    if _om.asks(t): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # "show rate" and "close rate" are figures to work out, not work to rate
+    if (REVIEW_INTENT.search(tb) or re.search(r"\[Attached image:", t)) and (URL.search(t) or len(t.split()) >= 25):
         return {"action": "tools", "calls": [{"tool": "review_work", "kind": "auto"}]}
-    if REVIEW_INTENT.search(t) and re.search(r"\b(?:my|the|our)\s+(?:\w+\s+){0,2}(?:funnel|landing page|sales page|opt-?in page|page|site)\b", t, re.I) and len(t.split()) < 25:
+    if REVIEW_INTENT.search(tb) and re.search(r"\b(?:my|the|our)\s+(?:\w+\s+){0,2}(?:funnel|landing page|sales page|opt-?in page|page|site)\b", t, re.I) and len(t.split()) < 25:
         return {"action": "tools", "calls": [{"tool": "review_work", "kind": "landing"}]}   # "review my funnel": the member's own page
     if _latest_deliverable(tid) and EDIT_INTENT.search(t) and not mbang.route_rules(t)[0][:1] == ["webinar"] and len(t.split()) < 60:
         return {"action": "tools", "calls": [{"tool": "edit", "instruction": t}]}
@@ -1243,7 +1308,7 @@ def plan_rules(text, tid, owner):
     if owner and LEADS_INTENT.search(t): return {"action": "tools", "calls": [{"tool": "find_leads", "query": t}, {"tool": "build", "skill": "outreach", "request": t}]}
     ck = creative_intent(t)
     if ck: return {"action": "tools", "calls": [{"tool": "creative", "kind": ck, "prompt": t}]}
-    if not um and re.search(r"\b(?:scan|audit|check|look at|look over)\b", tn, re.I) and re.search(r"\b(?:site|website|funnel|landing page|competitor)\b", tn, re.I) and not BIZ_HOWTO.search(tn):
+    if not um and re.search(r"\b(?:scan|audit|check|look at|look over)\b", _ask_shape.without_offer_words(tn), re.I) and re.search(r"\b(?:site|website|funnel|landing page|competitor)\b", tn, re.I) and not BIZ_HOWTO.search(tn):
         return {"action": "tools", "say": "Paste the link and I'll open it and read what's actually there.", "calls": [{"tool": "browse", "url": ""}]}
     ks, how = mbang.route_rules(t)
     try:
@@ -1463,7 +1528,7 @@ _JARGON = re.compile(r"\b(?:run|use|call|fire|trigger)(?:ning)?\s+(?:the\s+)?[\w
 _JARGON_SENT = re.compile(r"(?:(?:I'?ll|I will|I'?m going to|Let me|I'm|I am|Now)\s+)?(?:running|run|using|use|calling|call|applying|apply|firing|fire|triggering|trigger)\s+(?:the\s+|my\s+|your\s+)?"
                           r"([\w&/-]+(?:\s[\w&/-]+)?)\s+(?:skill|tool)\b(?:\s+(?:on|for|to|against|with))?\s*([^.!?\n]*)([.!?]?)", re.I)
 _JARGON_VERB = (("optimi", "Finding the leak in {r}", "Finding the leak"), ("research", "Researching {r}", "Researching it"), ("browse", "Opening {r}", "Opening it"),
-                ("coach", "Answering {r} from the lessons", "Answering from the lessons"), ("quick", "Answering {r} from the lessons", "Answering from the lessons"),
+                ("coach", "Working on {r}", "Working on it"), ("quick", "Working on {r}", "Working on it"),
                 ("review", "Reviewing {r}", "Reviewing it"), ("lead", "Pulling {r}", "Pulling the leads"), ("build", "Building {r}", "Building it"))
 def _no_jargon(t: str) -> str:
     """Planner preambles must not leak internal tool/skill names ("I'll run the optimise skill on your funnel"). The whole clause is rewritten
@@ -1712,11 +1777,13 @@ def direct_action(text, owner=False):
     actionish = bool(_DO.search(t))
     if not actionish:
         return None
+    from . import own_math as _om
+    if _om.asks(raw): return None   # a sum on their own counts, whatever "fix" or "show rate" would have started
     from . import link_reader as LR
     url = LR.first_url(raw)
     if url and REVIEW_INTENT.search(t) and re.search(r"\b(?:page|site|funnel|landing)\b", t, re.I):
         return None
-    if not url and re.search(r"\b(?:scan|audit|check|look at|look over)\b", t, re.I) and re.search(r"\b(?:site|website|funnel|landing page|page|competitor)\b", t, re.I):
+    if not url and re.search(r"\b(?:scan|audit|check|look at|look over)\b", _ask_shape.without_offer_words(t), re.I) and re.search(r"\b(?:site|website|funnel|landing page|page|competitor)\b", t, re.I):
         return {"action": "tools", "say": "Paste the link and I'll open it and read what's actually there.",
                 "calls": [{"tool": "browse", "url": ""}]}
     if url and LR.kind_of(url) == "page" and re.search(r"\b(?:scan|check|audit|look|open|read|site|website|page|funnel|competitor)\b", t, re.I):
@@ -1793,7 +1860,9 @@ def plan(text, tid, user):
                 pass
             return {"action": "reply", "reply": "No problem. Nothing was scored or stored. Get everyone's OK on the recording first, then paste it back here and I'll review it."}, "consent"
     t0 = (text or "").strip()
-    from . import measured_funnel
+    from . import measured_funnel, write_ask
+    if write_ask.short_ask(t0) and not URL.search(t0) and "[Attached " not in t0:   # item 17: "Écris-moi 3 accroches" is three lines in the chat, never a content plan
+        return {"action":"tools", "calls":[{"tool":"coach", "question":t0}]}, "fast"
     if measured_funnel.requests_calculation(t0):
         return {"action":"tools", "say":"Checking the figures you supplied.",
                 "calls":[{"tool":"build", "skill":"optimise", "request":t0}]}, "fast"
@@ -2533,7 +2602,7 @@ def t_run_playbook(turn, sid, c, user):
     return {"tool": "run_playbook", "playbook": pid, "title": label, "deliverables": [{"title": d["title"], "preview": d["preview"][:900]} for d in dls], "queued": q,
             "ai": out.get("ai"), "ids": [d["id"] for d in dls], **({"inline": show} if show else {})}
 
-HOOKS_ASK = re.compile(r"\b(\d{1,2}|three|five|ten)\s+(?:[\w-]+\s+){0,3}?hooks?\b", re.I)
+HOOKS_ASK = re.compile(r"\b(\d{1,2}|three|five|ten)\s+(?:[\w-]+\s+){0,3}?(?:hooks?|\w*aufhänger|accroches?|ganchos?|ganci|gancio|krokar|kroker|koukkua|openingszinnen)\b", re.I)
 
 def hooks_from(md):
     """fix5: every hook line in an ad pack (the '**Hook:**' lines and the hooks bank), in order, de-duplicated."""
@@ -2598,7 +2667,7 @@ def build_inline(dls, extra=None, ai=True, ask=""):
 SITE_KIND = {"webinar": "webinar", "vsl": "vsl"}
 def _site_kind(sk, text):
     if sk in SITE_KIND: return SITE_KIND[sk]
-    if sk == "funnel" and REVIEW_ASK.search((text or "").split(" \u0001 ")[0]) and not BUILD_PAGE_ASK.search((text or "").split(" \u0001 ")[0]):
+    if sk == "funnel" and REVIEW_ASK.search(_ask_shape.without_offer_words((text or "").split(" \u0001 ")[0])) and not BUILD_PAGE_ASK.search((text or "").split(" \u0001 ")[0]):
         return None   # build1: "my funnel converts at 1%, what should I fix?" is advice, not a request for new pages
     if sk == "funnel":   # fix6 t214: the member's ask decides; their offer text ("dog training programme", "live Zoom sessions") made a landing+booking ask a webinar funnel
         ask = (text or "").split(" \u0001 ")[0]
@@ -2609,7 +2678,7 @@ def _site_kind(sk, text):
     # build1 (t227u "it didn't build anything"): an explicit "make/build me a page/funnel/site" ask always ends in real pages, whichever
     # skill wrote the copy (e.g. "make me a page that gets leads" was routed to outreach and only produced a document)
     ask = (text or "").split(" \u0001 ")[0]
-    if BUILD_PAGE_ASK.search(ask) and not SOCIAL_PAGE.search(ask) and not REVIEW_ASK.search(ask):
+    if BUILD_PAGE_ASK.search(ask) and not SOCIAL_PAGE.search(ask) and not REVIEW_ASK.search(_ask_shape.without_offer_words(ask)):
         if READ_LINK_ASK.search(ask) and not BUILD_FOR_ME.search(ask):
             return None   # t919u: "Read <link> and give me 5 takeaways for a coaching landing page" is a read, not a page build
         return "webinar" if re.search(r"\bwebinar|masterclass", ask, re.I) else "vsl"
@@ -3198,6 +3267,9 @@ def _enforce_lock(lock, dls):
                 x["title"] = title; x["preview"] = md[:1400]
         except Exception: traceback.print_exc()
     return n
+
+def _step_words(s):
+    return _member_step_text(s).replace("Answered from your programme material.", "Answered from your saved business info.")   # item 18g
 
 def _member_step_text(s):
     """t963u: a progress label/detail a member may see, with course/lesson counts and 'course lens' wording taken out."""
@@ -4626,7 +4698,7 @@ TOOLS = {"crm_read": turn_evidence.t_crm_read, "funnel_metrics": turn_evidence.t
          "browse": t_browse, "research": t_research, "build": t_build, "coach": t_coach, "review_work": t_review_work, "review_call": t_review_call, "edit": t_edit,
          "rebuild_deck": lambda turn, sid, c, user: _tool_in("deck_rebuild", "t_rebuild_deck")(turn, sid, c, user),
          "creative": t_creative, "video_edit": t_video_edit, "ads_check": t_ads_check, "find_leads": t_find_leads, "run_playbook": t_run_playbook}
-LABELS = {"written_copy": "Writing", "rebuild_deck": "Your slide deck", "mini_app": "Your tool", "ad_sets": "Your ad numbers", "crm_setup": "Set up your pipeline", "browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Ad studio",
+LABELS = {"written_copy": "Writing", "rebuild_deck": "Your slide deck", "mini_app": "Your tool", "ad_sets": "Your ad numbers", "crm_setup": "Set up your pipeline", "browse": "Browser", "research": "Web research", "build": "Build", "coach": "Answer", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Ad studio",
           "video_edit": "Video edit", "ads_check": "Ad account", "find_leads": "Leads", "run_playbook": "Playbook"}
 
 # ---------------------------------------------------------------- whole launch: the REAL hosted assets (t1062u) -------------------------------
@@ -4951,11 +5023,11 @@ def run_turn(tid, mid, user, text):
     proof = turn.evidence
     token = turn_evidence.CURRENT.set(proof)
     seen = guard_events.turn(tid, mid); box = seen.__enter__()   # A1: what the guards did on this reply, written when it ends
-    from . import claim_check as _cct, ctx_scope, fallback as _fbs, output_guard as _ogs, story_guard as _sgs
+    from . import case_proof as _csps, claim_check as _cct, copy_proof as _cpf, ctx_scope, fallback as _fbs, output_guard as _ogs, story_guard as _sgs
     from .agents import reviewer as _rvs
     try:
         # PR 61 B1: this chat's currency, words, prices and names end with the turn; the next one on this thread starts without them
-        with ctx_scope.scoped(member_context.THREAD_CURRENCY, member_context.THREAD_SAID, _sgs.MEMBER_TEXT, member_data_guard.KEEP, _ogs.PROFILE, _cct.WORKED, _rvs.ASK, _fbs.KEEP_SLOTS):
+        with ctx_scope.scoped(member_context.THREAD_CURRENCY, member_context.THREAD_SAID, _sgs.MEMBER_TEXT, member_data_guard.KEEP, member_data_guard.QUOTED, _ogs.PROFILE, _cct.WORKED, _rvs.ASK, _fbs.KEEP_SLOTS, _csps.OTHERS, _cpf.OFFER):
             member_context.THREAD_CURRENCY.set(""); member_context.THREAD_SAID.set(())
             from . import member_face
             proof.subjects = member_face.subjects(text)
@@ -4992,7 +5064,7 @@ def _run_turn(tid, mid, user, text):
         def _past(u=_u, c=member_context.FOR_CLIENT.get()):   # A6.3: read only if a reply says "you told me" or "we discussed"
             from . import shared_history
             seen = db.q("SELECT COUNT(*) AS n FROM messages WHERE role='user' AND thread_id IN (SELECT id FROM threads WHERE username=?)", (u,), one=True)
-            return shared_history.records(u, tid, c), (seen["n"] if seen else 0) <= 1
+            return (*shared_history.records(u, tid, c), shared_history.made(u)), (seen["n"] if seen else 0) <= 1
         turn.evidence.past = _past
         try:
             turn.evidence.docs = getattr(turn, "atts", None) or next((a for a in (json.loads(r["meta"] or "{}").get("attachments") for r in db.q(
@@ -5033,15 +5105,17 @@ def _run_turn(tid, mid, user, text):
     try: member_data_guard.start(member_data_guard.spans_from_text(text) | {s for h in _hist(tid, 30) if h["role"] == "user" for s in member_data_guard.spans_from_text(h["text"])})   # t961u
     except Exception: member_data_guard.start()
     try:   # gp7: stories the member told us themselves may be used in copy; anything else first-person becomes a placeholder
-        from . import story_guard as _sg, member_memory as _mmm
+        from . import story_guard as _sg, member_memory as _mmm, memory_facts as _mfs, case_proof as _csp, copy_proof as _cpo
         _own = [text or ""] + [h["text"] or "" for h in _hist(tid, 30) if h["role"] == "user"]
         turn.evidence.history(_own[1:])
         if turn.evidence.honesty:
             try: turn.evidence.remember(member_context.profile(user), background=True, source="saved_profile")
             except Exception: turn.evidence.record("profile", "fail")
+        _cpo.start(*_own)   # item 6: the offer they stated themselves can be said back
         _sg.MEMBER_TEXT.set("\n".join(_own)[:200000])   # set first: a memory read that fails must not lose what the member typed
         _un = (user or {}).get("username", "") if isinstance(user, dict) else str(user or "")   # nextround 15 Dec: list_ takes the username (the dict raised, so this was never set)
-        if _un and not scope and not member_context.FOR_CLIENT.get() and not _mmm.scenario(text): _sg.MEMBER_TEXT.set("\n".join(_own + [r.get("text") or "" for r in _mmm.list_(_un, kinds=_mmm.MEMBER_SAID, limit=200)])[:200000])   # only what the member told us: a chat recap quotes OUR reply
+        if _un and not scope and not member_context.FOR_CLIENT.get() and not _mmm.scenario(text): _sg.MEMBER_TEXT.set("\n".join(_own + [r.get("text") or "" for r in _mfs.own(_mmm.list_(_un, kinds=_mmm.MEMBER_SAID, limit=200))] + [_mfs.block(_un, text)])[:200000])   # only what the member told us: a chat recap quotes OUR reply
+        if _un: _csp.start(_un, text, _own[1:])   # item 15: a saved client is never proof for another offer
     except Exception: traceback.print_exc()
     try:
         if client():
@@ -5129,6 +5203,10 @@ def _run_turn(tid, mid, user, text):
         if not getattr(turn, "att_kinds", None):
             from . import scenario_math as _sm   # v5 P0-3: a what-if with its own numbers is worked out from them
             if _sm.handle(turn, user):
+                if tid: _forget_pending(tid)
+                return turn.finish()
+            from . import own_math as _om   # "120 registrants, 36 attendees, 4 deals at £3,000: what's our show rate?" is a sum on the counts given, never the stored pipeline
+            if _om.handle(turn, user):
                 if tid: _forget_pending(tid)
                 return turn.finish()
             from . import adset_diagnosis as _asd   # v6 P0-3: the ad set numbers they typed are worked out here, never a Goal or the demo account
@@ -5689,11 +5767,44 @@ def agreed_answer(username, text):
                    "(e.g. 'post 3 times, call 5 leads') and I'll hold you to it and check in with you.")
     return "\n\n".join(out)
 
+def _client_card(turn, user, name):
+    from . import memory_facts as _mf
+    from .claim_check import worked_out
+    items = _mf.card(user["username"], name)
+    worked_out(name + "\n" + "\n".join(items))   # the member's own saved words, not a result we claim
+    if items: turn.emit({"t": "card", "kind": "memory", "title": name, "items": items[-12:]})
+
+def _about_client(turn, user, about):
+    """Item 12: an update or a question about one named client, answered from that client's saved facts."""
+    from . import agent_memory, client_memory, memory_facts as _mf
+    from .claim_check import worked_out
+    u = user["username"]
+    if about.kind == "recall":
+        if about.client and not _mf.find(u, about.client) and client_memory.match_in_text(user, about.client): return False   # a client profile has its own answer
+        said = _mf.recall(u, about.client, about.asked); worked_out(said)
+        _client_card(turn, user, about.client); turn.say(said); return True
+    if about.own:
+        try: got = agent_memory.save(u, about.own)
+        except ValueError as e: turn.say(str(e)); return True
+        said = "Updated: " + agent_memory.as_you(got.text) + "."; worked_out(said); turn.say(said); return True
+    if member_memory_secret(" ".join([*about.client.fields.values(), *about.client.notes])): return False
+    name = _mf.save_client(u, about.client); said = f"Updated {name}: {_mf.described(about.client.fields, about.client.notes)}."
+    worked_out(said); _client_card(turn, user, name); turn.say(said); return True
+
+def member_memory_secret(t):
+    from . import member_memory
+    return member_memory._secret(t)
+
 def _memory_turn(turn, text, user):
     """'remember …' / 'forget …' / 'what do you know about my business' are answered straight from the user's private memory."""
     from . import agent_memory
-    if len(text) > 320 or "[Attached " in text: return False
-    from . import remember_ask
+    if len(text) > 700 or "[Attached " in text: return False
+    from . import memory_facts as _mf, remember_ask
+    whole = text; text, later = _mf.cut(text) if REMEMBER.match(text) else (text, "")   # item 7: "just confirm you saved it" is for the assistant, never part of the fact
+    if len(text) > 320: return False
+    later = f"\n\nI haven't started on \"{later.rstrip('.!? ')}\". Send that as its own message and I'll do it." if later else ""
+    if text != whole and (remember_ask.empty(text) or not REMEMBER.match(text)) and not remember_ask.asks(whole):   # nothing factual was left
+        turn.say(_mf.NOTHING + later); return True
     m = REMEMBER.match(text) if remember_ask.saves(text) else None   # B4: "can you remember things in chat?" is a question, not a note called "things in chat"
     cid = member_context.FOR_CLIENT.get()
     if remember_ask.asks(text):
@@ -5707,7 +5818,7 @@ def _memory_turn(turn, text, user):
             except (KeyError, ValueError):
                 turn.say("I couldn’t save that client note. Check the selected client and leave out any private access details.")
                 return True
-            turn.say("Saved to the selected client’s notes.")
+            turn.say("Saved to the selected client’s notes." + later)
             return True
         if FORGET.match(text):
             turn.say("Open the selected client’s notes to remove the exact entry. I haven’t changed any notes.")
@@ -5719,16 +5830,23 @@ def _memory_turn(turn, text, user):
             return True
         return False
     if m:
-        try: f = agent_memory.add(user["username"], m.group(1))
-        except ValueError as e: turn.say(str(e)); return True
+        try: got = agent_memory.save(user["username"], m.group(1))
+        except ValueError as e: turn.say(str(e) + later); return True
         from . import member_memory as _mm
-        turn.emit({"t": "card", "kind": "memory", "items": [_mm.echo(x["fact"]) for x in agent_memory.items(user["username"])][-12:], "added": _mm.echo(f)})
+        if got.client:   # item 14: a client's facts are kept, and shown, under that client
+            _client_card(turn, user, got.client)
+            turn.say(f"Got it. Saved for {got.client}: {got.lines[0]}. I'll use it whenever you mention them." + later); return True
+        f = got.text
+        turn.emit({"t": "card", "kind": "memory", "items": [_mm.echo(x["fact"]) for x in _mf.own(agent_memory.items(user["username"]))][-12:], "added": _mm.echo(f)})
+        if _mm.echo(f) == _mm.SAVED_ONLY: turn.say("Got it, that's saved. It goes into everything I build for you from now on, in every chat." + later); return True
         shown = re.sub(r"\b(?:my|our)\b", "your", re.sub(r"\bI(?:'m| am)\b", "you're", re.sub(r"\b(?:I|we)\b", "you", _mm.echo(f))), flags=re.I)   # echo it back in second person
-        turn.say(f"Got it. I'll remember: {shown}. It goes into everything I build for you from now on, in every chat. Say \"forget {f.split()[0].lower()}…\" to drop it."); return True
+        turn.say(f"Got it. I'll remember: {shown}. It goes into everything I build for you from now on, in every chat. Say \"forget {f.split()[0].lower()}…\" to drop it." + later); return True
     m = FORGET.match(text)
     if m:
         n = agent_memory.forget(user["username"], m.group(1).strip() or None)
         turn.say(f"Done, forgot {n} note{'s' if n != 1 else ''}." if n else "There was nothing matching that in my memory."); return True
+    about = _mf.intent(text, user["username"])
+    if about and _about_client(turn, user, about): return True
     a = agreed_answer(user["username"], text)
     if a:   # fix7: "what did we agree I'd do this week?" is answered from the saved commitments only (real-AI run invented a week plan)
         turn.say(a); return True
@@ -5740,9 +5858,10 @@ def _memory_turn(turn, text, user):
     try:
         from . import member_memory
         if member_memory.LAST_TIME.search(text) and not RECALL.search(text):
-            a = member_memory.recall_answer(user["username"], turn.tid)
+            a = member_memory.recall_answer(user["username"], turn.tid, text)
+            if a and member_memory.subject(text): turn.say(a); return True   # one subject: what is saved about it, no list of everything
             if a:
-                turn.emit({"t": "card", "kind": "memory", "title": "From your memory", "items": [member_memory.echo(r["text"]) for r in member_memory.list_(user["username"], None, 8)]})
+                turn.emit({"t": "card", "kind": "memory", "title": "From your memory", "items": [member_memory.echo(member_memory._recap(r["text"])) for r in member_memory.list_(user["username"], None, 8)]})
                 turn.say(a); return True
     except Exception: pass
     if RECALL.search(text):
@@ -6295,7 +6414,7 @@ def post(tid, user, text, attachments=None, regen=False, *, edit_job=None):
     for fid in attachments or []:
         a = uploads.load(user["username"], str(fid))
         if not a: raise ValueError("That attachment has expired. Attach it again.")
-        atts.append({k: a.get(k) for k in ("id", "name", "ext", "kind", "bytes", "words", "note", "video", "secs", "has_audio", "partial", "width", "height", "rows", "columns", "label", "pages_total", "pages_read", "truncated")} | {"owner": user["username"]})
+        atts.append({k: a.get(k) for k in ("id", "name", "ext", "kind", "bytes", "words", "note", "video", "secs", "has_audio", "partial", "width", "height", "rows", "columns", "label", "pages_total", "pages_read", "truncated", "missed_parts")} | {"owner": user["username"]})
     if not text and not atts: raise ValueError("Type a message")
     if not text and any(a.get("video") for a in atts): text = "Review this video."
     if not text: text = "Review this call." if any(a["kind"] in ("recording", "transcript") for a in atts) else "Review this."

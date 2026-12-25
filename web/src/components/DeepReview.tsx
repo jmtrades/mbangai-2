@@ -48,7 +48,7 @@ export function CallDeep({ d }: { d: CallDeepT }) {
         <Disclosure />
       </Card>
       {d.scorecard.length > 0 && <Card>
-        <CardHeader title="Scorecard" subtitle={showSources ? "Each stage against the programme's sales SOPs." : "Each stage of the call."} />
+        <CardHeader title="Scorecard" subtitle={showSources ? "Each stage of the call." : "Each stage of the call."} />
         <ul className="grid gap-4">{d.scorecard.map((s, i) => <li key={i} className="text-[13px]">
           <div className="flex items-center justify-between gap-3"><span className="font-medium">{s.stage}</span><span className="flex items-center gap-2 tabular-nums"><ScoreBar value={s.score} />{s.score}/10</span></div>
           <p className="mt-1">{s.why}</p>

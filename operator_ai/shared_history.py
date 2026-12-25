@@ -106,6 +106,71 @@ def recall(text, ask, spoken):
     return (text.rstrip() + f"\n\nFrom your last saved call{' on ' + day if day else ''}:\n" + "\n".join("- " + p for p in points)).strip()
 
 
+# "the structure we modelled", "as we agreed", "what we planned": earlier work together, said without a time. Item 5 (live t=90)
+_VERBED = (r"(?:discussed|talked\s+(?:about|through)|went\s+(?:over|through)|agreed(?:\s+on)?|settled\s+on|decided(?:\s+on)?|chose|modell?ed|mapped(?:\s+out)?|built(?:\s+out)?|set\s+up|planned(?:\s+out)?|worked\s+out|"
+           r"designed|priced(?:\s+up)?|outlined|sketched(?:\s+out)?|drafted|laid\s+out|came\s+up\s+with|put\s+together|created|calculated|ran)")
+_WE_HAVE = r"we(?:['\u2019](?:ve|d)|\s+(?:have|had|already|also|both|just|then|all))*\s+"
+_SINCE = r"(?:\s+(?:together|earlier|before|previously|already|for\s+you))?"
+_THING = (r"(?:plans?|structures?|offers?|prices?|pricing|funnels?|models?|numbers|figures|packages?|retainers?|deals?|strateg(?:y|ies)|frameworks?|systems?|roadmaps?|tiers?|targets?|goals?|splits?|scripts?|pages?|campaigns?|"
+          r"sequences?|calendars?|approach|options?|steps|ads?|webinars?|emails?|hooks?|setup)")
+OUR_WORK = re.compile(rf"(?P<art>\b(?:the|your|our|that|this|those|these)\s+)(?P<np>(?:(?!\b(?:is|are|was|were|and|or|but|we|you)\b)[^\s,;:.!?]*[^\s;:!?,.](?:\.\d[^\s,;:!?]*)?\s+){{0,7}}?{_THING})(?P<rel>\s+(?:that\s+|which\s+)?{_WE_HAVE}{_VERBED}{_SINCE})\b", re.I)
+AS_WE = re.compile(rf"(?P<pre>[\s,(\u2013\u2014-]*)\b(?:just\s+|exactly\s+)?(?:as|like)\s+{_WE_HAVE}{_VERBED}{_SINCE}\b(?P<post>\s*[,)]?\s*)", re.I)
+WHAT_WE = re.compile(rf"\bwhat\s+{_WE_HAVE}{_VERBED}{_SINCE}\b", re.I)
+_AGREED = r"(?:discussed|talked\s+(?:about|through)|agreed(?:\s+on)?|settled\s+on|modell?ed|mapped\s+out|planned(?:\s+out)?|worked\s+out)"
+WE_AGREED = re.compile(rf"^(?P<lead>\W*(?:(?:so|and|also|well|now)\s*,?\s+)?){_WE_HAVE}{_AGREED}{_SINCE}\s+(?P<np>(?P<art>an?|the|your|our|this|that)\s+(?:[^.!?\n]|\.(?=\d))*?\b{_THING}\b(?:[^.!?\n]|\.(?=\d))*)", re.I)
+_SHARED = re.compile(rf"\b(?:we|you\s+and\s+i|you)\b[^.!?\n]{{0,30}}\b{_VERBED}\b", re.I)
+
+
+def made(user, client_id=None):
+    """What was really built here for this member, by title: "the landing page we built" is true then."""
+    from . import db
+    if not user: return ""
+    try: return "\n".join(f"{r['skill']} {r['title']}" for r in db.q("SELECT skill, title FROM deliverables WHERE owner=? ORDER BY id DESC LIMIT 60", (user,)))
+    except Exception: return ""
+
+
+def _on_record(np, texts):
+    text = "\n".join(t for t in texts[1:] if t); built = texts[3] if len(texts) > 3 else ""
+    if not _figures(np) <= _figures(text): return False
+    thing = (re.findall(_THING, np, re.I) or [""])[-1]
+    telling = re.sub(rf"\b{_THING}\b", " ", np, flags=re.I)
+    if re.search(rf"\b{re.escape(thing.rstrip('s'))}", built, re.I) and thing: return True
+    if _held(telling, text): return True
+    return not words(telling) and bool(thing) and any(_SHARED.search(s) and re.search(rf"\b{re.escape(thing.rstrip('s'))}", s, re.I) for s in re.split(r"(?<=[.!?\n])\s*", text))
+
+
+def _suggest(np):
+    np = np.strip()
+    return ("an " if re.match(r"[aeiou]", np, re.I) else "a ") + np
+
+
+def our_work(s, texts):
+    """"... at the £1.5k + 10% structure we modelled" keeps the plan and loses the claim that it was worked out together before, unless this
+    member's own records hold it. Advice about what to do next ("let's build the funnel", "we can model this") has no past verb and stays."""
+    if not re.search(r"\bwe\b", s, re.I) or s.rstrip().endswith("?") or _LOOSE.search(s): return s
+    def rel(m):
+        if _on_record(m["np"], texts): return m[0]
+        if _figures(m["np"]) and not re.search(rf"\b(?:{_THING})s\b$", m["np"], re.I) and not re.search(r"(?:numbers|figures|pricing)$", m["np"], re.I):
+            a = _suggest(m["np"]); return a[0].upper() + a[1:] if m["art"][:1].isupper() else a
+        return m["art"] + m["np"]
+    out = OUR_WORK.sub(rel, s)
+    text = "\n".join(t for t in texts[1:] if t)
+    def held(m):   # the rest of the sentence is what was agreed: it has to be on record, and as something shared
+        rest = out[:m.start()] + " " + out[m.end():]
+        return _figures(rest) <= _figures(text) and bool(_held(rest, text)) and bool(_SHARED.search(text))
+    def as_we(m):
+        if held(m): return m[0]
+        return "" if not m["post"].strip() and not re.search(r"\w", out[m.end():]) else " " if re.search(r"\w", out[:m.start()]) else m["pre"]
+    new = AS_WE.sub(as_we, out)
+    if new != out: new = re.sub(r"\s+([.,!?])", r"\1", new); new = re.sub(r"^(\W*)([a-z])", lambda m: m[1] + m[2].upper(), new) if out[:1].isupper() or re.match(r"\W*(?:As|Like)\b", out) else new
+    out = WHAT_WE.sub(lambda m: m[0] if held(m) else ("This plan" if m[0][0] == "W" else "this plan"), new)
+    m = WE_AGREED.match(out)
+    if m and not _on_record(m["np"], texts):
+        if not m["art"].lower().startswith("a"): return ""
+        out = m["lead"] + "One option is " + out[m.start("np"):]
+    return out
+
+
 def _held(what, text):
     """Enough of the telling words are on record. None when there are no telling words to look for."""
     need = words(what)
@@ -117,6 +182,8 @@ def fix(sentence, texts, first=False):
     """The sentence, the sentence without its invented lead-in, or '' when the claim itself is invented. `first`: this chat is the only one there is."""
     s = sentence; said, text = texts[:2]
     if s.rstrip().endswith("?") or _LOOSE.search(s): return s
+    if not past_claim(s) and not LEAD.match(s): s = our_work(s, texts)
+    if not s.strip(): return ""
     if past_claim(s) and not _backed(s, texts, first): return ""
     m = STATUS.search(s)
     if m and not re.search(rf"\b{m['what']}s?\b[^.?!\n]{{0,60}}\b(?:confirm|reserv|booked|held|secur|approv|cancel)|\b(?:confirm|reserv|booked|secur|approv|cancel)\w*\b[^.?!\n]{{0,60}}\b{m['what']}s?\b", text, re.I): return ""

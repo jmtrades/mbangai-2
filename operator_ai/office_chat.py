@@ -23,7 +23,17 @@ def _general_q(t):
 
 
 R_PIPE = re.compile(r"\b(?:pipeline|deals?|revenue|finances?|financials|mrr|cash ?flow|sales numbers|money coming in)\b", re.I)
-R_PIPE_ASK = re.compile(r"\b(?:summary|summari[sz]e|how(?:'s| is| are)|show|give|what(?:'s| is| are)|where|status|update|overview|report|look(?:ing)?)\b", re.I)
+R_PIPE_ASK = re.compile(r"\b(?:summary|summari[sz]e|how(?:'s| is| are)|give|what(?:'s| is| are)|where|status|update|overview|report|look(?:ing)?)\b"
+                        r"|(?:^|[.!?;,:\n]|\b(?:please|pls|can you|could you|will you|and|then|to|just|now)\b)\W*show\b(?!\s*[- ]?(?:up|rate)\b)", re.I)   # "show" as an order, never the "show" in "show rate"
+def _own_figures(t):
+    """The message brings its own counts and asks for a rate or a total: a sum to work out, not the stored pipeline."""
+    from . import own_math
+    return own_math.asks(t)
+def _their_figures(t, user):
+    """Item 12: an update or a question about a named client's figures belongs to the memory, not to this workspace's pipeline."""
+    from . import memory_facts
+    u = (user or {}).get("username")
+    return bool(memory_facts.intent(t, u)) or memory_facts.names_other(t, u)
 R_BOARD = re.compile(r"\b(?:board\s*pack|board\s+(?:report|update|deck|meeting\s+pack)|investor\s+(?:update|report|letter|memo)|shareholder\s+(?:update|letter)|monthly\s+update\s+for\s+(?:my\s+)?(?:investors|board|shareholders|partners))\b", re.I)
 R_TEAM = re.compile(r"\b(?:who(?:'s| is| are)?\s+(?:on|in)\s+(?:my|the|our)\s+team|team\s+directory|my\s+team(?:\s+list)?\s*\??$|who(?:'s| is)\s+(?:off|out|away|on holiday|on leave)|who\s+(?:handles|owns|looks after|does|is responsible for)\b)", re.I)
 R_OFF = re.compile(r"^\s*(?:mark\s+|put\s+|log\s+|note\s+(?:that\s+)?|record\s+(?:that\s+)?)?([A-Z][\w'-]+(?:\s+[A-Z][\w'-]+)?)\s+(?:is|will be|'s|as)\s+(?:off|out|away|on holiday|on leave|on annual leave|unavailable)\b(.*)$", re.I)
@@ -86,7 +96,7 @@ def route(turn, text, user, tid=None):
     if R_TOPUP.search(t) and not re.search(r"\b(?:ads?|campaign|meta|facebook|budget)\b", t, re.I): return topup_turn(turn, user)
     if R_CREDITS.search(t): return credits_turn(turn, user)
     if R_WAITING.search(t) and not _bigger_ask(t): return waiting_turn(turn, user)
-    if R_PIPE.search(t) and R_PIPE_ASK.search(t) and not re.search(r"\b(?:build|make|create|write|design|template|how (?:do|should|can) i|ways? to|ideas?)\b", t, re.I) and not _general_q(t): return pipeline_turn(turn, user)
+    if R_PIPE.search(t) and R_PIPE_ASK.search(t) and not re.search(r"\b(?:build|make|create|write|design|template|how (?:do|should|can) i|ways? to|ideas?)\b", t, re.I) and not _general_q(t) and not _own_figures(t) and not _their_figures(t, user): return pipeline_turn(turn, user)
     return None
 
 # ------------------------------------------------------------------ credits

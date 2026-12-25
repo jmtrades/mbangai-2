@@ -35,7 +35,10 @@ _RULES = [
     (re.compile(r"\bRRF(?:\s+fusion)?\b"), "ranking"),
     (re.compile(r"\bxAI\b"), "the AI service"),
     (re.compile(r"\bGrok\b"), "the AI service"),
-    (re.compile(r"\b(?:Jeremy\s+)?Haynes(?:'s|')?\b"), "the course"),
+    (re.compile(r"\s*,?\s*\b(?:with|from|by|like|via|and|per|as)\s+(?:Jeremy\s+)?Haynes\b(?!['’])"), ""),
+    (re.compile(r"\b(?:[Tt]he\s+)?(?:Jeremy\s+)?Haynes(?:['’]s?)?\s+(?=(?:method|approach|framework|process|system|way|playbook|style)\b)"), "the "),
+    (re.compile(r"(^|[.!?\n]\s*)?\b(?:Jeremy\s+)?Haynes(?=\s+(?:is|was|has|had|does|did|will|can|would|tested|found|built|uses?|used|makes?|made|runs?|ran|likes?|wants?|thinks?|believes?|calls?|starts?|started|helped|helps|works?|worked|sells?|sold|charges?|charged|gets?|got|keeps?|kept)\b)"), lambda m: "the team" if m[1] is None else m[1] + "The team"),
+    (re.compile(r"\b(?:Jeremy\s+)?Haynes(?:['’]s|['’])?\s*\b"), ""),
     (re.compile(r"\bKajabi\b"), "the course platform"),
     (re.compile(r"\bap\.j\.[A-Za-z0-9_.:-]+"), ""),
     (re.compile(r"\bneeds a Meta/Instagram Graph API key\b"), "needs Instagram connected"),
@@ -60,6 +63,9 @@ def text(s, protect=()):
     for p in protect:
         if p and p in s:
             s = s.replace(p, f"\x00{len(keep)}\x00"); keep.append(p)
+    if "aynes" in s:   # the name goes with its credit ("Jeremy Haynes recommends calling fast" -> "Call fast"), never swapped for a source word
+        from . import source_net
+        s = source_net.no_credit(s, course=False)
     for rx, rep in _RULES:
         if rx.search(s): s = rx.sub(rep, s)
     for i, p in enumerate(keep): s = s.replace(f"\x00{i}\x00", p)

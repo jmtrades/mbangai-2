@@ -1,7 +1,7 @@
 """Files dropped into the agent chat: PDFs, docs, transcripts (txt/vtt/srt/md/csv/docx), images (ad creatives, screenshots) and
 audio/video (call recordings, VSLs). Each becomes text the reviewers can work on. Private to the uploader, stored under the
 data dir, never sent anywhere except the AI read (vision for images, speech-to-text for audio)."""
-import json, os, re, secrets, subprocess, tempfile, time, zipfile, io
+import json, os, re, secrets, subprocess, tempfile, time, io
 from pathlib import Path
 from . import llm, voice, upload_guard, upload_photo
 
@@ -45,10 +45,8 @@ def _vtt(t):
 
 DOCX_MAX_XML = 40 * 1024 * 1024
 def _docx(b):
-    with zipfile.ZipFile(io.BytesIO(b)) as z:
-        if z.getinfo("word/document.xml").file_size > DOCX_MAX_XML: raise ValueError("That document is too large to read.")   # a zip bomb unpacks to gigabytes
-        with z.open("word/document.xml") as f: x = f.read(DOCX_MAX_XML + 1)[:DOCX_MAX_XML].decode("utf-8", "replace")
-    x = re.sub(r"</w:p>", "\n", x); return re.sub(r"<[^>]+>", "", x)
+    from . import docx_text
+    return docx_text.read(b, cap=DOCX_MAX_XML)[0]
 
 _NICE = ["nice", "-n", "10"] if __import__("shutil").which("nice") else []   # Windows without Git tools has no `nice`: run plain rather than fail
 
@@ -83,6 +81,9 @@ def pdf_text(b):
 
 def read_note(meta):
     """What was not read, in one plain sentence. '' when everything was."""
+    if (meta or {}).get("missed_parts"):
+        from . import docx_text
+        return docx_text.missed_note(meta["missed_parts"], meta.get("name"))
     if not (meta or {}).get("truncated"): return ""
     n, total = int(meta.get("pages_read") or 0), int(meta.get("pages_total") or 0)
     return f"I read {n} of the {total} pages in {meta.get('name') or 'that PDF'}. Send the rest as a separate PDF and I'll read that too."
@@ -189,7 +190,10 @@ def save(user, name, data: bytes, content_type="", *, original=False):
                     if pages:
                         try: text = llm.vision(VISION_SYS, f"File name: {name}. These are the first pages of a scanned PDF. Read them.", [(pg, "image/png") for pg in pages], max_tokens=1200)
                         except llm.LLMError: note = "That PDF is a scan and I couldn't read it just now. Paste the words instead."
-        elif ext == "docx": text = _docx(data)
+        elif ext == "docx":
+            from . import docx_text
+            text, missed = docx_text.read(data, MAX_TEXT, DOCX_MAX_XML)
+            if missed: extra["missed_parts"] = missed; note = docx_text.missed_note(missed, name)
         elif ext in IMG_EXT:
             kind = "image"
             if original:

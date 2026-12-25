@@ -55,6 +55,7 @@ def _entity_add(t):
     if not re.search(r"\b(?:fictional|demo|no website|without a website)\b", t, re.I): return None
     if re.search(r"\b(?:invoice|mailchimp|airtable|ghl|row|table|tagged|tag|list|headline|hook|email|script|page|funnel|ad|post)\b", t, re.I):
         return None
+    if re.search(r"\b(?:to|in|into|on|onto)\s+(?:my\s+|the\s+|our\s+)?(?:team|staff)?\s*(?:directory|team|staff|pipeline|calendar|diary)\b", t, re.I): return None   # it names another place to add to: "demo" is only part of the name
     try:
         from ..deep_research import parse_target
         ent = parse_target(t)

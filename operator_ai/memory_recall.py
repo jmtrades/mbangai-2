@@ -24,7 +24,7 @@ def _own(fact):
     """The member's saved line. Their own turnover is a fact about them, so it is named plainly rather than hidden with result claims."""
     from . import member_memory
     out = member_memory.echo(fact)
-    if out.startswith("Saved (shown without"):
+    if out == member_memory.SAVED_ONLY:
         m = _REVENUE.search(fact)
         if m: return "Revenue: " + m[1].strip()
     return out
@@ -32,9 +32,9 @@ def _own(fact):
 
 def answer(user, bullets=lambda it: "\n".join("- " + str(x) for x in it[-12:])):
     """-> (the remembered facts, the reply)."""
-    from . import agent_memory, member_context, member_memory
+    from . import agent_memory, member_context, member_memory, memory_facts
     name = user["username"]; facts = []
-    for x in agent_memory.items(name):
+    for x in memory_facts.own(agent_memory.items(name)):
         f = re.sub(r"\s+", " ", str(x.get("fact") or "")).strip()
         if f and f.casefold() not in {y.casefold() for y in facts}: facts.append(_own(f))
     try: prof = member_context.profile(name) or {}
@@ -50,6 +50,8 @@ def answer(user, bullets=lambda it: "\n".join("- " + str(x) for x in it[-12:])):
     parts = []
     if lines: parts.append("**From your business profile**\n" + "\n".join(lines))
     if facts: parts.append(f"**What you've told me**{' (the latest 12)' if len(facts) > 12 else ''}\n" + bullets(facts))
+    told = [f"- {c[0]}: {member_memory.echo(memory_facts.described(c[1], c[2]))}" for c in memory_facts.clients(name).values()]
+    if told: parts.append("**Clients you've told me about**\n" + "\n".join(told[-12:]))
     if not parts:
         try: parts = [member_memory.recall_answer(name)]
         except Exception: parts = []

@@ -24,7 +24,7 @@ interface PlanStep { step: string; status: string }
 const DEPT_ICON: Record<string, typeof Megaphone> = { ads: Megaphone, webinars: Presentation, sales: MessagesSquare, content: Clapperboard, support: LifeBuoy };
 const FORM: { id: keyof Business; label: string; placeholder: string; long?: boolean }[] = [
   { id: "name", label: "Business name", placeholder: "e.g. Harbour Yoga Studio" }, { id: "niche", label: "What it does", placeholder: "e.g. online yoga for desk workers" },
-  { id: "offer", label: "Main offer", placeholder: "e.g. 8-week Back Reset programme" }, { id: "price", label: "Offer price (client assets only, never in DMs)", placeholder: "e.g. $600" },
+  { id: "offer", label: "Main offer", placeholder: "e.g. 8-week Back Reset" }, { id: "price", label: "Offer price (client assets only, never in DMs)", placeholder: "e.g. $600" },
   { id: "audience", label: "Who it's for", placeholder: "e.g. desk workers with a stiff back" }, { id: "outcome", label: "The result they want", placeholder: "e.g. sit through a workday without back pain", long: true },
   { id: "mechanism", label: "The method, by name", placeholder: "e.g. the Back Reset" },
 ];

@@ -68,6 +68,35 @@ def guard(plan, text):
         return plan
 
 
+# ------------------------------------------------------------------ an order to build a page
+_PAGE_NOUN = r"(?:(?:landing|sales?|opt-?in|squeeze|lead[- ]?magnet|sign[- ]?up|booking|home|web)[- ]?pages?|web\s?sites?|funnels?|pages?|site)"
+_PAGE_BUILD = re.compile(r"\b(?:build|create|make|design|write|generate|put\s+together|set\s+up|spin\s+up)\b"
+                         r"(?P<gap>(?:\s+(?!(?:my|our|audits?|reviews?|critiques?|checks?|checklists?|scans?|scores?|reports?|of|for|about|on|from|with|and|then|to)\b)[\w'&/-]+){0,8}?)"
+                         r"\s+(?:(?:my|our)\s+(?:[\w'-]+\s+){0,2}?)?" + _PAGE_NOUN + r"\b(?!\s+(?:audits?|reviews?|checks?|checklists?|scans?|reports?|critiques?)\b)", re.I)
+_LOOK_WORD = re.compile(r"\b(?:audits?|reviews?|checks?|check[- ]?ups?|scans?|critiques?|scores?|feedback|analysis|assessments?)\b", re.I)
+# The word is the action asked for when it opens a clause ("... and check the copy") or acts on something of theirs ("a review of my site").
+_LOOK_ORDER_FRONT = re.compile(r"(?:^|[.!?;:,\n]|\b(?:and|then|also|please|pls|just|to|you|u|i|we|me|us|or|now|first)\b|\b(?:(?:give|send)\s+(?:me|us|it)|do|run)\s+(?:an?|some|your)\b)\s*$", re.I)
+_LOOK_ORDER_BACK = re.compile(r"^\s+(?:(?:on|of|over|out)\s+)?(?:my|our|this|that|these|those|it|its|the|your)\b", re.I)
+
+
+def build_page_ask(text):
+    """The member orders a page, site or funnel to be made and names no link: "create a landing page for my free posture audit".
+    "Audit my landing page" and "write a review of my website" are looks at a page, so they are not one."""
+    t = " ".join(str(text or "").split())
+    return bool(t and not re.search(r"https?://|\bwww\.", t, re.I) and _PAGE_BUILD.search(t))
+
+
+def without_offer_words(text):
+    """The text with "audit", "check", "review" ... taken out where it only names what a page to be built is selling ("a free 15-minute
+    posture audit"), so a router looking for a review does not find one there. Anything else comes back unchanged."""
+    t = str(text or "")
+    if not build_page_ask(t): return t
+    def swap(m):
+        acts = _LOOK_ORDER_FRONT.search(t[:m.start()]) or _LOOK_ORDER_BACK.search(t[m.end():])
+        return m.group(0) if acts else "offer"
+    return _LOOK_WORD.sub(swap, t)
+
+
 # ------------------------------------------------------------------ a review of words the member pasted
 _REVIEW = (r"(?:review|critique|rate|score|roast|audit|fix|improve|tighten|rewrite|punch\s+up|polish|edit|check|proof\s?read|feedback\s+on|thoughts\s+on|(?:give|get)\s+me\s+(?:some\s+)?feedback\s+on|"
            r"what\s+do\s+(?:you|u)\s+think\s+(?:of|about)|what(?:'?s|\s+is)\s+wrong\s+with|how\s+(?:good\s+)?is|is\s+(?:this|my))")

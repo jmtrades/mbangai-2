@@ -17,10 +17,42 @@ _NOT_A_CLAIM = re.compile(r"\b(?:no|not|never|without|don'?t|doesn'?t|can'?t|can
 _VERB = re.compile(r"\b(?:is|are|was|be|have|has|get|gets|do|does|can|will|we|you|it|they|this|that|here|add|keep|put|use|move|make|show|say|book|call|write|start|try|see|learn|train|build|send|ask|give|take|turn|change|explain|lead|open|name|list|swap|test|join|click|\w+ing|\w+ed)\b", re.I)
 
 
+# a claim that was the verb of its sentence ("their businesses [lost weight] and being present ..."): without it the rest has no verb
+_ACT = re.compile(r"^\W*(?:(?:will|can|could|has|have|had|to|['’]ll|['’]ve)\s+)*(?:\w+ly\s+)?(?:los(?:e|es|ing|t)|drop\w*|shed\w*|burn\w*|gain\w*|gets?|getting|got|makes?|making|made|earn\w*|add(?:s|ed|ing)?|doubl\w+|tripl\w+|hits?|hitting|"
+                  r"reach\w*|grew|grow\w*|generat\w+|bring\w*|brought|clos(?:e|es|ed|ing)|land\w*|transform\w*|melt\w*|achiev\w+|replac\w+|went|scal(?:e|es|ed|ing)|saw|see[sn]?)\b", re.I)
+BASE = (r"(?:get|be|feel|keep|stay|build|make|have|do|go|see|find|take|start|stop|grow|hit|reach|win|earn|gain|drop|shed|lose|look|live|sleep|eat|train|move|run|work|enjoy|show|play|become|save|spend|give|bring|turn|"
+        r"stick|finally|never|still)")
+_TAKES_BASE = re.compile(r"\b(?:to|can|will|could|let(?:s)?\s+\w+|help(?:s|ed|ing)?\s+(?:[\w'’-]+\s+){0,5}[\w'’-]+)\s*$|\b\w+['’]ll\s*$", re.I)
+_CLAUSE = re.compile(r"^(?:I|we|you|they|he|she|it|this|that|there|nothing|nobody|no\s+one|never|don['’]?t|do\s+not|the|your|our|my)\b", re.I)
+
+
+def _cap(s, like): return s[:1].upper() + s[1:] if like[:1].isupper() else s
+
+
+def _hole(s, before, gone, after):
+    """The sentence put right when a removed claim was its verb, "" when it can't be, None when nothing is missing."""
+    if not _ACT.match(gone) or not re.search(r"\w", after): return None
+    joined = re.match(r"\s*,?\s*(?:and|or|but)\s+(?P<rest>.*)", after, re.S | re.I)
+    if joined:
+        rest = joined["rest"]; stands = bool(_CLAUSE.match(rest) and _VERB.search(re.sub(r"^\S+\s*", "", rest) or " "))
+        if not re.search(r"\w", before): return _cap(rest, s) if stands or re.match(rf"{BASE}\b", rest, re.I) else ""
+        if stands: return _cap(rest, s)
+        if re.match(rf"{BASE}\b", rest, re.I) and _TAKES_BASE.search(before): return before.rstrip() + " " + rest
+        return ""
+    if re.match(r"\s*[.!?,;:)\"'”’–—]", after) or not re.search(r"\w", before): return None
+    if re.search(r"\bhelp(?:s|ed|ing)?\s+(?:[\w'’-]+\s+){0,5}[\w'’-]+\s*$", before, re.I): return None   # "I help busy dads in 12 weeks" still reads
+    later = re.search(r"(?:[,;]\s*(?:but|and|so|yet)|\bbut)\s+(?:never|don['’]?t|do\s+not|always|you\s+must)\s+(?!\w+ed\b).*", after, re.S | re.I)
+    return _cap(re.sub(r"^[,;\s]+", "", later[0]), s) if later else ""   # "[made $40k] in 30 days, but never contact people who opted out": the rule outlives the claim
+
+
 def cut(s, a, b):
     """The sentence without s[a:b]. A claim used as an adjective ("a guaranteed system") just loses the word; one at the end of the
     sentence ("a section with a guarantee.") takes the words that were only there to introduce it."""
     before, after = s[:a], s[b:]
+    mended = _hole(s, before, s[a:b], after)
+    if mended is not None: return re.sub(r"[ \t]{2,}", " ", mended).strip()
+    if re.search(r"\b(?:an?|the|our|your|my|this|their)\s*$", before, re.I): after = re.sub(r"^\s*(?:,\s*)?(?:and|or|but)\s+", " ", after)   # "a [guaranteed] and simple plan"
+    if re.search(r"\b(?:an?|the|our|your|my|this|their)\s+[\w-]+,\s*$", before, re.I) and re.match(r"\s*\w", after): before = before.rstrip().rstrip(",") + " "   # "a simple, [proven] system"
     ends = not after.strip(" \"'”’)") or re.match(r"[\s\"'”’)]*[.,;:!?)]", after)
     if ends:
         before = _HANG.sub("", before)

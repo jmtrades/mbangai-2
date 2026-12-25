@@ -95,7 +95,7 @@ export function BrandMark({ size = 28, letter, className }: { size?: number; let
     </span>
   );
 }
-export const useMaterial = () => (React.useContext(WorkspaceContext) ? { src: "your material", Src: "Your material" } : { src: "the course", Src: "The course" });
+export const useMaterial = () => (React.useContext(WorkspaceContext) ? { src: "your material", Src: "Your material" } : { src: "your saved material", Src: "Your saved material" });
 
 /** DEMO label. Renders nothing outside the pitch demo. */
 export function Demo({

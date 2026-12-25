@@ -37,7 +37,7 @@ export default function Students({ me, go }: { me: Me; go: (k: string) => void }
 
   return (
     <>
-      <PageHeader title="Students" subtitle={ov("Everyone in the programme, the ones slipping at the top. Missed check-ins, low outreach, calls not showing, confidence dropping: you see it before they quit.", "Everyone in the programme, sorted by who needs attention first. Risk comes from the weekly check-ins: missed check-ins, low outreach, calls not showing, falling activity and low confidence.")} actions={<Demo title="Fictional students and check-ins" />} />
+      <PageHeader title="Students" subtitle={ov("Everyone you coach, the ones slipping at the top. Missed check-ins, low outreach, calls not showing, confidence dropping: you see it before they quit.", "Everyone you coach, sorted by who needs attention first. Risk comes from the weekly check-ins: missed check-ins, low outreach, calls not showing, falling activity and low confidence.")} actions={<Demo title="Fictional students and check-ins" />} />
       {error !== undefined ? <ErrorBox error={error} /> : data && data.rows.length === 0 ? <StudentsEmpty me={me} go={go} /> : (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -48,7 +48,7 @@ export default function Students({ me, go }: { me: Me; go: (k: string) => void }
           </div>
           <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
             <Card className="overflow-hidden p-0">
-              {loading && !data ? <div className="p-4"><Skeleton className="h-80" /></div> : rows.length === 0 ? <div className="p-4">{(data?.rows ?? []).length === 0 ? <Empty title="No students yet" hint={ov("When someone joins your programme they show up here with their numbers, check-ins and risk flags. Add your first one from Team or the invite link.", "Students appear here when they join, with their numbers, check-ins and risk flags.")} /> : <Empty title="No students match" hint="Clear the filter or search to see everyone." />}</div> : (
+              {loading && !data ? <div className="p-4"><Skeleton className="h-80" /></div> : rows.length === 0 ? <div className="p-4">{(data?.rows ?? []).length === 0 ? <Empty title="No students yet" hint={ov("When someone joins they show up here with their numbers, check-ins and risk flags. Add your first one from Team or the invite link.", "Students appear here when they join, with their numbers, check-ins and risk flags.")} /> : <Empty title="No students match" hint="Clear the filter or search to see everyone." />}</div> : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[640px] text-left text-[13px]">
                     <thead><tr className="bg-[var(--color-bg-secondary)] text-[11.5px] text-muted-foreground">

@@ -11,7 +11,7 @@ import os, re
 
 FALLBACK_ENV = "OPERATOR_TEMPLATE_FALLBACK"
 MSG = ("AI writing is off on this server right now, so I haven't built anything: I won't fill your page with template copy. "
-       "Try again once AI is back on (the programme team can see why it's off).")
+       "Try again once AI is back on (the workspace owner can see why it's off).")
 MSG_FAILED = "The AI writer failed on this one, so I haven't built anything rather than hand you template copy. Please try again in a minute."
 
 RULES = [

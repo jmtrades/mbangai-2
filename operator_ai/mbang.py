@@ -315,8 +315,11 @@ def _context(subject):
             if v and lab not in have and not (lab == "business name" and "business name" in have): bits.append(f"{lab}: {v[:300]}")
     except Exception: pass
     try:
-        from . import agent_memory
-        mem = agent_memory.context(subject, 500)
+        from . import agent_memory, memory_facts   # item 15: the member's own facts, only where they fit this job, and a client's only when this message names them
+        _ask = _mc.current_message() or ""; mem = agent_memory.context(subject, 500)
+        if mem and not agent_memory.scoped(mem, _ask): mem = ""
+        _cl = memory_facts.block(subject, _ask)
+        if _cl: mem = (mem + "; " if mem else "") + _cl
     except Exception: mem = ""
     try:   # Package 20: the member's own standing opt-outs / limits, always (not relevance-gated), bounded
         _rs = [t[:160] for t in _mc.limits(subject, 6)]
@@ -503,10 +506,13 @@ def _deurge(t):
 DECLAIM = [(re.compile(r"\b(?:that|which)(?:'s|’s|\s+has|\s+have)\s+(?:worked|helped|delivered|got results)\s+(?:for|with)\b", re.I), "built for"),
            (re.compile(r"\bproven\s+(process|system|method|framework|playbook)\b", re.I), r"simple \1"),
            (re.compile(r"\b(?:battle-|field-|time-)?(?:tested and )?proven\s+", re.I), ""), (re.compile(r"\bproven\b", re.I), "tested")]
+_SIMPLE_PROVEN = re.compile(r"\b(simple|straightforward|easy|tested),?\s+(?:(?:and|but)\s+)?proven\b(?=\s+\w)", re.I)   # "a simple, proven system" is a simple system, not a simple, simple one
 def _declaim(t):
     """Unverifiable track-record lines ('a process that's worked for gyms') become neutral ones. Real proof is the member's to add."""
-    for rx, rep in DECLAIM: t = rx.sub(rep, t or "")
-    return t
+    t = _SIMPLE_PROVEN.sub(r"\1", t or "")
+    for rx, rep in DECLAIM: t = rx.sub(rep, t)
+    from . import copy_repair
+    return copy_repair.once(t)
 _SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z\[\"'])")
 PROOFLINE = re.compile(r"\b(?:has|have|'ve|’ve)\s+(?:already\s+)?(?:helped|coached|transformed|worked\s+with|changed)\s+(?:hundreds\s+of\s+|thousands\s+of\s+|many\s+|countless\s+)?(?:\w+\s+){0,3}?(?:dads|mums|men|women|clients|people|students|members|businesses|owners|coaches|like\s+you)\b"
                        r"|\b(?:dads|mums|men|women|clients|people|students|members|owners|coaches)\b[\w ,-]{0,30}?\b(?:are|is)\s+(?:already\s+)?(?:getting|seeing|hitting)\s+(?:\w+\s+){0,2}results\b", re.I)
@@ -534,9 +540,12 @@ OUTCOME = re.compile(r"\b(?:real|lasting|guaranteed|proven|actual)\s+results\b|\
     r"|\b(?:are|is|been)\s+(?:already\s+)?seeing\s+(?:the\s+|real\s+|big\s+|huge\s+)?(?:change|changes|results)\b"
     r"|\b(?:in|within)\s+\d+\s+(?:days|weeks)\b[^.!?\n]{0,25}\b(?:lose|drop|shed|leaner|slimmer|ripped|abs|six[- ]pack)\b", re.I)
 NEG = re.compile(r"\b(?:no|zero|not|never|without|nothing|none)\b[^.!?\n]{0,18}$", re.I)
+def _own_offer(x, a, b):
+    from . import copy_proof
+    return copy_proof.own_offer(x, a, b)
 def _outcome(x):
     for m in OUTCOME.finditer(x):
-        if not NEG.search(x[:m.start()]): return True   # "zero real results from quick fixes" is the prospect's pain, not a promise
+        if not NEG.search(x[:m.start()]) and not _own_offer(x, m.start(), m.end()): return True   # "zero real results from quick fixes" is the prospect's pain, not a promise
     return False
 _ITEM_LEAD = re.compile(r"\s*(?:[-*>]|\d+[.)])?\s*(?:\*\*[^*\n]{1,60}\*\*(?:\s*\([^)\n]{0,30}\))?:?\s*)?")   # '1. **Angle name** (static): ' survives a dropped sentence
 _LABEL = re.compile(r"\s*(?:[-*>]\s*)?(?:\*\*[^*\n]{1,40}:\*\*|[A-Z][\w /]{1,30}:)\s*")

@@ -158,6 +158,7 @@ def plain_title(text):
     return text.strip()
 # Policy placeholders / template slots ("[rewrite without an outcome claim]", "[Proof: ...]", "[your niche]") are never member facts.
 PLACEHOLDER = re.compile(r"\[(?:rewrite\b[^\[\]\n]*|proof:[^\[\]\n]*|(?:your|insert|add|enter|client|business|name|niche|price|offer|placeholder|tbd|todo|x)\b[^\[\]\n]{0,60})\](?!\()", re.I)
+SAVED_ONLY = "Saved."
 def echo(t):
     """A member's own saved line, shown back without any result/outcome clause (so the claim filter never turns it into a placeholder)."""
     from . import mbang
@@ -168,7 +169,7 @@ def echo(t):
         keep = [c for c in re.split(r",(?!\d{3}(?!\d))\s*|;\s*", body) if c.strip() and not mbang._outcome(c)]
         out = ((lead + " " if lead else "") + ", ".join(keep)) if keep else None
     if out is not None and _guard_keeps(out): return out
-    return (lead[:-1] + " (saved)") if lead else "Saved (shown without the result claim)"
+    return (lead[:-1] + " (saved)") if lead else SAVED_ONLY
 
 def _guard_keeps(line):
     """15 Dec round: "I sell a programme that is guaranteed to earn you $10,000 a month to busy dads" came back as "I sell a programme
@@ -336,9 +337,24 @@ def list_(user, kinds=None, limit=500):
             if x["kind"] == "coaching":
                 from . import display_request as _dr
                 t = _dr.coaching_note(t)   # v5 P0-6: notes saved earlier lose source labels and cut-off fragments when read
+            if x["kind"] in ("conversation", "coaching"): t = _own_words(t)
             if not t.strip(): continue
         x["text"] = x["fact"] = t; out.append(x)
     return out
+
+_ANSWERED = re.compile(r";\s*I answered:\s*(?P<a>.*)$", re.S)
+def _own_words(t):
+    """Item 7: a saved recap keeps no "the material doesn't cover it" line (in any language), provider name or status label. Old rows are cleaned here."""
+    from . import display_request, provider_scrub, source_net
+    m = _ANSWERED.search(t); head, a = (t[:m.start()], m["a"]) if m else (t, "")
+    clean = lambda s: provider_scrub.scrub(source_net.clean(s)) if s.strip() else ""
+    a = clean(" ".join(s for s in re.split(r"(?<=[.!?])\s+", a) if not display_request.status(s))).strip()
+    if not m: return clean(head).strip()
+    return clean(head).strip() + (f"; I answered: {a}" if re.search(r"\w{2}", a) else "")
+
+def _recap(t):
+    """The line shown to the member for one earlier chat: what they asked, never our raw reply."""
+    return _ANSWERED.sub("", t).strip()
 
 def history(user, mid):
     """Every version in the lineage of `mid` (oldest first), superseded ones marked, so a correction can be audited. Only the owner's rows."""
@@ -369,6 +385,14 @@ def edit(user, mid, text):
     nid = _supersede(user, head, text, "edited", None, now, prov={"edited_from": mid, "edited_at": now, "by": user})
     _audit(user, "edit", f"{cur['kind']}:{nid}", json.dumps({"from": mid, "lineage": cur.get("lineage") or cur["id"]}))
     return get(user, nid)
+
+def retire(user, ids, nid):
+    """These older lines are replaced by `nid`: kept as its earlier versions, so they are never used again and are deleted with it."""
+    new = db.q("SELECT id, lineage FROM member_memory WHERE id=? AND username=?", (nid, user), one=True)
+    if not new: return
+    now = time.time()
+    for i in ids:
+        if i != nid: db.x(f"UPDATE member_memory SET superseded_by=?, superseded_at=?, lineage=? WHERE id=? AND username=? AND {LIVE}", (nid, now, new["lineage"] or nid, i, user))
 
 def delete(user, mid):
     """Remove the whole lineage of `mid` (every version) and leave a tombstone for its key, so a write still in flight for that key is
@@ -441,7 +465,9 @@ def extract(text, user=None):
                 if whose_fact.owner(user, s): break
             frag = _clean(m.group(0).rstrip(" ,;:"), 240)
             key = None
-            if kind == "fact" and rx is R_MY: key = "my " + re.sub(r"\s+", " ", m.group(1).lower())
+            if kind == "fact" and rx is R_MY:   # the same key as a fact the member asked to remember, so one replaces the other
+                from . import memory_facts as _mf
+                key = _mf.own_key(frag) or "my " + _mf.norm(m.group(1))
             if kind == "goal": key = "goal"
             out.append((kind, frag[0].upper() + frag[1:], key)); break
         else:
@@ -484,7 +510,7 @@ def _summary(turn):
     s = f"Chat \"{_clean(title, 60)}\" ({d}, {len(us)} message{'s' if len(us) != 1 else ''} from you): you asked \"{first}\""
     if last and last != first: s += f"; latest: \"{last}\""
     if reply and not re.match(r"^\W*(?:undefined|null|NaN|None|\[object Object\])?\W*$", reply): s += f"; I answered: {reply}"
-    return s
+    return _own_words(s)
 
 def after_turn(turn, status="done"):
     """Called when a chat turn finishes (agent.Turn.finish). Never raises.
@@ -555,7 +581,8 @@ def _score(q, t):
 def relevant(user, text, kinds, k=4, exclude_tid=None, min_hits=1):
     from .agent_memory import _toks
     q = set(_toks(text))
-    rows = [r for r in list_(user, kinds, 800) if not (exclude_tid and r["thread_id"] == exclude_tid and r["kind"] == "conversation")
+    from . import memory_facts
+    rows = [r for r in memory_facts.newest(memory_facts.own(list_(user, kinds, 800)[::-1]))[::-1] if not (exclude_tid and r["thread_id"] == exclude_tid and r["kind"] == "conversation")
             and r.get("source") != PASTED_SOURCE]   # t988u: a chat about someone else's pasted words is never context for an answer
     sc = [(_score(q, r["text"]), r) for r in rows] if q else []
     sc = [x for x in sc if x[0] >= min_hits]
@@ -670,18 +697,33 @@ def _shown(text):
     t = _DL_REF.sub(lambda m: f" ([open it](#/deliverables?id={m.group(1)}))", str(text or ""))
     return t.replace("score None/100", "no score (too little shown to check)")
 
-def recall_answer(user, tid=None):
-    conv = [r for r in list_(user, ["conversation"], 6) if r["thread_id"] != tid][:4]
-    about = list_(user, ABOUT, 8); coach = list_(user, ["coaching"], 2); dls = list_(user, ["deliverable"], 4)
-    if not (conv or about or coach or dls or list_(user, ["recommendation"], 1)): return None
+_SUBJECT = re.compile(r"\b(?:remember|know|recall|have|got|saved|talk(?:ed)?|chat(?:ted)?|discuss(?:ed)?|sa(?:y|id)|do(?:ne)?|time|decid\w+|agree\w*)\b[^?.!\n]{0,40}?\b(?:about|on|regarding|for|with)\s+(?P<s>[^?.!\n]{2,80})", re.I)
+_NO_SUBJECT = re.compile(r"^(?:me|us|it|this|that|them|here|you|my\s+business|our\s+business|last\s+time|today|yesterday|(?:my|our)\s+(?:last|past|previous|earlier)\b.*)\W*(?:please|again|so far)?\W*$", re.I)
+def subject(text):
+    """What a "what do you remember about ..." question is about, or "" when it is about everything."""
+    m = _SUBJECT.search(str(text or "")); s = re.sub(r"\s+", " ", m["s"]).strip() if m else ""
+    s = re.sub(r"\s*\b(?:last|this|the\s+other)\s+(?:time|week|month|chat|session|day)\b|\s*\b(?:yesterday|today|before|earlier|again|please)\b", "", s, flags=re.I).strip()
+    return "" if not s or _NO_SUBJECT.match(s) else s
+
+def recall_answer(user, tid=None, text=""):
+    """`text`: the question. One about a named subject is answered with what is saved about that subject and nothing else (item 7)."""
+    from . import memory_facts
+    from .agent_memory import _toks, items
+    want = subject(text); q = set(_toks(want)) if want else set()
+    fits = lambda r: not q or len(q & set(_toks(_recap(r["text"])))) >= max(1, (len(q) + 1) // 2)
+    n = lambda k: 200 if q else k
+    conv = [r for r in list_(user, ["conversation"], n(6)) if r["thread_id"] != tid and fits(r)][:4]
+    about = [r for r in memory_facts.own(items(user))[::-1] if fits(r)][:8]
+    coach = [r for r in list_(user, ["coaching"], n(2)) if fits(r)][:2]; dls = [r for r in list_(user, ["deliverable"], n(4)) if fits(r)][:4]
+    recs = [r for r in list_(user, ["recommendation"], n(3)) if fits(r)][:3]
+    if not (conv or about or coach or dls or recs): return f"I don't have anything saved about {want}." if q else None
     parts = []
     if about: parts.append("**What you've told me:**\n" + "\n".join(f"- {echo(r['text'])}" for r in about))
-    if conv: parts.append("**Our recent chats:**\n" + "\n".join(f"- {r['text']}" for r in conv))
+    if conv: parts.append("**Our recent chats:**\n" + "\n".join(f"- {_recap(r['text'])}" for r in conv))
     if coach: parts.append("**Recent coaching:**\n" + "\n".join(f"- {r['text']}" for r in coach))
     if dls:
         # Chat renders labelled links. Home and the memory list get plain text and the link separately.
         items = [f"- {_shown(r['text'])}" + (f" [open it]({r['link']})" if r.get("link") else "") for r in dls]
         parts.append("**Things I've built for you:**\n" + "\n".join(items))
-    recs = list_(user, ["recommendation"], 3)
     if recs: parts.append("**My recommendations for you:**\n" + "\n".join(f"- {r['text']}" for r in recs))
     return "\n\n".join(parts) + "\n\nYou can see, edit or delete any of this in your memory settings (Office > Memory)."

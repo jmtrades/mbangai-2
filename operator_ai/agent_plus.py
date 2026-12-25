@@ -339,7 +339,7 @@ def t_quick_answer(turn, sid, c, user):
         return agent.t_coach(turn, sid, {"question": q}, user)
     prog = bool(r.get("programme"))
     turn.step(sid, label=("Found what's relevant" if _ten.is_client() else f"Found {len(ev)} {'lessons' if prog else 'passages'}") + (" (cached)" if cached else ""), status="done",
-              detail="Writing your answer" if _ten.is_client() else "Answering from the lessons")   # live-fixes-4: a member's step never counts or names lessons
+              detail="Writing your answer")   # live-fixes-4: a member's step never counts or names lessons
     from . import turn_evidence, member_context
     n_course = len(ev) if prog else 0
     if prog and _ten.is_client() and not member_context.FOR_CLIENT.get():
@@ -516,7 +516,7 @@ def register():
     agent.TOOLS["schedule"] = t_schedule; agent.LABELS["schedule"] = "Setting up the schedule"
     agent.TOOLS["schedules"] = t_schedules; agent.LABELS["schedules"] = "Your schedules"
     agent.TOOLS["numbers_summary"] = t_numbers_summary; agent.LABELS["numbers_summary"] = "Numbers summary"
-    agent.TOOLS["quick_answer"] = t_quick_answer; agent.LABELS["quick_answer"] = "Answering from the lessons"
+    agent.TOOLS["quick_answer"] = t_quick_answer; agent.LABELS["quick_answer"] = "Quick answer"
     agent.TOOLS["accountability"] = t_accountability; agent.LABELS["accountability"] = "Your commitments"
     from . import funnel_math as _fm
     agent.TOOLS["funnel_math"] = _fm.t_funnel_math; agent.LABELS["funnel_math"] = "Working out your numbers"

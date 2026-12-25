@@ -71,14 +71,25 @@ def _tenant():
 
 @contextlib.contextmanager
 def turn(thread_id=None, message_id=None):
-    """Everything recorded inside is written once, when the turn ends."""
+    """Everything recorded inside is written once: at flush(), or when the turn ends."""
     box = {"thread": thread_id, "message": message_id, "tenant": _tenant(), "rows": [], "seen": set()}
     tok = _BUF.set(box)
     try: yield box
     finally:
         _BUF.reset(tok)
-        rows, box["rows"] = box["rows"], None
+        rows, box["rows"] = box["rows"][box.get("written", 0):], None
         _write(rows)
+
+
+def flush():
+    """Write what this turn recorded so far. Called just before the reply is marked finished, so whoever sees it finished can read its rows.
+    The rows stay in the turn's list; the end of the turn writes only what came after."""
+    try:
+        box = _BUF.get() or {}; rows = box.get("rows")
+        if not isinstance(rows, list): return
+        new, box["written"] = rows[box.get("written", 0):], len(rows)
+        _write(new)
+    except Exception: pass
 
 
 def record(guard, action, reason="", error_type=""):

@@ -51,7 +51,7 @@ export function AskHero({ title, subtitle, autoFocus, initial = "" }: { title?: 
   React.useEffect(() => { if (autoFocus) ta.current?.focus(); }, [autoFocus]);
   const [how, setHow] = React.useState<"" | "scratch" | "method">("");
   const owner = !React.useContext(NeutralContext);
-  const HOW = { "": "", scratch: " Make it fully custom from scratch for my business.", method: owner ? METHOD_LABEL.ownerAsk : " Build it on the proven method, step by step." };
+  const HOW = { "": "", scratch: " Make it fully custom from scratch for my business.", method: owner ? METHOD_LABEL.ownerAsk : " Build it on the proven approach, step by step." };
   const go = () => { if (v.trim()) askAI(v.trim() + HOW[how]); };
   return (
     <section aria-label={`Ask ${brand}`} className="relative">
@@ -64,7 +64,7 @@ export function AskHero({ title, subtitle, autoFocus, initial = "" }: { title?: 
           className="ask-input block w-full resize-none bg-transparent px-3.5 pt-3 pb-1 text-[16px] leading-[1.5] outline-none placeholder:text-muted-foreground" />
         <div className="flex items-center justify-between gap-3 px-2 pb-1">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground" role="radiogroup" aria-label="How the AI should build it">
-            {([["", "AI decides"], ["scratch", "Fully custom"], ["method", owner ? METHOD_LABEL.ownerShort : "Proven method"]] as const).map(([k, l]) => (
+            {([["", "AI decides"], ["scratch", "Fully custom"], ["method", owner ? METHOD_LABEL.ownerShort : "Proven approach"]] as const).map(([k, l]) => (
               <button key={k} type="button" role="radio" aria-checked={how === k} onClick={() => setHow(k)}
                 className={cn("rounded-full px-2 py-0.5 ring-1", how === k ? "bg-foreground text-background ring-foreground" : "ring-border hover:text-foreground")}>{l}</button>))}
             <span className="hidden sm:inline">· drafts only · nothing is sent without your approval</span>
@@ -180,11 +180,11 @@ export function DeliverableDoc({ d, onDelete, go, onNew }: { d: Deliverable; onD
               <button type="button" onClick={() => setOpen(open === s.ref ? null : s.ref)} aria-expanded={open === s.ref}
                 className={cn("grid w-full grid-cols-[22px_1fr] gap-2 rounded-[10px] px-2.5 py-2 text-left text-[12.5px] transition-colors hover:bg-[color-mix(in_oklab,var(--foreground)_4%,transparent)]", open === s.ref && "bg-[color-mix(in_oklab,var(--signal)_8%,transparent)]")}>
                 <span className="font-medium text-signal tabular-nums">{s.ref.slice(1)}</span>
-                <span className="min-w-0"><span className="block truncate font-medium text-foreground">{scrub(s.title || s.method || "Programme material")}</span>
-                  <span className="text-muted-foreground">{s.source_label ? `${s.source_label}${s.source_type === "course" && s.kind === "sop" ? " (SOP)" : ""}` : s.kind === "sop" ? "SOP" : s.kind === "transcript" ? "Lesson" : "Programme material"}</span>
+                <span className="min-w-0"><span className="block truncate font-medium text-foreground">{scrub(s.title || s.method || "Saved material")}</span>
+                  <span className="text-muted-foreground">{s.source_label ? `${s.source_label}${s.source_type === "course" && s.kind === "sop" ? " (SOP)" : ""}` : s.kind === "sop" ? "SOP" : s.kind === "transcript" ? "Training" : "Saved material"}</span>
                   {open === s.ref && s.quote && <span className="mt-1.5 block border-l-2 border-signal pl-2 leading-[1.5] text-muted-foreground">“{scrub(s.quote).slice(0, 320)}{(s.quote ?? "").length > 320 ? "…" : ""}”</span>}</span>
               </button>
-            </li>))}</ol> : <p className="text-[12.5px] text-muted-foreground">Built from the programme’s frameworks and operator best practice.</p>}
+            </li>))}</ol> : <p className="text-[12.5px] text-muted-foreground">Built around your business.</p>}
         </aside>}
         <p className={cn("text-[11.5px] leading-[1.5] text-muted-foreground", showSources ? "lg:col-span-2 border-t border-rule pt-4" : "border-t border-rule pt-4")}>AI-generated draft by {brand}, an AI assistant. Check it before you use it. Nothing has been sent.</p>
         {(go && !!d.meta.queued?.length) || (go && d.meta.practice_build) ? <div className={cn("flex flex-wrap gap-2", showSources && "lg:col-span-2")}>

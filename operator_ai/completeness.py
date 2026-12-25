@@ -187,18 +187,21 @@ _JOINTS = ((re.compile(r"\bto\s+(?:and|or)\s+(?!(?:I|we|you|they|he|she|it)\b)")
 _BROKEN_JOINT = re.compile(
     r"\b(?:want|wants|wanted|need|needs|needed|trying|tries|tried|looking|ready|hoping|hopes?|able|helps? you|helping you)\s+to\s+"
     r"(?:of|in|on|at|for|with|without|by|from|than|per|within)\b(?![ \t]+course\b)", re.I)
+# "you and get back in shape", "their businesses and being present": the verb in front of the "and" was cut out (item 6, live t=97)
+_BASE = r"(?:get|be|feel|keep|stay|build|make|have|do|go|see|find|take|start|stop|grow|hit|reach|win|earn|gain|drop|shed|lose|become)"
+_BROKEN_AND = re.compile(rf"(?<!\bbetween\s)(?<!\bboth\s)\b(?:I|you|we|they|he|she|who)\s+(?:and|or)\s+{_BASE}\b|\b(?:their|your|our|my|his|her)\s+[\w-]+\s+and\s+(?:being|having|getting|feeling|staying|becoming|keeping)\b", re.I)
 _SENT_END = re.compile(r"(?<=[.!?])\s+")
 
 
 def broken_joints(text):
     """The broken joints in a piece of text (lower-cased, whitespace-normalised)."""
-    return {re.sub(r"\s+", " ", m.group(0).lower()).strip() for m in _BROKEN_JOINT.finditer(text or "")}
+    return {re.sub(r"\s+", " ", m.group(0).lower()).strip() for rx in (_BROKEN_JOINT, _BROKEN_AND) for m in rx.finditer(text or "")}
 
 
 def drop_broken(text, original=""):
     """Remove each sentence that carries a broken joint the original did not have: the mark a mid-sentence deletion leaves. A label or
     time code in front of the sentence ('**Hook 1:**', '[45-55s]') is kept only when something still follows it. Code is left alone."""
-    if not text or not isinstance(text, str) or not _BROKEN_JOINT.search(text): return text
+    if not text or not isinstance(text, str) or not (_BROKEN_JOINT.search(text) or _BROKEN_AND.search(text)): return text
     had = broken_joints(original)
     out, code, changed = [], False, False
     for line in text.split("\n"):
