@@ -62,6 +62,7 @@ How to read the tables:
 | `OPERATOR_KB_BLOCKED` | `0` | `1` scores with the packed index's full block bitmap (default: the bitmap is only a pre-filter). |
 | `OPERATOR_INDEX_MIGRATE` | `1` | `0` reads a legacy pickle index in memory only; nothing is converted or renamed. |
 | `OPERATOR_TENANT_IX_MAX` | `256` | How many member-workspace indexes are kept in memory at once. |
+| `OPERATOR_TURN_LEDGER` | `on` | The check that every figure, action and "you told me" in a reply is backed by this turn's evidence. `shadow` records what it would change and changes nothing, `off` switches it off (`turn_evidence.py`). |
 | `OPERATOR_ROLE` | unset (`all`) | Process role in the multi-process layout: `all`, `web` or `jobs` (`jobworker.py` sets `jobs`). |
 | `OPERATOR_LEADER` | `auto` | `off` disables leader election (a single process does the background work regardless). |
 | `OPERATOR_LEADER_HB_S` | `15` | Seconds between the leader's heartbeat writes. |

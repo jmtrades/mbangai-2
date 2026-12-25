@@ -146,7 +146,8 @@ JUNK = re.compile(r"\*{2,}|\blorem\s+ipsum\b|\{\{[^{}]*\}\}|\[(?:your|insert|add
                   r"|^\s*(?:none|null|undefined|nan|n/a|tbd|todo)\s*[.!]?\s*$", re.I)
 def tidy(t):
     """The text without those leftovers. Real words are never changed."""
-    t = re.sub(r"\s+", " ", str(t if t is not None else "")).strip()
+    from .clean_text import decode
+    t = re.sub(r"\s+", " ", decode(str(t if t is not None else ""))).strip()   # A5: escaped once, where it is drawn
     if not JUNK.search(t): return t
     t = re.sub(r"\*{2,}", "", t)
     t = re.sub(r"\blorem\s+ipsum\b[^.!?]*[.!?]?", "", t, flags=re.I)
@@ -155,6 +156,7 @@ def tidy(t):
     return "" if JUNK.search(t) or not re.search(r"\w", t) else t
 
 def norm(slides):
+    from .clean_text import decode
     out = []
     for s in slides or []:
         if not isinstance(s, dict): continue
@@ -162,7 +164,7 @@ def norm(slides):
         body = [x for x in (tidy(b) for b in (s.get("body") or s.get("bullets") or []) if b is not None and str(b).strip()) if x]
         if not head and body: head, body = body[0], body[1:]      # a slide whose headline was only filler keeps its first real point as the headline
         if not head: continue                                      # nothing real on it: no blank slide
-        out.append({"beat": re.sub(r"\s+", " ", str(s.get("beat") or s.get("segment") or "")).strip()[:60], "head": head, "body": body, "notes": str(s.get("notes") or "").strip()})
+        out.append({"beat": re.sub(r"\s+", " ", str(s.get("beat") or s.get("segment") or "")).strip()[:60], "head": head, "body": body, "notes": decode(str(s.get("notes") or "")).strip()})
     return out
 
 _PAIR = re.compile(r"^(old belief|new belief|before|after|then|now|myth|truth|problem|fix|without|with)\s*:\s*", re.I)
@@ -453,7 +455,8 @@ def _fold(body, cap):
 
 def _build(slides, title, username, style, nonce, avoid, topic, exact=False):
     """Lay the deck out and repair it. Returns {scenes, theme, slides (as drawn), issues (what is left), fixed (what was repaired)}."""
-    S = norm(slides); title = re.sub(r"\s+", " ", str(title or "")).strip() or "Slides"
+    from .clean_text import decode
+    S = norm(slides); title = re.sub(r"\s+", " ", decode(str(title or ""))).strip() or "Slides"
     try:   # upgrade round D: the member's own writing rules (no emojis, words they never use) hold on slides too
         from . import member_style as _ms
         _r = _ms.rules(username) if username else None

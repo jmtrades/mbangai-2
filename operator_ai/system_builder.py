@@ -421,14 +421,15 @@ def blocks_for(spec, ground):
 def pptx_bytes(spec):
     from pptx import Presentation
     from pptx.util import Pt
+    from .clean_text import decode
     prs = Presentation()
     for i, s in enumerate(spec["slides"]):
         sl = prs.slides.add_slide(prs.slide_layouts[0 if i == 0 else 1])
-        sl.shapes.title.text = s["title"][:120]
+        sl.shapes.title.text = decode(s["title"])[:120]
         if len(sl.placeholders) > 1:
             tf = sl.placeholders[1].text_frame; tf.clear()
             for j, b in enumerate(s["bullets"][:6]):
-                p = tf.paragraphs[0] if j == 0 else tf.add_paragraph(); p.text = b; p.font.size = Pt(20 if i else 18)
+                p = tf.paragraphs[0] if j == 0 else tf.add_paragraph(); p.text = decode(b); p.font.size = Pt(20 if i else 18)
     buf = io.BytesIO(); prs.save(buf); return buf.getvalue()
 
 def deck_blocks(spec):

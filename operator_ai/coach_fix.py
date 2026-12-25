@@ -14,23 +14,24 @@ shown (a marker is never invented). The guarantee applies only to coach answers 
 import re
 
 _NUM = r"\d[\d,]*(?:\.\d+)?"
-_UNIT = r"(?:\s?(?:k|m|bn|million|thousand|grand)\b)?"
+_UNIT = r"(?:\s?(?i:k|m|bn|b|million|billion|thousand|grand)\b)?"   # A5: "$427K" is one amount; a small-letters-only unit left "USD 427 (...)K"
 _AMT = r"\$\s?" + _NUM + _UNIT + r"\+?"
 # "$5k–$50k+", "$25-50", "$1,000 to $3,000", "$97"
 USD_AMOUNT = re.compile(r"(?<![A-Za-z$])" + _AMT + r"(?:\s?(?:-|–|—|to)\s?\$?\s?" + _NUM + _UNIT + r"\+?)?")
 NOTE = "_Amounts written in USD are the course's own figures in US dollars, not your numbers; nothing here has been converted._"
 _FIRST = " (the course's figure, in US dollars)"
+EXAMPLE = " (an illustrative example)"   # A5: what a member reads instead. No disclaimer, and never "the course's" (their own surface rewrote it to "the approach own figures")
 REF = re.compile(r"\[((?:[SE]\d+)(?:\s*[,;]\s*[SE]\d+)*)\]")
 COACH_TOOLS = ("coach", "quick_answer")
 
 
 def _digits(s):
     """'5k' -> '5000', '1,000' -> '1000', '25' -> '25' (the first number of an amount, normalised)."""
-    m = re.search(r"(\d[\d,]*(?:\.\d+)?)\s?(k|m|bn|million|thousand|grand)?", s or "", re.I)
+    m = re.search(r"(\d[\d,]*(?:\.\d+)?)\s?(k|m|bn|b|million|billion|thousand|grand)?\b", s or "", re.I)
     if not m: return ""
     try: v = float(m.group(1).replace(",", ""))
     except ValueError: return ""
-    v *= {"k": 1e3, "thousand": 1e3, "grand": 1e3, "m": 1e6, "million": 1e6, "bn": 1e9}.get((m.group(2) or "").lower(), 1)
+    v *= {"k": 1e3, "thousand": 1e3, "grand": 1e3, "m": 1e6, "million": 1e6, "bn": 1e9, "b": 1e9, "billion": 1e9}.get((m.group(2) or "").lower(), 1)
     return str(int(v)) if v == int(v) else str(v)
 
 
@@ -43,7 +44,7 @@ def own_numbers(member_text):
     return out
 
 
-def usd_label(text, code="GBP", member_text=""):
+def usd_label(text, code="GBP", member_text="", member=False):
     """-> text with no bare '$' figure in a non-USD workspace. `code`: the workspace currency (ISO)."""
     if not isinstance(text, str) or "$" not in text or str(code or "").upper() == "USD": return text
     from . import workers
@@ -57,8 +58,9 @@ def usd_label(text, code="GBP", member_text=""):
             return s.replace("$", sym)   # t936u: "your $3k offer" is the member's figure, never "the course's"
         st["course"] += 1
         body = re.sub(r"\$\s?", "", s)
-        return "USD " + body + (_FIRST if st["course"] == 1 else "")
+        return "USD " + body + ((EXAMPLE if member else _FIRST) if st["course"] == 1 else "")
     out = USD_AMOUNT.sub(_f, text)
+    if member: return out
     if st["course"] and NOTE not in out: out = out.rstrip() + "\n\n" + NOTE
     return out
 
@@ -71,6 +73,11 @@ def workspace_currency(user, member_text=""):
         cur = member_context.account_currency(u, member_text) if u else ""
     except Exception: cur = ""
     return cur or "GBP"
+
+
+def _for_member(user):
+    from . import member_face
+    return member_face.for_member(user)
 
 
 def refs_in(text):
@@ -95,7 +102,7 @@ def before_say(turn, ans, cites, user=None):
     """agent.t_coach, just before the answer is shown: currency labels, then the marker guarantee."""
     try:
         mt = (getattr(turn, "user_text", "") or "")
-        ans = usd_label(ans, workspace_currency(user or getattr(turn, "user", None), mt), _member_text(turn))
+        ans = usd_label(ans, workspace_currency(user or getattr(turn, "user", None), mt), _member_text(turn), _for_member(user or getattr(turn, "user", None)))
     except Exception: pass
     try: ans, cites = ensure_markers(ans, cites)
     except Exception: pass
@@ -136,7 +143,7 @@ def finish(turn, text):
     """Turn.finish backstop for every coach path (the quick answer streams its text; the coach says it): the same two rules on the final
     text. A sources card whose answer ended with no marker is taken off the turn."""
     if not is_coach_turn(turn): return text
-    try: text = usd_label(text, workspace_currency(getattr(turn, "user", None), getattr(turn, "user_text", "") or ""), _member_text(turn))
+    try: text = usd_label(text, workspace_currency(getattr(turn, "user", None), getattr(turn, "user_text", "") or ""), _member_text(turn), _for_member(getattr(turn, "user", None)))
     except Exception: pass
     try:
         evs = getattr(turn, "events", None) or []

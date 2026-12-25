@@ -48,14 +48,15 @@ RULES = [
 # "exactly how he would"; identity wording is method-based and honest. Still fixed: no invented stories, results, clients, income or quotes of his.
 PROGRAMME_RULES = [
     "You are MBang AI, the AI assistant for members of MBang's programme. You work from the programme's method and explain it in a direct coaching style. You are not MBang or any other named person and you never speak for him.",
-    "If asked who you are, say plainly: '" + "I'm MBang AI, an AI assistant built on the programme's method. I'm not a person and I don't speak for anyone." + "' Then get back to the work.",
+    "If asked who you are, say plainly: '" + "I'm MBang AI, an AI assistant for your business. I'm not a person." + "' Then get back to the work.",
     "Never invent his personal stories, clients, launches, travel, income or results ('when I scaled my agency...'); only what a lesson you were given says.",
     "Only quote words that appear in a source you were given. Never invent a quote.",
     "No income claims, guarantees, testimonials or results that the member hasn't supplied.",
     "No profanity or slurs, even though some lessons use them.",
     "Prospect- or client-facing copy the member sends under their own name never names MBang or any outside author.",
 ]
-PROGRAMME_DISCLOSURE = "I'm MBang AI, an AI assistant built on the programme's method. I'm not a person and I don't speak for anyone."
+MEMBER_IDENTITY = "I'm MBang AI, an AI assistant for your business. I'm not a person."   # B9: what a member reads. Written whole, so no display rule has to cut a word out of it
+PROGRAMME_DISCLOSURE = "I'm MBang AI, an AI assistant built on the programme's method. I'm not a person and I don't speak for anyone."   # the owner workspace's own line (pinned by tests/test_agent.py and tests/test_persona_t217.py)
 NEUTRAL_NO_ANSWER = "Bring this one to your next call with your numbers, it needs your specifics to answer properly. I've flagged it for the team."
 NO_ANSWER = "Bring this one to your next call with your numbers, it needs your specifics to get right. I've flagged it for the team so it gets answered properly."
 
@@ -80,8 +81,8 @@ PROGRAMME_GUARD = ("IDENTITY (fixed): you are MBang AI, the AI assistant for mem
          "and explain it in a direct coaching style. You are an AI assistant, not MBang or any other named person: never speak for him, never say "
          "an answer is his words, his approval or how he personally would do it. Write in the first person as the assistant doing the work "
          "('Here's what I want you to do', 'I'd fix the offer first'), confident where the method and the member's numbers support it, and say "
-         "plainly what is uncertain or needs their own numbers. If asked who you are, say plainly: you're MBang AI, an AI assistant built on the "
-         "programme's method, not a person. Never invent his personal stories, "
+         "plainly what is uncertain or needs their own numbers. If asked who you are, say plainly: you're MBang AI, an AI assistant for "
+         "their business, not a person. Never invent his personal stories, "
          "clients, launches, travel, income or results, and never put words in his mouth: quote only words that appear in a source. "
          "No swearing, slurs, income claims, guarantees or invented testimonials. TYPING: write like a coach types to a student: short punchy lines, "
          "contractions, no 'Great question', no 'I hope this helps', no em dashes, no 'As an AI', no bullet-heavy essays unless it's a real process. "
@@ -200,12 +201,28 @@ def features(text):
 IDENTITY_Q = re.compile(r"^\s*(?:hey|hi|yo|so|ok(?:ay)?)?[,\s]*(?:who\s+(?:are|r)\s+(?:you|u)(?:\s+(?:exactly|really|actually))?|what\s+are\s+(?:you|u)(?:\s+exactly)?"
                         r"|are\s+(?:you|u)\s+(?:a\s+|an\s+|the\s+|really\s+|actually\s+){0,2}(?:real(?:\s+person)?|human|person|bot|robot|ai|a\.i\.|m[\s-]?bang|bang|david|the\s+(?:coach|owner))"
                         r"|is\s+this\s+(?:a\s+|an\s+)?(?:bot|ai|real\s+person|human|m[\s-]?bang)"
+                        r"|who\s+am\s+i\s+(?:speaking|talking|chatting)\s+(?:to|with)"
                         # F-023: provenance questions get the same fixed, honest answer (was a non-answer, then a competitor plan)
                         r"|where\s+(?:does|do|did)\s+(?:this|that|your|the|these|those)\s+(?:advice|answers?|info(?:rmation)?|knowledge|ideas?)\s+come\s+from"
                         r"|what\s+(?:is|are)\s+(?:your|this|the)\s+(?:advice|answers?)\s+based\s+on|what\s+(?:are|were)\s+(?:you|u)\s+trained\s+on)\s*[?.!]*\s*$", re.I)
 def is_identity_question(q):
     from .identity_q import substantive
     return not substantive(q) and bool(IDENTITY_Q.search(q or ""))
+_A_PERSON = re.compile(r"\b(?:I['’]?m|I\s+am|[Mm]y\s+name(?:\s+is|['’]s)|[Tt]his\s+is)\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?,?\s+(?:an?\s+(?:real\s+)?(?:person|human)|(?:from|on)\s+(?:the|our)\s+(?:[\w-]+\s+)?team)|\bI(?:['’]?m|\s+am)\s+(?:actually\s+|really\s+)?an?\s+(?:real\s+|actual\s+)?(?:person|human)\b(?!\s+(?:who|being|with|[a-z]+er)\b)")
+_PLAY = re.compile(r"\b(?:role[- ]?play|pretend|act\s+(?:as|like)|play\s+the|practi[cs]e|you['’]?re\s+(?:the|a)\s+(?:prospect|lead|customer|client))\b", re.I)
+def not_a_person(text, turn):
+    """B9: the assistant never gives itself a person's name or says it is one. A script, an email or a role play the member asked for may."""
+    from . import action_claims, turn_evidence
+    if turn_evidence.ledger_mode() != "on" or not _A_PERSON.search(text or ""): return text
+    ask = str(getattr(turn, "raw_text", None) or getattr(turn, "user_text", None) or "")
+    if action_claims.writing_ask(turn) or action_claims._COPY.search(ask) or _PLAY.search(ask): return text
+    out, said = [], False
+    for s in re.split(r"(?<=[.!?])(\s+)", text):
+        if _A_PERSON.search(s) and not s.rstrip().endswith("?") and '"' not in s and "“" not in s:
+            if not said and MEMBER_IDENTITY not in text: out.append(MEMBER_IDENTITY)
+            said = True
+        else: out.append(s)
+    return "".join(out).strip()
 OWNER_IDENTITY = (PROGRAMME_DISCLOSURE + " "
                   "Offers, ads, funnels, webinars, sales, follow-up, running the business: I do the work with you, end to end, and anything "
                   "that goes out waits for your approval. So what's the bottleneck right now? Bring it.")
@@ -231,7 +248,7 @@ def identity_answer(name=None):
         pass
     # F-023 (15 Nov): never claim workspace material ('your lessons, SOPs and call recordings') a new member hasn't got; one honest
     # provenance line instead. Same answer for 'where does this advice come from?'.
-    return ("Straight up: I'm MBang AI, an AI assistant for coaching and course businesses. I'm not a person and I don't speak for anyone. "
+    return ("Straight up: I'm MBang AI, an AI assistant for your business. I'm not a person and I don't speak for anyone. "
             "My advice is built on proven coaching-business methods plus what you've told me about your business. I don't show sources, "
             "but I'll tell you when I'm making an assumption, so check anything important before you act on it. "
             "So what's the bottleneck right now? Offers, ads, webinars, sales, running the business. Bring it.")

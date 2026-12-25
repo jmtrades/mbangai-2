@@ -691,7 +691,7 @@ def tool_review_ads(run, step):
     if not r:
         post(run["id"], "reviewer", "ads_review", {"none": True}); return {"skipped": "No ad launch in this workspace yet."}
     sp = _j(r["spec"]); fixes = []
-    if "example.com" in (sp.get("link") or ""): fixes.append("Ads point at a placeholder link: publish a funnel first")
+    if not sp.get("link") or "example.com" in sp["link"]: fixes.append("The ads have no real page to send people to: publish a funnel first")
     if (sp.get("per_adset") or 0) < 5:
         from . import member_context as _mc
         fixes.append(f"Under {_mc.symbol(sp.get('currency')) or _mc.sym_for(run['username'], run.get('goal') if hasattr(run, 'get') else '')}5/day per ad set can't exit learning")

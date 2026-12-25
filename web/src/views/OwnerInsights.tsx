@@ -1,10 +1,12 @@
 /* owner-analytics: "Members and usage" (#/insights), platform owner only. Who signed up, who is using it, how much, what it costs and
    what it earns, from GET /api/owner/insights* (operator_ai/owner_analytics.py; the server refuses members and the public).
-   Test, QA, E2E and demo workspaces are left out of every number unless "Show test accounts" is ticked. Chat text is never shown:
+   Test, QA, E2E and demo workspaces are left out of every number unless "Show test and demo workspaces" is ticked. Chat text is never shown:
    thread titles, counts and times only. A member's detail page opens at #/insights?m=<workspace id>. */
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Card, CardHeader, Demo, ErrorBox, LoadingOrSlow, PageHeader, Stat, useAsync } from "@/components/ui";
+import { ReplyChecks } from "@/components/OwnerReplyChecks";
+import { ReplyReports } from "@/components/OwnerReplyReports";
 import { TestTag, useShowTest } from "@/components/TestFilter";
 import { cn } from "@/lib/utils";
 
@@ -238,16 +240,18 @@ export default function OwnerInsights(_: { me: Me; go: (k: string) => void }) {
   const toggle = (
     <label className="inline-flex items-center gap-2 text-[13px] text-muted-foreground" data-testid="insights-show-test">
       <input type="checkbox" checked={showTest} onChange={(e) => setShowTest(e.target.checked)} />
-      Show test accounts{s.data ? ` (${s.data.test_total})` : ""}
+      Show test and demo workspaces{s.data ? ` (${s.data.test_total})` : ""}
       {/* Real member records by default; once test/demo workspaces are mixed in, say so. */}
-      {showTest && <Demo title="Test and demo accounts are included in these numbers">Includes test accounts</Demo>}
+      {showTest && <Demo title="Test and demo workspaces are included in these numbers">Includes test workspaces</Demo>}
     </label>
   );
   return (
     <>
-      <PageHeader title="Members and usage" subtitle="Who signed up, who is using it, what they use, what it costs you and what it earns. Real members only unless you tick test accounts." actions={toggle} />
+      <PageHeader title="Members and usage" subtitle="Who signed up, who is using it, what they use, what it costs you and what it earns. Real members only unless you tick test workspaces." actions={toggle} />
       {s.error ? <ErrorBox error={s.error} /> : !s.data ? <LoadingOrSlow label="Loading your dashboard…" className="h-44" onRetry={s.reload} /> : <Overview d={s.data} />}
       <Members inc={inc} />
+      <ReplyChecks inc={inc} />
+      <ReplyReports />
       {s.data && (
         <Card>
           <CardHeader title="What isn't recorded" subtitle="So you know what these numbers can't show." />
@@ -258,12 +262,13 @@ export default function OwnerInsights(_: { me: Me; go: (k: string) => void }) {
   );
 }
 
+/** What the checks on each chat reply did. Counts only: which check, how often it changed, blocked or crashed. */
 function Overview({ d }: { d: Summary }) {
   const h = d.headline, f = d.funnel, u = d.usage, r = d.revenue;
   return (
     <>
       <Card data-testid="insights-headline">
-        <CardHeader title="Sign-ups" subtitle={d.test_hidden ? `${d.test_hidden} test or demo accounts are left out.` : undefined} />
+        <CardHeader title="Sign-ups" subtitle={d.test_hidden ? `${d.test_hidden} test or demo workspaces are left out.` : undefined} />
         <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
           <Stat label="Total sign-ups" value={n(h.signups_total)} />
           <Stat label="Today" value={n(h.signups_today)} />

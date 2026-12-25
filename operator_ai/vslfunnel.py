@@ -152,7 +152,8 @@ def wants_funnel(text):
     from .webinarrun import coaching_question
     if coaching_question(t): return False   # 'how do I get more people to watch my VSL?' is coached, not a funnel build
     if re.search(r"\b(?:scripts?|outlines?|hooks?|copy)\b", t, re.I) and not re.search(r"\b(?:funnel|page|site|landing)\b", t, re.I): return False   # 'write my VSL script' is a document, not a funnel
-    return bool(BUILD_VERB.search(t)) or bool(re.search(r"\b(?:vsl|video sales letter)\s+(?:funnel|page|site)\b", t, re.I))
+    from . import build_intent
+    return build_intent.asks(t, r"vsls?|video sales letters?", r"funnels?|pages?|sites?|websites?|landing")   # B3: the verb has to act on the funnel, not on a headline for it
 
 FIELDS = [
     {"key": "offer", "q": 1, "label": "What do you sell?", "ph": "e.g. a 12-week 1:1 fat-loss coaching programme", "required": True},
@@ -2206,8 +2207,8 @@ def chat_turn(turn, tid, user, text, force=False):
             turn.emit({"t": "card", "kind": "vsl_funnel", "funnel": st})
             turn.say(f"Your funnel is live:\n{st['live_url']}\n\nShare that link in your ads, bio or emails. Every application lands in your lead inbox on the card.")
             return True
-        if not pend and not (force or wants_funnel(t)): return False   # force: C-12 routed a paid page build here
-        if not pend:
+        if pend is None and not (force or wants_funnel(t) or ANSWERS_HDR.match(t)): return False   # force: C-12 routed a paid page build here
+        if pend is None:
             pre = prefill(user, t)
             if t and len(t.split()) > 12:   # a detailed ask: pull the answers out of it too
                 pre = merge_answers(t, pre)
@@ -2219,7 +2220,12 @@ def chat_turn(turn, tid, user, text, force=False):
             turn.say("Let's build your VSL funnel. I've filled in what I already know" + (f" ({', '.join(have)})" if have else "") +
                      ". Check the card, fill in anything missing and tap **Build my funnel**, or just reply here in your own words. Say \"use defaults\" for anything you want me to decide.")
             return True
-        if re.match(r"^\s*(?:cancel|stop|never ?mind|forget it)\b", t, re.I): _clear_pending(tid); turn.say("No problem, I've stopped the funnel setup."); return True
+        if not (ANSWERS_HDR.match(t) or DEFAULTS.match(t) or wants_funnel(t)):
+            from . import build_intent
+            out = build_intent.leaves(t)   # B3: "no", "just the headline", "rate this" closes the card; anything they asked for is answered in the normal chat
+            if out: _clear_pending(tid)
+            if out == "stop": turn.say("No problem, I've stopped the funnel setup."); return True
+            if out: return False
         if not (ANSWERS_HDR.match(t) or DEFAULTS.match(t) or wants_funnel(t)):
             if re.search(r"\?\s*$", t) and not re.search(r"[£$€]", t): return False   # a side question: answer normally, the card stays open
             from . import intake_exit as _ix
@@ -2240,6 +2246,11 @@ def chat_turn(turn, tid, user, text, force=False):
         if still == ["result"] and not filled_other and t and not t.endswith("?") and not OTHER_ASK.match(t) and not DEFAULTS.match(t):
             a["result"] = _plain(t, 200)   # the open question is "What result do they get?"; a reply that didn't fill another field is that answer
         miss = missing(a)
+        if miss and a == pend and not ANSWERS_HDR.match(t):   # B3: nothing new in the message, so the same card is not shown again
+            if wants_funnel(t) or DEFAULTS.match(t):
+                turn.say("The funnel card above is still open. I only need " + ", ".join({"offer": "what you sell", "price": "the price", "who": "who it's for", "result": "the result they get"}[k] for k in miss) + ". Say \"stop\" to close it.")
+                return True
+            _clear_pending(tid); return False
         if miss:
             _set_pending(tid, user, a)
             turn.emit(intake_card(a))

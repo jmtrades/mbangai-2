@@ -5,7 +5,7 @@ PRACTICE Meta account (simulated, no real money). Nothing spends without the own
 from . import plurals as _pl
 import re, time, json, subprocess, traceback
 from . import member_context   # P9 #13: the one member-context contract
-from . import agent, db
+from . import agent, cta_dest, db
 
 NOT_ASK = re.compile(r"^\s*(?:how (?:do|to|can|should|would)|should i|what(?:'s| is| are)? (?:the )?(?:best|a good)|why|when should|is it worth|explain)\b", re.I)
 OTHER_CHANNEL = re.compile(r"\b(?:email|e-mail|outreach|dm|dms|webinar|sms|cold|newsletter|linkedin|tiktok|google ads?|youtube ads?)\b", re.I)
@@ -190,7 +190,7 @@ def _propose_launch(turn, sid, user, text, crs):
     turn.say(f"Here's the launch: {summ['adsets']} ad set{'s' if summ['adsets'] != 1 else ''} at {summ['per_adset_txt']} each, {summ['daily_txt']} in total, "
              + (f"starting {summ['start_txt']}, " if summ.get("start_txt") else "") +
              f"ending {summ['end_txt']}, so the most it can ever spend is {summ['max_total_txt']}. {who} and I'll upload the creatives, build the campaign paused, "
-             f"check it, then switch it on. Nothing has been created or spent yet. {_mode_line(ma)}" + _same + _send_note(text))
+             f"check it, then switch it on. Nothing has been created or spent yet. {_mode_line(ma)}" + ("" if spec.get("link") else cta_dest.ASK_PAGE) + _same + _send_note(text))
     return {"tool": "meta_launch", "status": "awaiting_approval", "action": pub["id"], "summary": summ, "final": True}
 
 def t_meta_launch(turn, sid, c, user):

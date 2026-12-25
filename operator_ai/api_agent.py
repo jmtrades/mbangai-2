@@ -521,7 +521,7 @@ def message_regen(tid: int, mid: int, u=Depends(R("mbang"))):
 @router.post("/api/mbang/agent/threads/{tid}/messages/{mid}/feedback")
 def message_feedback(tid: int, mid: int, p: dict = Body(...), u=Depends(R("mbang"))):
     _t(tid, u)
-    try: return {"feedback": agent.feedback(tid, u, mid, int(p.get("rating") or 0), p.get("note") or "")}
+    try: return {"feedback": agent.feedback(tid, u, mid, int(p.get("rating") or 0), p.get("note") or "", str(p.get("reason") or ""))}
     except KeyError: raise HTTPException(404, "not found")
 
 # ---------------- one-sentence assistants ----------------

@@ -14,6 +14,7 @@ tier 'prospect') with its evidence URLs, and one opener per new lead is drafted 
 import json, os, re, time, traceback, urllib.error, urllib.parse, urllib.request
 
 from . import db
+from .clean_text import decode
 
 PROVIDERS = {"brave": "BRAVE_SEARCH_API_KEY", "serpapi": "SERPAPI_API_KEY"}
 NOT_CONNECTED = ("Lead search isn't connected yet, so I haven't searched for anyone and no leads were added. Add leads yourself "
@@ -79,10 +80,10 @@ def search(q, n=10):
     if p == "brave":
         j = _get_retry("https://api.search.brave.com/res/v1/web/search?" + urllib.parse.urlencode({"q": q, "count": n}), {"X-Subscription-Token": key})
         rows = ((j.get("web") or {}).get("results") or [])
-        return [{"title": str(r.get("title") or "")[:200], "url": str(r.get("url") or ""), "snippet": re.sub(r"<[^>]+>", "", str(r.get("description") or ""))[:300]}
+        return [{"title": decode(str(r.get("title") or ""))[:200], "url": str(r.get("url") or ""), "snippet": decode(re.sub(r"<[^>]+>", "", str(r.get("description") or "")))[:300]}
                 for r in rows if str(r.get("url") or "").startswith("http")][:n]
     j = _get_retry("https://serpapi.com/search.json?" + urllib.parse.urlencode({"engine": "google", "q": q, "num": n, "api_key": key}))
-    return [{"title": str(r.get("title") or "")[:200], "url": str(r.get("link") or ""), "snippet": str(r.get("snippet") or "")[:300]}
+    return [{"title": decode(str(r.get("title") or ""))[:200], "url": str(r.get("link") or ""), "snippet": decode(str(r.get("snippet") or ""))[:300]}
             for r in (j.get("organic_results") or []) if str(r.get("link") or "").startswith("http")][:n]
 
 

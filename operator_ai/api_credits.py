@@ -567,7 +567,8 @@ def _read_credits_row(t):
 @router.get("/api/owner/credits")
 def all_credits(u=Depends(R("usage_admin"))):
     _owner_only()
-    tenants = [t for t in tenancy.all_tenants() if not t.get("legacy") and t.get("kind") == "client"]
+    from .buyer import SAMPLE_TID
+    tenants = [t for t in tenancy.all_tenants() if not t.get("legacy") and t.get("kind") == "client" and t["id"] != SAMPLE_TID]   # B10: the same rows as the Members list
     if len(tenants) <= 1:
         out = [_credits_row(t) for t in tenants]
     else:

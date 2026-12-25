@@ -13,7 +13,7 @@ from .config import brand as _brand
 import os
 import re
 import time
-from . import db, llm, tools, index, guardrails, tenancy, voice_style, showwork, full_build
+from . import db, llm, tools, index, guardrails, tenancy, voice_style, showwork, full_build, guard_events
 from .runtime import Run, member_step, scrub
 import contextvars, functools
 
@@ -822,6 +822,7 @@ def _clean(text, ev, allow_refs=True, ads=False, allow_guarantee=False):
         from . import meaning_guard
         return honour(meaning_guard.preserve_final(text or "", t, rescrub=lambda x: _clean_core(x, ev, allow_refs, ads, allow_guarantee)))
     except Exception:
+        guard_events.crashed("build_meaning_guard")
         return honour(t)
 
 AD_KEEP = {"opt_out", "strict_condition", "warning", "retention"}
@@ -853,6 +854,7 @@ def ad_guard(original, cleaned, allow_guarantee=False):
         out = _mg.preserve_final(original or "", cleaned or "", hold=True, rescrub=hold_claims, only=only)
         return honour(out)
     except Exception:
+        guard_events.crashed("build_ad_guard")
         return honour(cleaned)
 
 def _clean_core(text, ev, allow_refs=True, ads=False, allow_guarantee=False):
@@ -1056,7 +1058,7 @@ def render(skill, d, ev, ai, allow_guarantee=False):
             marked = tools.support_citations(body, ev)
             got = [e for e in ev if f"{e['ref']}]" in marked or f"{e['ref']}," in marked]
             if got: body, used = marked, got
-        except Exception: pass
+        except Exception: guard_events.crashed("build_citations")
     if tenancy.is_client():   # live-fixes-4: a member's document never says which lessons it rests on: no [S#], no Sources section, no "No sources cited" note
         from . import attribution as _atn
         body = _atn.no_lessons_text(body)
@@ -1075,7 +1077,7 @@ def _outbound_clean(t):
     try:
         from . import meaning_guard
         t = meaning_guard.preserve_final(o or "", t, rescrub=_outbound_core)
-    except Exception: pass
+    except Exception: guard_events.crashed("outbound_meaning_guard")
     return honour(t)
 def _outbound_core(t):
     from . import voice_style
@@ -1166,7 +1168,7 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
         md, _miss = _cm.finalize(md, clean_request(request or ""))
         if isinstance(meta, dict): meta["missing"] = _miss
         else: meta = {**(meta or {}), "missing": _miss}
-    except Exception: pass
+    except Exception: guard_events.crashed("build_completeness")
     from . import copy_desk as _cds
     md = _cds.honest_slots(md, owner)   # v6 P1-15: edits and rewrites too, not only first builds
     if tenancy.is_client():   # P9 addendum L1/L3: a member's saved deliverable never carries a bracketed placeholder (AI or template)
@@ -1178,14 +1180,14 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
         try:   # P1-3: one currency per offer: the member's symbol in this request, else the profile's (a relabel, never a conversion)
             from . import member_context as _mcc
             md = _mcc.one_offer_currency(md, _mcc.offer_currency(_p, request or None), request or None, _mcc.own_words(_p))
-        except Exception: pass
+        except Exception: guard_events.crashed("build_currency")
         try:   # P9 #13: every member asset says, in plain words, which of their facts it was built from (names, never values)
             from . import member_context as _mc
             _cx = _mc.get(owner, _mc.purpose_for(skill), client_id=(meta or {}).get("client_id"))
             md = _mc.stamp(md, _cx); meta = {**(meta or {}), "built_from": _cx["built_from"], "context_used": _cx["used"],
                                              **({"built_for_client": _cx["client"]["id"]} if _cx.get("client") else {})}
         except LookupError: raise
-        except Exception: pass
+        except Exception: guard_events.crashed("build_stamp")
     else:   # R10: the owner workspace too. Ad work is written in the account's currency (the profile's, else the ad account's), never the lessons' dollars
         try:
             from . import member_context as _mcu
@@ -1194,7 +1196,7 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
             if _cur:
                 md = _mcu.ad_budget_currency(md, _cur)   # v5 P1-2: ad budgets and costs only; revenue, prices and goals keep their symbol
                 meta = {**(meta or {}), "currency": _cur}
-        except Exception: pass
+        except Exception: guard_events.crashed("build_currency")
     if "_" in md:   # t980u: no lone italic mark dangling at the end of a plain line
         from . import stat_guard as _sg3; md = _sg3.stray_marks(md)
     if skill in ("sales_call", "growth_setter") and "_(add " in md:   # t980u: a call script has at most two fill-in slots and no numbered question is a slot
@@ -1203,7 +1205,7 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
         from . import stat_guard as _sg6; md = _sg6.dedupe_questions(md)
     try:   # t980u: "Here are 8 ... openers" above a list of 3 says 3
         from . import count_fix as _cf; md = _cf.fix(md)
-    except Exception: pass
+    except Exception: guard_events.crashed("build_count")
     if "_(add " in md:   # t980u: a fill-in slot alone on its line never renders glued to the next sentence
         from . import stat_guard as _sg2; md = _sg2.slot_spacing(md)
     src = [{**{k: e.get(k) for k in ("ref", "title", "method", "kind", "file", "lines", "quote")},
@@ -1217,7 +1219,7 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
         md = md.rstrip("\n") + "\n\n_" + UNCITED + "_\n"
     try:   # audit 596beae5 items 10/11: every saved piece (builders and roles alike): stored facts only, a lead is never the business or the sender
         from . import member_facts as _mf596; title, md = _mf596.guard_deliverable(title, md, owner, request, skill)
-    except Exception: pass
+    except Exception: guard_events.crashed("build_member_facts")
     title, md = (_ct.finish(clean_request(title)) or _skill_title(skill)), _ct.finish(md)
     request = _dreq.display_request(_dreq.ASKED.get() or request, title)   # v5 P0-6: the member's words, never the evidence or rules the builder was given
     if isinstance(meta, dict):
@@ -1372,7 +1374,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
         try: md = no_capacity_claims(md, f"{text} {ctx_line or ''} {_profile_text(user.get('username', ''))}")
         except Exception:
             from . import swallowed as _sw
-            _sw.note("mbang.no_capacity_claims")
+            _sw.note("mbang.no_capacity_claims"); guard_events.crashed("build_capacity_claims")
         if ai:   # fix-all P0-4: exactly N parts for an explicit count (continuation calls fill the gaps)
             md = r.tool("complete_parts", {"skill": k}, lambda sk=sk, md=md, ev=ev, wctx=wctx: fill_parts(sk, md, text, ev, wctx.strip(), r), plan_idx=None,
                         summarize=lambda o: {"chars": len(o or "")}) or md
@@ -1389,7 +1391,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
                 if _aw: meta["audience_fixed"] = _aw; r.note(f"Audience: {_pl.n(_aw, 'mention')} of 'business owners' reworded; this offer is for the public, not for businesses.")
         except Exception:
             from . import swallowed as _sw
-            _sw.note("mbang.business_fit")
+            _sw.note("mbang.business_fit"); guard_events.crashed("build_business_fit")
         if k in ("retention", "offer", "client_plan", "onboarding", "fulfilment"): md = _unset_prices(md)
         if k in ("icp", "offer"):   # Packages 04/05: structured CPO / offer check with provenance; hypothetical figures and the retention leap never read as facts
             try:
@@ -1397,7 +1399,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
                 md, meta["positioning"] = r.tool("positioning.finish", {"skill": k}, lambda k=k, md=md: positioning.finish(k, md, user.get("username", ""), text), plan_idx=None,
                                                  summarize=lambda o: {"archetype": o[1].get("archetype"), "unknowns": len(o[1].get("unknowns") or []), "refused": len(o[1].get("refused") or [])})
             except Exception as e:
-                r.note(f"Positioning check skipped ({type(e).__name__}).")
+                r.note(f"Positioning check skipped ({type(e).__name__})."); guard_events.crashed("build_positioning")
         if k == "media_buying" and meta.get("practice_build"):
             b = meta["practice_build"]
             md = md.replace("\n## Sources", "\n## Practice build (mock account)\n\n" + f"Campaign **{b['campaign']['name']}** · ABO · PAUSED\n\n" + "\n".join(
@@ -1410,7 +1412,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
                 ws = _mg.preserve_final(ws0, ws, rescrub=lambda x: _deoutcome(_deproof(_scrub_claims(x))))
             except Exception:
                 from . import swallowed as _sw
-                _sw.note("mbang.meaning_guard")
+                _sw.note("mbang.meaning_guard"); guard_events.crashed("build_meaning_guard")
             if k in ADS_KEYS: ws = _de_before_after(ws)
             ws = _tidy(ws)
             md = md.replace("\n## Sources", "\n" + ws + "\n## Sources", 1) if "\n## Sources" in md else md.replace("\n---\n_AI-generated", "\n" + ws + "\n---\n_AI-generated", 1)
@@ -1455,7 +1457,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
                 md, _gone = _gr.ground(md, f"{_member_words(text)} {_profile_text(user.get('username', ''))}", clean_request(text))
                 if _gone: meta["ungrounded_removed"] = len(_gone); r.note(f"Took out {_pl.n(len(_gone), 'offer detail')} nobody supplied (length, inclusions, scarcity or a result on a clock).")
             except Exception:
-                import traceback; traceback.print_exc()
+                guard_events.crashed("build_grounding")
         # v5 P0-7: every build, the owner workspace included. P9 addendum L1: pages and funnels built from md get the member's values too, not brackets.
         from . import fallback as _fb   # Outbound queue drafts are NOT filled: CONTENT_HOLE must still hold a draft with a hole back.
         from . import copy_repair as _crp   # v5 P1-7: a hook that stops mid-sentence is written again, before the claim checks read it

@@ -182,6 +182,9 @@ def upload(user, name, b64, thread_id=None):
     from . import upload_guard
     upload_guard.check(data)   # a listed malware signature: ValueError -> 400, nothing parsed, stored or shown back
     text, method = parse(name, data)
+    if method not in ("json", "csv"):
+        from .clean_text import decode
+        text = decode(text)   # A5
     upload_guard.check(text)
     text = scrub(re.sub(r"[ \t]+\n", "\n", text or "")).strip()[:100000] if text else ""
     status = "ok" if text else ("unsupported" if method == "unsupported" else "no_text")

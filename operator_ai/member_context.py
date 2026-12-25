@@ -334,6 +334,9 @@ def _own_profile(user, settings_fallback=True):
         for src, dst in SETTINGS_MAP:
             if not _filled(d.get(dst)) and _filled(b.get(src)) and not workers.is_seed(b.get(src)): d[dst] = _t(b.get(src), 600)
     except Exception: pass
+    if _filled(d.get("goal_90d")):   # A6.1: a goal the member said was a client's is not theirs, wherever it was saved
+        from . import whose_fact
+        if whose_fact.holds(str(d["goal_90d"]), whose_fact.foreign(u)): d.pop("goal_90d")
     return d
 
 

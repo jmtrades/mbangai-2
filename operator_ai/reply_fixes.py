@@ -18,13 +18,20 @@ def early(turn, text, user, tid=None):
     """True = answered here (the caller finishes the turn)."""
     try:
         from . import brand_copy
-        a = brand_copy.identity_answer(text)
+        from .agent import _member_facing
+        a = brand_copy.identity_answer(text, member=_member_facing(user))
         if a:
             turn.emit({"t": "plan", "how": "identity", "tools": []}); turn.say(a); return True
     except Exception: traceback.print_exc()
     try:
         from . import made_today
         if made_today.chat_turn(turn, text, user): return True
+    except Exception: traceback.print_exc()
+    try:   # B7: "can you make slides in PowerPoint or Canva?" is answered from what this workspace can really do
+        from . import can_do
+        a = can_do.answer(text)
+        if a:
+            turn.emit({"t": "plan", "how": "capability", "tools": []}); turn.say(a); return True
     except Exception: traceback.print_exc()
     try:   # QA batch 1: cancel / refund / password / data export get the app's own answer, never business coaching (free, no model)
         from . import account_help
@@ -41,7 +48,11 @@ def finish(turn):
     try:
         from . import capability_copy as cc
         text = cc.explain_nothing_sent(cc.true_capability(text))
+        from . import can_do, turn_evidence
+        text = turn_evidence.switched("can_do", text, can_do.true(text))   # B7: decks do come as PowerPoint and PDF; Canva only when it's connected
         if cc.active_service(): text = cc.service_tone(text)
+        from . import voice_style
+        text = voice_style.not_a_person(text, turn)
     except Exception: traceback.print_exc()
     try:
         from . import coach_fix

@@ -4,6 +4,7 @@ import contextvars
 import hashlib
 import json
 import logging
+import os
 import re
 import threading
 import time
@@ -128,6 +129,36 @@ MISSING = {
     "sales": "I can’t verify sales for the current client. Share their closed deals for the same period or connect their CRM.",
     "metric": "I don't have verified figures for that. Please share the report and date range or connect the account.",
 }
+
+
+# A5: what is asked for, once, after the reply. A refusal never lands inside an ad, a slide or a list.
+ASK_FOR = {
+    "url": "The original link for the source I left out: I couldn't verify it.",
+    "tool": "The source itself, or a connection to the account, for the part I left out: I couldn't verify it.",
+    "media": "A transcript or a readable copy of the recording: I couldn't verify what it says.",
+    "metric": "The real numbers for the figures I left out, with the date range: I don't have verified figures for them.",
+    "sales": "The current client's closed deals for the same period: I can’t verify their sales.",
+}
+NEEDS = "What I need from you:"
+
+
+def _without(text, original):
+    """Take out what a dropped sentence leaves behind: an empty bullet, a bare list number, a label with nothing after it, a gap in the count."""
+    was = {x.strip() for x in original.split("\n")}
+    lines = []
+    for line in text.split("\n"):
+        bare = line.strip()
+        if bare not in was and re.fullmatch(r"(?:[-*•>]+|\d{1,3}[.)]|\W{0,6})\s*", bare) and not re.fullmatch(r"-{3,}|", bare): continue
+        if bare not in was and re.fullmatch(r"(?:[-*•>]\s+|\d{1,3}[.)]\s+)?\**[A-Z][\w /&'-]{1,40}:?\**:?", bare) and ":" in bare: line = line.rstrip() + " [your own figures or proof here]"
+        lines.append(line.rstrip() if bare not in was else line)
+    out = re.sub(r"\n{3,}", "\n\n", "\n".join(lines))
+    try:
+        from . import completeness
+        out = completeness.repair(out)
+    except Exception:
+        from . import guard_events
+        guard_events.crashed("completeness")
+    return out
 
 
 # Sales for a different business and directives in a quoted page cannot be used
@@ -294,6 +325,87 @@ def identifier(value):
     return hashlib.sha256(str(value).encode()).hexdigest()[:16]
 
 
+# ---- A4: the ledger. Every figure the turn can stand behind has a source; every completed action has a receipt.
+SOURCES = ("member_said", "saved_profile", "tool_result", "computed", "labelled_hypothetical")
+_THING = (r"(?:clients?|customers?|members?|leads?|calls?|bookings?|appointments?|students?|sales|followers?|subscribers?|deals?|registrants?|registrations?|"
+          r"attendees|prospects?|sign-?ups?|orders?|patients?|(?:show|close|closing|conversion|booking|open|click|reply|opt-?in)(?:[- ]?(?:up|through))?(?:\s+rates?)?)")
+_RAW = r"(?:[$£€]\s?\d[\d,]*(?:\.\d+)?\s?[kKmM]?|\d[\d,]*(?:\.\d+)?(?:\s?%|[xX]\b|[kKmM]\b)?)"
+_N = "(?P<n>" + _RAW + ")"
+_NEAR = r"(?:\s+(?!(?:best|top|warmest|latest|first|next|oldest|hottest|favou?rite|to|or|and)\b)[a-z-]+){0,2}?\s+" + _THING + r"\b"
+_HAS = (r"\b(?:you(?:['’]ve| have)?\s+(?:(?:currently|already|now|just|only|recently)\s+)?(?:have|had|got|get|book(?:ed)?|closed?|ran|run|signed|sold|made|make|took|spen[dt]|average[d]?|convert(?:ed)?|earn(?:ed)?)|"
+        r"you(?:['’]re| are| were)\s+(?:(?:currently|already|now|only)\s+)?(?:at|on|getting|booking|closing|running|making|doing|averaging|spending|converting|sitting at)|"
+        r"your\s+(?:[a-z-]+\s+){1,4}(?:is|are|was|were|sits? at|runs? at|of))\s+(?:(?:about|around|roughly|over|only|just|currently|at|a|an|the)\s+)*")
+MEMBER_FACT = re.compile(_HAS + _N + r"(?P<after>" + _NEAR + r")?|\b(?:your|those)\s+(?P<m>" + _RAW + r")" + _NEAR
+                         + r"|(?:^|[,(]\s*)(?:so\s+|and\s+)?(?:at|with|based on|given|from)\s+(?:(?:about|around|roughly|a|an|the|your)\s+)*(?P<b>" + _RAW + r")" + _NEAR, re.I)
+_FRAMED = re.compile(r"\b(?:if|would|could|should|can|might|may|aim(?:ing)?|targets?|goals?|want|needs?|once|until|examples?|assum\w*|suppos\w*|say|let['’]?s|imagine|hypothetical\w*|e\.g\.|typical(?:ly)?|"
+                     r"benchmarks?|usually|often|plan(?:ning)? for|start with|test|cap|limit|up to|at least|minimum|next|will|you['’]ll|to (?:get|hit|reach)|illustrative|placeholder|whether|unless|when)\b|\?\s*$", re.I)
+# "A good show rate is 60% or more" is advice about rates, not a claim about theirs
+_BENCHMARK = re.compile(r"^\W*(?:a|an|the)\s+(?:good|healthy|strong|typical|normal|solid|decent|reasonable)\s+(?!.{0,60}\b(?:you|your|our|client'?s?)\b)", re.I)
+_GOAL_IS = re.compile(r"\byour\s+(?:[\w-]+\s+){0,2}(?:goal|target)\s+(?:is|was|of|sits at)\b", re.I)
+_READ_ALL = re.compile(r"\bI(?:['’]ve| have)?\s+(?:now\s+|just\s+|successfully\s+)?(?:(?:fully|completely|thoroughly)\s+(?:read|parsed|processed|reviewed|analy[sz]ed|stored)|"
+                       r"(?:read|parsed|processed|reviewed|analy[sz]ed|gone\s+through|been\s+through|stored)\b[^.?!\n]{0,30}\b(?:all|every|entire|whole|full|complete)\b)", re.I)
+_COPY_ASK = re.compile(r"\b(?:write|draft|script|rewrite|give me|make|create|need|translate)\b.{0,60}\b(?:ads?|emails?|posts?|hooks?|scripts?|captions?|headlines?|copy|dms?|texts?|sms|vsl|letters?|sequence|bio|tagline|subject lines?)\b", re.I | re.S)
+_WORDS = {w: str(i) for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split())}
+
+
+def magnitude(raw):
+    """'$5k' -> 5000.0, '40%' -> 40.0, '1,200' -> 1200.0"""
+    m = re.match(r"[$£€]?\s*(\d[\d,]*(?:\.\d+)?)\s*(bn|[km])?", str(raw).strip(), re.I)
+    return float(m[1].replace(",", "")) * {"k": 1e3, "m": 1e6, "bn": 1e9}.get((m[2] or "").lower(), 1) if m else None
+
+
+def _unit(raw):
+    raw = str(raw); return "%" if "%" in raw else next((c for c in "$£€" if c in raw), "x" if raw[-1:].lower() == "x" else "")
+
+
+def switched(name, before, after):
+    """`after` when the checks are on. In shadow the change is only recorded, and off keeps `before`: every new check that rewrites a reply has the one switch."""
+    if after == before or ledger_mode() == "on": return after
+    if ledger_mode() == "shadow":
+        from . import guard_events
+        guard_events.record(name, "shadow", "would_change")
+    return before
+
+
+def ledger_mode():
+    """on (default) | shadow: record what would change and change nothing | off."""
+    v = os.environ.get("OPERATOR_TURN_LEDGER", "on").strip().lower()
+    return v if v in ("on", "shadow", "off") else "on"
+
+
+_CREDITS = re.compile(r"((?:\d[\d,]*(?:\.\d+)?\s*(?:-|–|to|/|or|and)\s*)*\d[\d,]*(?:\.\d+)?)\s*\**\s*credits?\b(?!\s+(?:score|card|hours?|union))", re.I)
+
+
+def _credit_figures(text):
+    out = set()
+    for m in _CREDITS.finditer(text or ""):
+        if re.search(r"\b(?:cpd|cpe|ceu?|college|university|store|course|tax|academic)\s*$", text[max(0, m.start() - 14):m.start()], re.I): continue
+        out |= {float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", m[1]) if x.strip(",")}
+    return out
+
+
+def _credit_book():
+    """Every credit figure the app itself publishes: actions, caps, plans, packs, and what this workspace has left."""
+    from . import credits, price_book, usage
+    out = set()
+    def walk(v, key=""):
+        if isinstance(v, dict): [walk(x, k) for k, x in v.items()]
+        elif isinstance(v, (list, tuple)): [walk(x, key) for x in v]
+        elif type(v) in (int, float) and ("credit" in key or key in ("balance", "available")): out.add(float(v))
+    walk({k: v for k, v in (price_book.view() or {}).items() if k != "cost_basis"})
+    for f in (usage.chat_cap, usage.web_cap, usage.page_read_cap, usage.answer_cap, lambda: credits.cost("media_render", 1)):   # media_render: what one image or video render charges
+        try: out.add(float(f()))
+        except Exception: continue
+    try: walk(credits.balance() or {})
+    except Exception:
+        from . import guard_events
+        guard_events.crashed("credit_balance")
+    return out
+
+
+_OF_PAIR = re.compile(r"(?<![\w.,/£$€-])(\d{1,3}(?:,\d{3})+|\d+)\s+(?:out\s+)?of\s+(?:the\s+|your\s+|my\s+|our\s+|those\s+|these\s+)?(\d{1,3}(?:,\d{3})+|\d+)(?![\w%]|[.,]\d)", re.I)
+
+
 class Evidence:
     def __init__(self, thread_id, *, member=True):
         from . import tenancy
@@ -321,25 +433,166 @@ class Evidence:
         self.course = self.docs = 0
         self.model = "none"
         self.lock = threading.RLock()
+        self.facts, self.receipts = {}, []     # A4: (value, unit) -> sources; what was really done, with its object and tool
+        self.copy_ask = False                   # the reply is a piece of copy: its "you" is the reader, not the member
+        self.withheld, self.whole, self.needs = [], "", {}
+        self.docs = ()                          # B1: the files this chat is about, with how many pages were really read
+        self.credits_made_up = set()            # B7: credit figures the model wrote that nothing gave it
+        self.asked = ""
+        self.pairs_said = {}                    # B6: {count: {what the member said it is out of}}
+        self.cuts = []                          # B5: the last words of an answer that stopped at the length limit and could not be finished
+        self.heard = []                         # B8: what the member typed, to see which number they gave for what
+        self.past = None                        # A6.3: () -> (what this member said or saved, is this their first chat); read only when a reply claims a shared past
+        self.foreign = {}                       # A6.1: {value: whose} figures that belong to a client, not to who this reply is about
+
+    def fact(self, raw, source):
+        """One typed entry: {value, unit, source, client_id, thread_id}. Figures of another client never get in (member_input drops them)."""
+        v = magnitude(raw)
+        if v is None or source not in SOURCES or len(self.facts) > 4000: return
+        self.facts.setdefault((v, _unit(raw)), set()).add(source)
+
+    def entries(self):
+        from . import member_context
+        c = member_context.FOR_CLIENT.get()
+        cid = identifier(c.get("id")) if isinstance(c, dict) and c.get("id") else None
+        return [{"value": v, "unit": u, "source": s, "client_id": cid, "thread_id": self.thread_id} for (v, u), ss in self.facts.items() for s in sorted(ss)]
+
+    def act(self, kind, object_id="", status="done", tool="", count=1):
+        """A receipt: written by the code that did it, never from a label, a plan or the reply."""
+        with self.lock: self.receipts.append({"kind": str(kind), "object_id": str(object_id or ""), "status": status, "tool": str(tool or ""), "count": int(count or 1)})
+
+    def done(self, kind=None):
+        return [r for r in self.receipts if r["status"] == "done" and (kind is None or r["kind"] == kind)]
+
+    def backs(self, raw):
+        """This figure is the member's, a tool's, or a sum of theirs that works out."""
+        n = magnitude(raw)
+        if n is None: return True
+        have = {v for (v, _), s in self.facts.items() if s & {"member_said", "saved_profile", "tool_result", "computed"} and v not in self.foreign}
+        if n in have: return True
+        near = lambda x: abs(x - n) <= max(0.005 * abs(n), 0.051 if n % 1 else 0.5 if n > 10 else 1e-9)
+        base = sorted(have)[:40]
+        for a in base:
+            if n > 10 and any(near(a * k) or near(a / k) for k in (4, 4.33, 12, 52, 7, 30)): return True
+            for b in base:
+                if b and (near(a - b) or near(a / b) or near(a * b / 100) or near(100 * a / b) or (n > 10 and (near(a * b) or near(a + b)))): return True
+        return False
+
+    def overread(self, part):
+        """"I've read all 114 pages", "fully read, parsed and stored": true only when every page of every file here was read."""
+        if not _READ_ALL.search(part) or EXAMPLE.search(part): return ""
+        from . import uploads
+        short = next((d for d in self.docs or () if d.get("truncated") or d.get("partial") or not d.get("words")), None)
+        if not short: return ""
+        return uploads.read_note(short) or f"I could only read part of {short.get('name') or 'that file'}."
+
+    def shared(self, part):
+        """"You told me", "we discussed", "your spot is confirmed": kept only when this member's own records hold it."""
+        from . import shared_history as SH
+        if ledger_mode() == "off" or self.copy_ask or self.past is None or EXAMPLE.search(part) or not any(rx.search(part) for rx in (SH.LEAD, SH.SAID, SH.PAST, SH.STATUS, SH.THEIRS, SH.EVENT)): return part
+        if SH.STATUS.search(part) and any(re.search(r"book|calend|appoint|call|queue|approv", str(k), re.I) for k in [*self.ok, *(r["kind"] for r in self.done())]): return part   # read from the calendar this turn
+        if callable(self.past): self.past = self.past()
+        kept = SH.fix(part, *self.past)
+        if kept != part and ledger_mode() == "shadow":
+            from . import guard_events
+            guard_events.record("shared_history", "shadow", "history")
+            return part
+        return kept
+
+    def model_wrote(self, prompt, out):
+        text = out if isinstance(out, str) else json.dumps(out, ensure_ascii=False, default=str) if out else ""
+        if "credit" not in text.lower(): return
+        self.credits_made_up |= _credit_figures(text) - _credit_figures(prompt)
+
+    def credit_price(self, sentence):
+        """The model's own idea of a price in credits -> the app's real quote. A figure from the price book, the balance or this turn's quote stands."""
+        if not self.credits_made_up or "credit" not in sentence.lower(): return ""
+        if self.copy_ask and not re.search(r"\b(?:costs?|charged?|uses?|takes?|needs?|price|total|up to|will be|would be|that['’]?s|estimate)\b", sentence, re.I): return ""   # "500 free credits" in the member's own ad
+        bad = _credit_figures(sentence) & self.credits_made_up
+        if not bad: return ""
+        from . import chat_quote
+        try: q = chat_quote.quote(self.asked)
+        except Exception: q = {}
+        if not bad - _credit_book() - {float(q.get("credits_max") or 0), float(q.get("render") or 0)}: return ""
+        if q.get("render") or q.get("action") or q.get("web_task") or chat_quote.PLANNER.search(self.asked): return q["label"]
+        return "The app works out the credit price and shows it to you before anything bigger than a normal reply runs."
+
+    def own_sum(self, pair, clause):
+        """"63% (22 of 35)": the member's own two counts, next to the rate they work out to, are the working and not one more claim."""
+        n, d = (magnitude(x) for x in (pair[1], pair[2]))
+        if not d or not all(any(v == x and "member_said" in s and v not in self.foreign for (v, _), s in self.facts.items()) for x in (n, d)): return False
+        return any(abs(float(p) - 100 * n / d) <= 0.51 for p in re.findall(r"(\d+(?:\.\d+)?)\s?%", clause))
+
+    def wrong_pair(self, sentence):
+        """"22 of 249" when the member said 22 of 35, and 249 counts something else. -> their own pair in one line, or ''."""
+        if self.copy_ask or not self.pairs_said or EXAMPLE.search(sentence): return ""
+        for m in _OF_PAIR.finditer(sentence):
+            n, d = int(m[1].replace(",", "")), int(m[2].replace(",", "")); theirs = self.pairs_said.get(n)
+            if n < 3 or not theirs or d in theirs or not any(v == d and "member_said" in s for (v, _), s in self.facts.items()): continue
+            base = max(theirs)
+            if base < n: continue
+            return f"You told me {n} of {base}, which is {100 * n / base:.1f}%."
+        return ""
+
+    def misplaced(self, sentence):
+        """States a figure that belongs to a different business, without naming that business."""
+        if not self.foreign: return False
+        from . import whose_fact
+        low = sentence.lower()
+        return any(v in self.foreign and self.foreign[v].lower() not in low for _, v in whose_fact.figures(sentence))
+
+    def swapped(self, label, rest):
+        """A figure the member gave for one thing, shown as another thing they also gave a figure for."""
+        m = re.search(r"\d[\d,.]*\s?%", rest)
+        return bool(m and any(m[0].replace(" ", "") in t.replace(" ", "") for t in self.heard) and not self.said_beside(label, rest)
+                    and any(self.said_beside(label, n) for t in self.heard for n in re.findall(r"\d+(?:\.\d+)?(?=\s?%)", t)))
+
+    def said_beside(self, label, rest):
+        """The member gave every figure in this row, for this thing: "40% show" backs "Show rate: 40%", never "Close rate: 40%"."""
+        from .example_numbers import STAGE
+        stage = re.search(rf"\b{STAGE}\b", label, re.I); want = re.findall(r"\d[\d,]*(?:\.\d+)?", rest)
+        if not stage or not want: return False
+        stem = re.escape(stage[0][:4]); gap = r"(?:(?!\b(?:and|but|then)\b)[^\d.,\n]){0,25}?"   # within one clause: "40% show and I close 25%" is two facts
+        return all(any(re.search(rf"(?<![\d.]){re.escape(n)}(?![\d.]*\d){gap}\b{stem}|\b{stem}\w*{gap}(?<![\d.]){re.escape(n)}(?![\d.]*\d)", t, re.I) for t in self.heard) for n in want)
+
+    def unproven(self, sentence):
+        """A figure stated as a fact about the member that nothing on this turn supports. Advice, examples, targets and questions pass."""
+        if self.copy_ask or not re.search(r"\d", sentence) or EXAMPLE.search(sentence): return False
+        for m in MEMBER_FACT.finditer(sentence):
+            raw = m["n"] or m["m"] or m["b"]
+            if _GOAL_IS.search(sentence[:m.end()]) and re.search(r"[$£€]|\d\s?[kKmM]\b", raw) and not self.backs(raw): return True   # "your goal is £427K": theirs only if they said it
+            if m["n"] and not m["after"] and not re.search(r"[$£€%]|\dx$", raw, re.I): continue   # "your page is 3 sections", "you have 2 options"
+            if _FRAMED.search(sentence[:m.end()]) or sentence.rstrip().endswith("?"): continue
+            if not self.backs(raw): return True
+            for more in re.finditer(r"(?:,|\band\b|\bwith\b)\s+(?:a\s+|an\s+)?" + _N + _NEAR, sentence[m.end():m.end() + 90], re.I):
+                if not self.backs(more["n"]): return True
+        return False
 
     def member_input(self, text, *, current=False):
         """Keep prior messages as evidence only for their stated facts. Compute simple
         rates from a single labelled period, never across messages or clients."""
         if current and isinstance(text, str):
+            self.asked = text[:2000]
             from . import question_gate
             latest = re.split(r"\b(?:latest|current)(?: request| question)?\s*:\s*", text, flags=re.I)[-1]
             correction = question_gate.correction(latest)
             self.no_script = bool(correction and correction[0] == "script")
             if self.no_script: self.recovery = question_gate.recovery(correction[1])
+            self.copy_ask = bool(_COPY_ASK.search(text[:1500]))
             self.switched = bool(_SWITCH.search(text) or _FOREIGN.search(text) and _ACTIVE.search(text))
         if not current and self.switched:
             return
         scoped = in_scope(text)
+        self.heard.append(scoped[:4000])
+        for m in _OF_PAIR.finditer(scoped): self.pairs_said.setdefault(int(m[1].replace(",", "")), set()).add(int(m[2].replace(",", "")))
         if _FOREIGN.search(text or ""):
             self.out_of_scope.update(numbers(text) - numbers(scoped))
         # Keep links supplied in questions, but do not treat a goal, a hypothetical
         # or a suggested figure in a question as a measured result.
         self.sources.update(urls(scoped))
+        for n in NUMBER.findall(_mask_periods(URL.sub("", scoped))): self.fact(n, "member_said")
+        for w in re.findall(r"[a-z]+", scoped[:4000].lower()):
+            if w in _WORDS: self.fact(_WORDS[w], "member_said")
         observed = "\n".join(part for part in SPLIT.split(scoped) if not _NOT_OBSERVED.search(part))
         observed = _ZERO.sub("0 ", observed)
         if _COMPETITOR.search(observed) and NUMBER.search(observed):
@@ -370,6 +623,7 @@ class Evidence:
         # Keep webinar registrations separate from booked sales calls.
         if not re.search(r"\b(?:webinars?|registrations?|attendees)\b", scoped, re.I):
             scoped = re.sub(r"\battended\b", "showed", scoped, flags=re.I)
+            if re.search(r"\b(?:showed|calls?)\b", scoped, re.I): scoped = re.sub(r"\b(\d[\d,]*)\s+(?:of\s+(?:them|those)\s+)?(?:bought|purchased|signed\s+up|joined|paid|said\s+yes|became\s+(?:a\s+)?clients?)\b", r"\1 closed", scoped, flags=re.I)
         try:
             data = measured_funnel.from_message(scoped)
             # Preserve the original checks for ranges and multiple windows.
@@ -380,13 +634,18 @@ class Evidence:
         calls = data.get("outbound", {})
         ads = data.get("ads", {})
         if calls.get("booked") and 0 <= calls.get("showed", -1) <= calls["booked"]:
-            pct = round(100 * calls["showed"] / calls["booked"], 2)
-            self.remember(f"show rate {pct:g}%. Attendance {pct:g}%.")
+            rate = 100 * calls["showed"] / calls["booked"]
+            for pct in {round(rate, 2), round(rate, 1), round(rate)}:   # the sum, and the same sum as anyone would say it
+                self.remember(f"show rate {pct:g}%. Attendance {pct:g}%.", source="computed")
+        if calls.get("showed") and 0 <= calls.get("closed", -1) <= calls["showed"]:   # B6
+            rate = 100 * calls["closed"] / calls["showed"]
+            for pct in {round(rate, 2), round(rate, 1), round(rate)}: self.remember(f"close rate {pct:g}%.", source="computed")
+        if calls.get("closed"): self.remember(f"closed {calls['closed']:g} deals. {calls['closed']:g} sales.")
         if ads.get("leads") and "spend" in ads:
             currency = re.search(r"[$£€]", scoped)
             prefix = currency[0] if currency else ""
             cost = round(ads["spend"] / ads["leads"], 2)
-            self.remember(f"CPL {prefix}{cost:.2f}. CPL {prefix}{cost:g}.")
+            self.remember(f"CPL {prefix}{cost:.2f}. CPL {prefix}{cost:g}.", source="computed")
 
         self.current_metrics.update(self.measured)
 
@@ -401,19 +660,19 @@ class Evidence:
             if _SWITCH.search(text) or _FOREIGN.search(text) and _ACTIVE.search(text):
                 self.switched = True
 
-    def remember(self, facts, *, background=False, public=False):
+    def remember(self, facts, *, background=False, public=False, source=""):
         if not facts or (background and self.switched): return
         # Don't flatten unrelated fields: the price of an offer is not ad spend,
         # and a calendar count does not establish a lead count.
         if isinstance(facts, (list, tuple)):
-            for row in facts: self.remember(row, background=background, public=public)
+            for row in facts: self.remember(row, background=background, public=public, source=source)
             return
         if isinstance(facts, dict):
             for key, value in facts.items():
                 if isinstance(value, (dict, list, tuple)):
-                    self.remember(value, background=background, public=public)
+                    self.remember(value, background=background, public=public, source=source)
                 elif isinstance(value, (str, int, float)):
-                    self.remember(f"{_metric_label(str(key))} {value}", background=background, public=public)
+                    self.remember(f"{_metric_label(str(key))} {value}", background=background, public=public, source=source)
             return
         if not isinstance(facts, str): return
         with self.lock:
@@ -424,6 +683,8 @@ class Evidence:
                 if background and _NOT_OBSERVED.search(part): continue
                 vals = numbers(part)
                 values.update(vals)
+                if not public:
+                    for n in vals: self.fact(n, source or "member_said")
                 if vals:
                     for clause in metric_clauses(part):
                         for key, val in _pairs(clause):
@@ -443,7 +704,7 @@ class Evidence:
             if name == "photo_placement" and isinstance(facts, dict) and type(facts.get("position")) is int and type(facts.get("removed")) is bool:
                 self.photo_receipts.add((facts["position"], facts["removed"]))
             if name in READ or name == "site":
-                self.remember(facts, public=name in WEB)
+                self.remember(facts, public=name in WEB, source="tool_result")
                 if name in DATA and isinstance(facts, dict):
                     if name == "crm_contacts" and type(facts.get("count")) is int:
                         self.remember(f"{facts['count']} contacts")
@@ -490,6 +751,7 @@ class Evidence:
         from . import exec_hub
         area, op = action.get("area"), action.get("op")
         if not isinstance(area, str) or not isinstance(op, str): return
+        self.act({"send": "sent", "post": "published", "publish": "published", "spend": "launched"}.get((action.get("summary") or {}).get("gate"), "updated"), action.get("id"), tool=f"{area}.{op}")
         if op not in exec_hub.AREAS.get(area, {}).get("ops", {}) or exec_hub.is_read(area, op, action.get("payload")):
             return
         if area in {"booking", "microsoft_calendar"} or (area == "ghl_full" and op == "book"):
@@ -521,6 +783,9 @@ class Evidence:
                 required_writes.add("ads_write")
             if required_writes:
                 return "" if all(k in self.ok for k in required_writes) else "write"
+            from . import action_claims
+            if action_claims.COPY_NOUN.search(target) and not action_claims.FILE_NOUN.search(target) and action_claims.body_words(self.whole, sentence) >= 12:
+                return ""   # "I've created 5 hooks" with the hooks in this reply
             return "" if self.ok & WRITE else "write"
 
         # Each named read must have succeeded on this turn. Checking a CRM
@@ -630,7 +895,17 @@ class Evidence:
             self.gate, self.reason = "rewritten", reason
         return match["head"] + "null"
 
-    def check(self, text):
+    def _refuse(self, reasons, kept, streaming):
+        """The reply with the unsupported sentences gone and, once, what would settle them."""
+        for r in reasons: self.needs.setdefault(r, None)
+        if streaming: return kept
+        if len(re.findall(r"\w+", kept)) < 4: return " ".join([kept.strip()] * bool(kept.strip()) + [MISSING[r] for r in self.needs])
+        said = [MISSING[r] for r in self.needs if r not in ASK_FOR]; ask = [ASK_FOR[r] for r in self.needs if r in ASK_FOR]
+        tail = said + ([f"{NEEDS} {ask[0][0].lower() + ask[0][1:]}"] if len(ask) == 1 else [NEEDS + "\n" + "\n".join("- " + a for a in ask)] if ask else [])
+        return kept.rstrip() + "\n\n" + "\n\n".join(tail)
+
+    def check(self, text, streaming=False):
+        """The whole reply, or one streamed piece. A streamed sentence that fails is put in `withheld` with its place instead of being shown."""
         if not self.member or not text or not text.strip(): return text
         from . import attribution, member_surface, member_face, voice_net, provider_scrub
         from . import offer_scope
@@ -644,16 +919,46 @@ class Evidence:
                 self.gate, self.reason = "blocked", "off_topic"
                 self.script_blocks += 1
                 return self.recovery
-        result = []
+        result, bad = [], []
+        self.withheld = []
+        if not streaming:
+            whole = text
+            for m in MISSING.values():   # shown alone while streaming; said once, at the end
+                if m in text and text.strip() != m: text = re.sub(r"[ \t]*" + re.escape(m) + r"[ \t]*", " ", text)
+            text = text.lstrip("\n ") if text != whole else text
+            self.whole = text
+            if not text.strip(): return whole
+        given = text
         from . import claim_check
         worked = {_plain(x) for x in SPLIT.split(claim_check.WORKED.get())} - {""}   # sums worked out in this turn from the member's own numbers, line for line
         if '"' in text and ":" in text and not EXAMPLE.search(text):
             text = self._check_report(text)
+        from . import example_numbers
+        aimed = False
+        if not self.copy_ask and ledger_mode() != "off":
+            from . import guard_events
+            shown = example_numbers.label(text, self.backs, reported=bool(self.ok & DATA))
+            if shown != text and ledger_mode() == "shadow": guard_events.record("ledger", "pass", "would_label_example")
+            elif shown != text:
+                text = shown
+                if self.gate != "blocked": self.gate, self.reason = "rewritten", "example"
         for part in SPLIT.split(text):
             if _plain(part) in worked:
                 result.append(part)
                 continue
             reason = ""
+            honest = self.overread(part)
+            if honest:
+                if self.gate != "blocked": self.gate, self.reason = "rewritten", "media"
+                if honest not in "".join(result): result.append(honest + part[len(part.rstrip()):])
+                continue
+            kept = self.shared(part)
+            if kept != part:
+                if self.gate != "blocked": self.gate, self.reason = "rewritten", "history"
+                if not kept.strip():
+                    self.withheld.append((sum(map(len, result)), part))
+                    continue
+                part = kept
             if urls(part) - self.sources: reason = "url"
             for match in CLAIM.finditer(part):
                 reason = reason or self._claim(match, part)
@@ -687,7 +992,7 @@ class Evidence:
                 # The report verifier already checked both sides by key. A
                 # container name is not a prose attribution for the whole row.
                 stripped = re.sub(r'"(?:competitors?|rival)"\s*:\s*(?=[{\[])', "", stripped, flags=re.I)
-            if not reason and not EXAMPLE.search(stripped) and (
+            if not reason and not EXAMPLE.search(stripped) and not _BENCHMARK.search(stripped) and (
                     OBSERVED.search(stripped) or SOLD_COUNT.search(stripped) or
                     (self.public_values and measures(stripped) and (
                         _ACCOUNT_SUBJECT.search(stripped) or _PUBLIC_SUBJECT.match(stripped))) or
@@ -696,11 +1001,13 @@ class Evidence:
                 stripped = _ZERO.sub("0 ", stripped)
                 stripped = re.sub(r"^\s*\d+[.)]\s+", "", stripped)
                 for public, clause in _scoped_clauses(stripped, web_context=bool(self.public_values)):
+                    if not public and ledger_mode() == "on": clause = _OF_PAIR.sub(lambda m, c=clause: "" if self.own_sum(m, c) else m[0], clause)
                     values = numbers(clause)
                     if not values: continue
                     known = self.public_values if public else self.values
                     measured = self.public_measured if public else self.measured
-                    if values - known:
+                    extra = values - known
+                    if extra and (public or measures(clause) or not all(self.backs(n) for n in extra)):   # "so 13 people missed the call": their 35 less their 22
                         reason = "metric"
                         break
                     if measures(clause):
@@ -709,12 +1016,39 @@ class Evidence:
                                 v not in measured.get(key, ()) for key, v in pairs):
                             reason = "metric"
                             break
+            pair = "" if reason or ledger_mode() == "off" else self.credit_price(stripped) or self.wrong_pair(stripped)
+            if pair:
+                if ledger_mode() == "shadow":
+                    from . import guard_events
+                    guard_events.record("ledger", "pass", "would_repair_figure")
+                else:
+                    if self.gate != "blocked": self.gate, self.reason = "rewritten", "credits" if "credit" in stripped.lower() else "pair"
+                    if pair not in "".join(result): result.append(pair + part[len(part.rstrip()):])
+                    continue
+            if not reason and self.misplaced(stripped): reason = "metric"
+            if not reason and self.unproven(stripped):
+                if ledger_mode() == "on": reason = "metric"
+                elif ledger_mode() == "shadow":
+                    from . import guard_events
+                    guard_events.record("ledger", "pass", "would_block")
+            row = example_numbers.metric_row(part)
+            if part.strip() and not row: aimed = part.rstrip().endswith(":") and bool(example_numbers.AIM.search(part))
+            if row and not reason and not aimed and ledger_mode() == "on" and not example_numbers.AIM.search(stripped) and self.swapped(row["label"], row["rest"]): reason = "metric"
+            if reason == "metric" and row and ledger_mode() == "on" and (aimed or self.said_beside(row["label"], row["rest"])): reason = ""   # B8: a list of targets, or their own numbers read back
             if reason:
                 if reason == "metric" and self.out_of_scope and "sale" in measures(stripped):
                     reason = "sales"
                 self.gate, self.reason = "blocked", reason
-                part = (" " if part[:1].isspace() else "") + MISSING[reason] + ("\n" if part.endswith("\n") else "")
+                bad.append(reason); self.withheld.append((sum(map(len, result)), part))
+                label = re.match(r"\s*(?:(?:[-*•>]|\d{1,3}[.)])\s+)?\**[A-Z][\w /&'-]{1,40}:\**\s", part)   # "Primary text: ..." keeps its place, with a gap to fill
+                if self.copy_ask and reason == "metric" and NUMBER.search(stripped):   # a piece of copy keeps its sentence, with a gap for the figure
+                    part = NUMBER.sub("[number]", part)
+                    result.append(part); continue
+                part = (label[0] + "[your own figures here]" if label and reason == "metric" and not measures(label[0]) else "") + ("\n" if part.endswith("\n") else "")
             result.append(part)
+        if bad:
+            kept = "".join(result)
+            result = [self._refuse(bad, kept if streaming else _without(kept, given), streaming)]
         clean = member_surface.text(voice_net.clean(attribution.no_lessons_text("".join(result))))
         # A sourced news subject and verified links keep their spelling.
         # The product's own supplier names still pass through the self-reference rules.
@@ -734,7 +1068,10 @@ class Evidence:
                     reason=self.reason, latency_ms=round((time.monotonic()-self.start)*1000))
 
     def log(self):
-        LOG.info("turn_grounding %s", json.dumps(self.report(), separators=(",", ":")))
+        report = self.report()
+        from . import guard_events
+        guard_events.line("turn_grounding", report)   # stdout: the web server's own handler writes to stderr
+        LOG.info("turn_grounding %s", json.dumps(report, separators=(",", ":")))
 
 
 def model_used(model):

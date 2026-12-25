@@ -177,6 +177,13 @@ def consistent_sources(prompt, sources):
             return True
     return False
 
+def _not_them(turn, sid, name):
+    from . import web_match
+    turn.step(sid, label="Couldn't confirm it's the right one", status="blocked", detail="Those pages weren't used.")
+    turn.say(web_match.ask(name))
+    return {"tool": "research", "sources": [], "blocked": True, "final": True}
+
+
 def t_research(turn, sid, c, user):
     from . import research, whitelabel as WL
     A = _agent()
@@ -194,6 +201,9 @@ def t_research(turn, sid, c, user):
             src = lr["sources"]
             if not src or not consistent_sources(turn.user_text, src) or not (lr.get("text") or "").strip():
                 raise ValueError("No usable web sources")
+            from . import web_match
+            who = web_match.right_one(user, turn.user_text, web_match.cited(src, lr["text"]))   # A6.2: the right name, the wrong person
+            if who: return _not_them(turn, sid, who)
             from . import turn_evidence
             turn_evidence.record("research", "ok", src)
             if src:
@@ -219,7 +229,9 @@ def t_research(turn, sid, c, user):
         turn.step(sid,label="Business unconfirmed",status="blocked")
         turn.say("I couldn’t verify that these results describe the same business and products. Share their website so I can compare the right ones.")
         return {"tool":"research","sources":[],"blocked":True,"final":True}
-    from . import turn_evidence
+    from . import turn_evidence, web_match
+    who = web_match.right_one(user, turn.user_text, src) if src else ""
+    if who: return _not_them(turn, sid, who)
     if src: turn_evidence.record("research", "ok", src)
     if not src and A._member_facing(user):
         turn.step(sid, label="No readable sources", status="blocked")

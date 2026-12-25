@@ -92,6 +92,24 @@ _HOLE = re.compile(
     r"|\bflat\s+(?:and|with|to|or)\b|\bfrom\s+to\b(?!\s*(?:do|be)\b)", re.I)
 
 
+_ENTITY = re.compile(r"&(?:#\d{1,7}|#x[0-9a-f]{1,6}|[a-z][a-z0-9]{1,31});", re.I)
+
+
+def decode(text):
+    """A5: "Terms &amp; Conditions" as a person reads it. The semicolon is required, so a link's "&copy=2" is left alone. Twice, because pages
+    are often encoded twice. Used where text comes in (page, PDF, Word file) and where a reply or a slide goes out; HTML escapes when it renders."""
+    if not isinstance(text, str) or "&" not in text: return text
+    import html
+    for _ in range(2): text = _ENTITY.sub(lambda m: html.unescape(m[0]), text)
+    return text.replace("\u00a0", " ")
+
+
+def decode_reply(text):
+    """The same for a reply, leaving fenced code as it was written."""
+    if not isinstance(text, str) or "&" not in text: return text
+    return "".join(p if i % 2 else decode(p) for i, p in enumerate(re.split(r"(```.*?(?:```|$))", text, flags=re.S)))
+
+
 _key = lambda m: re.sub(r"\s+", " ", m.group(0).lower()).strip()
 
 

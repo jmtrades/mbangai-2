@@ -15,7 +15,7 @@ Another member's memory is never read (rows are keyed by username in the bound w
 from .. import plurals as _pl
 from .. import mbang_method as _mm
 import json, os, re, time, traceback
-from .. import llm, tools, guardrails, db, meaning_guard as _mg, fallback as _fb
+from .. import llm, tools, guardrails, db, meaning_guard as _mg, fallback as _fb, guard_events
 from ..runtime import Run
 
 WEAK_SCORE = 7.0   # top BM25 score below this = material probably doesn't cover the question (tuned on this corpus)
@@ -399,7 +399,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         answer = tools.lesson_citations(answer, ev, question)   # breakdown cited -> the lesson itself, when its own passage states the claim as well
         try:   # polish1: a clear framework match cites the framework's own lessons/SOPs when they state the claim
             answer = tools.method_citations(answer, ev, question, _mm.source_docs(question))
-        except Exception as _e: print(f"[coach] method_citations failed: {type(_e).__name__}", flush=True)
+        except Exception: guard_events.crashed("coach_citations")
         clean, used, bad = r.tool("verify_citations", {"refs_available": len(ev)}, lambda: tools.verify_citations(answer, ev), plan_idx=5,
                                   summarize=lambda o: {"used": o[1], "invalid_removed": o[2]})
         answer = re.sub(r"(?<![\[\w])(?:in |from )?S\d{1,2}\b(?![\]\w])", "" if tenancy_client() else "in the lesson", answer)   # bare 'S3' outside brackets means nothing to a student
@@ -474,7 +474,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         _known = " ".join([question or "", " ".join(str((h or {}).get("content") or (h or {}).get("text") or "") for h in (history or []) if isinstance(h, dict) and h.get("role") in ("student", "user") and not h.get("memory")), str(business or "")])
         answer = no_invented_tiers(answer, _known)
         answer = no_fake_discount(answer, _known)
-    except Exception: pass
+    except Exception: guard_events.crashed("coach_invented_prices")
     if raw and answer and not translated and answer not in (voice_style.NO_ANSWER, voice_style.NEUTRAL_NO_ANSWER):
         answer, _rep = guard_final(raw, answer, _known)   # Package 03: the final publish keeps every protected clause of the model's answer
         if _rep.get("restored"): r.note(f"Meaning guard: {_pl.n(len(_rep['restored']), 'clause')} a clean-up had dropped were put back" + (" (a banned fragment held as a placeholder)." if _rep.get("held") else "."))
@@ -495,6 +495,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         answer = no_assumed_currency(answer, _known)
     figs = unsourced_figures(answer, [str(e.get("quote") or "") for e in ev] + list(getattr(r, "method_texts", []) or []), _known) if real else []
     general = real and not cites
+    if figs: figs = _not_their_sum(figs, question)
     if real and figs and FIG_NOTE_MARK not in answer:
         answer = answer.rstrip() + "\n\n" + FIG_NOTE.format(figs=", ".join(figs[:4]))
     if general and not tenancy_client() and not answer.lstrip().startswith((BP_LABEL, CLIENT_BP_LABEL)) and GENERAL_NOTE not in answer:   # F-021: members never see the stamped label; provenance stays in the record
@@ -929,6 +930,13 @@ def unsourced_figures(answer, sources, known=""):
         vals = _fig_values(m.group(0))
         if vals and not all(ok(k, v) for k, v in vals): out.append(re.sub(r"\s+", " ", m.group(0)).strip())
     return list(dict.fromkeys(out))[:8]
+
+def _not_their_sum(figs, question):
+    """B6: "63% (22 of 35)" is worked out from the counts they just gave. It is their own number, never a "general rule of thumb"."""
+    from ..turn_evidence import Evidence
+    e = Evidence(1); e.member_input(str(question or ""), current=True)
+    theirs = {v for (v, u), s in e.facts.items() if u == "%" and "computed" in s}
+    return [f for f in figs if not (v := _fig_values(f)) or not all(k == "pct" and n in theirs for k, n in v)]
 
 BP_PROMPT = ("\nThe retrieved lessons are thin on this question. Answer it fully and confidently anyway, the way this coach would on a live call: predict his "
              "answer from his frameworks plus solid operator expertise. NEVER say the lessons/course/material/database don't cover it, never refuse, never hedge about "

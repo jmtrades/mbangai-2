@@ -54,12 +54,12 @@ def reported_metrics(text):
     if not text or re.search(r"\b(?:connected|linked)\b.{0,60}\b(?:account|meta|google|crm|ads?)\b|\[Attached|\b(?:csv|spreadsheet|xlsx)\b", text, re.I):
         return False
     clean = re.sub(r"\b(?:\d+[- ](?:days?|weeks?|months?|years?)|Q[1-4]|(?<![$£€])20\d\d)\b", " ", text, flags=re.I)
-    return bool(re.search(r"\d",clean) and from_message(clean))
+    return bool(re.search(r"\d",clean) and (from_message(clean) or question(clean)))
 
 
 def requests_calculation(text):
     if not reported_metrics(text):
-        return False
+        return bool(stated_rates(text) and re.search(r"\b(?:bottlenecks?|diagnose|where am i leaking)\b", text, re.I))   # B6: a rate they state is a figure too
     if re.search(
         r"\b(?:bottlenecks?|diagnose|where am i leaking|what (?:should|do) i fix)\b",
         text,
@@ -77,9 +77,99 @@ def requests_calculation(text):
     )
 
 
+# B6: "22 of 35 showed" is one measured pair. Each stage is counted out of the stage before it, never out of another number in the message.
+BEFORE = {"showed": "booked", "closed": "showed", "registrations": "page_visitors", "attendees": "registrations", "sales": "attendees", "clicks": "impressions"}
+WORD = {"booked": "booked", "showed": "showed", "closed": "closed", "page_visitors": "page visitors", "registrations": "registrations", "attendees": "attendees",
+        "sales": "webinar sales", "impressions": "impressions", "clicks": "clicks"}
+_ANY = "|".join(f"(?P<{k}>{rx})" for group in LABELS.values() for k, rx in group.items())
+_ANY2 = "|".join(f"(?P<x_{k}>{rx})" for group in LABELS.values() for k, rx in group.items())
+_N = r"(\d{1,3}(?:,\d{3})+|\d+)"
+_OF = r"(?:\s+(?:out\s+)?of\s+(?:the\s+|my\s+|our\s+|those\s+|these\s+)?|\s*/\s*)"
+_PAIR_FIRST = re.compile(rf"(?<![\w.,/£$€-]){_N}{_OF}{_N}(?![\w%]|[.,]\d)\s+(?:(?!and\b|but\b|then\b)[a-z'-]+\s+){{0,3}}?(?:{_ANY})\b(?:\s+(?:(?!and\b|but\b|then\b|i\b|we\b)[a-z'-]+\s+){{0,2}}?(?:{_ANY2})\b)?")
+_PAIR_LAST = re.compile(rf"\b(?:{_ANY})\b(?:\s+rate)?\s*(?::|=|was|is|of)?\s*{_N}{_OF}{_N}(?![\w%]|[.,]\d)")
+_THEM = re.compile(r"(\d)\s+of\s+(?:them|those|these|which|whom)\b")
+_NOT_REAL = re.compile(r"\b(goals?|targets?|example|suppose|imagine|assume|what if|hypothetical|projected|forecast|want(?! to know)|expect|vs|versus|instead of|next (?:week|month|year)|tomorrow)\b")
+
+
+def _int(s): return int(s.replace(",", ""))
+
+
+def _pairs(text):
+    """[(span, count, out of, stage)] for every "N of M <stage>" the member wrote."""
+    out = []
+    for rx, first in ((_PAIR_FIRST, True), (_PAIR_LAST, False)):
+        for m in rx.finditer(text):
+            if any(a < m.end() and m.start() < b for (a, b), *_ in out): continue
+            named = m.groupdict()
+            key = next(k for g in LABELS.values() for k in g if named.get(k))
+            later = next((k for g in LABELS.values() for k in g if named.get("x_" + k)), None) if first else None
+            end = m.end()
+            if later and BEFORE.get(later) == key: key = later   # "22 of 35 booked calls showed"
+            elif later: end = m.start("x_" + later)
+            nums = [x for x in m.groups() if x and re.fullmatch(r"[\d,]+", x)]
+            n, d = _int(nums[0]), _int(nums[1])
+            if n > d or "/" in m[0] and n <= 12 and d <= 31: continue   # 7/22 reads as a date
+            out.append(((m.start(), end), n, d, key))
+    return sorted(out)
+
+
+def _spelled_out(text):
+    """"22 of 35 showed" -> "22 showed" plus "35 booked". -> (text, [(stage, count, [every base given for it])] that don't agree)."""
+    text = _THEM.sub(r"\1", text)
+    pairs = _pairs(text)
+    if not pairs: return text, []
+    out, at, bases = [], 0, []
+    for (a, b), n, d, key in pairs:
+        out += [text[at:a], f"{n} {WORD.get(key) or LABELS_WORD[key]}, "]; at = b
+        if BEFORE.get(key): bases.append((key, n, d))
+    rest = "".join([*out, text[at:]])
+    clash = []
+    for key, n, d in bases:
+        base = BEFORE[key]
+        m = [_int(x[1] or x[2]) for x in re.finditer(rf"(?<![\w.,/£$€-]){_N}\s+(?:{_label(base)})\b|\b(?:{_label(base)})\b\s*(?::|=|was)?\s*{_N}(?![\w%]|[.,/]\d)", rest)]
+        if any(v != d for v in m): clash.append((key, n, [d, *[v for v in dict.fromkeys(m) if v != d]]))
+        elif not m: rest += f"\n{d} {WORD[base]}"
+    return rest, clash
+
+
+def _label(key): return next(g[key] for g in LABELS.values() if key in g)
+
+
+LABELS_WORD = {"sent": "sent", "opened": "opened", "quality_conversation": "quality conversations", "link_sent": "links sent", "spend": "spent", "leads": "leads",
+               "purchases": "purchases", "cash_collected": "cash collected", "booked_calls": "ad bookings"}
+_RATE_NAME = r"(?P<{0}>clos(?:e|ing)|show(?:[- ]?up)?|attendance|opt-?in|booking|reply|conversion)"
+_RATE = re.compile(rf"\b{_RATE_NAME.format('a')}\s+rate\b[^.!?\n\d%]{{0,25}}?(?P<x>\d{{1,3}}(?:\.\d+)?)\s*(?:%|per ?cent\b)|(?<![\w.-])(?P<y>\d{{1,3}}(?:\.\d+)?)\s*(?:%|per ?cent)\s+{_RATE_NAME.format('b')}\s+rate\b", re.I)
+RATE_KEY = {"clos": "close_rate", "show": "show_rate", "atte": "show_rate", "opti": "optin_rate", "opt-": "optin_rate", "book": "book_rate", "repl": "reply_rate", "conv": "conversion_rate"}
+RATE_SAID = {"close_rate": "close rate", "show_rate": "show rate", "optin_rate": "opt-in rate", "book_rate": "booking rate", "reply_rate": "reply rate", "conversion_rate": "conversion rate"}
+
+
+def stated_rates(text):
+    """{stage: percent} for rates the member gives as their own. A target, an example or a question about a rate is not one."""
+    out = {}
+    for part in re.split(r"(?<=[.!?])\s+|\n+|;", str(text or "")[:4000]):
+        if _NOT_REAL.search(part.lower()) or re.search(r"\b(?:average|industry|typical|normal|good|should|could|would|get to|raise|increase|improve|from)\b[^.]{0,40}\d", part, re.I): continue
+        if re.search(r"\bclients?\b|\b(?:their|his|her)\b", part, re.I): continue   # a client's rate is not the member's
+        for m in _RATE.finditer(part):
+            v = float(m["x"] or m["y"])
+            if v <= 100: out[RATE_KEY[(m["a"] or m["b"]).lower()[:4]]] = v
+    return out
+
+
+def question(text):
+    """One question when the member's own figures give two different bases for the same count, else ''."""
+    low = str(text or "")[:4000].lower().replace("’", "'")
+    if _NOT_REAL.search(low): return ""
+    clash = _spelled_out(low)[1]
+    if not clash: return ""
+    key, n, bases = clash[0]
+    return f"Is that {n} {WORD[key]} out of {' or out of '.join(f'{b:,}' for b in bases[:2])}? The rate is {' or '.join(f'{100 * n / b:.1f}%' for b in bases[:2] if b)}, so I want the right one before I judge it."
+
+
 def from_message(text):
     """Literal labelled counts only. Reject ranges, targets, duplicates and percentages."""
     text = str(text or "")[:4000].lower().replace("’", "'")
+    text, clash = _spelled_out(text)
+    if clash: return {}
     windows = set(
         re.findall(
             r"\b(?:(?:last|previous|this|past|next) (?:\d+ )?(?:days?|weeks?|months?|years?|quarters?)|"
@@ -94,10 +184,7 @@ def from_message(text):
         return {}
     if re.search(r"\d\s*(?:[-–/]|to)\s*\d", text):
         return {}
-    if re.search(
-        r"\b(goals?|targets?|example|suppose|imagine|assume|what if|hypothetical|projected|forecast|want(?! to know)|expect|vs|versus|instead of|next (?:week|month|year)|tomorrow)\b",
-        text,
-    ):
+    if _NOT_REAL.search(text):
         return {}
     labels = "|".join(
         f"(?P<{k}>{rx})" for group in LABELS.values() for k, rx in group.items()
@@ -279,11 +366,41 @@ TESTS = {
 }
 
 
+def said_rates(sources, message="", earlier=()):
+    """{stage: percent} the member stated: this message first, then earlier in the chat, then their profile. Never one of a client's."""
+    out = stated_rates(message)
+    for t in reversed(list(earlier or ())):
+        for k, v in stated_rates(t).items(): out.setdefault(k, v)
+    facts = next((s.get("facts") or {} for s in sources or () if s.get("name") == "profile" and s.get("status") == "used"), {})
+    for k in ("close_rate", "show_rate"):
+        m = re.search(r"\d+(?:\.\d+)?", str(facts.get(k) or ""))
+        if not m: continue
+        v = float(m[0]); v = v * 100 if v <= 1 and "%" not in str(facts[k]) else v
+        if 0 < v <= 100: out.setdefault(k, v)
+    return out
+
+
+def _as_stated(stated, stages):
+    """What the member said a rate is stays usable as said. Counts are only needed to compare it with a reference."""
+    counted = {r["key"]: r for r in stages if r.get("denominator")}
+    keep, ask = [], ""
+    for key, pct in stated.items():
+        row = counted.get(key)
+        if not row: keep.append(f"{RATE_SAID[key]} {pct:g}%")
+        elif abs(100 * row["numerator"] / row["denominator"] - pct) >= 1 and not ask:
+            ask = f"You said your {RATE_SAID[key]} is {pct:g}%, but {row['numerator']:g} of {row['denominator']:g} is {D.display_rate(row['numerator'], row['denominator']):g}%. Which one should I use?"
+    said = f"**Your {' and '.join(keep)}**, as you told me. I'll use {'that figure' if len(keep) == 1 else 'those figures'} as given." if keep else ""
+    return said, ask
+
+
 def explain(scan):
     d = scan.get("diagnosis") or {}
     bn = d.get("bottleneck")
     sources = scan.get("measurement_sources") or {}
     lines = []
+    if scan.get("question"): return scan["question"]
+    said, which = _as_stated(scan.get("stated") or {}, d.get("stages") or [])
+    if said: lines.append(said)
     if d.get("invalid"):
         return "**Check these figures first.** A later step has more results than its starting count. Send one group over the same dates before comparing rates."
     if bn:
@@ -304,6 +421,8 @@ def explain(scan):
         for r in d.get("stages", [])
     ):
         lines += [
+            "I can't call it high or low against a reference from the percentage alone. For that I need the counts behind it, with at least 20 at the start of the step."
+            if said and not d.get("stages") else
             "**Insufficient evidence to name a bottleneck.** A benchmark needs at least 20 events at the start of that step."
         ]
     else:
@@ -336,6 +455,7 @@ def explain(scan):
         lines += [
             "Send one complete period, for example “booked 60, showed 42, closed 9”, or provide impressions, link clicks, spend and leads for one ad account."
         ]
+    if which: lines.append(which)
     return "\n\n".join(lines)
 
 

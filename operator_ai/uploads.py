@@ -7,6 +7,7 @@ from . import llm, voice, upload_guard, upload_photo
 
 MAX_BYTES = 40 * 1024 * 1024
 MAX_TEXT = 60000
+PDF_PAGES, PDF_TEXT = 400, 240000   # B1: a deck of a hundred slides or more is read to its end; past this the member is told where reading stopped
 TEXT_EXT = {"txt", "md", "vtt", "srt", "csv", "json", "html", "htm"}
 IMG_EXT = {"png", "jpg", "jpeg", "webp", "gif", "heic", "heif", "avif"}
 AV_EXT = {"mp3", "wav", "m4a", "ogg", "webm", "mp4", "mov", "m4v", "aac", "mkv"}
@@ -55,8 +56,36 @@ def _pdf(b):
     # a closed file in a temp dir, not an open NamedTemporaryFile: Windows will not let pdftotext open a file this process holds open
     with tempfile.TemporaryDirectory() as d:
         src = os.path.join(d, "in.pdf"); open(src, "wb").write(b)
-        r = subprocess.run(_NICE + ["pdftotext", "-layout", "-l", "60", src, "-"], capture_output=True, timeout=90)
+        r = subprocess.run(_NICE + ["pdftotext", "-layout", "-l", str(PDF_PAGES), src, "-"], capture_output=True, timeout=90)
     return r.stdout.decode("utf-8", "replace")
+
+def _pdf_total(b):
+    """How many pages the file has, or 0 when that can't be told."""
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            src = os.path.join(d, "in.pdf"); open(src, "wb").write(b)
+            r = subprocess.run(_NICE + ["pdfinfo", src], capture_output=True, timeout=30)
+        m = re.search(rb"^Pages:\s+(\d+)", r.stdout, re.M)
+        return int(m[1]) if m else 0
+    except Exception: return 0
+
+def pdf_text(b):
+    """(text, {pages, pages_total, pages_read, truncated}): whole pages only, so nothing stops in the middle of a slide."""
+    raw = _pdf(b).split("\f")
+    if len(raw) > 1 and not raw[-1].strip(): raw.pop()
+    pages, size = [], 0
+    for p in raw:
+        p = re.sub(r"[ \t]+", " ", p).strip(); size += len(p) + 2
+        if size > PDF_TEXT: break
+        pages.append(p)
+    total = max(_pdf_total(b), len(raw))
+    return "\n\n".join(pages), {"pages": pages, "pages_total": total, "pages_read": len(pages), "truncated": len(pages) < total}
+
+def read_note(meta):
+    """What was not read, in one plain sentence. '' when everything was."""
+    if not (meta or {}).get("truncated"): return ""
+    n, total = int(meta.get("pages_read") or 0), int(meta.get("pages_total") or 0)
+    return f"I read {n} of the {total} pages in {meta.get('name') or 'that PDF'}. Send the rest as a separate PDF and I'll read that too."
 
 def _pdf_pages(b, n=3):
     """PNG bytes of the first n pages (for scanned PDFs with no text layer)."""
@@ -128,6 +157,7 @@ def save(user, name, data: bytes, content_type="", *, original=False):
         ext = {"application/pdf": "pdf", "text/plain": "txt", "text/csv":"csv",
                "application/vnd.openxmlformats-officedocument.wordprocessingml.document":"docx",
                **{v: k for k, v in MIME.items()}}.get(ct, "")
+    if ext in ("ppt", "pptx", "key", "odp"): raise UploadError("I can't open PowerPoint or Keynote files yet. Export it as a PDF (File, Export, PDF) and attach that: I'll read every slide.")
     if ext not in TEXT_EXT | IMG_EXT | AV_EXT | DOC_EXT: raise UploadError("I can read PDFs, Word docs, text/transcripts (txt, vtt, srt), images and audio/video. That file type isn't one of them.")
     if ext in IMG_EXT:
         try:
@@ -142,7 +172,7 @@ def save(user, name, data: bytes, content_type="", *, original=False):
     # A JSON attachment must not overwrite its own sidecar or serve metadata as the file.
     path = _dir(user) / (f"{fid}.source.json" if ext == "json" else f"{fid}.{ext}")
     path.write_bytes(data)
-    kind, text, note = "doc", "", ""
+    kind, text, note, extra = "doc", "", "", {}
     try:
         if ext in TEXT_EXT:
             kind = "transcript" if ext in ("vtt", "srt") else "text"
@@ -150,11 +180,12 @@ def save(user, name, data: bytes, content_type="", *, original=False):
             if ext in ("vtt", "srt"): text = _vtt(text)
             if ext in ("html", "htm"): text = re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", text))
         elif ext == "pdf":
-            text = _pdf(data)
+            text, extra = pdf_text(data)
             if len(text.split()) < 15:   # a scanned / image-only PDF: read the first pages as images
                 if not llm.real_available(): note = "That PDF is a scan with no text layer, and reading scans needs the AI connection, which is off right now. Paste the words instead."
                 else:
                     pages = _pdf_pages(data)
+                    extra.update(pages=[], pages_read=len(pages), truncated=len(pages) < extra["pages_total"])
                     if pages:
                         try: text = llm.vision(VISION_SYS, f"File name: {name}. These are the first pages of a scanned PDF. Read them.", [(pg, "image/png") for pg in pages], max_tokens=1200)
                         except llm.LLMError: note = "That PDF is a scan and I couldn't read it just now. Paste the words instead."
@@ -184,8 +215,11 @@ def save(user, name, data: bytes, content_type="", *, original=False):
     except voice.VoiceError: note = "Audio saved. I couldn't transcribe it. Paste the transcript to review the words."
     except UploadError: raise
     except Exception: note = "Saved, but I couldn't pull the text out of it."
+    if ext not in ("csv", "json"):   # A5: a page or a Word file stores "&amp;"; the person wrote "&"
+        from .clean_text import decode
+        text = decode(text)
+        if extra.get("pages"): extra["pages"] = [decode(p) for p in extra["pages"]]
     _refuse_known_bad(text, drop=(path,))
-    extra = {}
     if ext == "csv":
         import csv
         try:
@@ -199,7 +233,12 @@ def save(user, name, data: bytes, content_type="", *, original=False):
         if len(text)>MAX_TEXT: extra["partial"] = True
         text = text[:MAX_TEXT]
     else:
-        text = re.sub(r"[ \t]+", " ", text or "").strip()[:MAX_TEXT]
+        text = re.sub(r"[ \t]+", " ", text or "").strip()[:PDF_TEXT if ext == "pdf" else MAX_TEXT]
+    if ext == "pdf" and extra.get("pages_total"):
+        if not text: extra.update(pages_read=0, truncated=True)
+        got, total = extra["pages_read"], extra["pages_total"]
+        extra["label"] = f"PDF · {got} of {total} pages read" if extra["truncated"] else f"PDF · {total} page{'s' if total != 1 else ''}"
+        if extra["truncated"] and text: extra["partial"] = True; note = note or read_note({**extra, "name": name})
     if kind=="image":
         from PIL import Image
         extra["label"]="Image attached"
@@ -210,6 +249,7 @@ def save(user, name, data: bytes, content_type="", *, original=False):
         except (ValueError,OSError): pass
     meta = {"id": fid, "name": name, "ext": ext, "kind": kind, "bytes": len(data), "words": len(text.split()), "note": note, "created": time.time(), **extra}
     (path.parent / f"{fid}.json").write_text(json.dumps({**meta, "text": text}))
+    meta.pop("pages", None)
     return {**meta, "preview": f"/api/assistant/agent/uploads/{fid}" if ext in IMG_EXT else None, "excerpt": text[:280]}
 
 def load(user, fid):

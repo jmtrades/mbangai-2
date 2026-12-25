@@ -21,7 +21,7 @@ from . import db, settings
 from .meta_graph import Graph, MetaError, practice_graph, practice_account_id, PRACTICE_PAGE, PRACTICE_PIXEL, minor, major, money, VERSION
 from . import meta_graph
 from . import spend_guard as SG
-from . import ad_strategies as AS
+from . import ad_strategies as AS, cta_dest
 
 SCOPES = ["ads_management", "ads_read", "business_management", "pages_show_list", "pages_read_engagement", "pages_manage_ads",
           "pages_manage_posts", "pages_messaging", "instagram_basic", "instagram_content_publish", "instagram_manage_messages"]   # last five: Instagram + Facebook posting and inbox (social_meta)
@@ -321,7 +321,6 @@ def build_spec(user, text, creatives, profile=None):
     cr = cr[:n]
     per = round(daily / n, 2)
     link = r.get("link") or p.get("website") or _sites().landing_url(user) or ""
-    if m == "practice" and not link: link = "https://example.com/your-landing-page"
     biz = (p.get("business_name") or "My business")[:40]
     lead = bool(pixel)
     spec = {"mode": m, "currency": cur, "daily_total": round(per * n, 2), "per_adset": per, "days": days, "link": link,
@@ -345,7 +344,7 @@ def cta_type(words):
 def problems(spec):
     out = []
     if not spec["creatives"]: out.append("No finished ad creative to run yet. Say 'make me an ad' first, or 'make me ads and run them'.")
-    if not spec.get("link") or not re.match(r"https://", spec["link"]): out.append("Needs your landing page link (https://...). Say 'run them to https://yoursite.com'.")
+    if not cta_dest.page_ok(spec.get("link"), spec.get("mode") == "practice"): out.append("Needs your landing page link (https://...). Say 'run them to https://yoursite.com'.")
     if not spec.get("page_id"): out.append("No Facebook Page selected in Connect Meta.")
     if spec["per_adset"] < 1: out.append("Budget is below Meta's minimum (about 1 a day per ad set).")
     if spec["days"] > 60: out.append("Keep the first run to 60 days or less.")

@@ -214,7 +214,6 @@ def t_video_ads_tiktok(turn, sid, c, user):
         return {"tool": "video_ads_tiktok", "status": "not_ready", "final": True}
     hub.load_areas(); r = meta_ads.parse_request(turn.user_text or ""); prof = _profile(user)
     link = next(iter(re.findall(r"https://\S+", turn.user_text or "")), "") or prof.get("website") or ""
-    if hub.mode("tiktok_ads") == "practice": link = link or "https://example.com/your-landing-page"
     ads = []
     for x in crs[:5]:
         v = vs[x["job"].split(":", 1)[1]]
@@ -224,12 +223,12 @@ def t_video_ads_tiktok(turn, sid, c, user):
     biz = (prof.get("business_name") or "My business")[:40]
     payload = {"name": f"Hook test · {biz} · {time.strftime('%d %b %Y')} · TikTok", "user": user["username"], "pkg": pkg["id"], "ads": ads,
                "per_adgroup": max(20, (r.get("daily") or 0) / max(1, len(ads))), "days": r.get("days") or 7, "countries": r.get("countries") or ["GB"],
-               "landing_url": link, "display_name": biz, "comparison": VA.comparison_label(crs),   # ad_text/headline come fixed from launch_creatives (single factor: the hook)
+               "landing_url": link, "practice": hub.mode("tiktok_ads") == "practice", "display_name": biz, "comparison": VA.comparison_label(crs),   # ad_text/headline come fixed from launch_creatives (single factor: the hook)
                "causal_label": "observational comparison (separate ad groups, no randomised split)"}
     from .areas import tiktok_ads as TT
     from . import oauth_connect
     errs = TT.validate_hook_test(payload)
-    if not link: errs.insert(0, "Which page should the ads send people to? Reply with the https:// link "
+    if not link and not payload["practice"]: errs.insert(0, "Which page should the ads send people to? Reply with the https:// link "
                                 "(for example: test the hooks on TikTok to https://yoursite.com/offer).")
     if hub.mode("tiktok_ads") == "live" and not (oauth_connect.public_base(None) or "").startswith("https://"):
         errs.append("TikTok downloads each video from a public https link, and this workspace has no public address yet "

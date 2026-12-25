@@ -137,6 +137,8 @@ def read(url, shots=True, timeout_s=25, charge=True):
         wd.cancel(); _pool.forget(tag)
         try: _SEM.release()
         except ValueError: pass
+    from .clean_text import decode
+    out["title"], out["text"] = decode(out["title"]), decode(out["text"])   # A5: some pages show their own entities
     out["words"] = len(out["text"].split()); out["ms"] = int((time.time() - t0) * 1000)
     try:
         from . import web_fetch

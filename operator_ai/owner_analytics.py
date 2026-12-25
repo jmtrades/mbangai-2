@@ -12,15 +12,15 @@ Owner-only: GET routes need the 'usage_admin' feature (owner role), refuse a cli
 /api/owner/* off the client allowlist. Test, QA, E2E and demo workspaces are flagged and left out of every number unless include_test=1."""
 from __future__ import annotations
 
-import concurrent.futures, csv, datetime as dt, io, json, re, threading, time
+import concurrent.futures, csv, datetime as dt, io, json, threading, time
 from collections import Counter, defaultdict
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 
-from . import auth, tenancy
+from . import auth, tenancy, workspace_kind
 from . import owner_command as oc
 
 router = APIRouter()
@@ -34,8 +34,6 @@ _CACHE: dict = {}           # tid -> (sig, scan)
 _L = threading.Lock()
 _AI = {"sig": None, "rows": []}
 
-TEST_USER_RX = re.compile(r"(^|[^a-z])(e2e|qa|test|tester|smoke|livetest)([^a-z]|$)", re.I)
-TEST_EMAIL_DOMAINS = ("example.com", "example.org", "mail.grokbot.com", "test.com")
 CONNECT_ON = ("connection_saved", "oauth_connected")
 CONNECT_OFF = ("connection_cleared", "oauth_grant_revoked")
 NOT_ACTIVITY = ("setting_changed", "tenant_provisioned", "view_as_start", "view_as_end", "credits_renewed", "billing_notice")
@@ -72,18 +70,8 @@ def pct(a, b):
 
 
 def test_reason(t, users, email=""):
-    """Why a workspace counts as test/demo ('' = a real member). Server-side markers first (tenancy.is_test, demo ids), then the
-    member's own name/email (E2E Tester 23, qa-..., test inboxes)."""
-    if oc.is_demo(t): return "demo or sample workspace"
-    if tenancy.is_test(t): return "marked as a test workspace"
-    for u in users or []:
-        for v in (u.get("display") or "", u.get("username") or ""):
-            if TEST_USER_RX.search(v): return f"test-style name: {v[:40]}"
-    for e in [email] + [u.get("username") or "" for u in users or []]:
-        e = (e or "").lower()
-        if "@" in e and (e.split("@", 1)[1] in TEST_EMAIL_DOMAINS or "+e2e" in e or "+test" in e or "+mbang-" in e):
-            return f"test email: {e[:60]}"
-    return ""
+    """Why a workspace counts as test/demo ('' = a real member): the one rule in workspace_kind (B10)."""
+    return workspace_kind.reason(t, users, email)
 
 
 def connectors_from_audit(rows):
@@ -194,7 +182,7 @@ def _scan_one(t, sig, reg, now):
     try: s = scan(t, reg, now)
     except Exception as e:
         s = {"id": t["id"], "workspace": t.get("name") or t["id"], "name": t.get("name") or t["id"],
-             "error": type(e).__name__, "test": oc.is_demo(t) or tenancy.is_test(t), "test_why": "", "created": t.get("created")}
+             "error": type(e).__name__, "test": workspace_kind.is_test(t), "test_why": "", "created": t.get("created")}
     s["_at"] = now
     with _L: _CACHE[t["id"]] = (sig, s)
     return t["id"], s
@@ -577,6 +565,50 @@ def members_csv(include_test: int = 0, q: str = "", sort: str = "signed_up", des
     _gate(u)
     return Response(to_csv(filter_sort(_rows(include_test), q, sort, bool(desc))), media_type="text/csv",
                     headers={"Content-Disposition": 'attachment; filename="mbang_members.csv"', "Cache-Control": "no-store"})
+
+
+@router.get("/api/owner/insights/guards")
+def guard_counts(include_test: int = 0, u=Depends(signed_in)):
+    """What the reply checks did in the last 24 hours and 7 days: counts per check, never a word of any chat."""
+    _gate(u)
+    from . import guard_events
+    now = time.time()
+    keep = None if include_test else {s["id"] for s in scans(now) if not s.get("test")}
+    return {"generated": now, "include_test": bool(include_test), "day": guard_events.counts(now, 24, keep), "week": guard_events.counts(now, 168, keep)}
+
+
+@router.get("/api/owner/insights/reports")
+def reply_reports_list(u=Depends(signed_in)):
+    """C3: replies members marked as wrong: counts by reason, and the newest ones to review. Ids and codes only."""
+    _gate(u)
+    from . import reply_reports as RR
+    return {"counts": RR.counts(), "rows": [{k: r[k] for k in ("id", "ts", "reason", "build_sha", "state")} | {"label": RR.REASONS.get(r["reason"], r["reason"])} for r in RR.rows(limit=50)]}
+
+
+@router.get("/api/owner/insights/reports/export.json")
+def reply_reports_export(u=Depends(signed_in)):
+    """Only the ones the owner read and kept, with private details taken out."""
+    _gate(u)
+    from . import reply_reports as RR
+    return Response(RR.export(), media_type="application/json", headers={"Content-Disposition": 'attachment; filename="mbang_reported_replies.json"', "Cache-Control": "no-store"})
+
+
+@router.get("/api/owner/insights/reports/{rid}")
+def reply_report(rid: int, u=Depends(signed_in)):
+    _gate(u)
+    from . import reply_reports as RR
+    row = next((r for r in RR.rows(limit=1000) if r["id"] == rid), None); c = RR.candidate(row) if row else None
+    if not c: raise HTTPException(404, "That reply is no longer there")
+    return c
+
+
+@router.post("/api/owner/insights/reports/{rid}")
+def reply_report_review(rid: int, p: dict = Body(...), u=Depends(signed_in)):
+    _gate(u)
+    from . import reply_reports as RR
+    try: return RR.review(rid, str(p.get("state") or ""))
+    except ValueError: raise HTTPException(400, "Choose keep or dismiss")
+    except KeyError: raise HTTPException(404, "not found")
 
 
 TIMELINE_SKIP = ("setting_changed",)

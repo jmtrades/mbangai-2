@@ -83,15 +83,28 @@ def claims(sentence):
 
 READ_ONLY = {"coach", "research", "browse", "client_research", "prospect_find", "review_work", "review_call", "video_review", "ads_check", "state_answer", "nav"}
 
-def back(turn, *kinds):
-    """A tool that really made a change says so here, when its step or card does not already show it."""
-    try: turn.backed = set(getattr(turn, "backed", None) or ()) | set(kinds)
+def back(turn, *kinds, object_id="", tool=""):
+    """The code that really made a change writes its receipt here."""
+    try:
+        turn.backed = set(getattr(turn, "backed", None) or ()) | set(kinds)
+        proof = getattr(turn, "evidence", None)
+        if proof is not None:
+            for k in dict.fromkeys(kinds): proof.act(k, object_id, tool=tool)
+    except Exception:
+        from . import guard_events
+        guard_events.crashed("action_receipt")
+
+def _norm(s): return " ".join(re.findall(r"[a-z0-9]+", (s or "").lower()))
+
+def vouch(turn, text):
+    """Sentences written by code from stored state ("Your Monday report is paused until 4 January"), or the words of a piece of copy the member
+    asked for. Only these exact sentences are left alone. Anything else in the same reply is checked like any other."""
+    try: turn.vouched = set(getattr(turn, "vouched", None) or ()) | {_norm(x) for x in SENT.findall(str(text or "")) if _norm(x)}
     except Exception: pass
 
-def trust(turn):
-    """A reply written by code straight from stored state ('Your Monday report is paused until 4 January') is not checked."""
-    try: turn.claims_trusted = True
-    except Exception: pass
+def vouched(turn, sentence):
+    said = getattr(turn, "vouched", None)
+    return bool(said) and _norm(sentence) in said
 
 # the member asked for a change of this family: only then are the softer kinds (paused, queued, scheduled, updated...) checked
 ASKED = re.compile(r"\b(?:send|publish|post|launch|pause|skip|hold|resume|restart|unpause|cancel|delete|remove|stop|queue|book|rebook|reschedule|schedule|move|change|update|make it|set it|switch|turn|"
@@ -102,12 +115,8 @@ def evidence(turn, queue_before=None):
     have = set(getattr(turn, "backed", None) or ())
     events = getattr(turn, "events", None) or []
     d = getattr(turn, "__dict__", {}) or {}
-    st, labs = d.get("_step_status") or {}, d.get("_step_labels") or {}
-    for sid, status in st.items():
-        lab = (labs.get(sid) or "").lower()
-        if status == "done" and not re.search(r"\b(?:not|didn't|failed|stopped|waiting|couldn't|refused|blocked)\b", lab):
-            for k, (pp, ing) in VERBS.items():
-                if k not in STRICT and re.search(rf"\b(?:{pp})\b", lab): have.add(k)
+    proof = d.get("evidence")   # A4: a receipt or a card for a saved object. What a progress step calls itself proves nothing.
+    if proof is not None: have |= {r["kind"] for r in proof.done()}
     for e in events:
         if not isinstance(e, dict): continue
         if e.get("t") != "card": continue
@@ -137,6 +146,7 @@ def _pending_count():
     except Exception: return None
 
 HONEST = {
+    "made": "I didn't make or change a file on this turn. Tell me what to make or change and I'll do it and show you the result here.",
     "sent": "Nothing was sent. I can't send from chat: anything that goes out waits in your approval queue and sends only when you tap Approve on it there.",
     "published": "Nothing was published. Publishing waits for the workspace owner's tap on its approval card.",
     "launched": "Nothing was launched and nothing was spent. A launch waits for your tap on its approval card.",
@@ -151,16 +161,113 @@ HONEST = {
     "refunded": "Nothing was refunded: I can't issue refunds from chat. Use the \"I'm stuck\" button to send the request to support, with the payment date and amount.",
 }
 
+def unbacked(sentence, turn, queue_before=None):
+    """The kinds of change this sentence claims that the turn has no record of (empty: it may be shown)."""
+    if vouched(turn, sentence): return set()
+    if MADE.search(sentence or "") and FILE_NOUN.search(sentence) and not made(sentence, turn, sentence)[1]: return {"made"}
+    if not CLAIM.search(sentence or ""): return set()
+    ks = claims(sentence)
+    if "turned_off" in ks:
+        if APPROVALS.search(sentence): return {"approvals"}
+        ks.discard("turned_off"); ks.add("updated")
+    if not asks_change(turn): ks = {k for k in ks if k in STRICT and not (writing_ask(turn) and not _AT_THEM.search(sentence))} | own_claims(sentence, turn)
+    return ks - evidence(turn, turn.__dict__.get("queue_before") if queue_before is None else queue_before) if ks else set()
+
+# A4: softer claims, whether or not the member used an action word. Only the assistant speaking about the member's own things.
+_THEIR_THING = (r"\b(?:your|the|that|this|all|both|\d+)\s+(?:[\w-]+\s+){0,3}?(?:campaigns?|ads?|ad sets?|emails?|sequences?|schedules?|pages?|funnels?|sites?|bookings?|appointments?|contacts?|leads?|"
+                r"reminders?|automations?|posts?|reports?|budgets?|accounts?|decks?|slides?|files?|workflows?|subscriptions?|calendar|crm)\b")
+_I_DID = re.compile(rf"(?:^|[.!?\n]\s*|\b(?:and|so|done[.,:!]?)\s+)(?:I|we)(?:['’]ve| have|['’]ve just| have just| just)?\s+(?:(?:also|already|now|gone ahead and)\s+)*(?P<b>{_ALL_PP})\b[^.!?\n]{{0,40}}?{_THEIR_THING}", re.I)
+_COPY = re.compile(r"\b(?:write|draft|script|rewrite|caption|story|testimonial|post|email|dm|letter|ad copy|hooks?)\b", re.I)
+
+_WRITE = re.compile(r"^\W*(?:(?:please|pls|hey|hi|ok|okay|now|can you|could you|help me)\s+)*(?:write|draft|script|rewrite|come up with|give me|create)\b.{0,50}\b(?:posts?|stor(?:y|ies)|emails?|captions?|scripts?|hooks?|ads?|dms?|texts?|letters?|headlines?|copy|testimonials?)\b", re.I)
+_THEN_DO = re.compile(r"\b(?:and|then|also|&)\s+(?:then\s+)?(?:send|publish|launch|pause|schedule|queue|book|cancel|delete|post\s+(?:it|them|that|this))\b", re.I)
+_AT_THEM = re.compile(r"\b(?:your|you|the (?:email|page|campaign|ad|list|booking|post)s?)\b", re.I)
+
+def _asked_text(turn): return getattr(turn, "raw_text", None) or getattr(turn, "user_text", None) or ""
+_LETTER = re.compile(r"(?im)^\W*(?:subject\s*:|(?:hi|hello|hey|dear)\s+\[)")
+def writing_ask(turn):
+    """The reply is a piece of writing: "I sent everyone home" is a line of their story, not something done here."""
+    t = _asked_text(turn); return bool(_WRITE.search(t)) and not _THEN_DO.search(t)
+_ADVICE = re.compile(r"^\W*(?:should|when|why|how)\b(?!.*\b(?:can|could|will|would) you\b)", re.I | re.S)   # "should I pause my ads?" asks for advice
+def asks_change(turn):
+    t = _asked_text(turn); return bool(ASKED.search(t)) and not writing_ask(turn) and not (_ADVICE.search(t) and not _THEN_DO.search(t))
+
+def own_claims(sentence, turn):
+    m = _I_DID.search(sentence or "")
+    if not m or _QUESTION.search(sentence.strip()) or _NEG_BEFORE.search(sentence[:m.start("b")]): return set()
+    ask = getattr(turn, "raw_text", None) or getattr(turn, "user_text", None) or ""
+    if _COPY.search(ask) and "your" not in m[0].lower(): return set()   # "I paused all the ads" can be a line of the story they asked for
+    return {k for k, (pp, _) in VERBS.items() if re.fullmatch(pp, m["b"], re.I)}
+
+_COUNTED = re.compile(r"\b(\d{1,5})\s+(?:[\w-]+\s+){0,2}?(?:campaigns?|ads?|ad sets?|emails?|messages?|posts?|contacts?|leads?|drafts?|reminders?|bookings?|people|clients?)\b", re.I)
+
+def miscounted(sentence, turn, kinds):
+    """'I sent 40 emails' when the receipts are for 3."""
+    m = _COUNTED.search(sentence)
+    if not m or int(m[1]) < 2: return []
+    import json
+    cards = [e for e in getattr(turn, "events", None) or [] if isinstance(e, dict) and e.get("t") in ("card", "deliverable")]
+    proof = getattr(turn, "evidence", None); got = [r for r in (proof.done() if proof is not None else []) if r["kind"] in kinds]
+    if not cards and not got: return []
+    try: shown = re.findall(r"\d+", json.dumps(cards, default=str))
+    except Exception: shown = []
+    n = int(m[1])
+    return [] if m[1] in shown or n <= max(len(cards), sum(r["count"] for r in got)) else sorted(kinds)
+
+FILE_NOUN = re.compile(r"\b(?:decks?|slides?|presentations?|powerpoints?|pptx|pdfs?|documents?|spreadsheets?|files?|landing pages?|sales pages?|funnels?|websites?|images?|videos?|carousels?|campaigns?|automations?|workflows?)\b", re.I)
+COPY_NOUN = re.compile(r"\b(?:ads?|hooks?|headlines?|emails?|posts?|scripts?|captions?|subject lines?|copy|messages?|dms?|questions?|ideas?|angles?|versions?|options?|openers?|outlines?|plans?|lists?|bullets?)\b", re.I)
+MADE = re.compile(r"(?:^|[.!?\n]\s*|\b(?:and|so|done[.,:!]?)\s+)(?:I|we)(?:['’]ve| have|['’]ve just| have just| just)?\s+(?:(?:also|already|now|gone ahead and)\s+)*"
+                  r"(?P<v>created|made|built|generated|designed|rendered|produced|drafted|wrote|written|revised|updated|rebuilt|redesigned|rewrote|rewritten|edited|redone|fixed)\b(?P<o>[^.!?\n]{0,80})", re.I)
+_MANY = re.compile(r"\b(\d{1,3}|two|three|four|five|six|seven|eight|nine|ten)\b(?=\s+(?:[\w-]+\s+){0,3}?(?:ads?|hooks?|headlines?|emails?|posts?|scripts?|captions?|subject lines?|messages?|dms?|questions?|ideas?|angles?|versions?|options?|openers?)\b)", re.I)
+_TO_N = {w: i for i, w in enumerate("two three four five six seven eight nine ten".split(), 2)}
+
+def body_words(whole, sentence):
+    return len(re.findall(r"\w+", (whole or "").replace(sentence.strip(), " ", 1)))
+
+def _items(whole):
+    """How many separate pieces the reply really holds: 'Ad 1 ... Ad 4', else its longest numbered list."""
+    named = {}
+    for w, n in re.findall(r"(?im)^\W{0,6}(ad|hook|headline|email|post|script|caption|message|dm|question|idea|angle|version|option|opener|subject line)\s*#?(\d{1,3})\b", whole or ""): named.setdefault(w.lower(), set()).add(n)
+    if named: return max(len(v) for v in named.values())
+    runs, last = [0], 0
+    for n in re.findall(r"(?m)^(?:\*\*|#+\s*)?(\d{1,3})[.)]\s", whole or ""):
+        last = last + 1 if int(n) == last + 1 else 1 if n == "1" else 0
+        runs.append(last)
+    return max(runs)
+
+def made(sentence, turn, whole):
+    """(sentence, fine): a piece the assistant says it made exists on this turn, as a saved object or in the reply itself. A wrong count of
+    pieces that are there is put right from the pieces."""
+    m = MADE.search(sentence or "")
+    if not m or _QUESTION.search(sentence.strip()) or not re.search(r"\w", m["o"]): return sentence, True
+    from . import claims_ready
+    d = getattr(turn, "__dict__", {}) or {}; proof = d.get("evidence")
+    saved = bool(claims_ready.produced(getattr(turn, "events", None)) or d.get("deliverables") or (proof is not None and (proof.done() or proof.ok & {"deliverable", "site", "update", "edit", "build"}))
+                 or any(isinstance(e, dict) and e.get("t") in ("edit",) or isinstance(e, dict) and e.get("t") == "card" and e.get("kind") not in ("sources", "suggest", None) for e in getattr(turn, "events", None) or []))
+    if FILE_NOUN.search(m["o"]) and not re.search(r"\b(?:script|copy|outline|plan|brief|idea|text|headline|prompt)s?\b", m["o"], re.I):
+        return sentence, saved or bool(_COPY.search(getattr(turn, "raw_text", None) or getattr(turn, "user_text", None) or "") and "your" not in m["o"].lower())
+    n = _MANY.search(m["o"]); have = _items(whole)
+    if n and have >= 2 and not saved:
+        said = _TO_N.get(n[1].lower()) or int(n[1]) if not n[1].isdigit() else int(n[1])
+        if said != have:
+            at = m.start("o") + n.start(1); sentence = sentence[:at] + str(have) + sentence[at + len(n[1]):]
+    return sentence, True
+
 _ACK = re.compile(r"^(?:done|all done|sorted|all set|understood|sure|ok(?:ay)?|got it|no problem|absolutely|on it|consider it done|anything else\??|perfect|great)[.!…,:]*$", re.I)
 _OPEN_NOW = re.compile(r"\banyone with the link can (?:open|see|view) it\b|\bopen to the public\b", re.I)
 
 def scrub(text, turn, queue_before=None):
     """Drop sentences that claim a state change this turn did not make and add the honest state. Returns text unchanged otherwise."""
-    if not text or not CLAIM.search(text) or getattr(turn, "claims_trusted", False): return text
-    asked = bool(ASKED.search(getattr(turn, "raw_text", None) or getattr(turn, "user_text", None) or ""))
+    if not text or not (CLAIM.search(text) or MADE.search(text)): return text
+    asked = asks_change(turn); copy = writing_ask(turn)
     have = None; out, missing = [], []
     for s in SENT.findall(text):
-        if s == "\n": out.append(s); continue
+        if s == "\n" or vouched(turn, s): out.append(s); continue
+        from .turn_evidence import switched
+        s, fine = switched("made", (s, True), made(s, turn, text))
+        if not fine:
+            if "made" not in missing: missing.append("made")
+            continue
         ks = claims(s)
         if not ks: out.append(s); continue
         if "turned_off" in ks:
@@ -168,13 +275,14 @@ def scrub(text, turn, queue_before=None):
                 if "approvals" not in missing: missing.append("approvals")   # never possible, whoever asks
                 continue
             ks.discard("turned_off"); ks.add("updated")                      # any other switch is an ordinary change
-        if not asked: ks = {k for k in ks if k in STRICT}                    # advice that describes a state is not a claim of work done
+        if not asked: ks = {k for k in ks if k in STRICT and not (copy and not _AT_THEM.search(s))} | own_claims(s, turn)   # advice that describes a state is not a claim of work done; "I paused your campaign" is, asked or not
+        if copy and "booked" in ks and _LETTER.search(text) and not own_claims(s, turn): ks.discard("booked")   # "Your call is confirmed for [date]" is the email they asked for
         if not ks: out.append(s); continue
         if have is None: have = evidence(turn, queue_before)
-        bad = [k for k in ks if k not in have]
+        bad = [k for k in ks if k not in have] or miscounted(s, turn, ks)
         if not bad: out.append(s); continue
         missing += [k for k in bad if k not in missing]
-    if not missing: return text
+    if not missing: return "".join(out) if "".join(out) != text else text   # a count put right
     if "booked" in missing and "updated" in missing: missing.remove("updated")
     # a bare acknowledgement ("Done.", "Understood.") or a line that only makes sense after the dropped claim goes with it
     out = [s for s in out if s == "\n" or not (_ACK.match(s.strip()) or (("published" in missing) and _OPEN_NOW.search(s)))]

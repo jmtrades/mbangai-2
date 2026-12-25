@@ -536,7 +536,9 @@ class StreamGuard:
         lead, core, trail = _split_ws(seg)
         if not core: return seg if self.out else ""   # whitespace after the last segment; never a leading gap
         try: t = self.transform(core)
-        except Exception: t = core
+        except Exception:
+            from . import guard_events
+            guard_events.crashed("stream_clean"); t = core
         t, rep = preserve(core, t or "", hold=self.hold, rescrub=self.rescrub)
         self.restored += rep.get("restored") or []
         t, hits = honour(t, self.constraints); self.honoured += hits

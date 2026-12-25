@@ -11,7 +11,7 @@ It is called on every answer path (coach AI, rules-only, saved replays, fallback
 guard_answer(out) / guard(text). Nothing here calls a model. Returns (text, slots, removed) where removed counts claims taken out."""
 import re
 
-from . import claim_check as _cc
+from . import claim_check as _cc, guard_events
 
 OUTCOME = "what your programme helps them do, in your own words"
 _DANGLING = re.compile(r"\[[^\]\n]*$")
@@ -125,7 +125,7 @@ def guard(text, profile=None, member_text="", *, fragment=False):
         member_text = member_text or _sg.MEMBER_TEXT.get() or ""
         t = _sg.scrub_stories(t, member_text or None)
     except Exception:
-        pass
+        guard_events.crashed("story_guard")
     t, slots = _cc.check(t, profile or {}, member_text or "", money=profile is not None)
     removed = len(_SLOT.findall(t)) - len(_SLOT.findall(text))
     t, _ = hygiene(t, profile)
@@ -133,7 +133,7 @@ def guard(text, profile=None, member_text="", *, fragment=False):
         from . import coach_followup as _cfu
         t = _cfu.label_assumptions(t, (member_text or "") + " " + _cfu.profile_rates(profile))
     except Exception:
-        pass
+        guard_events.crashed("label_assumptions")
     added = [s for s in _SLOT.findall(t) if f"_(add {s})_" not in text]
     slots = list(dict.fromkeys(slots + added))
     removed = max(removed, len(set(added)))
@@ -150,12 +150,12 @@ def guard(text, profile=None, member_text="", *, fragment=False):
             t, _ = _cm.tidy(t)
         t = _cm.repair(t)   # C-19: renumber a list a removal left with a gap; close "to and" joints
     except Exception:
-        pass
+        guard_events.crashed("completeness")
     try:   # C-10 / N-1: never a claim about which AI model runs the assistant, never a model comparison
         from . import identity_q as _iq
         t = _iq.strip_model_claims(t)
     except Exception:
-        pass
+        guard_events.crashed("identity")
     return t, list(dict.fromkeys(slots + [s.strip("[]") for s in story_slots])), removed
 
 

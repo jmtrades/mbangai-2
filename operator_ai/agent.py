@@ -15,7 +15,7 @@ import contextvars, hashlib, urllib.parse, json, re, threading, time, traceback
 from . import db, llm, mbang, threads, tenancy, guardrails, voice_style, browse, usage, member_context, member_data_guard
 from .runtime import scrub, scrub_persona
 
-from . import turn_evidence, offer_scope
+from . import turn_evidence, offer_scope, guard_events
 
 SOURCE = "agent"
 MAX_CALLS = 4
@@ -47,7 +47,7 @@ def brand():
     """Customer-facing product name: "MBang AI" in every workspace (addendum section 1; config.brand() is the single source)."""
     from . import config
     return config.brand()
-BUYER_DISCLOSURE = "I'm MBang AI, an AI assistant for coaching and course businesses. I'm not a person and I don't speak for anyone."   # F-023: no claim of workspace material
+BUYER_DISCLOSURE = "I'm MBang AI, an AI assistant for your business. I'm not a person and I don't speak for anyone."   # F-023: no claim of workspace material
 def disclosure():
     """Honest identity line (addendum section 1): an AI assistant, never a named person or anyone speaking for one."""
     return voice_style.PROGRAMME_DISCLOSURE if programme() else BUYER_DISCLOSURE
@@ -126,17 +126,17 @@ def safe(text):
         from . import meaning_guard
         t = meaning_guard.preserve_final(text or "", t, hold="soften", rescrub=_safe_all)   # chat: a banned fragment is removed cleanly, never a [rewrite ...] fill-in
     except Exception:
-        pass
+        guard_events.crashed("meaning_guard")
     try:   # Junior's standing rule: the meaning guard can put back a dropped citation ('3 (step 27) ...'), so scrub providers / citations last
         from . import provider_scrub as _ps
         t = _ps.scrub(t)
     except Exception:
-        pass
+        guard_events.crashed("provider_scrub")
     try:   # a cut that left a sentence with a hole in it, or a label with nothing after it, is finished here: the leftover goes too
         from . import completeness as _cmq
         t = _cmq.drop_emptied_labels(_cmq.drop_broken(t, text or ""), text or "")
     except Exception:
-        pass
+        guard_events.crashed("completeness")
     return _member_fill(_no_sop(_no_stack_trace(t)))
 
 # 15 Dec next round: a model answer that carried a stack trace ('File "/app/x.py", line 1, in <module> KeyError: ...') was shown as it came.
@@ -182,6 +182,7 @@ def _member_fill(t):
         from . import tenancy, fallback
         return fallback.fill_placeholders(t, {}) if tenancy.is_client() else t
     except Exception:
+        guard_events.crashed("fill_placeholders")
         return t
 
 def _safe_all(text):
@@ -207,7 +208,7 @@ def _safe_all_raw(text):
         t = _sg.PLACEHOLDER.join(_og.guard(part, fragment=True)[0]
                                  for part in t.split(_sg.PLACEHOLDER))
     except Exception:
-        pass
+        guard_events.crashed("output_guard")
     return re.sub(r"opaihost(\d+)x", lambda m: hosts[int(m.group(1))] if int(m.group(1)) < len(hosts) else m.group(0), t) if hosts else t
 
 _STORY_PH = re.compile(r"(?:\[your (?:story here|client['’]s real story)[^\]]*\]|_\(add (?:a real, permissioned client result|your real origin story)[^)]*\)_|your story[: ]+a real moment from your own experience(?: goes here)?)", re.I)
@@ -331,6 +332,14 @@ def _safe(text):
     if client(): t = client_net(re.sub(r"\b(?:Haynes|Fladlien|Devin)\b", "the author", t, flags=re.I))   # programme member: MBang's name stays, outside authors never
     return scrub_persona(t).strip()
 
+def _final_check(proof, text, streaming=False):
+    """A2: the last grounding check, on a streamed piece or the whole reply. If it breaks, no unchecked claim or figure goes out."""
+    try: return proof.check(text, True) if streaming else proof.check(text)
+    except Exception:
+        guard_events.crashed("grounding")
+        out = guard_events.safe_actions(guard_events.safe_numbers(text))
+        return "" if streaming and out != text else out   # the saved reply says what was left out, once
+
 # ---------------- events ----------------
 class Stopped(BaseException):
     """Raised inside a turn after the user presses Stop. BaseException so a tool's own `except Exception` can't swallow it."""
@@ -413,8 +422,9 @@ class Turn:
             if proof.member and ev.get("t") in ("step", "status"):
                 from . import member_face
                 ev = {k: member_face.assistant_text(v) if k in ("detail", "label", "text") else v for k,v in ev.items()}
-            if ev.get("t") in ("delta", "final_text") and ev.get("text"):
-                ev = {**ev, "text": proof.check(ev["text"])}
+            if ev.get("t") in ("delta", "final_text") and ev.get("text") and not ev.get("checked"):   # A3: the finished text was checked in English; it may be in the member's language now
+                ev = {**ev, "text": self._show(proof, ev["text"]) if ev["t"] == "delta" else _final_check(proof, ev["text"])}
+        if "checked" in ev: ev = {k: v for k, v in ev.items() if k != "checked"}
         if ev.get("t") == "card" and ev.get("kind") == "sources" and _member_facing(getattr(self, "user", None)):
             from . import attribution as _at   # live-fixes-4: a member is never told which lesson advice comes from: no sources card at all;
             raw = [x for x in (ev.get("items") or []) if isinstance(x, dict)]   # the true sources still go to the owner-only log
@@ -437,6 +447,14 @@ class Turn:
             gap = time.time() - self.last_save   # step/card events save at most every SAVE_GAP_S; finish() always saves the final state
             if (ev.get("t") in _SAVE_NOW) or gap > (1.5 if ev.get("t") == "delta" else SAVE_GAP_S): self.persist()
         return ev
+
+    def _show(self, proof, piece):
+        """One streamed piece after the grounding check. What it withholds goes back in its place at the end, for the check on the whole reply."""
+        out = _final_check(proof, piece, True); have = getattr(self, "text", "") or ""
+        for at, part in getattr(proof, "withheld", None) or []: self.__dict__.setdefault("_held", []).append((len(have) + min(at, len(out)), part))
+        if proof.needs and not out.strip() and not have.strip(): return turn_evidence.MISSING[next(iter(proof.needs))] + piece[len(piece.rstrip()):]   # never a silent stream
+        if out[:1].strip() and have.endswith(tuple(turn_evidence.MISSING.values())): return " " + out
+        return out
 
     def _card_currency(self):
         """t984u live: a spend card this turn showed (meta_preview) fixes the budget currency of the reply: the practice GBP launch card said
@@ -528,9 +546,9 @@ class Turn:
                 try:
                     r = post(t)
                     if r is not None: t = r   # a hook may drop a whole segment (the wrap-up's repeated opener)
-                except Exception: pass
+                except Exception: guard_events.crashed("stream_post")
             try: t = voice_style.dedupe_signatures(t, Turn._prior(self) + "\n" + (getattr(self, "text", "") or ""))
-            except Exception: pass
+            except Exception: guard_events.crashed("voice_dedupe")
             if _member_facing(getattr(self, "user", None)):   # live-fixes-4: lesson pointers never reach a member's stream (after post, which verifies the markers)
                 from . import attribution as _at; t = _at.no_lessons_text(t)
                 from . import voice_net as _vn; t = _vn.clean(t)   # t918u
@@ -582,16 +600,35 @@ class Turn:
         try:   # C-11: after the meaning guard (which keeps every figure it was given): their typed price wins over the profile's; no orphan "_"
             from . import turn_facts as _tf
             out = _tf.clean(out, getattr(self, "user_text", "") or "", Turn._own_profile(self))
-        except Exception: pass
+        except Exception: guard_events.crashed("turn_facts")
         try: out = Turn._renumber(self, out)   # C-19: a streamed list a guard took an item out of still counts 1, 2, 3
-        except Exception: pass
+        except Exception: guard_events.crashed("renumber")
         proof = self.__dict__.get("evidence")
         before = proof.script_blocks if proof else 0
-        self.emit({"t": "delta", "text": out}, save=save)
+        out = Turn._hold(self, out)
+        if out: self.emit({"t": "delta", "text": out}, save=save)
         if proof and proof.script_blocks > before:
             # Drop the rest of this unwanted script, even when the model streams
             # the next line separately. A fresh say/stream gets a fresh guard.
             g._off_topic = True
+
+    def _hold(self, out):
+        """A3: a sentence that says something was done, with nothing on this turn to back it, isn't shown while it streams. It is kept with its
+        place: the tool's receipt may still arrive. _finish puts it back and its own checks, which then have the whole turn, decide."""
+        from . import action_claims as _ac, claims_ready as _cr
+        try:
+            if not (_ac.CLAIM.search(out) or _cr.CLAIM.search(out)): return out
+            shown = ""
+            for s in _ac.SENT.findall(out):
+                if s.strip() and (_ac.unbacked(s, self) or _cr.scrub(s, self.events) != s):
+                    self.__dict__.setdefault("_held", []).append((len(getattr(self, "text", "") or "") + len(shown), s))
+                else: shown += s
+            return shown
+        except Exception:
+            guard_events.crashed("stream_claims"); return guard_events.safe_actions(out) if guard_events.safe_actions(out) == out else ""
+
+    def _release(self):
+        for at, s in reversed(self.__dict__.pop("_held", None) or []): self.text = self.text[:at] + s + self.text[at:]
 
     def say(self, text, pace=True, facts="", post=None):
         """Show a line as a stream (pacing only). Every segment passes the meaning guard before it is emitted. -> the text shown."""
@@ -625,7 +662,7 @@ class Turn:
             from . import turn_facts as _tf
             tail = _tf.price_tail(getattr(self, "user_text", "") or "", g.out)
             if tail: return g.out + "\n\n" + Turn.say(self, tail, pace=False)
-        except Exception: pass
+        except Exception: guard_events.crashed("price_tail")
         return g.out
 
     def flush_held(self):
@@ -637,7 +674,7 @@ class Turn:
                 out = g.flush()
                 if out: Turn._put(self, g, out, False)
             except Stopped: pass
-            except Exception: traceback.print_exc()
+            except Exception: guard_events.crashed("flush_held")
         try: self.persist()
         except Exception: pass
 
@@ -663,133 +700,144 @@ class Turn:
             u = ((ev.get("site") or {}).get("published") or {}).get("url") if ev.get("t") == "card" and ev.get("kind") == "site" else None
             if u and status == "done" and u not in (self.text or ""): self.say(f"Live link: {u}", pace=False)
         start = self.text
+        if status == "done": Turn._release(self)
+        _ge = guard_events
+        def run(name, fn, **k): self.text = _ge.run_guard(name, fn, self.text, **k)   # A2: a crash is logged, recorded and never silent
+        events, own = (getattr(self, "events", None) or []), getattr(self, "user_text", "") or ""
+        def used(*tools): return any(isinstance(e, dict) and e.get("tool") in tools for e in events)
         from . import member_face as _mf6
         self.text = _mf6.no_source_line(self.text or "")   # v6 P1-13
         self.text = drop_story_placeholders(safe(self.text))   # whole-text re-check (the stream was already guarded segment by segment)
-        try:   # upgrade round D: the member's own writing rules ("no emojis", a word they never want) hold in every saved reply
+        def _style(t):   # upgrade round D: the member's own writing rules ("no emojis", a word they never want) hold in every saved reply
             from . import member_style as _mst
             _un = (getattr(self, "user", None) or {}).get("username")
-            if _un: self.text = _mst.apply(self.text, _mst.rules(_un))
-        except Exception: pass
+            return _mst.apply(t, _mst.rules(_un)) if _un else t
+        run("member_style", _style)
         if _member_facing(getattr(self, "user", None)):   # live-fixes-4: ...and not in the saved reply either
             from . import attribution as _at; self.text = _at.no_lessons_text(self.text)
         if status == "done":
-            try:   # F-145: never say an asset is ready unless this turn really made one of that kind
+            def _ready(t):   # F-145: never say an asset is ready unless this turn really made one of that kind
                 from . import claims_ready as _cr
-                self.text = _cr.scrub(self.text, self.events)
-            except Exception: pass
-            try:   # audit 596beae5 item 2: never say sent / published / paused / queued / booked / scheduled / switched off unless this turn did it
+                return _cr.scrub(t, self.events)
+            run("claims_ready", _ready, safe=_ge.safe_actions, reason="asset_not_made")
+            def _acted(t):   # audit 596beae5 item 2: never say sent / published / paused / queued / booked / scheduled / switched off unless this turn did it
                 from . import action_claims as _ac
-                self.text = _ac.scrub(self.text, self, self.__dict__.get("queue_before"))
-            except Exception: pass
-            try:   # A4: a webinar or cold script written straight into the chat is held to the same rule as a built one
+                return _ac.scrub(t, self, self.__dict__.get("queue_before"))
+            run("action_claims", _acted, safe=_ge.safe_actions, reason="action_not_done")
+            def _ground(t):   # A4: a webinar or cold script written straight into the chat is held to the same rule as a built one
                 from . import grounding as _grd, mbang as _mbg
-                _ut = getattr(self, "user_text", "") or ""
-                if _grd.promo_request(_ut):   # v5 P0-7: the owner workspace too
-                    from . import story_guard as _sgg
-                    _sup = f"{_ut}\n{_sgg.MEMBER_TEXT.get() or ''}\n{_mbg._profile_text((getattr(self, 'user', None) or {}).get('username', ''))}"
-                    self.text = _grd.ground(self.text, _sup, _ut)[0]
-            except Exception: pass
-            try:   # A5: every outside action the message asked for gets a line, also the ones no tool picked up
+                if not _grd.promo_request(own): return t   # v5 P0-7: the owner workspace too
+                from . import story_guard as _sgg
+                _sup = f"{own}\n{_sgg.MEMBER_TEXT.get() or ''}\n{_mbg._profile_text((getattr(self, 'user', None) or {}).get('username', ''))}"
+                return _grd.ground(t, _sup, own)[0]
+            run("promo_grounding", _ground, reason="detail_not_supplied")
+            def _asked(t):   # A5: every outside action the message asked for gets a line, also the ones no tool picked up
                 from . import turn_honesty as _thf
-                _miss = _thf.unaddressed(getattr(self, "user_text", "") or "", self.text)
-                if _miss: self.text = (self.text.rstrip() + "\n\n" + _miss).strip()
-            except Exception: traceback.print_exc()
-            try:   # audit 596beae5 items 12, 18, 25: true capability copy, service tone, coach USD labels + markers, brand phrases (reply_fixes.py)
+                _miss = _thf.unaddressed(own, t)
+                return (t.rstrip() + "\n\n" + _miss).strip() if _miss else t
+            run("turn_honesty", _asked)
+            def _fixes(t):   # audit 596beae5 items 12, 18, 25: true capability copy, service tone, coach USD labels + markers, brand phrases (reply_fixes.py)
                 from . import reply_fixes as _rfx
-                self.text = _rfx.finish(self)
-            except Exception: traceback.print_exc()
-            try:   # audit 596beae5 items 5/10/11: nothing about the member, their material or a lead that is not on file
-                from . import member_facts as _mf596; self.text = _mf596.guard_reply(self.text, self)
-            except Exception: traceback.print_exc()
-            try:   # audit 596beae5 item 8: the daily ad budget typed in this chat is never the price of the offer ("book the £5 assessment")
-                from . import ads_thread as _adt; self.text = _adt.price_guard(self.text, self)
-            except Exception: traceback.print_exc()
-            try:   # t988u live: a call review said "the three thousand pound programme" for "$3,000": the member's own amounts keep their currency
-                from . import review_guard as _rgc; self.text = _rgc.keep_currency(self.text, self.user_text or "")
-            except Exception: traceback.print_exc()
-            try:   # t988u live: a call review said "your closer's script" to the member who ran the call
-                if any(isinstance(e, dict) and e.get("tool") == "review_call" for e in (getattr(self, "events", None) or [])):
-                    from . import review_guard as _rgp; self.text = _rgp.member_is_rep(self.text, self.user_text or "")
-            except Exception: traceback.print_exc()
-            try:   # t988u #145: a bare "review my landing page" reviewed their only page: the reply says which page it was
+                return _rfx.finish(self)
+            run("reply_fixes", _fixes)
+            def _facts(t):   # audit 596beae5 items 5/10/11: nothing about the member, their material or a lead that is not on file
+                from . import member_facts as _mf596; return _mf596.guard_reply(t, self)
+            run("member_facts", _facts, reason="not_on_file")
+            def _price(t):   # audit 596beae5 item 8: the daily ad budget typed in this chat is never the price of the offer ("book the £5 assessment")
+                from . import ads_thread as _adt; return _adt.price_guard(t, self)
+            run("ad_price", _price)
+            def _money(t):   # t988u live: a call review said "the three thousand pound programme" for "$3,000": the member's own amounts keep their currency
+                from . import review_guard as _rgc; return _rgc.keep_currency(t, self.user_text or "")
+            run("review_currency", _money)
+            def _rep(t):   # t988u live: a call review said "your closer's script" to the member who ran the call
+                if not used("review_call"): return t
+                from . import review_guard as _rgp; return _rgp.member_is_rep(t, self.user_text or "")
+            run("review_rep", _rep)
+            def _which(t):   # t988u #145: a bare "review my landing page" reviewed their only page: the reply says which page it was
                 rp = self.__dict__.get("_reviewed_page")
-                if rp and rp[0] and rp[0].lower() not in (self.text or "").lower():
-                    self.text = f"I reviewed your page \"{rp[0]}\"" + (f" ({rp[1]})" if rp[1] else "") + ".\n\n" + (self.text or "")
-            except Exception: traceback.print_exc()
-            try:   # t988u live 300: a landing-page review said "...instead of selling attendance at a webinar" for a page with no webinar
-                if any(isinstance(e, dict) and e.get("tool") in ("review_work", "review_call") for e in (getattr(self, "events", None) or [])):
-                    from . import review_guard as _rgw; self.text = _rgw.no_pivot(self.text, self.user_text or "")
-            except Exception: traceback.print_exc()
+                if not (rp and rp[0]) or rp[0].lower() in (t or "").lower(): return t
+                return f"I reviewed your page \"{rp[0]}\"" + (f" ({rp[1]})" if rp[1] else "") + ".\n\n" + (t or "")
+            run("reviewed_page", _which)
+            def _pivot(t):   # t988u live 300: a landing-page review said "...instead of selling attendance at a webinar" for a page with no webinar
+                if not used("review_work", "review_call"): return t
+                from . import review_guard as _rgw; return _rgw.no_pivot(t, self.user_text or "")
+            run("review_pivot", _pivot)
         if not self.__dict__.get("_guards"):   # nothing was streamed through a guard: the old whole-reply signature pass
-            try:   # stock coach phrases: once per reply, never the same phrasing twice in one chat
-                self.text = voice_style.dedupe_signatures(self.text, self._prior())
-            except Exception: pass
-        try:
+            run("voice_dedupe", lambda t: voice_style.dedupe_signatures(t, self._prior()))   # stock coach phrases: once per reply, never the same phrasing twice in one chat
+        def _honour(t):
             from . import meaning_guard as _mg
-            self.text, _h = _mg.honour(self.text, Turn.constraints(self))
-        except Exception: pass
+            return _mg.honour(t, Turn.constraints(self))[0]
+        run("member_rules", _honour, reason="ruled_out_by_member")
         if status == "done":
             from . import member_facts as _mfi; self.text = _mfi.no_bare_interjection(self.text)
             from . import memory_recall as _mrf; self.text = _mrf.consistent(self.text)   # v5 P1-5
             if "/s/" in self.text:
                 from . import sites as _srl; self.text = _srl.real_links(self.text)   # v5 P1-6
-            from . import clean_text as _ctx; self.text = _ctx.finish(self.text, getattr(self, "user_text", "") or "") or self.text   # v5 P0-7/P0-8: no marker and no hole a guard left
-        try:   # R10: ad budgets in a reply are written in the account's currency ('$20/day' for a GBP account becomes '£20/day'; a relabel)
+            from . import clean_text as _ctx; self.text = _ctx.finish(self.text, own) or self.text   # v5 P0-7/P0-8: no marker and no hole a guard left
+        def _budget(t):   # R10: ad budgets in a reply are written in the account's currency ('$20/day' for a GBP account becomes '£20/day'; a relabel)
             _u = getattr(self, "user", None)
-            if isinstance(_u, dict) and _u.get("username") and self.text and not self.__dict__.get("_sourced_text"):
-                # v5 P1-2: a symbol the member typed here or earlier in the chat stands; else only a known ad account's currency is used
-                _cur = Turn._card_currency(self) or ("" if member_context.typed_currency(getattr(self, "user_text", None)) else member_context.ad_account_currency(_u["username"]))
-                if _cur: self.text = member_context.ad_budget_currency(self.text, _cur)
-        except Exception: pass
-        try:
-            if status == "done" and self.text and not self.__dict__.get("_sourced_text"):   # v6 P2-9
+            if not (isinstance(_u, dict) and _u.get("username") and t) or self.__dict__.get("_sourced_text"): return t
+            # v5 P1-2: a symbol the member typed here or earlier in the chat stands; else only a known ad account's currency is used
+            _cur = Turn._card_currency(self) or ("" if member_context.typed_currency(getattr(self, "user_text", None)) else member_context.ad_account_currency(_u["username"]))
+            return member_context.ad_budget_currency(t, _cur) if _cur else t
+        run("budget_currency", _budget)
+        if status == "done" and self.text and not self.__dict__.get("_sourced_text"):   # v6 P2-9
+            def _told(t):
                 from . import told_numbers as _tn
-                _q = bool(getattr(self, "att_kinds", None)) or any(isinstance(e, dict) and e.get("tool") in ("review_work", "review_call", "browse", "research", "brief_doc", "ad_sets") for e in self.events)
-                self.text = _tn.fix(self.text, getattr(self, "user_text", "") or "", member_context.THREAD_SAID.get(), member_context.own_words(member_context.profile((getattr(self, "user", None) or {}).get("username"))), quoting=_q)
-        except Exception: traceback.print_exc()
+                _q = bool(getattr(self, "att_kinds", None)) or used("review_work", "review_call", "browse", "research", "brief_doc", "ad_sets")
+                return _tn.fix(t, own, member_context.THREAD_SAID.get(), member_context.own_words(member_context.profile((getattr(self, "user", None) or {}).get("username"))), quoting=_q)
+            run("told_numbers", _told, safe=_ge.safe_numbers, reason="figure_not_theirs")
         if _member_facing(getattr(self, "user", None)):
             from . import attribution as _at; self.text = _at.no_lessons_text(self.text)   # live-fixes-4: last word, after every other reply fix
             from . import voice_net as _vn; self.text = _vn.clean(self.text)   # t918u: one voice, no person / lesson / model credit
         if status == "done" and not (self.text or "").strip() and not any(e.get("t") in ("card", "deliverable", "edit") for e in self.events):   # t984u: "quote lesson 3 for me" came back empty (and charged)
-            self.text = ("I don't quote or point to specific lessons, so I haven't copied any here. " if re.search(r"\b(?:lessons?|modules?|course|video)\b", getattr(self, "user_text", "") or "", re.I)
+            self.text = ("I don't quote or point to specific lessons, so I haven't copied any here. " if re.search(r"\b(?:lessons?|modules?|course|video)\b", own, re.I)
                          else "I can't share that part as written. ") + "Tell me what you want to know or make (for example how to price your offer or write a hook) and I'll answer it straight, tailored to your business."
         if status == "done" and self.text and "_(" in self.text:   # t980u: a retyped fill-in slot keeps its closing italic mark
-            try:
-                from . import stat_guard as _sg4
-                self.text = _sg4.close_slots(self.text)
-            except Exception: traceback.print_exc()
+            def _slots(t):
+                from . import stat_guard as _sg4; return _sg4.close_slots(t)
+            run("close_slots", _slots)
         if status == "done" and self.text and "**Subject:**" in self.text:   # t980u: a subject line never runs into the body
-            try:
-                from . import emailfmt as _efm
-                self.text = _efm.fix_subject_lines(self.text)
-                from . import copy_desk as _cdh
-                if not getattr(self, "att_kinds", None): self.text = _cdh.honest_slots(self.text, getattr(self, "user", None))   # v6 P1-15
-            except Exception: traceback.print_exc()
-        if status == "done" and self.text:   # t980u: no "Your Name" placeholder sign-off in a draft
-            try:
-                from . import signoff as _so
-                if not self.__dict__.get("keep_slots"): self.text = _so.fix(self.text, getattr(self, "user", None))
-            except Exception: traceback.print_exc()
-        if status == "done" and self.text and getattr(self, "user_text", None):   # t980u: answer in the language the member wrote in
-            try:
-                from . import reply_lang as _rl
-                self.text, _lg, _tr = _rl.apply(self.text, self.user_text, self.user.get("_reply_language"))
-            except Exception: traceback.print_exc()
+            def _mail(t):
+                from . import emailfmt as _efm, copy_desk as _cdh
+                t = _efm.fix_subject_lines(t)
+                return t if getattr(self, "att_kinds", None) else _cdh.honest_slots(t, getattr(self, "user", None))   # v6 P1-15
+            run("email_slots", _mail)
+        if status == "done" and self.text and not self.__dict__.get("keep_slots"):   # t980u: no "Your Name" placeholder sign-off in a draft
+            def _sign(t):
+                from . import signoff as _so; return _so.fix(t, getattr(self, "user", None))
+            run("signoff", _sign)
         if status == "done" and self.text:   # live 300: no scrap left behind by a guard ("USD." opener, "using s."), no bracket placeholder or left-out note in an answer
-            try:
+            def _tidy(t):
                 from . import reply_tidy as _rty, meaning_guard as _mgn
-                self.text = _mgn.drop_notes(_rty.tidy(self.text, brackets=not self.__dict__.get("keep_slots") and not any(isinstance(e, dict) and e.get("t") == "deliverable" for e in self.events)))
-            except Exception: traceback.print_exc()
-        self.text = render_summary(self.text, self.events)
+                return _mgn.drop_notes(_rty.tidy(t, brackets=not self.__dict__.get("keep_slots") and not any(isinstance(e, dict) and e.get("t") == "deliverable" for e in self.events)))
+            run("reply_tidy", _tidy)
+        run("render_summary", lambda t: render_summary(t, self.events), safe=_ge.safe_actions)
         proof = self.__dict__.get("evidence")
-        if proof:
-            self.text = proof.check(self.text)
+        if proof:   # its own verdict is recorded with the turn (run_turn), so only a crash is recorded here
+            self.text = _final_check(proof, self.text)
             if proof.gate == "blocked" and self.__dict__.get("charge_box") is not None:
                 self.charge_box["closed"] = True
+        if status == "done" and self.text:   # A5: nothing a check took out leaves a scrap, and no "&amp;" reaches the member
+            def _debris(t):
+                from . import reply_tidy as _rtl; return _rtl.last(t, start)
+            run("debris", _debris)
+            def _whole(t):   # B5: checked on what is left after every other check, so a piece a check took out counts as missing too
+                from . import completeness as _cpl, turn_evidence as _tev
+                shown = any(isinstance(e, dict) and e.get("t") in ("card", "deliverable", "edit", "offer_build") for e in events)
+                out, why = _cpl.whole_reply(t, own, shown, getattr(proof, "cuts", ()))
+                if not why or _tev.ledger_mode() == "off": return t
+                if _tev.ledger_mode() == "shadow": _ge.record("whole_reply", "shadow", why); return t
+                if why == "nothing_after" and self.__dict__.get("charge_box") is not None: self.charge_box["closed"] = True   # nothing was delivered, so nothing is charged
+                return out
+            run("whole_reply", _whole, reason="cut_or_missing")
+        if status == "done" and self.text and getattr(self, "user_text", None):   # t980u: answer in the language the member wrote in. A3: last, on the checked English draft; it keeps every figure and link or keeps the English
+            def _lang(t):
+                from . import reply_lang as _rl; return _rl.apply(t, getattr(self, "raw_text", None) or self.user_text, self.user.get("_reply_language"), _said_before(self.tid, self.mid))[0]
+            run("reply_language", _lang)
         if self.text != start:
             self.stream_fixups = getattr(self, "stream_fixups", 0) + 1
-            self.emit({"t": "final_text", "text": self.text, "orig": len(start)})
+            self.emit({"t": "final_text", "text": self.text, "orig": len(start), "checked": True})
         if status == "done":   # t214: a finished reply never leaves a step spinning ('Clients' stuck on running)
             for _sid, _st in list((self.__dict__.get("_step_status") or {}).items()):
                 if _st == "running": self.step(_sid, status="done")
@@ -931,6 +979,10 @@ def _hist(tid, limit=10):
         if r["role"] == "assistant" and not member_context.usable_answer(m): continue
         d = m.get("deliverables") or []
         out.append({"role": r["role"], "text": (r["text"] or "") + _att_text(m), "deliverables": d, "meta": m})
+    proof = turn_evidence.CURRENT.get()
+    if proof is not None and proof.foreign and str(getattr(proof, "thread_id", None)) == str(tid):   # A6.1: another business's figure is not in the prompt at all
+        from . import whose_fact
+        for r in out: r["text"] = whose_fact.redact(r["text"], proof.foreign)
     if scope:
         for i in range(len(out) - 1, -1, -1):
             m = out[i]["meta"]
@@ -938,9 +990,19 @@ def _hist(tid, limit=10):
                 return out[i+1:]
     return out
 
+def _said_before(tid, mid):
+    """The member's earlier messages in this chat, newest first, without the one now being answered."""
+    if not tid: return []
+    try: rows = db.q("SELECT text FROM messages WHERE thread_id=? AND role='user' AND id<? ORDER BY id DESC LIMIT 40", (tid, mid or 1 << 60))
+    except Exception as e:
+        from . import swallowed as _swn; _swn.note("agent._said_before", e); return []   # the message itself still decides the language
+    return [r["text"] or "" for r in rows][1:]
+
+
 def _prior_turns(tid, limit):
     """Don't teach the planner that today's ask is also an earlier instruction."""
-    rows = _hist(tid, limit + 2)
+    from . import web_match
+    rows = [web_match.label(r) for r in _hist(tid, limit + 2)]
     if rows and rows[-1]["role"] == "assistant" and rows[-1].get("meta", {}).get("status") == "running":
         rows.pop()
         if rows and rows[-1]["role"] == "user": rows.pop()
@@ -962,8 +1024,19 @@ def _att_text(meta, limit=40000, statuses=None):
         # "system:", tool-call JSON) are taken out before it joins the member's message, the same rule a fetched web page gets.
         text = _untrusted.strip_directives(str(full.get("text") or "")).strip()
         if text:
-            line = f"\n\n[Attached {kind}: {name}]\n{text}"
-            status = "read" if len(line) <= size and not full.get("partial") else "partial"
+            total, got = int(full.get("pages_total") or 0), int(full.get("pages_read") or 0); seen = ""
+            if total:   # B1: how much of the file is here, in the same place as the file
+                pages = full.get("pages") or []; room = size - len(name) - 260
+                if len(text) > room and len(pages) > 1:
+                    got, used = 0, 0
+                    for p in pages:
+                        used += len(p) + 2
+                        if used > room: break
+                        got += 1
+                    text = _untrusted.strip_directives("\n\n".join(pages[:got])).strip()
+                seen = f"[{got} of {total} pages are here{'' if got == total else '. The rest was NOT read: say so, and never describe it'}.]\n"
+            line = f"\n\n[Attached {kind}: {name}]\n{seen}{text}"
+            status = "read" if len(line) <= size and not full.get("partial") and got == total else "partial"
             if status == "partial": line = line[:max(0, size-52)] + "\n[Partial reading. Do not infer the rest.]"
         else:
             status = "unheard" if kind in ("recording", "audio", "video") else "unread"
@@ -3200,14 +3273,14 @@ def t_coach(turn, sid, c, user):
         try:
             from . import advice_math as _amg
             ans = _cfu2.goal_guard(ans, _amg.figures(user["username"], ""), _own)   # t984u: never "your goal is 20k a month" when the profile goal is 40 members a month
-        except Exception: traceback.print_exc()
-    except Exception: traceback.print_exc()
+        except Exception: guard_events.crashed("goal_guard")
+    except Exception: guard_events.crashed("coach_followup")
     if _cl:   # B2: no proof on file + "write me a success story" -> the marked slot, never an invented or borrowed story
         try:
             from . import story_guard as _sgb
             _sa = _sgb.story_request_answer(q, member_context.profile(user), _sgb.MEMBER_TEXT.get())
             if _sa: ans = _sa
-        except Exception: traceback.print_exc()
+        except Exception: guard_events.crashed("story_request")
     if _plan: ans = _AM.ensure(ans, _plan)
     if _tn0.is_client():
         from .agents import coach as _co
@@ -3366,10 +3439,9 @@ def t_review_work(turn, sid, c, user):
     kind = kind if kind in reviewer.RUBRICS else "auto"   # 'landing' used to miss the rubric key and fall back to auto-detect (funnels scored as ads)
     reviewer.ASK.set(turn.user_text or "")   # v5 P1-3: "30-second Loom opener" decides what it is judged on
     _site6 = turn.__dict__.pop("_outside_page", "")
-    _otok = _ri.OUTSIDE.set(_site6)
+    _rctx = contextvars.copy_context(); _rctx.run(_ri.OUTSIDE.set, _site6)   # A6.4: whose page it is, for this review only: a review that fails leaves nothing behind
     _lab0 = f"Reviewing the page on {_site6}" if _site6 else f"Reviewing your page: {turn._reviewed_page[0]}" if turn.__dict__.get("_reviewed_page") else REVIEW_LABEL.get(kind, "Reviewing your copy")
-    out, rid = _tail(turn, sid, (_lab0 if client() else "Reviewing against the programme rubric"), reviewer.run, text[:12000], kind, user["username"])   # t988u: one label per step, distinct from its sub-steps
-    _ri.OUTSIDE.reset(_otok)
+    out, rid = _rctx.run(_tail, turn, sid, (_lab0 if client() else "Reviewing against the programme rubric"), reviewer.run, text[:12000], kind, user["username"])   # t988u: one label per step, distinct from its sub-steps
     if not out.get("not_reviewed") and out.get("score") is not None:
         turn_evidence.record("review_work", "ok", text)
     if out.get("not_reviewed"):   # G17/G18: nothing in it could be checked: one honest line, no card, no charge (the run voided it)
@@ -3554,6 +3626,11 @@ def t_research(turn, sid, c, user):
         turn.step(sid, label="No results", status="blocked")
         turn.say("Search came back with nothing I can use. Give me a sharper niche or a specific name and I'll run it again. I won't fill the gap with a guess.")
         return {"tool": "research", "query": q, "sources": [], "answer": "", "final": True}
+    from . import web_match
+    _who = web_match.right_one(user, turn.user_text, hits)
+    if _who:
+        turn.step(sid, label="Couldn't confirm it's the right one", status="blocked"); turn.say(web_match.ask(_who))
+        return {"tool": "research", "query": q, "sources": [], "blocked": True, "final": True}
     reads = []
     for h in hits[:2]:
         turn.step(sid, label=f"Reading {urllib.parse.urlsplit(h['url']).hostname}", status="running")
@@ -4509,8 +4586,9 @@ TOOLS = {"crm_read": turn_evidence.t_crm_read, "funnel_metrics": turn_evidence.t
          "mini_app": lambda turn, sid, c, user: _tool_in("copy_desk", "t_mini_app")(turn, sid, c, user), "written_copy": lambda turn, sid, c, user: _tool_in("copy_desk", "t_written_copy")(turn, sid, c, user), "ad_sets": lambda turn, sid, c, user: _tool_in("adset_diagnosis", "t_ad_sets")(turn, sid, c, user),
          "crm_setup": lambda turn, sid, c, user: _tool_in("crm_setup", "t_crm_setup")(turn, sid, c, user),
          "browse": t_browse, "research": t_research, "build": t_build, "coach": t_coach, "review_work": t_review_work, "review_call": t_review_call, "edit": t_edit,
+         "rebuild_deck": lambda turn, sid, c, user: _tool_in("deck_rebuild", "t_rebuild_deck")(turn, sid, c, user),
          "creative": t_creative, "video_edit": t_video_edit, "ads_check": t_ads_check, "find_leads": t_find_leads, "run_playbook": t_run_playbook}
-LABELS = {"written_copy": "Writing", "mini_app": "Your tool", "ad_sets": "Your ad numbers", "crm_setup": "Set up your pipeline", "browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Ad studio",
+LABELS = {"written_copy": "Writing", "rebuild_deck": "Your slide deck", "mini_app": "Your tool", "ad_sets": "Your ad numbers", "crm_setup": "Set up your pipeline", "browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Ad studio",
           "video_edit": "Video edit", "ads_check": "Ad account", "find_leads": "Leads", "run_playbook": "Playbook"}
 
 # ---------------------------------------------------------------- whole launch: the REAL hosted assets (t1062u) -------------------------------
@@ -4834,6 +4912,7 @@ def run_turn(tid, mid, user, text):
     turn = _live_for(tid, mid) or Turn(tid, mid, user)
     proof = turn.evidence
     token = turn_evidence.CURRENT.set(proof)
+    seen = guard_events.turn(tid, mid); box = seen.__enter__()   # A1: what the guards did on this reply, written when it ends
     from . import claim_check as _cct, ctx_scope, fallback as _fbs, output_guard as _ogs, story_guard as _sgs
     from .agents import reviewer as _rvs
     try:
@@ -4848,6 +4927,11 @@ def run_turn(tid, mid, user, text):
         offer_scope.CURRENT.reset(brief_token)
         turn_evidence.CURRENT.reset(token)
         proof.log()
+        try:
+            if proof.member and proof.gate != "pass": guard_events.record("grounding", proof.gate, proof.reason)
+            did = {r[5] for r in box["rows"]}
+            guard_events.record(guard_events.TURN, next((a for a in ("error", "blocked", "rewritten") if a in did), "pass"))
+        finally: seen.__exit__(None, None, None)
         member_context.FOR_CLIENT.reset(client_token)
         _te_th.CHAT_THREAD.reset(_th_tok)
         _mgq.QUIET.reset(_quiet_tok)
@@ -4862,7 +4946,22 @@ def _run_turn(tid, mid, user, text):
         if not hasattr(turn, "chat_client"): turn.chat_client = for_client(tid, user)
         member_context.FOR_CLIENT.set(turn.chat_client)
     except Exception: member_context.FOR_CLIENT.set(None)
-    try: member_context.THREAD_SAID.set(tuple(h["text"][:4000] for h in _prior_turns(tid, 30) if h["role"] == "user" and h.get("text") and h["text"] != text))   # v6 P2-9
+    try:   # A6.1: a figure for a client, or a correction, counts from this message on, before anything below reads memory, the profile or the chat
+        from . import whose_fact
+        _u = user.get("username"); _said = whose_fact.learn(_u, getattr(turn, "raw_text", None) or text, tid, member_context.FOR_CLIENT.get())
+        turn.evidence.foreign = whose_fact.foreign(_u, "" if _said["correction"] else text, member_context.FOR_CLIENT.get())
+        turn.figures_said = _said
+        def _past(u=_u, c=member_context.FOR_CLIENT.get()):   # A6.3: read only if a reply says "you told me" or "we discussed"
+            from . import shared_history
+            seen = db.q("SELECT COUNT(*) AS n FROM messages WHERE role='user' AND thread_id IN (SELECT id FROM threads WHERE username=?)", (u,), one=True)
+            return shared_history.records(u, tid, c), (seen["n"] if seen else 0) <= 1
+        turn.evidence.past = _past
+        try:
+            turn.evidence.docs = getattr(turn, "atts", None) or next((a for a in (json.loads(r["meta"] or "{}").get("attachments") for r in db.q(
+                "SELECT meta FROM messages WHERE thread_id=? AND role='user' ORDER BY id DESC LIMIT 12", (tid,))) if a), ())
+        except Exception: guard_events.crashed("docs")
+    except Exception: guard_events.crashed("figure_owners")
+    try: member_context.THREAD_SAID.set(tuple(t[:4000] for t in reversed(_said_before(tid, turn.mid)) if t != text))   # v6 P2-9. As typed: a check that takes an old client's figure out has to see the figure (A6.1 masks it for the writer)
     except Exception: traceback.print_exc()
     try:
         from . import workers as _wkc
@@ -4900,7 +4999,7 @@ def _run_turn(tid, mid, user, text):
         _own = [text or ""] + [h["text"] or "" for h in _hist(tid, 30) if h["role"] == "user"]
         turn.evidence.history(_own[1:])
         if turn.evidence.member:
-            try: turn.evidence.remember(member_context.profile(user), background=True)
+            try: turn.evidence.remember(member_context.profile(user), background=True, source="saved_profile")
             except Exception: turn.evidence.record("profile", "fail")
         _sg.MEMBER_TEXT.set("\n".join(_own)[:200000])   # set first: a memory read that fails must not lose what the member typed
         _un = (user or {}).get("username", "") if isinstance(user, dict) else str(user or "")   # nextround 15 Dec: list_ takes the username (the dict raised, so this was never set)
@@ -4962,7 +5061,8 @@ def _run_turn(tid, mid, user, text):
     except Exception: traceback.print_exc()
     try:
         turn.emit({"t": "status", "text": "Reading your request"})
-        from . import question_gate
+        from . import question_gate, whose_fact as _wfc
+        if not getattr(turn, "att_kinds", None) and _wfc.acknowledge(turn, getattr(turn, "figures_said", None), raw): return turn.finish()   # A6.1: "that was for Acme, not us"
         if not getattr(turn, "att_kinds", None):
             reset = question_gate.correction(text)
             if reset or (tid and _ask_get(tid) and question_gate.interrupts_intake(text)):
@@ -5047,7 +5147,13 @@ def _run_turn(tid, mid, user, text):
                     turn.emit({"t": "plan", "how": "product", "tools": []})
                     turn.say(offer_scope.draft(scope))
                     return turn.finish()
-        from . import attachment_review
+        from . import reply_lang as _rlg
+        _yes = _rlg.greeting(getattr(turn, "raw_text", None) or text) if not getattr(turn, "att_kinds", None) else ""
+        if _yes:   # B2: "do you understand Swedish?" is a question about the language. Nothing about their business is assumed
+            turn.emit({"t": "plan", "how": "question", "tools": []}); turn.say(_yes, pace=False)
+            return turn.finish()
+        from . import attachment_review, deck_rebuild
+        if not constrained_file and deck_rebuild.handle(turn, user): return turn.finish()   # B1: their own deck, slide for slide
         if not constrained_file and (attachment_review.handle(turn, user) or attached_creative.handle(turn, user)):
             return turn.finish()
         failed_files = [i for i, value in enumerate(turn.evidence.attachments, 1) if value in ("unread", "unheard")]
@@ -5072,6 +5178,9 @@ def _run_turn(tid, mid, user, text):
             route = None if constrained_file else _attachment_plan(turn)
             if constrained_file or (route and route[1] == "file_question"):
                 request_scope.answer(turn,"attachment",user,request_scope.csv_facts(turn,user))
+                from . import uploads as _upl
+                for _a in turn.atts:   # B1: what was not read is said by us, not left to the model
+                    if _upl.read_note(_a): turn.say("\n\n" + _upl.read_note(_a), pace=False)
                 return turn.finish()
         if getattr(turn, "assistant_test", None) and not getattr(turn, "att_kinds", None):   # C-4: "Test it: ..." is answered by that assistant, from its own rules
             from . import assistant_test as _astt
@@ -5343,6 +5452,9 @@ def _run_turn(tid, mid, user, text):
         except Exception: traceback.print_exc()
         try: p = ensure_pieces(p, text)   # live 300: every piece the ask names gets its own step
         except Exception: traceback.print_exc()
+        if p.get("action") == "tools" and p.get("calls"):   # A6.2: copy for a named person is written from what the member said, never from a search of that name
+            from . import web_match
+            p = {**p, "calls": web_match.without_search(p["calls"], text, lambda: plan_rules(text, tid, _ownf(user)))}
         turn.emit({"t": "plan", "how": how, "tools": [_lab(c["tool"]) for c in p.get("calls") or []]})
         if p.get("say") and p["action"] == "tools" and not _will_ask(p.get("calls"), text, user) and not all(c.get("tool") == "coach" for c in p.get("calls") or []) \
                 and not any(c.get("tool") == "review_call" for c in p.get("calls") or []) \
@@ -5532,8 +5644,13 @@ def _memory_turn(turn, text, user):
     """'remember …' / 'forget …' / 'what do you know about my business' are answered straight from the user's private memory."""
     from . import agent_memory
     if len(text) > 320 or "[Attached " in text: return False
-    m = REMEMBER.match(text)
+    from . import remember_ask
+    m = REMEMBER.match(text) if remember_ask.saves(text) else None   # B4: "can you remember things in chat?" is a question, not a note called "things in chat"
     cid = member_context.FOR_CLIENT.get()
+    if remember_ask.asks(text):
+        turn.say(safe(remember_ask.answer(user, cid))); return True
+    if remember_ask.empty(text):
+        turn.say(remember_ask.WHAT); return True
     if cid:
         from . import client_memory, member_memory
         if m:
@@ -6129,7 +6246,7 @@ def post(tid, user, text, attachments=None, regen=False, *, edit_job=None):
     for fid in attachments or []:
         a = uploads.load(user["username"], str(fid))
         if not a: raise ValueError("That attachment has expired. Attach it again.")
-        atts.append({k: a.get(k) for k in ("id", "name", "ext", "kind", "bytes", "words", "note", "video", "secs", "has_audio", "partial", "width", "height", "rows", "columns", "label")} | {"owner": user["username"]})
+        atts.append({k: a.get(k) for k in ("id", "name", "ext", "kind", "bytes", "words", "note", "video", "secs", "has_audio", "partial", "width", "height", "rows", "columns", "label", "pages_total", "pages_read", "truncated")} | {"owner": user["username"]})
     if not text and not atts: raise ValueError("Type a message")
     if not text and any(a.get("video") for a in atts): text = "Review this video."
     if not text: text = "Review this call." if any(a["kind"] in ("recording", "transcript") for a in atts) else "Review this."
@@ -6158,7 +6275,7 @@ def post(tid, user, text, attachments=None, regen=False, *, edit_job=None):
     mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running", "events": [], "chat_client": chat_client, "w": WORKER_ID, **({"assistant": helper["name"]} if helper else {})})
     if not atts and not regen: _single_flight_mark(user, tid, text, mid)
     statuses = []
-    full = run_text + _att_text({"attachments": atts}, statuses=statuses) if atts else run_text
+    full = run_text + _att_text({"attachments": atts}, limit=uploads.PDF_TEXT + 2000 if any(a.get("pages_total") for a in atts) else 40000, statuses=statuses) if atts else run_text
     turn = Turn(tid, mid, user); turn.user_text = full; turn.raw_text = run_text; turn.chat_client = chat_client
     try:   # live-fixes-3 (#2): what the member confirmed in the cost dialog for this send (X-Confirm-Credits), if anything
         from . import cost_confirm as _ccf; turn.confirmed_credits = _ccf._CONFIRMED.get()
@@ -6425,7 +6542,7 @@ def regenerate(tid, user, mid):
         db.x("UPDATE messages SET meta=? WHERE id=?", (json.dumps(m, default=str),mid))
         raise
 
-def feedback(tid, user, mid, rating, note=""):
+def feedback(tid, user, mid, rating, note="", reason=""):
     get_thread(tid, user)
     r = db.q("SELECT meta FROM messages WHERE id=? AND thread_id=? AND role='assistant'", (mid, tid), one=True)
     if not r: raise KeyError(mid)
@@ -6434,7 +6551,9 @@ def feedback(tid, user, mid, rating, note=""):
     # Always use the original turn. The member may have selected a different client since then.
     eligible = "chat_client" in m and m.get("status") == "done" and not m.get("superseded")
     clean, _, category = member_prefs.feedback_text(note, rating)
-    m["feedback"] = {"rating": rating, "note": clean, "at": time.time()} if rating else None
+    from . import reply_reports
+    m["feedback"] = {"rating": rating, "note": clean, "at": time.time(), **({"reason": reason} if rating < 0 and reason in reply_reports.REASONS else {})} if rating else None
+    reply_reports.report(tid, mid, rating, reason, category)   # C3: ids, a reason code and the build, for the platform owner
     db.x("UPDATE messages SET meta=json_set(COALESCE(NULLIF(meta, ''), '{}'), '$.feedback', json(?)) WHERE id=? AND thread_id=?",
          (json.dumps(m["feedback"]), mid, tid))
     learned = {"saved": None, "ask": None}

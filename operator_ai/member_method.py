@@ -306,7 +306,8 @@ def public_cites(ns, used, answer=""):
 
 PROMPT = ("\n\nMETHOD NOTES (private guidance from this workspace's built-in growth method; the member never sees them): base your answer on the "
           "principles, order and frameworks in these notes and apply them to the member's situation. Put every idea in your own words: never quote "
-          "or copy a sentence, never mention notes, sources, lessons, a course, a programme or any person, never add [S#] refs. If the notes don't "
+          "or copy a sentence. The notes were said to and about other people: their offers, clients, results, bookings and conversations are examples, never this member's, "
+          "so never write 'you told me', 'we discussed' or 'your offer' from a note. Never mention notes, sources, lessons, a course, a programme or any person, never add [S#] refs. If the notes don't "
           "fit the question, answer from solid practice instead.\n")
 
 def fmt(ns): return "".join(f"\n[note {i}] {n}" for i, n in enumerate(ns, 1))

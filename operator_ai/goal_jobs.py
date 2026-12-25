@@ -383,7 +383,7 @@ def h_ads_spec(ctx):
     GE = _GE()
     if _platform(ctx) == "google":
         from .areas import google_ads as GA
-        spec = _g_spec(ctx); problems = GA.validate(spec)
+        spec = _g_spec(ctx); problems = GA.validate({**spec, "approved": bool(spec.get("final_url")) and spec["final_url"] in _text(ctx.intake)})   # the page they typed in the goal is theirs
         if problems:
             why = "the launch spec is not complete: " + " ".join(problems)[:300]
             ctx.emit("blocker", f"Launch spec: stopped, {why} Nothing was proposed.", "specproblems"); raise goals.Blocked({"blocked": why, "problems": problems}, why)

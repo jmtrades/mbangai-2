@@ -144,9 +144,15 @@ def _has_slot(s): return "_(add " in (s or "")
 _SLOT_RE = re.compile(r"_\(add [^)]*\)_")
 
 
+# C1: "the mistake most people make is talking first" is a common habit, not a client's result, and was deleted from every reply. Only with no figure in the sentence.
+_HABIT = re.compile(r"\b(?:mistakes?|errors?|assumptions?|traps?|excuses?|questions?)\s+(?:that\s+)?(?:most|many|so many|lots of)\s+(?:[\w-]+\s+)?" + _WHO + r"\s+(?:actually\s+)?make\b"
+                    r"|\b(?:most|many)\s+(?:[\w-]+\s+)?" + _WHO + r"\s+make\s+(?:(?:this|it|that|things)\s+(?:harder|too\s+\w+|more\s+(?:complicated|difficult))|(?:the\s+same|this|that|one)\s+(?:\w+\s+)?mistakes?)\b", re.I)
+
+
 def _claim(n, ctx):
     """The slot a claim sentence becomes, or None. n has its existing slots removed."""
     if _told(n, ctx["told"]): return None
+    if not re.search(r"[\d$£€%]", n): n = _HABIT.sub(" ", n)
     ex = _EXAMPLE.search(n)
     if ex and _STORY3.search(n[ex.start():]): return RESULT   # "Say something like: 'This busy dad, 38, dropped 9kg…'" is a testimonial
     for rx, lab in ((_BACK, ORIGIN), (_BACK2, ORIGIN), (_RES, RESULT), (_STORY3, RESULT)):

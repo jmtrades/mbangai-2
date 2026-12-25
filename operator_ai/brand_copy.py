@@ -282,11 +282,12 @@ def identity_kind(text):
     return None
 
 
-def identity_answer(text):
-    """The fixed answer to 'what is this app called / is this the <platform> course / who teaches this', or None. From config only."""
+def identity_answer(text, member=False):
+    """The fixed answer to 'what is this app called / is this the <platform> course / who teaches this', or None. From config only.
+    member: B9, a member gets the version with nothing in it that the display rules would have to cut."""
     k = identity_kind(text)
     if not k: return None
-    b, prog = brand(), _programme()
+    b, prog = brand(), _programme() and not member
     what = (f"{b} is the AI assistant for members of the programme: it works from the programme's own lessons, SOPs and call notes." if prog else
             f"{b} is an AI assistant for coaching and course businesses.")
     if k == "name":

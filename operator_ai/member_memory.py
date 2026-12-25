@@ -426,7 +426,7 @@ def task_prompt(text):
     return bool(m and (re.match(r"\s*(?:demo|qa)?\s*test\b", m.group(0), re.I) or _TASK_VERB.match((text or "")[m.end():])))
 
 
-def extract(text):
+def extract(text, user=None):
     """[(kind, text, key)] picked up from what the member said about themselves. Questions and requests are skipped."""
     out = []
     if not text or len(text) > 4000 or scenario(text) or task_prompt(text): return out
@@ -436,6 +436,9 @@ def extract(text):
         for kind, rx in (("goal", R_GOAL), ("progress", R_PROG), ("preference", R_PREF), ("fact", R_MY), ("fact", R_IAM)):
             m = rx.search(s)
             if not m: continue
+            if kind == "goal":   # A6.1: "we want to hit £427K with this for Acme" is Acme's target
+                from . import whose_fact
+                if whose_fact.owner(user, s): break
             frag = _clean(m.group(0).rstrip(" ,;:"), 240)
             key = None
             if kind == "fact" and rx is R_MY: key = "my " + re.sub(r"\s+", " ", m.group(1).lower())
@@ -452,6 +455,17 @@ def extract(text):
             if style_only and _ms.is_rule(s): out.append(("preference", _clean(s.rstrip(" .,;:!"), 240), None))
     return out[:6]
 
+def _their_figures(reply, said):
+    """A6.1: a recap of our own answer keeps no money figure the member didn't type. Saved, it came back in a later chat as if it were theirs.
+    B8: the same goes for a rate or a count of calls, leads or sales, so an example number never turns into their number."""
+    from . import example_numbers, whose_fact
+    from .turn_evidence import magnitude
+    have = {v for t in said for _, v in whose_fact.figures(t)}
+    typed = {magnitude(n) for t in said for n in re.findall(r"\d[\d,]*(?:\.\d+)?", t or "")}
+    return " ".join(s for s in re.split(r"(?<=[.!?])\s+|\n+", reply or "") if all(v in have for _, v in whose_fact.figures(s))
+                    and not example_numbers._made_up(s, lambda n: magnitude(n) in typed))
+
+
 def _summary(turn):
     msgs = db.q("SELECT role, text, meta FROM messages WHERE thread_id=? ORDER BY id", (turn.tid,))
     from . import member_context
@@ -465,7 +479,7 @@ def _summary(turn):
     first = _clean(re.sub(r"\[Attached[^\]]*\][\s\S]*", "", us[0] if us else turn.user_text or ""), 140)
     last = _clean(re.sub(r"\[Attached[^\]]*\][\s\S]*", "", us[-1] if us else turn.user_text or ""), 140)   # v5 P2-1: the member's own latest words
     from . import member_face
-    reply = _clean(member_face.presentation(turn.text or ""), 480)
+    reply = _clean(_their_figures(member_face.presentation(turn.text or ""), us), 480)
     d = time.strftime("%d %b %Y", time.localtime())
     s = f"Chat \"{_clean(title, 60)}\" ({d}, {len(us)} message{'s' if len(us) != 1 else ''} from you): you asked \"{first}\""
     if last and last != first: s += f"; latest: \"{last}\""
@@ -501,7 +515,7 @@ def after_turn(turn, status="done"):
             r"\b(?:draft|write|create|build|rewrite|critique|generate|brainstorm|make me|review this|design|"
             r"for (?:my |this |a )?(?:client|prospect)|give me \d+ (?:short )?(?:hooks?|headlines?))\b",txt,re.I))
         pasted = scoped or is_pasted(txt, tools)
-        for kind, t, key in ([] if pasted else extract(txt)): _auto(u, kind, t, "auto", turn.tid, key)
+        for kind, t, key in ([] if pasted else extract(txt, u)): _auto(u, kind, t, "auto", turn.tid, key)
         if "coach" in tools and turn.text and not scoped:
             from . import member_face, display_request as _dr
             gist = _dr.gist(member_face.presentation(turn.text))   # v5 P0-6: one whole sentence, or none
@@ -546,7 +560,9 @@ def relevant(user, text, kinds, k=4, exclude_tid=None, min_hits=1):
     sc = [(_score(q, r["text"]), r) for r in rows] if q else []
     sc = [x for x in sc if x[0] >= min_hits]
     sc.sort(key=lambda x: (-x[0], -x[1]["at"]))
-    return [r for _, r in sc[:k]]
+    from . import turn_evidence, whose_fact
+    proof = turn_evidence.CURRENT.get(); other = proof.foreign if proof is not None else whose_fact.foreign(user)
+    return [{**r, "text": whose_fact.redact(r["text"], other)} if other else r for _, r in sc[:k]]
 
 RULES_LIMIT = 600   # chars of the prompt budget reserved for the member's own standing rules (opt-outs / limits)
 def constraints(user, limit=8):
