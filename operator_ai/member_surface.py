@@ -200,11 +200,11 @@ async def middleware(request, call_next):
             parsed = json.loads(body or b"null")
             if display:
                 from .member_face import displayed
-                # Old clients consume the fixed identity disclosure verbatim.
+                # Old clients consume the fixed identity disclosure verbatim. A member reads the clean line on every route (B9).
                 # The current UI, streams, shared chats and all generated
                 # content use the presentation form.
                 from .voice_style import PROGRAMME_DISCLOSURE
-                disclosure = (not request.scope.get("workspace_ui") and request.method=="GET"
+                disclosure = (not request.scope.get("workspace_ui") and not request.scope.get("member_reader") and request.method=="GET"
                               and re.fullmatch(r"/api/mbang/agent/threads/\d+/messages/\d+",path)
                               and isinstance(parsed,dict) and parsed.get("role")=="assistant"
                               and str(parsed.get("text","")).startswith(PROGRAMME_DISCLOSURE))

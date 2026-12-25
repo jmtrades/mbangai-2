@@ -10,7 +10,7 @@ import { Md } from "@/components/agent";
 
 interface Sec { user?: string; web?: string | { summary?: string } }
 const choices = {
-  audience_language: {"en": "English", "es": "Español", "fr": "Français", "pt": "Português", "de": "Deutsch", "it": "Italiano", "nl": "Nederlands", "ar": "العربية", "ru": "Русский", "zh": "中文", "ja": "日本語", "ko": "한국어", "hi": "हिन्दी"},
+  audience_language: {"en": "English", "es": "Español", "fr": "Français", "pt": "Português", "de": "Deutsch", "it": "Italiano", "nl": "Nederlands", "ar": "العربية", "ru": "Русский", "zh": "中文", "ja": "日本語", "ko": "한국어", "hi": "हिन्दी", "sv": "Svenska", "no": "Norsk", "da": "Dansk", "fi": "Suomi"},
   target_country: Object.fromEntries(["Argentina", "Australia", "Austria", "Belgium", "Brazil", "Canada", "Chile", "China", "Colombia", "Egypt", "France", "Germany", "Hong Kong", "India", "Indonesia", "Ireland", "Italy", "Japan", "Mexico", "Morocco", "Netherlands", "New Zealand", "Nigeria", "Pakistan", "Peru", "Philippines", "Poland", "Portugal", "Qatar", "Saudi Arabia", "Singapore", "South Africa", "South Korea", "Spain", "Sweden", "Switzerland", "Taiwan", "United Arab Emirates", "United Kingdom", "United States"].map(k=>[k,k])),
 };
 const DETAILS = [

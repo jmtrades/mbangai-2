@@ -87,7 +87,7 @@ def ask(slug, visitor, question, net=None):
     from .agents import coach
     from .channels import _budget_off
     out = coach.run(q, no_budget=_budget_off(), demo_ok=False)   # public mini never spends the owner budget
-    ans = out.get("answer", "")
+    ans = coach.display(out.get("answer", ""), question=q)
     if guardrails.check(ans).get("blocked"): ans = "That one needs a person: leave your details and the team will follow up with a proper answer."
     db.x("UPDATE mini_sessions SET questions=questions+1 WHERE id=?", (s["id"],))
     if net is not None: _NET[nk] = _NET.get(nk, 0) + 1

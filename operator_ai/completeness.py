@@ -356,7 +356,7 @@ _N = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight":
 _PIECES = r"ads?|hooks?|emails?|headlines?|captions?|posts?|openers?|subject lines?|scripts?|texts?|dms?|messages?|reels?|stories|taglines?"
 _ASKED_N = re.compile(rf"\b(?:write|give|make|create|draft|generate|send|do|need|want)\b[^.!?\n]{{0,30}}?\b(\d{{1,2}}|{'|'.join(_N)})\s+(?:[\w'’-]+\s+){{0,3}}?({_PIECES})\b(?!\s+(?:sequence|series|a|an|per|each|every)\b)", re.I)
 _TOP = re.compile(r"^(?:\*\*|#{1,6}\s+)?(\d{1,2})[.)]\s*\S")
-_OWNS_UP = re.compile(r"\b(?:only|couldn['’]?t|could not|the other|the rest|instead of|left out|missing|more if you)\b", re.I)
+_OWNS_UP = re.compile(r"\b(?:only|couldn['’]?t|could not|the other|the rest|instead of|left out|missing|more if you|bara|endast|kun|vain|resten|loput)\b", re.I)
 
 
 def _written(text, kind):
@@ -383,6 +383,13 @@ def whole_reply(text, asked="", shown=False, cuts=()):
     if CUT_MARK in text: return text, ""
     end = text.rstrip()[-400:]
     if any(c and c in end for c in cuts): return text.rstrip() + "\n\n" + UNFINISHED, "cut"
+    from . import translate, write_ask
+    nordic = None if shown or _ASKED_N.search(asked or "") else write_ask.asked_count(asked)
+    if nordic and not _OWNS_UP.search(text):   # "skriv 3 annonsrubriker": the note is in the language the body is in now (an English draft is translated whole, later)
+        want, word, kind = nordic; have = _written(text, kind)
+        if have and 2 <= want <= 30 and have < want:
+            line = write_ask.FEWER.get(translate.detect(text)) or "You asked for {want} and this has {have}. Say the word and I'll write the rest ({left})."
+            return text.rstrip() + "\n\n" + line.format(want=want, word=word, have=have, left=want - have), "fewer_than_asked"
     m = None if shown else _ASKED_N.search(asked or "")
     if m and not _OWNS_UP.search(text):
         want = _N.get(m[1].lower()) or int(m[1]); word = m[2].lower(); have = _written(text, _singular(word))

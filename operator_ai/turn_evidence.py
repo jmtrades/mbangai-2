@@ -105,6 +105,7 @@ def _report_metric(key):
 EXAMPLE = re.compile(r"^\s*[*_># -]*(?:(?:illustrative|hypothetical|worked|fictional) example|for example|"
                      r"example[: ]|suppose |imagine |if |demo\b|target[: ])", re.I)
 SPLIT = re.compile(r"(?<=[.!?])(?=\s)|(?<=\n)")
+_MONEY_OR_RATE = re.compile(r"[$£€]\s?\d|\d\s?[kKmM%]\b|\d\s?%")
 def _plain(line): return re.sub(r"[^a-z0-9£$€%.]+", "", line.casefold())
 DATA = {"ads_analyse", "crm_contacts", "crm_pipeline", "ghl_pipeline", "pipeline", "calendar",
         "numbers_summary", "funnel_metrics", "analytics", "booking_events", "gads_perf", "crm_week", "crm_slots", "ads_report"}
@@ -407,12 +408,14 @@ _OF_PAIR = re.compile(r"(?<![\w.,/£$€-])(\d{1,3}(?:,\d{3})+|\d+)\s+(?:out\s+)
 
 
 class Evidence:
-    def __init__(self, thread_id, *, member=True):
+    def __init__(self, thread_id, *, member=True, honesty=False):
         from . import tenancy
         self.start = time.monotonic()
         self.thread_id = thread_id if type(thread_id) is int else identifier(thread_id)
         self.workspace = identifier((tenancy.current() or {}).get("id", "owner"))
         self.member = member
+        self.by_model = False                # the planner or the coach writes this reply; a CRM or report answer states what was read
+        self.honesty = honesty or member        # what is said about their past and their figures is checked for the owner too; the owner's sources and wording are not touched
         self.sources, self.values, self.ok = set(), set(), set()
         self.measured = {}
         self.public_measured = {}
@@ -489,7 +492,7 @@ class Evidence:
     def shared(self, part):
         """"You told me", "we discussed", "your spot is confirmed": kept only when this member's own records hold it."""
         from . import shared_history as SH
-        if ledger_mode() == "off" or self.copy_ask or self.past is None or EXAMPLE.search(part) or not any(rx.search(part) for rx in (SH.LEAD, SH.SAID, SH.PAST, SH.STATUS, SH.THEIRS, SH.EVENT)): return part
+        if ledger_mode() == "off" or self.copy_ask or self.past is None or EXAMPLE.search(part) or not any(rx.search(part) for rx in (SH.LEAD, SH.SAID, SH.PAST, SH.STATUS, SH.THEIRS, SH.EVENT, SH.WHEN_WE, SH.OURS)): return part
         if SH.STATUS.search(part) and any(re.search(r"book|calend|appoint|call|queue|approv", str(k), re.I) for k in [*self.ok, *(r["kind"] for r in self.done())]): return part   # read from the calendar this turn
         if callable(self.past): self.past = self.past()
         kept = SH.fix(part, *self.past)
@@ -539,7 +542,8 @@ class Evidence:
         if not self.foreign: return False
         from . import whose_fact
         low = sentence.lower()
-        return any(v in self.foreign and self.foreign[v].lower() not in low for _, v in whose_fact.figures(sentence))
+        def named(who): return who in low or who == "a client" and re.search(r"\b(?:your|the|this|that|a|my|their)\s+(?:\w+\s+)?client(?:['’]s)?\b", low)   # "your client made £427k" says whose it is
+        return any(v in self.foreign and not named(self.foreign[v].lower()) for _, v in whose_fact.figures(sentence))
 
     def swapped(self, label, rest):
         """A figure the member gave for one thing, shown as another thing they also gave a figure for."""
@@ -616,7 +620,7 @@ class Evidence:
             if cause:
                 reason = sentence[cause.end():].strip(" .!").casefold()
                 if reason: self.reported_reasons.add(reason)
-        if not current or not self.member or len(scoped) > 4000 or not re.search(r"[0-9]", scoped):
+        if not current or not self.honesty or len(scoped) > 4000 or not re.search(r"[0-9]", scoped):
             return
         scoped = observed
         from . import measured_funnel
@@ -904,9 +908,33 @@ class Evidence:
         tail = said + ([f"{NEEDS} {ask[0][0].lower() + ask[0][1:]}"] if len(ask) == 1 else [NEEDS + "\n" + "\n".join("- " + a for a in ask)] if ask else [])
         return kept.rstrip() + "\n\n" + "\n\n".join(tail)
 
+    def _honest(self, text, streaming=False):
+        """The owner's reply: an invented shared past, a client's figure said as theirs, or a figure about them that nothing supports. Nothing else changes."""
+        out, bad = [], []
+        self.withheld = []
+        guessed = ledger_mode() == "on" and self.by_model and self.ok <= {"coach"}
+        if not streaming: self.whole = text
+        for part in [p for s in SPLIT.split(text) for p in re.split(r"(?=\bSources: \[S\d)", s) if p]:   # the owner's source line is never part of a claim
+            kept, reason = self.shared(part), ""
+            if kept != part: reason = "history"
+            elif guessed and (self.misplaced(part) or _MONEY_OR_RATE.search(part) and self.unproven(URL.sub("", part).replace("*", ""))): reason, kept = "metric", ""
+            if not reason: out.append(part); continue
+            if self.gate != "blocked": self.gate, self.reason = "blocked" if reason == "metric" else "rewritten", reason
+            if reason == "metric": bad.append(reason)
+            if kept.strip(): out.append(kept)
+            else:
+                self.withheld.append((sum(map(len, out)), part))
+                if part.endswith("\n"): out.append("\n")
+        if not self.withheld and not bad: return "".join(out)
+        kept = "".join(out)
+        if streaming: return kept
+        kept = _without(kept, text)
+        return self._refuse(bad, kept, False) if bad else kept
+
     def check(self, text, streaming=False):
         """The whole reply, or one streamed piece. A streamed sentence that fails is put in `withheld` with its place instead of being shown."""
-        if not self.member or not text or not text.strip(): return text
+        if not text or not text.strip(): return text
+        if not self.member: return self._honest(text, streaming) if self.honesty else text
         from . import attribution, member_surface, member_face, voice_net, provider_scrub
         from . import offer_scope
         if offer_scope.conflicts(text, offer_scope.CURRENT.get()):

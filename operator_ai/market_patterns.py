@@ -103,7 +103,7 @@ def _run(market, refs, own, search, read, budget, lang="en", region=""):
     urls = list(refs)
     if market:
         try:
-            hits = _timed(lambda: search(" ".join(filter(None, (market, region, audience_locale.QUERIES[lang]))), 10), min(4.5, budget))
+            hits = _timed(lambda: search(" ".join(filter(None, (market, region, audience_locale.QUERIES.get(lang, audience_locale.QUERIES["en"])))), 10), min(4.5, budget))
             urls.extend(_url(h.get("url")) for h in hits if isinstance(h, dict))
         except Exception:
             pass

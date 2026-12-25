@@ -67,6 +67,7 @@ def ask_coach(question, username=None, private=True):
         except Exception:
             pass
     out = coach.run(question, history=_memory_history(username, question) if private else None, no_budget=_budget_off())
+    out = {**out, "answer": coach.display(out.get("answer") or "", question=question)}
     label = (out.get("replayed") or {}).get("label") or (out.get("budget_note") or "")
     return out, label
 

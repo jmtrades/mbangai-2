@@ -823,7 +823,12 @@ def _clean_saved_answer(r):
                 from . import meaning_guard
                 a = meaning_guard.preserve_final(a0, a, hold="soften", rescrub=voice_style.human)
             except Exception: pass
-        o["answer"] = re.sub(r"^\s*(?:\[S?\d+\])+\s*", "", a)
+        a = re.sub(r"^\s*(?:\[S?\d+\])+\s*", "", a)
+        if r.get("agent") == "coach":   # the member reads the answer; covered / coverage_signal / provenance stay in the output for the owner
+            from .agents import coach as _co
+            who = db.q("SELECT role FROM users WHERE username=?", (r.get("subject") or "",), one=True)
+            a = _co.display(a, member=tenancy.is_client() or bool(who and who["role"] == "student"), question=str((r.get("input") or {}).get("question") or "") if isinstance(r.get("input"), dict) else "")
+        o["answer"] = a
     return r
 
 def _classic(): return (STATIC / "index.html").read_text(encoding="utf-8").replace("{{BRAND}}", config.brand())   # platform chrome: the product name (addendum s.1), not the editable business-brand setting
@@ -1362,13 +1367,16 @@ def api_coach(p: dict = Body(...), u=Depends(R("coach"))):
     if _ci.parse(question):   # L-01: pause / stop / resume typed in the coach box are free at any balance, no model call
         return {"run_id": launch(_ci.run_as_answer, question, u["username"]), "ai": "on"}
     from . import identity_q as _iq
-    if _iq.is_identity(question):   # C-10 / N-1: identity questions get the fixed answer, free, no model call
+    extra, rest = _iq.rest_of(question)
+    whole = _iq.free_answer(extra, u)
+    if whole: return {"run_id": launch(_iq.run_as_answer, question, u["username"], full=whole), "ai": "on"}
+    if not extra and _iq.is_identity(question):   # C-10 / N-1: identity questions get the fixed answer, free, no model call
         return {"run_id": launch(_iq.run_as_answer, question, u["username"]), "ai": "on"}
     from . import credits as _crq; _crq.require("coach_answer")   # F-002: 0 credits -> 402 with the M-1 message, never a template answer
     history = V.l(p, "history")
     no_budget = llm.budget_zero()   # A1: the ledger's gate (activation or standing approval), not a hidden per-workspace setting
     release = _coach_slot()
-    try: rid = launch(_coach_gated, release, question, history, u["username"], no_budget=no_budget)
+    try: rid = launch(*((_iq.run_rest, _coach_gated, release, rest) if extra else (_coach_gated, release, question)), history, u["username"], no_budget=no_budget)
     except Exception: release(); raise
     if no_budget: ai = "DEMO pass on the owner's budget" if __import__("operator_ai.demo_ai", fromlist=["on"]).on() else "off (budget 0)"
     else: ai = "on" if _coach_ai_state()["on"] else "off (AI spending not approved)"
