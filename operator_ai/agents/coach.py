@@ -164,17 +164,17 @@ def _run_gated(question, history=None, student=None, _started=None, no_budget=Fa
     from .. import translate   # row 34: FR/ES/PT -> English retrieval terms; with AI budget the answer is translated back
     lang, q_en, terms = translate.to_english_query(question)
     li = None if lang == "en" else {"language": {**translate.wrap(lang, {})["language"], "original_question": question, "searched_as": q_en, "terms": terms}}
-    q = question if lang == "en" else q_en
+    q, sq = question, (None if lang == "en" else q_en)   # the member's own words are the question; the English rendering only searches
     if no_budget and demo_ok and db.is_demo_db():
         from .. import demo_ai
         if demo_ai.on():   # DEMO tenant: same full cited pipeline on the owner's existing budget (capped, deadline, switch off)
             with llm.demo_proxy(25.0):
-                return _run(q, history, student, _started, note=DEMO_AI_NOTE, lang=li, src_lang=lang, demo_ai=True)
+                return _run(q, history, student, _started, note=DEMO_AI_NOTE, lang=li, src_lang=lang, demo_ai=True, **({"search_q": sq} if sq else {}))
     if no_budget:
         with llm.offline():   # thread-local: llm.chat raises and available() is False for this whole run
             from .. import tenancy as _ten
-            return _run(q, history, student, _started, note=(BUDGET_NOTE.replace("course passages", "passages from this workspace's material") if _ten.is_client() else BUDGET_NOTE), lang=li, src_lang=lang)
-    return _run(q, history, student, _started, lang=li, src_lang=lang)
+            return _run(q, history, student, _started, note=(BUDGET_NOTE.replace("course passages", "passages from this workspace's material") if _ten.is_client() else BUDGET_NOTE), lang=li, src_lang=lang, **({"search_q": sq} if sq else {}))
+    return _run(q, history, student, _started, lang=li, src_lang=lang, **({"search_q": sq} if sq else {}))
 
 def member_context(student, question, history=None):
     """{'block', 'rules', 'ids', 'facts'} for THIS member only. block: the memory block t_coach already put first in history, else this
@@ -211,35 +211,39 @@ def _memory_addendum(mem, question):
     except Exception:
         return ""
 
-def _run(question, history=None, student=None, _started=None, note=None, lang=None, src_lang="en", demo_ai=False):
+def _run(question, history=None, student=None, _started=None, note=None, lang=None, src_lang="en", demo_ai=False, search_q=None):
+    """search_q: the English rendering of a question asked in another language. It searches and matches (the material and the classifiers are
+    English); `question` is always the member's own message, and it is what gets answered, checked and saved."""
+    sq = search_q or question
+    _sq = {"search_q": sq, "src_lang": src_lang} if search_q else {}
     from .. import voice_style, console
-    if voice_style.is_identity_question(question):   # disclosure (VOICE_PROFILE.md): fixed answer, no retrieval, no model call
+    if voice_style.is_identity_question(question) or voice_style.is_identity_question(sq):   # disclosure (VOICE_PROFILE.md): fixed answer, no retrieval, no model call
         r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student}, subject=student or "")
         if _started: _started(r.id)
         r.note("Identity question: answered with the fixed AI-assistant disclosure.")
         return r.finish({**(lang or {}), "answer": voice_style.identity_answer(console.personality().get("assistant_name")), "covered": "yes", "coverage_signal": "identity",
                          "citations": [], "related": [], "queries": [], "excluded": [], **({"budget_note": note} if note else {})})
     from .. import optout as _oo
-    if _oo.mentions_optout(question):   # P6 item 2: STOP / unsubscribe / don't contact always means stop messaging: fixed answer, no follow-up plan
+    if _oo.mentions_optout(question) or _oo.mentions_optout(sq):   # P6 item 2: STOP / unsubscribe / don't contact always means stop messaging: fixed answer, no follow-up plan
         r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student}, subject=student or "")
         if _started: _started(r.id)
         r.note("Opt-out in the question (STOP / unsubscribe / don't contact): answered with the fixed stop-messaging answer, no follow-up plan.")
         return r.finish({**(lang or {}), "answer": _oo.ANSWER, "covered": "yes", "coverage_signal": "opt_out", "provenance": "general", "citations": [],
                          "related": [], "queries": [], "excluded": [], **({"budget_note": note} if note else {})})
-    if income_question(question):   # FINAL A4: income question -> honest "no promises" answer, no figures, no model call (never off-topic)
+    if income_question(question) or income_question(sq):   # FINAL A4: income question -> honest "no promises" answer, no figures, no model call (never off-topic)
         r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student}, subject=student or "")
         if _started: _started(r.id)
         r.note("Income question: answered with the fixed no-promises answer (no income figure, no model call).")
         return r.finish({**(lang or {}), "answer": INCOME_ANSWER, "covered": "yes", "coverage_signal": "income_no_promise", "provenance": "general",
                          "citations": [], "related": [], "queries": [], "excluded": [], **({"budget_note": note} if note else {})})
     from .. import member_method, off_topic as _otp
-    if _otp.is_off_topic(question) and not member_method.is_business(question):   # A14: classified before any model call: free redirect, no filler step
+    if _otp.is_off_topic(sq) and not member_method.is_business(sq):   # A14: classified before any model call: free redirect, no filler step
         r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student}, subject=student or "")
         if _started: _started(r.id)
         r.note("Off-topic question: polite redirect, no model call, no lessons searched, 0 credits.")
         return r.finish({**(lang or {}), "answer": _otp.REDIRECT, "covered": "no", "coverage_signal": "off_topic", "provenance": "general",
                          "citations": [], "related": [], "queries": [], "excluded": [], "cost_credits": 0, "ai": False})
-    if not member_method.is_business(question) and not (_prev_turn(history)[0] and _is_followup(question)) and llm.available():
+    if not member_method.is_business(sq) and not (_prev_turn(history)[0] and (_is_followup(question) or _is_followup(sq))) and llm.available():
         plain = _plain(question)
         if plain:   # fix3: off-topic -> a plain short answer: no retrieval, no [S#], no pivot onto the member's offer, no 'Your move today'
             r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student}, subject=student or "")
@@ -247,7 +251,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             r.note("Not a business question: answered plainly, no lessons searched, no citations.")
             return r.finish({**(lang or {}), "answer": plain, "covered": "no", "best_practice": True, "coverage_signal": "off_topic", "provenance": "general",
                              "general_advice": True, "label": GENERAL_LABEL, "citations": [], "related": [], "queries": [], "excluded": [], **({"budget_note": note} if note else {})})
-    mem = member_context(student, question, history)   # Package 20: this member's own memory only
+    mem = member_context(student, sq, history)   # Package 20: this member's own memory only
     r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student, **({"memory": True} if (mem["block"] or mem["rules"]) else {}), **({"ai": "DEMO pass on the owner's budget"} if demo_ai else {"ai": "off: budget 0"} if note else {}), **({"original_question": lang["language"]["original_question"]} if lang else {})}, subject=student or "")
     if note: r.note(note)
     if lang: r.note(f"Asked in {lang['language']['detected']}; searched with the English programme terms ({', '.join(t['to'] for t in lang['language']['terms']) or 'no glossary match'}).")
@@ -256,8 +260,8 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             "Writing the answer from the lessons", "Checking every quote"])
     from .. import retrieval
     prev_q, prev_a = _prev_turn(history)
-    follow = bool(prev_q) and _is_followup(question)
-    rq = f"{question} (follow-up to: {prev_q})" if follow else question   # 'two more, punchier' means nothing to retrieval on its own
+    follow = bool(prev_q) and (_is_followup(question) or _is_followup(sq))
+    rq = f"{sq} (follow-up to: {prev_q})" if follow else sq   # 'two more, punchier' means nothing to retrieval on its own
     if follow: r.note(f"Follow-up: read with the earlier question ({prev_q[:80]}).")
     parts, dmode = r.tool("decompose_question", {"question": rq}, lambda: retrieval.decompose(rq), plan_idx=0,
                           summarize=lambda o: {"mode": o[1], "parts": o[0]})
@@ -273,14 +277,14 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             if i < len(lst) and lst[i]["chunk"].id not in seen: seen.add(lst[i]["chunk"].id); res.append(lst[i])
     try:   # method layer: make sure the matched framework's own source lessons/SOPs are in the pool (grounded: real retrieved passages)
         from .. import mbang_method as _mm
-        mdocs = _mm.source_docs(question)
+        mdocs = _mm.source_docs(sq)
         if mdocs and not any(x["chunk"].doc_id in mdocs for x in res[:8]):
             add = [x for x in retrieval.recall(rq, [rq], pool=6, doc_filter=mdocs, dense=True)[:2] if x["chunk"].id not in seen]
             if add:
                 res = res[:6] + add + res[6:]; seen |= {x["chunk"].id for x in add}
     except Exception: pass
     from .. import layers   # programme layer first; top-names enrichment layered on top, routed by topic (layers.py)
-    res, linfo = layers.blend(question, res, limit=12)
+    res, linfo = layers.blend(sq, res, limit=12)
     res, excluded = guardrails.screen_results(res)   # passages that teach a deceptive tactic never reach the prompt or the answer
     if excluded: r.note(f"{_pl.n(len(excluded), 'passage')} left out: they describe a tactic the assistant never recommends.")
     queries = [q for p in parts for q in [p["sub"]] + p["queries"]]
@@ -300,22 +304,22 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     if _workspace.is_client():
         # Private licensed passages are independent of customer document coverage.
         # Keep them out of public excerpts, source links and the saved workspace index.
-        r.coach_notes = (question, member_method.notes_meta(question))
+        r.coach_notes = (sq, member_method.notes_meta(sq))
         passages = [hit["text"] for hit in r.coach_notes[1]]
         turn_evidence.retrieval(len(passages), len(ev), coverage)
         if passages:
             mtx += member_method.PROMPT + member_method.fmt(passages)
-        mtx += _client_business(question)
+        mtx += _client_business(sq)
     if coverage == "none":
         covered = "no"
         from .. import tenancy as _ten
-        answer = (_client_no_cover(question) if _ten.is_client() else
+        answer = (_client_no_cover(sq) if _ten.is_client() else
                   ("That one needs your actual numbers in front of you. Bring it to your next call with the numbers and work it through with your coach. I've flagged it for the team."))
         r.mark(4, "skipped"); r.mark(5, "skipped")
-        bp = _best_practice(question, r, history)
+        bp = _best_practice(question, r, history, **_sq)
         if bp: answer = bp
         elif _ten.is_client() and not getattr(r, "writer_failed", None):   # live-fixes-2 (#1, AI off): the matched programme framework answers it; never "the programme doesn't cover this"
-            try: _ma = _method_answer(question, r)
+            try: _ma = _method_answer(sq, r)
             except Exception: traceback.print_exc(); _ma = None
             if _ma: answer = _ma
     else:
@@ -333,7 +337,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                 "(shown separately, labelled as not from the lessons; no money figures, client counts or deadlines in them). "
                 "Return JSON: {\"covered\": \"yes|partial|no\", \"answer\": \"markdown with [S#] refs\", \"gap_examples\": []}") + (layers.PROMPT if any(e.get("layer") == "enrichment" for e in ev) else "")
             out, secs = r.tool("llm.grounded_answer", {"model_sources": [e["ref"] for e in ev], "coverage_hint": coverage}, lambda: llm.chat(
-                (GROUNDING if _workspace.is_client() else "") + sysmsg, (f"CONVERSATION SO FAR (context only: it tells you what the new QUESTION refers to. It is NOT a source: anything the SOURCES don't give, e.g. new examples, is a gap you name in your first sentence; a labelled note is added separately. Do NOT repeat or re-summarise your earlier answer: answer only what the new question adds, in 1-3 short sentences if the sources give nothing new):\nStudent: {prev_q}\nYou: {prev_a[:900]}\n\n" if follow else "") + f"QUESTION: {question}\nPARTS TO ANSWER SEPARATELY: {[p['sub'] for p in parts]}\n\nSOURCES:\n{tools.fmt_evidence(ev)}{mtx}", json_mode=True, max_tokens=1000), plan_idx=4,
+                (GROUNDING if _workspace.is_client() else "") + sysmsg, (f"CONVERSATION SO FAR (context only: it tells you what the new QUESTION refers to. It is NOT a source: anything the SOURCES don't give, e.g. new examples, is a gap you name in your first sentence; a labelled note is added separately. Do NOT repeat or re-summarise your earlier answer: answer only what the new question adds, in 1-3 short sentences if the sources give nothing new):\nStudent: {prev_q}\nYou: {prev_a[:900]}\n\n" if follow else "") + f"QUESTION: {question}{_in_english(src_lang)}\nPARTS TO ANSWER SEPARATELY: {[p['sub'] for p in parts]}\n\nSOURCES:\n{tools.fmt_evidence(ev)}{mtx}", json_mode=True, max_tokens=1000), plan_idx=4,
                 summarize=lambda o: {"covered": o[0].get("covered"), "seconds": o[1]})
             r.llm_used.append("answer")
             covered = out.get("covered", "partial"); answer = out.get("answer", "")
@@ -360,7 +364,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                 _hh = []
                 if mem["rules"] and prev["answer"]: prev["answer"], _hh = _mg.honour(prev["answer"], mem["rules"])   # today's rules, even on a replay
                 if (mem["facts"] or mem["rules"]) and prev["answer"]:
-                    add = _memory_addendum(mem, question)
+                    add = _memory_addendum(mem, sq)
                     if add and add not in prev["answer"]: prev["answer"] = prev["answer"].rstrip() + "\n\n" + add
                 excluded = excluded + ex2 + ex3
                 r.note(f"AI offline: replaying the AI answer from run #{rid} (same question).")
@@ -377,7 +381,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             if isinstance(_llm_e, llm.SpendBlocked):
                 try:
                     from .. import bottleneck_scan as _bn
-                    if _bn.is_diagnostic(question):
+                    if _bn.is_diagnostic(sq):
                         _diag_hold = _bn.blocked_voice({"username": student or ""})
                 except Exception:
                     _diag_hold = None
@@ -385,20 +389,20 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                 answer = _diag_hold
                 r.note("Spend blocked: deterministic bottleneck numbers, in voice. No lesson lines.")
             elif private_reply:   # live-fixes-2 (#6): a member never gets raw call-transcript lines when the AI is paused / out of credits
-                answer = _client_ai_paused(question, ev)   # out of credits -> the plain out-of-credits line; a spend pause -> said first, then the built-in method summary
+                answer = _client_ai_paused(sq, ev)   # out of credits -> the plain out-of-credits line; a spend pause -> said first, then the built-in method summary
                 r.note("AI unavailable for a member: clean out-of-credits / built-in method summary shown instead of raw lesson lines.")
             else:
-                answer = _client_ai_paused(question, ev)
+                answer = _client_ai_paused(sq, ev)
         answer, red = guardrails.redact_deceptive(answer, note_if_empty=True)   # belt and braces: generated advice never recommends a deceptive tactic
         answer = voice_style.depersonalise(answer)   # the assistant never speaks as the course owner ("my agency", "I've seen")
         answer = voice_style.lead_cites(answer)   # "[S2] says X." -> "X. [S2]": a coach talking, not a database
         if red: r.note(f"Removed {_pl.n(len(red), 'sentence')} recommending a deceptive tactic.")
         answer = tools.prune_citations(answer, ev)   # per-claim: keep only refs whose passage shares the claim's content words
         answer = tools.consolidate_citations(answer, ev)   # lesson-level: cite the main lesson when it states the claim as well; drop refs that don't state it
-        answer = tools.focus_citations(answer, ev, question)   # multi-lesson claims: keep the lesson most about the question
-        answer = tools.lesson_citations(answer, ev, question)   # breakdown cited -> the lesson itself, when its own passage states the claim as well
+        answer = tools.focus_citations(answer, ev, sq)   # multi-lesson claims: keep the lesson most about the question
+        answer = tools.lesson_citations(answer, ev, sq)   # breakdown cited -> the lesson itself, when its own passage states the claim as well
         try:   # polish1: a clear framework match cites the framework's own lessons/SOPs when they state the claim
-            answer = tools.method_citations(answer, ev, question, _mm.source_docs(question))
+            answer = tools.method_citations(answer, ev, sq, _mm.source_docs(sq))
         except Exception: guard_events.crashed("coach_citations")
         clean, used, bad = r.tool("verify_citations", {"refs_available": len(ev)}, lambda: tools.verify_citations(answer, ev), plan_idx=5,
                                   summarize=lambda o: {"used": o[1], "invalid_removed": o[2]})
@@ -410,7 +414,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             answer = tools.REF.sub(lambda m: "" if tenancy_client() else ", ".join(dict.fromkeys(f'"{titles[x.strip()]}"' for x in re.split(r"[,;]", m.group(1)) if titles.get(x.strip()))), answer)   # live-fixes-4: a member's text never names a lesson
             answer = re.sub(r"\(\s*\)", "", re.sub(r"\s{2,}", " ", answer)).strip()
         if covered == "no" and not used:
-            bp = _best_practice(question, r, history)
+            bp = _best_practice(question, r, history, **_sq)
             answer = bp if bp else (voice_style.NEUTRAL_NO_ANSWER if tenancy_client() else voice_style.NO_ANSWER)
             raw = None   # a wholesale replacement, not a transform of the model's text: nothing for the meaning guard to compare
         if covered == "partial" and used and not tenancy_client():
@@ -421,7 +425,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                 r.note(f"{_pl.n(len(ex), 'example')} the lessons don't give: shown under the best-practice label, not cited.")
             elif gap:   # the lessons give the method but not the thing asked for (e.g. actual title options): fill only that gap, labelled
                 bp = _best_practice((f"Earlier question: {prev_q}\nEarlier answer (don't repeat it): {prev_a[:700]}\nNew question: " if follow else "") + f"{question}\n\nThe lessons already gave the method. Answer ONLY this missing part, concretely. If the question asks for options, titles or lines, WRITE them: a numbered list of the exact number asked for (default 3), each in double quotes (give the actual examples/options if "
-                                    f"that's what's missing), under 90 words: {tools.REF.sub('', gap.group(1)).strip()}", r)
+                                    f"that's what's missing), under 90 words: {tools.REF.sub('', gap.group(1)).strip()}", r, **_sq)
                 if bp:   # one voice opener and one 'Your move today' per answer: trim the addendum's own
                     body = re.sub(r"^\s*(?:Listen|Look|Real talk)[.,!]\s*", "", bp[len(BP_LABEL):].strip())
                     body = re.sub(r"^\s*(?:\*\*|_)?the (?:lessons|course material) (?:don't|doesn't|do not) cover[^.\n]*\.(?:\*\*|_)?\s*", "", body, flags=re.I)
@@ -451,17 +455,23 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         answer = mark_claims(answer, cites)   # item 6: an answer whose writer left the markers out gets them where a cited passage states the claim
         if len(tools.REF.findall(answer)) > _before: r.note(f"Inline markers: {_pl.n(len(tools.REF.findall(answer)) - _before, 'claim')} matched to the cited passage that states them.")
     translated = False
-    if src_lang != "en" and answer and (not note or demo_ai):   # AI budget on: translate the cited answer into the student's language (row 34)
+    from_bp = (answer or "").lstrip().startswith((BP_LABEL, CLIENT_BP_LABEL))
+    said = src_lang if src_lang != "en" and answer and in_language(answer, src_lang) else "en"   # the language the draft is in now
+    if src_lang != "en" and answer and (said == src_lang or not note or demo_ai): answer = bare(answer) or answer   # our own English labels never sit on a reply in another language; the record keeps them
+    if said != "en":
+        translated = True
+        if lang: lang = {"language": {**lang["language"], "answer_translated": True}}
+    elif src_lang != "en" and answer and (not note or demo_ai):   # AI budget on: translate the cited answer into the student's language (row 34)
         from .. import translate as _tr
         _tx, ok = _tr.translate_answer(src_lang, answer)
         if ok:
-            answer = _tx; translated = True
+            answer = _tx; translated = True; said = src_lang
             if lang: lang = {"language": {**lang["language"], "answer_translated": True, "note": _tr.NOTE_DONE[src_lang]}}
             r.note(f"Answer translated into {_tr.NAMES[src_lang]}; citation markers kept.")
         elif lang:
             lang = {"language": {**lang["language"], "answer_translated": False, "note": _tr.NOTE[src_lang]}}
     client_bp = tenancy_client() and covered == "no" and bool(answer) and not answer.startswith("I couldn't find this")
-    bp_flags = {**({"best_practice": True} if (answer or "").startswith((BP_LABEL, CLIENT_BP_LABEL)) or client_bp else {}),
+    bp_flags = {**({"best_practice": True} if from_bp or client_bp else {}),
                 **({"method": True} if client_bp and getattr(r, "method_n", 0) else {}), **({"best_practice_addendum": True} if BP_LABEL in (answer or "") and not (answer or "").startswith(BP_LABEL) else {})}
     # 03:11 order: never tell the user 'not covered'. Provenance stays as metadata (owner/coach-visible chip); the text just answers, typed like him.
     prov = "method" if bp_flags.get("method") else "best_knowledge" if bp_flags.get("best_practice") or covered == "no" else "lessons+best_knowledge" if bp_flags else "lessons"
@@ -470,8 +480,8 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     _known = ""
     try:   # polish1: no invented early-bird / launch tier prices; the member's own figures (question, chat, business info) stay
         from .. import member_memory as _memory
-        business = "" if _memory.scenario(question) else _client_business()
-        _known = " ".join([question or "", " ".join(str((h or {}).get("content") or (h or {}).get("text") or "") for h in (history or []) if isinstance(h, dict) and h.get("role") in ("student", "user") and not h.get("memory")), str(business or "")])
+        business = "" if _memory.scenario(sq) else _client_business()
+        _known = " ".join([question or "", *([sq] if search_q else []), " ".join(str((h or {}).get("content") or (h or {}).get("text") or "") for h in (history or []) if isinstance(h, dict) and h.get("role") in ("student", "user") and not h.get("memory")), str(business or "")])
         answer = no_invented_tiers(answer, _known)
         answer = no_fake_discount(answer, _known)
     except Exception: guard_events.crashed("coach_invented_prices")
@@ -479,7 +489,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         answer, _rep = guard_final(raw, answer, _known)   # Package 03: the final publish keeps every protected clause of the model's answer
         if _rep.get("restored"): r.note(f"Meaning guard: {_pl.n(len(_rep['restored']), 'clause')} a clean-up had dropped were put back" + (" (a banned fragment held as a placeholder)." if _rep.get("held") else "."))
     if answer and (mem["facts"] or mem["rules"]) and not llm.available() and not translated:   # Package 20: rules-only answers use the member's memory too
-        add = _memory_addendum(mem, question)
+        add = _memory_addendum(mem, sq)
         if add and add not in answer: answer = answer.rstrip() + "\n\n" + add
     honoured = []
     if answer and mem["rules"]:   # Package 03 x 20: the member's own opt-outs / limits are protected clauses
@@ -495,10 +505,10 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         answer = no_assumed_currency(answer, _known)
     figs = unsourced_figures(answer, [str(e.get("quote") or "") for e in ev] + list(getattr(r, "method_texts", []) or []), _known) if real else []
     general = real and not cites
-    if figs: figs = _not_their_sum(figs, question)
+    if figs: figs = _not_their_sum(figs, sq)
     if real and figs and FIG_NOTE_MARK not in answer:
-        answer = answer.rstrip() + "\n\n" + FIG_NOTE.format(figs=", ".join(figs[:4]))
-    if general and not tenancy_client() and not answer.lstrip().startswith((BP_LABEL, CLIENT_BP_LABEL)) and GENERAL_NOTE not in answer:   # F-021: members never see the stamped label; provenance stays in the record
+        answer = (answer.rstrip() + "\n\n" + (FIG_NOTE if said == "en" else FIG_NOTE_I18N.get(said, "")).format(figs=", ".join(figs[:4]))).rstrip()
+    if general and not tenancy_client() and not answer.lstrip().startswith((BP_LABEL, CLIENT_BP_LABEL)) and GENERAL_NOTE not in answer and said == "en" and not from_bp:   # F-021: members never see the stamped label; provenance stays in the record
         answer = answer.rstrip() + "\n\n" + GENERAL_NOTE
     if general: prov = "general"
     honest = False
@@ -507,8 +517,8 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         # IS covered by the programme; only a named platform the notes don't cover (_unc) or a truly unsupported answer gets the honest line.
         _m_used, _m_n = bool(getattr(r, "method_used", False)), int(getattr(r, "method_n", 0) or 0)
         _unc_src = cites or ([{"quote": t} for t in (getattr(r, "method_texts", None) or [])] if _m_used else [])
-        _unc = getattr(r, "not_covered", None) or not_covered_platform(question, _unc_src)
-        if _unc or (covered == "no" and not getattr(r, "method_cites", None) and not _m_used and not _m_n and not answer.lstrip().startswith((BP_LABEL, CLIENT_BP_LABEL))):
+        _unc = getattr(r, "not_covered", None) or not_covered_platform(question, _unc_src) or (not_covered_platform(sq, _unc_src) if search_q else None)
+        if _unc or (covered == "no" and not getattr(r, "method_cites", None) and not _m_used and not _m_n and not from_bp and not answer.lstrip().startswith((BP_LABEL, CLIENT_BP_LABEL))):
             _wf = getattr(r, "writer_failed", None)
             answer = writer_failed_answer(_wf) if (_wf and not _unc) else honest_not_covered(answer, _unc, question)
             if src_lang != "en" and empty_honest(answer) and not_covered_line(src_lang):   # C-09: said in their language
@@ -528,14 +538,14 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         _a3 = no_still_claims(answer)
         if _a3 != answer: r.note("Still guard: the text referred to stills/screenshots but none is attached; those words were removed."); answer = _a3
     # live-fixes-4 (Junior, 3 Dec): no "_From your programme: ..._" / "_Related lessons: ..._" line for a member. The answer is still grounded in the training.
-    if answer and member_method_fit(question):   # live-fixes-2 (#1): "in two sentences" means two sentences
-        _fa = _mm_fit(question, answer)
-        if _fa != answer: r.note(f"Reply length: kept to the {_pl.n(member_method_fit(question), 'sentence')} asked for."); answer = _fa
+    if answer and member_method_fit(sq):   # live-fixes-2 (#1): "in two sentences" means two sentences
+        _fa = _mm_fit(sq, answer)
+        if _fa != answer: r.note(f"Reply length: kept to the {_pl.n(member_method_fit(sq), 'sentence')} asked for."); answer = _fa
     if _workspace.is_client():
         proof = turn_evidence.CURRENT.get()
         if proof is None:
             proof = turn_evidence.Evidence(None)
-            proof.remember([question, _known, mem["block"], _client_business(question)])
+            proof.remember([question, _known, mem["block"], _client_business(sq)])
         answer = proof.check(answer)
         if proof.gate == "blocked": honest = True
     return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites,
@@ -750,18 +760,20 @@ _Q_STOP = set("the and for are was were you your yours my mine our can could sho
 
 
 def _qwords(t):
-    return {w.rstrip("s") for w in re.findall(r"[a-z][a-z0-9'-]{2,}", str(t or "").lower()) if w not in _Q_STOP} - {""}
+    return {w.rstrip("s") for w in re.findall(r"[^\W\d_][\w'-]{2,}", str(t or "").lower()) if w not in _Q_STOP} - {""}
 
 
 def _on_topic(text, question, limit=3):
     """Keep at most `limit` sentences that share a content word with the question; drop stock filler; keep line structure."""
-    qw = _qwords(question)
+    from .. import translate, write_ask
+    if write_ask.is_writing_request(question): limit, qw = 10 ** 6, None   # copy they asked for shares no word with the request, and three of five hooks is not five
+    else: qw = _qwords(question) if translate.detect(question) == translate.detect(text) else None   # two languages share no words either
     out, n = [], 0
     for line in str(text or "").split("\n"):
         m = re.match(r"^(\s*(?:[-*]|\d+\.)\s+)?(.*)$", line)
         lead, body = m.group(1) or "", m.group(2)
         sents = [s for s in re.split(r"(?<=[.!?])\s+", body) if s.strip()]
-        sents = [s for s in sents if not _GENERIC_FILLER.search(s) and (qw & _qwords(s))][:max(0, limit - n)]
+        sents = [s for s in sents if not _GENERIC_FILLER.search(s) and (qw is None or qw & _qwords(s))][:max(0, limit - n)]
         n += len(sents)
         if sents: out.append(lead + " ".join(sents))
     return "\n".join(out).strip()
@@ -774,6 +786,76 @@ _NOT_COVERED_I18N = {   # C-09: the honest line in the member's language (no mod
     "pt": "O teu programa ainda não cobre isto, por isso não há resposta do teu material. Nada foi cobrado.",
     "it": "Il tuo programma non copre ancora questo argomento, quindi non c'è una risposta dal tuo materiale. Non è stato addebitato nulla.",
     "nl": "Je programma behandelt dit nog niet, dus er is geen antwoord uit je materiaal. Er is niets in rekening gebracht."}
+
+
+# ---- what the member reads. The four NOT_COVERED_* lines and the labels are the owner's record of where an answer came from (covered,
+# coverage_signal, provenance and the charge all keep it). A member, or anyone reading another language, never sees them.
+_HEADS = re.compile(r"^[ \t]*(?:" + "|".join(re.escape(x).replace(re.escape("{what}"), r"(?P<w%d>[^.\n]{1,60})" % i) for i, x in enumerate((NOT_COVERED_VISUAL_LINE, NOT_COVERED_LINE))) + r")[ \t]*", re.M)
+_NO_ANSWER_YET = {
+    "en": "I don't have a solid answer to that one yet. Tell me what you sell, who it's for and what you want to happen, and I'll work it through with you.",
+    "sv": "Det har jag inget bra svar på ännu. Berätta vad du säljer, vem det är för och vad du vill uppnå, så går vi igenom det tillsammans.",
+    "no": "Det har jeg ikke et godt svar på ennå. Fortell meg hva du selger, hvem det er for og hva du vil oppnå, så går vi gjennom det sammen.",
+    "da": "Det har jeg ikke et godt svar på endnu. Fortæl mig, hvad du sælger, hvem det er til, og hvad du vil opnå, så gennemgår vi det sammen.",
+    "fi": "Minulla ei ole tähän vielä hyvää vastausta. Kerro, mitä myyt, kenelle ja mitä haluat saavuttaa, niin käydään se läpi yhdessä.",
+    "es": "Todavía no tengo una buena respuesta para eso. Dime qué vendes, para quién es y qué quieres conseguir, y lo vemos juntos.",
+    "fr": "Je n'ai pas encore de bonne réponse à ça. Dis-moi ce que tu vends, à qui et ce que tu veux obtenir, et on le travaille ensemble.",
+    "de": "Darauf habe ich noch keine gute Antwort. Sag mir, was du verkaufst, für wen es ist und was du erreichen willst, dann gehen wir es zusammen durch.",
+    "pt": "Ainda não tenho uma boa resposta para isso. Diz-me o que vendes, para quem é e o que queres alcançar, e vemos isso juntos.",
+    "it": "Non ho ancora una buona risposta su questo. Dimmi cosa vendi, a chi e cosa vuoi ottenere, e lo vediamo insieme.",
+    "nl": "Daar heb ik nog geen goed antwoord op. Vertel me wat je verkoopt, voor wie het is en wat je wilt bereiken, dan werken we het samen uit."}
+FIG_NOTE_I18N = {
+    "sv": "_Siffrorna här ({figs}) är allmänna tumregler, inte dina egna siffror. Jämför dem med dina._", "no": "_Tallene her ({figs}) er generelle tommelfingerregler, ikke dine egne tall. Sjekk dem mot dine._",
+    "da": "_Tallene her ({figs}) er generelle tommelfingerregler, ikke dine egne tal. Sammenlign dem med dine._", "fi": "_Luvut ({figs}) ovat yleisiä nyrkkisääntöjä, eivät omia lukujasi. Vertaa niitä omiisi._",
+    "es": "_Estas cifras ({figs}) son reglas generales, no tus propios números. Compáralas con los tuyos._", "fr": "_Ces chiffres ({figs}) sont des repères généraux, pas les tiens. Compare-les aux tiens._",
+    "de": "_Die Zahlen hier ({figs}) sind allgemeine Faustregeln, nicht deine eigenen. Vergleiche sie mit deinen._", "pt": "_Estes valores ({figs}) são regras gerais, não os teus números. Compara-os com os teus._",
+    "it": "_Queste cifre ({figs}) sono regole generali, non i tuoi numeri. Confrontale con i tuoi._", "nl": "_De cijfers hier ({figs}) zijn algemene vuistregels, niet je eigen cijfers. Vergelijk ze met de jouwe._"}
+
+
+def bare(text):
+    """The answer without our own labels and not-covered lines."""
+    t = _HEADS.sub("", text or "")
+    for x in (NOT_COVERED_BP, BP_LABEL, CLIENT_BP_LABEL, GENERAL_NOTE, *_NOT_COVERED_I18N.values()): t = t.replace(x, "")
+    return re.sub(r"\n{3,}", "\n\n", t).strip()
+
+
+def in_language(text, lang):
+    from .. import translate
+    return lang != "en" and translate.detect(bare(text)) == lang
+
+
+def display(answer, member=True, question=""):
+    """What goes on screen. The owner's English view is unchanged; a member, and any reply in another language, reads the answer alone."""
+    from .. import translate
+    if not isinstance(answer, str) or not answer.strip(): return answer
+    lang = translate.detect(question) if question else "en"
+    if not member and lang == "en" and translate.detect(bare(answer)) == "en": return answer
+    head = _HEADS.search(answer); what = next((v for v in head.groupdict().values() if v), "") if head else ""
+    body = bare(answer); redirect = NOT_COVERED_REDIRECT in body
+    if redirect: body = body.replace(NOT_COVERED_REDIRECT, "").strip()
+    if body == answer.strip(): return answer
+    if what and what != "this" and lang == "en":   # a named platform: what follows is general, and it says so
+        return (f"I don't have specifics on {what}, so take this as general advice.\n\n{body}" if body else f"I don't have specifics on {what}.") + (
+            "\n\nTell me what you want it to do for your offer and I'll work through that with you (offers, ads, funnels, sales calls and follow-up)." if redirect else "")
+    return body or _NO_ANSWER_YET.get(lang, _NO_ANSWER_YET["en"])
+
+
+def _in_english(src_lang):
+    """The checks after the writer read English, and the answer is translated once they pass."""
+    from .. import translate
+    return "" if src_lang == "en" else f"\n(Asked in {translate.LANG_FULL.get(src_lang, 'another language')}. Write the answer in English: it is translated afterwards.)"
+
+
+def _all_of_them(question, search_q, ans, call, bad, client):
+    """They asked for five and the draft holds four: one more try for the full set. If that fails too, the reply says how many there are (completeness.whole_reply)."""
+    from .. import completeness as _c, voice_style
+    try:
+        short = lambda t: bool(_c.whole_reply(t, question)[1] == "fewer_than_asked" or _c.whole_reply(t, search_q)[1] == "fewer_than_asked")
+        if not ans or not short(ans): return ans
+        out, _ = call("\nYOUR LAST DRAFT HELD FEWER ITEMS THAN THEY ASKED FOR. Write every one of them, as one numbered list. Same rules otherwise.")
+        b = voice_style.depersonalise(guardrails.redact_deceptive(_renumber(_FILLER_OPEN.sub("", bp_answer_text(out)).lstrip()))[0])
+        if client: b = deattribute(b)
+        return b if b and not short(b) and not bad(b) else ans
+    except Exception: return ans
 
 
 def not_covered_line(lang):
@@ -838,7 +920,8 @@ def honest_not_covered(answer, what=None, question=None):
     a = re.sub(r"(?im)^\s*(?:your move today:.*)$", "", a).strip() if plat is not None else a
     if question: a = _on_topic(a, question)   # P1-4: nothing off-topic after the honest line
     else: a = "\n".join(ln for ln in a.split("\n") if not _GENERIC_FILLER.search(ln)).strip()
-    if len(re.findall(r"\w+", a)) < 8: a = ""   # C-09: never a "General best practice" heading over nothing (or over a one-line prompt)
+    from .. import write_ask
+    if len(re.findall(r"\w+", a)) < 8 and not write_ask.is_writing_request(question): a = ""   # C-09: never a "General best practice" heading over nothing (or over a one-line prompt)
     if plat is not None:
         return head + ("\n\n" + NOT_COVERED_BP + "\n\n" + a if a else "") + "\n\n" + NOT_COVERED_REDIRECT
     return head + ("\n\n" + NOT_COVERED_BP + "\n\n" + a if a else "")
@@ -1523,18 +1606,19 @@ def bp_repair(a, reject):
     return out
 
 
-def _best_practice(question, r=None, history=None):
+def _best_practice(question, r=None, history=None, search_q=None, src_lang="en"):
+    sq = search_q or question   # notes, frameworks and the English classifiers read this; the writer answers `question`
     from .. import tenancy, voice_style
     if not llm.available(): return None
     client = tenancy.is_client()   # members' own workspaces: neutral general guidance (no owner voice, no owner names), labelled as such
     try:
         from .. import member_method
-        biz = (_client_business(question) + _member_memory(history)) if client else ""
+        biz = (_client_business(sq) + _member_memory(history)) if client else ""
         cite = client and member_method.cites_on()   # fix7: programme members get [S#] pointers to the lesson/SOP by name
-        nq = question
-        if cite and _SRC_Q.search(question):   # "which part of the training is that from?" -> look up the earlier question's lessons
+        nq = sq
+        if cite and _SRC_Q.search(sq):   # "which part of the training is that from?" -> look up the earlier question's lessons
             pq = _prev_student(history)
-            if pq: nq = f"{pq} {question}"
+            if pq: nq = f"{pq} {sq}"
         from .. import turn_evidence
         cached = getattr(r, "coach_notes", None)
         nm = cached[1] if cached and cached[0] == nq else member_method.notes_meta(nq) if client else []
@@ -1545,7 +1629,7 @@ def _best_practice(question, r=None, history=None):
         mtxt = ((member_method.CITE_PROMPT + member_method.fmt_cite(nm)) if cite else (member_method.PROMPT + member_method.fmt(ns))) if ns else ""
         sysp = CLIENT_BP_PROMPT if client else BP_PROMPT
         from .. import question_gate
-        if question_gate.coach_question(question):
+        if question_gate.coach_question(sq):
             sysp += " Answer the current question directly. Give reasons and a practical next step. Do not turn advice into a script or dialogue unless explicitly requested."
         if cite and ns:   # fix7: the neutral member prompt bans [S#]; a programme member with notes must cite them instead
             sysp = sysp.replace("no [S#] refs; ", "put the [S#] ref of the PROGRAMME NOTE after each point it supports (refs only, never the note's words); ")
@@ -1554,13 +1638,13 @@ def _best_practice(question, r=None, history=None):
                                 "and keep its own conditions, exceptions and numbers in the words. Explain the ideas as the programme's practical method; never name a person. "
                                 'Return JSON: {"answer": "markdown with [S#] refs after the points the notes support"}')
         temp = (0.15 if "ADVICE MATHS" in biz else 0.4) if client else 0.3   # fix4: money answers stay put
-        vis = _vision_frames(question, nm, r) if client and nm else []
+        vis = _vision_frames(sq, nm, r) if client and nm else []
         vstate = {"tried": False, "used": False}
         def call(extra=""):
             if vis and not vstate["tried"] and not extra:   # visual 16 Nov: ONE vision call per turn, only safe stills; text is the fallback
                 vstate["tried"] = True
                 try:
-                    txt = llm.vision(tools.persona() + sysp + VISION_RULES, f"QUESTION: {question}{biz}{mtxt}{_vis_index(vis)}",
+                    txt = llm.vision(tools.persona() + sysp + VISION_RULES, f"QUESTION: {question}{_in_english(src_lang)}{biz}{mtxt}{_vis_index(vis)}",
                                      [(f["bytes"], f["mime"]) for f in vis], max_tokens=750, temperature=temp)
                     o = _json_obj(txt)
                     if (o.get("answer") or "").strip():
@@ -1574,14 +1658,14 @@ def _best_practice(question, r=None, history=None):
                     if r is not None: r.note("Vision skipped (" + ("spend blocked" if isinstance(e, llm.SpendBlocked) else "AI error") + "); answered from the text notes instead.")
                 except Exception:
                     if r is not None: r.note("Vision skipped (error); answered from the text notes instead.")
-            try: return llm.chat(tools.persona() + sysp + extra, f"QUESTION: {question}{biz}{mtxt}", json_mode=True, max_tokens=750, temperature=temp)
+            try: return llm.chat(tools.persona() + sysp + extra, f"QUESTION: {question}{_in_english(src_lang)}{biz}{mtxt}", json_mode=True, max_tokens=750, temperature=temp)
             except llm.LLMError as e:   # system-builder: a reply that isn't valid JSON (cut off at the token limit) still has its answer text
                 if getattr(e, "raw", None) and bp_answer_text({"_raw": e.raw}): return {"_raw": e.raw}, 0.0
                 raise
         prior = _prev_turn(history)[1]
         def bad(a):   # system-builder (live 2 Dec): one reason, so the retry says what to fix and a repairable draft is repaired, not dropped
-            if question_gate.bad_advice(question, a, [prior] if prior else []): return "off_topic"
-            return bp_reject(a, ns, client, vstate["used"], question, cite)
+            if question_gate.bad_advice(sq, a, [prior] if prior else []): return "off_topic"
+            return bp_reject(a, ns, client, vstate["used"], sq, cite)
         ans = None; why = None
         for attempt in range(2):   # one automatic retry that names the rule the draft broke, before any fallback
             extra = "" if attempt == 0 else ("\nYOUR LAST DRAFT BROKE A HARD RULE: " + BP_RETRY.get((why or "").split(":")[0], BP_RETRY["other"])
@@ -1621,6 +1705,7 @@ def _best_practice(question, r=None, history=None):
                     a = b2 if (b2 and not bad(b2)) else hedged
                 ans = _dehedge(a) if _HEDGE.search(a) else a; break
         if r is not None and not ans: r.writer_reject = why
+        ans = _all_of_them(question, sq, ans, call, bad, client)
     except Exception:
         if r is not None: r.method_n = 0; r.method_used = False   # P0-3: no answer was built on the notes
         _nm = locals().get("nm") or []
@@ -1648,7 +1733,7 @@ def _best_practice(question, r=None, history=None):
     elif cite:
         ans = tools.REF.sub("", ans)
     if cite and r is not None and not getattr(r, "method_cites", None):   # live-fixes-2 (#1): built on a matched programme framework -> its lessons, verified at the cited line
-        try: _fc = member_method.framework_cites(question, ans)
+        try: _fc = member_method.framework_cites(sq, ans)
         except Exception: traceback.print_exc(); _fc = []
         if _fc:
             r.method_cites = _fc
@@ -1660,8 +1745,8 @@ def _best_practice(question, r=None, history=None):
     try: _used_refs = set(tools.verify_citations(tools.attach_note_refs(tools.REF.sub("", ans), _ev_all), _ev_all)[1]) if _ev_all else set()
     except Exception: _used_refs = set()
     _used_notes = [n for i, n in enumerate(nm, 1) if f"S{i}" in _used_refs or any(c.get("ref") == f"S{i}" for c in (getattr(r, "method_cites", None) or []))]
-    _unc = not_covered_platform(question, [{"quote": n["text"], "title": n.get("title")} for n in nm], min_hits=2) if r is not None else None
-    if _unc is None and r is not None and _used_notes: _unc = not_covered_platform(question, [{"quote": n["text"]} for n in _used_notes])
+    _unc = not_covered_platform(sq, [{"quote": n["text"], "title": n.get("title")} for n in nm], min_hits=2) if r is not None else None
+    if _unc is None and r is not None and _used_notes: _unc = not_covered_platform(sq, [{"quote": n["text"]} for n in _used_notes])
     if _unc and not vstate["used"]:   # A13 (eval n01, E2E Reddit Ads): a platform the notes don't cover -> honest line, 0 citations, 0 stills
         ans = honest_not_covered(ans, _unc, question)
         if r is not None:
@@ -1670,6 +1755,6 @@ def _best_practice(question, r=None, history=None):
         return ans
     if r is not None: r.method_used = bool(_used_notes) or bool(getattr(r, "method_cites", None))   # P0-3: notes or a matched programme framework (coach._run decides coverage + charge)
     if r and not (cite and getattr(r, "method_cites", None)): r.note("Not covered by the lessons: answered from general best practice, labelled, no citations, nothing attributed to the course owner.")
-    if client: ans = claim_verdict(question, ans)
+    if client: ans = claim_verdict(sq, ans)
     # live-fixes-4: a member answer no longer says which lessons it rests on (the old "_From your playbook: <lesson>_" line); the owner's log has them.
     return ans if client else f"{BP_LABEL}\n\n{ans}"   # fix3: no banner on every member answer (it read as one canned reply); provenance is metadata

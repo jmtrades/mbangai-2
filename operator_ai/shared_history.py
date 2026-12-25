@@ -2,14 +2,30 @@
 chat, saved memory, profile or client notes hold them. A teaching example ("we discussed your Spanish coaching offer") is about someone else.
 
 Rules only, no model. The records are read only when a reply makes such a claim."""
+import json
 import re
+import time
 
 from .web_match import words
 
 _WHO = r"(?:you(?:['’]ve| have| had)?\s+(?:already\s+|also\s+|just\s+)?(?:said|told\s+me|mentioned|shared|explained|described)|we(?:['’]ve| have| had)?\s+(?:already\s+|also\s+)?(?:discussed|talked\s+(?:about|through)|spoke\s+about|agreed|went\s+over|covered))"
 _WHEN = r"(?:(?:in|on|from|during|at)\s+(?:our|your)\s+(?:last|previous|earlier|first|recent)\s+(?:chat|call|conversation|session|meeting)|last\s+time(?:\s+we\s+(?:spoke|talked|chatted|met))?|when\s+we\s+(?:last\s+)?(?:spoke|talked|met|chatted))"
-LEAD = re.compile(rf"^(\W*)(?:(?:as|like)\s+{_WHO}(?:\s+(?:earlier|before|previously|last\s+time|{_WHEN}))?|{_WHEN})\s*,\s*", re.I)
+_TALK = r"(?:chat|call|conversation|session|meeting)"
+# "in the last call", "on the previous call", "last time": a shared past only when "we" did something in it. "On the last call, ask for the sale" is advice.
+_ANY_WHEN = rf"(?:(?:in|on|from|during|at|over)\s+(?:our|your|the|that)?\s*(?:very\s+)?(?:last|previous|earlier|prior|recent|most\s+recent)\s+(?:[\w-]+\s+)?{_TALK}|(?:the\s+)?last\s+(?:time|{_TALK})|{_WHEN})"
+_WE_DID = r"\bwe(?:['’](?:ve|d)|\s+(?:have|had|also|both|already|just|then|all))*\s+(?:(?!need|feed|speed|proceed|exceed|succeed)\w+ed|went|spoke|set|said|made|chose|built|ran|got|left|put|found|did|were|dug|drew)\b"
+OURS = re.compile(rf"\b(?:our|the)\s+(?:last|previous|most\s+recent)\s+{_TALK}\s+(?:was\s+(?:about|on|spent)|covered|focused|centred|centered|went|looked|dealt|ended)\b", re.I)
+WHEN_WE = re.compile(rf"(?=.*{_WE_DID})(?=.*\b{_ANY_WHEN}\b)", re.I | re.S)
+_CALL = re.compile(r"\b(?:calls?|sessions?|meetings?)\b", re.I)
+# the question itself: "what did we discuss in our last call?" is about the past and proves nothing about it
+ASKS = re.compile(rf"\b(?:what|which|where|remind|recap|summar\w+|remember|recall|tell\s+me)\b[^.!?\n]{{0,60}}\b(?:we|you\s+and\s+i|us)\b[^.!?\n]{{0,60}}|\b(?:recap|summar\w+|notes?|what\s+happened|what\s+was\s+said|remind\s+me)\b[^.!?\n]{{0,40}}\b(?:our|the|my)\s+(?:last|previous|earlier|most\s+recent)\s+{_TALK}\b", re.I)
+_EARLIER = re.compile(rf"\b(?:last|previous|earlier|prior|most\s+recent)\s+(?:[\w-]+\s+)?(?:{_TALK}|time|week|month)\b|\bon\s+(?:our|the)\s+call\b|\byesterday\b", re.I)
+NO_RECORD = "I don't have a record of an earlier call with you. If you paste notes from it, I'll pick up from there."
+_SAYS_NONE = re.compile(r"\b(?:don['’]t|do not|no|haven['’]t|can['’]t|cannot|without)\b[^.!?\n]{0,40}\b(?:records?|notes?|recordings?|transcripts?|access|see|find|earlier\s+call|previous\s+call)\b", re.I)
+_MONEY = re.compile(r"[£$€]\s?\d[\d,]*(?:\.\d+)?\s?(?:k|m|bn)?\b|\b\d[\d,]*(?:\.\d+)?\s?(?:k|m|bn|%)", re.I)
+LEAD = re.compile(rf"^(\W*)(?:(?:as|like)\s+{_WHO}(?:\s+(?:earlier|before|previously|last\s+time|{_ANY_WHEN}))?|{_WHEN})\s*,\s*", re.I)
 SAID = re.compile(rf"\b{_WHO}\s+(?:that\s+)?(?P<what>[^.?!\n]+)", re.I)
+_NOT_PAST = re.compile(r"\blast\s+time\s+(?:you|they|someone|anyone)\s+(?!\w+ed\b|ran\b|spoke\b|did\b|had\b|were\b|went\b|said\b|told\b|sent\b|made\b|sold\b|got\b|spent\b)\w+", re.I)   # "the last time you raise the price": advice
 PAST = re.compile(rf"\b{_WHEN}\b", re.I)
 STATUS = re.compile(r"\byour\s+(?P<what>spot|seat|place|slot|booking|call|session|application|interview)\s+(?:is|isn['’]?t|is\s+not|has(?:n['’]?t)?(?:\s+not)?(?:\s+been)?|was)\s+(?:(?:not|now|still|already|yet|been|all)\s+){0,3}(?:confirmed|reserved|booked|held|secured|approved|cancelled)\b", re.I)
 THEIRS = re.compile(r"\b[Yy]our\s+(?P<what>(?:[\w&-]+\s+){1,5}?)(?:offers?|programmes?|programs?|courses?|packages?|memberships?|services)\b")
@@ -18,16 +34,76 @@ _ABOUT_THEM = re.compile(r"(?:your\s+(?:[\w&'’-]+\s+){1,4}?(?:is|isn['’]?t|w
 _LOOSE = re.compile(r"\b(?:if|once|when|whether|unless|until|in case)\s+(?:you|we)\b|\b(?:tell|ask|remind|say\s+to|email|text|send)\s+(?:them|him|her|the)\b", re.I)
 
 
+def asks_past(text):
+    """"What did we discuss in our last call?": they want what was said before, so only a record can answer."""
+    return next((m[0] for part in re.split(r"(?<=[.!?\n])\s*", text or "") for m in [ASKS.search(part)] if m and _EARLIER.search(part)), "")
+
+
+def calls(user, client_id=None):
+    """[(when, what was said)] for this member's saved calls with us, newest first. Both sides: a transcript is a record of the call."""
+    from . import db
+    out = []
+    if not user or client_id: return out
+    def lines(raw):
+        try: rows = json.loads(raw or "[]")
+        except (TypeError, ValueError): return str(raw or "")
+        return "\n".join(str(r.get("text") or "") for r in rows if isinstance(r, dict)) if isinstance(rows, list) else ""
+    have = {r["name"] for r in db.q("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('voice_sessions','voice_calls','member_calls')")}
+    for t in have & {"voice_sessions", "voice_calls"}:
+        out += [(r["started"] or 0, lines(r["transcript"])) for r in db.q(f"SELECT started, transcript FROM {t} WHERE username=? ORDER BY started DESC LIMIT 20", (user,))]
+    if "member_calls" in have and any(c["name"] == "thread_id" for c in db.q("PRAGMA table_info(member_calls)")):
+        for r in db.q("SELECT created, thread_id FROM member_calls WHERE username=? AND thread_id IS NOT NULL ORDER BY created DESC LIMIT 20", (user,)):
+            out.append((r["created"] or 0, "\n".join(m["text"] or "" for m in db.q("SELECT text FROM messages WHERE thread_id=? ORDER BY id", (r["thread_id"],)))))
+    return sorted((c for c in out if c[1].strip()), key=lambda c: -c[0])
+
+
 def records(user, tid, client_id=None):
-    """(what this member said or saved, that plus our own replies in this chat and saved chat recaps). Same workspace database, username,
-    thread and client. Our own replies back "we discussed", never "you told me": one invention must not prove the next."""
+    """(what this member said or saved, that plus their saved calls, the calls alone). Same workspace database, username, thread and client.
+    Our own replies are in none of them: something we made up once must not prove itself the next time."""
     from . import db, member_context, member_memory
-    said, ours = [], []
-    for r in db.q("SELECT role, text FROM messages WHERE thread_id=? AND COALESCE(text,'')<>''", (tid,)) if tid else []: (said if r["role"] == "user" else ours).append(r["text"])
+    said = []
+    for r in db.q("SELECT text FROM messages WHERE thread_id=? AND role='user' AND COALESCE(text,'')<>''", (tid,)) if tid else []:
+        said.append("\n".join(p for p in re.split(r"(?<=[.!?\n])\s*", r["text"]) if not asks_past(p)))
     if user:
-        for r in [] if client_id else member_memory.list_(user, limit=400): (said if r["kind"] in member_memory.MEMBER_SAID else ours).append(r["text"] or "")
+        for r in [] if client_id else member_memory.list_(user, limit=400):
+            if r["kind"] in member_memory.MEMBER_SAID: said.append(r["text"] or "")
         said.append(str(member_context._client(user, client_id) if client_id else member_context.profile(user)))
-    return "\n".join(said), "\n".join(said + ours)
+    spoken = [t for _, t in calls(user, client_id)]
+    return "\n".join(said), "\n".join(said + spoken), "\n".join(spoken)
+
+
+def _figures(text):
+    return {re.sub(r"[\s,£$€]", "", m[0]).lower() for m in _MONEY.finditer(text or "")}
+
+
+def past_claim(s):
+    """Says what "we" did in an earlier call or chat."""
+    return bool(WHEN_WE.search(s) or OURS.search(s))
+
+
+def _backed(s, texts, first):
+    """An earlier call is backed by a saved call; an earlier chat by what the member said or saved. Every figure in the claim has to be there too."""
+    said, text, *spoken = texts
+    call = bool(_CALL.search(s))
+    if first and not (spoken and spoken[0]): return False
+    if spoken and call: text = spoken[0]
+    if not text.strip(): return False
+    held = _held(re.sub(rf"\b{_ANY_WHEN}\b", " ", s, flags=re.I), text)
+    return held is not False and _figures(s) <= _figures(text)
+
+
+def recall(text, ask, spoken):
+    """What they asked for about an earlier call, from the record: the reply when it already covers it, else the last saved call in their own
+    words, else that there is no record. Never a guess. `spoken`: calls()."""
+    q = asks_past(ask)
+    if not q or not (_CALL.search(q) or _CALL.search(ask[ask.find(q):ask.find(q) + len(q) + 60])): return text
+    if any(past_claim(s) for s in re.split(r"(?<=[.!?\n])\s*", text)): return text   # it passed the check above, so the record holds it
+    if not spoken: return text if _SAYS_NONE.search(text) else (text.rstrip() + "\n\n" + NO_RECORD).strip()
+    when, said = spoken[0]
+    points = [re.sub(r"\s+", " ", x).strip()[:220] for x in said.split("\n") if len(x.split()) > 3][:4]
+    if not points: return text
+    day = time.strftime("%d %b", time.localtime(when)).lstrip("0") if when else ""
+    return (text.rstrip() + f"\n\nFrom your last saved call{' on ' + day if day else ''}:\n" + "\n".join("- " + p for p in points)).strip()
 
 
 def _held(what, text):
@@ -39,8 +115,9 @@ def _held(what, text):
 
 def fix(sentence, texts, first=False):
     """The sentence, the sentence without its invented lead-in, or '' when the claim itself is invented. `first`: this chat is the only one there is."""
-    s = sentence; said, text = texts
+    s = sentence; said, text = texts[:2]
     if s.rstrip().endswith("?") or _LOOSE.search(s): return s
+    if past_claim(s) and not _backed(s, texts, first): return ""
     m = STATUS.search(s)
     if m and not re.search(rf"\b{m['what']}s?\b[^.?!\n]{{0,60}}\b(?:confirm|reserv|booked|held|secur|approv|cancel)|\b(?:confirm|reserv|booked|secur|approv|cancel)\w*\b[^.?!\n]{{0,60}}\b{m['what']}s?\b", text, re.I): return ""
     m = THEIRS.search(s)
@@ -58,9 +135,10 @@ def fix(sentence, texts, first=False):
         if first and PAST.search(lead[0]) and re.match(r"(?:we|you)\b(?!\s+(?:can|should|could|need|want|will|have to)\b)", rest, re.I): return ""   # "in our last call, we set the plan": there was no last call
         if (first and PAST.search(lead[0])) or not _held(rest, said if re.search(r"\byou\b|\byou['’]", lead[0], re.I) else text):
             if _ABOUT_THEM.match(rest) and not _held(rest, said): return ""   # "As you told me, your webinar had 90 people": without the lead-in it is still a made-up fact
+            if _figures(rest) - _figures(said): return ""   # "As we discussed, your £37k target...": the figure came with the invention
             s = lead[1] + rest[:1].upper() + rest[1:]
         return s
     m = SAID.search(s)
     if m and _held(m["what"], said if m[0].lower().startswith("you") else text) is False: return ""
-    if first and PAST.search(s): return ""
+    if first and PAST.search(_NOT_PAST.sub(" ", s)) and not (len(texts) > 2 and texts[2]): return ""
     return s

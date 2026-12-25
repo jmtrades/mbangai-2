@@ -158,6 +158,7 @@ class Run:
             self._save()
 
     def finish(self, output, status="done"):
+        from . import identity_q as _iq; output = _iq.lead(output, self.id)
         try:   # P9 #36: a model step fell back and none succeeded -> the output is the built-in version: ai False, labelled, 0 credits
             if isinstance(output, dict) and not self.llm_used and any(st.get("status") == "fallback" for st in self.trace.get("steps", [])):
                 from . import fallback as _fb

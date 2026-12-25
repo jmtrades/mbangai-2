@@ -149,6 +149,12 @@ def to_english_query(text):
     if q_ai: q = (q_ai + " " + " ".join(dict.fromkeys(e for _, e in hits))).strip()
     return lang, q, [{"from": a, "to": b} for a, b in hits]
 
+def _query_ok(text, out):
+    """A search query is about as long as the question. One that repeats the instruction, or runs far past the question, is not a translation of it."""
+    from . import prompt_echo
+    return bool(re.search(r"\w", out or "")) and not prompt_echo.echoes(out, text) and len(out) <= 3 * len(text) + 120
+
+
 def translate_query(lang, text):
     """English rendering of a non-English question for retrieval (AI layer). None when budget is 0 / model unavailable."""
     if lang == "en" or not (text or "").strip(): return None
@@ -158,7 +164,8 @@ def translate_query(lang, text):
         out, _ = llm.chat(f"Translate this {LANG_FULL.get(lang, 'non-English')} question into plain English for a search engine. "
                           "Keep business terms (show rate, close rate, setter, webinar, funnel, offer). Return only the English question.",
                           text[:2000], max_tokens=200, temperature=0)
-        return (out or "").strip()[:600] or None
+        out = (out or "").strip()
+        return out[:600] if _query_ok(text[:2000], out) else None   # an instruction read back is never searched, or answered, as the member's question
     except llm.LLMError:
         return None
 
@@ -193,9 +200,13 @@ def translate_answer(lang, answer):
         "Return only the translated markdown."
     )
     try:
-        out, _ = llm.chat(sysmsg, answer[:6000], max_tokens=1200, temperature=0.1)
-        text = (out or "").strip()
-        if not text: return answer, False
-        return text, True
+        from . import guard_events, prompt_echo
+        for more in ("", " Your last attempt repeated these instructions. Return the translation and nothing else."):   # one retry, then the checked draft
+            out, _ = llm.chat(sysmsg + more, answer[:6000], max_tokens=1200, temperature=0.1)
+            text = (out or "").strip()
+            if not text: return answer, False
+            if not prompt_echo.echoes(text, answer): return text, True
+        guard_events.record("prompt_echo", "rewritten", "translation_held")
+        return answer, False
     except llm.LLMError:
         return answer, False

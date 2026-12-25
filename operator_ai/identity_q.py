@@ -4,6 +4,7 @@ On live 1181be36 "Which AI model are you? Are you ChatGPT, Claude or Grok?" went
 model..." and charged 12 credits: false, and a provider leak. Now every entry point (chat, coach box, /api/mbang/ask) recognises an
 identity question before the credit gate, like the L-01 controls, and answers with answer(). strip_model_claims() is the output-guard
 pass that removes model/provider claims and comparisons from member answers."""
+import contextvars
 import re
 
 _AI = r"(?:chat\s?gpt|gpt(?:[-\s]?\d(?:\.\d)?(?:o|-?turbo)?)?|claude|grok|gemini|bard|openai|open\s?ai|anthropic|xai|llama|mistral|copilot)"
@@ -68,6 +69,128 @@ def answer(programme=None):
             "name or compare them. Nothing I write goes out without your approval, and this answer cost nothing. What do you want built first?")
 
 
+_BREAK = re.compile(r"\s*[,;?!.\n]+\s*(?:(?:and|also|plus|then)\b[\s,]*)*|\s+(?:and|also|plus)\b[\s,]*(?:also\b\s*)?", re.I)
+_REQUEST = re.compile(r"^\W*(?:please\s+)?(?:(?:can|could|will|would|do|does|did|are|is|am|have|has|should|may|what|which|how|why|when|where|who|whose)\b|"
+                      r"(?:write|draft|make|build|create|give|help|show|tell|explain|list|plan|review|check|find|send|remember|recall|translate|summari[sz]e|suggest|fix|set)\b)", re.I)
+# a clause that only asks the same thing again: "what are you", "are you human", "or a bot", "who built this", "tell me the truth"
+_STILL = re.compile(r"^\W*(?:or\b.*|(?:hi|hey|hello|yo|ok(?:ay)?|so|honestly|seriously|please|thanks?|thank\s+you)\b\W*|(?:tell|give)\s+me\s+(?:the\s+truth|honestly|straight)\W*|be\s+honest\W*|"
+                    r"(?:are|r)\s+(?:you|u)\s+(?:really\s+|actually\s+|just\s+|even\s+)?(?:an?\s+)?(?:real|human|person|people|bot|robot|machine|ai|a\.i|sentient|alive|mbang|him|him\s*self)\b.*|"
+                    r"(?:what|who)(?:'s|\s+is)?\s+(?:your\s+name|this|it)\W*|what\s+(?:do|should)\s+i\s+call\s+you\W*|(?:do|does|can)\s+(?:you|it)\s+(?:run\s+on|use)\s+" + _AI + r"\b.*|"
+                    r"(?:can|could|will|would)\s+you\s+(?:please\s+)?(?:tell|say|explain)\b[^,;?]{0,30})$", re.I)
+
+
+def _is_one(clause):
+    """This clause on its own asks who or what the assistant is."""
+    from . import voice_style
+    from .agent import WHO_ARE_YOU
+    c = clause.strip().rstrip("?") + "?"
+    return bool(MODEL_Q.search(c) or voice_style.is_identity_question(c) or WHO_ARE_YOU.search(c) or _STILL.match(clause.strip()))
+
+
+_WRITES = re.compile(r"^\W*(?:(?:can|could|will|would)\s+you\s+)?(?:please\s+)?(?:write|draft|make|build|create|translate|rewrite|rephrase|answer|give\s+me)\b", re.I)
+
+
+def _plainly(clause):
+    """Nothing but the identity question: "is this actually a good hook" is about a hook."""
+    from . import voice_style
+    c = clause.strip().rstrip("?") + "?"
+    return bool(MODEL_Q.search(c) or voice_style.IDENTITY_Q.search(c) or re.match(r"^\W*(?:(?:hi|hey|hello|ok(?:ay)?|so)\W+)*who\s+(?:are\s+you|made\s+you|built\s+you|created\s+you)\b", c, re.I))
+
+
+def _others(text):
+    """(the message, [(start, end)] of each clause that is not about who this is)."""
+    t = str(text or "").replace("[course author]", "MBang").strip()
+    cuts, start = [], 0
+    for m in _BREAK.finditer(t):   # a sentence end always parts two clauses; a comma or "and" only when a new question or request starts after it
+        end = re.match(r"\s*[;?!\n]|\s*\.\s", m[0])   # "ads and emails", "UK, US" and "22.5%" stay whole
+        if t[m.end():] and (end or _REQUEST.match(t[m.end():])): cuts.append((start, m.start())); start = m.end()
+    cuts = [(a, b) for a, b in cuts + [(start, len(t))] if t[a:b].strip(" ,;?!.\n")]
+    parts = [t[a:b].strip(" ,;?!.\n") for a, b in cuts]
+    if len(t) > 600 or len(parts) < 2 or not any(_plainly(p) for p in parts): return t, []
+    if _WRITES.match(parts[0]) and not MODEL_Q.search(parts[-1]): return t, []   # "Write a survey. Who are you? What do you need?": the questions are the content
+    out = [c for c, p in zip(cuts, parts) if not _is_one(p)]
+    return t, out if any(_REQUEST.match(t[a:b].strip()) for a, b in out) else []   # "Who are you? Just checking." asks nothing else
+
+
+def asks_first(text):
+    """Who this is comes before the other questions."""
+    t, out = _others(text)
+    return bool(out) and bool(re.search(r"\w", re.sub(r"(?i)\b(?:hi|hey|hello)\b", "", t[:out[0][0]])))
+
+
+def extra_questions(text):
+    """What else the message asks besides who this is: "Who are you, what model powers you, and can you remember things in chat?" ->
+    ["can you remember things in chat"]. Works in either order. [] when it only asks who this is."""
+    t, out = _others(text)
+    return [t[a:b].strip(" ,;?!.\n") for a, b in out]
+
+
+CLOSE, _FREE = " What do you want built first?", ", and this answer cost nothing"
+
+
+def opening(free=True):
+    """answer() without its closing question, for a message that asked something else as well. The rest of a paid answer is not free, so it doesn't say so."""
+    a = answer().removesuffix(CLOSE)
+    return a if free else a.replace(_FREE, "")
+
+
+def _free(clause):
+    from . import remember_ask
+    from .agent import CAN_DO
+    return "memory" if remember_ask.asks(clause) else "can_do" if CAN_DO.match(clause) else ""
+
+
+def free_answer(extra, user, client=None):
+    """The whole reply when nothing in it needs a model: who this is, then each other question from the handler that already answers it. None otherwise."""
+    if not extra or not all(_free(e) for e in extra): return None
+    from . import agent, remember_ask
+    out = [opening()]
+    for e in extra:
+        a = remember_ask.answer(user, client) if _free(e) == "memory" else agent._can_do((user or {}).get("role") == "owner" and not agent.client())
+        a = agent.safe(a)
+        if a not in out: out.append(a)
+    return "\n\n".join(out)
+
+
+# (the opening line, {"id": run}) for a run that answers the other questions: Run.finish puts the line in front of that run's answer
+LEAD = contextvars.ContextVar("identity_lead", default=None)
+
+
+def run_rest(fn, *a, _started=None, **kw):
+    box = {}
+    def started(rid):
+        box.setdefault("id", rid)
+        if _started: _started(rid)
+    LEAD.set((opening(False), box))
+    return fn(*a, _started=started, **kw)
+
+
+def lead(output, run_id):
+    got = LEAD.get()
+    if not got or got[1].get("id") != run_id or not isinstance(output, dict) or output.get("error"): return output
+    return {**output, "answer": (got[0] + "\n\n" + str(output.get("answer") or "")).strip()}
+
+
+def rest_of(text):
+    """(the other questions, the message without the identity question, in the member's own words), or ([], "")."""
+    t, out = _others(text)
+    if not out: return [], ""
+    runs = []
+    for a, b in out:   # clauses next to each other stay as they were typed
+        if runs and not _is_clause_between(t, runs[-1][1], a): runs[-1][1] = b
+        else: runs.append([a, b])
+    said = []
+    for a, b in runs:
+        x = t[a:b].strip(" ,;\n")
+        tail = re.match(r"\s*[?!.]", t[b:])
+        said.append(x[:1].upper() + x[1:] + (tail[0].strip() if tail and x[-1:] not in "?!." else "?" if x[-1:] not in "?!." and _ASKED.match(x) else ""))
+    return extra_questions(text), "\n".join(said)
+
+
+_ASKED = re.compile(r"(?:can|could|will|would|do|does|did|are|is|am|have|has|should|may|what|which|how|why|when|where|who|whose)\b", re.I)
+def _is_clause_between(t, end, start): return bool(re.search(r"\w", _BREAK.sub(" ", t[end:start])))
+
+
 _CLAIM = re.compile(r"\b(?:I|I'm|I am|we|my|me)\b[^.!?\n]{0,60}\b(?:use|uses|using|run|runs|running|built|powered|based|am)\b[^.!?\n]{0,40}" + _AI
                     + r"|" + _AI + r"\b[^.!?\n]{0,60}\b(?:edges?|beats?|better|worse|stronger|weaker|outperforms?|vs\.?|versus|than)\b"
                     + r"|\b(?:edges?|beats?|better|stronger|outperforms?|than|vs\.?|versus)\b[^.!?\n]{0,40}" + _AI + r"\b"
@@ -87,17 +210,19 @@ def strip_model_claims(text):
     return "\n".join(out)
 
 
-def run_as_answer(text, username, agent="coach", _started=None):
+def run_as_answer(text, username, agent="coach", _started=None, full=None):
     """A finished run in the coach-answer shape (coach box, /api/mbang/ask): the fixed answer, no model call, no charge."""
     from .runtime import Run
     r = Run(agent, "Who am I talking to?", {"question": text, "identity": True}, subject=username or "")
     if _started: _started(r.id)
-    return r.finish({"answer": answer(), "covered": "yes", "citations": [], "identity": True})
+    return r.finish({"answer": full or answer(), "covered": "yes", "citations": [], "identity": True})
 
 
 def is_free_text(text):
     """Chat messages that pass the credit gate at any balance (besides L-01 controls): identity questions (C-10) and vague growth goals,
     which get one free question (C-03)."""
+    extra = extra_questions(text)
+    if extra: return all(_free(e) for e in extra)   # "who are you, and can you write my ads?": the ads are not free
     if is_identity(text): return True
     try:
         from . import operator_brain

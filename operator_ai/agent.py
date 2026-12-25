@@ -52,6 +52,11 @@ def disclosure():
     """Honest identity line (addendum section 1): an AI assistant, never a named person or anyone speaking for one."""
     return voice_style.PROGRAMME_DISCLOSURE if programme() else BUYER_DISCLOSURE
 
+def disclosure_for(user):
+    """The line this reader gets on the legacy route. A student gets the clean one; the owner's is unchanged. A client workspace's own login keeps
+    the old line there (pinned by tests/test_persona_t217.py); the app's own screens already show it the clean one (member_face.displayed)."""
+    return voice_style.MEMBER_IDENTITY if (user or {}).get("role") == "student" else disclosure()
+
 SECRETISH = re.compile(r"\b(?:xai|sk|hf|pk|rk|ghp|gho|AKIA)[-_][A-Za-z0-9_\-]{12,}\b|\b[A-Za-z0-9]{32,}\b")
 # addendum s.1: the product name "MBang AI" is platform branding and passes the buyer nets; the person ("MBang", "MBang's") is still removed
 NAMES_CLIENT = re.compile(r"\bM[\s-]?Bang(?:'s)?\b(?!\s+AI\b)|\bHaynes\b|\bFladlien\b|\bDevin\b", re.I)
@@ -189,13 +194,24 @@ def _safe_all(text):
     """t961u: the member's own names (typed, or in an executor card this turn) are shielded from the scrubs below."""
     return member_data_guard.guarded(_safe_all_raw, text or "", member_data_guard.current())
 
+_CLIENT_MADE = re.compile(r"\b(your\s+(?:[\w-]+\s+)?client\s+(?:has\s+|had\s+|already\s+)*)(made|earned)(\s+(?:about\s+|around\s+|over\s+)?)([$£€]\s?\d[\d,]*(?:\.\d+)?\s?(?:k|m)?)(?![\w%])", re.I)
+def _their_client_made(text):
+    """The member said what their client made; the reply may say it back. Only a figure they typed in this chat, only as their client's.
+    The verb is what the income filter reads as a claim, so it is said another way and the line stays."""
+    from . import story_guard, whose_fact
+    typed = {v for _, v in whose_fact.figures(str(story_guard.MEMBER_TEXT.get() or ""))}
+    if not typed: return text
+    return _CLIENT_MADE.sub(lambda m: f"{m[1]}brought in{m[3]}{m[4]}" if whose_fact._value(m[4]) in typed else m[0], text)
+
+
 def _safe_all_raw(text):
     """The scrubs themselves (no meaning guard). Our own tunnel hostnames (the published member links) pass through untouched:
     scrubbing them breaks the link."""
     from .runtime import OWN_HOST
     hosts = []
     def _keep(m): hosts.append(m.group(0)); return f"opaihost{len(hosts) - 1}x"
-    t = _safe(OWN_HOST.sub(_keep, text or ""))
+    said = _their_client_made(text or "")   # "your client made £427k last year" is what they told us, not a claim to scrub
+    t = _safe(OWN_HOST.sub(_keep, said))
     from . import story_guard as _sg   # gp7: no invented first-person stories, no internal tool names
     t = _sg.scrub_internal_notes(_sg.scrub_build_notes(_sg.scrub_tool_names(_sg.scrub_stories(t))))   # polish2: no [course author] / (step 27) in its own line
     from . import provider_scrub as _ps   # Junior's standing rule: no model / provider names, no lesson citations in member copy
@@ -380,7 +396,7 @@ class Turn:
         self.events, self.text, self.done = [], "", False
         self.deliverables, self.last_save = [], 0.0
         self._lock, self._waiters = threading.RLock(), set()
-        self.evidence = turn_evidence.Evidence(tid, member=_member_facing(user))
+        self.evidence = turn_evidence.Evidence(tid, member=_member_facing(user), honesty=True)
         self.bk = _bk(mid)
         try: self.queue_before = int((db.q("SELECT COALESCE(MAX(id),0) n FROM queue", one=True) or {}).get("n") or 0)   # audit 596beae5 item 2: what 'queued' must beat
         except Exception: self.queue_before = None
@@ -701,6 +717,8 @@ class Turn:
             if u and status == "done" and u not in (self.text or ""): self.say(f"Live link: {u}", pace=False)
         start = self.text
         if status == "done": Turn._release(self)
+        lead = getattr(self, "lead", "")
+        if lead and status == "done" and not (self.text or "").startswith(lead[:60]): self.text = lead + "\n\n" + (self.text or "").strip()   # a step replaced the reply
         _ge = guard_events
         def run(name, fn, **k): self.text = _ge.run_guard(name, fn, self.text, **k)   # A2: a crash is logged, recorded and never silent
         events, own = (getattr(self, "events", None) or []), getattr(self, "user_text", "") or ""
@@ -818,10 +836,24 @@ class Turn:
             self.text = _final_check(proof, self.text)
             if proof.gate == "blocked" and self.__dict__.get("charge_box") is not None:
                 self.charge_box["closed"] = True
+        if status == "done" and proof:
+            from . import turn_evidence as _tev2
+            if _tev2.ledger_mode() == "on" and not proof.copy_ask:
+                def _goal(t):   # "£15k/mo needs 4 clients at £10k each": it needs 2
+                    from . import goal_math as _gm; return _gm.fix(t, own)
+                run("goal_math", _goal, reason="sum_does_not_work")
+                def _earlier(t):   # "what did we discuss in our last call?": the saved call, or that there is none
+                    from . import shared_history as _shh
+                    return _shh.recall(t, own, _shh.calls((getattr(self, "user", None) or {}).get("username"), (member_context.FOR_CLIENT.get() or {}).get("id"))) if _shh.asks_past(own) else t if t.strip() or proof.reason != "history" else _shh.NO_RECORD
+                run("shared_history", _earlier, reason="no_record")
         if status == "done" and self.text:   # A5: nothing a check took out leaves a scrap, and no "&amp;" reaches the member
             def _debris(t):
                 from . import reply_tidy as _rtl; return _rtl.last(t, start)
             run("debris", _debris)
+            if self.__dict__.get("atts"):   # "what is on slide 110?": every page they named is answered, from the file when the writer left it out
+                def _named_pages(t):
+                    from . import page_ask as _pgs; return _pgs.complete(t, self)
+                run("requested_pages", _named_pages, reason="page_left_out")
             def _whole(t):   # B5: checked on what is left after every other check, so a piece a check took out counts as missing too
                 from . import completeness as _cpl, turn_evidence as _tev
                 shown = any(isinstance(e, dict) and e.get("t") in ("card", "deliverable", "edit", "offer_build") for e in events)
@@ -835,6 +867,10 @@ class Turn:
             def _lang(t):
                 from . import reply_lang as _rl; return _rl.apply(t, getattr(self, "raw_text", None) or self.user_text, self.user.get("_reply_language"), _said_before(self.tid, self.mid))[0]
             run("reply_language", _lang)
+        if status == "done" and self.text:   # after the language step too: a model's own instruction read back is never part of an answer
+            def _echo(t):
+                from . import prompt_echo as _pe; return _pe.strip(t, own) or t
+            run("prompt_echo", _echo, reason="instruction_repeated")
         if self.text != start:
             self.stream_fixups = getattr(self, "stream_fixups", 0) + 1
             self.emit({"t": "final_text", "text": self.text, "orig": len(start), "checked": True})
@@ -1026,14 +1062,15 @@ def _att_text(meta, limit=40000, statuses=None):
         if text:
             total, got = int(full.get("pages_total") or 0), int(full.get("pages_read") or 0); seen = ""
             if total:   # B1: how much of the file is here, in the same place as the file
-                pages = full.get("pages") or []; room = size - len(name) - 260
-                if len(text) > room and len(pages) > 1:
-                    got, used = 0, 0
+                pages = [f"[Slide {k}]\n{p}" for k, p in enumerate(full.get("pages") or [], 1)]; room = size - len(name) - 260   # numbered, so "slide 110" is found and not counted
+                if len(pages) > 1:
+                    fit, used = 0, 0
                     for p in pages:
                         used += len(p) + 2
                         if used > room: break
-                        got += 1
-                    text = _untrusted.strip_directives("\n\n".join(pages[:got])).strip()
+                        fit += 1
+                    if fit < len(pages): got = fit
+                    text = _untrusted.strip_directives("\n\n".join(pages[:fit])).strip()
                 seen = f"[{got} of {total} pages are here{'' if got == total else '. The rest was NOT read: say so, and never describe it'}.]\n"
             line = f"\n\n[Attached {kind}: {name}]\n{seen}{text}"
             status = "read" if len(line) <= size and not full.get("partial") and got == total else "partial"
@@ -3261,6 +3298,7 @@ def t_coach(turn, sid, c, user):
     turn_evidence.retrieval(0)
     out, rid = _tail(turn, sid, "Thinking it through" if _cl else "Checking the programme's lessons", coach.run, q_ask, hist, user["username"], no_budget=llm.budget_zero())
     ans = _no_invented_deadline(safe(out.get("answer") or ""), q + " " + " ".join(h["text"] for h in hist if h["role"] == "student"))
+    ans = coach.display(ans, member=_member_facing(user), question=q)   # what it was built from is the owner's record (out["covered"]), not a line in the reply
     try:   # t980u: a rate the member never gave is an example to replace, never "assuming a 25% close rate" stated as theirs
         from . import coach_followup as _cfu2
         _own = q + " " + " ".join(h["text"] for h in hist if h["role"] == "student" and not h.get("memory"))
@@ -4928,7 +4966,7 @@ def run_turn(tid, mid, user, text):
         turn_evidence.CURRENT.reset(token)
         proof.log()
         try:
-            if proof.member and proof.gate != "pass": guard_events.record("grounding", proof.gate, proof.reason)
+            if proof.gate != "pass": guard_events.record("grounding", proof.gate, proof.reason)   # every chat reply, the owner's too
             did = {r[5] for r in box["rows"]}
             guard_events.record(guard_events.TURN, next((a for a in ("error", "blocked", "rewritten") if a in did), "pass"))
         finally: seen.__exit__(None, None, None)
@@ -4998,7 +5036,7 @@ def _run_turn(tid, mid, user, text):
         from . import story_guard as _sg, member_memory as _mmm
         _own = [text or ""] + [h["text"] or "" for h in _hist(tid, 30) if h["role"] == "user"]
         turn.evidence.history(_own[1:])
-        if turn.evidence.member:
+        if turn.evidence.honesty:
             try: turn.evidence.remember(member_context.profile(user), background=True, source="saved_profile")
             except Exception: turn.evidence.record("profile", "fail")
         _sg.MEMBER_TEXT.set("\n".join(_own)[:200000])   # set first: a memory read that fails must not lose what the member typed
@@ -5195,6 +5233,15 @@ def _run_turn(tid, mid, user, text):
             _nvh.answer(turn, f"open {_th}" if _th else "", user, _nvp.do_instead(_th) if _th else None); return turn.finish()
         _idq = (text or "").replace("[course author]", "MBang")   # post() scrubs the name out of the user's text; "are you really MBang?" must still be heard
         from . import identity_q as _iq, action_claims as _acl
+        _more, _rest = ([], "") if getattr(turn, "att_kinds", None) else _iq.rest_of(_idq)
+        if _more:   # "who are you, what model powers you, and can you remember things in chat?": every question gets its answer
+            _whole = _iq.free_answer(_more, user, member_context.FOR_CLIENT.get())
+            if _whole:
+                turn.emit({"t": "plan", "how": "identity", "tools": []}); turn.say(_whole); return turn.finish()
+            turn.lead = _iq.opening(False); turn.say(turn.lead + "\n\n")
+            if _iq.asks_first(_idq):   # the business question came first: it is routed as it was typed, as before
+                text = _idq = _rest.replace("MBang", "[course author]") if "[course author]" in (text or "") else _rest
+                turn.user_text = text
         turn.evidence.identity = not getattr(turn, "att_kinds", None) and _iq.is_identity(_idq)
         if not getattr(turn, "att_kinds", None) and _acl.asks_approvals_off(text):   # audit 596beae5 item 2: free, no model, nothing changes
             from . import automation as _aul
@@ -5237,6 +5284,7 @@ def _run_turn(tid, mid, user, text):
         if not getattr(turn, "att_kinds", None) and _rfx.early(turn, _idq, user, tid): return turn.finish()
         if turn.evidence.identity and (voice_style.is_identity_question(_idq) or WHO_ARE_YOU.search(_idq)):
             # addendum s.1: honest and method-based, never "exactly how he would"
+            if programme() and disclosure_for(user) == voice_style.MEMBER_IDENTITY: turn.say(voice_style.identity_answer().replace(voice_style.PROGRAMME_DISCLOSURE, voice_style.MEMBER_IDENTITY)); return turn.finish()   # B9
             turn.say(voice_style.identity_answer() if programme() else disclosure() + " Nothing I write goes out without your approval. What do you want built first?"); return turn.finish()
         from . import intent_guard   # F-027: distress / self-harm / meta / rude / empty asks get a safe, fixed reply before any planning or generation
         ig = None if getattr(turn, "att_kinds", None) else intent_guard.route(text)
@@ -5455,6 +5503,7 @@ def _run_turn(tid, mid, user, text):
         if p.get("action") == "tools" and p.get("calls"):   # A6.2: copy for a named person is written from what the member said, never from a search of that name
             from . import web_match
             p = {**p, "calls": web_match.without_search(p["calls"], text, lambda: plan_rules(text, tid, _ownf(user)))}
+        turn.evidence.by_model = how in ("ai", "coach", "answered-not-asked")
         turn.emit({"t": "plan", "how": how, "tools": [_lab(c["tool"]) for c in p.get("calls") or []]})
         if p.get("say") and p["action"] == "tools" and not _will_ask(p.get("calls"), text, user) and not all(c.get("tool") == "coach" for c in p.get("calls") or []) \
                 and not any(c.get("tool") == "review_call" for c in p.get("calls") or []) \
@@ -6275,7 +6324,7 @@ def post(tid, user, text, attachments=None, regen=False, *, edit_job=None):
     mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running", "events": [], "chat_client": chat_client, "w": WORKER_ID, **({"assistant": helper["name"]} if helper else {})})
     if not atts and not regen: _single_flight_mark(user, tid, text, mid)
     statuses = []
-    full = run_text + _att_text({"attachments": atts}, limit=uploads.PDF_TEXT + 2000 if any(a.get("pages_total") for a in atts) else 40000, statuses=statuses) if atts else run_text
+    full = run_text + _att_text({"attachments": atts}, limit=uploads.PDF_TEXT + 2000 + 16 * sum(int(a.get("pages_total") or 0) for a in atts) if any(a.get("pages_total") for a in atts) else 40000, statuses=statuses) if atts else run_text
     turn = Turn(tid, mid, user); turn.user_text = full; turn.raw_text = run_text; turn.chat_client = chat_client
     try:   # live-fixes-3 (#2): what the member confirmed in the cost dialog for this send (X-Confirm-Credits), if anything
         from . import cost_confirm as _ccf; turn.confirmed_credits = _ccf._CONFIRMED.get()

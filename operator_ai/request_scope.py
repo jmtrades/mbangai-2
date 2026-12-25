@@ -123,6 +123,30 @@ _TOTAL_ASK = re.compile(
 )
 
 
+_PROMISE = re.compile(r"\b(?:refund|guarantee\w*|the only)\b", re.I)
+
+
+def _no_new_promises(reply, raw, data=""):
+    """Copy never gains a guarantee, a refund or "the only" that the member did not ask for. A line whose words are in the attached file stays."""
+    if _PROMISE.search(raw) or not _PROMISE.search(reply):
+        return reply
+
+    def words(t):
+        return re.findall(r"[\w'’-]+", t.lower())
+
+    filed = " " + " ".join(words(data)) + " "
+
+    def quoted(line):
+        w = words(line)
+        hits = [i for i, x in enumerate(w) if re.match(r"refund|guarantee|only$", x)]
+        return bool(hits) and all(
+            any(f" {' '.join(w[j:j + 3])} " in filed for j in range(max(0, i - 2), i + 1) if len(w[j:j + 3]) == 3) for i in hits
+        )
+
+    kept = [x for x in reply.split("\n") if not _PROMISE.search(x) or quoted(x)]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
+
+
 def answer(turn, purpose, user, facts=""):
     from . import agent, llm, member_method, guardrails
 
@@ -187,6 +211,11 @@ def answer(turn, purpose, user, facts=""):
         else "",
         "computed_from_attachment": facts,
     }
+    from . import page_ask
+
+    wanted = page_ask.block(turn) if purpose == "attachment" else ""
+    if wanted:
+        context["REQUESTED PAGES"] = wanted
     if getattr(turn, "product_brief", None):
         context["product"] = turn.product_brief
     system = """Answer the current request directly in the user's language. It replaces earlier instructions.
@@ -196,6 +225,8 @@ For products use product-specific details and a shopping action, never a coachin
 messages without subjects or signatures. Provide a usable answer with no blanks, placeholders, internal notes or source names.
 Never claim an action was taken. Do not invent claims, exclusivity, urgency, results, guarantees, discounts or names.
 Use computed totals exactly and flag missing or partial data. Ask one clear question if an essential fact is absent."""
+    if wanted:
+        system += "\nREQUESTED PAGES holds the slides or pages the member named, from their file. Say what is on each one, one line per number, starting with its number. Never skip one."
     if purpose == "sequence draft":
         system += "\nWrite the exact number of emails, each beginning on a separate line with Email N, then Subject and body. End with a separate Critique heading and specific feedback if requested. If the hook is missing ask for it. No automation or template variables."
     if editing:
@@ -229,12 +260,8 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
         reply = guardrails.redact_deceptive(reply)[0]
         if purpose == "direct messages" and re.search(r"(?im)^\W*subject\s*:", reply):
             raise ValueError()
-        if re.search(
-            r"(?i)\b(?:refund|guarantee\w*|the only)\b", reply
-        ) and not re.search(r"(?i)\b(?:refund|guarantee\w*|the only)\b", raw):
-            reply = re.sub(
-                r"(?im)^.*\b(?:refund|guarantee\w*|the only)\b.*$", "", reply
-            )
+        if purpose != "attachment":   # a line about what is in their file is a report, not a promise we wrote
+            reply = _no_new_promises(reply, raw, context["attachment_data"])
         if not reply.strip():
             raise ValueError()
         if facts and _TOTAL_ASK.search(raw):

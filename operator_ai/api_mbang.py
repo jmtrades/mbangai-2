@@ -63,7 +63,11 @@ def ask(p: dict = Body(...), u=Depends(R("mbang"))):
     if _ci.parse(text):   # L-01: controls are free at any balance
         return {"run_id": runtime.launch(_ci.run_as_answer, text, u["username"], "mbang")}
     from . import identity_q as _iq
-    if _iq.is_identity(text):   # C-10 / N-1: "which AI model are you?" -> the fixed answer, free, no model call
+    extra, rest = _iq.rest_of(text)
+    whole = _iq.free_answer(extra, u)
+    if whole: return {"run_id": runtime.launch(_iq.run_as_answer, text, u["username"], "mbang", full=whole)}
+    if extra: text = rest
+    elif _iq.is_identity(text):   # C-10 / N-1: "which AI model are you?" -> the fixed answer, free, no model call
         return {"run_id": runtime.launch(_iq.run_as_answer, text, u["username"], "mbang")}
     from . import credits as _crq; _crq.require("chat_quick")   # F-002: 0 credits -> 402 before anything runs, never template output
     skills = p.get("skills") if isinstance(p.get("skills"), list) else None
@@ -74,7 +78,7 @@ def ask(p: dict = Body(...), u=Depends(R("mbang"))):
         if rk: skills = rk
     if mode == "scratch": text = (text + ". Write a fully custom version from scratch for my business, shaped by my instructions above; the sources are background only.")[:2000]
     if mode == "method": text = (text + ". Build it step by step on the programme's method: follow the structure, order and frameworks in the sources closely and cite what you take from them.")[:2000]
-    return {"run_id": _launch_for_client(u, p.get("for_client"), mbang.run, text, {"username": u["username"], "role": u["role"]}, skills)}
+    return {"run_id": _launch_for_client(u, p.get("for_client"), *((_iq.run_rest, mbang.run) if extra else (mbang.run,)), text, {"username": u["username"], "role": u["role"]}, skills)}
 
 @router.post("/api/mbang/deliverables/{did}/revise")
 def revise(did: int, p: dict = Body(...), u=Depends(R("mbang"))):

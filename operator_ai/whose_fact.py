@@ -23,7 +23,7 @@ _POSS = re.compile(rf"\b({_NAME})['’]s\s+(?:\w+\s+){{0,2}}(?:goal|target|reven
 _CLIENTS = re.compile(r"\b(?:my|our|the|this|that|a)\s+(?:new\s+|other\s+|potential\s+)?(?:client|prospect|customer)['’]?s?\b", re.I)
 _NOT_OURS = re.compile(r"\b(?:not|isn['’]?t|wasn['’]?t|aren['’]?t|never)\s+(?:actually\s+|really\s+)?(?:for\s+|about\s+)?(?:me|us|mine|ours|(?:my|our)\s+(?:own\s+)?(?:\w+\s+)?(?:goal|target|number|figure|revenue|price|offer|budget|business))\b", re.I)
 _WAS_FOR = re.compile(rf"\b(?:that|this|it|those|these|the\s+[£$€]?\d[\d,.]*\s?[kKmM]?)(?:\s+(?:figure|number|goal|target|one))?\s*(?:['’]s|\s+(?:was|is|were|are))\s+(?:only\s+|just\s+)?(?:for|about)\s+(?:my client\s+|our client\s+)?({_NAME}|[a-z][\w&'’.-]*(?:\s+[a-z][\w&'’.-]*){{0,2}}?)(?=\s*(?:[,.;!]|$|\s(?:and\s+)?not\b))", re.I)
-_OUR_GOAL = re.compile(r"\b(?:my|our)\s+(?:own\s+|actual\s+|real\s+|main\s+|\w+ly\s+|\d+[- ]day\s+)?(?:goal|target)\s*(?:is|=|:|['’]s)\s*(?:actually\s+|to\s+(?:hit|reach|make|get to|do)\s+)?([^.?!\n;]{2,120})", re.I)
+_OUR_GOAL = re.compile(r"\b(?:my|our)\s+(?:(?:own|personal|actual|real|main|\w+ly|\d+[- ]day)\s+){0,3}(?:goal|target)\s*(?:is|=|:|['’]s)\s*(?:actually\s+|to\s+(?:hit|reach|make|get to|do)\s+)?([^.?!\n;]{2,120})", re.I)
 _PUSHBACK = re.compile(r"^\W*(?:no|nope|wrong|incorrect|actually|again|i said|i told you|as i said)\b|\bnot\b.{0,40}\b(?:me|us|mine|ours|our|my)\b", re.I)
 
 
@@ -132,7 +132,7 @@ def _clean_card(tid, values):
             guard_events.crashed("figure_owners")
 
 
-def _sentences(text): return [s.strip() for s in re.split(r"(?<=[.!?;])\s+|\n+|,?\s+but\s+(?=(?:my|our)\b)|(?:,|\s[-–—])\s+(?=(?:and\s+|so\s+)?(?:what|how|which|where|who|why|when|can|could|should|would|is|are|do|does)\b[^.!?\n]*\?)", re.sub(r"\[Attached[^\]]*\][\s\S]*", "", text or "")) if s.strip()]
+def _sentences(text): return [s.strip() for s in re.split(r"(?<=[.!?;])\s+|\n+|,?\s+but\s+(?=(?:my|our)\b)|,?\s+(?:and|while|whereas)\s+(?=(?:my|our)\s+(?:(?:own|personal|actual|real|main|business|monthly|annual|yearly|income|revenue)\s+){0,3}(?:goal|target)\b)|(?:,|\s[-–—])\s+(?=(?:and\s+|so\s+)?(?:what|how|which|where|who|why|when|can|could|should|would|is|are|do|does)\b[^.!?\n]*\?)", re.sub(r"\[Attached[^\]]*\][\s\S]*", "", text or "")) if s.strip()]
 
 
 def learn(user, text, tid=None, client_id=None):

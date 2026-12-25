@@ -104,6 +104,14 @@ def add_message(tid, role, text, run_id=None, meta=None):
     mid = db.x("INSERT INTO messages(thread_id,role,text,run_id,meta,created) VALUES(?,?,?,?,?,?)", (tid, role, scrub(text or "")[:20000], run_id, json.dumps(meta or {}, default=str), time.time()))
     db.x("UPDATE threads SET updated=? WHERE id=?", (time.time(), tid)); return mid
 
+def _shown(tid, r, answer):
+    """The answer as the reader sees it (coach.display); the run keeps what it was built from."""
+    from . import tenancy
+    from .agents import coach
+    t = db.q("SELECT u.role FROM threads t LEFT JOIN users u ON u.username=t.username WHERE t.id=?", (tid,), one=True)
+    q = db.q("SELECT text FROM messages WHERE thread_id=? AND id<? AND role='user' ORDER BY id DESC LIMIT 1", (tid, r["id"]), one=True)
+    return coach.display(answer, member=tenancy.is_client() or bool(t and t["role"] == "student"), question=(q or {}).get("text") or "")
+
 def messages(tid):
     rows = db.q("SELECT * FROM messages WHERE thread_id=? ORDER BY id", (tid,))
     for r in rows:
@@ -111,7 +119,7 @@ def messages(tid):
         if r["run_id"] and r["role"] == "assistant" and not r["text"]:
             run = db.q("SELECT status, output FROM runs WHERE id=?", (r["run_id"],), one=True)
             if run and run["status"] != "running" and run["output"]:
-                o = json.loads(run["output"]); r["text"] = o.get("answer", ""); r["meta"].update(citations=o.get("citations"), covered=o.get("covered"),
+                o = json.loads(run["output"]); r["text"] = _shown(tid, r, o.get("answer", "")); r["meta"].update(citations=o.get("citations"), covered=o.get("covered"),
                     label=(o.get("replayed") or {}).get("label") or o.get("budget_note"),
                     **({"files": o["files"], "file_title": o.get("title")} if o.get("files") else {}))
                 db.x("UPDATE messages SET text=?, meta=? WHERE id=?", (r["text"], json.dumps(r["meta"], default=str), r["id"]))
