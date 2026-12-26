@@ -85,7 +85,7 @@ def compute(f):
         if f.get(k) is None: return out
         at = out[name] = at * f[k]
     if at: out["cost_per_client"] = f["spend"] / at
-    if f.get("price"): out["revenue"] = at * f["price"]; out["roas"] = out["revenue"] / f["spend"]
+    if f.get("price") is not None: out["revenue"] = at * f["price"]; out["roas"] = out["revenue"] / f["spend"]
     return out
 
 
@@ -125,9 +125,26 @@ def answer(text, default_currency="$"):
     return head + "\n\n" + "\n".join("- " + s for s in steps) + "\n\n" + tail
 
 
+def with_history(raw, prior):
+    """Carry an explicit price in the same thread, never a goal, spend or CPL."""
+    if not is_hypothetical(raw) or "price" in numbers(raw): return raw
+    switch = re.compile(r"\b(?:another|different|new|second|next)\s+(?:client|offer|business)|\bswitch to\b", re.I)
+    if switch.search(raw) or re.search(r"\b(?:client|for) [A-Z][\w-]+", raw): return raw
+    for msg in prior[:2]:
+        if switch.search(msg): break
+        if re.search(r"\b(?:goal|target|budget)\b", msg, re.I): continue
+        price, match = _money(_PRICE, turn_amounts.normalize(msg))
+        if match:
+            return f"{raw} Offer price: {match['cur']}{price:g}."
+    return raw
+
+
 def handle(turn, user):
     raw = (getattr(turn, "raw_text", "") or getattr(turn, "user_text", "") or "").strip()
     if getattr(turn, "att_kinds", None) or not raw: return False
+    if getattr(turn, "tid", None) and is_hypothetical(raw):
+        from .agent import _said_before
+        raw = with_history(raw, _said_before(turn.tid, getattr(turn, "mid", None)))
     out = answer(raw)
     if not out: return False
     from . import claim_check; claim_check.worked_out(out)

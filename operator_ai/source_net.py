@@ -263,7 +263,11 @@ def no_credit(text, own="", course=True):
 
 def clean(text, own="", course=True):
     """All three, in the order that leaves whole sentences."""
-    return no_credit(no_labels(no_coverage(text, own)), own, course)
+    out = no_credit(no_labels(no_coverage(text, own)), own, course)
+    if not out or (own and out.casefold() in own.casefold()): return out
+    out = re.sub(r"\b(?:Kajabi|the platform)\s+(?:hosts|contains)\s+the\s+(?:guidance|lessons|course material)\b",
+                 "You can find the details in your member area", out, flags=re.I)
+    return re.sub(r"\bfor the programme(?=[.!?,;]|$)", "for you", out, flags=re.I)
 
 
 # a bare name that is left: "Ask MBang about it." The phrase is swapped whole, so it is safe inside JSON text too.
