@@ -32,6 +32,11 @@ def _money(rxs, t):
     return None, None
 
 
+_OTHER_RATE = r"(?:vat|tax(?:es)?|discounts?|refunds?|commissions?|fees?|margin)\b"
+_COST_BEFORE = re.compile(r"\b" + _OTHER_RATE + r"(?:\s+rate)?\s*(?:of|at|is|:|=)?\s*$", re.I)
+_COST_AFTER = re.compile(r"^\s*" + _OTHER_RATE, re.I)
+
+
 def _rates(t):
     """The percentage that belongs to each word, whichever comes first in the way the member writes ("25% book rate" or "book rate 25%")."""
     pcts = [(m.start(), m.end(), float(m.group(1))) for m in re.finditer(r"(?<![\d.])(\d{1,3}(?:\.\d+)?)\s?(?:%|percent\b)", t)]
@@ -40,8 +45,17 @@ def _rates(t):
     if not pcts or not words: return out
     number_first = pcts[0][0] < next((w[0] for w in words if abs(w[0] - pcts[0][0]) < 40), 10 ** 9)
     for i, (s, e, v) in enumerate(pcts):
+        # Keep unrelated percentages as boundaries, never as funnel inputs.
+        if _COST_BEFORE.search(t[:s]) or _COST_AFTER.match(t[e:]):
+            continue
         lo = pcts[i - 1][1] if i else 0; hi = pcts[i + 1][0] if i + 1 < len(pcts) else len(t)
         after = [k for a, _b, k in words if e <= a < min(hi, e + 40)]; before = [k for a, _b, k in words if max(lo, s - 40) <= a < s]
+        # When the speaker switches between "booking rate 25%" and
+        # "80% show", prefer the label inside the same clause.
+        local_after = [k for a, _, k in words if e <= a < min(hi, e + 40) and not re.search(r"[,;.!?]", t[e:a])]
+        local_before = [k for _, b, k in words if max(lo, s - 40) <= b <= s and not re.search(r"[,;.!?]", t[b:s])]
+        if local_after or local_before:
+            after, before = local_after, local_before
         k = (after[:1] or before[-1:]) if number_first else (before[-1:] or after[:1])
         if k and k[0] not in out and 0 <= v <= 100: out[k[0]] = v / 100
     return out
