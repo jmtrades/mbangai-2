@@ -63,3 +63,19 @@ def test_short_subjects(monkeypatch):
 
 def test_negated_claim():
     assert not agent._claim_guard("Write an ad, do not guarantee results.", False)
+
+
+@pytest.mark.parametrize("text", [
+    "12 calls, 3 closes, is that 125%?",
+    "12 calls, 3 closes, is that 0.25%?",
+])
+def test_wrong_percentage(text):
+    from operator_ai.intent_gate import diagnostic
+    result = diagnostic(text)
+    assert "25%" in result and not result.startswith("Yes")
+
+
+@pytest.mark.parametrize("text", ["Write one short ad for DEMO", "Give me a single ad for my business", "Draft a 2-sentence cold opener", "Give me a two line bio for Instagram"])
+def test_small_format(text):
+    from operator_ai.intent_gate import classify
+    assert classify(text) == "small_copy_ask"

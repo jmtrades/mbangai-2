@@ -10,6 +10,7 @@ _NEGATED = re.compile(
     r"(?:build|create|generate|make|send|publish|launch|post)(?:ing)?\b)|"
     r"\bjust (?:tell me|show me (?:an? |what ))", re.I)
 _SMALL = re.compile(
+    r"\b(?:single|one|1)(?:[- ](?:short|simple|brief|text)){0,2}[- ]ad\b(?![- ](?:pack|set|campaign|video|image|creative|bundle|group)\b)|"
     r"\b(?:under|fewer than|less than|max(?:imum)?|no more than)\s+\d+[- ]+(?:words?|sentences?|lines?)\b|"
     r"\b(?:just |only )?(?:single|one|two|three|[1-9])(?:[- ](?:short|cold|facebook|email|ad|numbered|line|sentence|primary|text)){0,5}"
     r"[- ](?:headlines?|openers?|bios?|subject lines?|items?|primary text|ads? text)\b|"
@@ -72,7 +73,8 @@ def diagnostic(text):
         if not calls:
             return "Close rate is undefined because there were no calls."
         pct = round(100 * closes / calls, 2)
-        yes = "Yes, " if f"{pct:g}%" in text else ""
+        estimates = re.findall(r"(?<![\d.,+-])(\d+(?:\.\d+)?)\s*%", text)
+        yes = "Yes, " if len(estimates) == 1 and float(estimates[0]) == pct else ""
         return f"{yes}{closes} / {calls} = {pct:g}%."
     if "cpl" in text.lower():
         amounts = re.findall(r"[£$€]?\d+(?:\.\d+)?", text)
