@@ -50,6 +50,8 @@ def test_refresh_network(linked, monkeypatch, error):
     monkeypatch.setitem(hub.AREAS, "DEMO-calendar", {"conn": CID, "label": "DEMO calendar"})
     assert health.on()
     assert health.preflight("DEMO-calendar") is None
+    from operator_ai import turn_honesty
+    assert turn_honesty._state(CID) == "unknown"
     assert conn.has(CID)
     monkeypatch.setattr(requests, "request", linked)
     _route(linked, "POST", ENDPOINT, {"access_token": secrets.token_urlsafe(18), "expires_in": 3600})

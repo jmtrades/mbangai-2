@@ -36,7 +36,10 @@ def live_sources(text):
 def _state(cid):
     try:
         from . import connections
-        return connections.connection_state(cid)
+        state = connections.connection_state(cid)
+        if state == "refresh_failed" and connections.refresh_unavailable(cid):
+            return "unknown"
+        return state
     except Exception:
         return "unknown"
 
@@ -229,8 +232,10 @@ def _amount(text):
     return m.group(0).replace(" ", "") if m else ""
 
 
-def action_line(key, cid, text):
-    st = _state(cid) if cid else "unknown"
+def action_line(key, cid, text, state=None):
+    st = state if state is not None else (_state(cid) if cid else "unknown")
+    if cid and st == "unknown":
+        return f"I couldn't verify your {_LABEL.get(cid, 'account')} connection. This action did not run."
     group = group_sends(text).get(key)
     if group and not (key == "email" and re.search(_EMAIL_TO, text or "", re.I)):
         who = re.sub(r"^(?:my|our)\b|\b(?<=all )(?:my|our)\b|\bmy\b", "your", group, flags=re.I)
@@ -259,14 +264,19 @@ def answer_actions(turn, user, text):
     nothing else happens."""
     acts = requested_actions(text)
     if len(acts) < 2: return False
-    if any(cid and _state(cid) == "connected" for _, cid, _ in acts): return False   # something can really run: the normal route does it, unaddressed() covers the rest
-    lines = ["- " + action_line(k, cid, text) for k, cid, _ in acts]
+    states = {cid: _state(cid) for cid in dict.fromkeys(cid for _, cid, _ in acts if cid)}
+    if "connected" in states.values(): return False
+    lines = ["- " + action_line(k, cid, text, states.get(cid)) for k, cid, _ in acts]
     if group_sends(text):
         from . import guard_events; guard_events.record("turn_honesty", "rewritten", "several_actions")
     turn.say(("Neither of those has happened" if len(acts) == 2 else "None of those has happened") + ". Nothing was sent, launched, posted or charged:\n\n" + "\n".join(lines)
-             + "\n\nTell me which one to set up first and I'll walk you through connecting it.")
-    try: turn.emit({"t": "suggest", "items": [s for k, s in (("email", "Connect email"), ("ads", "Connect Meta")) if any(a[0] == k for a in acts)]})
-    except Exception: pass
+             + ("\n\nTry again later so I can check the connection." if "unknown" in states.values()
+                else "\n\nTell me which one to set up first and I'll walk you through connecting it."))
+    items = [label for cid, label in (("email_send", "Connect email"), ("meta_ads", "Connect Meta"))
+             if cid in states and states[cid] != "unknown"]
+    if items:
+        try: turn.emit({"t": "suggest", "items": items})
+        except Exception: pass
     return True
 
 
