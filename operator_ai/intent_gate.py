@@ -47,6 +47,9 @@ def classify(text):
     t = (text or "").strip()
     if not t or "[Attached " in t:
         return ""
+    if _NEGATED.search(t):
+        from .agent_exec import task_without_approval_rule
+        t = task_without_approval_rule(t)
     draft = draft_only_request(t)
     if t != draft and not _NEGATED.search(draft) and not _SMALL.search(draft):
         return "explicit_outbound_action"
