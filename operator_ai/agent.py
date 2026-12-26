@@ -1888,8 +1888,15 @@ from . import ask_shape as _ask_shape
 
 @_ask_shape.routed
 def plan(text, tid, user):
-    from . import intent_gate
-    if intent_gate.inline(text):
+    from . import intent_gate, request_scope
+    inline_only = intent_gate.inline(text)
+    task = request_scope.purpose(text)
+    # A generic outreach order still has the existing draft builder offline.
+    # A specific sender brief belongs to the writing path, never a queue.
+    needs_writer = task == "hooks" or (task == "cold email" and not re.search(r"\bfor\s+\S+", text, re.I))
+    if task and (not needs_writer or llm.real_available()):
+        return {"action":"tools","calls":[{"tool":"answer","scope":task}]}, "scoped"
+    if inline_only:
         inline = intent_gate.plan(text)
         # Keep the copy-only planning contract for callers that enumerate pieces.
         # The live turn executes these variants directly in chat before planning.
@@ -1898,13 +1905,6 @@ def plan(text, tid, user):
                 {"tool": "build", "skill": "copy", "request": text}]}, text), "inline"
         return inline, "inline"
     owner = user.get("role") == "owner" and not client()
-    from . import request_scope
-    task = request_scope.purpose(text)
-    # A generic outreach order still has the existing draft builder offline.
-    # A specific sender brief belongs to the writing path, never a queue.
-    needs_writer = task == "hooks" or (task == "cold email" and not re.search(r"\bfor\s+\S+", text, re.I))
-    if task and (not needs_writer or llm.real_available()):
-        return {"action":"tools","calls":[{"tool":"answer","scope":task}]}, "scoped"
     if _member_facing(user) or re.search(r"\b(?:connected|linked|live|ROAS)\b",text or "",re.I):
         read = turn_evidence.lookup(text)
         if read:
