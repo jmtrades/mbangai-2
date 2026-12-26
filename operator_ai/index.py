@@ -13,7 +13,7 @@ SYN = {"vsl": ["video", "sales", "letter"], "cta": ["call", "action"], "roas": [
        "webinar": ["webinars"], "hook": ["hooks"], "loom": ["video", "pitch"], "setter": ["setters", "setting"], "closer": ["closing", "close"],
        "abo": ["ad", "set", "budget"], "cbo": ["campaign", "budget"], "offer": ["offers"], "show": ["shows", "showing"],
        "long": ["length", "minute"], "length": ["long"], "lengthy": ["length"]}
-TOK = re.compile(r"[a-z0-9$%]+")
+TOK = re.compile(r"[\w$%]+")
 
 def stem(w):
     if len(w) <= 3: return w

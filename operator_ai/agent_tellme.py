@@ -35,7 +35,7 @@ def fast(text, tid, user):
     try:
         from . import member_momentum as MM
         if MM.enabled():
-            m = GOAL.match(t)
+            m = GOAL.match(re.sub(r"^set my goal to ", "My goal is ", t, flags=re.I))
             if m and not t.endswith("?") and not re.search(r"\b(?:unclear|not\s+sure|what|help)\b", m.group(1), re.I): return _call("goal_set", goal=m.group(1).strip())
             if GOAL_WEEK.match(t):
                 from . import llm
@@ -53,7 +53,7 @@ def t_style_ack(turn, sid, c, user):
 
 
 def t_goal_set(turn, sid, c, user):
-    A = _agent(); un = _uname(user); goal = re.sub(r"\s+", " ", str(c.get("goal") or "")).strip()[:160]
+    un = _uname(user); goal = re.sub(r"\s+", " ", str(c.get("goal") or "")).strip()[:160]
     from . import whose_fact
     if not whose_fact.typed(un, getattr(turn, "tid", None), goal, getattr(turn, "raw_text", None) or getattr(turn, "user_text", "")):   # A6.1: only figures the member typed, about their own business
         turn.say("I haven't saved that as your goal, because the figure didn't come from you or belongs to a client. What's your own 90-day goal, in clients or revenue?"); return {"tool": "goal_set", "final": True}
@@ -67,15 +67,15 @@ def t_goal_set(turn, sid, c, user):
         from . import member_memory
         member_memory.save(un, "goal", f"90-day goal: {goal}", "chat", getattr(turn, "tid", None), key="goal_90d")
     except Exception: pass
-    turn.say(f"Saved. Your 90-day goal: **{A.safe(goal)}**.\n\nIt now shows on your home page, and the next steps there are picked to move you towards it. Say \"plan my week\" when you want this week's steps.")
+    turn.say(f"Saved. Your 90-day goal: **{goal}**.\n\nIt now shows on your home page, and the next steps there are picked to move you towards it. Say \"plan my week\" when you want this week's steps.")
     return {"tool": "goal_set", "final": True}
 
 
 def t_goal_week(turn, sid, c, user):
-    A = _agent(); un = _uname(user)
+    un = _uname(user)
     from . import member_momentum as MM
     h = MM.home(un); goal = h["progress"]["goal"]; out = []
-    out.append(f"Your 90-day goal: **{A.safe(goal)}**." if goal else "You haven't saved a 90-day goal yet. Say \"My 90-day goal is: ...\" and I'll keep it.")
+    out.append(f"Your 90-day goal: **{goal}**." if goal else "You haven't saved a 90-day goal yet. Say \"My 90-day goal is: ...\" and I'll keep it.")
     made = h["progress"]["made_total"]
     out.append(f"So far you have made {made} thing{'s' if made != 1 else ''} here" + (f", {h['progress']['made_this_week']} of them this week" if h["progress"]["made_this_week"] else "") + f". {h['momentum']['line'][0].upper() + h['momentum']['line'][1:]}"
                if made else h["momentum"]["line"][0].upper() + h["momentum"]["line"][1:])

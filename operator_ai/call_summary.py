@@ -17,7 +17,7 @@ SYS = ("You summarise a sales or client call for the person who ran it. Use ONLY
        "**Objections:** each objection raised and how it was answered, or 'Not answered on the call.' If none: 'None raised.'\n"
        "**Decisions:** what was decided, or 'No decision was made on the call.'\n"
        "**Next steps:** who does what and by when, or 'None agreed.'\n"
-       "No score, no critique, no coaching, no keyword list, no headings, no sign-off. British spelling. Under 200 words.")
+       "No score, no critique, no coaching, no keyword list, no headings, no sign-off. match the requested language (UK spelling for English). Under 200 words.")
 
 LABELS = ("In short", "What they want", "What they've tried", "Offer discussed", "Objections", "Decisions", "Next steps")
 _NUM = re.compile(r"\d[\d,.]*")
@@ -115,10 +115,13 @@ def _valid(out, text):
 def markdown(text, r=None):
     """The call summary as member copy. `r` is parity_pack.digest()'s result (its decisions and action items are kept when it found any)."""
     rows = None
+    partial = len(text or "") > 60000
+    if partial:
+        text = text[:30000] + "\n[Middle omitted]\n" + text[-30000:]
     try:
-        from . import llm, config
+        from . import llm, config, untrusted
         if llm.available():
-            got = llm.chat(SYS, "TRANSCRIPT:\n" + (text or "")[:12000], temperature=0.1, max_tokens=420, model=config.FAST_MODEL)
+            got = llm.chat(SYS, "TRANSCRIPT:\n" + untrusted.fence(text or "", "call"), temperature=0.1, max_tokens=420, model=config.FAST_MODEL)
             out = (got[0] if isinstance(got, tuple) else got) or ""
             out = "\n".join(l.strip() for l in str(out).strip().splitlines() if l.strip())
             if _valid(out, text or ""):
@@ -133,4 +136,8 @@ def markdown(text, r=None):
                 rows[6] = ("Next steps", " ".join(f"{a['owner']}: {a['task'].rstrip('.')}" + (f" (by {a['due']})" if a.get("due") else "") + "." for a in r["actions"][:5]))
     n = (r or {}).get("messages")
     head = "Here's the summary of that call" + (f" ({n} lines)" if n else "") + ". It is built only from what was said; nothing is added and nothing is scored."
+    if partial:
+        head = "Partial summary. I reviewed only the first and last 30,000 characters. The middle may contain other decisions or next steps."
+        rows = [(label, "Check the full call to confirm." if label in {"Decisions", "Next steps"} and
+                 re.match(r"(?:no |none |not )", value, re.I) else value) for label, value in rows]
     return head + "\n\n" + "\n\n".join(f"**{l}:** {v}" for l, v in rows) + "\n"

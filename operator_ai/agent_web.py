@@ -177,6 +177,27 @@ def consistent_sources(prompt, sources):
             return True
     return False
 
+def matched_sources(prompt, sources):
+    names = re.findall(r'["“]([^"”]+)["”]', prompt)
+    queries = [prompt]
+    if len(names) > 1 and re.search(r"\b(?:compare|versus|vs)\b", prompt, re.I):
+        queries = [f'Research "{name}"' for name in names]
+    return [s for s in sources if any(consistent_sources(q, [s]) for q in queries)]
+
+
+def _verified_summary(prompt, result, key):
+    sources = result.get("sources") or []
+    keep = matched_sources(prompt, sources)
+    if len(keep) == len(sources): return result
+    # With mixed evidence even an uncited paraphrase can belong to a rejected
+    # page. Rebuild from independently matching source material.
+    lines = []
+    for source in keep:
+        excerpt = source.get("snippet") or source.get("title")
+        if excerpt: lines.append(f"{excerpt} [{source['n']}]")
+    return {**result, "sources": keep, key: "\n".join(lines)}
+
+
 def _not_them(turn, sid, name):
     from . import web_match
     turn.step(sid, label="Couldn't confirm it's the right one", status="blocked", detail="Those pages weren't used.")
@@ -198,6 +219,7 @@ def t_research(turn, sid, c, user):
     if grok_web.enabled():
         try:
             lr = bs.run_in_thread(grok_web.ask, str(c.get("query") or turn.user_text or q))
+            lr = _verified_summary(turn.user_text, lr, "text")
             src = lr["sources"]
             if not src or not consistent_sources(turn.user_text, src) or not (lr.get("text") or "").strip():
                 raise ValueError("No usable web sources")
@@ -224,8 +246,10 @@ def t_research(turn, sid, c, user):
     try: r = bs.run_in_thread(research.run, q, 4, 5, True, None, step, None, 1)
     except bs.BrowseError as e:
         turn.step(sid, label="Research didn't run", status="blocked", detail=A.safe(str(e))[:140]); turn.say(A.safe(str(e)) if "minute" in str(e) else f"{A.safe(str(e))} Try again in a minute."); return {"tool": "research", "final": True}
+    had_sources = bool(r["sources"])
+    r = _verified_summary(turn.user_text, r, "summary")
     src = r["sources"]
-    if src and not consistent_sources(turn.user_text,src):
+    if had_sources and not src:
         turn.step(sid,label="Business unconfirmed",status="blocked")
         turn.say("I couldn’t verify that these results describe the same business and products. Share their website so I can compare the right ones.")
         return {"tool":"research","sources":[],"blocked":True,"final":True}

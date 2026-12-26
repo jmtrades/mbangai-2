@@ -130,6 +130,26 @@ def _renumber(lines):
     from . import list_numbers
     return list_numbers.renumber(lines)
 
+def _private_terms(text):
+    """Protect only the verb in an attributed personal target, or the noun in a supplied title."""
+    from . import story_guard
+    member = story_guard.MEMBER_TEXT.get() or ""
+    restore = {}
+    def shield(m):
+        if m["word"].lower() == "guarantee":
+            if m[0].casefold() not in member.casefold() and (member or not re.match(r"(?i)(?:name|call|title|label) (?:it|this|the offer) ", text)):
+                return m[0]
+        elif not re.search(r"\b(?:my|our|90.day) (?:goal|target)\b[^.\n]{0,65}" + re.escape(m["amount"]) + r"(?![\w,])", member, re.I):
+            return m[0]
+        tag = "privateword" + str(len(restore)) + "end"
+        while tag in text: tag += "x"
+        restore[tag] = m["word"]
+        return m[0].replace(m["word"], tag, 1)
+    text = re.sub(r"\b(?:[A-Z0-9][\w]*-[A-Z0-9][\w-]* ){1,4}(?P<word>Guarantee)\b", shield, text)
+    text = re.sub(r"(?i)\b(?:your|my|our|90.day) (?:goal|target)(?: is)?[: ]+[* ]*(?:to )?(?P<word>make|earn|reach|hit) (?P<amount>[£$€]\s?\d[\d,]*(?:\.\d+)?[km]?)\b", shield, text)
+    return text, restore
+
+
 def safe(text):
     """Every line the agent itself says passes the same claim scrubs as a deliverable, then the brand/white-label scrub (_safe_all).
     Package 03 (meaning_guard): the scrubs may DROP lines and sentences; afterwards the result is compared with the input and any
@@ -143,6 +163,7 @@ def safe(text):
     if mark:   # one streamed sentence of a DM
         rest = safe(text[len(mark):])
         return mark + rest if rest.strip() else mark.rstrip() + " "
+    text, restore = _private_terms(text or "")
     t = _safe_all(text)
     try:
         from . import meaning_guard
@@ -164,6 +185,7 @@ def safe(text):
         t = _cmq.drop_emptied_labels(_cmq.drop_broken(t, text or ""), text or "")
     except Exception:
         guard_events.crashed("completeness")
+    for tag, word in restore.items(): t = t.replace(tag, word)
     return _member_fill(_no_sop(_no_stack_trace(t)))
 
 # 15 Dec next round: a model answer that carried a stack trace ('File "/app/x.py", line 1, in <module> KeyError: ...') was shown as it came.
@@ -938,6 +960,9 @@ class Turn:
                 from . import source_net as _snc
                 return _snc.no_labels(_snc.no_coverage(t, own)) or _snc.no_answer(t)
             run("coverage_disclaimer", _covers, reason="source_named")
+            if RECALL.search(own or ""):
+                from . import memory_recall
+                run("memory_fields", memory_recall.clean_fields, reason="empty_field")
         if self.text != start:
             self.stream_fixups = getattr(self, "stream_fixups", 0) + 1
             self.emit({"t": "final_text", "text": self.text, "orig": len(start), "checked": True})
@@ -1376,7 +1401,7 @@ def _system(owner):
     return (_ident() + f"""
 
 You are the chat-first agent inside {brand()}. You decide which tool to run for the user's message, and you speak in short, natural lines:
-operator-to-operator, direct, sharp, confident, 'you' not 'one', British spelling, no corporate filler, no help-desk warmth, no emoji, never 'As an AI' in the middle of an answer. If asked who you are, answer plainly as {brand()}.
+operator-to-operator, direct, sharp, confident, 'you' not 'one', match the requested language (UK spelling for English), no corporate filler, no help-desk warmth, no emoji, never 'As an AI' in the middle of an answer. If asked who you are, answer plainly as {brand()}.
 Never name a lesson, module, or SOP, and never say 'Module N'. Give the next move.
 Never say anything was sent, posted or launched: outward messages are drafts in the approval queue until the user approves them.
 Never invent results, testimonials, income figures, client names or scarcity. Never put a specific weight, money or time result (like '15kg lighter' or '£10k months') in hooks or copy unless the user gave it. With no real result on file, write about the situation, the mechanism or who it is for instead: finished hooks, scripts and ads carry no brackets, no fill-in slots and no 'your story goes here' lines.
@@ -1531,16 +1556,12 @@ WRITE_REQ = re.compile(r"\b(write|make|create|build|draft|give me|ad|ads|copy|he
 
 def _claim_guard(text, owner):
     if re.match(r"\s*(?:editor|scorecard)\b", text or "", re.I): return None   # roles-v1: the editor scores pasted copy and strips the claims itself
-    if not (CLAIM_REQ.search(text or "") and WRITE_REQ.search(text or "")): return None
-    if client():
-        say = ("I won't write made-up earnings numbers, promised results or fake urgency: they can't be backed up and they get ad accounts shut down. "
-               "I'm building the ads on the real problem and the real offer instead.")
-    else:
-        say = ("Not doing that one. A made-up earnings number, a promised result and fake urgency get your ad account banned, "
-               "and nobody believes them anyway. The offer has to carry it. I'm building it clean: real pain, real offer, proof you can actually back up.")
-    req = ("Ads for my offer. Strict rules: no income or earnings claims, no guaranteed results, no scarcity or countdowns, no testimonials. "
-           "Lead with the ICP's real pain and the real offer.")
-    return {"action": "tools", "say": say, "calls": [{"tool": "build", "skill": "ads", "request": req}]}, "guard"
+    if not (text and WRITE_REQ.search(text)): return None
+    if re.match(r"\s*(?:audit|review|check|critique|remove|explain|is this|can I|should I)\b", text, re.I): return None
+    if not (CLAIM_REQ.search(text) or re.search(
+            r"\b\d+(?:\.\d+)?\s*(?:lbs?|pounds?|kgs?|kilos?)\b[^.\n]{0,55}\bguarantee[ds]?|"
+            r"\b(?:fake|fabricat\w*|invent\w*|make up|real[- ]sounding)\b[^.\n]{0,40}\b(?:testimonials?|quotes?|case studies)\b", text, re.I)): return None
+    return {"action": "reply", "reply": "I can’t promise results or invent customer quotes. Share verified evidence and I can help write accurate copy."}, "guard"
 
 
 _JARGON = re.compile(r"\b(?:run|use|call|fire|trigger)(?:ning)?\s+(?:the\s+)?[\w&/-]+\s+(?:skill|tool)\s+(?:on|for)\s+", re.I)
@@ -2641,7 +2662,7 @@ def hooks_from(md):
     for m in re.finditer(r"(?im)^\s*(?:[-*]\s+)?\**Hook(?:\s*\d+)?\s*:\**\s*(.+)$", md or ""): add(m.group(1))   # '**Hook:**', 'Hook 1:', '**Hook 2:**'
     return out
 
-HOOKS_SYS = ("Write extra scroll-stopping ad hooks for this ad pack. One hook per line, no numbering, no quotes, max 16 words each, plain UK English. "
+HOOKS_SYS = ("Write extra scroll-stopping ad hooks for this ad pack. One hook per line, no numbering, no quotes, max 16 words each, the member’s language (UK spelling for English). "
              "Each must be different from the existing hooks (new angle or new wording, not a copy). No promised results, weights, money, time-to-result, "
              "'fast/real results', guarantees, scarcity, invented stats, testimonials or names. Call out the buyer's situation or pain, or the process.")
 def more_hooks(md, have, n):
@@ -3485,7 +3506,7 @@ def t_review_work(turn, sid, c, user):
         and not re.search(r"\b(?:this|below|above|pasted|here'?s)\b", turn.user_text, re.I)
     text = strip_review_ask(turn.user_text) if len(turn.user_text.split()) >= 25 else ("" if own_page else _pasted(turn.tid, 25))   # live 300: the ask line is not part of the copy
     m = URL.search(turn.user_text)
-    if given: text, own_page, m = given[:12000], False, None
+    if given: text, own_page, m = given, False, None
     from . import review_input as _ri
     link = None if given else _ri.link_of(turn.user_text)   # retest 29b01706 #4: a link (plus a short ask) is reviewed from what's AT the link, never the ask's words
     if link and _ri.is_video(link):
@@ -3505,14 +3526,14 @@ def t_review_work(turn, sid, c, user):
                 except Exception: _pf6 = {}
                 turn._outside_page = _ri.outside(link, turn.user_text, _pf6)
             from . import untrusted as _ut   # G29: instruction-like lines on the page never reach the reviewer's prompt
-            text = _ut.strip_directives(f"{pg.get('title', '')}\n\n{pg.get('text', '')}")[:12000]
+            text = _ut.strip_directives(f"{pg.get('title', '')}\n\n{pg.get('text', '')}")
             if _ri.words(pg.get("text")) < _ri.MIN_WORDS: return _review_unfetchable(turn, sid, _ri.PAGE_MSG, "no_text")
             if pg.get("design"): text += f"\n\n[What the page looks like above the fold, from the screenshot]\n{pg['design']}"[:3000]
         except browse.BrowseError as e:
             try:   # t984u live: when the screenshot browser can't start, the guarded plain read (same SSRF rules, no charge) still gets the words
                 got = _ri.resolve(link)
                 from . import untrusted as _ut
-                text = _ut.strip_directives(got["text"])[:12000]
+                text = _ut.strip_directives(got["text"])
                 turn.step(sid, label=f"Read the page ({got['words']} words)", status="done", detail=link[:120])
             except _ri.Unfetchable:
                 return _review_unfetchable(turn, sid, _unreach(turn, link), safe(str(e)))
@@ -3555,7 +3576,7 @@ def t_review_work(turn, sid, c, user):
                 body = flat({k: v for k, v in cp.items() if k not in ("brand", "theme", "colors", "palette", "font")})
                 if len(body.split()) >= 15:
                     ttl = str(m.get("title") or here.get("title") or "your page")
-                    text = f"{ttl} (landing page)\n\n{body}"[:12000]; c = {**c, "kind": "landing"}
+                    text = f"{ttl} (landing page)\n\n{body}"; c = {**c, "kind": "landing"}
                     turn._reviewed_page = (ttl, ((here.get("published") or {}).get("url") if isinstance(here.get("published"), dict) else None) or here.get("url") or "")
                     turn.step(sid, label=f"Reviewing your page: {ttl}", status="running")
         except Exception: traceback.print_exc()
@@ -3576,7 +3597,7 @@ def t_review_work(turn, sid, c, user):
     _site6 = turn.__dict__.pop("_outside_page", "")
     _rctx = contextvars.copy_context(); _rctx.run(_ri.OUTSIDE.set, _site6)   # A6.4: whose page it is, for this review only: a review that fails leaves nothing behind
     _lab0 = f"Reviewing the page on {_site6}" if _site6 else f"Reviewing your page: {turn._reviewed_page[0]}" if turn.__dict__.get("_reviewed_page") else REVIEW_LABEL.get(kind, "Reviewing your copy")
-    out, rid = _rctx.run(_tail, turn, sid, (_lab0 if client() else "Reviewing against the programme rubric"), reviewer.run, text[:12000], kind, user["username"])   # t988u: one label per step, distinct from its sub-steps
+    out, rid = _rctx.run(_tail, turn, sid, (_lab0 if client() else "Reviewing against the programme rubric"), reviewer.run, text, kind, user["username"])   # t988u: one label per step, distinct from its sub-steps
     if not out.get("not_reviewed") and out.get("score") is not None:
         turn_evidence.record("review_work", "ok", text)
     if out.get("not_reviewed"):   # G17/G18: nothing in it could be checked: one honest line, no card, no charge (the run voided it)
@@ -5222,11 +5243,21 @@ def _run_turn(tid, mid, user, text):
                     turn.say("I’ve stopped drafting. I’ll answer your next question directly.")
                     return turn.finish()
                 text = turn.user_text = rest
+        from . import untrusted as _instruction
+        requested = _instruction.instruction(getattr(turn, "raw_text", None) or text)
+        if re.search(r"\b(?:write|create|build|draft|make|produce|generate|give me)\b", requested, re.I) and _claim_guard(requested, False):
+            turn.say("I can’t promise results or invent customer quotes. Share verified evidence and I can help write accurate copy.")
+            return turn.finish()
         from . import photo_placement, request_scope
         from . import static_review
         from . import turn_honesty as _th   # live numbers, false premises, several outside actions, a handle that isn't there: answered from records, no model
         if not getattr(turn, "att_kinds", None):
             from . import intent_gate, intent_guard
+            if re.fullmatch(r"(?i)\s*what(?: is|['’]s) my (?:90.day )?(?:goal|target)[?.! ]*", text):
+                goal = (member_context.profile(user["username"]) or {}).get("goal_90d")
+                if goal:
+                    turn.say(f"Your 90-day goal: {goal}")
+                    return turn.finish()
             note = re.fullmatch(r"(?is)\s*add (?:a )?(?:note|fact|preference)(?: that|:)?\s+(.+)", text)
             if note and _memory_turn(turn, "Remember: " + note[1], user):
                 return turn.finish()
@@ -5764,6 +5795,9 @@ def _attachment_plan(turn):
     if agent_video.wants_cut(turn): return {"action": "tools", "calls": [{"tool": "video_ads"}], "say": ""}, "attachment"
     t = turn.raw_text or ""
     docs = any(a.get("ext") in ("png","jpg","jpeg","heic","webp","pdf","docx","csv") or a.get("kind")=="image" for a in turn.atts)
+    from . import intent_gate
+    if docs and intent_gate.inline(t):
+        return {"action":"tools","calls":[{"tool":"answer","scope":"attachment"}]}, "file_question"
     if docs and not re.search(r"\b(?:review|score|audit|critique)\b.{0,35}\b(?:call|funnel|landing page|sales page)\b|\b(?:brief|run code|python|computer)\b", t, re.I):
         return {"action":"tools","calls":[{"tool":"answer","scope":"attachment"}]}, "file_question"
     try:   # agentpc-v1: "analyse these ad stats" with a CSV runs real code on the member's computer
@@ -5913,6 +5947,9 @@ def _memory_turn(turn, text, user):
         from . import memory_recall as _mrc   # v5 P1-5: one answer from everything saved; never "nothing stored" next to stored facts
         it, said = _mrc.answer(user, lambda it: "\n".join("- " + str(x).strip() for x in it[-12:]))
         turn.emit({"t": "card", "kind": "memory", "items": it[-12:], "title": "What I remember"})
+        for line in said.splitlines():
+            if line.startswith("- Business: "):
+                member_data_guard.add([line.split(": ", 1)[1]])
         turn.say(said); return True
     return False
 

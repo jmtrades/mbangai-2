@@ -25,6 +25,7 @@ def _own(fact):
     from . import member_memory
     out = member_memory.echo(fact)
     if out == member_memory.SAVED_ONLY:
+        if re.search(r"\b(?:goal|target)\b", fact, re.I): return fact
         m = _REVENUE.search(fact)
         if m: return "Revenue: " + m[1].strip()
     return out
@@ -37,6 +38,7 @@ def answer(user, bullets=lambda it: "\n".join("- " + str(x) for x in it[-12:])):
     for x in memory_facts.own(agent_memory.items(name)):
         f = re.sub(r"\s+", " ", str(x.get("fact") or "")).strip()
         if f and f.casefold() not in {y.casefold() for y in facts}: facts.append(_own(f))
+    facts = [f for f in facts if f and f != member_memory.SAVED_ONLY]
     try: prof = member_context.profile(name) or {}
     except LookupError: raise
     except Exception: prof = {}
@@ -58,3 +60,9 @@ def answer(user, bullets=lambda it: "\n".join("- " + str(x) for x in it[-12:])):
         if not (parts and parts[0]): return [], NOTHING
         return facts, parts[0]
     return facts, "\n\n".join(parts) + "\n\nYou can see, edit or delete any of this in your memory settings (Office > Memory)."
+
+
+def clean_fields(text):
+    labels = "|".join(re.escape(label) for _, label in _FIELDS)
+    text = re.sub(rf"(?m)^- (?:{labels}):[ \t]*$\n?", "", text)
+    return re.sub(r"\*\*From your business profile\*\*\s*(?=\*\*|$)", "", text).strip()

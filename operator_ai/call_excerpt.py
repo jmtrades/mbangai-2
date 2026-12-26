@@ -75,9 +75,14 @@ _RULES = (   # (what the line says, what it does to the call, what to say instea
 )
 
 
+def _rep_turns(ex):
+    return [(who, line) for who, line in turns(ex)
+            if not re.fullmatch(r"prospect|buyer|customer|client|lead|caller", who, re.I)]
+
+
 def _plain(ex):
     """The critique with no writer available: rules on the member's own lines, nothing added about the people or the deal."""
-    ts = turns(ex); lines, well, used = [], [], set()
+    ts = _rep_turns(ex); lines, well, used = [], [], set()
     for who, said in ts:
         for rx, change, better in _RULES:
             if change in used or not re.search(rx, said, re.I): continue
@@ -86,7 +91,10 @@ def _plain(ex):
             well.append(f"\"{said[:160]}\" is an open question, so it gets them talking.")
     if not lines:
         who, said = max(ts, key=lambda x: len(x[1])) if ts else ("", ex)
-        lines.append({"said": said[:220], "change": "Nothing in these lines gets the cost of the problem said out loud, so there's no reason to act now.",
+        if well and len(ts) < len(turns(ex)):
+            lines.append({"said": said[:220], "change": "Follow up on the answer before presenting an offer.",
+                          "better": "How does that affect the rest of the business?"})
+        else: lines.append({"said": said[:220], "change": "Nothing in these lines gets the cost of the problem said out loud, so there's no reason to act now.",
                       "better": "What happens over the next six months if this stays exactly as it is?"})
     if not well: well = ["The conversation is open and they're answering you. That gives you something to work with."]
     return {"well": well, "lines": lines[:4], "practise": "Say the first better line above out loud ten times, then stop talking after the question. Let them fill the silence."}
@@ -94,10 +102,10 @@ def _plain(ex):
 
 def _usable(d, ex):
     if not isinstance(d, dict) or not isinstance(d.get("lines"), list) or not isinstance(d.get("practise"), str) or not d["practise"].strip(): return False
-    src = _norm(ex); good = []
+    src = [_norm(line) for _, line in _rep_turns(ex)]; good = []
     for x in d["lines"]:
         if not isinstance(x, dict) or not all(isinstance(x.get(k), str) and x[k].strip() for k in ("said", "change", "better")): continue
-        if _BAD.search(x["change"] + x["better"]) or not _norm(x["said"]) or _norm(x["said"]) not in src: continue   # a quote has to be in the paste
+        if _BAD.search(x["change"] + x["better"]) or not _norm(x["said"]) or not any(_norm(x["said"]) in line for line in src): continue   # a quote has to be in the paste
         good.append(x)
     d["lines"] = good[:4]; d["well"] = [w for w in (d.get("well") or []) if isinstance(w, str) and w.strip() and not _BAD.search(w)][:3]
     return bool(good) and not _BAD.search(d["practise"])
