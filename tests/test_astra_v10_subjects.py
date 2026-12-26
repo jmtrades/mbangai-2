@@ -8,7 +8,10 @@ def test_subjects_inline(n, monkeypatch):
     monkeypatch.setattr(llm, "available", lambda: False)
     ask = f"Please write {n} email subject lines for my DEMO launch"
     plan, _ = agent.plan(ask, None, OWNER)
-    call, = plan["calls"]
+    piece, = plan["calls"]
+    assert piece["tool"] == "build" and piece["skill"] == "copy"
+    assert f"exactly {n} subject lines" in piece["request"] and "not a sequence" in piece["request"]
+    call, = intent_gate.plan(ask)["calls"]
     assert call["tool"] == "written_copy" and call["format"] == "subject"
     turn = stand_in(ask)
     turn.say = lambda text, **kw: turn.lines.append(text)

@@ -1889,7 +1889,14 @@ from . import ask_shape as _ask_shape
 @_ask_shape.routed
 def plan(text, tid, user):
     from . import intent_gate
-    if intent_gate.inline(text): return intent_gate.plan(text), "inline"
+    if intent_gate.inline(text):
+        inline = intent_gate.plan(text)
+        # Keep the copy-only planning contract for callers that enumerate pieces.
+        # The live turn executes these variants directly in chat before planning.
+        if inline["calls"][0].get("job") == "subject_variants":
+            return ensure_pieces({"action": "tools", "calls": [
+                {"tool": "build", "skill": "copy", "request": text}]}, text), "inline"
+        return inline, "inline"
     owner = user.get("role") == "owner" and not client()
     from . import request_scope
     task = request_scope.purpose(text)

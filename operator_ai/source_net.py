@@ -269,7 +269,7 @@ _INTERNAL_INTRO = re.compile(
     r"as the library material says|according to the (?:programme|course))\s*[:,]\s*(\w)")
 
 
-def clean(text, own="", course=True):
+def clean(text, own="", course=True, *, public_subjects=()):
     """All three, in the order that leaves whole sentences."""
     if not isinstance(text, str) or not text: return text
     from . import provider_scrub
@@ -277,7 +277,9 @@ def clean(text, own="", course=True):
     text = _INTERNAL_INTRO.sub(lambda m: m[1] + m[2].upper(), text)
     out = no_credit(no_labels(no_coverage(text, own)), own, course)
     if provider_scrub._PROV.search(out):
-        out = provider_scrub.scrub(out, {own} if own else None)
+        spans = set(public_subjects or ())
+        if own: spans.add(own)
+        out = provider_scrub.scrub(out, spans or None)
     if not out or (own and out.casefold() in own.casefold()): return out
     out = re.sub(r"\b(?:Kajabi|the platform)\s+(?:hosts|contains)\s+the\s+(?:guidance|lessons|course material)\b",
                  "You can find the details in your member area", out, flags=re.I)

@@ -180,7 +180,7 @@ def presentation(value, *, public_subjects=(), revision_history=False, reply=Fal
     from . import attribution, claim_clean, clean_text
     value = clean_text.finish(value)   # v5 P0-7/P0-8: markers, fixed footers and holes first, as whole sentences, before any word is swapped
     from . import source_net
-    value = source_net.clean(no_source_line(value), course=reply)
+    value = source_net.clean(no_source_line(value), course=reply, public_subjects=public_subjects)
     value = claim_clean.strip(value)   # v6 P0-4: nor a raw "[claim removed: ...]" token or the hole it would leave
     value = re.sub(r"(?ms)^## Positioning check \(structured\).*?(?=^## Sources\b|^---$|\Z)", "",value)
     value = no_method_sources(no_source_line(value))
