@@ -360,6 +360,8 @@ def csv_facts(turn, user):
     for a in turn.atts:
         if a.get("ext") == "csv":
             data = uploads.load(user["username"], a["id"]) or {}
+            if data.get("size_limited"):
+                return "This CSV is too large to analyse in one upload — please export a smaller date range and try again."
             if data.get("partial"):
                 return _CSV_INCOMPLETE
             report = csv_report(data.get("text", ""), invalid=_CSV_UNSAFE)

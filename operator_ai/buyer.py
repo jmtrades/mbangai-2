@@ -955,11 +955,23 @@ def _write_doc(title, text, src):
     d = _kb_dir()
     if len([x for x in d.glob("*") if x.suffix in (".md", ".txt")]) >= KB_MAX_FILES: raise HTTPException(400, f"Knowledge is limited to {KB_MAX_FILES} documents per workspace")
     from .runtime import scrub
-    text = scrub(text or "").strip()[:KB_MAX_CHARS]
+    if len(text or "") > KB_MAX_CHARS:
+        raise HTTPException(400, f"This document exceeds the {KB_MAX_CHARS:,} character limit. Split it into smaller documents.")
+    text = scrub(text or "").strip()
     if len(text.split()) < 12: raise HTTPException(400, "That's too short to be useful. Add at least a few sentences.")
-    name = _safe_name(title); p = d / name
-    if p.exists(): p = d / _safe_name(f"{title} {secrets.token_hex(2)}")
-    p.write_text(f"# {title}\n\n{text}\n"); db.audit(tenancy.current()["id"], "kb_added", f"kb:{p.name}", f"{src} {len(text.split())} words")
+    base = Path(_safe_name(title)).stem
+    suffix = ""
+    for _ in range(10):
+        p = d / (base[:60 - len(suffix)] + suffix + ".md")
+        try:
+            with p.open("x", encoding="utf-8") as doc:
+                doc.write(f"# {title}\n\n{text}\n")
+            break
+        except FileExistsError:
+            suffix = "_" + secrets.token_hex(4)
+    else:
+        raise HTTPException(409, "That name is already in use. Please choose a different title.")
+    db.audit(tenancy.current()["id"], "kb_added", f"kb:{p.name}", f"{src} {len(text.split())} words")
     return {"ok": True, "name": p.name, "words": len(text.split())}
 
 @router.get("/api/tenant/kb")

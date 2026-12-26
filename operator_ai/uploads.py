@@ -193,7 +193,7 @@ def save(user, name, data: bytes, content_type="", *, original=False):
         elif ext == "docx":
             from . import docx_text
             text, missed = docx_text.read(data, MAX_TEXT, DOCX_MAX_XML)
-            if missed: extra["missed_parts"] = missed; note = docx_text.missed_note(missed, name)
+            if missed: extra["partial"] = True; extra["missed_parts"] = missed; note = docx_text.missed_note(missed, name)
         elif ext in IMG_EXT:
             kind = "image"
             if original:
@@ -234,7 +234,7 @@ def save(user, name, data: bytes, content_type="", *, original=False):
         except csv.Error:
             note = "I couldn't read every row. Check the CSV format and try again."
             extra["partial"] = True
-        if len(text)>MAX_TEXT: extra["partial"] = True
+        if len(text) > MAX_TEXT: extra.update(partial=True, size_limited=True)
         text = text[:MAX_TEXT]
     else:
         text = re.sub(r"[ \t]+", " ", text or "").strip()[:PDF_TEXT if ext == "pdf" else MAX_TEXT]

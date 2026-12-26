@@ -26,6 +26,8 @@ def read(b, limit=0, cap=MAX_XML):
         body = _plain(_xml(z, "word/document.xml", cap))
         parts = sorted((m[1], int(m[2] or 0), n) for n in z.namelist() if (m := re.fullmatch(r"word/(header|footer)(\d*)\.xml", n)))
         room = cap
+        if len(parts) > 60:
+            missed.append("header/footer limit")
         for kind, _n, part in parts[:60]:
             try: x = _xml(z, part, room)
             except Exception:
@@ -35,11 +37,20 @@ def read(b, limit=0, cap=MAX_XML):
             text = "\n".join(l.strip() for l in _plain(_FIELD.sub("", x)).splitlines() if l.strip())
             if re.search(r"[^\W\d_]", text) and text not in extra[kind]: extra[kind].append(text)   # a bare page number says nothing
     head, foot = ("".join(f"{k.capitalize()}: {t}\n" for t in extra[k]) for k in ("header", "footer"))
-    if limit: body = body[:max(0, limit - len(head) - len(foot) - 2)]   # a long document never pushes its own footer out
-    return (head + "\n" if head else "") + body + (("" if body.endswith("\n") else "\n") + "\n" + foot if foot else ""), missed
+    prefix = head + "\n" if head else ""
+    suffix = "\n" + foot if foot else ""
+    if limit and len(prefix) + len(body) + len(suffix) > limit:
+        missed.append("text limit")
+        body = body[:max(0, limit - len(prefix) - len(suffix) - 1)]
+    if suffix and not body.endswith("\n"):
+        suffix = "\n" + suffix
+    text = prefix + body + suffix
+    return text[:limit] if limit else text, missed
 
 
 def missed_note(missed, name=""):
+    if any("limit" in part for part in missed):
+        return f"Only part of {name or 'that Word file'} was read because it exceeds the reading limit. Split it into smaller files."
     return f"I couldn't read the {' or the '.join(missed)} of {name or 'that Word file'}, only the main text." if missed else ""
 
 

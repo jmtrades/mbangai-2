@@ -208,21 +208,21 @@ def sk_webinar_funnel(inp, prof, corpora=None):
     w = inp.get("webinar") or {}
     if not w: raise ValueError("Give webinar numbers: visitors, registrations, attendees, stayed_to_pitch, booked, sales")
     v, reg, att, stay, book, sale = (_f(w.get(k)) for k in ("visitors", "registrations", "attendees", "stayed_to_pitch", "booked", "sales"))
-    stages = [("Registration (page opt-in)", _rate(v, reg), 0.30, "Mastering Webinars SOP: aim for 30-50% opt-in",
+    stages = [("Registration (page opt-in)", _rate(v, reg), 0.30, "Aim for 30-50% opt-in",
                C("sops/mastering_webinars.txt", "you should strive for 30-50% opt in rates for your average", MW)),
               ("Show-up (attended / registered)", _rate(reg, att), None, "no benchmark in your material (ask the owner)", None),
               ("Stayed to the pitch", _rate(att, stay), None, "no benchmark in your material", None),
-              ("Booked / bought (after the pitch)", _rate(stay or att, book or sale), 0.05, "Webinar breakdown lesson: 5-7% of attendees",
+              ("Booked / bought (after the pitch)", _rate(att, book if book is not None else sale), 0.05, "5-7% of attendees",
                None)]
     rows = []
     for name, r, bench, note, cite in stages:
         rows.append({"stage": name, "rate_pct": _pct(r), "benchmark_pct": _pct(bench), "note": note, "below": bool(r is not None and bench and r < bench),
                      "citation": _res([cite])[0] if cite and _res([cite]) else None})
-    meas = [x for x in rows if x["rate_pct"] is not None]
-    worst = next((x for x in rows if x["below"]), None) or (min(meas, key=lambda x: x["rate_pct"]) if meas else None)
+    measured = any(x["rate_pct"] is not None and x["benchmark_pct"] is not None for x in rows)
+    worst = next((x for x in rows if x["below"]), None)
     kind = {"Registration (page opt-in)": "a registration problem (promise, page or traffic)", "Show-up (attended / registered)": "a show-rate problem (reminders, confirmation page, live bonus)",
             "Stayed to the pitch": "a content problem (people leave before the offer)", "Booked / bought (after the pitch)": "a pitch or booking problem"}.get(worst["stage"]) if worst else None
-    return {"headline": f"Most likely {kind}." if kind else "Not enough numbers to call it.", "stages": rows,
+    return {"headline": f"Most likely {kind}." if kind else "No stage measured against a benchmark is below it." if measured else "Not enough numbers to call it.", "stages": rows,
             "rebuild_slides": bool(worst and worst["stage"] in ("Stayed to the pitch", "Booked / bought (after the pitch)")),
             "check_first": "Before rebuilding slides, confirm the leak isn't before the event (registration, reminders) or after it (replay, follow-up).",
             "evidence": evidence("webinar " + (kind or "show up rate"), corpora), "facts": [f"webinar leak: {worst['stage']}"] if worst else []}
@@ -351,17 +351,20 @@ def sk_setter_audit(inp, prof, corpora=None):
         med[f"{a}->{b}"] = statistics.median(rs) if rs else None
     rows = []
     for s in setters:
-        gaps = []
+        gaps, measured, below = [], False, False
         for a, b in SET_STAGES:
             r = _rate(s.get(a), s.get(b)); m = med[f"{a}->{b}"]
-            if r is not None and m and r < 0.75 * m: gaps.append({"stage": f"{a} -> {b}", "rate_pct": _pct(r), "team_median_pct": _pct(m), "gap": round(r / m, 2)})
+            if r is None or m is None: continue
+            measured = True
+            below |= r < m
+            if r < 0.75 * m: gaps.append({"stage": f"{a} -> {b}", "rate_pct": _pct(r), "team_median_pct": _pct(m), "gap": round(r / m, 2)})
         gaps.sort(key=lambda g: g["gap"])
         tip = {"sent -> replies": "Openers: lead with something specific from their content; no link, one ask.",
                "replies -> quality_conversations": "Run the DM as a checklist: situation, problem, goal, while teaching.",
                "quality_conversations -> links_sent": "Earn the link with value first and a micro-yes ('want me to send it?').",
                "links_sent -> booked": "Send the link only after a yes; confirm the time in the chat.",
                "booked -> showed": "Selfie video text and a value asset before the call; reply-to-confirm."}
-        rows.append({"setter": s.get("name"), "weakest": gaps[0] if gaps else None, "coaching": tip.get(gaps[0]["stage"]) if gaps else "At or above team median on every stage."})
+        rows.append({"setter": s.get("name"), "weakest": gaps[0] if gaps else None, "coaching": tip.get(gaps[0]["stage"]) if gaps else "Not enough data." if not measured else "Below team median, with no severe gap." if below else "At or above team median on measured stages."})
     return {"headline": f"{sum(1 for r in rows if r['weakest'])} of {len(rows)} setters have a stage well below the team median.", "team_median_pct": {k: _pct(v) for k, v in med.items()},
             "setters": rows, "note": "Compared with the team's own median (no programme benchmark exists for these stages).",
             "citations": _res([C("course/rulebook.md", "Open DMs with a human, creative, contextual line that refers to something specific from their content.", RB),
@@ -371,15 +374,21 @@ def sk_setter_audit(inp, prof, corpora=None):
 def sk_offer_check(inp, prof, corpora=None):
     text = (inp.get("offer_text") or "").strip()
     if not text and prof.get("offer"):
-        from .voice_style import fix_holes   # E-01: an empty slot never leaves "None" or a hole in the sentence
-        text = fix_holes(" ".join(x for x in (
-            f"We help {prof.get('avatar') or 'our clients'} {prof.get('result') or 'get the result they want'}" + (f" without {prof['pain']}" if prof.get("pain") else "") +
-            (f" using the {prof['mechanism']}" if prof.get("mechanism") else "") + (f" in {prof['timeframe_days']} days" if prof.get("timeframe_days") else "") + ".",
-            f"Offer: {prof.get('offer')}" + (f", ${prof['price']}" if prof.get("price") else "") + ".", "Not for people who won't do the work. Next step: book a call.") if x))
-    if len(text) < 20: raise ValueError("Paste the offer, or fill in the Offer section of the business profile")
+        lines = ["Offer: " + str(prof["offer"])]
+        if prof.get("price") is not None:
+            lines.append("Price: " + money(prof, prof["price"]))
+        for field, label in (("avatar", "For"), ("result", "Goal"), ("mechanism", "Approach"), ("timeframe_days", "Timeframe in days")):
+            if prof.get(field):
+                lines.append(f"{label}: {prof[field]}")
+        next_step = prof.get("booking_link") or prof.get("sales_process")
+        if next_step:
+            lines.append(f"Next step: {next_step}")
+        text = "\n".join(lines)
+    if not text or (inp.get("offer_text") and len(text) < 20):
+        raise ValueError("Paste the offer, or fill in the Offer section of the business profile")
     s = critique.score(text, "offer_hook")
     fixes = [f"{r['label']}: {r['fix']}" for r in s["rules"] if not r["pass"]]
-    return {"headline": "Offer passes the programme's offer checks." if s["passed"] else f"{len(fixes)} things to fix in the offer.", "score": s["score"], "fixes": fixes,
+    return {"headline": "Offer passes the checks." if s["passed"] else f"{len(fixes)} things to fix in the offer.", "score": s["score"], "fixes": fixes,
             "flags": [b.get("label") for b in s["blocking"]], "offer_text": text, "from_profile": not inp.get("offer_text"),
             "ai_slot": {"status": "inactive", "reason": AI_OFF, "would_add": "Pressure-test the offer against the avatar's real objections and rewrite it."}}
 
