@@ -142,14 +142,17 @@ def answer(text, default_currency="$"):
 def with_history(raw, prior):
     """Carry an explicit price in the same thread, never a goal, spend or CPL."""
     if not is_hypothetical(raw) or "price" in numbers(raw): return raw
-    switch = re.compile(r"\b(?:another|different|new|second|next)\s+(?:client|offer|business)|\bswitch to\b", re.I)
+    switch = re.compile(
+        r"\b(?:another|other|different|new|second|next)\s+(?:client|offer|business)\b|"
+        r"\b(?:switch(?:ing)?|chang(?:e|ing))\s+(?:to\b|clients?\b|businesses\b|offers?\b)|"
+        r"\b(?:ignore|forget|disregard|discard)\b[^.!?]{0,50}\b(?:price|offer|figure|amount|number)s?\b", re.I)
     if switch.search(raw) or re.search(r"\b(?:client|for) [A-Z][\w-]+", raw): return raw
     for msg in prior[:2]:
         if switch.search(msg): break
         if re.search(r"\b(?:goal|target|budget)\b", msg, re.I): continue
-        price, match = _money(_PRICE, turn_amounts.normalize(msg))
+        _, match = _money(_PRICE, turn_amounts.normalize(msg))
         if match:
-            return f"{raw} Offer price: {match['cur']}{price:g}."
+            return f"{raw} Offer price: {match['cur']}{match['n'].rstrip(',')}{match['k'] or ''}."
     return raw
 
 
