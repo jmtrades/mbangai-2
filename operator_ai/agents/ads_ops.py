@@ -6,7 +6,7 @@ from .. import mbang_method as _mm
 import time
 from ..config import brand as _brand
 import json
-from .. import llm, tools, actions, guardrails, retrieval, external, settings
+from .. import tenancy, llm, tools, actions, guardrails, retrieval, external, settings
 from ..adapters import ads as ads_mod
 from ..runtime import Run
 from .. import ad_strategies as AS
@@ -68,7 +68,7 @@ def run(account=None, brief=None, mode="diagnose", _started=None):
         r.llm_used.append("ads"); diagnosis, creatives = out.get("diagnosis", ""), out.get("creatives", [])[:3]
     except llm.LLMError:
         from ..runtime import replay
-        rep = replay("ads_ops", "ads", lambda inp: True)
+        rep = None if tenancy.is_client() else replay("ads_ops", "ads", lambda inp: True)
         if rep and rep[2].get("creatives"):
             replayed = {"run_id": rep[0], "at": time.strftime("%d %b %H:%M", time.localtime(rep[1] or time.time())), "label": f"Diagnosis and creatives replayed from AI run #{rep[0]}: the AI is offline right now"}
             # AI offline: reuse the last real AI diagnosis + creatives (labelled); every action below is still freshly gated on the mock account
@@ -80,7 +80,10 @@ def run(account=None, brief=None, mode="diagnose", _started=None):
             ev = prev.get("evidence") or ev; ext = prev.get("external") or ext
         else:
           diagnosis = "\n".join(f"- **{d['name']}**: " + "; ".join(x[1] for x in d["flags"]) for d in diag) or "No rule breaches found."
-          creatives = [{"name": "DEMO test A", "headline": "Empty chairs are a follow-up problem", "primary_text": "Most clinics buy more ads. The leak is the 5 minutes after an enquiry. See the 3-step fix."}]
+          creatives = [] if tenancy.is_client() else [{"name": "DEMO test A", "headline": "Empty chairs are a follow-up problem", "primary_text": "Most clinics buy more ads. The leak is the 5 minutes after an enquiry. See the 3-step fix."}]
+    if tenancy.is_client() and not (brief or "").strip():
+        creatives = []
+        diagnosis = "Share your business and offer so I can draft relevant ads."
     diagnosis = tools.verify_citations(diagnosis, ev + [{"ref": x["ref"]} for x in ext])[0]
     def gate():
         ok = []
