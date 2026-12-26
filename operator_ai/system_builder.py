@@ -464,6 +464,13 @@ def preview_html(spec, blocks):
             row = lambda r, c: "<tr>" + "".join(f"<{c}>{html.escape(str(x))}</{c}>" for x in r) + "</tr>"
             return "<div class=tw><table>" + row(t[0], "th") + "".join(row(r, "td") for r in t[1]) + "</table></div>"
         if k == "code": return f"<pre>{html.escape(t)}</pre>"
+        if k in ("li", "check", "checked"):
+            marker = html.escape(getattr(t, "number", "")) or {"checked": "&#9745;", "check": "&#9744;"}.get(k)
+            margin = getattr(t, "indent", 0)
+            if marker:
+                return f'<p style="margin-left:{margin}ch">{marker} {html.escape(t)}</p>'
+            if margin:
+                return f'<li style="margin-left:{margin}ch">{html.escape(t)}</li>'
         return f"<{tag[k]}{' class=n' if k == 'note' else ''}>{'&#9744; ' if k == 'check' else ''}{html.escape(t)}</{tag[k]}>"
     body = "".join(one(k, t) for k, t in blocks)
     href = cta_dest.html_href()
