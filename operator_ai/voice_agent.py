@@ -306,6 +306,25 @@ def _pick(slots, text):
     return matches[0] if len(matches) == 1 else None
 
 
+def _localized_pick(slots, text, translated):
+    direct = _pick(slots, text)
+    if not translated:
+        return direct
+    english = _pick(slots, translated)
+    if direct:
+        return direct if english == direct else None
+    # A translation may omit a question or negation. Require an independent
+    # affirmative in the original language before advancing the call.
+    words = " ".join(text.casefold().strip(" .!").replace(",", " ").split())
+    match = re.fullmatch(r"(?:(?:den|die|das|der|de|il|o|a) )?"
+                         r"(erste[nrs]?|eerste|prima|primo|primeir[oa]|zweite[nrs]?|tweede|second[oa]|segund[oa])"
+                         r"(?: (?:bitte|alstublieft|per favore|por favor))?", words)
+    if not match:
+        return None
+    index = int(match[1].startswith(("zwei", "twee", "sec", "seg")))
+    return english if index < len(slots) and english == slots[index] else None
+
+
 def complete_setter(out, user):
     """Consume a choice once, after interruption, moderation and quota checks."""
     pick = out.pop("_pending", None)
@@ -335,6 +354,9 @@ def setter_brain(state, text, lang, user):
             email_send.run_suppress(None, {"emails": [st["email"]]}, {})
         st.update(done=True, outcome="opted out")
         reply = {"fr": "Bien compris. Au revoir.", "es": "Entendido. Hasta luego."}.get(lang, "Understood. Goodbye.")
+        if lang and lang not in ("en", "es", "fr"):
+            localized, ok = translate.translate_answer(lang, reply)
+            if ok: reply = localized
         return {"answer": reply, "citations": [], "label": "opt-out respected", "stage": "opted out", "_state": st}
     if st.get("done"):
         return {"answer": "Thanks again. Goodbye.", "citations": [], "label": "call wrapped", "stage": "done", "_state": st}
@@ -360,7 +382,7 @@ def setter_brain(state, text, lang, user):
             st["stage"] = stage + 1; label = "offering two free slots"
     else:
         slots = st.get("slots") or []
-        pick = _pick(slots, text)
+        pick = _localized_pick(slots, text, translated)
         if not pick:
             reply = "No time selected. " + (" or ".join(s["label"] for s in slots) + ". Which time suits you?" if slots else "Please suggest another time.")
             label = "waiting for a time"
