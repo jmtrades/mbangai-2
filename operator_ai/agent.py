@@ -978,6 +978,10 @@ class Turn:
                    **({"credits": self.cost_credits} if self.__dict__.get("cost_credits") else {})}, save=False)
         guard_events.flush()   # before the reply reads as finished: its guard rows are there for whoever looks next
         self.done = True; self.done_at = time.time(); self.persist(status)
+        try:
+            from . import agent_schedules
+            agent_schedules.completed(self.user["username"], self.tid, self.mid, status)
+        except Exception: guard_events.crashed("agent_schedules.completed")
         try:   # a slow turn must not expire the provider re-check backoff before the member's next message
             from . import ai_ledger as _aled, llm as _llm
             if int(_llm._sup.get("fails") or 0) > 0 and not _aled.supplier().get("verified"):

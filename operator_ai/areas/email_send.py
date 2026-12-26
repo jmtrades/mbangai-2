@@ -452,6 +452,12 @@ def chat(X):
     R_UNSUB = re.compile(r"\b(?:unsubscribe|stop emailing|don'?t email|never email)\b[^.?!\n]{0,40}@", re.I)
 
     def _draft(user, text, n=1):
+        direct = re.search(r"@\S+\s+(?:and\s+)?(ask (?:if|whether)|saying|that|say|to say)\s+(.+)", text or "", re.I | re.S)
+        if direct and n == 1:
+            body = direct[2].strip()
+            if direct[1].lower().startswith("ask"):
+                body = "Could you confirm whether " + body.rstrip("?.") + "?"
+            return [{"subject": direct[2].splitlines()[0][:100], "body": body, "day": 0}]
         p = X._profile(user); biz = (p.get("business_name") or "")[:60]; offer = (p.get("offer") or "")[:160]; extra = {}
         try:   # t214: the profile row is often empty for a new member; use what they told us (Get started answers, memory, tenant name)
             from ..roles import core as _c; f = _c.facts(user["username"], text)
@@ -469,13 +475,17 @@ def chat(X):
             if llm.available():
                 raw = llm.chat(f"Write {n} short plain-text emails as JSON {{emails:[{{subject, body, day}}]}} (day = days after the first, first is 0). "
                                "Honest, specific, no income or results claims, no guarantees, no urgency or scarcity, no fake familiarity. Sign off with the business name. "
-                               "Write only about THIS offer and THIS audience. 'known' is private background about the sender: never mention other industries, other types of "
+                               "Follow the requested topic exactly, retaining names, dates and times. 'known' is private background about the sender: never mention other industries, other types of "
                                "customer, the sender's other work or past clients in an email, and never say the sender 'also' sells or works with anyone else.",
                                json.dumps({"business": biz, "offer": offer, "request": topic, **{k: v for k, v in extra.items() if v}}, default=str), json_mode=True, max_tokens=1200)
                 raw = raw[0] if isinstance(raw, tuple) else raw
                 out = (json.loads(raw) if isinstance(raw, str) else raw).get("emails")
         except Exception: out = None
-        base = [{"subject": f"A quick note from {biz}", "body": f"Hi,\n\nI'm getting in touch about {offer}. If it's useful, reply and I'll send the details.\n\nThanks,\n{biz}", "day": 0},
+        if n == 1 and not out:
+            about = re.search(r"\b(?:about|regarding)\s+(.+)", topic, re.I)
+            if not about: return []
+            offer = about[1]
+        base = [{"subject": f"About {offer}", "body": f"Hi,\n\nI'm getting in touch about {offer}. If it's useful, reply and I'll send the details.\n\nThanks,\n{biz}", "day": 0},
                 {"subject": "Following up", "body": f"Hi,\n\nJust following up on my last note about {offer}. Happy to answer any questions.\n\nThanks,\n{biz}", "day": 3},
                 {"subject": "Last note from me", "body": f"Hi,\n\nI won't keep emailing. If {offer} is ever useful, just reply.\n\nThanks,\n{biz}", "day": 7}]
         good = [e for e in (out or []) if isinstance(e, dict) and e.get("subject") and e.get("body") and not SPAMMY.search(e["subject"] + e["body"])]
@@ -486,7 +496,12 @@ def chat(X):
 
     def t_send(turn, sid, c, user):
         if not X._owner_or_coach(turn, sid, user, "Sending email"): return {"tool": "email_send", "final": True}
-        e = _draft(user, turn.user_text)[0]; p = {"to": _to(_asked(turn)), "subject": e["subject"], "body": e["body"]}
+        drafts = _draft(user, _asked(turn))
+        if not drafts:
+            turn.step(sid, label="Email needs a message", status="done")
+            turn.say("What should the email say? Nothing has been queued.")
+            return {"tool": "email_send", "status": "ask", "final": True}
+        e = drafts[0]; p = {"to": _to(_asked(turn)), "subject": e["subject"], "body": e["body"]}
         errs = validate(p)
         if errs: turn.step(sid, label="Email needs a fix first", status="blocked", detail=errs[0]); turn.say(" ".join(errs)); return {"tool": "email_send", "final": True}
         a = X.propose_and_report(turn, sid, user, "email_send", "send", p, "Email", lambda a: f"Sent under your standing permission: {a['summary']['text']}. {X.mode_line('email_send')}")

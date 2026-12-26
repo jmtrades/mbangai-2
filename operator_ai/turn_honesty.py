@@ -178,6 +178,7 @@ GROUP_SENDS = (
     ("email", re.compile(_IMPER + r"\b(?:(?:e-?mail|blast)|(?:send|fire\s+off|shoot)\b(?![^.?!\n]{0,40}\b(?:dms?|texts?|sms|whatsapps?)\b)[^.?!\n]{0,40}?\bto)\s+" + _GROUP, re.I)),
 )
 ACTIONS = (
+    ("booking", "booking", re.compile(r"\b(?:book|schedule|arrange|add)\b.{0,38}?\b(?:call|appointment|meeting|calendar|slot)\b", re.I), re.compile(r"\b(?:calendar|booked|booking|scheduled)\b", re.I)),
     ("email", "email_send", re.compile(r"\b(?:send|fire\s+off|shoot|e-?mail)\b[^.?!\n]{0,60}?(?:\b(?:e-?mail|message)\b[^.?!\n]{0,40}?)?" + _EMAIL_TO, re.I),
      re.compile(r"\b(?:e-?mail|sent|send)\b", re.I)),
     ("ads", "meta_ads", re.compile(r"\b(?:launch|run|start|publish|activate|turn\s+on|go\s+live\s+with|push\s+live)\b[^.?!\n]{0,50}?\b(?:ads?|campaigns?)\b", re.I),
@@ -247,6 +248,7 @@ def action_line(key, cid, text):
         what = f"The {amt} Meta ad campaign" if amt else "The ad campaign"
         return (what + " was not launched and nothing was spent: " + ("Meta Ads isn't connected yet, and a launch also needs finished ads and your approval."
                                                                       if st != "connected" else "a launch needs finished ads and your approval on the launch card first."))
+    if key == "booking": return "No calendar event was booked."
     if key == "sms":
         return "The text message was not sent: " + ("SMS isn't connected yet." if st != "connected" else "every send waits for your approval first.")
     return "Nothing was posted: a post goes out only from the approval queue, after you approve it."
