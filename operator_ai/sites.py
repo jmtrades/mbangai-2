@@ -126,7 +126,8 @@ def _rules_copy(kind, md, prof, lock, title):
             "replay_head": "The replay", "replay_sub": "Check here for session updates.", "apply_head": f"Apply to work with {offer if named else 'us'}",
             "apply_sub": "A few short questions so the call is useful. If it isn't a fit, we'll say so.",
             "questions": ["What does your business do, and who for?", "Where are you now, and where do you want to be in 90 days?", "What's the biggest thing in the way right now?", "Why now?"],
-            "faq": [{"q": "Who is it for?", "a": f"{niche.capitalize()} who want {result}."}],
+            "faq": [{"q": "Who is it for?", "a": f"{niche.capitalize()} who want {result}."},
+                    {"q": "How do I register?", "a": "Fill in the registration form on this page."}],
             "how": [f"Watch the short {'training' if kind == 'webinar' else 'video'}", "Apply for a call", "Get a plan for your business"],
             "optin_head": f"For {niche}: the step-by-step plan to get {result}", "optin_sub": "Pop your details in and the video opens straight away.", "optin_cta": "Get access"}
 
@@ -164,8 +165,8 @@ def page_copy(kind, c):
     """The copy a visitor sees (v5 P1-6). Pages saved before this fix are healed as they are drawn: every question shown has an answer, and a market label is not shown as the brand."""
     c = dict(c or {}); rows = [x for x in c.get("faq") or [] if isinstance(x, dict) and str(x.get("q") or "").strip() and str(x.get("a") or "").strip()]
     if c.get("faq") and len(rows) < len(c["faq"]) and kind == "webinar":
-        std = _rules_copy("webinar", "", {}, {}, "")["faq"][:2]; have = " ".join(str(x["q"]).lower() for x in rows)
-        rows += [x for x, k in zip(std, ("free", "replay")) if k not in have][:max(0, 2 - len(rows))]
+        std = _rules_copy("webinar", "", {}, {}, "")["faq"][:2]; have = {x["q"].strip().casefold() for x in rows}
+        rows += [x for x in std if x["q"].casefold() not in have][:max(0, 2 - len(rows))]
     c["faq"] = rows
     if c.get("brand"): c["brand"] = _display_brand(c["brand"])
     if c.get("brand") and descriptor(c["brand"], strict=True):

@@ -116,6 +116,13 @@ def md_blocks(md, title):
     return B
 
 
+def _pdf_pictures(text):
+    """Represent pictographs only in the PDF copy. Preserve the original in Word."""
+    import unicodedata
+    return re.sub("[\U0001F300-\U0001FAFF]", lambda m: "[" + unicodedata.name(m[0], "symbol").lower() + "]"
+                  if unicodedata.category(m[0]) == "So" else m[0], text)
+
+
 def export(user, d):
     """-> {title, files:[{fmt,url,name}], build}. DOCX + PDF + private HTML preview of the saved piece, exactly as saved
     (v6 P0-4: without lesson, book or source names, and without filter tokens)."""
@@ -123,13 +130,16 @@ def export(user, d):
     full = mbang.deliverable(d["id"])
     own = str(full.get("request") or "")
     title = export_clean.title(full.get("title") or d.get("title") or "Document", user, own)[:120]
-    B = md_blocks(export_clean.clean(full.get("markdown") or "", user, own), title)
+    markdown = export_clean.clean(full.get("markdown") or "", user, own)
+    B = md_blocks(markdown, title)
     fn = SB._slug(title)
     files = {f"{fn}.docx": build_kit.docx_bytes(B, title), f"{fn}.html": SB.preview_html({"title": title}, B)}
     from . import pdfout
-    pdf_ok = all(pdfout.plain(ch) for ch in set(title + str(B)) if ord(ch) > 127)
+    pdf_title = _pdf_pictures(title)
+    pdf_blocks = md_blocks(_pdf_pictures(markdown), pdf_title)
+    pdf_ok = all(pdfout.plain(ch) for ch in set(pdf_title + str(pdf_blocks)) if ord(ch) > 127)
     if pdf_ok:
-        files[f"{fn}.pdf"] = build_kit.pdf_bytes(B, title, cta=False)
+        files[f"{fn}.pdf"] = build_kit.pdf_bytes(pdf_blocks, pdf_title, cta=False)
     m = SB.save(user, "docx", title, files, {"ai": False, "from_deliverable": d["id"]})
     return {"title": title, "build": m["id"], "files": [{"fmt": "DOCX", "url": SB.url(m["id"], f"{fn}.docx"), "name": f"{fn}.docx"},
                                                        *([{"fmt": "PDF", "url": SB.url(m["id"], f"{fn}.pdf"), "name": f"{fn}.pdf"}] if pdf_ok else []),
