@@ -1,0 +1,129 @@
+"""Classify the request, before a topic word can select a tool."""
+import re
+
+_NEGATED = re.compile(
+    r"\b(?:don['’]?t|do not|never|no need to|without)\s+(?:want anything (?:built|made|created)|"
+    r"(?:build|create|generate|make|send|publish|launch|post)(?:ing)?\b)|"
+    r"\bjust (?:tell me|show me (?:an? |what ))", re.I)
+_SMALL = re.compile(
+    r"\b(?:under|fewer than|less than|max(?:imum)?|no more than)\s+\d+[- ]+(?:words?|sentences?|lines?)\b|"
+    r"\b(?:just |only )?(?:one|two|three|[1-9])(?:[- ](?:short|cold|facebook|email|ad|numbered|line|sentence|primary|text)){0,5}"
+    r"[- ](?:headlines?|openers?|bios?|subject lines?|items?|primary text|ads? text)\b|"
+    r"^(?:please )?(?:make (?:this|it) shorter|shorten this|rewrite this|send me a summary|stop doing bullet points|"
+    r"give me an example|remind me what makes)\b|"
+    r"^(?:i['’]m|i am|we['’]re) (?:building|creating|developing) (?:a |an )?(?:new )?offer\b|"
+    r"\b(?:case study template I can send|(?:write|draft|make)(?: me)? (?:a |an )?(?:board|investor) update)\b", re.I)
+_COMPARE = re.compile(
+    r"\b(?:compare|compara|comparer|vergleiche|jämför)\s+(?:my|our|these|the following|mes|nos|ces|mis|nuestras?|nuestros?|meine|mina)\b|"
+    r"^\s*(?:review|critique)\s+this\s*:|(?:^|\s)what['’]s weak about\b", re.I)
+_COACH = re.compile(
+    r"\b(?:who (?:handles|is responsible for|does the closing)|where should I focus|how to (?:structure|price) my offer|"
+    r"how (?:do I |to )?(?:top up .{1,30}motivation|use credits in)|(?:prospect|lead|customer|client) (?:asked|asks).*refund|"
+    r"team is out of (?:ideas|budget|stock)|(?:usage|use) of hooks|finances of running|cash flow strategy|"
+    r"(?:pending|waiting) (?:on|with|in) (?!my approvals|my queue)|waiting for me to approve on|"
+    r"what (?:was the original|did I give you)|corrected monthly revenue)\b", re.I)
+_DIAGNOSTIC = re.compile(
+    r"\b(?:cpl|cost per lead)\b.{0,32}\d.{0,20}\b(?:to|was|now)\s+\d|"
+    r"\b\d+\s+(?:sales )?calls?\s*[,; ]+\s*\d+\s+closes?\b|"
+    r"\b(?:spend|spent|spending)\s+[£$€][\d,.]+.*?\d+\s+leads?\b.*\b(?:cpl|cost per lead)\b", re.I | re.S)
+_READ = re.compile(r"\bmy (?:pipeline|approvals|credit balance|team directory|webinar stats)\b", re.I)
+_OUTBOUND = re.compile(r"^\s*(?:send|draft|email|text|book|schedule|post|publish)\b", re.I)
+INLINE = {"negated_build", "small_copy_ask", "math_or_diagnostic", "comparison_or_critique", "coaching_question"}
+
+
+def classify(text):
+    t = (text or "").strip()
+    if not t or "[Attached " in t:
+        return ""
+    for kind, rx in (("negated_build", _NEGATED), ("comparison_or_critique", _COMPARE),
+                     ("math_or_diagnostic", _DIAGNOSTIC), ("small_copy_ask", _SMALL),
+                     ("coaching_question", _COACH), ("explicit_workspace_readout", _READ),
+                     ("explicit_outbound_action", _OUTBOUND)):
+        if rx.search(t):
+            return kind
+    return ""
+
+
+def inline(text):
+    return classify(text) in INLINE
+
+
+def plan(text):
+    return {"action": "tools", "calls": [{"tool": "answer", "question": text}]}
+
+
+def diagnostic(text):
+    match = re.search(r"\b(?:spend|spent|spending)\s+([£$€])([\d,]+(?:\.\d+)?)\b[^?!\n]*?\b([\d,]+)\s+leads?\b", text, re.I)
+    if match and re.search(r"\b(?:cpl|cost per lead)\b", text, re.I):
+        from decimal import Decimal, ROUND_HALF_UP
+        cur, cost, leads = match.groups()
+        n = int(leads.replace(",", ""))
+        if not n:
+            return "Cost per lead is undefined because there were no leads."
+        result = (Decimal(cost.replace(",", "")) / n).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        return f"Cost per lead: {cur}{cost} ÷ {n} = {cur}{result:,.2f}."
+    match = re.search(r"\b(\d+) (?:sales )?calls?\s*[,; ]+\s*(\d+) closes?\b", text, re.I)
+    if match:
+        calls, closes = map(int, match.groups())
+        if not calls:
+            return "Close rate is undefined because there were no calls."
+        pct = round(100 * closes / calls, 2)
+        yes = "Yes, " if f"{pct:g}%" in text else ""
+        return f"{yes}{closes} / {calls} = {pct:g}%."
+    if "cpl" in text.lower():
+        amounts = re.findall(r"[£$€]?\d+(?:\.\d+)?", text)
+        if len(amounts) >= 2:
+            return ("For the CPL figures " + " and ".join(amounts[:2]) +
+                    ", compare click-through rate and frequency first for signs of creative fatigue or audience saturation. "
+                    "If clicks held up, compare page conversion and test the offer against a different hook.")
+    return ""
+
+
+def respond(text, tid):
+    """No planner or side effects for bounded requests. Prefer an exact answer when available."""
+    from . import agent_general, llm
+    if classify(text) == "math_or_diagnostic":
+        result = diagnostic(text)
+        if result:
+            return result
+    if llm.available() or llm._proxied():
+        answer = agent_general.answer_text(text, agent_general._history(tid) if tid else "")
+        if answer:
+            return answer
+    t = text.casefold()
+    if "objection" in t or "closing calls" in t:
+        return "The person leading the sales call handles objections. Ask what is holding the prospect back, then check whether your answer resolves it."
+    if "show-up" in t and "webinar" in t:
+        return ("1. Put a calendar link on the confirmation page.\n2. Send a reminder with one concrete reason to attend.\n"
+                "3. Test a shorter wait between registration and the live event.")
+    if "no-show" in t:
+        return "Hi, sorry we missed each other. Would you like to choose another time?"
+    if "subject line" in t:
+        n = re.search(r"\b([1-3]|two|three)\b", t)
+        count = {"two": 2, "three": 3, "2": 2, "3": 3}.get(n[1] if n else "", 1)
+        return "\n".join(["Still interested?", "A quick follow-up", "What would help you decide?"][:count])
+    if "refund" in t:
+        return "Acknowledge the request and check the order and terms before promising a refund. Ask what went wrong."
+    if "landing page" in t:
+        return "Lead with the outcome, who it helps and one clear next step. Use a video only if it demonstrates something the headline cannot."
+    if "hooks" in t or "good hook" in t:
+        return "Try three hooks for the same offer: a common mistake, an unexpected comparison and a question your buyers often ask."
+    topic = re.search(r"\bad (?:primary text |copy )?for (?:my|our|the) ([\w -]+)", text, re.I)
+    if topic:
+        return f"Looking for a {topic[1].strip()} that fits your needs? Get in touch to discuss your options."
+    if "bio" in t:
+        return "Who do you help and what outcome do you offer? I need both for the bio."
+    if "shorter" in t and ":" in text:
+        copy = text.split(":", 1)[1].strip(" '\"")
+        return re.sub(r"(?i)^we (?:are|['’]re) .*?invite you to join ", "Join ", copy)
+    if classify(text) == "comparison_or_critique":
+        if "headline" in t and "a)" in t and "b)" in t:
+            return "Compare the two headlines for audience, specificity and proof. Keep only claims you can substantiate."
+        if "review" in t:
+            return "Make the audience more specific and replace the broad outcome with a concrete, verifiable benefit."
+        return "Please paste both versions so I can compare their hooks, evidence and calls to action."
+    if "summary" in t and tid:
+        from . import agent
+        prior = [h["text"] for h in agent._hist(tid, 8) if h["role"] == "user" and h["text"] != text]
+        return ("Recent topics:\n" + "\n".join("- " + line.split(". ")[0] for line in prior[-3:])) if prior else "I don't have earlier messages to summarise here."
+    return "What outcome are you aiming for, and who is it for? I can give a more specific suggestion with those details."

@@ -87,6 +87,8 @@ def follow_kind(text):
 
 def kind(text):
     """'booking' | 'website' | 'landing' | 'optin' | 'sales' | None for a chat message."""
+    from . import intent_gate
+    if intent_gate.inline(text): return None
     pk = page_kind(text)
     if pk: return pk
     from . import ask_shape

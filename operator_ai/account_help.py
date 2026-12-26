@@ -19,6 +19,8 @@ STUCK = ' If that does not work, press the "I\'m stuck" button and support will 
 
 
 def answer(text):
+    from . import intent_gate
+    if intent_gate.inline(text): return None
     t = (text or "").strip()
     if not t or len(t) > 220 or "\n" in t or "[Attached " in t: return None
     short = len(t.split()) <= 6

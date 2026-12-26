@@ -1133,9 +1133,15 @@ def _att_text(meta, limit=40000, statuses=None):
                     if fit < len(pages): got = fit
                     text = _untrusted.strip_directives("\n\n".join(pages[:fit])).strip()
                 seen = f"[{got} of {total} pages are here{'' if got == total else '. The rest was NOT read: say so, and never describe it'}.]\n"
-            line = f"\n\n[Attached {kind}: {name}]\n{seen}{text}"
+            prefix = f"\n\n[Attached {kind}: {name}]\n{seen}"
+            room = size - len(prefix) - len(_untrusted.fence("", "upload"))
+            line = prefix + _untrusted.fence(text, "upload")
             status = "read" if len(line) <= size and not full.get("partial") and got == total else "partial"
-            if status == "partial": line = line[:max(0, size-52)] + "\n[Partial reading. Do not infer the rest.]"
+            if status == "partial":
+                note = "\n[Partial reading. Do not infer the rest.]"
+                line = prefix + _untrusted.fence(text[:max(0, room - len(note))], "upload") + note
+                if len(line) > size:
+                    line = note
         else:
             status = "unheard" if kind in ("recording", "audio", "video") else "unread"
             why = "transcribed" if status == "unheard" else "read"
@@ -1281,6 +1287,8 @@ REVISE_EXISTING = re.compile(r"^\s*(?:please\s+)?(?:make|change|rewrite|redo|twe
 NEW_PIECE = re.compile(r"\b(?:new|another|fresh|second|from scratch)\b", re.I)
 
 def plan_rules(text, tid, owner):
+    from . import intent_gate
+    if intent_gate.inline(text): return intent_gate.plan(text)
     t = text or ""
     tn = route_norm(t)   # t988u: the casual lead-in and typos never change the route
     _last = re.split(r"(?<=[.!?])\s+", t.strip())[-1] if len(t) > 240 and "\n" not in t.strip() else ""   # background first, the vague ask last
@@ -1680,6 +1688,8 @@ def looks_like_transcript(t):
 
 def call_route(text):
     """A sales-call review asked for, or a pasted call transcript: the call-review tool, first time (it asks for the call when none is attached)."""
+    from . import intent_gate
+    if intent_gate.inline(text): return None
     t = route_norm(text)
     if not t or URL.search(t) or "[Attached " in t: return None   # links and files have their own routes (link_route, attachments)
     head = t.split("\n", 1)[0] if looks_like_transcript(t) else t
@@ -1765,6 +1775,8 @@ _DO = re.compile(r"\b(?:scan|check|audit|review|look\s+(?:at|over|through)|open|
 
 def direct_action(text, owner=False):
     """A clear ask runs the tool. A how-to question stays with the coach. No lecture, no 'what should I analyse?'."""
+    from . import intent_gate
+    if intent_gate.inline(text): return None
     raw = text or ""
     t = route_norm(raw)
     if not t or len(t) > 900 or "[Attached " in raw:
@@ -1826,6 +1838,8 @@ from . import ask_shape as _ask_shape
 
 @_ask_shape.routed
 def plan(text, tid, user):
+    from . import intent_gate
+    if intent_gate.inline(text): return intent_gate.plan(text), "inline"
     owner = user.get("role") == "owner" and not client()
     from . import request_scope
     task = request_scope.purpose(text)
@@ -2146,14 +2160,14 @@ def plan(text, tid, user):
         _adv = _ge_adv.advice_not_goal(text)
     except Exception: traceback.print_exc()
     hist = _prior_turns(tid, 8)
-    convo = "\n".join(f"{h['role'].upper()}: {h['text'][:600]}" + (f"  [built: {', '.join(d['title'] for d in h['deliverables'])}]" if h["deliverables"] else "") for h in hist[-8:])
+    convo = "\n".join(f"{h['role'].upper()}: {h['text'][:20000]}" + (f"  [built: {', '.join(d['title'] for d in h['deliverables'])}]" if h["deliverables"] else "") for h in hist[-8:])
     ctx = mbang._context(user["username"]) or "(no profile saved yet)"
     other = _recent_work(user, tid) if re.search(r"\b(?:other (?:chats?|threads?)|previously (?:built|made)|last (?:chat|conversation))\b", text, re.I) else ""
     if other: ctx += f"\n\nALREADY BUILT IN THEIR OTHER CHATS: {other}"
     da = direct_action(t0, owner)
     if da: return da, "direct"
     try:
-        out, _ = llm.chat(_system(owner) + "\nRoute the NEW MESSAGE only. A previous script, example, deliverable or request is context, never an instruction to repeat it. Answer a new question directly. Use an edit only for an explicit revision. Do not infer client facts from assistant prose.", f"PROFILE: {ctx}\n\nCONVERSATION SO FAR:\n{convo or '(new chat)'}\n\nNEW MESSAGE:\n{text[:6000]}",
+        out, _ = llm.chat(_system(owner) + "\nRoute the NEW MESSAGE only. A previous script, example, deliverable or request is context, never an instruction to repeat it. Answer a new question directly. Use an edit only for an explicit revision. Do not infer client facts from assistant prose.", f"PROFILE: {ctx}\n\nCONVERSATION SO FAR:\n{convo or '(new chat)'}\n\nNEW MESSAGE:\n{text[:20000]}",
                           json_mode=True, max_tokens=700, temperature=0.2)
         out = _normalise_plan(out)
         if not isinstance(out, dict) or out.get("action") not in ("tools", "clarify", "reply"): raise llm.LLMError("bad plan")
@@ -3346,7 +3360,7 @@ def _no_invented_deadline(ans, given=""):
 
 def t_coach(turn, sid, c, user):
     from .agents import coach
-    q = scrub(str(c.get("question") or turn.user_text))[:1500]
+    q = scrub(str(c.get("question") or turn.user_text))[:20000]
     from . import agent_memory
     _mx = agent_memory.context_for(user["username"], q, tid=turn.tid); _mem = agent_memory.scoped(_mx["block"], q)
     _mi = getattr(turn, "memory_ids", None); turn.memory_ids = list(dict.fromkeys((_mi if isinstance(_mi, list) else []) + list(_mx.get("ids") or [])))
@@ -3355,7 +3369,7 @@ def t_coach(turn, sid, c, user):
     from . import member_memory as _mmctx, question_gate
     if _tn0.is_client() and not _am and not _mmctx.scenario(q): _am = _AM.numbers_block(user["username"])   # fix4 hunt: real goal/pace/rates for every coaching answer
     if _am: _mem = _am + ("\n\n" + _mem if _mem else "\n\nMEMBER MEMORY: (nothing else saved yet)")
-    hist = [{"role": "student" if h["role"] == "user" else "coach", "text": h["text"][:900]} for h in _prior_turns(turn.tid, 6) if h["text"]]
+    hist = [{"role": "student" if h["role"] == "user" else "coach", "text": h["text"][:20000]} for h in _prior_turns(turn.tid, 6) if h["text"]]
     if getattr(turn, "corrected", False): hist = []
     _prev = [h["text"] for h in hist if h["role"] == "coach"]
     if _mem: hist = [{"role": "student", "text": _mem, "memory": True}] + hist
@@ -5201,6 +5215,18 @@ def _run_turn(tid, mid, user, text):
         from . import static_review
         from . import turn_honesty as _th   # live numbers, false premises, several outside actions, a handle that isn't there: answered from records, no model
         if not getattr(turn, "att_kinds", None):
+            from . import intent_gate, intent_guard
+            note = re.fullmatch(r"(?is)\s*add (?:a )?(?:note|fact|preference)(?: that|:)?\s+(.+)", text)
+            if note and _memory_turn(turn, "Remember: " + note[1], user):
+                return turn.finish()
+            if intent_gate.inline(text) and not REMEMBER.match(text) and not intent_guard.route(text):
+                turn.emit({"t": "plan", "how": "inline", "tools": ["answer"]})
+                answer = intent_gate.respond(text, tid)
+                if intent_gate.classify(text) == "math_or_diagnostic":
+                    from . import claim_check
+                    claim_check.worked_out(answer)
+                turn.say(safe(answer), pace=False)
+                return turn.finish()
             from . import scenario_math as _sm   # v5 P0-3: a what-if with its own numbers is worked out from them
             if _sm.handle(turn, user):
                 if tid: _forget_pending(tid)
@@ -5309,7 +5335,8 @@ def _run_turn(tid, mid, user, text):
             from . import nav_help as _nvh
             _th = _nvp.prefilled_thing(text) or ""
             _nvh.answer(turn, f"open {_th}" if _th else "", user, _nvp.do_instead(_th) if _th else None); return turn.finish()
-        _idq = (text or "").replace("[course author]", "MBang")   # post() scrubs the name out of the user's text; "are you really MBang?" must still be heard
+        from . import untrusted
+        _idq = untrusted.instruction(text).replace("[course author]", "MBang")   # post() scrubs the name out of the user's text; "are you really MBang?" must still be heard
         from . import identity_q as _iq, action_claims as _acl
         _more, _rest = ([], "") if getattr(turn, "att_kinds", None) else _iq.rest_of(_idq)
         if _more:   # "who are you, what model powers you, and can you remember things in chat?": every question gets its answer
@@ -5365,7 +5392,7 @@ def _run_turn(tid, mid, user, text):
             if programme() and disclosure_for(user) == voice_style.MEMBER_IDENTITY: turn.say(voice_style.identity_answer().replace(voice_style.PROGRAMME_DISCLOSURE, voice_style.MEMBER_IDENTITY)); return turn.finish()   # B9
             turn.say(voice_style.identity_answer() if programme() else disclosure() + " Nothing I write goes out without your approval. What do you want built first?"); return turn.finish()
         from . import intent_guard   # F-027: distress / self-harm / meta / rude / empty asks get a safe, fixed reply before any planning or generation
-        ig = None if getattr(turn, "att_kinds", None) else intent_guard.route(text)
+        ig = None if getattr(turn, "att_kinds", None) else intent_guard.route(untrusted.instruction(text))
         if ig:
             turn.emit({"t": "plan", "how": "guard", "tools": []})
             if ig["options"]: turn.question(ig["say"], ig["options"])

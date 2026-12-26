@@ -59,10 +59,16 @@ def forget(user, what=None):
         for x in cur:
             if x.get("id") not in ids: member_memory.delete(user, x["id"])
     return len(cur) - len(keep)
-def context(user, limit=600):
+def context(user, limit=600, subject=None):
     from . import memory_facts
     out, n = [], 0
-    for x in reversed(memory_facts.own(items(user))):   # a client's figures are never the member's own (items 14, 15)
+    rows = items(user)
+    if subject:
+        key = memory_facts.canon(subject)
+        rows = [x for x in rows if memory_facts.canon(memory_facts.client_of(x)) == key]
+    else:
+        rows = memory_facts.own(rows)
+    for x in reversed(rows):   # a client's figures are never the member's own (items 14, 15)
         if n + len(x["fact"]) > limit: break
         f = memory_facts.cut(x["fact"])[0] or x["fact"]   # lines saved with an instruction in them (item 7) are read without it
         out.append(f); n += len(f) + 2

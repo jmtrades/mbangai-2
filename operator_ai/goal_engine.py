@@ -2692,6 +2692,8 @@ def _future_deadline(iso, today=None):
 def route_chat(text, tid, user):
     """agent.plan() hook: (plan, 'fast') when this message is an outcome request for the closed-loop engine, else None (the older task runner
     and every other route keep their phrasings). Checked BEFORE goals.route_chat in agent.py, so it yields to that router's own matches."""
+    from . import intent_gate
+    if intent_gate.inline(text): return None
     t = re.sub(r"\s+", " ", str(text or "")).strip()
     if len(t) > 240 and "\n" not in str(text or "").strip() and "[Attached " not in t:
         # 15 Dec next round: two paragraphs of background, then "Can you get me more clients?": the ask is the last sentence

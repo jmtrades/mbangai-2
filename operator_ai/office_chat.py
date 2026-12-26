@@ -35,8 +35,8 @@ def _their_figures(t, user):
     u = (user or {}).get("username")
     return bool(memory_facts.intent(t, u)) or memory_facts.names_other(t, u)
 R_BOARD = re.compile(r"\b(?:board\s*pack|board\s+(?:report|update|deck|meeting\s+pack)|investor\s+(?:update|report|letter|memo)|shareholder\s+(?:update|letter)|monthly\s+update\s+for\s+(?:my\s+)?(?:investors|board|shareholders|partners))\b", re.I)
-R_TEAM = re.compile(r"\b(?:who(?:'s| is| are)?\s+(?:on|in)\s+(?:my|the|our)\s+team|team\s+directory|my\s+team(?:\s+list)?\s*\??$|who(?:'s| is)\s+(?:off|out|away|on holiday|on leave)|who\s+(?:handles|owns|looks after|does|is responsible for)\b)", re.I)
-R_OFF = re.compile(r"^\s*(?:mark\s+|put\s+|log\s+|note\s+(?:that\s+)?|record\s+(?:that\s+)?)?([A-Z][\w'-]+(?:\s+[A-Z][\w'-]+)?)\s+(?:is|will be|'s|as)\s+(?:off|out|away|on holiday|on leave|on annual leave|unavailable)\b(.*)$", re.I)
+R_TEAM = re.compile(r"\b(?:who(?:'s| is| are)?\s+(?:on|in)\s+(?:my|the|our)\s+team|team\s+directory|my\s+team(?:\s+list)?\s*\??$|who(?:'s| is)\s+(?:off|out(?! of (?!office\b))|away|on holiday|on leave)|who\s+(?:handles|owns|looks after|does|is responsible for)\b)", re.I)
+R_OFF = re.compile(r"^\s*(?:mark\s+|put\s+|log\s+|note\s+(?:that\s+)?|record\s+(?:that\s+)?)?([A-Z][\w'-]+(?:\s+[A-Z][\w'-]+)?)\s+(?:is|will be|'s|as)\s+(?:off|out(?! of (?!office\b))|away|on holiday|on leave|on annual leave|unavailable)\b(.*)$", re.I)
 R_DIR_ADD = re.compile(r"\badd\s+(.+?)\s+to\s+(?:my\s+|the\s+)?(?:team\s+directory|team\s+list|directory)\b(.*)$", re.I)
 R_BIZ = re.compile(r"\b(?:save|store|remember|set|use|update)\b[^.?!\n]{0,40}\b(?:as\s+)?(?:my\s+)?business\s+(?:profile|info|details)\b|^\s*my\s+business(?:\s+is)?\s*[:\-]|^\s*(?:here'?s|this is)\s+my\s+business\b|\bmy\s+offer\s+is\b[^.?!\n]{3,}\b(?:for|to)\b[^.?!\n]{3,}[£$€]\s?\d", re.I)
 R_APP_LOGIN = re.compile(r"\b(?:add|put|turn on|switch on|enable|require|need|make|let|give)\b[^.?!\n]{0,60}\b(?:log ?ins?|sign[- ]?ins?|sign[- ]?ups?|passwords?|access codes?|private|log in|sign in|access)\b[^.?!\n]{0,60}\b(?:app|mini[- ]?app|tool|calculator|tracker|quiz|checklist|form|planner)\b|\b(?:app|mini[- ]?app|tool|calculator|tracker|quiz|checklist|form|planner)\b[^.?!\n]{0,40}\b(?:log ?ins?|sign[- ]?ins?|private|password)\b", re.I)
@@ -61,6 +61,8 @@ def _bigger_ask(t):
     except Exception: return False
 
 def route(turn, text, user, tid=None):
+    from . import intent_gate
+    if intent_gate.inline(text): return None
     t = (text or "").strip()
     if not t or len(t) > 900 or "[Attached " in t: return None
     try:   # t988u live 300: a pasted VSL saying "stuck at the same revenue" is a review, never the pipeline / revenue readout

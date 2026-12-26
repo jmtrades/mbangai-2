@@ -26,6 +26,8 @@ def _uname(user): return (user or {}).get("username") if isinstance(user, dict) 
 
 def fast(text, tid, user):
     """The plan for a multi-step research ask, or None. Called from agent.plan."""
+    from . import intent_gate
+    if intent_gate.inline(text): return None
     if not RA.enabled(): return None
     t = (text or "").strip()
     if not t or len(t) > 400 or not _uname(user) or not ASK.search(t) or NOT.search(t): return None

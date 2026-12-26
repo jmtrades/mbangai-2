@@ -322,7 +322,7 @@ PROG_QUICK = ("\nThe SOURCES are lessons from the member's own training programm
 
 def t_quick_answer(turn, sid, c, user):
     from . import llm, config, tools, guardrails, voice_style
-    q = agent.scrub(turn.user_text)[:600]
+    q = agent.scrub(turn.user_text)[:20000]
     from . import tenancy as _ten
     turn.step(sid, label="Searching your knowledge" if _ten.is_client() else "Searching the lessons", tool="quick_answer", status="running")
     from . import advice_math as _AM
@@ -444,7 +444,10 @@ def t_scaling_plan(turn, sid, c, user):
             from . import agent as _ag
             said = {**said, **_ag._plan_numbers(turn.user_text, carry, c.get("miss"))}
         except Exception: traceback.print_exc()
-    nums = {**base, **SP.parse(agent_memory.context(user["username"], 1200), prof), **carry, **said}
+    from . import memory_facts
+    target = memory_facts.find(user["username"], turn.user_text)
+    facts = agent_memory.context(user["username"], 1200, subject=target[0] if target else None)
+    nums = {**({} if target else base), **SP.parse(facts, {} if target else prof), **carry, **said}
     if said.get("sales") and nums.get("price") and not said.get("revenue"):   # "12 clients a month" + the price on file
         nums["revenue"] = said["sales"] * nums["price"]
         if not said.get("goal"): nums["goal"] = nums["revenue"] * 2; nums["goal_assumed"] = True

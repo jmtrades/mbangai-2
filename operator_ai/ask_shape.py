@@ -341,5 +341,8 @@ def routed(fn):
 
     @functools.wraps(fn)
     def plan(text, tid, user):
+        from . import intent_gate
+        if intent_gate.inline(text):
+            return fn(text, tid, user)
         return _pause_live(text) or route(text, user) or _numbers(text) or mini_app(text) or _week(text) or _pipeline(text) or _instead_of_menu(guard(fn(text, tid, user), text), text)
     return plan
