@@ -155,6 +155,11 @@ def descriptor(name, strict=False):
     w = [x.strip(".'\u2019-") or "a" for x in re.findall(r"[A-Za-z0-9&.'\u2019-]+", str(name or ""))]
     return bool(w) and all((_MARKET if strict else _LABELS).fullmatch(x) for x in w)
 
+def _display_brand(brand):
+    """Normalize the legacy register-page placeholder on new and stored pages."""
+    return "Your business" if brand == "Your programme" else brand
+
+
 def page_copy(kind, c):
     """The copy a visitor sees (v5 P1-6). Pages saved before this fix are healed as they are drawn: every question shown has an answer, and a market label is not shown as the brand."""
     c = dict(c or {}); rows = [x for x in c.get("faq") or [] if isinstance(x, dict) and str(x.get("q") or "").strip() and str(x.get("a") or "").strip()]
@@ -162,6 +167,7 @@ def page_copy(kind, c):
         std = _rules_copy("webinar", "", {}, {}, "")["faq"][:2]; have = " ".join(str(x["q"]).lower() for x in rows)
         rows += [x for x, k in zip(std, ("free", "replay")) if k not in have][:max(0, 2 - len(rows))]
     c["faq"] = rows
+    if c.get("brand"): c["brand"] = _display_brand(c["brand"])
     if c.get("brand") and descriptor(c["brand"], strict=True):
         c["brand"] = next((n for n in (_signup_name(), _tenant_name()) if n and not descriptor(n)), "Your business")
     return c
@@ -279,7 +285,8 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
     if not out.get("brand") or _generic(out["brand"]) or len(out["brand"]) > 48 or descriptor(out["brand"]):
         t0 = re.split(r"[:|–—]| (?:That|Which|Who|To|For|So) ", title or "")[0].strip()
         out["brand"] = ("" if _generic(t0) or len(t0) > 48 or descriptor(t0) else _clean(t0, 60)) or _clean(str(prof.get("business_name") or prof.get("brand") or ""), 60) \
-        or next((_clean(str(prof.get(k)), 48) for k in ("offer", "mechanism") if prof.get(k) and len(str(prof.get(k))) <= 48 and not descriptor(prof.get(k))), "") or _ask_brand(ask) or _signup_name() or _tenant_name() or "Your business"
+        or next((_clean(str(prof.get(k)), 48) for k in ("offer", "mechanism") if prof.get(k) and len(str(prof.get(k))) <= 48 and not descriptor(prof.get(k))), "") or _ask_brand(ask) or _signup_name() or _tenant_name() or "Your programme"
+        out["brand"] = _display_brand(out["brand"])
     try:   # fix3 #3: a member's own pages carry their business name, not an offer phrase the AI picked ("Free Whitening Consult")
         from . import tenancy
         bn = _clean(str(prof.get("business_name") or ""), 60)

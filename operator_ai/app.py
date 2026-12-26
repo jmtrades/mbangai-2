@@ -817,7 +817,7 @@ def _clean_saved_answer(r):
         a0 = o["answer"]
         a = voice_style.human(a0)
         if not re.sub(r"(?:\[S?\d+\]|\s|[.,;:])+", "", a):   # nothing left but citation refs
-            a = voice_style.NEUTRAL_NO_ANSWER if tenancy.is_client() else voice_style.NO_ANSWER
+            a = "This saved reply doesn’t show whether anyone flagged it for follow-up. Bring your numbers to your next call."
         else:   # Package 03: the read-time clean-up never drops a negation, opt-out, condition, price or retention rule of the saved answer
             try:
                 from . import meaning_guard
