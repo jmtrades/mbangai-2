@@ -62,7 +62,7 @@ def _bigger_ask(t):
 
 def route(turn, text, user, tid=None):
     from . import intent_gate
-    if intent_gate.inline(text): return None
+    if intent_gate.inline(text, user): return None
     t = (text or "").strip()
     if not t or len(t) > 900 or "[Attached " in t: return None
     try:   # t988u live 300: a pasted VSL saying "stuck at the same revenue" is a review, never the pipeline / revenue readout
@@ -471,6 +471,12 @@ def _fmt_range(o):
     a, b = datetime.fromisoformat(o["from"]), datetime.fromisoformat(o["to"])
     return f"{a:%a} {a.day} {a:%b}" + ("" if a == b else f" to {b:%a} {b.day} {b:%b}")
 
+def assigned(people, task):
+    return [p for p in people if task.strip().casefold() in {
+        area.strip().casefold() for area in re.split(r"[,;\n]", p.get("owns") or "") if area.strip()
+    }]
+
+
 def team_turn(turn, text, user):
     turn.step("td", label="Reading your team directory", tool="team_directory", status="running")
     ppl = directory(user); turn.step("td", status="done")
@@ -480,7 +486,7 @@ def team_turn(turn, text, user):
         return True
     m = re.search(r"who\s+(?:handles|owns|looks after|does|is responsible for)\s+(.+?)[?.!]*$", text, re.I)
     if m:
-        q = m.group(1).lower(); hits = [p for p in ppl if q.split()[0] in (p.get("owns", "") + " " + p.get("title", "")).lower()]
+        q = m.group(1).lower(); hits = assigned(ppl, q) or [p for p in ppl if q.split()[0] in (p.get("owns", "") + " " + p.get("title", "")).lower()]
         turn.say(("\n".join(f"- **{p['name']}**{' (' + p['title'] + ')' if p.get('title') else ''}: {p.get('owns') or 'no area set'}" + (" · off today" if p["off_today"] else "") for p in hits))
                  if hits else f"No one in the directory is down as owning \"{m.group(1)}\". Say \"add <name> to my team directory as <role>, handles {m.group(1)}\" to set it.")
         return True

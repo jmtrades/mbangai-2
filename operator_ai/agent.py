@@ -5284,7 +5284,7 @@ def _run_turn(tid, mid, user, text):
             note = re.fullmatch(r"(?is)\s*add (?:a )?(?:note|fact|preference)(?: that|:)?\s+(.+)", text)
             if note and _memory_turn(turn, "Remember: " + note[1], user):
                 return turn.finish()
-            if intent_gate.inline(text) and not REMEMBER.match(text) and not intent_guard.route(text):
+            if intent_gate.inline(text, user) and not REMEMBER.match(text) and not intent_guard.route(text):
                 call = intent_gate.plan(text)["calls"][0]
                 turn.emit({"t": "plan", "how": "inline", "tools": [call["tool"]]})
                 if call["tool"] == "written_copy":

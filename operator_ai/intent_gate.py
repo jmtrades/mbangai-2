@@ -49,8 +49,15 @@ def classify(text):
     return ""
 
 
-def inline(text):
-    return classify(text) in INLINE
+def inline(text, user=None):
+    kind = classify(text)
+    if kind == "coaching_question" and user and user.get("role") in ("owner", "coach"):
+        match = re.fullmatch(r"(?i)\s*who (?:handles|is responsible for) ([^?.!\n]{1,100})[?.! ]*", text)
+        if match:
+            from . import office_chat
+            if office_chat.assigned(office_chat.directory(user), match[1]):
+                return False
+    return kind in INLINE
 
 
 _SUBJECTS = re.compile(r"\b(two|three|[2-9])[- ]+(?:short |email |short email )?subject lines\b", re.I)
