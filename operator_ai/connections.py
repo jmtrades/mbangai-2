@@ -596,6 +596,8 @@ def badge(cid, have=None, tested=None):
         return {"state": "not_connected", "tone": "warn", "text": "Not connected: " + re.sub(r"^needs Your ", "add your ", needs(cid))}
     try: expired = _flag(cid) == "refresh_failed"
     except Exception: expired = False
+    if expired and refresh_unavailable(cid):
+        return {"state": "error", "tone": "warn", "text": "Provider problem, try later"}
     if expired:   # sweep t981u: the sign-in could not be renewed; say so and offer Reconnect instead of a stale "Connected"
         return {"state": "reconnect", "tone": "warn", "text": "Sign-in expired: reconnect this account"}
     if not tested:
@@ -819,6 +821,8 @@ def test(cid, by):
         if (int((v.get(GEN_KEY) or {}).get(cid) or 0) != started_gen or _flag(cid, v) == "revoked"
                 or (previous.get("started_at") or previous.get("ts") or 0) > started_at):
             return changed()
+        if ok and refresh_unavailable(cid, v):
+            ok, msg, _hk = False, "The account was readable, but the provider did not respond during renewal. Check again later.", "provider_problem"
         v.setdefault("_tests", {})[cid] = {
             "ok": bool(ok), "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "ts": time.time(),
             "started_at": started_at, "message": msg, "health": _hk or ("working" if ok else "needs_setup"),
@@ -853,6 +857,19 @@ def _bump(v, cid):
 def generation(cid):
     """Integer that moves on every save()/clear() of this connection in THIS tenant's vault (0 = never saved)."""
     return int((_load().get(GEN_KEY) or {}).get(canon(cid)) or 0)
+def refresh_unavailable(cid, v=None):
+    """Only transport failures reported by the refresh worker are retryable here.
+    Keep the underlying lifecycle flag and backoff intact, including HTTP errors.
+    """
+    vault = _load() if v is None else v
+    flag = (vault.get(STATE_KEY) or {}).get(canon(cid)) or {}
+    return (flag.get("state") == "refresh_failed" and flag.get("by") == "oauth-refresh"
+            and bool(re.fullmatch(
+                r"(?:ReadTimeout|ConnectTimeout|Timeout|TimeoutError|ConnectionError|ConnectionResetError|"
+                r"ConnectionRefusedError|ConnectionAbortedError|NameResolutionError|gaierror) \(attempt \d+\)",
+                str(flag.get("reason") or ""))))
+
+
 def _flag(cid, v=None):
     st = ((v if v is not None else _load()).get(STATE_KEY) or {}).get(canon(cid)) or {}
     return st.get("state")
@@ -883,6 +900,8 @@ def add_notice(cid, kind, text, by="system"):
     """Owner notification about a grant (e.g. revoked by the provider). Stored in the vault (per tenant), bounded, no values."""
     with writing():
         v = _load(); ns = v.setdefault(NOTICE_KEY, [])
+        if kind == "refresh_failed" and refresh_unavailable(cid, v):
+            text = "The provider could not be reached during renewal. Check again later."
         ns.append({"cid": cid, "kind": kind, "text": str(text)[:300], "at": time.time(), "by": by, "read": False})
         del ns[:-50]; _save(v)
     db.audit(by, "connection_notice", f"connection:{cid}", kind)

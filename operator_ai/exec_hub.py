@@ -212,6 +212,8 @@ def conn_block(cid, stamp, mode="live", now=None):
             flag = ((v.get(connections.STATE_KEY) or {}).get(cid) or {}).get("state")
         except Exception: _sw.note("exec_hub.conn_block_refresh")
     if flag == "revoked": return f"the {lab} connection was revoked or disconnected after it was approved"
+    if flag == "refresh_failed" and connections.refresh_unavailable(cid, v):
+        return f"the {lab} provider is temporarily unavailable. Try again later"
     if flag == "refresh_failed": return f"the {lab} sign-in expired after it was approved (the token refresh failed)"
     m = (v.get("_oauth") or {}).get(cid) or {}
     try: exp = float(m.get("expires_at") or 0)
