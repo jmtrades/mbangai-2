@@ -36,10 +36,20 @@ _OUTBOUND = re.compile(r"^\s*(?:send|draft|email|text|book|schedule|post|publish
 INLINE = {"negated_build", "small_copy_ask", "math_or_diagnostic", "comparison_or_critique", "coaching_question"}
 
 
+def draft_only_request(text):
+    """A trailing no-send instruction limits the draft, and isn't part of its body."""
+    if not re.match(r"(?i)^(?:please )?draft\s+(?:(?:an?|the|some)\s+)?(?:follow[- ]?ups?|e-?mails?|texts?|sms)\b", text):
+        return text
+    return re.sub(r"(?i)(?:[.!]\s+|,\s*|\s+but\s+)(?:please\s+)?(?:don['’]?t|do not) send(?: (?:it|them|anything))?[.! ]*$", "", text)
+
+
 def classify(text):
     t = (text or "").strip()
     if not t or "[Attached " in t:
         return ""
+    draft = draft_only_request(t)
+    if t != draft and not _NEGATED.search(draft) and not _SMALL.search(draft):
+        return "explicit_outbound_action"
     for kind, rx in (("negated_build", _NEGATED), ("comparison_or_critique", _COMPARE),
                      ("math_or_diagnostic", _DIAGNOSTIC), ("small_copy_ask", _SMALL),
                      ("coaching_question", _COACH), ("explicit_workspace_readout", _READ),

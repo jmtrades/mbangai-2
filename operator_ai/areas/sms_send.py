@@ -115,6 +115,8 @@ def _body(first, rest):
 
 
 def _explicit(text):
+    from ..intent_gate import draft_only_request
+    text = draft_only_request(text or "")
     m = re.fullmatch(
         r"\s*(?:please\s+)?(?:(?:send|draft|write)\s+(?:a\s+)?(?:follow[- ]?up\s+)?)?"
         r"(?:text|sms)(?: message)?(?: to)?\s+(?:(?:my )?(?:demo )?(?:lead|contact) )?"

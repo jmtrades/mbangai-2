@@ -459,6 +459,8 @@ def chat(X):
     R_UNSUB = re.compile(r"\b(?:unsubscribe|stop emailing|don'?t email|never email)\b[^.?!\n]{0,40}@", re.I)
 
     def _draft(user, text, n=1):
+        from ..intent_gate import draft_only_request
+        text = draft_only_request(text or "")
         direct = re.search(r"@\S+\s+(?:and\s+)?(ask (?:if|whether)|saying|that|say|to say)\s+(.+)", text or "", re.I | re.S)
         if direct and n == 1:
             body = direct[2].strip()
