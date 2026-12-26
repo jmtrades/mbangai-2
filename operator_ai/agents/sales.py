@@ -455,7 +455,7 @@ def shape_reply(a, tg, tier, slots, ai_body=None, book=None):
     return polish("\n".join([target_line(tg), diag, mech, f"If {channel} aren't the focus this quarter, ignore this.", _ask(slots, tier)]))
 
 def brand(a):
-    return (a.get("brand") or "").strip() or "your business"
+    return (a.get("brand") or "").strip() or "your programme"
 def source_line(a):
     """Line 2: the diagnosis, tied to what the lead told us."""
     return play(a)[3]
