@@ -1659,7 +1659,7 @@ def _best_practice(question, r=None, history=None, search_q=None, src_lang="en")
         ns = [n["text"] for n in nm]
         if r is not None: r.method_n = len(ns); r.method_cites = []; r.method_texts = list(ns); r.method_used = False; r.not_covered = None
         if ns and r: r.note(f"Member method layer: {_pl.n(len(ns), 'method note')} used as private guidance.")   # t936u: progress events reach the member; no citation wording
-        mtxt = ((member_method.CITE_PROMPT + member_method.prompt_notes(nm)) if cite else (member_method.PROMPT + member_method.fmt(ns))) if ns else ""
+        mtxt = ((member_method.CITE_PROMPT + member_method.prompt_notes(nm, include_titles=True)) if cite else (member_method.PROMPT + member_method.fmt(ns))) if ns else ""
         sysp = CLIENT_BP_PROMPT if client else BP_PROMPT
         from .. import question_gate
         if question_gate.coach_question(sq):

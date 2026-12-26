@@ -444,6 +444,13 @@ hub.area("platform_send", "Email sent for you", "email_send", {
     mode_fn=_platform_mode, hidden=True)
 
 # ------------------------------------------------------------------ chat
+def _email_memory_lines(facts):
+    """Use the offer facts resolved for this request, never the raw memory log."""
+    return {field: facts[key] for field, key in (
+        ("audience", "niche"), ("price", "price"), ("promise", "promise")
+    ) if facts.get(key)}
+
+
 def chat(X):
     R_SEND = re.compile(r"\b(?:send|email)\b[^.?!\n]{0,60}\b[^@\s]+@[^@\s]+\.[a-z]{2,}", re.I)
     R_SEQ = re.compile(r"\b(?:start|send|run|launch|set up)\b[^.?!\n]{0,30}\b(?:email )?(?:sequence|follow[- ]?up emails|drip)\b", re.I)
@@ -464,7 +471,7 @@ def chat(X):
         try:   # t214: the profile row is often empty for a new member; use what they told us (Get started answers, memory, tenant name)
             from ..roles import core as _c; f = _c.facts(user["username"], text)
             biz = biz or (f.get("business") or "")[:60]; offer = offer or ("" if f["offer"] == "your programme" else f["offer"][:160])
-            extra = {"audience": f.get("niche"), "price": f.get("price"), "promise": f.get("promise")}
+            extra = _email_memory_lines(f)
         except Exception: _sw.note("areas.email_send._draft")
         if not biz:
             try: from .. import tenancy as _tn; biz = str((_tn.current() or {}).get("name") or "")[:60]
@@ -477,7 +484,7 @@ def chat(X):
             if llm.available():
                 raw = llm.chat(f"Write {n} short plain-text emails as JSON {{emails:[{{subject, body, day}}]}} (day = days after the first, first is 0). "
                                "Honest, specific, no income or results claims, no guarantees, no urgency or scarcity, no fake familiarity. Sign off with the business name. "
-                               "Follow the requested topic exactly, retaining names, dates and times. 'known' is private background about the sender: never mention other industries, other types of "
+                               "Follow the requested topic exactly, retaining names, dates and times. Never mention other industries, other types of "
                                "customer, the sender's other work or past clients in an email, and never say the sender 'also' sells or works with anyone else.",
                                json.dumps({"business": biz, "offer": offer, "request": topic, **{k: v for k, v in extra.items() if v}}, default=str), json_mode=True, max_tokens=1200)
                 raw = raw[0] if isinstance(raw, tuple) else raw

@@ -255,12 +255,14 @@ def cites_on():
     except Exception:
         return False
 
-CITE_PROMPT = ("\n\nPrivate notes. Answer in ONE voice and never name any person or identify the source. "
+CITE_PROMPT = ("\n\nPROGRAMME NOTES (private). Answer in ONE voice and never name any person or identify the source. "
                "Use only relevant information. Paraphrase it, marking supported points with their [S#] reference. "
                "Do not cite a point that isn't in the notes.\n")
 
 
-def prompt_notes(notes):
+def prompt_notes(notes, *, include_titles=False):
+    if include_titles:
+        return fmt_cite(notes)
     return "".join(f"\n[S{i}] {note['text']}" for i, note in enumerate(notes, 1))
 
 
