@@ -340,7 +340,7 @@ def run(pid, request, user, _started=None, score=None):
                 out, _ = llm.chat(sysm, f"REQUEST: {request}\nTHEIR BUSINESS: {ctx or 'not given: use [placeholders]'}", json_mode=True, max_tokens=2400, temperature=0.4)
                 r.llm_used.append(f"playbook:{pid}")
                 if isinstance(out, dict) and len(out.get("sections") or []) >= 2: return out, True
-            except llm.LLMError as e: r.note(llm.friendly(e))
+            except llm.LLMError as e: r.note(llm.member_visible_fallback(e))
         return _offline(pb, request, ctx), False
     d, ai = r.tool("write_deliverable", {"playbook": pid, "ai": bool(llm.available() or llm._proxied())}, write, plan_idx=1, summarize=lambda o: {"sections": len(o[0].get("sections") or []), "ai": o[1]})
     if ai and _client():

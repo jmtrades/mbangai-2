@@ -916,7 +916,7 @@ def write(skill, request, ev, ctx_line, r=None, pbx=""):
             if r is not None: r.llm_used.append(f"mbang:{skill['key']}")
             return out, True
         except llm.LLMError as e:
-            if r is not None: r.note(llm.member_visible_fallback(e) if tenancy.is_client() else llm.friendly(e))
+            if r is not None: r.note(llm.member_visible_fallback(e))
             from . import copy_gate
             # launch v2 CP-02: a failed model call degrades to the cited programme draft below, never a refusal
     from . import copy_gate
@@ -1827,7 +1827,7 @@ def revise(did, instruction, user, mode="edit", _started=None):
                                        summarize=lambda o: {"changes": len(o[1])})
         r.llm_used.append("revise")
     except llm.LLMError as e:   # the targeted edit failed (often a long piece + broad instruction): write a full new version instead
-        r.note(llm.friendly(e)); new, changes, summary = None, [], ""
+        r.note(llm.member_visible_fallback(e)); new, changes, summary = None, [], ""
     if not changes:   # a broad instruction the replacements couldn't place: do a full rewrite with it instead of failing
         r.note("That change touches the whole piece, so I'm writing a full new version with it.")
         try: out = revise(did, instr, user, "rewrite", None)

@@ -697,6 +697,7 @@ class Turn:
         """Stream a model answer through the meaning guard. `fallback` doubles as the facts the answer must keep (its opt-outs, 'nothing
         was sent', budgets, prices): a stream or a retry that drops one gets it back at the end. -> the text shown (guarded)."""
         g = Turn.guard(self, fallback, post)
+        llm._ended(None)
         try:
             for piece in llm.stream(system, user, max_tokens=max_tokens, **({"model": model} if model else {})):
                 if getattr(self, "halt", False): raise Stopped()   # a stop lands now, even while the guard holds an unfinished sentence
@@ -704,6 +705,11 @@ class Turn:
                 if out: Turn._put(self, g, out)
         except llm.LLMError:
             if not g.raw.strip(): return Turn.say(self, fallback, post=post)
+            self.stream_interrupted = True
+        if llm.interrupted() or getattr(self, "stream_interrupted", False):
+            self.stream_interrupted = True
+            out = g.feed("\n\nResponse cut off — no credits charged.")
+            if out: Turn._put(self, g, out)
         out = g.flush()
         if out: Turn._put(self, g, out)
         try:   # C-11: a pricing question answered without any amount ends with a range worked from their own typed price
@@ -733,6 +739,7 @@ class Turn:
         """t984u live: a cited web answer's figures stay through the whole-reply re-checks too (the sourced text joins the member text
         for this finish only), and its amounts keep their sources' currency (no ad-budget relabel)."""
         from . import fallback as _fb
+        if getattr(self, "stream_interrupted", False): status = "error"
         _fb.KEEP_SLOTS.set(bool(self.__dict__.get("keep_slots")))
         src = self.__dict__.get("_sourced_text")
         if not src: return Turn._finish(self, status)
@@ -5652,7 +5659,7 @@ def _run_turn(tid, mid, user, text):
             except Exception as e:
                 from . import ops_alerts
                 ops_alerts.failure_event("reply_tool", e)
-                turn.step(sid, status="error", label=f"{_lab(c['tool'])} didn't finish", detail=safe(llm.friendly(e))[:200] if isinstance(e, llm.LLMError) else "Nothing was sent or lost. Ask again and I'll rerun this part.")
+                turn.step(sid, status="error", label=f"{_lab(c['tool'])} didn't finish", detail=safe(llm.member_visible_fallback(e))[:200] if isinstance(e, llm.LLMError) else "Nothing was sent or lost. Ask again and I'll rerun this part.")
                 return {"tool": c["tool"], "error": True}
         for i, c in enumerate(calls):
             if p.get("launch") and i > 0 and len(calls) - i > 1 and all(x.get("tool") in LAUNCH_PAR_TOOLS for x in calls[i:]):
@@ -5670,7 +5677,7 @@ def _run_turn(tid, mid, user, text):
                 r = _call_tool(turn, sid, c, user)
             except Exception as e:
                 traceback.print_exc()
-                turn.step(sid, status="error", label=f"{_lab(c['tool'])} didn't finish", detail=safe(llm.friendly(e))[:200] if isinstance(e, llm.LLMError) else "Nothing was sent or lost. Ask again and I'll rerun this part.")
+                turn.step(sid, status="error", label=f"{_lab(c['tool'])} didn't finish", detail=safe(llm.member_visible_fallback(e))[:200] if isinstance(e, llm.LLMError) else "Nothing was sent or lost. Ask again and I'll rerun this part.")
                 r = {"tool": c["tool"], "error": True}
                 try:   # sweep 15 Dec: a build with no real draft says exactly that, once (it read "didn't finish" twice)
                     from . import outbound_filter as _ofx

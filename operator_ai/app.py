@@ -1791,7 +1791,7 @@ def queue_revise(qid: int, p: dict = Body(...), u=Depends(_queue_user)):
         o = json.loads(out) if isinstance(out, str) else out
         nb = str((o or {}).get("body") or "").strip()
     except Exception as e:
-        raise HTTPException(503, "AI didn't answer this time, so nothing was changed. " + (llm.friendly(e) if hasattr(llm, "friendly") else ""))
+        raise HTTPException(503, "AI didn't answer this time, so nothing was changed. " + llm.member_visible_fallback(e))
     if not nb or nb == (item.get("body") or "").strip(): raise HTTPException(503, "AI didn't produce a change this time, so nothing was changed. Try rewording the instruction.")
     from .agent import _clean_keep_refs
     try: nb = _clean_keep_refs(nb, "outreach") or nb
