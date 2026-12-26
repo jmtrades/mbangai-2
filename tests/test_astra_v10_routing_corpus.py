@@ -56,3 +56,9 @@ def test_in_chat(i, want, signed_up, monkeypatch):
     assert want in msg["text"].lower()
     assert "When are they off" not in msg["text"] and "team directory" not in msg["text"]
     assert "build" not in tools_run(msg)
+
+
+@pytest.mark.parametrize("kind", ["note", "preference", "reminder", "fact"])
+def test_note_is_not_client(kind):
+    from operator_ai.areas.clients import _entity_add
+    assert _entity_add(f"Add a {kind} that DEMO Sarah prefers mornings") is None
