@@ -3,6 +3,8 @@ A what-if built from the member's own numbers is arithmetic. It needs no ad acco
 then each rate in turn, then revenue and ROAS. Only the numbers in the message are used; a missing one is named, never assumed."""
 import re
 
+from . import turn_amounts
+
 _CUE = re.compile(r"\b(?:if|what\s+if|assum(?:e|ing)|suppos(?:e|ing)|imagine|hypothetical(?:ly)?|scenario|let(?:'|\u2019)?s\s+say|say\s+(?:i|we|my|it|a|an|the|[$\u00a3\u20ac]?\d)|"
                   r"would\s+(?:i|we|it|that|this|my)|could\s+(?:i|we)|how\s+many\s+\w+\s+would)\b", re.I)
 _AT_CPL = re.compile(r"\bat\s+(?:an?\s+)?[$\u00a3\u20ac]\s?\d[\d,.]*\s*(?:cpl|cost\s+per\s+lead|(?:per|a|/)\s*lead)\b", re.I)
@@ -11,9 +13,11 @@ _REAL = re.compile(r"\b(?:pull|fetch|live|yesterday|why\s+(?:did|has|have|is|are
 _MONEY = r"(?P<cur>[$\u00a3\u20ac])\s?(?P<n>\d[\d,]*(?:\.\d+)?)\s?(?P<k>k\b|m\b)?"
 _CPL = (re.compile(_MONEY + r"\s*(?:cpl\b|cost\s+per\s+lead|(?:per|a|/)\s*lead\b|leads\b)", re.I),
         re.compile(r"\b(?:cpl|cost\s+per\s+lead)\s*(?:is|of|at|=|:|around|about|was)?\s*" + _MONEY, re.I))
-_SPEND = (re.compile(r"\b(?:spend(?:ing)?|budget|ad\s+spend|invest(?:ing)?|put(?:ting)?|run(?:ning)?)\b\s*(?:is|of|at|=|:|about|around|in)?\s*" + _MONEY, re.I),
+_SPEND = (re.compile(r"\b(?:spend(?:s|ing)?|budget|ad\s+spend|invest(?:ing)?|put(?:ting)?|run(?:ning)?)\b\s*(?:is|of|at|=|:|about|around|in)?\s*" + _MONEY, re.I),
           re.compile(_MONEY + r"\s*(?:(?:/|a|per)\s?(?:day|week|month|mo)\b\s*)?(?:in|on|of|for)?\s*(?:meta|facebook|instagram|google|ad|ads|paid)\b", re.I))
-_PRICE = (re.compile(_MONEY + r"\s*(?:\w+[- ]){0,2}?(?:offer|program(?:me)?|package|product|service|course|price|deal|retainer|client\s+value|average\s+sale|coaching)\b", re.I),
+_PRICE = (re.compile(r"\b(?:clos(?:e|es|ed)|each|sold|sell|priced)\s+(?:at|for)\s+" + _MONEY, re.I),
+          re.compile(_MONEY + r"\s*each\b", re.I),
+          re.compile(_MONEY + r"\s*(?:\w+[- ]){0,2}?(?:offer|program(?:me)?|package|product|service|course|price|deal|retainer|client\s+value|average\s+sale|coaching)\b", re.I),
           re.compile(r"\b(?:offer|price|priced|program(?:me)?|package|product|deal|charge|charging|sell(?:ing)?\s+(?:it\s+)?(?:for|at)|aov|client\s+(?:is\s+)?worth)\s*(?:is|of|at|=|:|for|price)*\s*" + _MONEY, re.I))
 _PER = re.compile(r"^\s*(?:/|a|per)\s?(day|week|month|mo)\b", re.I)
 _RATE = {"book": re.compile(r"\bbook(?:ed|ing|ings|s)?\b", re.I), "show": re.compile(r"\bshow(?:s|ing|ed)?\b|\battend(?:ance|s)?\b", re.I),
@@ -39,13 +43,13 @@ def _rates(t):
         lo = pcts[i - 1][1] if i else 0; hi = pcts[i + 1][0] if i + 1 < len(pcts) else len(t)
         after = [k for a, _b, k in words if e <= a < min(hi, e + 40)]; before = [k for a, _b, k in words if max(lo, s - 40) <= a < s]
         k = (after[:1] or before[-1:]) if number_first else (before[-1:] or after[:1])
-        if k and k[0] not in out and 0 < v <= 100: out[k[0]] = v / 100
+        if k and k[0] not in out and 0 <= v <= 100: out[k[0]] = v / 100
     return out
 
 
 def numbers(text):
     """-> {spend, per, cpl, price, book, show, close, cur} with only what the message says."""
-    t = " ".join((text or "").split()); out = {}
+    t = turn_amounts.normalize(text or ""); out = {}
     cpl, m = _money(_CPL, t)
     if m: out["cpl"] = cpl; out["cur"] = m.group("cur"); t = t[:m.start("cur")] + " " * (m.end() - m.start("cur")) + t[m.end():]
     spend, m = _money(_SPEND, t)
@@ -56,7 +60,7 @@ def numbers(text):
         t = t[:m.start("cur")] + " " * (m.end("n") - m.start("cur")) + t[m.end("n"):]
     price, m = _money(_PRICE, t)
     if m: out["price"] = price; out.setdefault("cur", m.group("cur"))
-    out.update(_rates(" ".join((text or "").split())))
+    out.update(_rates(re.sub(r"\d+(?:\.\d+)?%\s+refunds?\b", "", t, flags=re.I)))
     return out
 
 
@@ -78,9 +82,9 @@ def compute(f):
     if not f.get("spend") or not f.get("cpl"): return {}
     out = {"leads": f["spend"] / f["cpl"]}; at = out["leads"]
     for k, name in (("book", "booked"), ("show", "held"), ("close", "clients")):
-        if not f.get(k): return out
+        if f.get(k) is None: return out
         at = out[name] = at * f[k]
-    out["cost_per_client"] = f["spend"] / at
+    if at: out["cost_per_client"] = f["spend"] / at
     if f.get("price"): out["revenue"] = at * f["price"]; out["roas"] = out["revenue"] / f["spend"]
     return out
 
@@ -89,6 +93,7 @@ def answer(text, default_currency="$"):
     """The worked answer, or '' when the message is not a what-if with enough numbers to work anything out."""
     if not is_hypothetical(text) or not _ASKS.search(text or ""): return ""
     if re.search(r"\b(?:write|draft|build|create|make|generate|script|email|page|calculator)\b", text or "", re.I): return ""
+    if turn_amounts.mixed(text): return turn_amounts.EXCHANGE
     f = numbers(text); per100 = not f.get("spend") and bool(f.get("cpl")) and any(f.get(k) for k in _RATE) and bool(_CUE.search(text or ""))
     if per100: f = {**f, "spend": 100 * f["cpl"]}   # no budget given: worked per 100 leads, and said so
     r = compute(f)
@@ -103,6 +108,9 @@ def answer(text, default_currency="$"):
     if "clients" in r: steps.append(f"Clients: {_n(r['held'])} \u00d7 {pc('close')} = **{_n(r['clients'])}**")
     if "revenue" in r:
         steps += [f"Revenue: {_n(r['clients'])} \u00d7 {m(f['price'])} = **{m(r['revenue'])}**", f"ROAS: {m(r['revenue'])} \u00f7 {m(f['spend'])} = **about {r['roas']:.1f}x**"]
+        note = turn_amounts.adjustment(text, r["revenue"], f["price"], m)
+        if note: steps.append(note)
+    if r.get("clients") == 0: steps.append("Ad cost per client is undefined with no clients.")
     if "cost_per_client" in r: steps.append(f"Ad cost per client: {m(f['spend'])} \u00f7 {_n(r['clients'])} = **{m(r['cost_per_client'])}**")
     if per100: per = " from every 100 leads"
     if "clients" in r:
@@ -111,9 +119,9 @@ def answer(text, default_currency="$"):
     if "roas" in r: head = f"Based on the numbers you gave, that works out at {got} and a ROAS of **about {r['roas']:.1f}x**."
     elif "clients" in r: head = f"Based on the numbers you gave, that works out at {got}."
     else: head = "Based on the numbers you gave, here is how far they go."
-    missing = [w for k, w in (("book", "booking rate"), ("show", "show rate"), ("close", "close rate"), ("price", "offer price")) if not f.get(k)]
+    missing = [w for k, w in (("book", "booking rate"), ("show", "show rate"), ("close", "close rate"), ("price", "offer price")) if f.get(k) is None]
     if missing: tail = "To take it further I need your " + (missing[0] if len(missing) == 1 else ", ".join(missing[:-1]) + " and " + missing[-1]) + "."
-    else: tail = "You can't sign part of a client, so expect some months to land just under that and some just over. This is a projection from your figures, not a result. It counts ad spend only, not delivery costs, fees or refunds."
+    else: tail = "You can't sign part of a client, so expect some months to land just under that and some just over. This is a projection from your figures, not a result. ROAS uses gross revenue and ad spend only."
     return head + "\n\n" + "\n".join("- " + s for s in steps) + "\n\n" + tail
 
 

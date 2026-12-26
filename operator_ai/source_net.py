@@ -58,6 +58,8 @@ def coverage(sentence, own=""):
     """The language code when this sentence says our material does not cover something, else None."""
     s = sentence or ""
     if not _HINT.search(s) or _YOUR_REFUSAL.search(s): return None
+    if re.match(r"(?i)^\s*(?:your|our|my|their|(?:your|our|my) client['’]s)\s+(?:course|programme|lessons?|modules?)\b", s):
+        return None
     for c in _ORDER:
         strong, weak, neg = _COVER[c]
         m = strong.search(s) or weak.search(s)

@@ -165,6 +165,7 @@ def _claim(n, ctx):
         if m and not _ADVICE.search(n[:m.start()]) and not (lab == RESULT and _own_offer(n, m.start(), m.end())): return lab
     # Billing tickets and numeric field labels aren't promises to buyers.
     guarantees = re.sub(r'(?i)"refunds?"\s*:|\brefund requests?\b', "", n)
+    guarantees = re.sub(r"(?i)\b(?:doesn['’]t|does not|don['’]t|do not)\s+(?:include|mention|offer|cover)\s+(?:a\s+)?refunds?\b", "", guarantees)
     if (_GUAR.search(guarantees) or _GUAR2.search(guarantees)) and not ctx["guarantee"] and not _DISCLAIM.search(n) and not n.rstrip().endswith("?"): return GUARANTEE
     scarcity = re.sub(r"""(?i)\b(?:drop|remove|delete|cut|avoid) (?:the )?['"‘“]limited spots!?['"’”]?""", "", n)
     scarcity = re.sub(r"(?i)\bend on the (?:product|checkout|landing) page\b", "", scarcity)

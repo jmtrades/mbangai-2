@@ -3,19 +3,21 @@ should we fix first?' The member brought the counts, so this is arithmetic: ever
 account, no stored pipeline. Only the numbers in the message are used and a missing one is named, never assumed."""
 import re
 
+from . import turn_amounts
+
 _N = r"(?P<n>\d[\d,]*)(?!\s?[%\d])(?!\.\d)"
 _ADJ = r"(?:\s+(?!and\b|at\b|for\b|of\b|to\b|with\b|per\b|a\b)[a-z][\w-]*){0,2}?"
 _COUNTS = (   # in the order people move through them
     ("clicks", r"(?:link\s+)?clicks?|(?:page\s+)?visitors?"),
     ("leads", r"leads?|enquir(?:y|ies)|inquir(?:y|ies)|opt-?ins?"),
-    ("registrants", r"registrants?|registrations?|registered|sign[- ]?ups?|signed\s+up"),
+    ("registrants", r"registrants?|registrations?|register(?:ed)?|sign[- ]?ups?|signed\s+up"),
     ("booked", r"booked(?:\s+(?:in|a\s+call))?|bookings?|(?:booked|scheduled)\s+(?:sales\s+|strategy\s+|discovery\s+)?calls?|calls?\s+booked|appointments?"),
-    ("attendees", r"attendees?|attended|show(?:ed)?[- ]?ups?|showed(?:\s+up)?|turned\s+up|came(?:\s+(?:live|on))?|joined(?:\s+live)?|calls?\s+(?:held|taken)|(?:held|taken)\s+calls?|live\s+viewers?"),
+    ("attendees", r"attendees?|attended|show(?:ed)?[- ]?ups?|showed(?:\s+up)?|turn(?:ed)?\s+up|live|came(?:\s+(?:live|on))?|joined(?:\s+live)?|calls?\s+(?:held|taken)|(?:held|taken)\s+calls?|live\s+viewers?"),
     ("closes", r"deals?|sales?(?!\s+calls?)|closes?|closed|clients?|customers?|buyers?|bought|signed(?!\s+up)|enrol(?:led|ments?)|won"),
 )
 _CLOSED_FRONT = re.compile(r"\b(?:closed|signed|won|sold(?:\s+to)?|enrolled|converted|landed)\s+(?:just\s+|only\s+|about\s+)?" + _N, re.I)
 _BOOKED_FRONT = re.compile(r"\b(?:booked|scheduled)\s+(?:just\s+|only\s+|about\s+)?" + _N + r"\s+(?:\w+\s+)?(?:calls?|appointments?)\b", re.I)
-_PRICE = re.compile(r"(?P<cur>[$\u00a3\u20ac])\s?(?P<n>\d[\d,]*(?:\.\d+)?)\s?(?P<k>k\b)?(?=\s*(?:each|apiece|a\s+(?:deal|client|sale|head|pop|seat)|per\s+(?:deal|client|sale|customer|seat|person))\b)"
+_PRICE = re.compile(r"(?P<cur>[$\u00a3\u20ac])\s?(?P<n>\d[\d,]*(?:\.\d+)?)\s?(?P<k>k\b)?(?=\s*(?:offer|each|apiece|a\s+(?:deal|client|sale|head|pop|seat)|per\s+(?:deal|client|sale|customer|seat|person))\b)"
                     r"|\b(?:at|for|paying|worth|priced\s+at|offer\s+(?:is|at|of)|price\s+(?:is|of|was))\s+(?P<cur2>[$\u00a3\u20ac])\s?(?P<n2>\d[\d,]*(?:\.\d+)?)\s?(?P<k2>k\b)?(?!\s*(?:/|a|per)\s?(?:day|week|month|mo|lead|click)\b)", re.I)
 # What the message must ask for: a rate, a total or a diagnosis worked out of those counts.
 _ASKS = re.compile(r"\b(?:show(?:[- ]?up)?|close|closing|conversion|booking|attendance|win|sales|sign[- ]?up)\s+(?:rates?|ratio|percentages?|%)|\bconver(?:sion|t(?:ed|s)?)\b|"
@@ -34,7 +36,8 @@ def _int(s): return int(s.replace(",", ""))
 
 def figures(text):
     """-> {"clicks", "leads", "registrants", "booked", "attendees", "closes": int, "price": float, "cur": str}, only what the message says."""
-    t = " ".join(str(text or "").split()); out = {}
+    t = re.sub(r"\b(?:nobody|no one)\s+bought\b", "0 bought", turn_amounts.normalize(text or ""), flags=re.I)
+    out = {}
     m = _PRICE.search(t)
     if m:
         out["price"] = float((m.group("n") or m.group("n2")).replace(",", "")) * (1000 if (m.group("k") or m.group("k2")) else 1)
@@ -56,7 +59,7 @@ def asks(text):
     """The message brings its own counts (two or more, or one with a price) and asks for a rate, a total or what to fix. Such a message is
     never a request to open the stored pipeline, nor to review a piece of work ("show rate" is not "rate this")."""
     t = str(text or "")
-    if not t or len(t) > 1500 or "[Attached " in t or not _ASKS.search(t): return False
+    if not t or len(t) > 1500 or "[Attached " in t or not (_ASKS.search(t) or re.search(r"\bwhy\s*\?", t, re.I)): return False
     f = figures(t); n = sum(1 for k, _ in _COUNTS if k in f)
     return n >= 2 or (n == 1 and "price" in f)
 
@@ -72,7 +75,10 @@ def compute(f):
     out = []
     def rate(label, a, b):
         if f.get(b) and a in f and f[a] <= f[b]: out.append((label, a, b, f[a] / f[b]))
-    if "attendees" in f: rate("Show rate", "attendees", next((k for k in ("registrants", "booked", "leads") if k in have), ""))
+    if "attendees" in f and "booked" in f and "registrants" in f:
+        rate("Show rate from booked calls", "attendees", "booked")
+        rate("Show rate from registrations", "attendees", "registrants")
+    elif "attendees" in f: rate("Show rate", "attendees", next((k for k in ("registrants", "booked", "leads") if k in have), ""))
     if "booked" in f: rate("Booking rate", "booked", next((k for k in ("leads", "registrants", "clicks") if k in have), ""))
     if "leads" in f: rate("Lead rate", "leads", "clicks")
     if "registrants" in f: rate("Sign-up rate", "registrants", "clicks")
@@ -116,15 +122,19 @@ def answer(text, default_currency="\u00a3"):
     if not asks(text) or _MAKE.search(text or ""): return ""
     f = figures(text)
     if f.pop("twice", None): return ""
+    if turn_amounts.mixed(text): return turn_amounts.EXCHANGE
     rates = compute(f)
-    revenue = f["closes"] * f["price"] if f.get("closes") and f.get("price") else None
+    revenue = f["closes"] * f["price"] if "closes" in f and "price" in f else None
     if not rates and revenue is None: return ""
     from .advice_math import money as _m
     money = lambda x: _m(x, f.get("cur") or default_currency)
     lines = [f"- {label}: {f[a]:,} \u00f7 {f[b]:,} = **{_pct(f[a], f[b])}**" for label, a, b, _v in rates]
     if revenue is not None: lines.append(f"- Total revenue: {f['closes']:,} \u00d7 {money(f['price'])} = **{money(revenue)}**")
+    if revenue is not None:
+        note = turn_amounts.adjustment(text, revenue, f["price"], money)
+        if note: lines.append("- " + note)
     out = "From the numbers you gave:\n\n" + "\n".join(lines)
-    if re.search(r"\brevenue\b|\bhow\s+much\b", text, re.I) and revenue is None: out += "\n\nFor the revenue I also need " + ("the price of each deal." if f.get("closes") else "how many you closed and the price of each deal.")
+    if re.search(r"\brevenue\b|\bhow\s+much\b", text, re.I) and revenue is None: out += "\n\nFor the revenue I also need " + ("the price of each deal." if "closes" in f else "how many you closed and the price of each deal.")
     if _FIX.search(text):
         fix = _first_fix(f, rates, money)
         if fix: out += "\n\n" + fix

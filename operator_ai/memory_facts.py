@@ -43,6 +43,10 @@ def _ordered(sentence): return bool(_INSTRUCTION.match(sentence)) or all(_INSTRU
 
 def cut(text):
     """-> (the text without what was asked of the assistant, a task that was tacked on or "")."""
+    if re.match(r"(?i)^\s*(?:remember|note|keep in mind)\b", text or ""):
+        split = re.search(r"(?i)(?:(?<=[.!?])\s+|[,;]\s+|\s+(?=then\b))((?:also|then)\s+(?:what|when|why|where|how|can|should|could|write|draft|make|give|create|show|plan)\b.*)$", text, re.S)
+        if split:
+            return cut(text[:split.start()])[0], split[1].strip()
     kept, task = [], ""
     for i, s in enumerate(x for x in _SENTENCES.split(str(text or "").strip()) if x.strip()):
         if _ordered(re.sub(r"^\W*remember\b\W*", "", s, flags=re.I) or s): continue
@@ -95,11 +99,13 @@ def _clauses(fact):
 
 
 # ---------------------------------------------------------------- a client's facts
-LABELS = ("offer", "offer details", "revenue", "show rate", "close rate", "booking rate", "conversion rate", "ad spend", "goal")
+LABELS = ("city", "bottleneck", "offer", "offer details", "revenue", "show rate", "close rate", "booking rate", "conversion rate", "ad spend", "goal")
 _CLIENT_WORD = r"(?:(?:my|our|the|this|that)\s+)?(?:(?:new|other|current|biggest|latest|first|old|existing)\s+)?client"
 _AFTER_NAME = (r"(?:just|now|currently|recently|finally|has|have|had|is|are|was|were|does|do|did|makes?|made|making|charges?|charged|charging|raised|raises|increased|lowered|dropped|cut|changed|updated|moved|hit|hits|reached|went|grew|sells?|spends?|"
                r"wants?|needs?|runs?|gets?|got|closes?|books?|earns?|brings?|turns?|offers?|works?|likes?|loves?|hates?|prefers?|never|always|signed|launched|started|stopped|uses?|serves?|helps?|lost|won|in|based|with|who|whose|that|which)")
 _TITLED = whose_fact._NAME
+_IS_CLIENT = re.compile(rf"^(?P<n>{_TITLED})\s+(?i:is\s+(?:a|my|our)\s+client)\b")
+_FOR_UPDATE = re.compile(rf"^(?i:for)\s+(?P<n>{_TITLED}),?\s+(?i:update|change|correct)\b")
 _NAMED = re.compile(rf"\b(?i:{_CLIENT_WORD})\s*(?i:(?:is\s+)?(?:called|named)\s+|[:,]\s*)?(?P<n>{_TITLED})")
 _NAMED_LOW = re.compile(rf"\b(?:my|our)\s+(?:new\s+)?client\s+(?:called\s+|named\s+)?(?P<n>(?!{_AFTER_NAME}\b)[a-z][\w&'’-]*(?:\s+(?!{_AFTER_NAME}\b)[a-z][\w&'’-]*){{0,3}}?)(?=\s+(?:now\s+|just\s+)?(?:does|makes|charges|has|is|raised|hit|sells|spends|wants|went|closes)\b)")
 _UPDATE = re.compile(rf"\b(?i:update|news|change|changes)\s+(?i:on|about|for|from|to)\s+(?i:{_CLIENT_WORD}\s+)?(?P<n>{_TITLED})")
@@ -130,6 +136,8 @@ _REV = r"(?:revenue|turnover|sales|mrr|income|takings)"
 _OFFER = r"(?:offer|price|prices|pricing|fee|fees|retainer|package|programme|program|service)"
 _UP = r"(?:(?:is|are|was|=|:|of|at|to|now|goes?|went|up|down|from|sits?|has|have|gone|been|raised|increased|changed|dropped|moved|costs?|priced|currently|about|around|roughly|just|over)\s*)*"
 _FIELDS = (
+    ("city", re.compile(r"^(?i:in|based in|located in)\s+([A-Z][\w’-]*(?:\s+[A-Z][\w’-]*){0,3})$")),
+    ("bottleneck", re.compile(r"^(?:bottleneck\s*(?:is|:)?\s+(.+)|((?:low|poor|weak)\s+(?:show[- ]?up|close|conversion|booking)\s+rate))$", re.I)),
     ("offer", re.compile(rf"\b{_OFFER}\b(?:\s+price)?\W{{0,3}}{_UP}(?P<v>{_AMOUNT})|\b(?:charg(?:es?|ed|ing)|sells?\s+(?:it|this|that|them|for|at)(?:\s+(?:for|at))?)\s+(?:(?:now|clients?|customers?|about|around|people|each|them)\s+)*(?P<v2>{_AMOUNT})|(?P<v3>{_AMOUNT})\s+(?:offer|retainer|package|fee)\b", re.I)),
     ("goal", re.compile(rf"\b(?:goal|target)\b\W{{0,3}}{_UP}(?P<v>{_AMOUNT})|\b(?:wants?|aim(?:s|ing)|plans?|hop(?:es|ing)|trying)\s+(?:to\s+(?:hit|reach|get\s+to|make|do)|for)\s+(?P<v2>{_AMOUNT})", re.I)),
     ("ad spend", re.compile(rf"\b(?:ad\s+(?:spend|budget)|adspend)\b\W{{0,3}}{_UP}(?P<v>{_AMOUNT})|\bspend(?:s|ing)?\s+(?:about\s+|around\s+)?(?P<v2>{_AMOUNT})(?=[^,.;]{{0,20}}\bads?\b)|(?P<v3>{_AMOUNT})\s+(?:in\s+|on\s+)?(?:ad\s+spend|ads)\b", re.I)),
@@ -168,7 +176,7 @@ def _whole_note(body, notes):
 
 def _split_name(text):
     """-> (name, the words about them) for the first named client, else ("", "")."""
-    for rx in (_UPDATE_YOU, _UPDATE, _NAMED, _NAMED_LOW, _STARTS):
+    for rx in (_FOR_UPDATE, _IS_CLIENT, _UPDATE_YOU, _UPDATE, _NAMED, _NAMED_LOW, _STARTS):
         for m in rx.finditer(text):
             n = _name(m["n"])
             if rx is _NAMED and m[0][0] == "C" and re.search(r"[A-Z][\w&'’-]*\s+$", text[:m.start()]): continue   # "DEMO Client Northstar": part of the name
@@ -202,7 +210,7 @@ def client_of(row):
     if k.startswith("client:"): return str(row.get("text") or row.get("fact") or "").split(":", 1)[0].strip()
     if k or row.get("source") == "auto": return ""
     t = str(row.get("fact") or row.get("text") or "")
-    for rx in (_NAMED, _NAMED_LOW):
+    for rx in (_IS_CLIENT, _FOR_UPDATE, _NAMED, _NAMED_LOW):
         m = rx.search(t)
         if m and _name(m["n"]): return _name(m["n"])
     return ""
@@ -282,7 +290,7 @@ def save(user, fact):
     from . import member_memory as mm
     fact = re.sub(r"\s+", " ", cut(fact)[0]).strip().rstrip(".")
     if len(fact) < 3: raise ValueError(NOTHING)
-    f = client_facts(fact) if (_NAMED.search(fact) or _NAMED_LOW.search(fact) or _UPDATE.search(fact) or find(user, fact) and _STARTS.match(fact)) else None
+    f = client_facts(fact) if (_IS_CLIENT.match(fact) or _FOR_UPDATE.match(fact) or _NAMED.search(fact) or _NAMED_LOW.search(fact) or _UPDATE.search(fact) or find(user, fact) and _STARTS.match(fact)) else None
     if f and (f.fields or f.notes):
         name = save_client(user, f)
         return Saved(name, [described(f.fields, f.notes)], fact)
@@ -308,7 +316,7 @@ def _replace(user, key, nid):
 
 
 # ---------------------------------------------------------------- is this message about a named client's facts?
-_WORDS = (("offer", r"offers?|prices?|pricing|fees?|retainers?|charg(?:e|es|ing)"), ("revenue", r"revenue|turnover|sales|mrr|income|make|makes|making|earn|earns"), ("show rate", r"show(?:[- ]?up)?\s+rates?"), ("close rate", r"clos(?:e|ing)\s+rates?"),
+_WORDS = (("city", r"city|location"), ("bottleneck", r"bottleneck"), ("offer", r"offers?|prices?|pricing|fees?|retainers?|charg(?:e|es|ing)"), ("revenue", r"revenue|turnover|sales|mrr|income|make|makes|making|earn|earns"), ("show rate", r"show(?:[- ]?up)?\s+rates?"), ("close rate", r"clos(?:e|ing)\s+rates?"),
           ("booking rate", r"booking\s+rates?"), ("conversion rate", r"conversion\s+rates?"), ("ad spend", r"ad\s+(?:spend|budget)|spend(?:s|ing)?"), ("goal", r"goals?|targets?"))
 _ANY = "(?:" + "|".join(w for _, w in _WORDS) + ")"
 _KNOW = re.compile(rf"\b(?i:(?:what|anything|everything|all)\b[^?.!\n]{{0,40}}?\b(?:know|remember|recall|have|got|saved|stored)\b[^?.!\n]{{0,20}}?\b(?:about|on|for|of)|remind\s+me\s+(?:about|of)|(?:notes|facts|details|info(?:rmation)?)\s+(?:on|about|for))\s+(?i:{_CLIENT_WORD}\s+)?(?P<n>{_TITLED})")

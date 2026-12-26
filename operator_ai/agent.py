@@ -5533,6 +5533,13 @@ def _run_turn(tid, mid, user, text):
             except Exception: gs = None
             if gs is True: return turn.finish()
             if isinstance(gs, str) and gs.strip(): text = gs; turn.user_text = gs
+        if not do_here and REMEMBER.match(text) and not getattr(turn, "att_kinds", None):
+            from . import memory_facts
+            fact, follow = memory_facts.cut(text)
+            if follow and REMEMBER.match(fact) and _memory_turn(turn, fact, user):
+                turn.say("\n\n", pace=False)
+                text = re.sub(r"(?i)^(?:also|then)\s+", "", follow)
+                turn.raw_text = turn.user_text = text
         mem = None if do_here else _memory_turn(turn, text, user)
         if mem: return turn.finish()
         if do_here or named_play:   # straight to the planner (it builds the closest skill); the office shortcuts misread these as status questions

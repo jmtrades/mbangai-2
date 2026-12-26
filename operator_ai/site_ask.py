@@ -49,6 +49,9 @@ def page_kind(text):
     if ask_shape.review_paste(t): return None   # pasted copy to look at, not an order for a page
     t = ask_shape.before_paste(t)
     if not t or len(t) > 800 or "[Attached " in t or _Q.search(t) or _YES.match(t) or t.rstrip().endswith("?") and not VERB.search(t): return None
+    generic = re.match(r"(?i)^\s*(?:(?:can|could|would) you |please )?(?:put up|make|create|build|design|set up)\s+(?:me\s+)?(?:a|my|our|the)\s+page\s+(for|to sell|to promote)\s+", t)
+    if generic and not NOT_PAGE.search(re.sub(r"(?i)\b(?:my|our|the|an) audit\b", "", t)):
+        return "sales" if generic[1].lower() == "to sell" else "landing"
     m = PAGE.search(t)
     if not m or NOT_PAGE.search(ask_shape.without_offer_words(t)) or NOT_PAGE_VERB.search(t): return None
     if not (VERB.search(t) or _NOUN_ASK.search(t)): return None
