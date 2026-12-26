@@ -208,7 +208,7 @@ def start_followup(lead_id, by="chain"):
     L = db.q("SELECT * FROM chain_leads WHERE id=?", (lead_id,), one=True)
     if L["loop_id"]: return outreach_loop.get(L["loop_id"])
     a = json.loads(L["answers"] or "{}")
-    loop = outreach_loop.start({"prospect_id": f"lead-{lead_id}", "brand": (L["business"] or L["name"] or "your programme")[:80],
+    loop = outreach_loop.start({"prospect_id": f"lead-{lead_id}", "brand": (L["business"] or L["name"] or "your business")[:80],
                                 "observation": a.get("bottleneck") or "", "channel": "ads"}, by=by, queue_followups=True)
     db.x("UPDATE chain_leads SET loop_id=?, stage='followup_queued', updated=? WHERE id=?", (loop["id"], time.time(), lead_id))
     _ev(lead_id, "followup", "queued", {"loop_id": loop["id"], "queue_ids": [s["queue_id"] for s in loop["steps"]]})

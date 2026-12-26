@@ -139,7 +139,9 @@ def fill_placeholders(text, prof=None, place=True):
     # P0-2: a greeting merge field is not a gap to fill ("Hi [name]," shipped as "Hi Add: name,"): the greeting just loses the name
     text = re.sub(r"\b(Hi|Hey|Hello|Dear|Thanks|Thank you)\s+\[(?:first[ _]?name|name|their name|client name|lead name|prospect name)\]", r"\1", text, flags=re.I)
     if "[" not in text: return _place(text) if place and "_(add " in text else text
+    asked_for_proof = False
     def rep(m):
+        nonlocal asked_for_proof
         inner = m.group(1)
         if _REF.match(inner.strip()) or re.fullmatch(r"\d{1,3}\s*[-–]\s*\d{1,3}s", inner.strip()): return m.group(0)
         if inner.lower().startswith("http"): return m.group(0)
@@ -147,7 +149,11 @@ def fill_placeholders(text, prof=None, place=True):
         if _NOISE.match(inner): return ""
         if STAGE.match(inner): return f"_{inner.strip()}_"
         v = placeholder_value(inner, prof or {})
-        return v if v else _note_for(inner)
+        note = v or _note_for(inner)
+        if not v and "permissioned result" in note:
+            if asked_for_proof: return ""
+            asked_for_proof = True
+        return note
     out = _PH.sub(rep, text)
     return _place(out) if place and "_(add " in out else out
 

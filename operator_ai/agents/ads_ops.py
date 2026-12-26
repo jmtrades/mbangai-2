@@ -61,9 +61,9 @@ def run(account=None, brief=None, mode="diagnose", _started=None):
     try:
         out, _ = r.tool("llm.diagnose_and_create", {}, lambda: llm.chat(tools.persona("copy") + (
             "\nYou are the Ads Ops agent. Using the COURSE EVIDENCE [E#] as the rules (and EXTERNAL [X#] only as clearly labelled external best practice), "
-            "write a short diagnosis and 3 new test ad creatives for a Thunder Dome test. Creatives: no invented proof, results, guarantees, prices or fees; no dollar amounts at all; DEMO brand. "
+            "write a short diagnosis and 3 new test ad creatives for a Thunder Dome test. Creatives: no invented proof, results, guarantees, prices or fees; no dollar amounts at all. Use only the supplied business. If no brief is supplied, return an empty creatives array. "
             "JSON: {\"diagnosis\":\"markdown bullets with [E#]/[X#]\",\"creatives\":[{\"name\":..,\"headline\":..,\"primary_text\":..}]}"),
-            f"BRIEF: {brief or 'DEMO dental clinic lead-gen account'}\nDIAGNOSTICS: {json.dumps(diag)}\nSTRUCTURE ISSUES: {struct}\n\nCOURSE EVIDENCE:\n{tools.fmt_evidence(ev, 500)}\n\n{external.fmt(ext)}",
+            f"BRIEF: {brief or 'No brief supplied. Ask for the business and offer before writing creatives.'}\nDIAGNOSTICS: {json.dumps(diag)}\nSTRUCTURE ISSUES: {struct}\n\nCOURSE EVIDENCE:\n{tools.fmt_evidence(ev, 500)}\n\n{external.fmt(ext)}",
             json_mode=True, max_tokens=1300), plan_idx=3, summarize=lambda o: {"creatives": len(o[0].get("creatives", []))})
         r.llm_used.append("ads"); diagnosis, creatives = out.get("diagnosis", ""), out.get("creatives", [])[:3]
     except llm.LLMError:

@@ -397,13 +397,13 @@ TOPIC = {"no-show": "no-shows", "show": "no-shows", "attendance": "live attendan
          "unqualified": "unqualified calls", "find clients": "offers that don't book", "": "existing pipelines"}
 def followups(a, l1, tg=None):
     """Value-only follow-ups (house style): same line 1, ONE new offer each, statements only, nothing claimed as attached."""
-    if (tg or {}).get("member"):   # P9 #8: the member's own offer and audience, never "programmes like yours"
+    if (tg or {}).get("member"):   # P9 #8: the member's own offer and audience, never "businesses like yours"
         from .. import outreach_loop as _ol
         prof = _ol.member_profile() or {}
         from .. import followup_cadence as _fc   # G22: the shared cadence (default 3/7/14)
         return [_ol.draft_followup(tg.get("brand") or "", day=d, profile=prof)["body"] for d in _fc.days()]
     t = TOPIC.get(play(a)[0], "existing pipelines")
-    return [f"{l1}\nI mapped where {t} usually break for programmes like yours: three fixes, in order.\nReply 'map' and it's yours.",
+    return [f"{l1}\nI mapped where {t} usually break for businesses like yours: three fixes, in order.\nReply 'map' and it's yours.",
             f"{l1}\nI can run the model on your own numbers, kept conservative.\nReply 'model' and I'll send it.",
             f"{l1}\nLast note from me on this.\nIf it becomes a priority, reply 'clip' for a two-minute walkthrough on demo data."]
 
@@ -455,7 +455,7 @@ def shape_reply(a, tg, tier, slots, ai_body=None, book=None):
     return polish("\n".join([target_line(tg), diag, mech, f"If {channel} aren't the focus this quarter, ignore this.", _ask(slots, tier)]))
 
 def brand(a):
-    return (a.get("brand") or "").strip() or "your programme"
+    return (a.get("brand") or "").strip() or "your business"
 def source_line(a):
     """Line 2: the diagnosis, tied to what the lead told us."""
     return play(a)[3]
@@ -498,7 +498,7 @@ def target(a, tier="hot"):
 def target_line(tg):
     """Line 1: one statement, no questions or pleasantries. Qualified: the fixed range is the only $. Cold: no $ at all."""
     if tg.get("member_line"): return tg["member_line"]
-    b, ch = tg.get("brand") or "your programme", tg.get("channel") or "ads"
+    b, ch = tg.get("brand") or "your business", tg.get("channel") or "ads"
     return f"Let me help {b} grow through {ch}, starting with {tg['lever']}."   # P6 item 3: never an income figure
 
 LINE1 = re.compile(r"^Let me make [^$?\n]+ \$50k-\$100k a month through (?:ads|webinars), starting with [^$?\n]+\.$")
