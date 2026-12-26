@@ -1015,8 +1015,17 @@ def _check_setter(now):
 
 
 TICKS = [_check_setter, lambda now: expire_stale(now), _meta_expire, _spend_sweep, _health_sweep, _health_nightly]   # area functions run by the scheduler in each workspace: fn(now) -> int
+def recover_actions(now):
+    """A lost acknowledgement needs owner reconciliation, never another send."""
+    _init()
+    db.x("""UPDATE ex_actions SET status='unknown'
+            WHERE status='running' AND area IN ('email_send','sms_send','booking')
+              AND COALESCE(decided,created) < ?""", (now - 3600,))
+
+
 def tick(now=None):
     load_areas(); now = now or time.time(); n = 0
+    recover_actions(now)
     for f in TICKS:
         try: n += f(now) or 0
         except Exception as e: db.audit("exec_hub", "tick_failed", getattr(f, "__module__", "?"), f"{type(e).__name__}")

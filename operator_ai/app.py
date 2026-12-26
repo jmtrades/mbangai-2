@@ -2378,6 +2378,8 @@ async def _threads():
         while True:
             try:
                 n = _fa.sweep_stuck()
+                from . import creative_jobs
+                creative_jobs.sweep_stale()
                 if n: __import__("logging").getLogger("operator_ai.footage").warning("footage sweep refunded %d stuck package(s)", n)
             except Exception as e: __import__("logging").getLogger("operator_ai.footage").warning("footage sweep failed: %s", e)
             if _sd.wait(300): return
