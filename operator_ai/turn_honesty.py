@@ -211,7 +211,8 @@ def group_sends(text):
 
 def requested_actions(text):
     """The distinct outside actions one message asks for: [(key, connection id, matched words)]."""
-    t = text or ""; out = []
+    from . import untrusted
+    t = untrusted.instruction(text); out = []
     from . import scenario_math
     if scenario_math.is_hypothetical(t): return []   # "if I run $6k of ads at a $40 CPL" launches nothing
     if re.search(r"\b(?:write|draft|compose|prepare|outline|script|plan)\b", t, re.I) or re.match(r"\s*(?:how|should|can\s+i|could\s+i|what|why|when|is\s+it)\b", t, re.I): return []
