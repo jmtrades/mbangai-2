@@ -2,14 +2,18 @@
 import re
 
 _NEGATED = re.compile(
+    r"\b(?:avoid|without)\s+(?:building|making|creating|generating|sending|publishing|launching|posting)\b|"
+    r"\b(?:don['’]?t|do not)\s+want\b[^.?!\n]{0,50}\b(?:built|made|created|generated|published|sent)\b|"
+    r"\b(?:ne (?:crée[z]?|fais|faites|génère[z]?|construis|construisez|publie[z]?) pas|"
+    r"no (?:crees?|hagas?|publiques?|generes?|construyas?|envíes?)|لا (?:تنشئ|تبن|تكتب|ترسل))\b|"
     r"\b(?:don['’]?t|do not|never|no need to|without)\s+(?:want anything (?:built|made|created)|"
     r"(?:build|create|generate|make|send|publish|launch|post)(?:ing)?\b)|"
     r"\bjust (?:tell me|show me (?:an? |what ))", re.I)
 _SMALL = re.compile(
     r"\b(?:under|fewer than|less than|max(?:imum)?|no more than)\s+\d+[- ]+(?:words?|sentences?|lines?)\b|"
-    r"\b(?:just |only )?(?:one|two|three|[1-9])(?:[- ](?:short|cold|facebook|email|ad|numbered|line|sentence|primary|text)){0,5}"
+    r"\b(?:just |only )?(?:single|one|two|three|[1-9])(?:[- ](?:short|cold|facebook|email|ad|numbered|line|sentence|primary|text)){0,5}"
     r"[- ](?:headlines?|openers?|bios?|subject lines?|items?|primary text|ads? text)\b|"
-    r"^(?:please )?(?:make (?:this|it) shorter|shorten this|rewrite this|send me a summary|stop doing bullet points|"
+    r"^(?:please )?(?:make (?:this|it) shorter|shorten this|rewrite (?:this|the following)|send me a summary|stop doing bullet points|"
     r"give me an example|remind me what makes)\b|"
     r"^(?:i['’]m|i am|we['’]re) (?:building|creating|developing) (?:a |an )?(?:new )?offer\b|"
     r"\b(?:case study template I can send|(?:write|draft|make)(?: me)? (?:a |an )?(?:board|investor) update)\b", re.I)
@@ -101,11 +105,19 @@ def respond(text, tid):
     if "subject line" in t:
         n = re.search(r"\b([1-3]|two|three)\b", t)
         count = {"two": 2, "three": 3, "2": 2, "3": 3}.get(n[1] if n else "", 1)
+        if "webinar" in t:
+            return "\n".join(["Your invitation to join us for the next webinar",
+                              "What would you like us to cover at the webinar?",
+                              "Bring your questions to our upcoming webinar"][:count])
         return "\n".join(["Still interested?", "A quick follow-up", "What would help you decide?"][:count])
     if "refund" in t:
         return "Acknowledge the request and check the order and terms before promising a refund. Ask what went wrong."
     if "landing page" in t:
         return "Lead with the outcome, who it helps and one clear next step. Use a video only if it demonstrates something the headline cannot."
+    if "deals" in t:
+        return "Start with qualified prospects who already agreed to a next step. Check which ones are waiting for a reply, then compare booking, attendance and close rates."
+    if "motivation" in t:
+        return "Ask each client to choose one small task for today. Agree when to check in and how they will measure progress."
     if "hooks" in t or "good hook" in t:
         return "Try three hooks for the same offer: a common mistake, an unexpected comparison and a question your buyers often ask."
     topic = re.search(r"\bad (?:primary text |copy )?for (?:my|our|the) ([\w -]+)", text, re.I)

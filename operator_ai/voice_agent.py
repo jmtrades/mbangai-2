@@ -279,13 +279,15 @@ STEPS = [("goal", "Got it. If we fast-forward ninety days and this has worked, w
          ("timeline", "How soon do you want this sorted: straight away, in the next few months, or are you just looking around?"),
          ("decision", "If it looks like a fit, is anyone else involved in the decision, or is it just you?")]
 STOP_RX = re.compile(
+    r"^\s*(?:please )?stop[.!, ]*$|\b(?:no more (?:calls|texts|messages)|stop sending (?:messages|texts|emails)|"
+    r"remove my (?:number|email)|ret[ií]ra(?:me|nos) de (?:tu|su|la) lista|no (?:quiero|deseo) m[aá]s llamadas)\b|"
     r"\b(?:not interested|not for me|stop (?:calling|contacting|messaging|texting|emailing)|no thanks|leave me alone|"
     r"unsubscribe|(?:do not|don['’]?t) (?:call|contact|message|text)|take me off (?:your|the) list|remove me from (?:your|the) list|"
     r"ne m['’](?:appelez|appelle|écrivez) plus|ne me contactez plus|retirez-moi de (?:votre|la) liste|"
     r"no me (?:llames|llamen|contactes|contacten|escribas)(?: más)?|dame de baja|no gracias|baja de la lista)\b", re.I)
 PICK_RX = re.compile(
     r"(?:(?:yes|ok|i['’]ll take|i prefer|let['’]s do|can do) )?(?:(?:the|la|el|le|option|slot) )?"
-    r"(?:(first|1st|one|1|earlier|primera?|primero|première?|premier)|(second|2nd|two|2|later|segunda?|segundo|deuxième))"
+    r"(?:(first|1st|one|1|primera?|primero|première?|premier)|(second|2nd|two|2|segunda?|segundo|deuxième))"
     r"(?: (?:one|slot|option|time))?(?: (?:works(?: for me)?|is fine|please|por favor|merci|thanks))?", re.I)
 
 
@@ -323,7 +325,11 @@ NOT_NOW_RX = re.compile(r"\b(just looking|no rush|not (?:right )?now|next year|m
 def setter_brain(state, text, lang, user):
     from . import llm
     st = dict(state or {}); st["fields"] = dict(st.get("fields") or {}); stage = int(st.get("stage", 0))
-    if STOP_RX.search(text):
+    translated = None
+    if lang and lang != "en" and not STOP_RX.search(text):
+        try: translated = translate.translate_query(lang, text)
+        except llm.LLMError: translated = None
+    if STOP_RX.search(text) or (translated and STOP_RX.search(translated)):
         if st.get("email"):
             from .areas import email_send
             email_send.run_suppress(None, {"emails": [st["email"]]}, {})

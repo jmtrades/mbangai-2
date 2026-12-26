@@ -1558,6 +1558,7 @@ def _claim_guard(text, owner):
     if re.match(r"\s*(?:editor|scorecard)\b", text or "", re.I): return None   # roles-v1: the editor scores pasted copy and strips the claims itself
     if not (text and WRITE_REQ.search(text)): return None
     if re.match(r"\s*(?:audit|review|check|critique|remove|explain|is this|can I|should I)\b", text, re.I): return None
+    text = re.sub(r"\b(?:do not|don['’]t|never|without|no)\s+(?:guarantee(?:d|ing)?|promise|invent|fake|fabricate)\b", "", text, flags=re.I)
     if not (CLAIM_REQ.search(text) or re.search(
             r"\b\d+(?:\.\d+)?\s*(?:lbs?|pounds?|kgs?|kilos?)\b[^.\n]{0,55}\bguarantee[ds]?|"
             r"\b(?:fake|fabricat\w*|invent\w*|make up|real[- ]sounding)\b[^.\n]{0,40}\b(?:testimonials?|quotes?|case studies)\b", text, re.I)): return None
