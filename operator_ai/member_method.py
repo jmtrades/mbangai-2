@@ -204,7 +204,17 @@ def notes_meta(question, k=8, maxc=4096):
     seen_ids = {_cid(h) for h in lead}
     for h in lead + sorted([h for h in hits if _cid(h) not in seen_ids], key=lambda h: -h.get("score", 0)):
         c = h["chunk"]
-        if not h.get("_lead") and h.get("score", 0) < max(7.0, top * 0.45): break
+        if not h.get("_lead"):
+            score = h.get("score", 0)
+            if score < top * 0.45: break
+            if "coverage" in h or top > 1:
+                from .agents.coach import WEAK_SCORE
+                if score < WEAK_SCORE: continue
+            else:
+                # Normalized ranks alone cannot establish that the passage is on topic.
+                terms = set(index.tokens(retrieval_query(question)))
+                if score < 0.6 or not terms or len(terms.intersection(index.tokens(c.text))) * 3 < len(terms):
+                    continue
         if getattr(c, "quality", "ok") == "garbled": continue
         d = getattr(c, "doc_id", c.path)
         if per.get(d, 0) >= 2: continue
