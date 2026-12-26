@@ -142,7 +142,7 @@ function ResultView({ r, demo, busy }: { r: Result; demo: boolean; busy: boolean
           ))}
         </ul>
         {r.excluded?.length ? <details className="mt-4 text-[12px] text-muted-foreground"><summary className="cursor-pointer select-none">{r.excluded.length} passage{r.excluded.length > 1 ? "s" : ""} set aside</summary><p className="mt-1">{r.excluded[0].note.replace(/^Not used:\s*/i, "")}</p></details> : null}
-        <p className="mt-4 text-[12px] text-muted-foreground">Rule-based check: no AI used, 0 credits. Fixes are rule-based instructions with short examples.</p>
+        <p className="mt-4 text-[12px] text-muted-foreground">This check uses no credits. Each fix includes a short example.</p>
       </Card>
     </div>
   );

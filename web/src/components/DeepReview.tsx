@@ -26,8 +26,12 @@ export interface WorkDeepT {
 const tone = (s: number, hi = 10): "ok" | "warn" | "bad" => (s / hi >= 0.7 ? "ok" : s / hi >= 0.45 ? "warn" : "bad");
 const Lines = ({ t }: { t: string }) => <div className="grid gap-1.5 text-[13.5px] leading-relaxed">{t.split(/\n+/).filter(Boolean).map((l, i) => <p key={i}>{l}</p>)}</div>;
 function CopyBtn({ text }: { text: string }) {
-  const [ok, setOk] = React.useState(false);
-  return <Button size="sm" variant="ghost" onClick={() => { void navigator.clipboard?.writeText(text); setOk(true); setTimeout(() => setOk(false), 1500); }}><Copy size={13} />{ok ? "Copied" : "Copy"}</Button>;
+  const [label, setLabel] = React.useState("Copy");
+  return <Button size="sm" variant="ghost" onClick={async () => {
+    try { await navigator.clipboard.writeText(text); setLabel("Copied"); }
+    catch { setLabel("Select and copy"); }
+    setTimeout(() => setLabel("Copy"), 2500);
+  }}><Copy size={13} />{label}</Button>;
 }
 const Sources = ({ items }: { items: Src[] }) => {
   const show = useStaffSources();

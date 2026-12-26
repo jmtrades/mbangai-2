@@ -335,7 +335,7 @@ def draft_ladder(brand, call_at=None, *, profile=None):
 # (usage.one_charge), the claim / story checker (output_guard.guard) and the prospect guardrails. The P9 #8 house rules are checked in
 # code, not only asked for: a draft that breaks one (or names a fact that isn't on file) is not used, its charge is voided
 # (fallback.void_charge) and the built-in version is used instead, labelled as a template. Nothing is sent from here.
-TEMPLATE_LABEL = "Built-in template (no AI used, no credits)"
+TEMPLATE_LABEL = "Standard draft (no credits)"
 _CHECKING_IN = re.compile(r"\b(?:just\s+)?check(?:ing)?[\s-]+in\b|\bfollow(?:ing)?[\s-]+up\s+on\b|\bjust\s+following\s+up\b|\bbump(?:ing)?\s+(?:this|my)\b"
                           r"|\bcircl(?:e|ing)\s+back\b|\btouch(?:ing)?\s+base\b|\bfloat(?:ing)?\s+this\b|\bany\s+update\b|\bdid\s+you\s+(?:see|get)\b", re.I)
 _PLEASANTRY = re.compile(r"^\s*(?:hi|hey|hiya|hello|dear|good\s+(?:morning|afternoon|evening))\b[^,.!\n]{0,40}[,.!]?\s*", re.I)
