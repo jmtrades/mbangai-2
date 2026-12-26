@@ -138,7 +138,16 @@ def chat(X):
         hits = contacts_named(name) if name else []
         if number: hits = [h for h in hits if _e164(h.get("phone")) == number]
         first = re.sub(r"^(?i:demo|mbang-test)\s+", "", hits[0]["name"] if len(hits) == 1 else name).split()[0].title() if (hits or name) else "there"
-        body = rest if explicit else _body(first, rest)
+        if explicit:
+            # The delimiter was already parsed. Keep the member's casing and wording.
+            body = rest
+            if name and not number:
+                if not re.match(r"(?i)(?:hi|hey|hello)\b", body):
+                    body = f"Hi {first}, {body}"
+                if not body.endswith((".", "?", "!")):
+                    body += "."
+        else:
+            body = _body(first, rest)
         if not body:
             turn.step(sid, label="What should the text say?", status="done")
             turn.say(f"What would you like the text to {first} to say? For example: \"text {first} that I'm running 10 minutes late\". Nothing was sent."); return {"tool": "sms_draft", "status": "ask", "final": True}
