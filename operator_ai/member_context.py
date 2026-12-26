@@ -508,7 +508,11 @@ def block(ctx):
     p = ctx.get("profile") or {}
     if ctx.get("purpose") in _ISOLATED or ctx.get("client"):
         p = {k: v for k, v in p.items() if k not in PRIVATE and k != "goal_90d"} if ctx.get("client") else {}
-        ctx = {k: ctx[k] for k in ("client", "limits", "turn_line") if k in ctx}
+        # get() resolves feedback exclusively from the selected client.
+        keep = ("client", "limits", "turn_line")
+        if ctx.get("client"):
+            keep += ("feedback",)
+        ctx = {k: ctx[k] for k in keep if k in ctx}
     who = f"this member's client {ctx['client']['name']}" if ctx.get("client") else "this member's business"
     unverified = set((ctx.get("client") or {}).get("unverified") or [])
     pub = [f"{PLAIN.get(k, k.replace('_', ' '))}: {(price_text(p, '') or _money(p, p[k])) if k == 'price' else _t(p[k], 400)}" for k in p if k not in PRIVATE and k not in unverified]
