@@ -101,10 +101,18 @@ def _claimed(s, known):
 _AS_PROOF = re.compile(r"\bconfirmed\s+(?:demo\s+)?client\s+(?:numbers|figures|results|story|stories)\b|\bdemo\s+client\s+(?:numbers|figures|results)\b", re.I)
 
 
+_STORY_PROOF = re.compile(r"\b(?:use|include|cite|add|feature)\s+(?:the\s+)?(?P<subject>[\w &’'-]{2,90}?)\s+(?:story|case study|testimonial)\s+as\s+(?:the\s+)?(?:proof|evidence)\b", re.I)
+
+
+def _invented(sentence, ask):
+    match = _STORY_PROOF.search(sentence)
+    return bool(match and match["subject"].casefold() not in (ask or "").casefold())
+
+
 def drop(text, ask=""):
     others = [n for n in OTHERS.get() if n]
     named = re.compile(r"(?<!\w)(?:" + "|".join(sorted((re.escape(n) for n in others), key=len, reverse=True)) + r")(?!\w)", re.I) if others else None
-    if not text or not (named and named.search(text) or re.search(_W, text, re.I) or _AS_PROOF.search(text)): return text
+    if not text or not (named and named.search(text) or re.search(_W, text, re.I) or _AS_PROOF.search(text) or _STORY_PROOF.search(text)): return text
     known, out, fence = _known(ask), [], False
     for line in text.split("\n"):
         if line.strip().startswith("```"): fence = not fence
@@ -112,7 +120,7 @@ def drop(text, ask=""):
         lead = claim_clean._LEAD.match(line)[0]; body = line[len(lead):]
         if named and named.search(lead): lead, body = "", line
         parts = claim_clean._SENT.split(body)
-        keep = [s for s in parts if not (named and named.search(s) or others and _AS_PROOF.search(s) or _claimed(s, known))]
+        keep = [s for s in parts if not (named and named.search(s) or others and _AS_PROOF.search(s) or _claimed(s, known) or _invented(s, ask))]
         if len(keep) == len(parts): out.append(line); continue
         if any(re.search(r"\w", s) for s in keep): out.append(lead + " ".join(keep))
     return "\n".join(out)

@@ -1436,10 +1436,27 @@ NO = re.compile(r"^\s*(?:no|nope|not yet|they didn't|not sure|i don't know|don't
 # Audit Dec 2026 (security 2b): flags that skip a cost quote or an open question. The planner's own JSON could carry "confirmed": true and
 # start a 1,100-credit page build (or a research run) with no "Start?" card. They are set only by server code, on the member's go-ahead.
 SERVER_ONLY_KEYS = ("confirmed", "answered", "carry", "needs_details")
+_REFUSAL = re.compile(
+    r"(?:^|[.!?\n]\s*)(?:sorry[, ]+)?(?:i\s+(?:can(?:not|['’]t)|won['’]t|must decline)\s+"
+    r"(?:help|make|invent|write|publish|build|provide|produce|draft|create|generate|promote|fabricate|do|this)\b|"
+    r"(?:this|that|it)\s+(?:would )?(?:violates?|breaks?)\b[^.?!]*\b(?:policy|rules|guidelines|law))", re.I)
+
+
+def _refusal(out):
+    if not isinstance(out, dict) or not out.get("calls"): return None
+    for field in ("reply", "say"):
+        line = str(out.get(field) or "").strip()
+        if _REFUSAL.search(line):
+            return {"action":"reply", "reply":line, "calls":[]}
+    return None
+
+
 def _normalise_plan(out):
     """The planner sometimes names a skill as the tool ({"action": "build", "calls": [{"tool": "optimise"}]}). Repair the shape instead of
     dropping to the rules fallback (which can only ask "what do you want?")."""
     if not isinstance(out, dict): return out
+    refused = _refusal(out)
+    if refused: return refused
     calls = [c for c in (out.get("calls") or []) if isinstance(c, dict)]
     for c in calls:
         for k in SERVER_ONLY_KEYS: c.pop(k, None)   # only the server sets these, after the member's own yes
@@ -5638,6 +5655,7 @@ def _run_turn(tid, mid, user, text):
             if not getattr(turn, "att_kinds", None):
                 previous = [h["text"] for h in _prior_turns(tid, 4) if h["role"] == "assistant"] if question_gate.coach_question(text) else []
                 p = question_gate.protect_answer(p, text, previous, getattr(turn, "corrected", False))
+            p = _refusal(p) or p
             ask = automation.needs_ask(p.get("calls")) if p.get("action") == "tools" else []
             if ask and tid:   # owner set this internal action type to "ask me first" (Settings > Approval rules > Automation)
                 automation.hold(tid, p, how, text, ask)
@@ -5660,6 +5678,8 @@ def _run_turn(tid, mid, user, text):
             p = {**p, "calls": web_match.without_search(p["calls"], text, lambda: plan_rules(text, tid, _ownf(user)))}
         turn.evidence.by_model = how in ("ai", "coach", "answered-not-asked")
         turn.emit({"t": "plan", "how": how, "tools": [_lab(c["tool"]) for c in p.get("calls") or []]})
+        if p.get("say") and re.search(r"\b(?:no (?:intro|preamble)|only the|just the|sem introdução|sin introducción|sans introduction)\b", text, re.I):
+            p = {**p, "say":""}
         if p.get("say") and p["action"] == "tools" and not _will_ask(p.get("calls"), text, user) and not all(c.get("tool") == "coach" for c in p.get("calls") or []) \
                 and not any(c.get("tool") == "review_call" for c in p.get("calls") or []) \
                 and not any(c.get("tool") == "edit" and not _edit_has_target(c, tid, user) for c in p.get("calls") or []):   # C-3: no "Editing X" unless X exists
