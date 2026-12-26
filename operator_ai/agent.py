@@ -1001,7 +1001,7 @@ class Turn:
             if extra: self.cost_credits = round(float(self.__dict__.get("cost_credits") or 0) + extra, 2)
         self.emit({"t": "done", "ms": int((time.time() - self.t0) * 1000), "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "status": status,
                    **({"credits": self.cost_credits} if self.__dict__.get("cost_credits") else {})}, save=False)
-        guard_events.flush(getattr(self, "evidence", None))   # before the reply reads as finished: its guard rows are there for whoever looks next
+        guard_events.flush(final=True, proof=getattr(self, "evidence", None))   # before the reply reads as finished: its guard rows are there for whoever looks next
         self.done = True; self.done_at = time.time(); self.persist(status)
         try:
             from . import agent_schedules
