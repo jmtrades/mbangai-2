@@ -1001,7 +1001,7 @@ class Turn:
             if extra: self.cost_credits = round(float(self.__dict__.get("cost_credits") or 0) + extra, 2)
         self.emit({"t": "done", "ms": int((time.time() - self.t0) * 1000), "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "status": status,
                    **({"credits": self.cost_credits} if self.__dict__.get("cost_credits") else {})}, save=False)
-        guard_events.flush()   # before the reply reads as finished: its guard rows are there for whoever looks next
+        guard_events.flush(getattr(self, "evidence", None))   # before the reply reads as finished: its guard rows are there for whoever looks next
         self.done = True; self.done_at = time.time(); self.persist(status)
         try:
             from . import agent_schedules
@@ -5086,7 +5086,7 @@ def run_turn(tid, mid, user, text):
     turn = _live_for(tid, mid) or Turn(tid, mid, user)
     proof = turn.evidence
     token = turn_evidence.CURRENT.set(proof)
-    seen = guard_events.turn(tid, mid); box = seen.__enter__()   # A1: what the guards did on this reply, written when it ends
+    seen = guard_events.turn(tid, mid); seen.__enter__()   # A1: what the guards did on this reply, written when it ends
     from . import case_proof as _csps, claim_check as _cct, copy_proof as _cpf, ctx_scope, fallback as _fbs, output_guard as _ogs, story_guard as _sgs
     from .agents import reviewer as _rvs
     try:
@@ -5102,9 +5102,7 @@ def run_turn(tid, mid, user, text):
         turn_evidence.CURRENT.reset(token)
         proof.log()
         try:
-            if proof.gate != "pass": guard_events.record("grounding", proof.gate, proof.reason)   # every chat reply, the owner's too
-            did = {r[5] for r in box["rows"]}
-            guard_events.record(guard_events.TURN, next((a for a in ("error", "blocked", "rewritten") if a in did), "pass"))
+            guard_events.summarise(proof)  # exception path, if finish() did not flush
         finally: seen.__exit__(None, None, None)
         member_context.FOR_CLIENT.reset(client_token)
         _te_th.CHAT_THREAD.reset(_th_tok)

@@ -81,12 +81,25 @@ def turn(thread_id=None, message_id=None):
         _write(rows)
 
 
-def flush():
+def summarise(proof=None):
+    """Record the outcome in the same batch as the checks that determined it."""
+    box = _BUF.get()
+    if not box or box.get("summarised") or not isinstance(box.get("rows"), list):
+        return
+    if proof is not None and proof.gate != "pass":
+        record("grounding", proof.gate, proof.reason)
+    actions = {row[5] for row in box["rows"]}
+    record(TURN, next((a for a in ("error", "blocked", "rewritten") if a in actions), "pass"))
+    box["summarised"] = True
+
+
+def flush(proof=None):
     """Write what this turn recorded so far. Called just before the reply is marked finished, so whoever sees it finished can read its rows.
     The rows stay in the turn's list; the end of the turn writes only what came after."""
     try:
         box = _BUF.get() or {}; rows = box.get("rows")
         if not isinstance(rows, list): return
+        summarise(proof)
         new, box["written"] = rows[box.get("written", 0):], len(rows)
         _write(new)
     except Exception: pass
