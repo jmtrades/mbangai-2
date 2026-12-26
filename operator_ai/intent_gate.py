@@ -53,8 +53,46 @@ def inline(text):
     return classify(text) in INLINE
 
 
+_SUBJECTS = re.compile(r"\b(two|three|[2-9])[- ]+(?:short |email |short email )?subject lines\b", re.I)
+
+
 def plan(text):
+    subjects = _SUBJECTS.search(text)
+    if subjects and classify(text) == "small_copy_ask":
+        return {"action": "tools", "calls": [{"tool": "written_copy", "format": "subject",
+                "job": "subject_variants", "ask": text}]}
     return {"action": "tools", "calls": [{"tool": "answer", "question": text}]}
+
+
+def subject_variants(text, tid):
+    """A bounded set of alternatives in chat, without the email sequence workflow."""
+    match = _SUBJECTS.search(text)
+    if not match:
+        return respond(text, tid)
+    count = int({"two": "2", "three": "3"}.get(match[1].lower(), match[1]))
+    reply = respond(text, tid)
+    from . import agent
+    if agent._REFUSAL.search(reply):
+        return reply
+    lines = [line.strip() for line in reply.splitlines() if line.strip()]
+    if len(lines) == count and len(set(lines)) == count and all(len(line) <= 120 for line in lines):
+        return "\n".join(lines)
+    topic = _subject_topic(text, match)
+    return _variants(topic, count)
+
+
+def _subject_topic(text, match):
+    suffix = text[match.end():].strip()
+    m = re.match(r"(?i)(?:for|about|on)\s+(?:(?:my|our|the|a|an)\s+)?([^.!?,;\n]{1,72})", suffix)
+    return re.sub(r"(?i)\s+(?:thanks|please|pls|for me|asap|cheers)$", "", m[1].strip()) if m else ""
+
+
+def _variants(topic, count):
+    item = topic or "your next step"
+    options = [f"A quick question about {item}", f"What's next for {item}?", f"An update on {item}",
+               f"Ready for {item}?", f"One thing to know about {item}", f"Planning ahead for {item}",
+               f"Have you considered {item}?", f"Where to start with {item}", f"Your thoughts on {item}?"]
+    return "\n".join(options[:count])
 
 
 def diagnostic(text):
@@ -105,6 +143,10 @@ def respond(text, tid):
     if "no-show" in t:
         return "Hi, sorry we missed each other. Would you like to choose another time?"
     if "subject line" in t:
+        subjects = _SUBJECTS.search(text)
+        if subjects and "webinar" not in t:
+            count = int({"two": "2", "three": "3"}.get(subjects[1].lower(), subjects[1]))
+            return _variants(_subject_topic(text, subjects), count)
         n = re.search(r"\b([1-3]|two|three)\b", t)
         count = {"two": 2, "three": 3, "2": 2, "3": 3}.get(n[1] if n else "", 1)
         if "webinar" in t:

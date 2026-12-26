@@ -5278,7 +5278,11 @@ def _run_turn(tid, mid, user, text):
             if note and _memory_turn(turn, "Remember: " + note[1], user):
                 return turn.finish()
             if intent_gate.inline(text) and not REMEMBER.match(text) and not intent_guard.route(text):
-                turn.emit({"t": "plan", "how": "inline", "tools": ["answer"]})
+                call = intent_gate.plan(text)["calls"][0]
+                turn.emit({"t": "plan", "how": "inline", "tools": [call["tool"]]})
+                if call["tool"] == "written_copy":
+                    TOOLS["written_copy"](turn, "inline", call, user)
+                    return turn.finish()
                 answer = intent_gate.respond(text, tid)
                 if intent_gate.classify(text) == "math_or_diagnostic":
                     from . import claim_check
