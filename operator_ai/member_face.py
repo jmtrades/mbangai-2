@@ -200,7 +200,10 @@ def presentation(value, *, public_subjects=(), revision_history=False, reply=Fal
     from .voice_style import MEMBER_IDENTITY, PROGRAMME_DISCLOSURE
     s = s.replace(PROGRAMME_DISCLOSURE.split(". ", 1)[0] + ".", MEMBER_IDENTITY.split(". ", 1)[0] + ".")   # B9: saved chats and the greeting hold the old line; it is shown whole, never as "built on the guidance"
     for pattern,replacement in _DISPLAY:
-        s = pattern.sub(replacement,s)
+        if "course materials" in pattern.pattern:
+            s = pattern.sub(lambda m: m[0] if re.search(r"\b(?:our|my|your|their|client['’]s)\s+$", m.string[:m.start()], re.I) else replacement, s)
+        else:
+            s = pattern.sub(replacement,s)
     s = clean_text.our_team(s)
     return assistant_text(attribution.no_lessons_text(s), public_subjects=public_subjects)
 

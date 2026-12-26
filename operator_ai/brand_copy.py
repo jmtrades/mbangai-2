@@ -213,8 +213,11 @@ def platform_hidden():
 def public_html(html):
     """A public page's HTML: phrases rewritten, nothing dropped, markup untouched (the patterns never match inside a path, a host
     name, an id or an attribute name). Fast path: a page with none of the names is returned as it is."""
-    if not isinstance(html, str) or not _HINT.search(html): return html
-    return pre(html, platform=True, names=True, drop=False, plain=False)
+    if not isinstance(html, str) or not (_HINT.search(html) or "library material" in html.lower()): return html
+    def visible(m):
+        t = re.sub(r"\bKajabi\s+(?:course|programme|program)\b", PLATFORM_NAME, m[0], flags=re.I)
+        return pre(t, platform=True, names=True, drop=False, plain=False)
+    return re.sub(r"(?<=>)[^<>]+(?=<|$)|^[^<>]+", visible, html)
 
 
 def member_facing(user=None):

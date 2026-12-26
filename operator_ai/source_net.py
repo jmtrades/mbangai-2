@@ -261,9 +261,23 @@ def no_credit(text, own="", course=True):
     return _lines(text, fix)
 
 
+_INTERNAL_TAG = re.compile(
+    r"(?im)^[ \t*_]*(?:built[- ]in (?:version|reply|template)\s*\(\s*no ai used[^)\n]*\)|"
+    r"sources?:\s*(?:\[[SE]\d+\]\s*)?\(?(?:sops|lessons|transcripts|library)/[^\n)]*\)?)[ \t*_.]*$\n?")
+_INTERNAL_INTRO = re.compile(
+    r"(?im)(^|[.!?]\s+)(?:from the (?:programme|course)['’]s (?:lessons?|materials?)(?: and (?:sops?|the processes))?|"
+    r"as the library material says|according to the (?:programme|course))\s*[:,]\s*(\w)")
+
+
 def clean(text, own="", course=True):
     """All three, in the order that leaves whole sentences."""
+    if not isinstance(text, str) or not text: return text
+    from . import provider_scrub
+    text = _INTERNAL_TAG.sub("", text)
+    text = _INTERNAL_INTRO.sub(lambda m: m[1] + m[2].upper(), text)
     out = no_credit(no_labels(no_coverage(text, own)), own, course)
+    if provider_scrub._PROV.search(out):
+        out = provider_scrub.scrub(out, {own} if own else None)
     if not out or (own and out.casefold() in own.casefold()): return out
     out = re.sub(r"\b(?:Kajabi|the platform)\s+(?:hosts|contains)\s+the\s+(?:guidance|lessons|course material)\b",
                  "You can find the details in your member area", out, flags=re.I)
