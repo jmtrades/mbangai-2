@@ -5621,7 +5621,7 @@ def _run_turn(tid, mid, user, text):
         if not do_here and REMEMBER.match(text) and not getattr(turn, "att_kinds", None):
             from . import memory_facts
             fact, follow = memory_facts.cut(text)
-            if follow and REMEMBER.match(fact) and _memory_turn(turn, fact, user):
+            if re.match(r"(?i)^(?:also|then)\s+", follow) and REMEMBER.match(fact) and _memory_turn(turn, fact, user):
                 turn.say("\n\n", pace=False)
                 text = re.sub(r"(?i)^(?:also|then)\s+", "", follow)
                 turn.raw_text = turn.user_text = text
