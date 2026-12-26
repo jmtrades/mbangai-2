@@ -14,6 +14,8 @@ GO_LIVE = "needs hosting + approval to publish"
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS minis(id INTEGER PRIMARY KEY, slug TEXT UNIQUE, name TEXT, intro TEXT, topics TEXT, max_questions INTEGER, cta TEXT,
   status TEXT, created REAL, by TEXT);
+CREATE TABLE IF NOT EXISTS mini_submissions(mini_id INTEGER, visitor TEXT, email TEXT, result TEXT,
+  PRIMARY KEY(mini_id,visitor,email));
 CREATE TABLE IF NOT EXISTS mini_sessions(id INTEGER PRIMARY KEY, mini_id INTEGER, visitor TEXT, questions INTEGER DEFAULT 0, lead_id INTEGER, created REAL);
 """
 def init():
@@ -87,22 +89,37 @@ def ask(slug, visitor, question, net=None):
     from .agents import coach
     from .channels import _budget_off
     out = coach.run(q, no_budget=_budget_off(), demo_ok=False)   # public mini never spends the owner budget
-    from . import source_net
-    ans = coach.display(out.get("answer", ""), question=q); ans = source_net.no_labels(source_net.no_coverage(ans, q)) or source_net.no_answer(ans)   # 8a.3
-    if guardrails.check(ans).get("blocked"): ans = "That one needs a person: leave your details and the team will follow up with a proper answer."
+    from . import agent, meaning_guard
+    ans = meaning_guard.strip_pointers(coach.display(out.get("answer", ""), question=q))
+    unavailable = (out.get("covered") == "no" or
+                   re.search(r"(?i)built-in version|no AI used|writer is paused|flagged it|course passages", ans))
+    ans = "" if unavailable else agent.safe(ans).strip()
+    show_form = not ans or guardrails.check(ans).get("blocked", False)
+    if show_form:
+        ans = "I can't answer that here. You can leave your details below."
     db.x("UPDATE mini_sessions SET questions=questions+1 WHERE id=?", (s["id"],))
     if net is not None: _NET[nk] = _NET.get(nk, 0) + 1
-    label = (out.get("replayed") or {}).get("label") or out.get("budget_note") or ""
-    return {"visitor": s["visitor"], "answer": scrub(ans), "citations": [{k: c.get(k) for k in ("ref", "title", "lines", "at")} for c in (out.get("citations") or [])[:4]],
-            "label": label, "left": left - 1, "cta": m["cta"] if left - 1 <= 0 else ""}
+    return {"visitor": s["visitor"], "answer": scrub(ans), "show_form": show_form,
+            "left": left - 1, "cta": m["cta"] if left - 1 <= 0 else ""}
 
 def capture(slug, visitor, name, email, consent):
     m = get(slug)
-    if not m: raise LookupError("this mini isn't available")
+    if not m or m["status"] != "preview": raise LookupError("this mini isn't available")
     if not consent: raise ValueError("we only keep your details if you tick the consent box")
     email = (email or "").strip().lower()
     if not re.match(r"^[\w.+-]+@[\w-]+\.[\w.-]+$", email): raise ValueError("enter a valid email")
     s = _session(m, visitor)
+    # Reserve in SQLite, not a process-local lock. An interrupted capture must
+    # never cause a retry to enqueue the same follow-up a second time.
+    key = (m["id"], s["visitor"], email)
+    claimed = db.q("INSERT OR IGNORE INTO mini_submissions(mini_id,visitor,email) VALUES(?,?,?) RETURNING mini_id", key)
+    if not claimed:
+        for _ in range(100):
+            row = db.q("SELECT result FROM mini_submissions WHERE mini_id=? AND visitor=? AND email=?", key, one=True)
+            if row and row["result"]:
+                return json.loads(row["result"])
+            time.sleep(0.03)
+        raise ValueError("This submission is still being checked. Please try again later.")
     lid = db.x("INSERT INTO leads(name,email,source,message,answers,status,created,demo) VALUES(?,?,?,?,?,'new',?,?)",   # demo only in the demo database: a real visitor's lead is real data
                (scrub(name or "")[:80] or email.split("@")[0], email, f"mini:{m['slug']}", f"Lead magnet: {m['name']}",
                 json.dumps({"consent": {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "how": "checkbox on the mini lead form"}, "questions": s["questions"]}), time.time(), int(db.is_demo_db())))
@@ -112,7 +129,9 @@ def capture(slug, visitor, name, email, consent):
                      + (m["cta"] or "If you'd like help applying it to your business, reply and we'll find a time.") + "\n\nThe team",
                      {"lead_id": lid, "mini": m["slug"], "prospect_facing": True}, True)
     db.audit("mini", "mini_lead", f"lead:{lid}", f"mini:{m['slug']} consent recorded; follow-up queue:{qid} (draft)")
-    return {"lead_id": lid, "queue_id": qid, "status": "saved: the team will be in touch (nothing sent automatically)"}
+    result = {"lead_id": lid, "queue_id": qid, "status": "Your details have been saved."}
+    db.x("UPDATE mini_submissions SET result=? WHERE mini_id=? AND visitor=? AND email=?", (json.dumps(result), *key))
+    return result
 
 WIDGET = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{name}</title><style>
@@ -132,9 +151,9 @@ const log=document.getElementById("log"); const add=(t,u)=>{const d=document.cre
 async function post(p,b){const r=await fetch("/api/mini/"+slug+"/"+p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw new Error(j.detail||"error");return j}
 document.getElementById("f").onsubmit=async e=>{e.preventDefault();const q=document.getElementById("q").value.trim();if(!q)return;add(q,1);document.getElementById("q").value="";
  try{const j=await post("ask",{visitor,question:q});visitor=j.visitor;localStorage.setItem("mini:"+slug,visitor);
- add(j.answer+(j.citations&&j.citations.length?"\n\nSources: "+j.citations.map(c=>"["+c.ref+"] "+c.title).join("; "):"")+(j.label?"\n("+j.label+")":""));
- document.getElementById("left").textContent=j.left+" free questions left";if(j.left<=0||j.limit_reached)document.getElementById("lead").style.display="flex"}catch(x){add(x.message)}};
-document.getElementById("lead").onsubmit=async e=>{e.preventDefault();try{const j=await post("lead",{visitor,name:document.getElementById("n").value,email:document.getElementById("e").value,consent:document.getElementById("c").checked});add(j.status)}catch(x){add(x.message)}};
+ add(j.answer);
+ document.getElementById("left").textContent=j.left+" free questions left";if(j.show_form||j.left<=0||j.limit_reached)document.getElementById("lead").style.display="flex"}catch(x){add(x.message)}};
+document.getElementById("lead").onsubmit=async e=>{e.preventDefault();const btn=e.currentTarget.querySelector("button");if(btn.disabled)return;btn.disabled=true;try{const j=await post("lead",{visitor,name:document.getElementById("n").value,email:document.getElementById("e").value,consent:document.getElementById("c").checked});add(j.status)}catch(x){add(x.message)}finally{btn.disabled=false}};
 """
 
 EMBED_JS = """(function(){var s=document.currentScript;var slug=s&&s.getAttribute('data-mini');if(!slug)return;var base=s.src.replace(/\\/embed\\.js.*$/,'');

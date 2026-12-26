@@ -470,12 +470,14 @@ def _turn(sid, user, text, source, audio_s=0.0, abort=None):
     if r["mode"] == "setter":
         state = _setter_state(tr)
         out = voice_agent.setter_brain(state, text, lang, user)
-        tr = [t for t in tr if t.get("who") != "state"] + [{"who": "state", "state": out.pop("_state", state)}]
+        if out["_state"].get("outcome") == "opted out":
+            tr = [t for t in tr if t.get("who") != "state"]
+            tr.insert(0, {"who": "state", "state": out["_state"]})
     else:
         out = voice_agent.coach_brain(text, lang, form="voice")
     flags = [f for f in guardrails.scan(voice_style.brand_safe(out["answer"])) if f["group"] in voice_agent.SPOKEN_GROUPS]
     if flags:
-        out["answer"] = "I'd rather not answer that one on a call. I'll pass it to the team and they'll come back to you."; out["citations"] = []; out["label"] = "held by guardrails"
+        out["answer"] = "I'd rather not answer that one on a call. Please raise it on your next call."; out["citations"] = []; out["label"] = "held by guardrails"
     out["speak"] = spoken(out["answer"], text)
     if abort and abort():      # barge-in / interrupt while the brain ran: bill the caller's audio, keep their line, drop the reply
         tr[-1]["interrupted"] = True
@@ -489,6 +491,13 @@ def _turn(sid, user, text, source, audio_s=0.0, abort=None):
             db.x("UPDATE voice_calls SET used_s=?, transcript=? WHERE id=?", (r["reserved_s"], json.dumps(tr, default=str), sid)); _close(sid, "quota exhausted")
             raise QuotaError("Monthly voice minutes used up: the call has ended.")
         db.x("UPDATE voice_calls SET reserved_s=reserved_s+? WHERE id=?", (more, sid))
+    if r["mode"] == "setter":
+        if flags:
+            out.pop("_pending", None)
+        else:
+            voice_agent.complete_setter(out, user)
+            out["speak"] = spoken(out["answer"], text)
+        tr = [t for t in tr if t.get("who") != "state"] + [{"who": "state", "state": out.pop("_state", state)}]
     tr.append({"who": "coach", "text": out["answer"], "speak": out["speak"], "citations": out.get("citations", [])[:4], "label": out.get("label", ""), "t": time.time()})
     db.x("UPDATE voice_calls SET used_s=?, transcript=? WHERE id=?", (used, json.dumps(tr, default=str), sid))
     return {**out, "heard": text, "source": source, "lang": lang, "quota": quota(user), "capabilities": capabilities()}

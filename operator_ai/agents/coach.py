@@ -315,7 +315,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         covered = "no"
         from .. import tenancy as _ten
         answer = (_client_no_cover(sq) if _ten.is_client() else
-                  ("That one needs your actual numbers in front of you. Bring it to your next call with the numbers and work it through with your coach. I've flagged it for the team."))
+                  ("That one needs your actual numbers in front of you. Bring it to your next call with the numbers and work it through with your coach."))
         r.mark(4, "skipped"); r.mark(5, "skipped")
         bp = _best_practice(question, r, history, **_sq)
         if bp: answer = bp

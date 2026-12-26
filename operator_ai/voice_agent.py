@@ -159,13 +159,15 @@ def turn(sid, user, text=None, audio=None, suffix=".webm"):
     except BaseException:
         if hid: credits.release(hid, "turn failed")
         raise
-    new_state = out.pop("_state", state); new_state["billed_min"] = billed
-    db.x("UPDATE voice_agent SET state=?, lang=? WHERE sid=?", (json.dumps(new_state), lang, sid))
     t2 = time.time()
     from . import voice_style as _vs   # owner instance: the product name "MBang AI" is not a names violation; client tenants unchanged
     flags = [f for f in guardrails.scan(_vs.brand_safe(out["answer"])) if f["group"] in SPOKEN_GROUPS]
     if flags:   # the guardrails screen every spoken line too; a flagged line is replaced, never said
-        out["answer"] = "I'd rather not answer that one on a call. I'll pass it to the team and they'll come back to you."; out["citations"] = []; out["label"] = "held by guardrails"
+        out["answer"] = "I'd rather not answer that one on a call. Please raise it on your next call."; out["citations"] = []; out["label"] = "held by guardrails"
+    if flags: out.pop("_pending", None)
+    else: complete_setter(out, user)
+    new_state = out.pop("_state", state); new_state["billed_min"] = billed
+    db.x("UPDATE voice_agent SET state=?, lang=? WHERE sid=?", (json.dumps(new_state), lang, sid))
     out["speak"] = speakable(out["answer"])
     _append(sid, "agent", out["answer"], {"citations": out.get("citations", [])[:4], "label": out.get("label", ""), "lang": lang})
     secs = audio_s + len(out["speak"].split()) / 2.5 if audio_s else (len(text.split()) + len(out["speak"].split())) / 2.5
@@ -210,8 +212,7 @@ def coach_brain(text, lang="en", form="voice"):
     if not res or top < 4.2 or cov < (0.34 if ai else 0.75):
         gap = _gap(q, form)
         if gap: return gap
-        msg = console.personality().get("no_answer_message") or "Good one to put to the team directly. I've flagged it so someone comes back to you on it."
-        return {"answer": msg, "covered": "no", "citations": [], "label": "flagged for the team"}
+        return _unanswered()
     answer, covered, label = None, "partial", "Quick answer"
     if ai:
         try:
@@ -231,13 +232,13 @@ def coach_brain(text, lang="en", form="voice"):
     if not answer and covered != "no":
         # spoken lines must pass the same claims/identity/pricing screen as turn(): drop flagged quotes, keep the next clean ones
         picks = [x for x in (tools.extractive(q, ev, n=10) or []) if _sayable(x) and not [f for f in guardrails.scan(x) if f["group"] in SPOKEN_GROUPS]][:2]
-        if not picks: return {"answer": "Good one to put to the team directly. I've flagged it so someone comes back to you on it.", "covered": "no", "citations": [], "label": "flagged for the team"}
+        if not picks: return _unanswered()
         answer = " ".join(re.sub(r"^\s*(?:(?:week|module|lesson|part|section|chapter)\s+\d+\s*[:.–—-]\s*)+", "", p.lstrip("- ").replace('"', ""), flags=re.I) for p in picks)   # 18e: no lesson heading read out
     from . import source_net as _snv
     if covered == "no" or not _snv.no_coverage(answer, text):
         gap = _gap(q, form)
         if gap: return gap
-        return {"answer": "Good one to put to the team directly. I've flagged it so someone comes back to you on it.", "covered": "no", "citations": [], "label": "flagged for the team"}
+        return _unanswered()
     clean, used, _bad = tools.verify_citations(voice_style.depersonalise(answer), ev)
     from . import meaning_guard as _mg
     from .agents.coach import visible_refs as _visible_refs
@@ -248,8 +249,20 @@ def coach_brain(text, lang="en", form="voice"):
         except Exception: tr, ok = clean, False
         clean = tr if ok else clean; label += f" · {'answered in ' + translate.NAMES.get(lang, lang) if ok else translate.NAMES.get(lang, lang) + ' detected; translation needs AI budget'}"
     clean = _snv.no_labels(clean) or clean   # 18e: the answer names no source; the refs below stay internal
-    cites = [{k: e[k] for k in ("ref", "title", "lines", "kind") if k in e} | ({"method": e["method"]} if e.get("method") else {}) for e in ev if e["ref"] in used]
+    cites = [{k: e[k] for k in ("ref",) if k in e} for e in ev if e["ref"] in used]
     return {"answer": clean, "covered": covered, "citations": cites, "label": label}
+
+def _unanswered():
+    from . import notifications, voice_style
+    label = "Unanswered"
+    try:
+        if notifications.add("owner", "A voice question needs review", kind="voice"):
+            label = "flagged for the team"
+    except OSError:
+        # The caller still gets an honest answer if local storage is unavailable.
+        label = "Unanswered"
+    return {"answer": voice_style.NEUTRAL_NO_ANSWER, "covered": "no", "citations": [], "label": label}
+
 
 def _gap(q, form):
     """Chat form, owner instance: a labelled best-practice answer when the lessons don't cover it (agents/coach.py BP_PROMPT).
@@ -265,18 +278,61 @@ STEPS = [("goal", "Got it. If we fast-forward ninety days and this has worked, w
          ("obstacle", "What's been the main thing getting in the way so far?"),
          ("timeline", "How soon do you want this sorted: straight away, in the next few months, or are you just looking around?"),
          ("decision", "If it looks like a fit, is anyone else involved in the decision, or is it just you?")]
-STOP_RX = re.compile(r"\b(not interested|stop calling|no thanks|leave me alone|unsubscribe|don'?t call)\b", re.I)
-PICK_RX = re.compile(r"\b(first|1st|one|second|2nd|two|earlier|later|that works|sounds good|yes|yeah|ok(?:ay)?|sure|perfect)\b", re.I)
+STOP_RX = re.compile(
+    r"\b(?:not interested|not for me|stop (?:calling|contacting|messaging|texting|emailing)|no thanks|leave me alone|"
+    r"unsubscribe|(?:do not|don['’]?t) (?:call|contact|message|text)|take me off (?:your|the) list|remove me from (?:your|the) list|"
+    r"ne m['’](?:appelez|appelle|écrivez) plus|ne me contactez plus|retirez-moi de (?:votre|la) liste|"
+    r"no me (?:llames|llamen|contactes|contacten|escribas)(?: más)?|dame de baja|no gracias|baja de la lista)\b", re.I)
+PICK_RX = re.compile(
+    r"(?:(?:yes|ok|i['’]ll take|i prefer|let['’]s do|can do) )?(?:(?:the|la|el|le|option|slot) )?"
+    r"(?:(first|1st|one|1|earlier|primera?|primero|première?|premier)|(second|2nd|two|2|later|segunda?|segundo|deuxième))"
+    r"(?: (?:one|slot|option|time))?(?: (?:works(?: for me)?|is fine|please|por favor|merci|thanks))?", re.I)
+
+
+def _pick(slots, text):
+    """Only an affirmative choice or one exact, unique time can advance the call."""
+    msg = " ".join(text.casefold().strip(" .!").replace(",", " ").split())
+    if not msg or "?" in msg or re.search(r"\b(?:no|not|neither|instead|maybe|another|can't|cannot|repeat|again)\b", msg):
+        return None
+    match = PICK_RX.fullmatch(msg)
+    if match:
+        i = 0 if match[1] else 1
+        return slots[i] if i < len(slots) else None
+    def time_label(t):
+        return " ".join(t.casefold().replace(",", " ").split()).removesuffix(" please")
+    matches = [s for s in slots if time_label(s["label"]) == time_label(msg)]
+    return matches[0] if len(matches) == 1 else None
+
+
+def complete_setter(out, user):
+    """Consume a choice once, after interruption, moderation and quota checks."""
+    pick = out.pop("_pending", None)
+    if not pick:
+        return
+    state = out["_state"]
+    booking = _booking_draft(dict(state, booked=pick), user)
+    if not booking or not booking.get("queue_id"):
+        out.update(answer="I couldn't save that request. Please try again.", label="waiting for a time")
+        return
+    state.update(booked=pick, done=True, outcome="booked (pending approval)")
+    out.update(booking=booking, label="booking requested: draft in the approval queue")
+
+
 NOT_NOW_RX = re.compile(r"\b(just looking|no rush|not (?:right )?now|next year|maybe later)\b", re.I)
 
 def setter_brain(state, text, lang, user):
     from . import llm
-    st = dict(state or {}); st.setdefault("fields", {}); stage = int(st.get("stage", 0))
-    if st.get("done"): return {"answer": "Thanks again. The team will be in touch. Have a good day.", "citations": [], "label": "call wrapped", "stage": "done", "_state": st}
+    st = dict(state or {}); st["fields"] = dict(st.get("fields") or {}); stage = int(st.get("stage", 0))
     if STOP_RX.search(text):
-        st["done"] = True; st["outcome"] = "opted out"
-        return {"answer": "No problem at all, I won't take more of your time. Thanks for picking up.", "citations": [], "label": "opt-out respected", "stage": "opted out", "_state": st}
-    booking = None
+        if st.get("email"):
+            from .areas import email_send
+            email_send.run_suppress(None, {"emails": [st["email"]]}, {})
+        st.update(done=True, outcome="opted out")
+        reply = {"fr": "Bien compris. Au revoir.", "es": "Entendido. Hasta luego."}.get(lang, "Understood. Goodbye.")
+        return {"answer": reply, "citations": [], "label": "opt-out respected", "stage": "opted out", "_state": st}
+    if st.get("done"):
+        return {"answer": "Thanks again. Goodbye.", "citations": [], "label": "call wrapped", "stage": "done", "_state": st}
+    pick = None
     if stage < len(STEPS):
         key = ["opener", *[k for k, _ in STEPS]][stage]
         st["fields"][key] = text[:400]
@@ -289,36 +345,27 @@ def setter_brain(state, text, lang, user):
         st["fields"]["decision"] = text[:400]
         if NOT_NOW_RX.search(st["fields"].get("timeline", "")):
             st["done"] = True; st["outcome"] = "nurture"
-            reply = "Totally fair. I'll have the team send you something useful to look at, and you can book whenever it suits. Sound OK?"
+            reply = "Totally fair. You can book whenever it suits."
             label = "nurture (not ready yet)"
         else:
             st["slots"] = _slots()
             reply = ("Thanks, that's really clear. The best next step is a short call with the team. I have "
-                     + " or ".join(s["label"] for s in st["slots"]) + ". Which works better?") if st["slots"] else "The best next step is a short call with the team; they'll message you a time."
+                     + " or ".join(s["label"] for s in st["slots"]) + ". Which works better?") if st["slots"] else "The best next step is a short call with the team; please suggest a time."
             st["stage"] = stage + 1; label = "offering two free slots"
     else:
         slots = st.get("slots") or []
-        pick = None
-        if slots:
-            low = text.lower()
-            if re.search(r"\b(second|2nd|two|later)\b", low) and len(slots) > 1: pick = slots[1]
-            elif PICK_RX.search(low): pick = slots[0]
-            else:
-                for s in slots:
-                    if any(tok.lower() in low for tok in s["label"].split()[:3] + [s["label"].split()[-2]]): pick = s; break
+        pick = _pick(slots, text)
         if not pick:
-            reply = "No problem. Which of those two times suits you, or would another day be better?" if slots else "The team will message you a time."
+            reply = "No time selected. " + (" or ".join(s["label"] for s in slots) + ". Which time suits you?" if slots else "Please suggest another time.")
             label = "waiting for a time"
         else:
-            st["booked"] = pick; st["done"] = True; st["outcome"] = "booked (pending approval)"
-            booking = _booking_draft(st, user)
-            reply = f"Great, I've pencilled in {pick['label']}. Someone from the team confirms it before any invite goes out. Thanks, speak soon."
-            label = "booking requested: draft in the approval queue"
+            reply = f"I've pencilled in {pick['label']} for approval. No invite has been sent."
+            label = "time selected"
     if lang != "en":
         tr, ok = translate.translate_answer(lang, reply)
         if ok: reply = tr
     out = {"answer": reply, "citations": [], "label": label, "stage": label, "fields": st["fields"], "_state": st}
-    if booking: out["booking"] = booking
+    if pick: out["_pending"] = pick
     return out
 
 def _setter_llm(line, st, said):
@@ -340,10 +387,10 @@ def _slots():
 
 def _booking_draft(st, user):
     f, pick = st["fields"], st["booked"]
-    body = (f"Booking request from the AI voice setter (DEMO caller).\n\nSlot: {pick['label']}\n\nWhat they said:\n"
+    body = (f"Booking request from the voice assistant.\n\nSlot: {pick['label']}\n\nWhat they said:\n"
             + "\n".join(f"- {k}: {v[:200]}" for k, v in f.items())
-            + "\n\nApproving books the slot on the calendar adapter (mock unless live is switched on). No invite is sent before approval.")
-    qid = db.enqueue(None, "voice_setter", "ghl-change", (pick.get("source") or "Calendar") + " (approval first)", "DEMO caller", f"Book call: {pick['label']}", body,
+            + "\n\nApproving books the slot on the calendar adapter. No invite is sent before approval.")
+    qid = db.enqueue(None, "voice_setter", "ghl-change", (pick.get("source") or "Calendar") + " (approval first)", "Caller", f"Book call: {pick['label']}", body,
                      {"slot": pick, "fields": f, "prospect_facing": False}, True)
     db.audit(user["username"], "voice_setter_booking_draft", f"queue:{qid}", pick["label"])
     return {"queue_id": qid, "slot": pick}
