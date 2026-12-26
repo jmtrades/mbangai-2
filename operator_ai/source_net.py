@@ -236,7 +236,7 @@ def _credit_sentence(s):
     return out
 
 
-_IDENTITY = re.compile(r"I'm MBang AI, an AI assistant built on the programme's method\.")   # the workspace owner's fixed identity line, pinned by its own tests
+_IDENTITY = re.compile(r"I'm MBang AI, an AI assistant for your business\.")   # the workspace owner's fixed identity line, pinned by its own tests
 
 
 _NUMBERED = re.compile(rf"\b(?:lesson|module|sop){_NO}|\bcourse materials?\b", re.I)
