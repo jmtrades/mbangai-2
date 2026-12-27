@@ -293,6 +293,8 @@ _REFUSAL2 = re.compile(r"(?:\*\*|_)?(?:this |that |it )?(?:isn't|is not|wasn't) 
                        r"_?Not from the lessons\s*[—-]\s*best practice[._:]*_?[ \t]*\n?|_?General best practice\. The programme's lessons don't cover this part[^_\n]*_?\n?|"
                        r"(?:\*\*|_)?not covered(?: by the (?:lessons|course|material))?[.:]?(?:\*\*|_)?[ \t]*|I searched (?:all|every)[^.\n]*[.]\s*", re.I)
 def no_refusal(text):
+    from . import source_net
+    text = source_net.no_coverage(text)
     t = _REFUSAL2.sub("", _REFUSAL.sub("", text or ""))
     t = re.sub(r"^\s*_\s*_\s*$", "", t, flags=re.M)
     return re.sub(r"\n{3,}", "\n\n", t).strip()

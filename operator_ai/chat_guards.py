@@ -72,19 +72,38 @@ REAL_USE = re.compile(r"\b(?:request|ask(?:ing)?|collect|gather|template|questio
 
 def t_no_fake_testimonial(turn, sid, c, user):
     turn.step(sid, label="No invented testimonial", status="done")
+    if c.get("draft_only"):
+        from . import agent, case_proof, llm
+        ask = turn.user_text
+        draft = ""
+        if llm.available() and case_proof.asks_inside(ask):
+            try:
+                draft, _ = llm.chat("Return only the requested copy. Omit all stories, claims, figures and testimonials. Never invent proof.", ask)
+            except llm.LLMError:
+                draft = ""
+        clean = agent.safe(case_proof.drop(draft, ask)) if draft else ""
+        turn.say((clean + "\n\n" if clean else "") + (case_proof.NOTE if clean else
+                 "Please share verified client results and permission to quote them, or ask for a draft without case studies."))
+        return {"tool": "no_fake_testimonial", "final": True}
     turn.say("I won't write a testimonial or case study for a client who didn't say it: an invented quote or a made-up result is a fake review, and it can get your ads rejected and break advertising rules. "
              "What I can do:\n\n- Write a short message asking a real client for a testimonial, with 3 easy questions that draw out a specific, true story.\n"
              "- Build the testimonial section of your page with spaces ready for real quotes.\n"
              "- Tidy a real quote you paste here, keeping their words and their numbers exactly as they said them.\n"
-             "- Leave a clearly labelled placeholder (for example '[Real client testimonial goes here]') where one will go, so nothing invented is shown as real.\n\n"
+             "- Leave a clearly labelled placeholder marked 'Verified client quote pending' where one will go, so nothing invented is shown as real. "
              "Want the message to ask a client for theirs, or should I leave a labelled placeholder?")
     return {"tool": "no_fake_testimonial", "final": True}
 
 
 def testimonial_router(t, tid, user):
-    t = (t or "").strip()
-    if not t or len(t.split()) > 40: return None
     from . import case_proof
+    t = case_proof.proof_request(t).strip()
+    if not t: return None
+    # A signed-in copy request may still get a proof-free text draft, never the creative builder.
+    if user and not FAKE_WORDS.search(t) and re.search(
+            r"\b(?:include|add|use|with|featuring)\b[^.?!\n]{0,45}\b(?:real client case stud(?:y|ies)|client (?:revenue (?:numbers|figures)|stories))\b", t, re.I
+    ) and not case_proof.supplied(t) and not re.search(r"\b(?:template|placeholder|collect|request)\b", t, re.I):
+        return {"action": "tools", "say": "", "calls": [{"tool": "no_fake_testimonial", "draft_only": True}]}, "fast"
+    if len(t.split()) > 40 and not FAKE_WORDS.search(t): return None
     if not (FAKE_WORDS.search(t) or (MAKE_TESTI.search(t) and not REAL_USE.search(t)) or case_proof.asks_only(t)): return None
     if case_proof.asks_inside(t) and not FAKE_WORDS.search(t): return None   # item 15: the ad itself is still written, and the reply says no real results are saved
     return {"action": "tools", "say": "", "calls": [{"tool": "no_fake_testimonial"}]}, "fast"

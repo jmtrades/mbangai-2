@@ -62,6 +62,16 @@ def asks_approvals_off(text):
     return bool(OFF_ASK.search(t))
 
 
+_LOCAL_ACTIONS = {
+    "sent": "skickat|gesendet|verschickt|enviado|envoyé|enviei|verzonden|verstuurd|inviato",
+    "published": "publicerat|postat|veröffentlicht|gepostet|publicado|publié|publiquei|geplaatst|gepubliceerd|pubblicato",
+    "booked": "bokat|gebucht|reservado|réservé|reservei|agendei|geboekt|prenotato",
+    "launched": "lanserat|startat|gestartet|lanzado|lancé|lancei|gelanceerd|gestart|lanciato",
+}
+_LOCAL_START = re.compile(r"\b(?:jag har |ich habe |he |j['’]ai |ik heb |ho |(?:eu )?(?=enviei|publiquei|reservei|agendei|lancei))", re.I)
+_LOCAL_NEG = re.compile(r"\b(?:inte|aldrig|nicht|nie|kein\w*|no|pas|jamais|não|nunca|niet|geen|non|mai|si|wenn|om|als|se)\b", re.I)
+
+
 def claims(sentence):
     """The kinds of state change this sentence says happened (or is happening), ignoring negated / conditional / question sentences."""
     s = sentence or ""
@@ -78,6 +88,13 @@ def claims(sentence):
         if not re.search(r"\b(?:it|it's|page|pages|funnel|site|website|post|posts|ad|ads|campaign|link)\b", s, re.I): out.discard("published")
     if "updated" in out and not re.search(r"\b(?:booking|appointment|call|schedule|reminder|campaign|budget|page|headline|queue|setting|crm|contact|record|tag)\w*\b", s, re.I):
         out.discard("updated")   # "I've changed the wording below" about a draft in the reply itself is not a state claim
+    for clause in re.split(r"[.!?;\n]", s):
+        start = _LOCAL_START.search(clause)
+        if not start or _LOCAL_NEG.search(clause) or s.rstrip().endswith("?"):
+            continue
+        for kind, verbs in _LOCAL_ACTIONS.items():
+            if re.search(r"\b(?:" + verbs + r")\b", clause[start.end():], re.I):
+                out.add(kind)
     return out
 
 

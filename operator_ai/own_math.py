@@ -37,6 +37,7 @@ def _int(s): return int(s.replace(",", ""))
 def figures(text):
     """-> {"clicks", "leads", "registrants", "booked", "attendees", "closes": int, "price": float, "cur": str}, only what the message says."""
     t = re.sub(r"\b(?:nobody|no one)\s+bought\b", "0 bought", turn_amounts.normalize(text or ""), flags=re.I)
+    t = re.sub(r"\d+(?:\.\d+)?\s*(?:%|per\s*cent\b)", " ", t, flags=re.I)
     out = {}
     m = _PRICE.search(t)
     if m:

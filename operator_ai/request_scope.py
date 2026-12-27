@@ -369,11 +369,7 @@ def csv_facts(turn, user):
                 return report
             if report:
                 out.append(report)
-                from . import csv_rank
-
-                ranking = csv_rank.report(data.get("text", ""), next(iter(re.findall(r"Spend ([^\d]*)", report)), ""))
-                if ranking:
-                    out.append(ranking)
+                if "| Campaign |" in report:
                     turn.__dict__.setdefault("_ranked_sheets", []).append(data.get("text", ""))
     return "\n".join(out)
 
@@ -473,6 +469,8 @@ def csv_report(text, *, invalid=""):
         if ranked:
             best = max(ranked.values())
             result += " · Highest daily ROAS " + ", ".join(d for d, v in ranked.items() if v == best)
-        return result
+        from . import csv_rank
+        ranking = csv_rank.report(text, unit)
+        return result + ("\n" + ranking if ranking else "")
     except (KeyError, InvalidOperation, ValueError, AttributeError, csv.Error):
         return invalid

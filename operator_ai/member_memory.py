@@ -454,6 +454,8 @@ def extract(text, user=None):
     """[(kind, text, key)] picked up from what the member said about themselves. Questions and requests are skipped."""
     out = []
     if not text or len(text) > 4000 or scenario(text) or task_prompt(text): return out
+    if re.search(r"(?i)\b(?:out of ideas|brainstorm(?:ing)?|(?:I am|I'm|we are|we're|team is) stuck)\b|(?:^|[,.!]\s*)help\b", text):
+        return out
     style_only = None
     for s in _sentences(text):
         if s.endswith("?") or _Q.match(s) or _QMID.search(s) or _secret(s): continue

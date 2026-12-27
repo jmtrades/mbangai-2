@@ -78,7 +78,9 @@ def _figures(text):
 
 def past_claim(s):
     """Says what "we" did in an earlier call or chat."""
-    return bool(WHEN_WE.search(s) or OURS.search(s))
+    return bool(WHEN_WE.search(s) or OURS.search(s) or re.search(
+        r"\b(?:as|like|structure|deal|plan|offer|framework|strategy|system|terms|arrangement|model|copy|campaign)\s+"
+        r"we\s+(?:agreed|discussed|modelled|modeled|built|designed|decided|planned)\b", s, re.I))
 
 
 def _backed(s, texts, first):

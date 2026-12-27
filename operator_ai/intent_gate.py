@@ -22,12 +22,14 @@ _COMPARE = re.compile(
     r"\b(?:compare|compara|comparer|vergleiche|jämför)\s+(?:my|our|these|the following|mes|nos|ces|mis|nuestras?|nuestros?|meine|mina)\b|"
     r"^\s*(?:review|critique)\s+this\s*:|(?:^|\s)what['’]s weak about\b", re.I)
 _COACH = re.compile(
+    r"\b(?:three|3)[ -]step\s+(?:cold\s+)?outreach\s+plan\b|"
     r"\b(?:who (?:handles|is responsible for|does the closing)|where should I focus|how to (?:structure|price) my offer|"
     r"how (?:do I |to )?(?:top up .{1,30}motivation|use credits in)|(?:prospect|lead|customer|client) (?:asked|asks).*refund|"
     r"team is out of (?:ideas|budget|stock)|(?:usage|use) of hooks|finances of running|cash flow strategy|"
     r"(?:pending|waiting) (?:on|with|in) (?!my approvals|my queue)|waiting for me to approve on|"
     r"what (?:was the original|did I give you)|corrected monthly revenue)\b", re.I)
 _DIAGNOSTIC = re.compile(
+    r"\b(?:spent|spend)\s+[£$€][\d,.]+[^?\n]*[£$€][\d,.]+\s+(?:in )?revenue\b.*\broas\b|"
     r"\b(?:cpl|cost per lead)\b.{0,32}\d.{0,20}\b(?:to|was|now)\s+\d|"
     r"\b\d+\s+(?:sales )?calls?\s*[,; ]+\s*\d+\s+closes?\b|"
     r"\b(?:spend|spent|spending)\s+[£$€][\d,.]+.*?\d+\s+leads?\b.*\b(?:cpl|cost per lead)\b", re.I | re.S)
@@ -116,6 +118,16 @@ def _variants(topic, count):
 
 
 def diagnostic(text):
+    spend = re.search(r"\b(?:spent|spend)\s+([£$€])([\d,]+(?:\.\d+)?)", text, re.I)
+    revenue = re.search(r"([£$€])([\d,]+(?:\.\d+)?)\s+(?:in )?revenue\b", text, re.I)
+    if spend and revenue and re.search(r"\broas\b", text, re.I):
+        from . import turn_amounts
+        if turn_amounts.mixed(text):
+            return turn_amounts.EXCHANGE
+        cost, total = (float(m[2].replace(",", "")) for m in (spend, revenue))
+        if not cost:
+            return "ROAS is undefined because there was no spend."
+        return f"ROAS = {revenue[1]}{total:,.2f} / {spend[1]}{cost:,.2f} = {total / cost:.2f}x."
     match = re.search(r"\b(?:spend|spent|spending)\s+([£$€])([\d,]+(?:\.\d+)?)\b[^?!\n]*?\b([\d,]+)\s+leads?\b", text, re.I)
     if match and re.search(r"\b(?:cpl|cost per lead)\b", text, re.I):
         from decimal import Decimal, ROUND_HALF_UP
@@ -155,6 +167,12 @@ def respond(text, tid):
         if answer:
             return answer
     t = text.casefold()
+    if re.search(r"\boutreach plan\b", t):
+        offer = re.search(r"\bfor (?:an? |my |our )?([^\n.!?]{1,90})", text, re.I)
+        subject = offer[1].strip() if offer else "your offer"
+        return (f"1. Choose one audience for {subject} and identify a problem you can help with.\n"
+                "2. Open with one relevant observation and ask whether solving that problem is a priority.\n"
+                "3. Follow up once with a useful tip. Stop if they decline or opt out.")
     if "objection" in t or "closing calls" in t:
         return "The person leading the sales call handles objections. Ask what is holding the prospect back, then check whether your answer resolves it."
     if "show-up" in t and "webinar" in t:

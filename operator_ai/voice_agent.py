@@ -239,18 +239,16 @@ def coach_brain(text, lang="en", form="voice"):
         gap = _gap(q, form)
         if gap: return gap
         return _unanswered()
-    clean, used, _bad = tools.verify_citations(voice_style.depersonalise(answer), ev)
+    clean, _used, _bad = tools.verify_citations(voice_style.depersonalise(answer), ev)
     from . import meaning_guard as _mg
-    from .agents.coach import visible_refs as _visible_refs
     clean = _mg.preserve_final(answer, clean, rescrub=voice_style.depersonalise)   # Package 03: a stripped ref never takes its clause with it (guarded before any translation)
-    if not _visible_refs(text): clean = _mg.strip_pointers(clean)   # source-free by default; `citations` below carry the provenance
+    clean = _mg.strip_pointers(clean)
     if lang != "en":
         try: tr, ok = _ai_call(lambda: translate.translate_answer(lang, clean), demo_ai) if ai else (clean, False)
         except Exception: tr, ok = clean, False
         clean = tr if ok else clean; label += f" · {'answered in ' + translate.NAMES.get(lang, lang) if ok else translate.NAMES.get(lang, lang) + ' detected; translation needs AI budget'}"
     clean = _snv.no_labels(clean) or clean   # 18e: the answer names no source; the refs below stay internal
-    cites = [{k: e[k] for k in ("ref",) if k in e} for e in ev if e["ref"] in used]
-    return {"answer": clean, "covered": covered, "citations": cites, "label": label}
+    return {"answer": clean, "covered": covered, "citations": [], "label": label}
 
 def _unanswered():
     from . import notifications, voice_style
@@ -283,7 +281,7 @@ STOP_RX = re.compile(
     r"remove my (?:number|email)|ret[ií]ra(?:me|nos) de (?:tu|su|la) lista|no (?:quiero|deseo) m[aá]s llamadas)\b|"
     r"\b(?:not interested|not for me|stop (?:calling|contacting|messaging|texting|emailing)|no thanks|leave me alone|"
     r"unsubscribe|(?:do not|don['’]?t) (?:call|contact|message|text)|take me off (?:your|the) list|remove me from (?:your|the) list|"
-    r"ne m['’](?:appelez|appelle|écrivez) plus|ne me contactez plus|retirez-moi de (?:votre|la) liste|"
+    r"arr[eê]te[zr]? de me (?:contacter|appeler|[eé]crire|envoyer)|ne m['’](?:appelez|appelle|écrivez) plus|ne me contactez plus|retirez-moi de (?:votre|la) liste|"
     r"no me (?:llames|llamen|contactes|contacten|escribas)(?: más)?|dame de baja|no gracias|baja de la lista)\b", re.I)
 PICK_RX = re.compile(
     r"(?:(?:yes|ok|i['’]ll take|i prefer|let['’]s do|can do) )?(?:(?:the|la|el|le|option|slot) )?"

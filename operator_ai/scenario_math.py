@@ -21,7 +21,7 @@ _PRICE = (re.compile(r"\b(?:clos(?:e|es|ed)|each|sold|sell|priced)\s+(?:at|for)\
           re.compile(r"\b(?:offer|price|priced|program(?:me)?|package|product|deal|charge|charging|sell(?:ing)?\s+(?:it\s+)?(?:for|at)|aov|client\s+(?:is\s+)?worth)\s*(?:is|of|at|=|:|for|price)*\s*" + _MONEY, re.I))
 _PER = re.compile(r"^\s*(?:/|a|per)\s?(day|week|month|mo)\b", re.I)
 _RATE = {"book": re.compile(r"\bbook(?:ed|ing|ings|s)?\b", re.I), "show": re.compile(r"\bshow(?:s|ing|ed)?\b|\battend(?:ance|s)?\b", re.I),
-         "close": re.compile(r"\bclos(?:e|es|ing|ed)\b|\bconver(?:t|ts|sion)\b", re.I)}
+         "close": re.compile(r"\bclos(?:e|es|ing|ed)\b|\bconver(?:t|ts|sion)\b|\b(?:buys?|bought|purchases?|purchased)\b", re.I)}
 _ASKS = re.compile(r"\?|\bhow\s+(?:many|much)\b|\bwhat(?:'s|\u2019s)?\b|\bcalculate\b|\bwork\s+out\b|\broas\b|\brevenue\b|\bclients?\b", re.I)
 
 
@@ -109,6 +109,15 @@ def answer(text, default_currency="$"):
     if re.search(r"\b(?:write|draft|build|create|make|generate|script|email|page|calculator)\b", text or "", re.I): return ""
     if turn_amounts.mixed(text): return turn_amounts.EXCHANGE
     f = numbers(text); per100 = not f.get("spend") and bool(f.get("cpl")) and any(f.get(k) for k in _RATE) and bool(_CUE.search(text or ""))
+    start = re.search(r"(?<![\w.,£$€])(\d[\d,]*)\s+(?:(?:people\s+)?(?:opt[ -]?ins?|sign[ -]?ups?|register)|registrants?)\b", text, re.I)
+    if start and "book" not in f and all(k in f for k in ("show", "close", "price")):
+        count = int(start[1].replace(",", ""))
+        attendees = count * f["show"]
+        sales = attendees * f["close"]
+        cur = f.get("cur", default_currency)
+        return (f"{count:,} × {_n(f['show'] * 100)}% = {_n(attendees)} attendees.\n"
+                f"{_n(attendees)} × {_n(f['close'] * 100)}% = {_n(sales)} sales.\n"
+                f"{_n(sales)} × {cur}{_n(f['price'])} = {cur}{_n(sales * f['price'])} total revenue.")
     if per100: f = {**f, "spend": 100 * f["cpl"]}   # no budget given: worked per 100 leads, and said so
     r = compute(f)
     if "booked" not in r and not (per100 and r): return ""

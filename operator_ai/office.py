@@ -411,8 +411,15 @@ def set_rule(aid, value, by):
 def rules_view():
     from . import exec_hub
     exec_hub.load_areas(); r = rules(); out = []
+    from . import member_surface
+    seen = set()
     for aid, a in sorted(exec_hub.AREAS.items()):
-        out.append({"id": aid, "label": a.get("label") or aid, "gated_ops": sorted(k for k, o in (a.get("ops") or {}).items() if o.get("gate") and not exec_hub.setup_op(aid, k, o)), "rule": r.get(aid, "ask"),
+        label = "Checkout payments" if aid == "whop" else a.get("label") or aid
+        visible = member_surface.text(label).strip().casefold()
+        if visible in seen:
+            continue
+        seen.add(visible)
+        out.append({"id": aid, "label": label, "gated_ops": sorted(k for k, o in (a.get("ops") or {}).items() if o.get("gate") and not exec_hub.setup_op(aid, k, o)), "rule": r.get(aid, "ask"),
                     "standing": bool((_safe(lambda aid=aid: exec_hub.standing(aid), {}) or {}).get("on")), "mode": _safe(lambda aid=aid: exec_hub.mode(aid), "setup")})
     return {"rules": out, "choices": [{"id": "ask", "label": "Ask before sends, spend and posts (default)"},
                                       {"id": "always_ask", "label": "Ask before every action, even reads"},

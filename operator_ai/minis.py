@@ -65,8 +65,11 @@ def _session(m, visitor):
     return dict(s)
 
 def on_topic(m, q):
-    words = set(re.findall(r"[a-z0-9]+", q.lower()))
-    return any((set(t.split()) <= words) if " " in t else (t in words or any(w.startswith(t) for w in words)) for t in m["topics"])
+    def terms(text):
+        return {re.sub(r"(?<=[^s])s$", "", w) if len(w) > 3 else w
+                for w in re.findall(r"\w+", text.casefold())}
+    words = terms(q)
+    return any(topic and topic <= words for topic in map(terms, m["topics"]))
 
 NET_FACTOR = 3   # one network (hashed IP) gets at most max_questions x 3 per mini per day, so fresh visitor ids don't reset the cap
 _NET = {}

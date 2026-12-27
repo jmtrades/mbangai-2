@@ -28,7 +28,10 @@ R_PIPE_ASK = re.compile(r"\b(?:summary|summari[sz]e|how(?:'s| is| are)|give|what
 def _own_figures(t):
     """The message brings its own counts and asks for a rate or a total: a sum to work out, not the stored pipeline."""
     from . import own_math
-    return own_math.asks(t)
+    return own_math.asks(t) or bool(
+        re.search(r"\b(?:roas|roi|cpl|cpa|conversion rate|cost per (?:lead|acquisition))\b", t, re.I)
+        and re.search(r"\b(?:spent|spend|revenue|sales|leads?|clicks?|conversions?)\b", t, re.I)
+        and len(re.findall(r"(?<![\d,.])\d[\d,.]*", t)) >= 2)
 def _their_figures(t, user):
     """Item 12: an update or a question about a named client's figures belongs to the memory, not to this workspace's pipeline."""
     from . import memory_facts

@@ -132,6 +132,7 @@ def _renumber(lines):
 
 def _private_terms(text):
     """Protect only the verb in an attributed personal target, or the noun in a supplied title."""
+    from .memory_facts import GOAL_SUBJECT
     from . import story_guard
     member = story_guard.MEMBER_TEXT.get() or ""
     restore = {}
@@ -139,14 +140,14 @@ def _private_terms(text):
         if m["word"].lower() == "guarantee":
             if m[0].casefold() not in member.casefold() and (member or not re.match(r"(?i)(?:name|call|title|label) (?:it|this|the offer) ", text)):
                 return m[0]
-        elif not re.search(r"\b(?:my|our|90.day) (?:goal|target)\b[^.\n]{0,65}" + re.escape(m["amount"]) + r"(?![\w,])", member, re.I):
+        elif not re.search(r"\b(?:my|our|90.day) " + GOAL_SUBJECT + r"[^.\n]{0,65}" + re.escape(m["amount"]) + r"(?![\w,])", member, re.I):
             return m[0]
         tag = "privateword" + str(len(restore)) + "end"
         while tag in text: tag += "x"
         restore[tag] = m["word"]
         return m[0].replace(m["word"], tag, 1)
     text = re.sub(r"\b(?:[A-Z0-9][\w]*-[A-Z0-9][\w-]* ){1,4}(?P<word>Guarantee)\b", shield, text)
-    text = re.sub(r"(?i)\b(?:your|my|our|90.day) (?:goal|target)(?: is)?[: ]+[* ]*(?:to )?(?P<word>make|earn|reach|hit) (?P<amount>[£$€]\s?\d[\d,]*(?:\.\d+)?[km]?)\b", shield, text)
+    text = re.sub(r"(?i)\b(?:your|my|our|90.day) " + GOAL_SUBJECT + r"(?: is)?[: ]+[* ]*(?:to )?(?P<word>make|earn|reach|hit) (?P<amount>[£$€]\s?\d[\d,]*(?:\.\d+)?[km]?)\b", shield, text)
     return text, restore
 
 
@@ -156,7 +157,8 @@ def safe(text):
     negation, opt-out, condition, warning, number, budget, duration or retention clause a dropped line carried is put back with only
     its source pointers removed and any banned fragment in it softened away (chat never shows a fill-in). Sentences the scrubs rewrote
     in place (fake urgency, plain terms, fake targets) are compared on their protected clauses, not their words, so they stay rewritten."""
-    text = drop_story_placeholders(text)
+    from .member_face import no_source_line
+    text = drop_story_placeholders(no_source_line(text))
     from . import copy_repair as _cprs
     text = _cprs.dm_lines(text)   # before the scrubs: a dropped sentence never takes the next DM's label with it
     mark = _cprs.dm_mark(text)
@@ -1890,7 +1892,10 @@ from . import ask_shape as _ask_shape
 
 @_ask_shape.routed
 def plan(text, tid, user):
-    from . import intent_gate, request_scope
+    from . import intent_gate, request_scope, chat_guards
+    proof = chat_guards.testimonial_router(text, tid, user)
+    if proof and proof[0]["calls"][0].get("draft_only"):
+        return proof
     inline_only = intent_gate.inline(text)
     task = request_scope.purpose(text)
     # A generic outreach order still has the existing draft builder offline.

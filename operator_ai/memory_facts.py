@@ -77,10 +77,15 @@ def norm(field):
     return _SAME.get(f, f)
 
 
+GOAL_SUBJECT = r"(?:(?!(?:clients?|customers?|prospects?|students?|their|is|was|and|for)\b)[\w-]+\s+){0,6}(?:goal|target)\b"
+
+
 def own_key(fact):
     """The one thing about the member's own business this line states, or None."""
     f = re.sub(r"\s+", " ", str(fact or "")).strip()
     if not f or len(_clauses(f)) > 1: return None
+    if re.match(_LEAD + r"(?:my|our)\s+" + GOAL_SUBJECT + r"\s*(?:is\b|:|=)", f, re.I):
+        return "goal"
     if _CHARGE.match(f): return "my price"
     if _CLOSE.match(f): return "my close rate"
     m = _MY.match(f)

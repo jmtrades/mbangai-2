@@ -19,6 +19,17 @@ _SUPPLIED = re.compile(r"[\"\u201c][^\"\u201d]{15,}[\"\u201d]|\b(?:below|attache
 _OTHER_JOB = re.compile(r"\b(?:request|ask(?:ing)?|collect|gather|template|questions?|survey|section|block|slot|space|placeholder|widget|where\s+to|how\s+(?:to|do|can|should)|ways?\s+to|what|why|should|without|no|don['\u2019]?t|remove|delete|review|check|rate)\b", re.I)
 
 
+_NEG_PROOF = re.compile(
+    r"\b(?:(?:do not|don['’]t|never)\s+(?:invent|make up|fabricate|include|add|use|write)|"
+    r"without\s+(?:inventing|making up|fabricating|including|adding|using)|no\s+fake)"
+    r"(?:\s+(?:any|fake|real|client|customer|made.up|specific))*\s+"
+    r"(?:case stud(?:y|ies)|testimonials?|reviews?|results?|stats?|stories|quotes?|numbers?)\b", re.I)
+
+
+def proof_request(ask):
+    return _NEG_PROOF.sub("", ask or "")
+
+
 def supplied(ask):
     """The member gave the proof itself: a quote, their figures, their notes."""
     return bool(_SUPPLIED.search(ask or ""))
@@ -26,12 +37,13 @@ def supplied(ask):
 
 def asks_inside(ask):
     """A piece of work that should also carry case studies: the piece is made, without invented ones."""
+    ask = proof_request(ask)
     return bool(_WITH.search(ask or "")) and not supplied(ask) and not re.search(r"\b(?:section|block|slot|space|placeholder|widget|template|without|no)\b", ask or "", re.I)
 
 
 def asks_only(ask):
     """Nothing but case studies, success stories or client wins, with none given."""
-    a = ask or ""
+    a = proof_request(ask)
     return bool(_CASES.search(a)) and not _WITH.search(a) and not supplied(a) and not _OTHER_JOB.search(a) and not re.search(r"\b(?:my|our)\s+client\s+[A-Z]|\b(?:about|from|for)\s+(?-i:[A-Z][a-z]+)", a)
 
 
