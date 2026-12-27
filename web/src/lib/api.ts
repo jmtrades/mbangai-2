@@ -119,7 +119,7 @@ export async function api<T = unknown>(url: string, body?: unknown, idemKey?: st
   let restarts = 0;
   for (let i = 0; ; i++) {
     try {
-      r = await fetch(url, body === undefined ? { credentials: "same-origin" } :
+      r = await fetch(url, body === undefined ? { credentials: "same-origin", cache: url.includes("/agent/memory") ? "no-store" : "default" } :
         { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "Idempotency-Key": key, ...(confirmed ? { "X-Confirm-Credits": confirmed } : {}) }, body: payload });
     } catch {
       const wait = body === undefined && typeof navigator !== "undefined" && navigator.onLine !== false ? restartDelay(restarts) : null;

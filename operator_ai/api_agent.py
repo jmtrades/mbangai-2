@@ -2,7 +2,7 @@
 GET .../messages is the polling fallback (same events, persisted). Nothing here sends anything anywhere."""
 import asyncio, time, json
 from . import member_context   # P9 #13: the one member-context contract
-from fastapi import APIRouter, Body, Depends, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from . import agent, agent_memory, auth, browse, uploads, voice
 from . import validate as V
@@ -305,11 +305,13 @@ def shot(name: str, u=Depends(R("mbang"))):
 
 # ---------------- memory + library ----------------
 @router.get("/api/mbang/agent/memory")
-def memory_get(u=Depends(R("mbang"))):
+def memory_get(response: Response, u=Depends(R("mbang"))):
+    response.headers["Cache-Control"] = "no-store"
     return {"items": agent_memory.items(u["username"])}
 
 @router.get("/api/mbang/agent/memory/style")
-def memory_style(u=Depends(R("mbang"))):
+def memory_style(response: Response, u=Depends(R("mbang"))):
+    response.headers["Cache-Control"] = "no-store"
     """Upgrade round D: the writing rules worked out from what this member has said, each with the saved memory it came from."""
     from . import member_style
     return member_style.view(u["username"])
@@ -326,7 +328,8 @@ def memory_clear(what: str = "", u=Depends(R("mbang"))):
 
 # ---- long-term member memory (member_memory): view / edit / delete every row; private to the signed-in member ----
 @router.get("/api/mbang/agent/memory/all")
-def memory_all(kind: str = "", u=Depends(R("mbang"))):
+def memory_all(response: Response, kind: str = "", u=Depends(R("mbang"))):
+    response.headers["Cache-Control"] = "no-store"
     from . import member_memory as MM
     kinds = [k for k in kind.split(",") if k] or None
     return {"items": MM.list_(u["username"], kinds), "kinds": list(MM.KINDS)}
@@ -334,7 +337,7 @@ def memory_all(kind: str = "", u=Depends(R("mbang"))):
 @router.post("/api/mbang/agent/memory/item")
 def memory_item_add(p: dict = Body(...), u=Depends(R("mbang"))):
     from . import member_memory as MM, memory_facts as MF
-    kind = V.s(p, "kind", maxlen=20) or "fact"; text = V.s(p, "text", maxlen=600); key = MF.own_key(text) if kind == "fact" else None
+    kind = V.s(p, "kind", maxlen=20) or "fact"; text = V.s(p, "text", maxlen=600); key = MF.storage_key(text) if kind in ("fact", "goal") else None
     try:
         mid = MM.save(u["username"], kind if kind in MM.ABOUT else "fact", text, "added", key=key)
         if key and mid: MF._replace(u["username"], key, mid)   # item 14: the new value takes the old one's place
