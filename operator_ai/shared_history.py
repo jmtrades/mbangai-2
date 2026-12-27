@@ -184,7 +184,10 @@ def fix(sentence, texts, first=False):
     """The sentence, the sentence without its invented lead-in, or '' when the claim itself is invented. `first`: this chat is the only one there is."""
     s = sentence; said, text = texts[:2]
     if s.rstrip().endswith("?") or _LOOSE.search(s): return s
-    if not past_claim(s) and not LEAD.match(s): s = our_work(s, texts)
+    # Undated relative clauses can be removed without losing the rest of the
+    # proposal. A specific past conversation still needs a matching record.
+    if not (WHEN_WE.search(s) or OURS.search(s) or LEAD.match(s)):
+        s = our_work(s, texts)
     if not s.strip(): return ""
     # Preserve independent advice after a removable attribution. Check the remaining
     # assertion separately so a second unsupported history claim cannot slip through.

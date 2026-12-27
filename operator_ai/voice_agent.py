@@ -239,18 +239,23 @@ def coach_brain(text, lang="en", form="voice"):
         gap = _gap(q, form)
         if gap: return gap
         return _unanswered()
-    clean, _used, _bad = tools.verify_citations(voice_style.depersonalise(answer), ev)
+    clean, used, _bad = tools.verify_citations(voice_style.depersonalise(answer), ev)
     from . import meaning_guard as _mg
     clean = _mg.preserve_final(answer, clean, rescrub=voice_style.depersonalise)   # Package 03: a stripped ref never takes its clause with it (guarded before any translation)
-    clean = _mg.strip_pointers(clean)
+    from .agents.coach import visible_refs
+    show_refs = form == "text" and visible_refs(text)
+    if not show_refs:
+        clean = _mg.strip_pointers(clean)
     if lang != "en":
         try: tr, ok = _ai_call(lambda: translate.translate_answer(lang, clean), demo_ai) if ai else (clean, False)
         except Exception: tr, ok = clean, False
         clean = tr if ok else clean; label += f" · {'answered in ' + translate.NAMES.get(lang, lang) if ok else translate.NAMES.get(lang, lang) + ' detected; translation needs AI budget'}"
-    clean = _snv.clean(_mg.strip_pointers(clean), text)
+    clean = _snv.clean(clean if show_refs else _mg.strip_pointers(clean), text)
     if not clean.strip():
         return _unanswered()
-    return {"answer": clean, "covered": covered, "citations": [], "label": label}
+    # Text channels retain verified reference IDs internally. Spoken turns have no citation payload.
+    cites = [{"ref": e["ref"]} for e in ev if e["ref"] in used] if form == "text" else []
+    return {"answer": clean, "covered": covered, "citations": cites, "label": label}
 
 def _unanswered():
     from . import notifications, voice_style
