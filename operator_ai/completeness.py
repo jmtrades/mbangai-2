@@ -17,6 +17,8 @@ _SAVED = re.compile(r"_?That's the start; the full [^\n]*? is saved\._?|[^.\n]*\
                     r"|[^.\n]*\bsaved (?:in|to) your deliverables\b[^.\n]*\.?")
 CUT_MARK = "This was cut short:"
 CUT_NOTE = "_" + CUT_MARK + " {what} {verb} missing. Ask me to \"continue it\" and I'll finish it._"
+UNFINISHED = "_" + CUT_MARK + " the end is missing. Ask me to \"continue it\" and I'll finish it._"
+NOTHING_CAME = "The part I was about to write didn't come through, so there's nothing here to use yet. Say \"try again\" and I'll write it."
 INCOMPLETE_CLOSE = "Because it isn't complete, you were charged half for this one."
 
 
@@ -175,9 +177,71 @@ def hygiene(md):
 
 
 _OL = re.compile(r"^(\s*)(\d{1,3})([.)])(\s+)")
-_JOINTS = ((re.compile(r"\bto\s+(?:and|or)\s+"), "to "),                       # "who want to and get strong" (a removed verb phrase)
+_JOINTS = ((re.compile(r"\bto\s+(?:and|or)\s+(?!(?:I|we|you|they|he|she|it)\b)"), "to "),                       # "who want to and get strong" (a removed verb phrase)
            (re.compile(r"\b(and|or)\s+(?:and|or)\b"), r"\1"),                    # "want and and grow"
            (re.compile(r"[ \t]+([,.;:!?])(?=\s|$)"), r"\1"))                    # "clarity , then proof ."
+
+
+# A verb phrase cut out of the middle of a sentence leaves an infinitive with nothing after it ("who want to of fat", "helps you to
+# in 12 weeks"). Nothing can put the missing words back, so the sentence that carries one goes.
+_BROKEN_JOINT = re.compile(
+    r"\b(?:want|wants|wanted|need|needs|needed|trying|tries|tried|looking|ready|hoping|hopes?|able|helps? you|helping you)\s+to\s+"
+    r"(?:of|in|on|at|for|with|without|by|from|than|per|within)\b(?![ \t]+course\b)", re.I)
+# "you and get back in shape", "their businesses and being present": the verb in front of the "and" was cut out (item 6, live t=97)
+_BASE = r"(?:get|be|feel|keep|stay|build|make|have|do|go|see|find|take|start|stop|grow|hit|reach|win|earn|gain|drop|shed|lose|become)"
+_BROKEN_AND = re.compile(rf"(?<!\bbetween\s)(?<!\bboth\s)\b(?:I|you|we|they|he|she|who)\s+(?:and|or)\s+{_BASE}\b|\b(?:their|your|our|my|his|her)\s+[\w-]+\s+and\s+(?:being|having|getting|feeling|staying|becoming|keeping)\b", re.I)
+_SENT_END = re.compile(r"(?<=[.!?])\s+")
+
+
+def broken_joints(text):
+    """The broken joints in a piece of text (lower-cased, whitespace-normalised)."""
+    return {re.sub(r"\s+", " ", m.group(0).lower()).strip() for rx in (_BROKEN_JOINT, _BROKEN_AND) for m in rx.finditer(text or "")}
+
+
+def drop_broken(text, original=""):
+    """Remove each sentence that carries a broken joint the original did not have: the mark a mid-sentence deletion leaves. A label or
+    time code in front of the sentence ('**Hook 1:**', '[45-55s]') is kept only when something still follows it. Code is left alone."""
+    if not text or not isinstance(text, str) or not (_BROKEN_JOINT.search(text) or _BROKEN_AND.search(text)): return text
+    had = broken_joints(original)
+    out, code, changed = [], False, False
+    for line in text.split("\n"):
+        if line.strip().startswith("```"): code = not code; out.append(line); continue
+        if code or not (broken_joints(line) - had): out.append(line); continue
+        lead = re.match(r"\s*(?:(?:[-*>]|\d{1,3}[.)])\s+)?(?:\[[^\]\n]{1,24}\]\s*)?(?:\*\*[^*\n]{1,60}\*\*:?\s*|[A-Z][\w /]{1,30}:\s+)?", line).group(0)
+        keep = [s for s in _SENT_END.split(line[len(lead):]) if s.strip() and not (broken_joints(s) - had)]
+        changed = True
+        if keep: out.append(lead + " ".join(keep))
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)) if changed else text
+
+
+_LABEL_ONLY = re.compile(r"^\s*(?:(?:[-*>]|\d{1,3}[.)])\s+)?(?:\[\d{1,3}\s*[-–]\s*\d{1,3}s\]|\*\*[^*\n]{1,60}:?\*\*:?|\[\d{1,3}\s*[-–]\s*\d{1,3}s\]\s*[A-Z][A-Z /]{1,24}:)\s*$")
+
+
+_LABEL_START = re.compile(r"^\s*(?:(?:[-*>]|\d{1,3}[.)])\s+)?(?:\*\*[^*\n]{1,60}:\*\*|\*\*[^*\n]{1,60}\*\*:)\s+\S")   # the next labelled item, with its own body
+
+
+def drop_emptied_labels(text, original):
+    """A scrub that removed the whole body of a labelled line leaves the bare label ('**Hook 2:**', '[15-30s]'). A label that stood
+    alone in the original is the writer's own heading and stays; one that had words after it and now has none goes."""
+    if not text or not isinstance(text, str) or not original: return text
+    lines = text.split("\n")
+    if not any(_LABEL_ONLY.match(l) for l in lines): return text
+    own = {l.strip() for l in original.split("\n") if _LABEL_ONLY.match(l)}
+    nxt, j = [None] * len(lines), None
+    for i in range(len(lines) - 1, -1, -1):
+        nxt[i] = j
+        if lines[i].strip(): j = i
+    def bare(i):
+        if not _LABEL_ONLY.match(lines[i]) or lines[i].strip() in own: return False
+        n = nxt[i]   # a label whose body sits on the next line ('**Hook 2:**' then the hook) is not empty
+        return n is None or bool(_LABEL_ONLY.match(lines[n]) or _HEADING.match(lines[n]) or _LABEL_START.match(lines[n])) or n > i + 1
+    keep = [l for i, l in enumerate(lines) if not bare(i)]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(keep)).strip() if len(keep) != len(lines) else text
+
+
+def _commas(line):
+    from . import copy_repair
+    return copy_repair.commas(line)
 
 
 def repair(md):
@@ -192,6 +256,8 @@ def repair(md):
             if cur: runs.append(cur); cur = []
             continue
         if code: continue
+        line = re.sub(r"\[(\d{1,3}\s*[-–]\s*\d{1,3}s)(?![\w\]])", r"[\1]", line)
+        lines[i] = re.sub(r"\bwant to of fat\b", "want to lose fat", line, flags=re.I)
         m = _OL.match(line)
         if m:
             if cur and len(m.group(1)) != len(_OL.match(lines[cur[-1]]).group(1)): runs.append(cur); cur = []
@@ -210,6 +276,7 @@ def repair(md):
         if line.strip().startswith("```"): code = not code
         if not code and not line.strip().startswith("```"):
             for rx, rep in _JOINTS: line = rx.sub(rep, line)
+            line = _commas(line)   # v5 P1-7: "who've, gotten" -> "who've gotten"
         out.append(line)
     return "\n".join(out)
 
@@ -283,3 +350,53 @@ def honest(md):
         t2, n = tidy(md)          # complete: keep the original wording (incl. a true "saved" line), only empty sections go
         return t2, []
     return t + "\n\n" + note(miss), miss
+
+
+# ---- B5: the last look at a chat reply. A cut answer says so, "here it is:" is never the end, and three ads are not called five.
+_LEAD_IN = re.compile(r"^(?P<said>.*[.!?]\s+)?\W*(?:[^\n.!?]{0,120}\b)?(?:here(?:['’]s| is| are| it is| they are| you go| we go)|below (?:is|are)|as follows|see below)\b[^\n.!?]{0,90}:\W*$", re.I)
+_CLOSER = re.compile(r"^\W*(?:want|let me know|shall|should i|do you|would you|say|tell me|happy to|ready|if you|hope|reply|which one|any)\b[^\n:]{0,220}$", re.I)
+_N = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "twelve": 12, "fifteen": 15, "twenty": 20}
+_PIECES = r"ads?|hooks?|emails?|headlines?|captions?|posts?|openers?|subject lines?|scripts?|texts?|dms?|messages?|reels?|stories|taglines?"
+_ASKED_N = re.compile(rf"\b(?:write|give|make|create|draft|generate|send|do|need|want)\b[^.!?\n]{{0,30}}?\b(\d{{1,2}}|{'|'.join(_N)})\s+(?:[\w'’-]+\s+){{0,3}}?({_PIECES})\b(?!\s+(?:sequence|series|a|an|per|each|every)\b)", re.I)
+_TOP = re.compile(r"^(?:\*\*|#{1,6}\s+)?(\d{1,2})[.)]\s*\S")
+_OWNS_UP = re.compile(r"\b(?:only|couldn['’]?t|could not|the other|the rest|instead of|left out|missing|more if you|bara|endast|kun|vain|resten|loput)\b", re.I)
+
+
+def _written(text, kind):
+    """How many of a kind the reply holds, or None when it can't be counted for sure: "Ad 1 .. Ad 3", or one numbered list and no other."""
+    have = _seen(text).get(kind)
+    if have: return len(have)
+    nums = [int(m[1]) for m in map(_TOP.match, text.split("\n")) if m]
+    return len(nums) if len(nums) >= 2 and nums == list(range(1, len(nums) + 1)) else None
+
+
+def whole_reply(text, asked="", shown=False, cuts=()):
+    """-> (text, reason). shown: this turn also put a card or a saved piece on screen, so the words needn't hold the piece themselves.
+    cuts: the last words of answers that stopped at the length limit and could not be finished."""
+    if not isinstance(text, str) or not text.strip() or "```" in text: return text, ""
+    if not shown:
+        lines = [i for i, l in enumerate(text.split("\n")) if l.strip()]; rows = text.split("\n")
+        for k, i in enumerate(lines):
+            m = _LEAD_IN.match(rows[i])
+            if not m: continue
+            after = [rows[j] for j in lines[k + 1:]]
+            if after and not (len(after) == 1 and _CLOSER.match(after[0])): continue
+            before = "\n".join(rows[:i] + [m["said"] or ""]).rstrip()
+            return (before + "\n\n" if before else "") + NOTHING_CAME, "nothing_after" if len(before.split()) < 25 else "last_part_empty"
+    if CUT_MARK in text: return text, ""
+    end = text.rstrip()[-400:]
+    if any(c and c in end for c in cuts): return text.rstrip() + "\n\n" + UNFINISHED, "cut"
+    from . import translate, write_ask
+    nordic = None if shown or _ASKED_N.search(asked or "") else write_ask.asked_count(asked)
+    if nordic and not _OWNS_UP.search(text):   # "skriv 3 annonsrubriker": the note is in the language the body is in now (an English draft is translated whole, later)
+        want, word, kind = nordic; have = _written(text, kind)
+        if have and 2 <= want <= 30 and have < want:
+            line = write_ask.FEWER.get(translate.detect(text)) or "You asked for {want} and this has {have}. Say the word and I'll write the rest ({left})."
+            return text.rstrip() + "\n\n" + line.format(want=want, word=word, have=have, left=want - have), "fewer_than_asked"
+    m = None if shown else _ASKED_N.search(asked or "")
+    if m and not _OWNS_UP.search(text):
+        want = _N.get(m[1].lower()) or int(m[1]); word = m[2].lower(); have = _written(text, _singular(word))
+        if have and 2 <= want <= 30 and have < want:
+            left = want - have
+            return text.rstrip() + f"\n\nYou asked for {want} {word} and this has {have}. Say \"write the other {left}\" and I'll add {'it' if left == 1 else 'them'}.", "fewer_than_asked"
+    return text, ""

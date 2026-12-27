@@ -19,7 +19,7 @@ interface Home {
   phone: { gates: string[]; voice: string; webhook: string };
   metrics: { turns: number; stt_ms: Pct; brain_ms: Pct; total_ms: Pct };
 }
-interface Line { who: "caller" | "agent"; text: string; cites?: Cite[]; label?: string; lang?: string; ms?: { stt_ms: number; brain_ms: number; total_ms: number }; stage?: string; queue?: number }
+interface Line { who: "caller" | "agent"; text: string; label?: string; lang?: string; ms?: { stt_ms: number; brain_ms: number; total_ms: number }; stage?: string; queue?: number }
 interface TurnRes { answer: string; speak: string; heard: string; source: string; language: string; lang: string; label: string; citations: Cite[]; stage?: string;
   booking?: { queue_id: number }; queue_id?: number; timings: { stt_ms: number; brain_ms: number; total_ms: number } }
 
@@ -96,7 +96,7 @@ function Talk({ modes, onTurn }: { modes: Record<string, string>; onTurn: () => 
     if (!sid) return; setBusy(true); setErr(undefined);
     try {
       const r = await api<TurnRes>(`/api/voice/agent/${sid}/turn`, body);
-      setLines((l) => [...l, { who: "caller", text: r.heard, lang: r.lang !== "en" ? r.language : undefined }, { who: "agent", text: r.answer, cites: r.citations, label: r.label, ms: r.timings, stage: r.stage, queue: r.booking?.queue_id ?? r.queue_id }]);
+      setLines((l) => [...l, { who: "caller", text: r.heard, lang: r.lang !== "en" ? r.language : undefined }, { who: "agent", text: r.answer, label: r.label, ms: r.timings, stage: r.stage, queue: r.booking?.queue_id ?? r.queue_id }]);
       say(r.speak); setText(""); onTurn();
     } catch (e) { setErr(e); } finally { setBusy(false); }
   };
@@ -131,7 +131,6 @@ function Talk({ modes, onTurn }: { modes: Record<string, string>; onTurn: () => 
               {x.ms && <span>· reply {x.ms.total_ms} ms{x.ms.stt_ms ? ` (speech ${x.ms.stt_ms} ms)` : ""}</span>}
               {x.stage && x.stage !== x.label && <Badge tone="neutral">{x.stage}</Badge>}{x.queue && <Badge tone="warn">Booking waits for approval</Badge>}
             </p>
-            {!!x.cites?.length && <ul className="mt-1.5 grid gap-0.5 text-[11.5px] text-muted-foreground">{x.cites.map((c) => <li key={c.ref}>[{c.ref}] {c.title}{c.lines ? ` · lines ${c.lines}` : ""}</li>)}</ul>}
           </li>))}
       </ol>
       {err !== undefined && <div className="mt-3"><ErrorBox error={err} /></div>}

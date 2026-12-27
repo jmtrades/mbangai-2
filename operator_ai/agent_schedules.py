@@ -221,7 +221,9 @@ def parse(text):
                   "three short questions (what got done, the number that moved, what's stuck), a line celebrating wins without inventing any, and the one action for next week. "
                   + ("Also draft a short, friendly nudge for anyone who missed last week's check-in (no guilt, one easy next step). " if re.search(r"\bmiss(?:ed|es|ing)?\b|didn'?t (?:check|reply|show)", low) else "")
                   + "It's a draft for me to post; don't send it to anyone.")
-    elif re.match(r"(?i).*\bremind me\b", t): kind, title, prompt = "reminder", ("Reminder: " + body)[:70] if body else "Reminder", body or "your reminder"
+    elif re.match(r"(?i).*\bremind me\b", t):
+        body = re.sub(r"(?i)^\s*(?:to|that|about)\s+", "", body or "").strip()   # "remind me every Monday to review my ads" is "review my ads" (v6 P2-3)
+        kind, title, prompt = "reminder", ("Reminder: " + body)[:70] if body else "Reminder", body or "your reminder"
     elif freq == "monthly" and re.fullmatch(r"(?i)(?:me\s+)?(?:a|an|my|the)?\s*(?:(?:monthly|progress|business)\s+)?report", body or ""):
         # C-6: "Send me a report on the last day of each month" left the two-word body "a report" and was dropped as a fragment
         kind, title, prompt = "prompt", "Monthly report", "Write my monthly report: what was done this month, the numbers that moved, and what is next"
@@ -390,8 +392,24 @@ def _run_locked(user_row, sid, manual=False, now=None):
         else: s["runs"].pop(); s["next_run"] = time.time() + 120   # busy thread: retry in 2 min instead of dropping a one-off
     elif not manual: s["next_run"] = next_run(s, max(now or 0, time.time())) if s["active"] else None   # a manual "Run now" keeps the next slot
     _save(user_row["username"], xs)
-    if mid: notifications.add(user_row["username"], f"{s['title']} is ready", f"#/agent?t={tid}", kind="schedule")
+
     return mid
+
+def completed(user, tid, mid, status):
+    # The scheduler holds this same lock until post() has returned and saved the run.
+    if status == "running" or not _file(user).exists(): return
+    with _user_lock(user):
+        xs = items(user)
+        for schedule in xs:
+            for run in schedule.get("runs", []):
+                if (run.get("thread_id"), run.get("message_id"), run.get("status")) == (tid, mid, "running"):
+                    run["status"] = status
+                    _save(user, xs)
+                    if status == "done":
+                        from . import notifications
+                        notifications.add(user, f"{schedule['title']} is ready", f"#/agent?t={tid}", kind="schedule")
+                    return
+
 
 # ---------------- ticker ----------------
 _started = False

@@ -3,7 +3,7 @@ Projects scope a student's threads AND their memory (workers.remember/recall use
 never appear in another project. Uploads are parsed locally: text/markdown/CSV/JSON as is, PDF with pdftotext, DOCX from its XML,
 images (screenshots) with local OCR (rapidocr on CPU, scripts/ocr_image.py in its own venv). No paid AI, no network.
 "What I read" is shown for every upload. Sharing a thread makes a read-only link token (internal; nothing is published)."""
-import base64, csv, io, json, os, re, secrets, subprocess, time, zipfile
+import base64, csv, io, json, os, re, secrets, subprocess, time
 from pathlib import Path
 from . import db, config
 from .runtime import scrub
@@ -104,6 +104,14 @@ def add_message(tid, role, text, run_id=None, meta=None):
     mid = db.x("INSERT INTO messages(thread_id,role,text,run_id,meta,created) VALUES(?,?,?,?,?,?)", (tid, role, scrub(text or "")[:20000], run_id, json.dumps(meta or {}, default=str), time.time()))
     db.x("UPDATE threads SET updated=? WHERE id=?", (time.time(), tid)); return mid
 
+def _shown(tid, r, answer):
+    """The answer as the reader sees it (coach.display); the run keeps what it was built from."""
+    from . import tenancy
+    from .agents import coach
+    t = db.q("SELECT u.role FROM threads t LEFT JOIN users u ON u.username=t.username WHERE t.id=?", (tid,), one=True)
+    q = db.q("SELECT text FROM messages WHERE thread_id=? AND id<? AND role='user' ORDER BY id DESC LIMIT 1", (tid, r["id"]), one=True)
+    return coach.display(answer, member=tenancy.is_client() or bool(t and t["role"] == "student"), question=(q or {}).get("text") or "")
+
 def messages(tid):
     rows = db.q("SELECT * FROM messages WHERE thread_id=? ORDER BY id", (tid,))
     for r in rows:
@@ -111,7 +119,7 @@ def messages(tid):
         if r["run_id"] and r["role"] == "assistant" and not r["text"]:
             run = db.q("SELECT status, output FROM runs WHERE id=?", (r["run_id"],), one=True)
             if run and run["status"] != "running" and run["output"]:
-                o = json.loads(run["output"]); r["text"] = o.get("answer", ""); r["meta"].update(citations=o.get("citations"), covered=o.get("covered"),
+                o = json.loads(run["output"]); r["text"] = _shown(tid, r, o.get("answer", "")); r["meta"].update(citations=o.get("citations"), covered=o.get("covered"),
                     label=(o.get("replayed") or {}).get("label") or o.get("budget_note"),
                     **({"files": o["files"], "file_title": o.get("title")} if o.get("files") else {}))
                 db.x("UPDATE messages SET text=?, meta=? WHERE id=?", (r["text"], json.dumps(r["meta"], default=str), r["id"]))
@@ -120,7 +128,13 @@ def messages(tid):
 
 def auto_title(tid, first):
     t = db.q("SELECT title FROM threads WHERE id=?", (tid,), one=True)
-    if t and t["title"] in ("New chat", ""): db.x("UPDATE threads SET title=? WHERE id=?", (scrub(re.sub(r"\s+", " ", first)).strip()[:60] or "New chat", tid))
+    if t and t["title"] in ("New chat", ""): db.x("UPDATE threads SET title=? WHERE id=?", (_title(scrub(re.sub(r"\s+", " ", first)).strip()) or "New chat", tid))
+
+def _title(t, n=60):
+    """v5 P2-1: a chat title is cut at a word, with an ellipsis, never through the middle of one."""
+    if len(t) <= n: return t
+    cut = t[:n].rsplit(" ", 1)[0].rstrip(" ,.;:-") if " " in t[:n] else t[:n - 1]
+    return cut + "\u2026"
 
 def rename(tid, user, title): get(tid, user); db.x("UPDATE threads SET title=? WHERE id=?", (scrub(title)[:120], tid))
 def move(tid, user, project): get(tid, user); db.x("UPDATE threads SET project=? WHERE id=?", (project or "general", tid))
@@ -130,15 +144,15 @@ def share(tid, user):
     db.x("UPDATE threads SET share_token=? WHERE id=?", (tok, tid)); db.audit(user["username"], "thread_shared", f"thread:{tid}", "internal read-only link"); return tok
 def shared(tok):
     t = db.q("SELECT id, title, project, created FROM threads WHERE share_token=? AND archived=0", (tok,), one=True)
-    return {**t, "messages": [{k: m[k] for k in ("role", "text", "created")} for m in messages(t["id"])]} if t else None
+    if not t: return None
+    from .member_face import presentation   # v8 18d: the same display scrub as the chat's own share link, so an old saved answer names no source or provider
+    return {**t, "title": presentation(t["title"]), "messages": [{**{k: m[k] for k in ("role", "text", "created")}, **({} if m["role"] in ("user", "student") else {"text": presentation(m["text"], reply=True)})} for m in messages(t["id"])]}
 
 # ---------- uploads ----------
 DOCX_MAX_XML = 40 * 1024 * 1024
 def _docx(b):
-    with zipfile.ZipFile(io.BytesIO(b)) as z:
-        if z.getinfo("word/document.xml").file_size > DOCX_MAX_XML: raise ValueError("That document is too large to read.")   # a zip bomb unpacks to gigabytes
-        with z.open("word/document.xml") as f: x = f.read(DOCX_MAX_XML + 1)[:DOCX_MAX_XML].decode("utf8", "ignore")
-    return "\n".join(re.sub(r"<[^>]+>", "", p) for p in re.findall(r"<w:p[ >].*?</w:p>", x, re.S))
+    from . import docx_text
+    return docx_text.read(b, cap=DOCX_MAX_XML)[0].strip("\n")
 
 def _ocr(path):
     if not Path(OCR_PY).exists(): return None, "ocr_unavailable"
@@ -176,6 +190,9 @@ def upload(user, name, b64, thread_id=None):
     from . import upload_guard
     upload_guard.check(data)   # a listed malware signature: ValueError -> 400, nothing parsed, stored or shown back
     text, method = parse(name, data)
+    if method not in ("json", "csv"):
+        from .clean_text import decode
+        text = decode(text)   # A5
     upload_guard.check(text)
     text = scrub(re.sub(r"[ \t]+\n", "\n", text or "")).strip()[:100000] if text else ""
     status = "ok" if text else ("unsupported" if method == "unsupported" else "no_text")

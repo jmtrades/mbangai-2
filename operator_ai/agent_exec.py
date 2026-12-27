@@ -5,7 +5,7 @@
 Cards: ex_connect (setup + live switch + standing permission), ex_action (approval / progress / result), ex_table (results)."""
 import json, re, time
 from . import member_context   # P9 #13: the one member-context contract
-from . import agent, exec_hub as hub
+from . import agent, cta_dest, exec_hub as hub
 
 BAD_CLAIMS = re.compile(r"\b(?:guarantee\w*|income|make money|get rich|\d+k\s*/\s*mo|per month|risk[- ]free|only \d+ (?:spots|places) left)\b|[£$€]\s?\d", re.I)
 
@@ -60,7 +60,7 @@ def propose_and_report(turn, sid, user, aid, op, payload, label, done_say=None):
         turn.step(sid, label=f"{label}: waiting for your approval", status="done", detail=a["summary"]["text"][:200])
         action_card(turn, a, user)
         who = "Tap Approve" if hub.can_approve(user) else "The workspace owner needs to tap Approve (it's also in the approval queue)"
-        turn.say(f"{a['summary']['text']}. {who} and I'll do it. Nothing has been sent or spent yet. {mode_line(aid, pending=True)}")
+        turn.say(f"{a['summary']['text']}. {who} and I'll do it. Nothing has been sent or spent yet. {mode_line(aid, pending=True)}" + (cta_dest.ASK_PAGE if payload.get("practice") and not (payload.get("final_url") or payload.get("landing_url")) else ""))
     elif a["status"] == "done":
         turn.step(sid, label=f"{label}: done", status="done", detail=("under your standing permission · " if a["auto"] else "") + a["summary"]["text"][:180])
         action_card(turn, a, user)
@@ -149,8 +149,7 @@ def gads_spec(user, text):
     from . import meta_ads
     r = meta_ads.parse_request(text); biz, hl, ds, kw, p = gads_copy(user, text)
     link = r.get("link") or p.get("website") or __import__("operator_ai.sites", fromlist=["x"]).landing_url(user) or ""
-    if hub.mode("google_ads") == "practice" and not link: link = "https://example.com/your-landing-page"
-    return {"name": f"AI Launch · {biz} · {time.strftime('%d %b %Y')} · Google", "daily_budget": r.get("daily") or 20, "days": r.get("days") or 7,
+    return {"name": f"AI Launch · {biz} · {time.strftime('%d %b %Y')} · Google", "practice": hub.mode("google_ads") == "practice", "daily_budget": r.get("daily") or 20, "days": r.get("days") or 7,
             "final_url": link, "countries": [("GB" if c == "GB" else c) for c in (r.get("countries") or ["GB"])], "keywords": kw, "headlines": hl, "descriptions": ds}
 
 def t_gads_run(turn, sid, c, user):

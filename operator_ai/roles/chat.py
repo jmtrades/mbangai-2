@@ -92,26 +92,30 @@ def t_media_buyer(turn, sid, c, user):
 
 def t_copywriter(turn, sid, c, user):
     req = c.get("request") or turn.user_text
-    turn.step(sid, label="Pulling the playbook sections that fit and writing", status="running")
+    turn.step(sid, label="Writing your draft", status="running")
     kind, title, md, ev, ai = CW.write(req, user)
     did = core.save(user, "copywriter", f"{title}", req, md, ev, meta={"kind": kind, "ai": ai})
     core.emit_deliverable(turn, did, user)
-    _ok(turn, sid, f"{title} written", f"{len(ev)} playbook sources · {'AI' if ai else 'rules draft'}")
+    detail = "Draft saved" if did else "Draft"
+    if ai and not ev and re.search(r"[$£€]\s?\d|\b(?:my|our) (?:business|shop|offer|brand|clinic|store)\b", req, re.I):
+        detail += " · written from the business details you gave me"
+    _ok(turn, sid, f"{title} written", detail)
     lab = _label(title)
-    turn.say(f"Here {'are' if lab.endswith('s') else 'is'} your {lab}:\n\n" + core.inline(core.scrub(md), did, lab) +   # fix4: shown inline, not only saved
-             f"\n\nSaved and marked as AI-written{(f', grounded in {len(ev)} source section' + ('s' if len(ev) != 1 else '')) if ev else ', written from the business details you gave me'}; no invented testimonials or income claims. Say 'editor' to score and tighten it.")
+    turn.say(f"Here {'are' if lab.endswith('s') else 'is'} your {lab}:\n\n" + core.inline(core.scrub(md), did, lab))
     return {"tool": "copywriter", "kind": kind, "ids": [did], "sources": len(ev), "final": True}
 
 def t_ad_designer(turn, sid, c, user):
     req = c.get("request") or turn.user_text
     if re.search(r"storyboard|video", req, re.I):
         turn.step(sid, label="Storyboarding the video concept", status="running")
-        md, copy = DS.storyboard(user, request=req)
+        length = re.search(r"\b(\d{1,3})[- ]?(?:seconds?|secs?|s)\b", req, re.I)
+        seconds = min(300,max(3,int(length[1]))) if length else 12
+        md, copy = DS.storyboard(user, secs=seconds, request=req)
         from .. import creative_jobs
         route = creative_jobs.studio_video_route()
         j = creative_jobs.start("video", "9:16", "storyboard cut: " + copy["hook"], user=user["username"], copy=copy, fallback=route != "choice",
-                                ask=copy["hook"], inhouse=route is None, pro=route == "studio")
-        did = core.save(user, "ad_designer", "Video concept + storyboard", req, md + (f"\n\nIn-house 9:16 cut rendering: job `{(j or {}).get('id')}`" if j else ""))
+                                ask=req, seconds=seconds if length else None, inhouse=route is None, pro=route == "studio")
+        did = core.save(user, "ad_designer", "Video concept + storyboard", req, md)
         core.emit_deliverable(turn, did, user)
         if j: turn.emit({"t": "card", "kind": "creative", "job": j, "headline": copy["headline"], "angle": "Storyboard cut", "spec": "In-house kinetic cut · 9:16", "credits": 0})
         if route == "choice":
@@ -119,10 +123,10 @@ def t_ad_designer(turn, sid, c, user):
             turn.say("Storyboard saved. This video needs more workspace credits. Buy more credits, or tell me to use the free quick preview.")
         elif route == "studio":
             _ok(turn, sid, "Storyboard saved; Video Ad rendering", "lands in this chat when done")
-            turn.say("Storyboard saved. Your Video Ad is rendering and will appear here when it's done.")
+            turn.say("Storyboard saved. Track your video and open the final cut on the card below.")
         else:
             _ok(turn, sid, "Storyboard saved; video cut rendering in-house", "lands in this chat when done")
-            turn.say("Storyboard saved. The 9:16 video cut is rendering in-house (no credits) and will appear here when it's done.")
+            turn.say("Storyboard saved. The 9:16 in-house preview uses no credits. Check its card for progress.")
         return {"tool": "ad_designer", "mode": "video", "ids": [did], "job": (j or {}).get("id"), "final": True}
     asp = "1:1" if "1:1" in req or "square" in req.lower() else "9:16" if re.search(r"9:16|story|reel", req, re.I) else "4:5"
     turn.step(sid, label="Rendering the variation set in-house (1:1, 4:5, 9:16 + layouts)", status="running")

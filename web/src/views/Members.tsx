@@ -14,7 +14,7 @@ const th = "py-2 pr-3 font-medium";
 export default function Members({ me }: { me: Me; go: (k: string) => void }) {
   // master P1-11: a read-only, audited, 30-minute look at a member workspace as its member sees it
   const viewAs = async (tid: string) => { try { await api(`/api/owner/view-as/${tid}`, {}); location.hash = "#/agent"; location.reload(); } catch (e) { alert((e as Error).message); } };
-  const o = useAsync(() => api<O>("/api/buyers/overview?fresh=true"), []);
+  const o = useAsync(() => api<O>("/api/buyers/overview"), []);
   const [err, setErr] = React.useState<unknown>(); const [shown, setShown] = React.useState<{ code: string; link: string } | null>(null);
   const [reset, setReset] = React.useState(""); const [resetOut, setResetOut] = React.useState("");
   const [showTest, setShowTest] = useShowTest();

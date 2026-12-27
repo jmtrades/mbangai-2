@@ -1,3 +1,4 @@
+import { ActionNotice, tell } from "@/components/ActionNotice";
 import * as React from "react";
 import { setOwnerVoice } from "@/lib/brand";
 import { api, ApiError, sessionSignal, type Me } from "@/lib/api";
@@ -111,7 +112,6 @@ const OpsMine = lazyR(() => import("@/views/OpsMine"));
 const Practice = lazyR(() => import("@/views/Practice"));   // B9: objection role-play, drills, feedback, rehearsal, openers
 const OpsMigration = lazyR(() => import("@/views/OpsMigration"));
 const Flows = lazyR(() => import("@/views/Flows"));   // automation flows (operator_ai/api_flows.py)
-const GoalRuns = lazyR(() => import("@/views/GoalRuns"));   // closed-loop goals (operator_ai/goal_engine.py)
 const OwnerInsights = lazyR(() => import("@/views/OwnerInsights"));   // owner-analytics: members and usage (owner only)
 import { BuyerDoor, PublicDoc, type DoorTab } from "@/components/buyer";
 import { AI_DISCLOSURE } from "@/lib/docs";
@@ -143,13 +143,12 @@ export const SCREENS: Screen[] = [
   { key: "diagnostic", label: "Bottleneck diagnostic", feature: "diagnostic", group: "Ask", el: Diagnostic },
   { key: "home", label: "My week", feature: "home", group: "Overview", el: Home },
   { key: "command", label: "Command centre", feature: "dashboard", group: "Overview", el: CommandCentre },
-  { key: "goal-engine", label: "Goals", feature: "goals", group: "Overview", el: GoalRuns },
   { key: "live", label: "Live (owner)", feature: "live", group: "Overview", el: Live },
   { key: "dayone", label: "Day one", feature: "handover", group: "Overview", el: DayOne },
   { key: "lab", label: "Growth lab", feature: "beyond", group: "Overview", el: Beyond },
   { key: "builder", label: "AI departments", feature: "builder", group: "Overview", el: Builder },
   { key: "workspace", label: "Agent workspace", feature: "workspace", group: "Overview", el: Workspace },
-  { key: "goals", label: "Goals and swarms", feature: "ads", group: "Overview", el: Goals },
+  { key: "goals", label: "Goals", feature: "goals", group: "Overview", el: Goals },
   { key: "profile", label: "Business profile", feature: "profile", group: "Strategy", el: ProfileView },
   { key: "my-clients", label: "My clients", feature: "profile", group: "Strategy", el: MyClients },
   { key: "memory", label: "Memory", feature: "profile", group: "Strategy", el: Memory },   // upgrade round D: what is remembered, to view, edit and delete
@@ -235,7 +234,7 @@ function useHash() {
 const VALUE = [
   ["Straight answers, in your terms", "Ask MBang AI anything about strategy, offers, ads, funnels, sales or daily execution and get a practical answer built around your business."],
   ["Drafts, never sends", "Outreach, ads, funnels, webinars and client work arrive as drafts with a review. Nothing leaves without your approval."],
-  ["One place to run the programme", "Students, leads, calls and delivery on one screen, with the bottleneck called out each week."],
+  ["One place to run your business", "Students, leads, calls and delivery on one screen, with the bottleneck called out each week."],
 ] as const;
 
 /** Signed out inside the app bundle. On the public door (/api/door) go back to "/", where the proxy serves the separate public
@@ -297,7 +296,7 @@ function SignIn({ onDone, ended }: { onDone: () => void; ended?: boolean }) {
 function DoorPanel({ owner }: { owner: boolean }) {
   const lines = owner
     ? { kicker: OWNER_DOOR.kicker, big: <>{OWNER_DOOR.lead} <em className="text-signal">{OWNER_DOOR.accent}</em><br />{OWNER_DOOR.tail}</>, foot: OWNER_DOOR.foot }
-    : { kicker: `${NEUTRAL_BRAND} · AI for coaching businesses`, big: <>Run the whole programme from <em className="text-signal">one quiet</em> screen.</>, foot: "Answers from your own material. It's an AI assistant, not a person. Drafts, never sends." };
+    : { kicker: `${NEUTRAL_BRAND} · AI for coaching businesses`, big: <>Run the whole business from <em className="text-signal">one quiet</em> screen.</>, foot: "Answers from your own material. It's an AI assistant, not a person. Drafts, never sends." };
   return (
     <div aria-hidden className="relative overflow-hidden bg-sidebar text-sidebar-foreground">
       <div className="pointer-events-none absolute -right-24 -bottom-40 h-[520px] w-[520px] rounded-full border border-white/[0.06]" />
@@ -362,17 +361,18 @@ export default function App() {
   const cur = allowed.find((s) => s.key === hash) ?? (missing ? notHere(hash) : undefined) ?? first ?? allowed[0];
   const go = (k: string) => { location.hash = `/${k}`; };
   const logout = async () => {
-    await api("/api/auth/logout", {}).catch(() => null);
+    try { await api("/api/auth/logout", {}); } catch { tell("Sign-out could not be confirmed. Check your connection and try again."); return; }
     try { if ("caches" in window) for (const k of await caches.keys()) await caches.delete(k); } catch { /* no cache API */ }
     location.replace("/");   // the public door bundle (the proxy serves it to anyone signed out); the local door shows SignIn
   };
   setSearchScreens(allowed.filter((s) => s.key !== "ask").map((s) => ({ key: s.key, label: s.label, group: s.group, kw: SCREEN_KEYWORDS[s.key] })));   // launch 11 Dec: visible Search
   const neutral = !!me.tenant && !me.tenant.programme;   // t216u: programme members (community code) see MBang AI; buyers stay neutral
-  const staffSources = !me.tenant && (me.user.role === "owner" || me.user.role === "coach");
+  const staffSources = cur?.key === "kbimport" && !me.tenant && (me.user.role === "owner" || me.user.role === "coach");
   setOwnerVoice(!neutral);
   return (
     <DemoContext.Provider value={!!me.user.demo || !!me.tenant?.sample}><WorkspaceContext.Provider value={!!me.tenant}><StaffSourcesContext.Provider value={staffSources}><NeutralContext.Provider value={neutral}>
     <OAuthReturn />
+    <ActionNotice />
     <OfflineBanner />
     <CostConfirmHost />{/* mounted here, not in the Shell: the chat screen is outside the Shell and its live-web cost dialog never opened */}
     {alias && <Forward to={alias} />}
@@ -417,7 +417,7 @@ const ALIASES: Record<string, string[]> = {
   "client-credits": ["client-credits", "credits", "billing"], "clients-credits": ["client-credits", "credits"], "member-credits": ["client-credits", "credits"], "owner-credits": ["client-credits", "credits"],
   reports: ["client-ops", "deliverables"], report: ["client-ops", "deliverables"], booking: ["calls", "sales", "crm", "leads"], bookings: ["calls", "sales", "crm", "leads"],
   notifications: ["inbox", "queue"], "watch-it-work": ["watch", "start"], more: ["start", "today"], beyond: ["start", "today"], autonomy: ["settings", "rules"],
-  usage: ["usage", "credits"], credits: ["credits", "billing"], goals: ["goals", "goal-engine"], reviewer: ["reviewer", "critique"], review: ["reviewer", "critique", "agent"], reviews: ["reviewer", "critique", "agent"], coach: ["coach", "agent"],
+  usage: ["usage", "credits"], credits: ["credits", "billing"], goals: ["goals"], "goal-engine": ["goals"], reviewer: ["reviewer", "critique"], review: ["reviewer", "critique", "agent"], reviews: ["reviewer", "critique", "agent"], coach: ["coach", "agent"],
   pipeline: ["pipeline", "crm", "leads"], crm: ["crm", "leads"], calls: ["calls", "sales"], sales: ["sales", "calls"], checkin: ["checkin", "accountability"],
   coaching: ["coaching", "coach"], onboarding: ["onboarding", "setup"], diagnostic: ["diagnostic", "agent"], profile: ["profile", "settings"],
   team: ["team", "team-ops", "settings"], inbox: ["inbox", "queue"], channels: ["channels", "my-channels", "settings"], audit: ["audit", "settings"], today: ["today", "start"],

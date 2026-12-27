@@ -39,6 +39,7 @@ def goal_http():
     adapter("physio-596", physio())
     yield c
     for n in list(GA._REG): GA.unregister(n)
+    c.__exit__(None, None, None); boot.__exit__(None, None, None)   # PR 61: the app stops here, so its goal runner doesn't tick on under later tests
 
 
 def test_engine_eval_criteria_while_waiting(goal_http):

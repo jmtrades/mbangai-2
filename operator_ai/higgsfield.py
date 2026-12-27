@@ -4,7 +4,7 @@ Layers on media_providers (credentials + aliases, idempotent submit through ai_l
   immediately (outputs expire after 7 days) -> creative_gate -> tenant asset library ("AI-generated") -> settle or release;
   error classes (401/403/404/423/429/503) as friendly states; Standard Webhooks verification with dedupe;
   safety + likeness rules enforced in code (no real people except a consenting member, no fake proof imagery, no logos)."""
-import base64, hashlib, hmac, json, logging, random, re, threading, time, uuid
+import base64, hashlib, hmac, json, random, re, threading, time, uuid
 from pathlib import Path
 from contextlib import contextmanager
 import os
@@ -13,7 +13,6 @@ from . import media_providers as MP
 
 API = MP.API
 _LOCK = threading.Lock()
-_LOG = logging.getLogger("operator_ai.higgsfield")
 STATES = {"ok": "Media generation is ready.", "needs_key": "Higgsfield isn't connected (no API key).", "disabled": "Media generation is switched off.",
           "invalid_credentials": "Higgsfield credentials invalid.", "empty_balance": "Higgsfield balance is empty.",
           "unavailable": "Model temporarily unavailable.", "rate_limited": "Higgsfield is busy; try again shortly."}
@@ -166,15 +165,15 @@ def _price_usd(payload):
     return prices[0]
 
 
-def _live_price(result, path, body):
-    """Use the exact published tariff only when a successful estimate lacks a USD field."""
+def _live_price(result, path, body, *, exact_image=False):
+    """Only missing USD can use the catalogue. Spend estimates require the same image tier."""
     try:
         return _price_usd(result), "account"
     except ValueError as exc:
         if str(exc) != "missing_price" or not isinstance(result, dict) or not result:
             raise
         from . import higgsfield_tariff
-        price = higgsfield_tariff.live(path, body)
+        price = higgsfield_tariff.live(path, body, exact_image=exact_image)
         if price is None:
             raise
         return price, "catalog"
@@ -224,7 +223,7 @@ def history_check(kind):
         return "unavailable"
 
 
-def quote_check(kind):
+def quote_check(kind, *, duration=None, sound=None, variant=None, exact_image=False):
     """Validate the member request without starting a render. Expose only fixed diagnostic codes."""
     from decimal import Decimal
     from . import media_approval
@@ -234,6 +233,19 @@ def quote_check(kind):
     if not sample:
         return "disabled"
     path, body = sample
+    if kind == "video":
+        if (duration is not None and (type(duration) is not int or not 3 <= duration <= 15)
+                or sound not in (None, "on", "off") or variant is not None):
+            return "request_rejected"
+        if duration is not None:
+            body["duration"] = duration
+        if sound is not None:
+            body["sound"] = sound
+    else:
+        if duration is not None or sound is not None or variant not in (None, "flare", "sunburst"):
+            return "request_rejected"
+        if variant:
+            path = "/marketing-studio/image/" + variant
     row = media_approval.model_row("higgsfield:" + path, kind)
     if not row:
         return "missing_access"
@@ -247,7 +259,7 @@ def quote_check(kind):
         except ValueError:
             return "price_not_json"
         try:
-            usd, source = _live_price(result, path, body)
+            usd, source = _live_price(result, path, body, exact_image=exact_image)
         except ValueError as err:
             return str(err) if str(err) in {"price_response_error", "missing_price", "zero_estimate", "currency_mismatch",
                                           "conflicting_quotes"} else "unexpected_response"
@@ -256,6 +268,31 @@ def quote_check(kind):
         return "catalog_verified" if source == "catalog" else "quote_verified"
     except Exception:
         return "unavailable"
+
+
+def owner_quote_codes(duration=5, sound="off"):
+    """Owner shell only. Account estimates, never generation or raw responses.
+
+    A resolution-only image listing cannot verify a high-quality portrait.
+    No web route or client-supplied endpoint is accepted.
+    """
+    codes = {}
+    for name in ("flare", "sunburst", "video"):
+        try:
+            if name == "video":
+                code = quote_check("video", duration=duration, sound=sound)
+            else:
+                code = quote_check("image", variant=name, exact_image=True)
+            if code in {"price_not_json", "price_response_error", "zero_estimate", "currency_mismatch",
+                        "conflicting_quotes", "unexpected_response"}:
+                code = "missing_price"
+            codes[name] = code if code in {
+                "quote_verified", "catalog_verified", "missing_price", "over_approved_price",
+                "request_rejected", "invalid_credentials",
+            } else "unavailable"
+        except Exception:
+            codes[name] = "unavailable"
+    return codes
 
 
 def owner_panel():
@@ -424,7 +461,7 @@ SAFE_SUFFIX = " No text overlays claiming results, no logos, no real people" + "
 # ---------------------------------------------------------------- estimate -> card -> submit
 def estimate(model_key, body):
     d = _call("POST", "/estimate" + HM.path(model_key), body)
-    try: usd = float(_live_price(d, HM.path(model_key), body)[0])
+    try: usd = float(_live_price(d, HM.path(model_key), body, exact_image=True)[0])
     except (TypeError, ValueError): raise HFError("Higgsfield didn't return a price estimate.", "invalid")
     import math
     if not math.isfinite(usd) or usd <= 0:
@@ -529,12 +566,10 @@ def poll(jid, sleep=time.sleep, clock=time.time, rnd=random.random):
     for w in waits:
         try: d = _call("GET", f"/requests/{j['request_id']}/status", sleep=sleep)
         except HFError as e:
+            MP.report_failure(jid, j["request_id"], HM.path(j["model"]), {}, {"status":"failed","error":str(e)}, e.status)
             if e.status in (401, 404): return complete(jid, {"status": "failed", "error": str(e)})
             d = {"status": "in_progress"}
-        if d.get("status") in TERMINAL:
-            if d.get("status") != "completed":
-                _LOG.warning("higgsfield upstream job=%s %s", jid, MP.upstream_failure(d))
-            return complete(jid, d)
+        if d.get("status") in TERMINAL: return complete(jid, d)
         if clock() - start > HM.timeout(j["model"]): return complete(jid, {"status": "failed", "error": "timed out"})
         sleep(w)
     return complete(jid, {"status": "failed", "error": "timed out"})
@@ -597,8 +632,8 @@ def _complete(jid, d, fetch=None, gate=None):
         return j
     st = d.get("status")
     if st != "completed":
-        j.update(status=st if st in TERMINAL else "failed", error=str(d.get("error") or st)[:200]); _save_job(j)
-        _LOG.warning("higgsfield upstream job=%s %s", jid, MP.upstream_failure(d))
+        j["upstream_fail"] = MP.report_failure(jid, j.get("request_id"), HM.path(j["model"]), {}, d)
+        j.update(status=st, error="The render timed out. Nothing was charged." if MP.failure_class(d)=="timeout" else st); _save_job(j)
         _log("failed" if st != "canceled" else "cancel", job=jid, state=st, model=j["model"])
         if st == "nsfw": _log("nsfw_discarded", job=jid)
         _maybe_close_card(j["card"])
@@ -638,6 +673,11 @@ def _fetch(url):
 
 
 # ---------------------------------------------------------------- asset library
+def creatives_min_short():
+    from . import creatives
+    return creatives.HIGGSFIELD_QUALITY["video"]["min_short_side"]
+
+
 def store_asset(member, data, kind="image", model="", request_id="", prompt_summary="", gate=None, tenant_dir=None):
     """Tenant-scoped, hashed, labelled 'AI-generated'. Never usable as proof."""
     if not data: return None
@@ -653,10 +693,11 @@ def store_asset(member, data, kind="image", model="", request_id="", prompt_summ
     else:
         try:
             from . import creative_gate
+            if kind == "video": creative_gate.lift_video(f, creatives_min_short())
             ok = creative_gate.check(f, kind).get("ok", True) if hasattr(creative_gate, "check") else True
         except Exception: ok = True
     if not ok: f.unlink(missing_ok=True); return None
-    meta = {"id": h[:24], "file": str(f), "sha256": h, "mime": "video/mp4" if kind == "video" else "image/png", "kind": kind, "model": model, "request_id": request_id,
+    meta = {"id": h[:24], "file": str(f), "sha256": hashlib.sha256(f.read_bytes()).hexdigest() if kind == "video" else h, "mime": "video/mp4" if kind == "video" else "image/png", "kind": kind, "model": model, "request_id": request_id,
             "prompt_summary": prompt_summary, "member": str(member), "label": "AI-generated", "ai_generated": True, "proof_eligible": False, "created_at": time.time()}
     try:
         from PIL import Image

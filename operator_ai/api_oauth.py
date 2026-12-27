@@ -77,7 +77,7 @@ def _start_inner(provider, area, request, u, access=None):
                                          write=(access or request.query_params.get("access")) == "write")   # fix 13 Nov: read-only first; v2: the POST body's access counts too
         except meta_ads.SetupNeeded: raise HTTPException(409, {"kind": "setup", "provider": "meta", "label": oc.PROV["meta"]["label"], "missing": oc.missing("meta"),
                                                                  "redirect_uri": oc.info("social_meta", request)["redirect_uri"], "docs": "docs/CONNECT_SETUP.md#meta",
-                                                                 "message": "Meta app credentials are missing on the server.",
+                                                                 "message": "Meta Ads connection isn't available yet — please contact support.",
                                                                  "fix": "Set " + " and ".join(oc.missing("meta")) + " (see docs/CONNECT_SETUP.md), restart, then press Connect again."})
     try:
         if provider == "leadconnector" and access == "agency":
@@ -88,7 +88,7 @@ def _start_inner(provider, area, request, u, access=None):
     except oc.SetupNeeded as e:
         raise HTTPException(409, {"kind": "setup", "provider": provider, "label": oc.PROV[provider]["label"], "missing": e.missing,
                                   "redirect_uri": oc.redirect_uri(provider, request), "docs": f"docs/CONNECT_SETUP.md#{provider}",
-                                  "message": f"{oc.PROV[provider]['label']} app credentials are missing on the server.",
+                                  "message": f"The {oc.PROV[provider]['label']} connection isn't available yet. Please contact support.",
                                   "fix": "Set " + " and ".join(e.missing) + " (see docs/CONNECT_SETUP.md), restart, then press Connect again."})
     except KeyError: raise HTTPException(404, "Unknown provider")
     except ValueError as e: raise HTTPException(400, str(e))

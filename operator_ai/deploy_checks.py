@@ -45,33 +45,92 @@ def _read(url, headers, check, method="GET"):
     return "read_verified" if check(reply) else "missing_access"
 
 
-def _location():
-    """A private integration is bound to one location. Never fall back to a different one."""
+def _binding_error(bound, preferred=""):
     from . import test_accounts as accounts
-    from .live import ghl_http, net
-    # Never pair the production token with another location. An explicitly
-    # provisioned sandbox credential is only valid for the named test account.
+    if not accounts.in_scope():
+        return "not_in_test_scope"
+    for location in (preferred, bound) if preferred else (bound,):
+        if location in accounts.GHL_NEVER:
+            return "bound_is_production_location"
+        if not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", location):
+            return "invalid_location_format"
+        if location not in accounts.ghl_allowed():
+            return "bound_not_in_allowlist"
+    if preferred and bound != preferred:
+        return "bound_is_not_preferred_sandbox"
+    return ""
+
+
+def _sandbox_binding(*, require_preferred=False):
+    """Private to owner tooling. Never send the return tuple to an API or log it."""
+    from . import test_accounts as accounts
+    if not accounts.in_scope():
+        return "", "", "not_in_test_scope"
+    preferred = accounts.ghl_preferred()
+    if require_preferred and not preferred:
+        return "", "", "bound_is_not_preferred_sandbox"
+    if preferred:
+        error = _binding_error(preferred)
+        if error:
+            return "", "", error
+        from . import connections
+        # Read the target and grant from ONE vault snapshot. Do not refresh, save,
+        # borrow the platform key or try another card if the selected card fails.
+        try:
+            if connections.key_blocked():
+                return "", "", "no_sandbox_credential"
+            card = connections.get("ghl") or {}
+            if card:
+                bound = str(card.get("location_id") or "")
+                error = _binding_error(bound, preferred)
+                if error:
+                    return "", "", error
+                token = card.get("private_token")
+                if not token or not connections.has("ghl"):
+                    return "", "", "no_sandbox_credential"
+                return bound, token, ""
+        except Exception:
+            return "", "", "no_sandbox_credential"
     token = _env("OPERATOR_TEST_GHL_PRIVATE_INTEGRATION_TOKEN")
     if token:
         bound = accounts.ghl_location()
-    else:
+    elif not preferred:
         token = _env("GHL_PRIVATE_INTEGRATION_TOKEN")
         bound = _env("GHL_LOCATION_ID")
+    else:
+        return "", "", "no_sandbox_credential"
     if not token or not bound:
-        return "not_configured"
-    if (not accounts.in_scope() or bound not in accounts.ghl_allowed()
-            or not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", bound)):
-        return "scope_mismatch"
+        return "", "", "no_sandbox_credential"
+    error = _binding_error(bound, preferred)
+    return ("", "", error) if error else (bound, token, "")
+
+
+def owner_crm_check():
+    """Read-only owner shell diagnostic. Only bounded codes cross this boundary."""
+    from . import test_accounts as accounts
+    from .live import ghl_http, net
+    bound, token, error = _sandbox_binding()
+    if error:
+        missing = error == "no_sandbox_credential" and not accounts.ghl_preferred()
+        return {"status": "not_configured" if missing else "scope_mismatch", "detail": error}
     try:
         reply = ghl_http.request("GET", f"/locations/{bound}", token=token, location_id=bound,
                                  where="release_check", attempts=1, timeout=10)
+        if reply.status_code != 200:
+            status = _status(reply.status_code)
+        else:
+            status = "read_verified" if ghl_http.matches_location(reply.json(), bound) else "location_mismatch"
     except ghl_http.Refused:
-        return "scope_mismatch"
+        return {"status": "scope_mismatch", "detail": "guard_refused"}
     except net.LiveError as exc:
-        return _status(exc.status)
-    if reply.status_code != 200:
-        return _status(reply.status_code)
-    return "read_verified" if ghl_http.matches_location(reply.json(), bound) else "location_mismatch"
+        status = _status(exc.status)
+    except Exception:
+        status = "unavailable"
+    return {"status": status, "detail": status}
+
+
+def _location():
+    return owner_crm_check()["status"]
 
 
 def _platform(cid):

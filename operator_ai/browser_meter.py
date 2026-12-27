@@ -63,7 +63,7 @@ class BrowserRun:
         if cap is not None and cap < self.held_minutes: self.held_minutes = cap   # LB-07: never more than the estimate the member saw
         try:   # P0-02 / AG-33: inside a chat turn the hold is never more than what the turn's quote has left
             from . import usage as _u
-            left = _u.turn_remaining()
+            left = _u.turn_remaining() if credits._charged() else None
             if left is not None and per > 1e-9: self.held_minutes = min(self.held_minutes, int(left // per))
         except Exception:
             pass

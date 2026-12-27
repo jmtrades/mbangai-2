@@ -58,3 +58,43 @@ def test_carousel_pngs_are_distinct(tmp_path, monkeypatch):
     hashes = [(p.read_bytes() if p.exists() else b"") for p in paths]
     assert all(h.startswith(b"\x89PNG") for h in hashes)
     assert len(set(hashes)) == len(hashes), "carousel slides must not be identical PNGs"
+
+
+_CAPTURE_ERROR = "Page.screenshot: Protocol error (Page.captureScreenshot): Unable to capture screenshot"
+
+
+def test_capture_retries_only_the_interrupted_ad(tmp_path, monkeypatch):
+    """The first and third card must not be repeated when only the middle surface is busy."""
+    from unittest.mock import MagicMock
+    from playwright.sync_api import Error
+
+    browser = MagicMock()
+    pages = [MagicMock() for _ in range(3)]
+    browser.new_page.side_effect = pages
+    pages[1].screenshot.side_effect = [Error(_CAPTURE_ERROR), b"retry"]
+    monkeypatch.setattr(ia, "_browser", lambda pw: browser)
+    monkeypatch.setattr("playwright.sync_api.sync_playwright", MagicMock())
+    copy = ia.default_copy("DEMO ceramics", "studio owners", "image ad")
+    cards = [("editorial", "1:1", "a.png"), ("bold", "4:5", "b.png"), ("hook", "9:16", "c.png")]
+    assert ia.render_images(copy, cards, tmp_path) == [tmp_path / n for _, _, n in cards]
+    assert [pg.screenshot.call_count for pg in pages] == [1, 2, 1]
+    first, again = pages[1].screenshot.call_args_list
+    assert first == again
+    assert again.kwargs["clip"] == {"x": 0, "y": 0, "width": 1080, "height": 1350}
+    assert all(pg.close.call_count == 1 for pg in pages)
+    browser.close.assert_called_once()
+
+
+@pytest.mark.parametrize("reason, calls", [(_CAPTURE_ERROR, 3), ("Target page has been closed", 1),
+                                             ("Invalid clip size", 1)])
+def test_capture_preserves_failures_and_caps_attempts(reason, calls):
+    from unittest.mock import Mock
+    from playwright.sync_api import Error
+
+    pg = Mock()
+    pg.screenshot.side_effect = Error(reason)
+    with pytest.raises(Error) as caught:
+        ia._capture(pg, path="frame.jpg", type="jpeg", quality=92)
+    assert str(caught.value) == reason
+    assert pg.screenshot.call_count == calls
+    assert pg.wait_for_timeout.call_count == calls - 1

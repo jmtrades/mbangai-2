@@ -152,7 +152,7 @@ def ghl_home(u=Depends(R("crm_ghl"))):
         try:   # sweep t981u: no exception class name or raw provider text on screen
             from . import ops_alerts; ops_alerts.report("crm.ghl", e)
         except Exception: pass
-        raise HTTPException(502, "GoHighLevel didn't answer as expected. Check the connection on the Connections page, then try again.")
+        raise HTTPException(502, "CRM didn't answer as expected. Check the connection on the Connections page, then try again.")
 @router.get("/api/crm/ghl/contacts")
 def ghl_contacts(q: str = "", u=Depends(R("crm_ghl"))): return ghl.adapter().contacts(q[:100])
 @router.get("/api/crm/ghl/contacts/{cid}")

@@ -108,7 +108,7 @@ def ge_run(gid: str, u=Depends(GOALS)):
 
 @router.post(E + "/{gid}/{action}")
 def ge_control(gid: str, action: str, u=Depends(GOALS)):
-    if action not in ("pause", "resume", "cancel"): raise HTTPException(404, "Not found")
+    if action not in ("pause", "resume", "cancel", "archive"): raise HTTPException(404, "Not found")
     return _ge(GE.control, u, gid, action)
 
 # ---------------------------------------------------------------- goal runs / swarm (Package 38)
@@ -151,6 +151,6 @@ def resolve_unknown(rid: str, p: dict = Body(...), u=Depends(R("ads"))):
 
 @router.post(P + "/{rid}/{action}")
 def act(rid: str, action: str, u=Depends(R("ads"))):
-    if action not in ("pause", "resume", "cancel"): raise HTTPException(404, "Not found")
+    if action not in ("pause", "resume", "cancel", "archive"): raise HTTPException(404, "Not found")
     try: return goals.control(rid, action, u)
     except Exception as e: _err(e)

@@ -106,7 +106,7 @@ function SetContents({ id }: { id: string }) {
       <Preview src={url(i.file)} label={sub ? `${label}: ${sub}` : label} item={i} />
       <p className="mt-2 text-[13px] font-medium">{label}</p>
       {sub ? <p className="text-[12px] leading-[1.45] text-muted-foreground">{sub}</p> : null}
-      <a href={url(i.file)} download={i.file} className={`${btn} mt-2`}><Download size={13} />PNG{i.pixels ? ` · ${i.pixels}` : ""}</a>
+      <a href={url(i.file)} download="ad-creative.png" className={`${btn} mt-2`}><Download size={13} />PNG{i.pixels ? ` · ${i.pixels}` : ""}</a>
       {i.kind === "ad" || i.kind === "carousel" || i.kind === "mockup" ? <CtaLink label={v.cta_label || "Open destination"} url={v.cta_url} compact /> : null}
     </li>
   );

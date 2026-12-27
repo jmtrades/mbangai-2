@@ -65,6 +65,8 @@ def _start():
     except Exception as e: print("browser session reconcile:", type(e).__name__, e)
     def _background():   # ent-v1: exactly ONE worker process runs these (operator_ai/leader.py), so nothing fires twice
         with db.use(db.DEMO_DB): jobs.start(int(settings.get("llm_concurrency", 12)))   # the job queue only serves the demo burst/load test
+        from . import creative_jobs
+        creative_jobs.resume_films()
         if __import__("os").environ.get("OPERATOR_AGENT_SCHEDULES", "1") != "0":
             from . import agent_schedules; agent_schedules.start()   # chat-made schedules: in-app delivery only, never email/SMS
             from . import goals as _goals; _goals.start_ticker()     # goal runs / swarms: resumable, approval-gated, nothing sends
@@ -192,6 +194,7 @@ SAMPLE_READONLY = ("/api/owner/connections", "/api/owner/personality", "/api/set
 import re as _re0
 _re_ch = _re0.compile(r"/api/channels/(telegram|slack|email|sms|whatsapp)/(messages|link)")
 def client_path_ok(path):
+    if path == "/api/legal/business": return True   # same public footer before and after signing in
     if path.startswith("/api/channels/") and path.endswith("/simulate"): return True
     if _re_ch.fullmatch(path): return True   # the tenant's own simulated channel threads + link codes (tenant DB only)
     if path == "/preview" or path.startswith("/preview/"): return True   # the built web UI (static files only; lazy chunks load after sign-in)
@@ -814,13 +817,20 @@ def _clean_saved_answer(r):
         a0 = o["answer"]
         a = voice_style.human(a0)
         if not re.sub(r"(?:\[S?\d+\]|\s|[.,;:])+", "", a):   # nothing left but citation refs
-            a = voice_style.NEUTRAL_NO_ANSWER if tenancy.is_client() else voice_style.NO_ANSWER
+            a = "This saved reply doesn’t show whether anyone flagged it for follow-up. Bring your numbers to your next call."
         else:   # Package 03: the read-time clean-up never drops a negation, opt-out, condition, price or retention rule of the saved answer
             try:
                 from . import meaning_guard
                 a = meaning_guard.preserve_final(a0, a, hold="soften", rescrub=voice_style.human)
             except Exception: pass
-        o["answer"] = re.sub(r"^\s*(?:\[S?\d+\])+\s*", "", a)
+        a = re.sub(r"^\s*(?:\[S?\d+\])+\s*", "", a)
+        if r.get("agent") == "coach":   # the member reads the answer; covered / coverage_signal / provenance stay in the output for the owner
+            from .agents import coach as _co
+            who = db.q("SELECT role FROM users WHERE username=?", (r.get("subject") or "",), one=True)
+            a = _co.display(a, member=tenancy.is_client() or bool(who and who["role"] == "student"), question=str((r.get("input") or {}).get("question") or "") if isinstance(r.get("input"), dict) else "")
+        from . import source_net
+        q = str((r.get("input") or {}).get("question") or "") if isinstance(r.get("input"), dict) else ""
+        o["answer"] = source_net.no_labels(source_net.no_coverage(a, q)) or source_net.no_answer(a)   # 8a.3: an old answer in any language
     return r
 
 def _classic(): return (STATIC / "index.html").read_text(encoding="utf-8").replace("{{BRAND}}", config.brand())   # platform chrome: the product name (addendum s.1), not the editable business-brand setting
@@ -837,6 +847,19 @@ def _mail_link(request):
     """True for /?token=SU-... or /?token=PR-... (the link in the sign-up and password-reset emails)."""
     try: return bool(request is not None and request.url.path == "/" and _MAIL_TOKEN.match(request.query_params.get("token") or ""))
     except Exception: return False
+def _door_prices(content):
+    from html import escape
+    from .commas_billing import public_offer
+    offer = public_offer()
+    if not offer["trial_days"]:
+        return content
+    line = escape(offer["trial_line"])
+    content = content.replace(">Join · $297/mo</button>", ">Start free trial</button>")
+    content = content.replace("Membership is $297 a month or $2,497 a year.", f"{line} Annual membership is $2,497.")
+    content = content.replace('<span data-monthly="">$297 a month</span>', f'<span data-monthly="">{line}</span>')
+    return content.replace("<head>", f'<head><meta name="membership-trial" content="{line}">', 1)
+
+
 @app.get("/", include_in_schema=False)
 def home(request: Request = None):
     """The new interface (web/dist) is the default since 21 Oct 12:53 BST; the classic UI stays reachable at /classic/.
@@ -848,6 +871,7 @@ def home(request: Request = None):
     from . import public_site as _ps_home
     if _ps_home.public_index(request):   # launch D (13 Nov: also on the real public host mbangai.com): the home page is indexable only in production (robots.txt agrees); dev/staging stay noindex
         h = (WEB_DIST / page).read_text(encoding="utf-8").replace('<meta name="robots" content="noindex" />', '<meta name="robots" content="index,follow" />')
+        if page == "door.html": h = _door_prices(h)
         return HTMLResponse(h, headers={k: v for k, v in _PREVIEW_HEADERS.items() if k != "X-Robots-Tag"})
     return preview(page if page == "door.html" else "", request)
 def _classic_ok(request):
@@ -991,6 +1015,7 @@ def _ready_blockers():
         from . import live_ops as _lo
         if _lo.production():
             on = [n for n in TEST_SWITCHES if (os.environ.get(n) or "").strip() == "1"]
+            on.extend(n for n in llm.production_test_modes() if n not in on)
             if on: out.append(("test_switch_on", "test switch on in production: " + ", ".join(on) + " must be unset (it opens draft previews "
                                "to anyone / swaps the real model for a canned one). Remove it from the environment and restart."))
     except Exception: pass
@@ -1142,7 +1167,8 @@ def _readyz_refresh():
     _READYZ.update(at=time.time(), body=body if code == 200 else None)
 @app.get("/api/door")
 def door():   # the locked public front door (public_proxy) answers this itself with public=true; direct/local access gets false
-    return {"public": False}
+    from .commas_billing import public_offer
+    return {"public": False, **public_offer()}
 
 _API_HEALTH = {}   # c87 E-18: the readiness payload (index size, model status) is cached per workspace for 15 s; uptime monitors use /healthz
 def _health_detail_allowed(request):
@@ -1343,13 +1369,16 @@ def api_coach(p: dict = Body(...), u=Depends(R("coach"))):
     if _ci.parse(question):   # L-01: pause / stop / resume typed in the coach box are free at any balance, no model call
         return {"run_id": launch(_ci.run_as_answer, question, u["username"]), "ai": "on"}
     from . import identity_q as _iq
-    if _iq.is_identity(question):   # C-10 / N-1: identity questions get the fixed answer, free, no model call
+    extra, rest = _iq.rest_of(question)
+    whole = _iq.free_answer(extra, u)
+    if whole: return {"run_id": launch(_iq.run_as_answer, question, u["username"], full=whole), "ai": "on"}
+    if not extra and _iq.is_identity(question):   # C-10 / N-1: identity questions get the fixed answer, free, no model call
         return {"run_id": launch(_iq.run_as_answer, question, u["username"]), "ai": "on"}
     from . import credits as _crq; _crq.require("coach_answer")   # F-002: 0 credits -> 402 with the M-1 message, never a template answer
     history = V.l(p, "history")
     no_budget = llm.budget_zero()   # A1: the ledger's gate (activation or standing approval), not a hidden per-workspace setting
     release = _coach_slot()
-    try: rid = launch(_coach_gated, release, question, history, u["username"], no_budget=no_budget)
+    try: rid = launch(*((_iq.run_rest, _coach_gated, release, rest) if extra else (_coach_gated, release, question)), history, u["username"], no_budget=no_budget)
     except Exception: release(); raise
     if no_budget: ai = "DEMO pass on the owner's budget" if __import__("operator_ai.demo_ai", fromlist=["on"]).on() else "off (budget 0)"
     else: ai = "on" if _coach_ai_state()["on"] else "off (AI spending not approved)"
@@ -1708,10 +1737,9 @@ def lead_user(lid: int, u=Depends(R("leads"))):
     if row and not lead_lane_ok(row, u["role"]): raise HTTPException(404, "not found")
     return u
 
-@app.get("/api/queue")
-def queue(status: str = "", limit: int = 100, offset: int = 0, u=Depends(R("queue"))):
+def _queue_scope(u, status=""):
+    """The rows of the approval queue this person sees: the list and its tab counts read the same WHERE (v5 P2-1)."""
     kinds = {"setter": ("sales",), "closer": ("sales", "webinar_ops"), "coach": ("onboarding", "accountability", "fulfilment")}.get(u["role"])
-    limit, offset = _page(limit, offset)
     where, args = [], []
     if u["role"] == "setter": where.append("(kind='reply' OR kind LIKE 'follow-up%')")          # setters work first replies + follow-ups
     if u["role"] == "closer": where.append("(kind='booking' OR agent='webinar_ops')")          # closers work bookings + webinar hand-offs
@@ -1720,14 +1748,26 @@ def queue(status: str = "", limit: int = 100, offset: int = 0, u=Depends(R("queu
     if status: where.append("status=?"); args.append(status)
     else: where.append("status!='archived_demo'")
     if kinds: where.append(f"agent IN ({','.join('?' * len(kinds))})"); args += list(kinds)
+    return (" WHERE " + " AND ".join(where) if where else ""), args
+@app.get("/api/queue/counts")
+def queue_counts(u=Depends(R("queue"))):
+    """One count per tab, over every row (the list itself stops at 300). The tabs don't overlap, so they add up to 'all'."""
+    where, args = _queue_scope(u)
+    by = {r["status"]: r["n"] for r in db.q("SELECT status, COUNT(*) n FROM queue" + where + " GROUP BY status", args)}
+    out = {k: by.pop(k, 0) for k in ("pending", "blocked_guardrail", "approved", "rejected")}
+    out["other"] = sum(by.values()); out["all"] = sum(out.values()); return out
+@app.get("/api/queue")
+def queue(status: str = "", limit: int = 100, offset: int = 0, u=Depends(R("queue"))):
+    limit, offset = _page(limit, offset)
+    where, args = _queue_scope(u, status)
     # sweep t981u: with no status filter, items still waiting for a decision come first. The page asks for the newest 300; once a workspace
     # had more than 300 newer decided items, an older item still waiting for approval never appeared and could not be approved.
     first = "" if status else f"CASE WHEN status IN ({','.join('?' * len(db.OPEN))}) THEN 0 ELSE 1 END, "
-    rows = db.q("SELECT * FROM queue" + (" WHERE " + " AND ".join(where) if where else "") + f" ORDER BY {first}id DESC LIMIT ? OFFSET ?",
+    rows = db.q("SELECT * FROM queue" + where + f" ORDER BY {first}id DESC LIMIT ? OFFSET ?",
                 args + ([] if status else list(db.OPEN)) + [limit, offset])
     from . import recipients as _rcp
     for r in rows:
-        r["meta"] = json.loads(r["meta"] or "{}")
+        r["meta"] = json.loads(r["meta"] or "{}"); r["to_label"] = _rcp.label(r)
         if r.get("status") in db.OPEN and _rcp.problem(r):   # audit 596beae5 item 3: the card says so and Approve is disabled
             r["needs_recipient"] = True; r["approve_disabled"] = True; r["approve_disabled_reason"] = _rcp.NEEDS
     return rows
@@ -1751,12 +1791,17 @@ def queue_revise(qid: int, p: dict = Body(...), u=Depends(_queue_user)):
         o = json.loads(out) if isinstance(out, str) else out
         nb = str((o or {}).get("body") or "").strip()
     except Exception as e:
-        raise HTTPException(503, "AI didn't answer this time, so nothing was changed. " + (llm.friendly(e) if hasattr(llm, "friendly") else ""))
+        raise HTTPException(503, "AI didn't answer this time, so nothing was changed. " + llm.member_visible_fallback(e))
     if not nb or nb == (item.get("body") or "").strip(): raise HTTPException(503, "AI didn't produce a change this time, so nothing was changed. Try rewording the instruction.")
     from .agent import _clean_keep_refs
     try: nb = _clean_keep_refs(nb, "outreach") or nb
     except Exception: pass
     meta = json.loads(item["meta"] or "{}")
+    # Persist what the member is reviewing. Keep the previous version for undo.
+    from . import review_guard, member_face
+    nb = member_face.presentation(review_guard.no_merge_fields(nb)).strip()
+    if not nb:
+        raise HTTPException(503, "The revision was incomplete. Your earlier draft is still available.")
     vs = meta.get("versions") or []; vs.append({"at": time.time(), "body": item.get("body") or "", "by": u["username"], "instruction": instr}); meta["versions"] = vs[-10:]
     meta["ai_revised"] = {"instruction": instr, "summary": str((o or {}).get("summary") or "")[:300], "at": time.time()}
     if db.xn("UPDATE queue SET body=?, meta=? WHERE id=? AND status IN ('pending','blocked_guardrail')", (nb, json.dumps(meta), qid)) == 0:   # decided while AI was rewriting:
@@ -1802,12 +1847,21 @@ def _run_delivery(r, by):
         r["delivery"] = "Already delivered from your first tap; not sent again."; r["delivery_ok"] = True; return r
     d = _AS.safe_deliver(r, fn, label, by)
     r["delivery"] = d["text"]; r["delivery_ok"] = d["ok"]
+    if d["ok"] is False:
+        from . import ops_alerts
+        ops_alerts.failure_event("queue_delivery", None)
     if "sent" in d: r["delivery_sent"], r["delivery_state"] = d["sent"], d.get("state")
     if not d["ok"]: r["delivery_retry"] = d.get("retry", True)
     return r
 
 @app.post("/api/queue/{qid}/decide")
-def decide(qid: int, p: dict = Body(...), u=Depends(_queue_user)):
+def decide(qid: int, p: dict = Body(...), u=Depends(_queue_user), request: Request = None):
+    from . import tenancy
+    # Preserve provider diagnostics for the internal owner audit API only.
+    # Browser responses and every tenant always go through member_surface.
+    if (request is not None and u["role"] == "owner" and not tenancy.is_client()
+            and not any(h in request.headers for h in ("sec-fetch-mode", "origin", "referer"))):
+        request.scope["owner_decision_audit"] = True
     from . import action_safety as _AS
     if p.get("decision") not in ("approved", "rejected"): raise HTTPException(400, "decision must be approved or rejected")
     item = db.q("SELECT kind FROM queue WHERE id=?", (qid,), one=True)
@@ -2227,6 +2281,9 @@ def preview(path: str = "", request: Request = None):
     h = dict(_PREVIEW_HEADERS)
     if "/assets/" in Path(f).as_posix(): h["Cache-Control"] = "public, max-age=31536000, immutable"
     elif "/media/" in Path(f).as_posix(): h["Cache-Control"] = "public, max-age=604800"   # Higgsfield stills/loops (docs/MEDIA.md)
+    if Path(f).name == "door.html":
+        from fastapi.responses import HTMLResponse
+        return HTMLResponse(_door_prices(Path(f).read_text(encoding="utf-8")), headers=h)
     return FileResponse(f, headers=h)
 
 # Neutral alias: the web UI calls /api/assistant/... so no buyer ever sees the owner's name in a URL (network tab, image links).
@@ -2236,6 +2293,7 @@ ASSIST_ROOT = "/api/assistant"
 async def _assist_alias(request: Request, call_next):
     p = request.scope.get("path", "")
     if p == ASSIST_ROOT or p.startswith(ASSIST_ROOT + "/"):
+        request.scope["workspace_ui"] = True
         np_ = "/api/mbang" + p[len(ASSIST_ROOT):]
         request.scope["path"] = np_; request.scope["raw_path"] = np_.encode()
     elif p == "/api/goals" or p.startswith("/api/goals/"):
@@ -2320,6 +2378,8 @@ async def _threads():
         while True:
             try:
                 n = _fa.sweep_stuck()
+                from . import creative_jobs
+                creative_jobs.sweep_stale()
                 if n: __import__("logging").getLogger("operator_ai.footage").warning("footage sweep refunded %d stuck package(s)", n)
             except Exception as e: __import__("logging").getLogger("operator_ai.footage").warning("footage sweep failed: %s", e)
             if _sd.wait(300): return

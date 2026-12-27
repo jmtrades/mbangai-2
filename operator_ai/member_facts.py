@@ -363,6 +363,13 @@ def coach_voice(md, said_text=""):
     return re.sub(r"\n{3,}", "\n\n", re.sub(r"[ \t]+\n", "\n", out))
 
 
+_BARE_END = re.compile(r"(?:^|(?<=[.!?:\n]))[ \t\n]*[*_]{0,2}(?:Listen(?:\s+up)?|Look|Here(?:'|\u2019)?s\s+the\s+(?:deal|thing)|Real\s+talk)[*_]{0,2}\s*[.!,:\u2026]*[*_]{0,2}\s*$")
+def no_bare_interjection(text):
+    """v5 P0-2: a reply never is, or ends on, a bare "Listen." with nothing after it."""
+    t = text or ""
+    return _BARE_END.sub("", t).rstrip() if _BARE_END.search(t) else t
+
+
 def guard_deliverable(title, md, owner=None, request="", skill=""):
     t, m = title, md
     try: m = coach_voice(m, f"{request}\n{member_text()}")

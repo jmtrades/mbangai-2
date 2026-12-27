@@ -1,3 +1,5 @@
+import { refreshFailed } from "@/components/ActionNotice";
+import { PhotoPlacement } from "./PhotoPlacement";
 import { FunnelConnections } from "./FunnelConnections";
 /* webrun: the done-for-you webinar. Intake card (two answers needed), then the webinar card: page preview, quality check, one
    "Approve & go live" tap, the live registration link, host controls on the day (open the room, slides, show the offer, end, replay),
@@ -89,16 +91,20 @@ export function WebinarRunCard({ c }: { c: Any }) {
   const setW = (v: Webinar | ((o: Webinar) => Webinar)) => setW0((o) => safeWebinar(typeof v === "function" ? (v as (o: Webinar) => Webinar)(o) : v));
   const [busy, setBusy] = React.useState(""); const [err, setErr] = React.useState(""); const [tab, setTab] = React.useState<"" | "media" | "host" | "people" | "setup" | "slides">("");
   const [rev, setRev] = React.useState(0);
-  const [view, setView] = React.useState<"phone" | "desktop">("phone"); const [page, setPage] = React.useState("register");
-  React.useEffect(() => { api<Webinar>(`${API}/${w.slug}`).then((r) => { if (r && Array.isArray(r.pages)) setW(r); }).catch(() => null); }, [w.slug]);
+  const [slide, setSlide] = React.useState<number>(Number(c.photoPosition) || 0);
+  const plan = `/s/${w.slug}/plan${slide ? "#slide-" + slide : ""}`;
+  const [view, setView] = React.useState<"phone" | "desktop">("phone"); const [page, setPage] = React.useState(slide ? "plan" : "register");
+  React.useEffect(() => { api<Webinar>(`${API}/${w.slug}`).then((r) => { if (r && Array.isArray(r.pages)) setW(r); }).catch(() => refreshFailed("Showing the saved webinar. Reopen it to check for updates.")); }, [w.slug]);
   const run = async (k: string, p: () => Promise<Webinar>) => { setBusy(k); setErr(""); try { const r = await p(); if (r && Array.isArray(r.pages)) setW(r); else setW((o) => ({ ...o, ...(r as Partial<Webinar>), pages: o.pages })); } catch (e) { setErr((e as Error).message); } finally { setBusy(""); setRev((x) => x + 1); } };
-  const live = !!w.live_url; const qa = w.qa; const src = (w.pages ?? []).find((p) => p.key === page)?.url ?? w.preview;
+  const live = !!w.live_url; const qa = w.qa; const src = page === "plan" ? plan : (w.pages ?? []).find((p) => p.key === page)?.url ?? w.preview;
   return (
     <div data-testid="webinar-run" className={card}>
       <div className="px-5 pt-4">
         <p className={eyebrow}>Webinar{w.demo ? " · demo" : ""} · run for you · {PHASE[w.phase] ?? w.phase}</p>
         <p className="mt-1 text-[15px] font-semibold">{w.title}</p>
         <p className="mt-0.5 flex items-center gap-1.5 text-[12.5px] text-muted-foreground"><CalendarClock size={13} /> {[w.event.starts_label === "Not scheduled yet" ? "No date set yet" : w.event.starts_label, w.event.duration_min ? `${w.event.duration_min} min` : "", w.event.mode_label].filter(Boolean).join(" · ")}</p>
+        {!live && <PhotoPlacement key={w.slug} target={`site:${w.slug}`} initialPosition={slide} slides={w.slides.length} labels={w.slides.map(s=>s.title)} disabled={!!busy}
+          onSaved={pos => {setSlide(pos);setPage(pos ? "plan" : "register");setRev(n=>n+1);}} />}
         {live && <div className="mt-3"><LiveBar url={w.live_url} /></div>}
         {/* launch 11 Dec (Junior, t1054u): how to go live is impossible to miss: the status, one Publish live button, and the downloads */}
         <div data-testid="webinar-publish-bar" className="mt-3 flex flex-wrap items-center gap-2 rounded-[12px] border border-border bg-muted/40 px-3 py-2.5">
@@ -107,7 +113,8 @@ export function WebinarRunCard({ c }: { c: Any }) {
             className="inline-flex items-center gap-2 rounded-full bg-foreground px-4 py-1.5 text-[13.5px] font-semibold text-background disabled:opacity-40">
             {busy === "pub" ? <Loader2 size={14} className="animate-spin" /> : <Rocket size={14} />} Publish live</button>}
           {live && <a className="text-[12.5px] font-medium underline underline-offset-2 break-all" href={w.live_url} target="_blank" rel="noreferrer">{w.live_url}</a>}
-          <a className={pill} href={`${API}/${w.slug}/slides.txt`} download><FileDown size={13} /> Download slides</a>
+          <a className={pill} href={`${API}/${w.slug}/slides.txt`} download><FileDown size={13} /> Download speaker notes</a>
+          {!live && <a className={pill} href={plan} target="_blank" rel="noreferrer">View slides</a>}
           <a className={pill} href={`${API}/${w.slug}/regs.csv`} download><FileDown size={13} /> Download registrants</a>
           <p className="w-full text-[12px] text-muted-foreground">{live ? "Your registration page is live on this link. Registrations save straight to your Leads automatically." : qa.can_publish ? "Press Publish live and your registration page goes live on your own MBang AI link. Registrations save straight to your Leads automatically." : "Publish live unlocks when the quality check passes (it runs when the full webinar is built). Registrations then save straight to your Leads automatically."}</p>
         </div>
@@ -171,7 +178,7 @@ export function WebinarRunCard({ c }: { c: Any }) {
 
 function Host({ w, busy, run }: { w: Webinar; busy: string; run: (k: string, p: () => Promise<Webinar>) => Promise<void> }) {
   const [chat, setChat] = React.useState<Chat[]>([]); const [reply, setReply] = React.useState("");
-  const load = React.useCallback(() => api<{ chat: Chat[] }>(`${API}/${w.slug}/chat`).then((r) => setChat(r.chat)).catch(() => null), [w.slug]);
+  const load = React.useCallback(() => api<{ chat: Chat[] }>(`${API}/${w.slug}/chat`).then((r) => setChat(r.chat)).catch(() => refreshFailed("Could not load the latest messages. Retrying automatically.")), [w.slug]);
   React.useEffect(() => { load(); const t = setInterval(load, 8000); return () => clearInterval(t); }, [load]);
   const act = (a: string, extra: Any = {}) => run(a, async () => { const r = await api<Webinar>(`${API}/${w.slug}/host`, { action: a, ...extra }); load(); return r; });
   if (!w.live_url) return <div className="border-t border-border/70 px-5 py-4 text-[12.5px]">Go live first. Then you run the day from here, or let me run it on the clock.</div>;
@@ -198,7 +205,7 @@ function Host({ w, busy, run }: { w: Webinar; busy: string; run: (k: string, p: 
 
 function People({ slug }: { slug: string }) {
   const [d, setD] = React.useState<{ regs: Reg[]; stats: Stats; note: string } | null>(null);
-  const load = React.useCallback(() => api<{ regs: Reg[]; stats: Stats; note: string }>(`${API}/${slug}/regs`).then(setD).catch(() => null), [slug]);
+  const load = React.useCallback(() => api<{ regs: Reg[]; stats: Stats; note: string }>(`${API}/${slug}/regs`).then(setD).catch(() => refreshFailed("Could not load registrations. Retrying automatically.")), [slug]);
   React.useEffect(() => { load(); const t = setInterval(load, 20000); return () => clearInterval(t); }, [load]);
   if (!d) return <div className="border-t border-border/70 px-5 py-4"><Loader2 size={14} className="animate-spin" /></div>;
   return (
@@ -410,7 +417,7 @@ interface LightWebinar { depth: "light"; id: string; title: string; build_label?
   room?: string; next_step?: string | null; api?: string }
 export function LightWebinarCard({ w }: { w: LightWebinar }) {
   const [d, setD] = React.useState<LightWebinar>(w);
-  React.useEffect(() => { api<LightWebinar>(w.api ?? `/api/webinar/${w.id}`).then((r) => r && setD((o) => ({ ...o, ...r, depth: "light" }))).catch(() => null); }, [w.id, w.api]);
+  React.useEffect(() => { api<LightWebinar>(w.api ?? `/api/webinar/${w.id}`).then((r) => r && setD((o) => ({ ...o, ...r, depth: "light" }))).catch(() => refreshFailed("Showing the saved webinar. Reopen it to check for updates.")); }, [w.id, w.api]);
   return (
     <div data-testid="webinar-light" className={cn(card, "px-5 py-4 text-[13px]")}>
       <p className={eyebrow}>Webinar · {d.build_label ?? "quick setup"}</p>

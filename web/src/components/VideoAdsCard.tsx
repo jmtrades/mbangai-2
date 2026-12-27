@@ -1,3 +1,4 @@
+import { refreshFailed } from "@/components/ActionNotice";
 import { ASK_API, PRODUCT_BRAND } from "@/lib/brand";
 import * as React from "react";
 import { AlertTriangle, Download, Film, Loader2, Play, RotateCcw, Scissors, X, Zap } from "lucide-react";
@@ -116,7 +117,7 @@ export function VideoAdsCard({ c, onReply }: { c: Any; onReply?: (t: string) => 
   const [err, setErr] = React.useState("");
   React.useEffect(() => {
     if (!p || !busy(p.status)) return;
-    const t = setInterval(() => api<Pkg>(`${ASK_API}/agent/video_ads/${p.id}`).then(setP).catch(() => null), 4000);
+    const t = setInterval(() => api<Pkg>(`${ASK_API}/agent/video_ads/${p.id}`).then(setP).catch(() => refreshFailed("Could not check the video status. Refresh to try again.")), 4000);
     return () => clearInterval(t);
   }, [p?.status, p?.id]);
   if (!p) return null;

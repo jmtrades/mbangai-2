@@ -135,6 +135,7 @@ def widget_message(key, vid, text):
     try:
         channels._log("in", chat, frm, None, text, "received")
         out = voice_agent.setter_brain(st, text, lang, {"username": "website-widget", "role": "setter"})
+        voice_agent.complete_setter(out, {"username": "website-widget", "role": "setter"})
         db.x("UPDATE widget_sessions SET state=?, lang=?, updated=? WHERE vid=?", (json.dumps(out.pop("_state")), lang, time.time(), vid))
         reply = channels._reply(chat, frm, None, out["answer"], kind="reply")
     finally: channels.CH.reset(tok)

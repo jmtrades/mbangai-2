@@ -151,10 +151,10 @@ def connection(refresh=False):
     """The readiness checklist from the call bridge (reads only, never flips anything)."""
     from . import call_bridge
     try: r = call_bridge.readiness(refresh)
-    except Exception as ex:
-        r = {"ready": False, "items": [], "blockers": [f"the CRM can't be checked ({type(ex).__name__})"], "provider": None}
-    missing = [i["label"].lower() + " (" + i["detail"] + ")" for i in r["items"] if not i["ok"]] + r["blockers"]
-    text = "Calling is connected through your CRM." if r["ready"] else "Calling isn't connected yet: " + "; ".join(missing or ["not ready"]) + "."
+    except Exception:
+        r = {"ready": False, "items": [], "blockers": ["Check your CRM connection and try again"], "provider": None}
+    missing = [i["detail"] for i in r["items"] if not i["ok"]] + r["blockers"]
+    text = "Calling is connected through your CRM." if r["ready"] else "Calling isn't connected yet. " + (missing or ["Check the setup below."])[0].rstrip(".") + "."
     return {"connected": bool(r["ready"]), "missing": missing, "status_text": text, "checklist": r["items"], "blockers": r["blockers"], "provider": r["provider"]}
 
 
@@ -525,7 +525,7 @@ def api_crm(p: dict = Body(default={}), u=Depends(auth.require("auto_dial"))):
     for k, key in (("workflow_id", B.WORKFLOW_KEY), ("agent_id", B.AGENT_KEY)):
         if k in p:
             v = str(p.get(k) or "").strip()
-            if v and not re.fullmatch(r"[A-Za-z0-9_-]{4,80}", v): raise HTTPException(400, f"{k} doesn't look like a HighLevel id")
+            if v and not re.fullmatch(r"[A-Za-z0-9_-]{4,80}", v): raise HTTPException(400, f"{k} doesn't look like a CRM id")
             settings.put(key, v, who)
     for k, key in (("consent_capture", B.CAPTURE_KEY), ("uses_sms", B.SMS_KEY)):
         if k in p:

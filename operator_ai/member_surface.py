@@ -35,7 +35,10 @@ _RULES = [
     (re.compile(r"\bRRF(?:\s+fusion)?\b"), "ranking"),
     (re.compile(r"\bxAI\b"), "the AI service"),
     (re.compile(r"\bGrok\b"), "the AI service"),
-    (re.compile(r"\b(?:Jeremy\s+)?Haynes(?:'s|')?\b"), "the course"),
+    (re.compile(r"\s*,?\s*\b(?:with|from|by|like|via|and|per|as)\s+(?:Jeremy\s+)?Haynes\b(?!['’])"), ""),
+    (re.compile(r"\b(?:[Tt]he\s+)?(?:Jeremy\s+)?Haynes(?:['’]s?)?\s+(?=(?:method|approach|framework|process|system|way|playbook|style)\b)"), "the "),
+    (re.compile(r"(^|[.!?\n]\s*)?\b(?:Jeremy\s+)?Haynes(?=\s+(?:is|was|has|had|does|did|will|can|would|tested|found|built|uses?|used|makes?|made|runs?|ran|likes?|wants?|thinks?|believes?|calls?|starts?|started|helped|helps|works?|worked|sells?|sold|charges?|charged|gets?|got|keeps?|kept)\b)"), lambda m: "the team" if m[1] is None else m[1] + "The team"),
+    (re.compile(r"\b(?:Jeremy\s+)?Haynes(?:['’]s|['’])?\s*\b"), ""),
     (re.compile(r"\bKajabi\b"), "the course platform"),
     (re.compile(r"\bap\.j\.[A-Za-z0-9_.:-]+"), ""),
     (re.compile(r"\bneeds a Meta/Instagram Graph API key\b"), "needs Instagram connected"),
@@ -60,6 +63,9 @@ def text(s, protect=()):
     for p in protect:
         if p and p in s:
             s = s.replace(p, f"\x00{len(keep)}\x00"); keep.append(p)
+    if "aynes" in s:   # the name goes with its credit ("Jeremy Haynes recommends calling fast" -> "Call fast"), never swapped for a source word
+        from . import source_net
+        s = source_net.no_credit(s, course=False)
     for rx, rep in _RULES:
         if rx.search(s): s = rx.sub(rep, s)
     for i, p in enumerate(keep): s = s.replace(f"\x00{i}\x00", p)
@@ -179,7 +185,16 @@ def rebuilt(resp, body, media_type=None):
 async def middleware(request, call_next):
     """Registered in app.py inside the bound database, like source_names. JSON and CSV bodies of /api/* for member workspaces."""
     r = await call_next(request)
-    if not request.url.path.startswith("/api/") or not _member(): return r
+    path = request.url.path
+    if not path.startswith("/api/"): return r
+    member = _member()
+    display = re.match(r"^/api/(?:(?:assistant|mbang)/agent/(?:threads|shared|memory)|mbang/(?:exec|deliverables|agent/library|creatives/jobs|agent/cuts)|connectors|connections|autodial|office/rules|home|momentum|growth|calendar|weekly|live/weekly|reports|tenant/billing|support/chat|owner/support/chat|approvals|queue|settings|credits/summary|billing|creative-cuts)(?:/|$)",path)
+    # Raw, owner-only diagnostic reads retain connector evidence on the legacy API.
+    # The UI uses /api/assistant in every workspace. Streams and shared views are always filtered.
+    if (not member and request.scope.get("staff_message") and not request.scope.get("workspace_ui") and request.method=="GET"
+            and re.fullmatch(r"/api/mbang/agent/threads/\d+/messages/\d+",path)):
+        display = False
+    if not member and (not display or request.scope.get("practice_audit") or request.scope.get("owner_decision_audit")): return r
     ct = (r.headers.get("content-type") or "")
     if not (ct.startswith("application/json") or ct.startswith("text/csv") or ct.startswith("text/plain")): return r
     if ct.startswith("text/csv"): return r   # C-06: CSV exports are the member's own data, never rewritten
@@ -187,7 +202,23 @@ async def middleware(request, call_next):
     raw = body.decode("utf-8", "replace")
     prot = own_values() if TRIGGER.search(raw) else set()
     if ct.startswith("application/json"):
-        try: out = json.dumps(clean(json.loads(body or b"null"), protect=prot)).encode()
+        try:
+            parsed = json.loads(body or b"null")
+            if display:
+                from .member_face import displayed
+                # Old clients consume the fixed identity disclosure verbatim. A member reads the clean line on every route (B9).
+                # The current UI, streams, shared chats and all generated
+                # content use the presentation form.
+                from .voice_style import PROGRAMME_DISCLOSURE
+                disclosure = (not request.scope.get("workspace_ui") and not request.scope.get("member_reader") and request.method=="GET"
+                              and re.fullmatch(r"/api/mbang/agent/threads/\d+/messages/\d+",path)
+                              and isinstance(parsed,dict) and parsed.get("role")=="assistant"
+                              and str(parsed.get("text","")).startswith(PROGRAMME_DISCLOSURE))
+                parsed = displayed(parsed)
+                if disclosure:
+                    public = displayed(PROGRAMME_DISCLOSURE,"text")
+                    parsed["text"] = PROGRAMME_DISCLOSURE + parsed["text"][len(public):]
+            out = json.dumps(clean(parsed, protect=prot) if member else parsed).encode()
         except ValueError: out = text(raw, sorted(prot, key=len, reverse=True)).encode()
     else:
         out = text(raw, sorted(prot, key=len, reverse=True)).encode()

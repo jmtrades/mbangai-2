@@ -11,7 +11,7 @@ import os, re
 
 FALLBACK_ENV = "OPERATOR_TEMPLATE_FALLBACK"
 MSG = ("AI writing is off on this server right now, so I haven't built anything: I won't fill your page with template copy. "
-       "Try again once AI is back on (the programme team can see why it's off).")
+       "Try again once AI is back on (the workspace owner can see why it's off).")
 MSG_FAILED = "The AI writer failed on this one, so I haven't built anything rather than hand you template copy. Please try again in a minute."
 
 RULES = [
@@ -59,7 +59,12 @@ def hits(text, rules=None):
     out = []
     for rule, label, rx in RULES:
         if rules and rule not in rules: continue
-        m = rx.search(t)
+        candidate = t
+        if rule == "income_claim":
+            candidate = re.sub(
+                r"\b(?:for\s+)?(?:agencies|businesses|founders|coaches|companies|stores|teams|owners)\s+(?:already\s+)?(?:doing|making|earning|at|generating|billing)\s+"
+                r"[$£€]\d+k\s*[–-]\s*[$£€]?\d+k(?:\s*(?:/|a |per )\s*(?:month|mo))?\b", "", t, flags=re.I)
+        m = rx.search(candidate)
         if m: out.append((rule, label, m.group(0)[:80]))
     return out
 

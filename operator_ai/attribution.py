@@ -442,6 +442,24 @@ _LESSON_HINT = re.compile(r"\[(?:[SE]\d+)|from your (?:playbook|programme|progra
 _TITLE_RX = None
 _TITLE_PRE = r"(?:,?\s*(?:from|per|in|via|using|see)\s+(?:the\s+)?)?"
 
+def catalogue_titles(keys=("title", "name", "source")):
+    """Every title the method catalogue gives a lesson, SOP or source, without its "(SOP)" tail. Used only to take those names out of text."""
+    got = set()
+    try:
+        from pathlib import Path as _P
+        import json as _json
+        def walk(o):
+            if isinstance(o, dict):
+                for k, v in o.items():
+                    if k in keys and isinstance(v, str): got.add(re.sub(r"\s*\(SOP\)\s*$|\s+Sop\s*$", "", v).strip())
+                    else: walk(v)
+            elif isinstance(o, list):
+                for x in o: walk(x)
+        walk(_json.loads((_P(__file__).parent / "method_data" / "mbang_method.json").read_text(encoding="utf-8")))
+    except Exception: return set()
+    return got
+
+
 def _title_rx():
     """Distinctive lesson/SOP titles (from the method catalog) so a body mention like 'from Direct Response Ad Creation Framework SOP' is taken out."""
     global _TITLE_RX
@@ -508,7 +526,7 @@ def _drop_cite_sentences(o):
 def no_lessons_text(t):
     """A reply with every lesson pointer taken out: [S#] markers, the provenance lines (including 'Training used'), named SOP/lesson titles, and a bare 'Sources:' left behind. Nothing else changes."""
     if not isinstance(t, str) or not t: return t
-    _keep = "I'm MBang AI, an AI assistant built on the programme's method."   # the sanctioned identity line (voice_style.PROGRAMME_DISCLOSURE) is not a lesson pointer
+    _keep = "I'm MBang AI, an AI assistant for your business."   # the sanctioned identity line (voice_style.PROGRAMME_DISCLOSURE) is not a lesson pointer
     if _keep in t:
         _ph = "\u2063IDLINE\u2063"
         out = no_lessons_text(t.replace(_keep, _ph))

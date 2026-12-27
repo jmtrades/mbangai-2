@@ -82,11 +82,13 @@ def validate(spec):
 
 _STOP = {"a", "an", "the", "app", "web", "website", "site", "system", "tool", "portal", "dashboard", "simple", "full", "my", "our",
          "me", "for", "to", "track", "manage", "store", "keep", "with", "and", "of", "that", "build", "make", "create", "please", "database",
-         "field", "fields", "column", "columns"}
+         "field", "fields", "column", "columns", "tracker", "trackers"}
 _FIELD_HINTS = {
     "client": [("full_name", "text", True), ("email", "email", False), ("phone", "phone", False), ("notes", "longtext", False)],
     "lead": [("full_name", "text", True), ("email", "email", False), ("phone", "phone", False),
-             ("stage", "choice", False, ["new", "contacted", "call booked", "won", "lost"])],
+             ("source", "choice", False, ["ad", "referral", "social post", "website", "message", "other"]),
+             ("stage", "choice", False, ["new", "contacted", "call booked", "won", "lost"]),
+             ("next_follow_up", "date", False), ("notes", "longtext", False)],
     "booking": [("title", "text", True), ("starts_at", "datetime", True), ("notes", "longtext", False)],
     "appointment": [("title", "text", True), ("starts_at", "datetime", True), ("notes", "longtext", False)],
     "order": [("reference", "text", True), ("amount", "money", False), ("paid", "boolean", False)],
@@ -105,7 +107,7 @@ def _named_fields(text):
     typed from the name. [] when fewer than two are listed or one can't be a field name."""
     m = re.search(r"(?::|\bwith\s+(?:the\s+)?(?:fields?|columns?)\b\s*:?)\s*([^\n.?!:;]{3,300})", str(text or ""), re.I)
     if not m: return []
-    parts = [re.sub(r"^\s*(?:and|a|an|the|their|its)\s+", "", x, flags=re.I).strip(" -") for x in re.split(r",|\band\b|/|\+", m.group(1))]
+    parts = [re.sub(r"^\s*(?:and|a|an|the|their|its)\s+", "", x, flags=re.I).strip(" -") for x in re.split(r",(?!\d{3}(?!\d))|\band\b|/|\+", m.group(1))]
     parts = [x for x in parts if x]
     if not 2 <= len(parts) <= MAX_FIELDS or any(len(x) > 40 or len(x.split()) > 5 for x in parts): return []
     from .webapp_chat import guess_type

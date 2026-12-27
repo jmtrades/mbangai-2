@@ -254,5 +254,12 @@ def _wait_job(j, limit=1800):
 def public(c):
     if not c: return None
     out = {k: c.get(k) for k in ("id", "status", "message", "plan", "jobs", "duration", "voice", "created", "estimate", "text_burned", "limits", "modalities_accessed", "capabilities")}
+    if c.get("status") == "blocked" and (c.get("capabilities") or {}).get("ffmpeg") == "unavailable":
+        out["message"] = "Video editing is temporarily unavailable. Nothing was rendered or charged. Try again later."
+    elif c.get("status") == "no_credits":
+        out["message"] = "The video studio is temporarily unavailable. Try rendering again later."
+    elif out.get("message"):
+        from . import member_face
+        out["message"] = member_face.presentation(out["message"])
     if c.get("file"): out["url"] = f"/api/assistant/creatives/{c['file']}"
     return out

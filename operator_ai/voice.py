@@ -7,7 +7,8 @@ from pathlib import Path
 from . import config, llm
 
 BASE = "https://api.x.ai/v1"
-STT_MODEL = "grok-voice-transcribe-2.0"   # pricing-table keys (operator_ai/ai_pricing.json)
+STT_WIRE_MODEL = "grok-voice-transcribe-2.0"
+STT_MODEL = STT_WIRE_MODEL + "#rest"   # pricing-table keys (operator_ai/ai_pricing.json)
 TTS_MODEL = "xai-tts-stock-voice"
 STOCK_VOICES = ("eve", "ara", "rex", "sal", "leo")   # xAI stock voices only. /v1/custom-voices is never used.
 VOICE = os.environ.get("AGENT_TTS_VOICE", "eve") if os.environ.get("AGENT_TTS_VOICE", "eve") in STOCK_VOICES else "eve"
@@ -106,7 +107,7 @@ def stt(data: bytes, content_type: str = "audio/webm"):
             ch.sent()
             try:
                 r = httpx.post(f"{BASE}/stt", headers={"Authorization": f"Bearer {llm._load_key()}"}, timeout=120,
-                               data={"model": STT_MODEL, **({"keyterm": list(STT_TERMS), "vad_threshold":"0.25"} if prompt else {})},
+                               data={"model": STT_WIRE_MODEL, **({"keyterm": list(STT_TERMS), "vad_threshold":"0.25"} if prompt else {})},
                                files={"file": (f"voice.{e}", blob, c)})
             except (httpx.ConnectError, httpx.ConnectTimeout) as ex:
                 ch.not_billed(f"connection never established ({type(ex).__name__})"); raise
@@ -256,7 +257,7 @@ def capabilities():
     verified = settings.get("voice_audio_builder_verified", False) is True
     audio = CAP_AVAILABLE if (live and wired and verified) else (CAP_UNVERIFIED if (live and wired) else CAP_UNSUPPORTED)
     caps = {"typed_turn": CAP_AVAILABLE, "audio_in": audio, "audio_out": audio, "realtime_call": CAP_UNSUPPORTED,
-            "text": {"typed_turn": "Type a question; the assistant answers from the course material (tested).",
+            "text": {"typed_turn": "Type a question; the assistant answers (tested).",
                      "audio_in": {CAP_AVAILABLE: "Speech in via the wired provider (Builder-verified).",
                                   CAP_UNVERIFIED: "A speech provider is wired but real audio in has not been verified by the Builder.",
                                   CAP_UNSUPPORTED: "Speech in is not wired in this workspace: type instead."}[audio],
@@ -469,12 +470,14 @@ def _turn(sid, user, text, source, audio_s=0.0, abort=None):
     if r["mode"] == "setter":
         state = _setter_state(tr)
         out = voice_agent.setter_brain(state, text, lang, user)
-        tr = [t for t in tr if t.get("who") != "state"] + [{"who": "state", "state": out.pop("_state", state)}]
+        if out["_state"].get("outcome") == "opted out":
+            tr = [t for t in tr if t.get("who") != "state"]
+            tr.insert(0, {"who": "state", "state": out["_state"]})
     else:
-        out = voice_agent.coach_brain(text, lang, form="voice")
+        out = voice_agent.coach_brain(text, lang, form="recorded_voice")
     flags = [f for f in guardrails.scan(voice_style.brand_safe(out["answer"])) if f["group"] in voice_agent.SPOKEN_GROUPS]
     if flags:
-        out["answer"] = "I'd rather not answer that one on a call. I'll pass it to the team and they'll come back to you."; out["citations"] = []; out["label"] = "held by guardrails"
+        out["answer"] = "I'd rather not answer that one on a call. Please raise it on your next call."; out["citations"] = []; out["label"] = "held by guardrails"
     out["speak"] = spoken(out["answer"], text)
     if abort and abort():      # barge-in / interrupt while the brain ran: bill the caller's audio, keep their line, drop the reply
         tr[-1]["interrupted"] = True
@@ -488,6 +491,13 @@ def _turn(sid, user, text, source, audio_s=0.0, abort=None):
             db.x("UPDATE voice_calls SET used_s=?, transcript=? WHERE id=?", (r["reserved_s"], json.dumps(tr, default=str), sid)); _close(sid, "quota exhausted")
             raise QuotaError("Monthly voice minutes used up: the call has ended.")
         db.x("UPDATE voice_calls SET reserved_s=reserved_s+? WHERE id=?", (more, sid))
+    if r["mode"] == "setter":
+        if flags:
+            out.pop("_pending", None)
+        else:
+            voice_agent.complete_setter(out, user)
+            out["speak"] = spoken(out["answer"], text)
+        tr = [t for t in tr if t.get("who") != "state"] + [{"who": "state", "state": out.pop("_state", state)}]
     tr.append({"who": "coach", "text": out["answer"], "speak": out["speak"], "citations": out.get("citations", [])[:4], "label": out.get("label", ""), "t": time.time()})
     db.x("UPDATE voice_calls SET used_s=?, transcript=? WHERE id=?", (used, json.dumps(tr, default=str), sid))
     return {**out, "heard": text, "source": source, "lang": lang, "quota": quota(user), "capabilities": capabilities()}

@@ -1,3 +1,4 @@
+import { offlineStatus } from "@/lib/scrub";
 import { ASK_API } from "@/lib/brand";
 import { SiteCard } from "@/components/SiteCard";
 /* One-click full build (Webinar / Make ads / Fulfilment): starts the ask API with a fixed skill, streams the run's notes as each part
@@ -30,7 +31,7 @@ export function BuildPanel({ skill, title, button, hint, defaultText, extra, onD
     api<{ items: { id: number; request?: string; title?: string }[] }>(`${ASK_API}/deliverables?skill=${skill}${client === undefined ? "" : "&for_client=" + encodeURIComponent(client)}`).then((r) => {
       const m = match?.toLowerCase(); const it = m ? r.items.find((x) => `${x.request ?? ""} ${x.title ?? ""}`.toLowerCase().includes(m)) : r.items[0];
       return it && api<Deliverable>(`${ASK_API}/deliverables/${it.id}`).then(setDoc);
-    }).catch(() => null);
+    }).catch(() => setMsg("Could not load the previous draft. Refresh to try again."));
   }, [skill, match, client]);
   const go = async () => {
     setBusy(true); setMsg(null); setRun(null);
@@ -70,7 +71,7 @@ export function BuildPanel({ skill, title, button, hint, defaultText, extra, onD
       </Card>
       {doc && <Card>
         <CardHeader title={doc.title} subtitle={`${doc.skill_title} · ${new Date(doc.created * 1000).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}${m.seconds ? ` · built in ${Math.round(m.seconds)}s` : ""}`}
-          actions={<Badge tone={m.ai === false ? "warn" : "ok"}>{m.ai === false ? "Built-in version (no AI, no credits)" : m.full_build ? "Full build" : m.version ? `Version ${m.version}` : "Draft"}</Badge>} />
+          actions={<Badge tone={m.ai === false ? "warn" : "ok"}>{m.ai === false ? offlineStatus(m.fallback_label || "Built-in version (no AI, no credits)") : m.full_build ? "Full build" : m.version ? `Version ${m.version}` : "Draft"}</Badge>} />
         <div className="mb-4 flex flex-wrap gap-2 text-[12.5px]">
           {m.deck?.pptx && <a className="inline-flex items-center gap-1.5 rounded-[8px] bg-foreground px-3 py-1.5 font-medium text-background" href={`${ASK_API}/deliverables/${doc.id}/deck.pptx`}><Download size={13} />Slides (.pptx, {m.deck.slides})</a>}
           {m.deck?.pdf && <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" href={`${ASK_API}/deliverables/${doc.id}/deck.pdf`}><Download size={13} />Slides (.pdf)</a>}

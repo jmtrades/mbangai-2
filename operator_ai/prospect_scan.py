@@ -151,6 +151,16 @@ def match(text, n=12):
         out.append(r)
     return out, d.get("generated", "")
 
+_ASKED = re.compile(r"\b(?:find|get|give|show|pull|source|build|list)\b[^.?!\n]{0,40}\b(?:prospects?|leads?|people\s+to\s+(?:message|contact|dm)|accounts\s+to\s+(?:message|contact|dm))\b|\b(?:prospect|lead)\s+list\b|\blist\s+of\s+(?:\w+\s+){0,3}(?:prospects|leads)\b", re.I)
+_SCRIPT = re.compile(r"\b(?:dms?|messages?|scripts?|emails?|openers?|sequence)\b[^.?!\n]{0,30}\b(?:to|for)\b[^.?!\n]{0,30}\b(?:prospects?|leads?)\b", re.I)
+def asked(text):
+    """v5 P0-7: the request is for a list of people, not for the words to send them."""
+    return bool(_ASKED.search(text or "")) and not (_SCRIPT.search(text or "") and not re.search(r"\blist\b|\bfind\b", text or "", re.I))
+
+def stale():
+    """True when the saved list is older than STALE_DAYS (or undated): it is never shown."""
+    d = load(); return bool((d.get("status") or snapshot_status(d)).get("stale"))
+
 def section(text, n=10):
     rows, gen = match(text, n)
     if not rows: return ""

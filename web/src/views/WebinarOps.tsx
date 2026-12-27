@@ -1,9 +1,10 @@
+import { offlineStatus } from "@/lib/scrub";
 import { ov } from "@/lib/brand";
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { n } from "@/lib/format";
 import { neutral } from "@/lib/scrub";
-import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useIsDemo, WorkspaceContext } from "@/components/ui";
+import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useIsDemo } from "@/components/ui";
 import { BuildPanel } from "@/components/BuildPanel";
 import { WebinarAttendance } from "@/components/WebinarAttendance";
 import { CostLines } from "@/components/credits";
@@ -15,7 +16,7 @@ interface WebOut {
   forecast: Partial<Record<"conservative" | "expected" | "strong", Scen>> & { ask?: string; needs?: string; assumptions?: Record<string, string>; label?: string };
   pack: { run_of_show?: Msg[]; show_up_sequence?: Msg[]; chat_moderation?: Msg[]; offer_moment?: Msg[]; replay_sequence?: Msg[]; close_sequence?: Msg[]; notes?: string };
   queued: number[]; attendees: { name: string; minutes: number; chat_msgs: number; clicked_offer: boolean; applied: boolean; heat: number }[];
-  handoff: { contact: string | null; name: string; heat: number }[]; evidence: Evidence[]; external?: External[]; attendee_note?: string | null; crm_note?: string; ads_note?: string; ai?: boolean; ai_note?: string | null;
+  handoff: { contact: string | null; name: string; heat: number }[]; evidence: Evidence[]; external?: External[]; attendee_note?: string | null; crm_note?: string; ads_note?: string; ai?: boolean; fallback_label?: string; ai_note?: string | null;
 }
 const FIELDS: [string, string, string | number][] = [["title", "Webinar title", "DEMO: How coaches fill their calendar without discounting"], ["registrants", "Registered so far", 140], ["days_left", "Days to go", 6],
   ["daily_registrations", "New sign-ups a day", 30], ["show_rate", "Show rate (0-1)", 0.3], ["length_min", "Length (minutes)", 75]];
@@ -25,13 +26,20 @@ const txt = (m: Msg) => (typeof m === "string" ? m : `${m.when ? m.when + (m.cha
 
 export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void }) {
   const latest = useLatestRun<WebOut>("webinar_ops");
-  const pitch = useIsDemo(); const ws = React.useContext(WorkspaceContext);
+  const pitch = useIsDemo();
+  const touched = React.useRef(new Set<string>());
   const [f, setF] = React.useState<Record<string, string | number>>(Object.fromEntries(FIELDS.map(([k, , v]) => [k, pitch ? v : ""])));
   const [label, setLabel] = React.useState(""); const [csv, setCsv] = React.useState("");
   const [instr, setInstr] = React.useState(""); const [mode, setMode] = React.useState<"method" | "scratch">("method"); const [rev, setRev] = React.useState("");
   React.useEffect(() => {   // real owner: pre-fill from Live (Skool sign-ups, your own show rate); the pitch demo keeps its fictional numbers
     if (pitch) return;
-    api<{ label: string; fields?: Record<string, string | number> }>("/api/prefill/webinar_ops").then((p) => { if (p.fields) setF(p.fields); setLabel(p.label); }).catch(() => null);
+    api<{ label: string; fields?: Record<string, string | number> }>("/api/prefill/webinar_ops").then((p) => { if (p.fields) setF((current) => {
+      const next = { ...current };
+      for (const [key, value] of Object.entries(p.fields ?? {})) {
+        if (!touched.current.has(key)) next[key] = value;
+      }
+      return next;
+    }); setLabel(p.label); }).catch(() => null);
   }, [pitch]);
   const { start, busy, error } = useStart<WebOut>("/api/webinar", (r) => latest.setRun(r));
   const run = latest.run, o = run?.output;
@@ -54,7 +62,7 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
           <div className="grid grid-cols-2 gap-2.5">
             {FIELDS.map(([k, l]) => (
               <label key={k} className={k === "title" ? "col-span-2 grid gap-1 text-[12px] font-medium text-muted-foreground" : "grid gap-1 text-[12px] font-medium text-muted-foreground"}>{l}
-                <input value={String(f[k])} onChange={(e) => setF({ ...f, [k]: e.target.value })} className="h-9 w-full min-w-0 rounded-[10px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                <input value={String(f[k])} onChange={(e) => { touched.current.add(k); setF({ ...f, [k]: e.target.value }); }} className="h-9 w-full min-w-0 rounded-[10px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
               </label>
             ))}
           </div>
@@ -68,7 +76,7 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
             <textarea aria-label="Instructions for the webinar pack" rows={2} maxLength={800} value={instr} onChange={(e) => setInstr(e.target.value)} placeholder="e.g. 45 minutes, more aggressive on the offer, aimed at dentists"
               className="w-full min-w-0 rounded-[10px] bg-card p-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" /></label>
           <div role="radiogroup" aria-label="How to build it" className="mt-2 flex flex-wrap gap-3 text-[12.5px]">
-            <label className="flex items-center gap-1.5"><input type="radio" checked={mode === "method"} onChange={() => setMode("method")} />On the {ws ? "proven" : "course"} method</label>
+            <label className="flex items-center gap-1.5"><input type="radio" checked={mode === "method"} onChange={() => setMode("method")} />On the proven approach</label>
             <label className="flex items-center gap-1.5"><input type="radio" checked={mode === "scratch"} onChange={() => setMode("scratch")} />Fully custom from scratch</label>
           </div>
           <div className="mt-3"><RunButton label="Plan this webinar" busyLabel="Planning…" busy={busy} onClick={() => start(body())} /></div>
@@ -91,7 +99,7 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
               </Card>
               <Card>
                 <CardHeader title="Webinar pack" subtitle={`${n(o.queued.length)} messages drafted for approval`} actions={me.features.includes("queue") && o.queued.length ? <button className="text-[12.5px] underline underline-offset-2" onClick={() => go(`queue?item=${o.queued[0]}`)}>Open in queue</button> : undefined} />
-                {o.ai_note ? <p role="note" data-testid="fallback-notice" className="mb-3 rounded-[10px] border border-amber-300 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-900"><strong>Built-in version (no AI used, no credits).</strong> {o.ai_note}</p> : null}
+                {o.ai_note ? <p role="note" data-testid="fallback-notice" className="mb-3 rounded-[10px] border border-amber-300 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-900"><strong>{offlineStatus(o.fallback_label || "Built-in version (no AI used, no credits)")}.</strong> {o.ai_note}</p> : null}
                 <div data-testid="customise-ai" className="mb-4 rounded-[12px] p-3 ring-1 ring-[color-mix(in_oklab,var(--signal)_30%,transparent)]">
                   <p className="mb-1 text-[13px] font-semibold">Customise with AI</p>
                   <textarea aria-label="What to change in this pack" rows={2} maxLength={800} value={rev} onChange={(e) => setRev(e.target.value)} placeholder="e.g. make the offer moment more direct, add a text reminder 10 minutes before"

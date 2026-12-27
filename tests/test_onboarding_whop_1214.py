@@ -141,6 +141,7 @@ def test_bug10_signed_webhook_unlocks_the_workspace_and_setup_opens(app, secret,
     assert st["needed"] is True and st["done"] is False and st["gate"] and st["gate"][0]["id"] == "business"
     src = (ROOT / "web/src/components/Welcome.tsx").read_text(encoding="utf-8")
     assert "HOME_HASH = /^#\\/?$|^#\\/(agent|start|home)" in src and "s?.needed && !hide && home && !money" in src   # /#/agent opens setup by itself
+    assert "tries++ < 4" in src   # a just-paid landing retries the first onboard read
 
 
 def test_bug10_a_failed_delivery_is_retried_and_another_product_is_ignored(app, secret, wall, monkeypatch):  # noqa: F811

@@ -444,6 +444,13 @@ hub.area("platform_send", "Email sent for you", "email_send", {
     mode_fn=_platform_mode, hidden=True)
 
 # ------------------------------------------------------------------ chat
+def _email_memory_lines(facts):
+    """Use the offer facts resolved for this request, never the raw memory log."""
+    return {field: facts[key] for field, key in (
+        ("audience", "niche"), ("price", "price"), ("promise", "promise")
+    ) if facts.get(key)}
+
+
 def chat(X):
     R_SEND = re.compile(r"\b(?:send|email)\b[^.?!\n]{0,60}\b[^@\s]+@[^@\s]+\.[a-z]{2,}", re.I)
     R_SEQ = re.compile(r"\b(?:start|send|run|launch|set up)\b[^.?!\n]{0,30}\b(?:email )?(?:sequence|follow[- ]?up emails|drip)\b", re.I)
@@ -452,41 +459,75 @@ def chat(X):
     R_UNSUB = re.compile(r"\b(?:unsubscribe|stop emailing|don'?t email|never email)\b[^.?!\n]{0,40}@", re.I)
 
     def _draft(user, text, n=1):
+        from ..intent_gate import draft_only_request
+        text = draft_only_request(text or "")
+        direct = re.search(r"@\S+\s+(?:and\s+)?(ask (?:if|whether)|saying|that|say|to say)\s+(.+)", text or "", re.I | re.S)
+        if direct and n == 1:
+            body = direct[2].strip()
+            if direct[1].lower().startswith("ask"):
+                body = "Could you confirm whether " + body.rstrip("?.") + "?"
+            return [{"subject": direct[2].splitlines()[0][:100], "body": body, "day": 0}]
+        if n == 1 and re.fullmatch(r"(?i)\s*(?:please )?(?:send (?:an? )?)?e-?mail (?:to )?\S+@\S+\s*", text):
+            return []
         p = X._profile(user); biz = (p.get("business_name") or "")[:60]; offer = (p.get("offer") or "")[:160]; extra = {}
         try:   # t214: the profile row is often empty for a new member; use what they told us (Get started answers, memory, tenant name)
             from ..roles import core as _c; f = _c.facts(user["username"], text)
             biz = biz or (f.get("business") or "")[:60]; offer = offer or ("" if f["offer"] == "your programme" else f["offer"][:160])
-            extra = {"audience": f.get("niche"), "price": f.get("price"), "promise": f.get("promise"), "known": _c.memory_lines(user["username"])}
+            extra = _email_memory_lines(f)
         except Exception: _sw.note("areas.email_send._draft")
         if not biz:
             try: from .. import tenancy as _tn; biz = str((_tn.current() or {}).get("name") or "")[:60]
             except Exception: _sw.note("areas.email_send._draft")
         biz = biz or "our team"; offer = offer or p.get("niche") or "what we do"
-        topic = re.sub(r"https?://\S+|\S+@\S+", "", text or "").strip()[:200]
+        topic = re.sub(r"https?://\S+|\S+@\S+", "", text or "").strip()
         out = None
         try:
             from .. import llm
             if llm.available():
                 raw = llm.chat(f"Write {n} short plain-text emails as JSON {{emails:[{{subject, body, day}}]}} (day = days after the first, first is 0). "
                                "Honest, specific, no income or results claims, no guarantees, no urgency or scarcity, no fake familiarity. Sign off with the business name. "
-                               "Write only about THIS offer and THIS audience. 'known' is private background about the sender: never mention other industries, other types of "
+                               "Follow the requested topic exactly, retaining names, dates and times. In these drafts, never mention other industries, other types of "
                                "customer, the sender's other work or past clients in an email, and never say the sender 'also' sells or works with anyone else.",
                                json.dumps({"business": biz, "offer": offer, "request": topic, **{k: v for k, v in extra.items() if v}}, default=str), json_mode=True, max_tokens=1200)
                 raw = raw[0] if isinstance(raw, tuple) else raw
                 out = (json.loads(raw) if isinstance(raw, str) else raw).get("emails")
         except Exception: out = None
-        base = [{"subject": f"A quick note from {biz}", "body": f"Hi,\n\nI'm getting in touch about {offer}. If it's useful, reply and I'll send the details.\n\nThanks,\n{biz}", "day": 0},
+        good = [e for e in (out or []) if isinstance(e, dict) and isinstance(e.get("subject"), str)
+                and isinstance(e.get("body"), str) and e["subject"].strip() and e["body"].strip()
+                and not SPAMMY.search(e["subject"] + e["body"])]
+        if len(good) >= n: return good[:n]
+        if n > 1 and re.search(r"\b(?:no[- ]?shows?|missed (?:call|meeting|appointment))\b", topic, re.I):
+            return [{"subject": sub, "body": f"Hi,\n\n{msg}\n\nThanks,\n{biz}", "day": day}
+                    for day, sub, msg in (
+                        (0, "Another time?", "Sorry we missed each other. Would you like to reschedule?"),
+                        (3, "Finding a time", "Would a different day or time suit you better?"),
+                        (7, "Should we leave it here?", "If you'd still like to meet, reply with a convenient time."))][:n]
+        if n == 1:
+            about = re.search(r"\b(?:about|regarding)\s+(.+)", topic, re.I)
+            if not about: return []
+            offer = about[1]
+        base = [{"subject": f"About {offer}", "body": f"Hi,\n\nI'm getting in touch about {offer}. If it's useful, reply and I'll send the details.\n\nThanks,\n{biz}", "day": 0},
                 {"subject": "Following up", "body": f"Hi,\n\nJust following up on my last note about {offer}. Happy to answer any questions.\n\nThanks,\n{biz}", "day": 3},
                 {"subject": "Last note from me", "body": f"Hi,\n\nI won't keep emailing. If {offer} is ever useful, just reply.\n\nThanks,\n{biz}", "day": 7}]
-        good = [e for e in (out or []) if isinstance(e, dict) and e.get("subject") and e.get("body") and not SPAMMY.search(e["subject"] + e["body"])]
-        return (good or base)[:n] if n > 1 else (good or base)[:1]
+        return base[:n]
+
+    def _recipients(text):
+        # Addresses inside the message belong to its content, never its envelope.
+        head = re.split(r"\s+(?:saying|that|say|to say|and ask|asking|with (?:the )?message|about|regarding)\s+",
+                        text or "", maxsplit=1, flags=re.I)[0]
+        return _to(head)
 
     def _to(text): return list(dict.fromkeys(re.findall(r"[^@\s,;<>()]+@[^@\s,;<>()]+\.[a-z]{2,}", text or "", re.I)))
     def _asked(turn): return getattr(turn, "raw_text", None) or turn.user_text   # recipients come from what the person typed, never from an attached file's text
 
     def t_send(turn, sid, c, user):
         if not X._owner_or_coach(turn, sid, user, "Sending email"): return {"tool": "email_send", "final": True}
-        e = _draft(user, turn.user_text)[0]; p = {"to": _to(_asked(turn)), "subject": e["subject"], "body": e["body"]}
+        drafts = _draft(user, _asked(turn))
+        if not drafts:
+            turn.step(sid, label="Email needs a message", status="done")
+            turn.say("What should the email say? Nothing has been queued.")
+            return {"tool": "email_send", "status": "ask", "final": True}
+        e = drafts[0]; p = {"to": _recipients(_asked(turn)), "subject": e["subject"], "body": e["body"]}
         errs = validate(p)
         if errs: turn.step(sid, label="Email needs a fix first", status="blocked", detail=errs[0]); turn.say(" ".join(errs)); return {"tool": "email_send", "final": True}
         a = X.propose_and_report(turn, sid, user, "email_send", "send", p, "Email", lambda a: f"Sent under your standing permission: {a['summary']['text']}. {X.mode_line('email_send')}")
@@ -494,7 +535,7 @@ def chat(X):
 
     def t_seq(turn, sid, c, user):
         if not X._owner_or_coach(turn, sid, user, "Starting an email sequence"): return {"tool": "email_sequence", "final": True}
-        if not _to(_asked(turn)):   # "write me a 3-email sequence" with nobody named: write it as a piece they can review and customise; nothing is sent
+        if not _recipients(_asked(turn)):   # "write me a 3-email sequence" with nobody named: write it as a piece they can review and customise; nothing is sent
             # t214: this used to call the page builder and produced two landing-page funnels. Write the actual emails as one saved draft.
             from ..roles import core as _core
             turn.step(sid, label="No recipients named, so writing the sequence as a draft", status="running", detail="Nothing is sent. Name addresses later to queue it for approval.")
@@ -509,7 +550,7 @@ def chat(X):
                      + "\n\nTo queue it, tell me who it goes to, e.g. 'start this sequence for sam@example.com, jo@example.com'. Starting it waits for your one tap in the approval queue, "
                      "then email 1 goes now and the rest follow on their days. Anyone who replies 'unsubscribe' is taken off automatically. Want any email changed first? Just say which and how.")
             return {"tool": "email_sequence", "ids": [did], "final": True}
-        steps = _draft(user, turn.user_text, 3); p = {"to": _to(_asked(turn)), "steps": steps}
+        steps = _draft(user, turn.user_text, 3); p = {"to": _recipients(_asked(turn)), "steps": steps}
         errs = validate(p, steps)
         if errs:
             turn.step(sid, label="Sequence needs a fix first", status="blocked", detail=errs[0])

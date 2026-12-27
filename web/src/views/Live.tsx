@@ -1,3 +1,4 @@
+import { visibleLabel } from "../lib/scrub";
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Badge, Card, CardHeader, Empty, ErrorBox, LiveBadge, PageHeader, Skeleton, Stat, useAsync } from "@/components/ui";
@@ -125,6 +126,6 @@ function AuditTab() {
 function Logins({ items }: { items: Login[] }) {
   return (
     <Card><CardHeader title="Logins needed to go live" subtitle="Each line is the one login the owner would use to create the key. Nothing is connected from here." />
-      <ul className="grid gap-2">{items.map((x) => <li key={x.feature} className="border-t border-rule py-3 text-[12.5px]"><p className="font-medium">{x.feature}</p><p className="mt-0.5 text-muted-foreground">{x.needs}</p><p className="mt-0.5">Login: {x.login}</p></li>)}</ul></Card>
+      <ul className="grid gap-2">{items.map((x) => <li key={x.feature} className="border-t border-rule py-3 text-[12.5px]"><p className="font-medium">{visibleLabel(x.feature)}</p><p className="mt-0.5 text-muted-foreground">{x.needs}</p><p className="mt-0.5">Login: {x.login}</p></li>)}</ul></Card>
   );
 }

@@ -133,8 +133,10 @@ def t_brand_kit(turn, sid, c, user):
         r = bs.run_in_thread(BK.from_public, uname, text, subject, None, None, None, lambda label, detail="": turn.step(sid, label=label, status="running"), live)
     except Exception as e:
         import logging
-        logging.getLogger(__name__).warning("brand kit read stopped: %s: %s", type(e).__name__, str(e)[:200])
+        logging.getLogger(__name__).warning("brand kit read stopped: %s", type(e).__name__)
         r = {"nothing": True, "limits": [], "sources": []}; BK.ask_pending(uname, subject)
+    from . import turn_evidence
+    turn_evidence.record("browse", "ok" if r.get("sources") and not r.get("nothing") else "empty", r.get("sources"))
     if r.get("nothing"):
         turn.step(sid, label="No public page I could read", status="done")
         why = (" " + A.safe(r["limits"][0])[:200]) if r.get("limits") else ""

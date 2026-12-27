@@ -14,7 +14,8 @@ _QUESTION = re.compile(r"^\W*(?:how|why|what|when|where|who|which|can\s+you|coul
 
 def is_new_request(text):
     t = str(text or "").strip()
-    return bool(_NEW.match(t) or _QUESTION.match(t))
+    from . import question_gate
+    return bool(_NEW.match(t) or _QUESTION.match(t) or question_gate.interrupts_intake(t))
 
 
 _LEAD = re.compile(r"^\s*(?:it'?s|it is|they(?:'re| are)|this is|mostly|mainly|my (?:ideal client|audience|avatar|niche|target(?: market)?) (?:is|are)|(?:it'?s )?for|i (?:sell|offer|help|work with|serve)|we (?:sell|offer|help|work with|serve))\s+", re.I)
@@ -48,7 +49,7 @@ def extract(field, text):
     if fr.get("offer") and field != "offer": extras["offer"] = fr["offer"]
     if fr.get("price") and field != "price": extras["price"] = fr["price"]
     if aud and field != "avatar":   # "a programme for breeders, the Growth Sprint": the audience ends at the comma
-        aud = re.split(r"\s*[,;:(]\s*", aud)[0].strip()
+        aud = re.split(r"\s*(?:,(?!\d{3}(?!\d))|[;:(])\s*", aud)[0].strip()
         if aud: extras["avatar"] = aud
     if field == "avatar": val = aud or (_LEAD.sub("", t) if short else t)
     elif field == "offer": val = fr.get("offer") or (_LEAD.sub("", t) if short else t)
@@ -68,5 +69,5 @@ def result(text, promise=None):
     for src in ([promise] if promise else []) + [t]:
         m = _RES_VERB.search(str(src or ""))
         if m and len(m.group(1).split()) >= 2: return m.group(1).strip()[:160]
-    short = re.split(r"[,.;]", t, maxsplit=1)[0].strip()
+    short = re.split(r"(?:,(?!\d{3}(?!\d))|\.(?!\d)|;)", t, maxsplit=1)[0].strip()
     return (short if 2 <= len(short.split()) <= 24 else t)[:160]

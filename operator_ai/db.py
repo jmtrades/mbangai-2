@@ -138,7 +138,27 @@ def _rekey(c):
         k = _key(p)
         if k and k[:2] == hit[0][:2]: _TL.c[p] = (k, c)   # same file, only its mtime moved
 
+_SNAP = contextvars.ContextVar("opai_db_snapshot", default=None)
+@contextlib.contextmanager
+def snapshot():
+    """Every q() SELECT inside sees the bound database at ONE moment, whatever other threads or workers write meanwhile (PR 61: a goal's
+    status, cards and steps were read one after the other while the goal runner moved it). Writes inside go through as usual and are not
+    seen by the reads here. Nested use keeps the outer moment."""
+    p = str(path()); cur = _SNAP.get()
+    if cur and cur[0] == p: yield; return
+    c = conn(); tok = None
+    try:
+        c.isolation_level = None; c.execute("BEGIN"); c.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchall()   # the first read fixes the moment
+        tok = _SNAP.set((p, c)); yield
+    finally:
+        if tok is not None: _SNAP.reset(tok)
+        c.close()
+
 def q(sql, args=(), one=False):
+    snap = _SNAP.get()
+    if snap and snap[0] == str(path()) and sql.lstrip()[:6].upper() == "SELECT":
+        rows = [dict(r) for r in _exec(snap[1], sql, args).fetchall()]
+        return (rows[0] if rows else None) if one else rows
     with _lock:
         c = _cached()
         with c:
@@ -153,6 +173,14 @@ def x(sql, args=()):
         _rekey(c)
     if "sessions" in sql and sql.lstrip()[:6].upper() in ("DELETE", "UPDATE"): sessions_changed()   # sign-out / password reset / removal
     return rid
+
+def xs(stmts):
+    """Several writes as one: [(sql, args), ...]. Another thread or worker sees all of them or none, and if one fails none are kept."""
+    with _lock:
+        c = _cached()
+        with c:
+            for sql, args in stmts: _exec(c, sql, args)
+        _rekey(c)
 
 # ---- short session-check cache (ent-v1). Every request with a member token checked its sessions row in SQLite. A 5s cache keyed
 # by (database, token) skips that read; ANY delete/update of a sessions table (logout, password reset, member removed, workspace
@@ -240,6 +268,9 @@ def enqueue(run_id, agent, kind, channel, recipient, subject, body, meta=None, d
             body = nb; meta["claims_removed"] = gaps
     meta.setdefault("report", (kind or "").lower() == "client report")
     from . import recipients as _rcp   # audit 596beae5 item 3: a send addressed to "[client name]", "{first_name}" or nobody is never queued
+    if agent == "sales" and channel == "email" and _rcp.invalid_name(recipient):
+        recipient = "New lead"
+        meta["needs_recipient"] = True
     if _rcp.is_send({"kind": kind, "channel": channel, "meta": meta}) and _rcp.placeholder(recipient) and not _rcp.real(recipient, meta):
         audit(agent, "not_queued_no_recipient", f"{kind} -> {str(recipient)[:60]!r}", "no real recipient: the draft is kept, nothing is queued until it names who it is for")
         return None
@@ -285,6 +316,12 @@ def decide(qid, decision, by="owner", note="", body=None):
     if not item: return None
     if item.get("status") not in OPEN: return _already(item, decision, by)
     from .guardrails import check_item
+    if decision == "approved" and item.get("agent") == "weekly_report" and item.get("kind") == "weekly report":
+        # The queue stores the ledger's original metric identifiers for
+        # audit. Use the same projection as the approval preview, including
+        # on already-saved reports, before the existing copy checks and send gate.
+        from . import member_face
+        body = member_face.presentation(item["body"] if body is None else body)
     if body is not None:
         if xn("UPDATE queue SET body=? WHERE id=? AND status IN ('pending','blocked_guardrail')", (body, qid)) == 0:
             return _already(q("SELECT * FROM queue WHERE id=?", (qid,), one=True), decision, by)

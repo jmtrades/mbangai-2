@@ -83,7 +83,7 @@ def t_browse(turn, sid, c, user):
         pg = bs.run_in_thread(bs.read_page, url)
     except Exception as e:   # t919u: a browser that fails to LAUNCH raises Playwright's TargetClosedError, not BrowseError, so the
         # guarded plain read below never ran and the member saw "Browser didn't finish". Any launch/renderer failure now falls back.
-        if isinstance(e, bs.BrowseError) and getattr(e, "kind", "") in ("blocked", "credits"): raise_blocked = True
+        if isinstance(e, bs.BrowseError) and getattr(e, "kind", "") in ("blocked", "credits", "rate_limit", "restricted", "robots"): raise_blocked = True
         else: raise_blocked = False
         if not isinstance(e, bs.BrowseError):
             import traceback; traceback.print_exc()
@@ -95,9 +95,14 @@ def t_browse(turn, sid, c, user):
                 from . import untrusted as _ut
                 turn.step(sid, label=f"Read {got['words']} words (plain read; screenshots weren't available)", status="done", detail=(got.get("title") or "")[:120])
                 return {"tool": "browse", "url": got.get("final_url"), "title": got.get("title"), "words": got.get("words"),
+                        "linked_profiles": got.get("linked_profiles", []),
                         "page_text": _ut.strip_directives(got.get("text") or "")[:6000]}
         turn.step(sid, label="Couldn't open the page", status="blocked", detail=A.safe(str(e))[:160])
-        turn.say(f"{A.safe(str(e))} If it's behind a login, paste the copy or drop a screenshot here instead."); return {"tool": "browse", "blocked": True, "final": True}
+        turn.say(f"{A.safe(str(e))}{A._login_hint(e)}"); return {"tool": "browse", "blocked": True, "final": True}
+    if A._member_facing(user) and (pg.get("wall") or not (pg.get("text") or "").strip() and not pg.get("shots")):
+        turn.step(sid, label="Page unavailable", status="blocked")
+        turn.say("I couldn't read that page. Paste the text or share a screenshot for a review.")
+        return {"tool": "browse", "blocked": True, "final": True, "credits": 0}
     design = ""
     if pg.get("shots") and A.llm.real_available():
         try:
@@ -113,6 +118,7 @@ def t_browse(turn, sid, c, user):
     else:
         turn.step(sid, label=f"Read {pg.get('words', 0)} words and took desktop + phone screenshots", status="done", detail=(pg.get("title") or "")[:120])
     return {"tool": "browse", "url": pg.get("final_url"), "title": pg.get("title"), "words": pg.get("words"), "design": pg.get("design"),
+            "linked_profiles": pg.get("linked_profiles", []) if not pg.get("wall") else [],
             "page_text": (pg.get("text") or "")[:3500], "videos": pg.get("videos"), "forms": pg.get("forms"), "wall": pg.get("wall")}
 
 def md_link(title, url):
@@ -146,6 +152,59 @@ def say_sourced(turn, text, sourced):
         with _ps.sourced(str(sourced or "") + "\n" + str(text or "")): return turn.say(text)
     finally: _sg.MEMBER_TEXT.reset(tok)
 
+def consistent_sources(prompt, sources):
+    """Do not accept an answer composed for a different, similarly spelled entity."""
+    from .deep_research import quoted_name, named_business
+    brand = quoted_name(prompt) or named_business(prompt)
+    if not brand or len(brand.split()) > 6: return True
+    from urllib.parse import urlsplit
+    def words(t):
+        return [w for w in re.findall(r"[^\W_]+",t.casefold()) if w!="and"]
+    names = words(brand)
+    if not names: return False
+    categories = {c.rstrip("s") for c in re.findall(
+        r"\b(?:ceramic|espresso|coffee|dental|skincare|leather|jewellery|fitness|shoe|cosmetic)s?\b", prompt.lower())}
+    for row in sources:
+        try:
+            domain = urlsplit(str(row.get("url") or "")).hostname or ""
+        except ValueError:
+            domain = ""
+        evidence = " ".join(str(row.get(k) or "") for k in ("title","snippet","text"))
+        primary = set(words(evidence))
+        exact = ("".join(names) in domain.replace("-", "").split(".")
+                 or " "+" ".join(names)+" " in " "+" ".join(words(evidence))+" ")
+        if exact and (not categories or any(w.rstrip("s") in categories for w in primary)):
+            return True
+    return False
+
+def matched_sources(prompt, sources):
+    names = re.findall(r'["“]([^"”]+)["”]', prompt)
+    queries = [prompt]
+    if len(names) > 1 and re.search(r"\b(?:compare|versus|vs)\b", prompt, re.I):
+        queries = [f'Research "{name}"' for name in names]
+    return [s for s in sources if any(consistent_sources(q, [s]) for q in queries)]
+
+
+def _verified_summary(prompt, result, key):
+    sources = result.get("sources") or []
+    keep = matched_sources(prompt, sources)
+    if len(keep) == len(sources): return result
+    # With mixed evidence even an uncited paraphrase can belong to a rejected
+    # page. Rebuild from independently matching source material.
+    lines = []
+    for source in keep:
+        excerpt = source.get("snippet") or source.get("title")
+        if excerpt: lines.append(f"{excerpt} [{source['n']}]")
+    return {**result, "sources": keep, key: "\n".join(lines)}
+
+
+def _not_them(turn, sid, name):
+    from . import web_match
+    turn.step(sid, label="Couldn't confirm it's the right one", status="blocked", detail="Those pages weren't used.")
+    turn.say(web_match.ask(name))
+    return {"tool": "research", "sources": [], "blocked": True, "final": True}
+
+
 def t_research(turn, sid, c, user):
     from . import research, whitelabel as WL
     A = _agent()
@@ -160,7 +219,15 @@ def t_research(turn, sid, c, user):
     if grok_web.enabled():
         try:
             lr = bs.run_in_thread(grok_web.ask, str(c.get("query") or turn.user_text or q))
+            lr = _verified_summary(turn.user_text, lr, "text")
             src = lr["sources"]
+            if not src or not consistent_sources(turn.user_text, src) or not (lr.get("text") or "").strip():
+                raise ValueError("No usable web sources")
+            from . import web_match
+            who = web_match.right_one(user, turn.user_text, web_match.cited(src, lr["text"]))   # A6.2: the right name, the wrong person
+            if who: return _not_them(turn, sid, who)
+            from . import turn_evidence
+            turn_evidence.record("research", "ok", src)
             if src:
                 from . import provider_scrub as _ps
                 with _ps.sourced("\n".join(str(s.get("title") or "") for s in src)):
@@ -171,13 +238,29 @@ def t_research(turn, sid, c, user):
             from . import member_face as _mf
             say_sourced(turn, _mf.scrub_if_member(WL.cited(lr["text"]), user) + (f"\n\nSources:\n{refs}" if refs else ""), lr["text"])
             return {"tool": "research", "query": q, "sources": [{"n": s["n"], "title": s["title"], "url": s["url"]} for s in src], "summary": lr["text"][:4000], "mode": "live_web", "final": True}
-        except Exception as e:   # falls back to the search engine + headless reader below
-            turn.step(sid, label="Live web didn't answer, using the search engine", status="running", detail=A.safe(str(e))[:120])
+        except Exception:   # no upstream error text in progress events
+            from . import turn_evidence
+            turn_evidence.record("web_search", "fail")
+            turn.step(sid, label="Trying another search", status="running", detail="No usable sources on the first attempt.")
     step = lambda kind, d: turn.step(sid, label="Searching the web" if kind == "search" else "Reading sources", status="running", detail=A.safe(d)[:140])
     try: r = bs.run_in_thread(research.run, q, 4, 5, True, None, step, None, 1)
     except bs.BrowseError as e:
         turn.step(sid, label="Research didn't run", status="blocked", detail=A.safe(str(e))[:140]); turn.say(A.safe(str(e)) if "minute" in str(e) else f"{A.safe(str(e))} Try again in a minute."); return {"tool": "research", "final": True}
+    had_sources = bool(r["sources"])
+    r = _verified_summary(turn.user_text, r, "summary")
     src = r["sources"]
+    if had_sources and not src:
+        turn.step(sid,label="Business unconfirmed",status="blocked")
+        turn.say("I couldn’t verify that these results describe the same business and products. Share their website so I can compare the right ones.")
+        return {"tool":"research","sources":[],"blocked":True,"final":True}
+    from . import turn_evidence, web_match
+    who = web_match.right_one(user, turn.user_text, src) if src else ""
+    if who: return _not_them(turn, sid, who)
+    if src: turn_evidence.record("research", "ok", src)
+    if not src and A._member_facing(user):
+        turn.step(sid, label="No readable sources", status="blocked")
+        turn.say("I couldn't read a public source for that search. Share a direct link or paste the relevant text and I'll review it.")
+        return {"tool": "research", "sources": [], "blocked": True, "final": True}
     turn.emit({"t": "card", "kind": "web", "query": q, "items": [{"title": f"[{s['n']}] " + WL.cited(A.safe(s["title"])[:150]), "url": s["url"], "snippet": WL.cited(A.safe(s["snippet"])[:240])} for s in src]
                or [{"title": A.safe(h["title"]), "url": h["url"], "snippet": A.safe(h["snippet"])} for h in r["results"][:6]]})
     if src and src[0].get("shots"):

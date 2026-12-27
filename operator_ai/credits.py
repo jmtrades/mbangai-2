@@ -85,6 +85,13 @@ def _with_membership(c):
         from . import price_book
         m = price_book.MEMBERSHIP
         n = int(m.get("included_credits") or 0)
+        try:
+            # A workspace on a Commas free trial has the trial allowance until its first payment.
+            from . import commas_billing, tenancy
+            if tenancy.is_client():
+                trial = commas_billing.trial_credits(tenancy.current()["id"])
+                if trial is not None: n = trial
+        except Exception: pass
         c.setdefault("plans", {})["membership"] = {"label": m["label"], "monthly_credits": n}
         pp = c.setdefault("plan_prices", {})
         for k in ("opai_membership_m_usd", "opai_membership_y_usd"):
@@ -339,7 +346,7 @@ def _wallet(now=None):
         _ledger("grant", allow, "allowance", "cycle", f"{plan} monthly allowance", "system")
         w = db.q("SELECT * FROM credit_wallet WHERE id=1", one=True)
     _sweep_holds(now)
-    if w.get("sub_id"):
+    if w.get("sub_id") or w.get("interval") == "y":
         # Subscription-managed: a monthly plan refreshes on invoice.paid. A yearly plan still grants this month's allowance
         # each month inside the paid term (Junior t890s5547: yearly members get the same 50,000 each month), then expires
         # leftover credits if the term ends without a renewal. Top-ups keep working either way.
@@ -884,14 +891,37 @@ def _reviewed_wallet(connection, expected_plan):
     return wallet
 
 
-def set_plan(plan, by="owner", *, expected_plan=None):
+def _write_membership_period(c, period, now, *, lots):
+    """Use the same transaction as the plan grant. Never reissue spent credits."""
+    if period is None:
+        return
+    interval, term = period
+    if not ((interval == "y" and term and term > now) or (interval == "m" and term is None)):
+        raise ValueError("Invalid membership period")
+    c.execute("UPDATE credit_wallet SET interval=?, term_end=?, updated=? WHERE id=1", (interval, term, now))
+    if lots:
+        # A plan upgrade and an existing allowance normally expire at the
+        # monthly boundary. Annual members keep both throughout the paid term.
+        # Purchased, promotional and rollover lots keep their own deadlines.
+        c.execute("""UPDATE credit_lots SET expires_at=COALESCE(?, (SELECT cycle_end FROM credit_wallet WHERE id=1))
+                     WHERE source='allowance' AND remaining>0 AND (expires_at IS NULL OR expires_at>?)""", (term, now))
+
+
+def sync_membership_period(period):
+    """Repair an existing membership or change its interval without resetting the ledger."""
+    with _lock, L.txn() as c:
+        _reviewed_wallet(c, "membership")
+        _write_membership_period(c, period, time.time(), lots=_v2())
+
+
+def set_plan(plan, by="owner", *, expected_plan=None, membership_period=None):
     if _v2():
-        try: return _v2_set_plan(plan, by, expected_plan)
+        try: return _v2_set_plan(plan, by, expected_plan, membership_period)
         finally: _paywall_bust()
-    try: return _v1_set_plan(plan, by, expected_plan)
+    try: return _v1_set_plan(plan, by, expected_plan, membership_period)
     finally: _paywall_bust()
 
-def _v1_set_plan(plan, by="owner", expected_plan=None):
+def _v1_set_plan(plan, by="owner", expected_plan=None, membership_period=None):
     c = config()
     if plan not in c["plans"]: raise ValueError("no such plan")
     with _lock:
@@ -903,6 +933,7 @@ def _v1_set_plan(plan, by="owner", expected_plan=None):
             now = time.time()
             connection.execute("UPDATE credit_wallet SET plan=?, allowance=?, allowance_left=?, updated=? WHERE id=1",
                                (plan, allow, max(0.0, allow - used), now))
+            _write_membership_period(connection, membership_period, now, lots=False)
             connection.execute("INSERT INTO credit_ledger(ts,kind,amount,bucket,username,ref,detail) VALUES(?,?,?,?,?,?,?)",
                                (now, "plan", round(allow - w["allowance"], 4), "allowance", by, plan,
                                 f"plan {w['plan']} -> {plan} (this cycle's usage carried)"))
@@ -1424,6 +1455,55 @@ def _v2_release(hid, why="action didn't run"):
     return back
 
 
+def _settle_parts(c, h, actual_qty, provider_cost_usd, detail):
+    """Apply one held debit on the caller's open credit transaction."""
+    hid = h["id"]
+    actual = cost(h["action"] or h["kind"], actual_qty)
+    if actual > h["amount"] + 1e-9:
+        raise ValueError(f"actual {actual:g} credits is more than the {h['amount']:g} held: take a new hold for the rest")
+    kept, ret = L.split_parts(json.loads(h["parts"] or "[]"), actual)
+    L.restore(c, ret, "settle:" + hid, kind="settle", hold_id=hid, provider_cost_usd=provider_cost_usd,
+              detail=f"settled at {actual:g} of {h['amount']:g} held {detail}".strip())
+    c.execute("UPDATE credit_holds SET status='committed', settled=?, provider_cost_usd=?, parts=? WHERE id=? AND status='held'",
+              (actual, provider_cost_usd, json.dumps(kept), hid))
+    return actual
+
+
+def settle_film(job_id, holds):
+    """The reference still and footage have one delivery. Commit both or neither."""
+    if not holds:
+        return
+    if len(holds) == 1:
+        hid, qty = holds[0]
+        settle(hid, qty, detail="Finished video")
+        return
+    version_two = _v2()
+    with _lock:
+        with L.txn() as c:
+            for hid, qty in holds:
+                h = c.execute("SELECT * FROM credit_holds WHERE id=?", (hid,)).fetchone()
+                if not h or h["status"] not in ("held", "committed") or h["qty"] != qty:
+                    raise ValueError("Invalid film reservation")
+                if version_two and h["job_id"] != job_id:
+                    raise ValueError("Reservation belongs to a different film")
+                if h["status"] == "committed":
+                    continue
+                if version_two:
+                    _settle_parts(c, h, qty, None, "Finished video")
+                else:
+                    c.execute("UPDATE credit_holds SET status='committed' WHERE id=? AND status='held'", (hid,))
+                    bucket = "allowance" if not h["from_topup"] else ("topup" if not h["from_allow"] else "both")
+                    c.execute("INSERT INTO credit_ledger(ts,kind,amount,bucket,username,ref,detail) VALUES(?,?,?,?,?,?,?)",
+                              (time.time(), "debit", -h["amount"], bucket, h["username"], h["kind"],
+                               f"{_q(qty)} {h['kind']} Finished video"))
+        # Low-balance notifications are outside the settlement transaction.
+        try:
+            _warn_if_low()
+        except Exception:
+            from . import swallowed
+            swallowed.note("credits.film_warning")
+
+
 def settle(hid, actual_qty, provider_cost_usd=None, detail=""):
     """Charge the ACTUAL amount of a held action (never more than the hold: a bigger job needs a new hold) and give back the rest.
     Records the provider cost on the settle row. Safe to call twice."""
@@ -1434,14 +1514,7 @@ def settle(hid, actual_qty, provider_cost_usd=None, detail=""):
         with L.txn() as c:
             h = c.execute("SELECT * FROM credit_holds WHERE id=?", (hid,)).fetchone()
             if not h or h["status"] != "held": return 0
-            actual = cost(h["action"] or h["kind"], actual_qty)
-            if actual > h["amount"] + 1e-9:
-                raise ValueError(f"actual {actual:g} credits is more than the {h['amount']:g} held: take a new hold for the rest")
-            kept, ret = L.split_parts(json.loads(h["parts"] or "[]"), actual)
-            L.restore(c, ret, "settle:" + hid, kind="settle", hold_id=hid, provider_cost_usd=provider_cost_usd,
-                      detail=f"settled at {actual:g} of {h['amount']:g} held {detail}".strip())
-            c.execute("UPDATE credit_holds SET status='committed', settled=?, provider_cost_usd=?, parts=? WHERE id=? AND status='held'",
-                      (actual, provider_cost_usd, json.dumps(kept), hid))
+            actual = _settle_parts(c, h, actual_qty, provider_cost_usd, detail)
         _warn_if_low()
     return actual
 
@@ -1459,7 +1532,7 @@ def _v2_sweep_holds(now):
         _v2_release(h["id"], "expired")
 
 
-def _v2_set_plan(plan, by="owner", expected_plan=None):
+def _v2_set_plan(plan, by="owner", expected_plan=None, membership_period=None):
     """Owner plan change this cycle: the allowance difference is added as allowance (upgrade) or taken from allowance lots (downgrade)."""
     c0 = config()
     if plan not in c0["plans"]: raise ValueError("no such plan")
@@ -1474,6 +1547,7 @@ def _v2_set_plan(plan, by="owner", expected_plan=None):
             if diff > 0: L.grant(c, "allowance", diff, w["cycle_end"], eid, kind="plan", now=now, actor=by, reason=f"plan {w['plan']} -> {plan}")
             elif diff < 0: L.consume(c, -diff, eid, kind="plan", cap=True, sources=L.ALLOWANCE_SOURCES, now=now, reason=f"plan {w['plan']} -> {plan}")
             c.execute("UPDATE credit_wallet SET plan=?, allowance=?, updated=? WHERE id=1", (plan, new, now))
+            _write_membership_period(c, membership_period, now, lots=True)
     db.audit(by, "credits_plan_set", "wallet", plan); return balance()
 
 
@@ -1648,7 +1722,7 @@ def subscribe(plan_id, interval, currency, founding=False, username="-", base_ur
                            "plans open as soon as they're set up."}
     ver = price_book.current()["version"]; ref = "sub_" + secrets.token_hex(6)
     data = {"mode": "subscription", "customer": _customer(transport), "line_items[0][price]": pid, "line_items[0][quantity]": "1",
-            "success_url": f"{base_url}/preview/#/credits?plan={plan_id}&subscribed=1", "cancel_url": f"{base_url}/preview/#/credits?cancelled=1",
+            "success_url": f"{base_url}/preview/#/agent?plan={plan_id}&subscribed=1", "cancel_url": f"{base_url}/preview/#/credits?cancelled=1",
             "client_reference_id": ref, "allow_promotion_codes": "true", "metadata[tenant]": t["id"], "metadata[plan]": plan_id,
             "subscription_data[metadata][tenant]": t["id"], "subscription_data[metadata][plan]": plan_id,
             "subscription_data[metadata][founding]": str(bool(founding)).lower(), "subscription_data[metadata][price_book_version]": ver}

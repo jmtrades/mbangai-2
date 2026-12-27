@@ -45,7 +45,7 @@ UNPAID_PREFIX = (
     # public pages members publish (shared funnels, domains, webinar rooms, widgets, share-link previews): read by the public, not the app
     "/s/", "/d/", "/w/", "/mini/", "/p/", "/a/",
 )
-UNPAID_GET_ONLY = {"/api/credits", "/api/tenant/billing"}   # read the balance / billing card (also applies a purchase made from /pricing)
+UNPAID_GET_ONLY = {"/api/credits", "/api/tenant/billing", "/api/legal/business"}   # read the balance / billing card (also applies a purchase made from /pricing)
 
 
 def enforced():
@@ -187,6 +187,12 @@ def membership_page(request: Request):
     e = html.escape; j = join_links(ten.get("id")); nonce = secrets.token_urlsafe(16)
     if j["open"] and j["monthly_url"]:
         btns = f"<p><a class='btn' href='{e(j['monthly_url'])}'>Join monthly: ${j['monthly']:,} a month</a></p>"
+        if j.get("provider") == "commas":
+            from . import commas_billing
+            free = commas_billing.trial_offer(ten["id"])
+            if free:
+                btns = (f"<p><a class='btn' href='{e(j['monthly_url'])}'>Start your {free}-day free trial</a></p>"
+                        f"<p id='trial'>{e(commas_billing.trial_line(free))} Your card is needed to start and is not charged today.</p>")
         if j["yearly_url"]: btns += f"<p><a class='btn alt' href='{e(j['yearly_url'])}'>Join yearly: ${j['yearly']:,} a year</a></p>"
     else:
         btns = "<p>Card payments open shortly. Nothing is charged until then. <a href='/pricing'>See pricing</a>.</p>"

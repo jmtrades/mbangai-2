@@ -8,7 +8,7 @@ gated executor action. Reporting exports go through exec_hub.propose (Sheets op)
 
 Errors: ValueError (wrong input) -> 400, PermissionError (wrong role / not yours) -> 403, ops_store.NotFound -> 404 in the routes."""
 from __future__ import annotations
-import datetime as dt, json, time
+import datetime as dt, json, re, time
 from decimal import Decimal
 from . import db, ops_store as S
 
@@ -1156,7 +1156,22 @@ def sales_review(u, b):
 
 def sop_list():
     from . import sop_ledger as SL
-    return [{"workflow": k, "title": w.title, "purpose": w.purpose} for k, w in sorted(SL.WORKFLOWS.items())]
+    return [{"workflow": k, "title": _plain_flow(w.title), "purpose": _plain_flow(w.purpose)} for k, w in sorted(SL.WORKFLOWS.items())]
+
+# v5 leak audit: a workflow is listed by what it does, never by the programme's own name for it
+_FLOW_NAMES = ((re.compile(r"\bCuban Link(?: Method)?(?:\s*\(relationship-leveraged deal flow\))?", re.I), "Warm introductions from people you know"),
+               (re.compile(r"\b(?:Venus )?Fly Trap(?: ad strategy)?", re.I), "Cold-to-warm ad sequence"),
+               (re.compile(r"\bHammer Them(?: content)?(?: retargeting)?", re.I), "Follow-up content for people who already know you"),
+               (re.compile(r"\bThunder\s?dome\b", re.I), "the creative testing round"), (re.compile(r"\bVenus\b"), "The cold-to-warm sequence"))
+def _plain_flow(s):
+    for rx, new in _FLOW_NAMES: s = rx.sub(new, str(s or ""))
+    return s
+
+def _plain_flows(d):
+    """Text only: ids and keys (a workflow key is typed back into the form) stay as they are."""
+    if isinstance(d, dict): return {k: v if k in ("key", "workflow") else _plain_flows(v) for k, v in d.items() if k != "source"}   # source: the internal file name
+    if isinstance(d, (list, tuple)): return [_plain_flows(x) for x in d]
+    return _plain_flow(d) if isinstance(d, str) else d
 
 def _sop_key(wf):
     from . import sop_ledger as SL
@@ -1165,19 +1180,19 @@ def _sop_key(wf):
 
 def sop_get(wf):
     from . import sop_ledger as SL
-    return SL.member_safe(SL.get(_sop_key(wf), internal=False))
+    return _plain_flows(SL.member_safe(SL.get(_sop_key(wf), internal=False)))
 
 def sop_adapt(u, wf, b):
     from . import sop_ledger as SL
     m = member_ctx(u, b.get("member"))
     ok, why = SL.applies(_sop_key(wf), m)
-    return {"applies": ok, "why": why, "adapted": SL.member_safe(SL.adapt(wf, m))}
+    return {"applies": ok, "why": _plain_flow(why), "adapted": _plain_flows(SL.member_safe(SL.adapt(wf, m)))}
 
 def sop_check(u, wf, b):
     from . import sop_ledger as SL
     out = b.get("output")
     if not isinstance(out, (str, dict, list)) or not out: raise ValueError("output is required")
-    return SL.member_safe(SL.check(_sop_key(wf), out, member_ctx(u, b.get("member"))))
+    return _plain_flows(SL.member_safe(SL.check(_sop_key(wf), out, member_ctx(u, b.get("member")))))
 
 # ================================================================ Package 44: grok parity (owner, read only)
 def grok_status():

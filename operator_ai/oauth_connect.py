@@ -103,7 +103,7 @@ PROV = {
                  auth="https://app.netlify.com/authorize", token="https://api.netlify.com/oauth/token"),
  "calendly": dict(label="Calendly", env=("OPERATOR_CALENDLY_CLIENT_ID", "OPERATOR_CALENDLY_CLIENT_SECRET"), pkce=True,
                   auth="https://auth.calendly.com/oauth/authorize", token="https://auth.calendly.com/oauth/token"),
- "leadconnector": dict(label="HighLevel", env=("OPERATOR_GHL_CLIENT_ID", "OPERATOR_GHL_CLIENT_SECRET"),
+ "leadconnector": dict(label="CRM", env=("OPERATOR_GHL_CLIENT_ID", "OPERATOR_GHL_CLIENT_SECRET"),
              auth="https://marketplace.gohighlevel.com/v2/oauth/chooselocation", token=_GHL_TOKEN_URL, sep=" ",
              extra={"loginWindowOpenMode": "self"},   # Phase H: the provider's own sign-in opens in this tab, not a pop-up a phone browser blocks
              scopes=["contacts.readonly", "contacts.write", "opportunities.readonly", "opportunities.write", "workflows.readonly",
@@ -613,8 +613,10 @@ def _netlify(code, cid, sec, ru, row, aid, by):
     j = _post(PROV["netlify"]["token"], data={"grant_type": "authorization_code", "code": code, "client_id": cid, "client_secret": sec, "redirect_uri": ru})
     if not j.get("access_token"): raise OAuthError("Netlify didn't return a token.")
     granted = _guard_scopes("netlify", aid, j.get("scope"))
-    connections.save("netlify", {"token": j["access_token"]}, by); _meta("netlify", provider="netlify", at=time.time())
     me = _get("https://api.netlify.com/api/v1/user", {"Authorization": f"Bearer {j['access_token']}"})
+    expiry = float(j["expires_at"]) if j.get("expires_at") else (time.time()+int(j["expires_in"]) if j.get("expires_in") else None)
+    connections.save("netlify", {"token": j["access_token"]}, by)
+    _meta("netlify", provider="netlify", refresh_token=j.get("refresh_token"), expires_at=expiry, at=time.time())
     who = me.get("email") or me.get("id"); _identity("netlify", "netlify", aid, who, bool(who), granted)
 
 def _calendly(code, cid, sec, ru, row, aid, by):
@@ -1196,7 +1198,7 @@ AREA_CONN = {"google_ads": "google_ads", "booking": "google_calendar", "sheets":
              **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest_ads", "linkedin": "linkedin", "linkedin_ads": "linkedin_ads", "paypal_pay": "paypal_pay", "square_pay": "square_pay", "whop": "whop", "quickbooks": "quickbooks", "xero": "xero", "canva": "canva", "vimeo": "vimeo", "tiktok_content": "tiktok_content", "figma": "figma"}
 
 # ------------------------------------------------------------------ refresh (before use) and revoke (on disconnect)
-TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl", "private_token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token"), "pipedrive": (None, "token"), "keap": (None, "token"), "clickfunnels": (None, "token"), "discord": (None, "access_token"), "pinterest": (None, "token"), "linkedin": (None, "token"), "paypal": (None, "token"), "square": (None, "token"), "whop": (None, "token"), "quickbooks": (None, "token"), "xero": (None, "token"), "canva": (None, "token"), "tiktok_content": (None, "token"), "figma": (None, "token")}   # [1] is the vault field
+TOKEN_FIELD = {"netlify": ("netlify", "token"), "calendly": ("calendly", "token"), "leadconnector": ("ghl", "private_token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token"), "pipedrive": (None, "token"), "keap": (None, "token"), "clickfunnels": (None, "token"), "discord": (None, "access_token"), "pinterest": (None, "token"), "linkedin": (None, "token"), "paypal": (None, "token"), "square": (None, "token"), "whop": (None, "token"), "quickbooks": (None, "token"), "xero": (None, "token"), "canva": (None, "token"), "tiktok_content": (None, "token"), "figma": (None, "token")}   # [1] is the vault field
 REFRESH_MAX_ATTEMPTS = int(os.environ.get("OPERATOR_OAUTH_REFRESH_ATTEMPTS", "3"))   # consecutive failures before we stop trying for a while
 REFRESH_BACKOFF_S = int(os.environ.get("OPERATOR_OAUTH_REFRESH_BACKOFF_S", "900"))
 _RL, _RLOCKS = threading.Lock(), {}
@@ -1230,7 +1232,7 @@ def fresh(conn, values):
                 d.update(client_secret=sec, user_type="Location")
             if p == "microsoft": d.update(client_secret=sec)
             if p == "asana": d.update(client_secret=sec, redirect_uri=redirect_uri(p))
-            if p in ("typeform", "close", "salesforce", "clickfunnels", "linkedin"): d.update(client_secret=sec)
+            if p in ("typeform", "close", "salesforce", "clickfunnels", "linkedin", "netlify"): d.update(client_secret=sec)
             if p == "square": j = _post(_url(p, "token"), json_body={"client_id": cid, "client_secret": sec, "grant_type": "refresh_token", "refresh_token": m["refresh_token"]})
             elif p == "tiktok_content": j = _post(_url(p, "token"), data={"client_key": cid, "client_secret": sec, "grant_type": "refresh_token", "refresh_token": m["refresh_token"]})
             elif p == "figma": j = _post(FIGMA_REFRESH, data={"refresh_token": m["refresh_token"]}, auth=(cid, sec))

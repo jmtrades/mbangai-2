@@ -92,15 +92,19 @@ def waiting(user):
     if due: out.append({"kind": "deals", "count": len(due), "label": f"{len(due)} pipeline follow-up{'s' if len(due) != 1 else ''} due", "href": "#/pipeline"})
     return out
 
+def _short(t, n):
+    from . import member_memory
+    return member_memory._clean(t, n)   # cut at a word, with an ellipsis
+
 def feed(user, limit=15):
     from . import notifications
     items = []
     for n in _safe(lambda: notifications.items(user["username"]), []) or []:
         items.append({"at": n.get("at"), "kind": n.get("kind") or "info", "title": n.get("title"), "body": n.get("body") or "", "href": n.get("href") or "", "unread": not n.get("read")})
     for r in _safe(lambda: db.q("SELECT id,title,skill,created FROM deliverables WHERE owner=?" + _real_only() + " ORDER BY created DESC LIMIT 8", (user["username"],)), []) or []:
-        items.append({"at": r["created"], "kind": "built", "title": f"Built: {r['title']}", "body": "", "href": "#/deliverables", "unread": False})
+        items.append({"at": r["created"], "kind": "built", "title": f"Built: {r['title']}", "body": "", "href": f"#/deliverables?id={r['id']}", "unread": False})
     for r in _safe(lambda: db.q("SELECT id,goal,status,updated FROM goal_runs WHERE username=? AND COALESCE(test,0)=0 ORDER BY updated DESC LIMIT 5", (user["username"],)), []) or []:
-        items.append({"at": r["updated"], "kind": "goal", "title": f"Goal {r['status'].replace('_', ' ')}: {str(r['goal'])[:80]}", "body": "", "href": "#/goals", "unread": False})
+        items.append({"at": r["updated"], "kind": "goal", "title": f"Goal {r['status'].replace('_', ' ')}: {_short(r['goal'], 80)}", "body": "", "href": "#/goals", "unread": False})
     for r in _safe(lambda: db.q("SELECT id,created,platforms,demo FROM ads_analysis_runs" + ("" if db.is_demo_db() else " WHERE COALESCE(demo,0)=0") + " ORDER BY created DESC LIMIT 3"), []) or []:
         items.append({"at": r["created"], "kind": "ads", "title": "Ad analysis ready" + (" (DEMO)" if r["demo"] else ""), "body": "", "href": "#/agent?ask=" + "Show my latest ad analysis", "unread": False})
     items = [x for x in items if x.get("at")]
@@ -168,7 +172,7 @@ def _work_section(user):
 
 def _pipeline_section(user):
     ds = deals(user)
-    if not ds: return {"status": "empty", "note": "No deals in your pipeline yet. Add them on the Pipeline page (or keep using GoHighLevel)."}
+    if not ds: return {"status": "empty", "note": "No deals in your pipeline yet. Add them on the Pipeline page (or keep using CRM)."}
     now = time.time(); openv = [d for d in ds if d["stage"] not in ("won", "lost")]
     won30 = [d for d in ds if d["stage"] == "won" and (d.get("closed") or 0) >= now - 30 * DAY]
     moved7 = [d for d in ds if (d.get("stage_changed") or 0) >= now - 7 * DAY]
@@ -407,8 +411,15 @@ def set_rule(aid, value, by):
 def rules_view():
     from . import exec_hub
     exec_hub.load_areas(); r = rules(); out = []
+    from . import member_surface
+    seen = set()
     for aid, a in sorted(exec_hub.AREAS.items()):
-        out.append({"id": aid, "label": a.get("label") or aid, "gated_ops": sorted(k for k, o in (a.get("ops") or {}).items() if o.get("gate") and not exec_hub.setup_op(aid, k, o)), "rule": r.get(aid, "ask"),
+        label = "Checkout payments" if aid == "whop" else a.get("label") or aid
+        visible = member_surface.text(label).strip().casefold()
+        if visible in seen:
+            continue
+        seen.add(visible)
+        out.append({"id": aid, "label": label, "gated_ops": sorted(k for k, o in (a.get("ops") or {}).items() if o.get("gate") and not exec_hub.setup_op(aid, k, o)), "rule": r.get(aid, "ask"),
                     "standing": bool((_safe(lambda aid=aid: exec_hub.standing(aid), {}) or {}).get("on")), "mode": _safe(lambda aid=aid: exec_hub.mode(aid), "setup")})
     return {"rules": out, "choices": [{"id": "ask", "label": "Ask before sends, spend and posts (default)"},
                                       {"id": "always_ask", "label": "Ask before every action, even reads"},
@@ -1075,7 +1086,10 @@ def chat_turn(turn, text, user, tid=None, _depth=0):
             from . import growth_systems as _G; _link = _G._abs(s.get("url") or "")
         except Exception: _link = s.get("url") or ""
         turn.say(f"Built: **{s['title']}**. It's live on its own link" + (f": {_link}\n\n" if _link else " above. ") + "It works on mobile, and anyone you share it with can use it. "
-                 + ("Change any number and it updates instantly." if k in ("roi", "ads", "calc", "calories") else "") + (" Entries land in your workspace (Sites, then Entries)." if k in ("quiz", "intake") else "")
+                 + ("Change any number and it updates instantly." if k in ("roi", "ads", "calc", "calories") else "")
+                 + ((" Inputs: " + ", ".join(i["label"] for i in s["spec"].get("inputs") or []) + ". It works out: " + ", ".join(o["label"] for o in s["spec"].get("outputs") or []) + ".")
+                    if k == "calc" and isinstance(s.get("spec"), dict) and s["spec"].get("inputs") else "")
+                 + (" Entries land in your workspace (Sites, then Entries)." if k in ("quiz", "intake") else "")
                  + (" Columns: " + ", ".join(c["label"] for c in ((s.get("spec") or {}).get("columns") or [])) + "." if k == "custom" and s.get("spec") else "")
                  + (" Add a row whenever something changes; it's built to your own columns, so tell me any column to add or rule to change and I'll update it on the same link." if k == "custom" else "")
                  + ("" if k == "custom" else " Want a different version? Tell me what to change and I'll rebuild it.")

@@ -25,6 +25,8 @@ from . import ad_design as D, pdfout
 FLAG = "design.decks"
 W, H, M = 960.0, 540.0, 64.0
 LH = 1.22                                  # line height, the same in every output
+COUNT = contextvars.ContextVar("deck_design_count", default=0)   # v5 P1-4: the slide count the member asked for (0 = not said)
+EXACT = contextvars.ContextVar("deck_design_exact", default=False)   # set while such a deck is laid out: smaller type, never an extra slide
 MEMBER = contextvars.ContextVar("deck_design_member", default=None)   # username of the member a deck is being built for
 SIMILAR_MAX = 0.6                          # two decks at or above this LOOK alike (see similarity())
 # style -> (label, what it looks like). Order is stable: it is stored in design.json and shown to the member.
@@ -80,6 +82,7 @@ class _Slide:
         """Adds a text box and returns the y just below it."""
         font = self.t["head_font"] if head else self.t["body_font"]
         sizes = sizes if isinstance(sizes, (list, tuple)) else [sizes]
+        if EXACT.get() and sizes[-1] > 12: sizes = [*sizes, *(z for z in (20, 17, 15, 14, 13, 12) if z < sizes[-1])]
         size, lines = _fit(str(t or "").strip(), w, hmax if hmax else 1e9, sizes, bold, font)
         h = len(lines) * size * LH
         self.p.append({"k": "text", "x": x, "y": y, "w": w, "h": h, "t": str(t or "").strip(), "lines": lines, "size": size, "bold": bold, "font": font,
@@ -143,7 +146,8 @@ JUNK = re.compile(r"\*{2,}|\blorem\s+ipsum\b|\{\{[^{}]*\}\}|\[(?:your|insert|add
                   r"|^\s*(?:none|null|undefined|nan|n/a|tbd|todo)\s*[.!]?\s*$", re.I)
 def tidy(t):
     """The text without those leftovers. Real words are never changed."""
-    t = re.sub(r"\s+", " ", str(t if t is not None else "")).strip()
+    from .clean_text import decode
+    t = re.sub(r"\s+", " ", decode(str(t if t is not None else ""))).strip()   # A5: escaped once, where it is drawn
     if not JUNK.search(t): return t
     t = re.sub(r"\*{2,}", "", t)
     t = re.sub(r"\blorem\s+ipsum\b[^.!?]*[.!?]?", "", t, flags=re.I)
@@ -152,6 +156,7 @@ def tidy(t):
     return "" if JUNK.search(t) or not re.search(r"\w", t) else t
 
 def norm(slides):
+    from .clean_text import decode
     out = []
     for s in slides or []:
         if not isinstance(s, dict): continue
@@ -159,7 +164,7 @@ def norm(slides):
         body = [x for x in (tidy(b) for b in (s.get("body") or s.get("bullets") or []) if b is not None and str(b).strip()) if x]
         if not head and body: head, body = body[0], body[1:]      # a slide whose headline was only filler keeps its first real point as the headline
         if not head: continue                                      # nothing real on it: no blank slide
-        out.append({"beat": re.sub(r"\s+", " ", str(s.get("beat") or s.get("segment") or "")).strip()[:60], "head": head, "body": body, "notes": str(s.get("notes") or "").strip()})
+        out.append({"beat": re.sub(r"\s+", " ", str(s.get("beat") or s.get("segment") or "")).strip()[:60], "head": head, "body": body, "notes": decode(str(s.get("notes") or "")).strip()})
     return out
 
 _PAIR = re.compile(r"^(old belief|new belief|before|after|then|now|myth|truth|problem|fix|without|with)\s*:\s*", re.I)
@@ -440,8 +445,18 @@ def _split(s):
     return [dict(s, body=b[:half]), dict(s, body=b[half:], head=(s["head"] + " (continued)")[:140], notes="")]
 
 def build(slides, title, username=None, style=None, nonce=0, avoid=(), topic=""):
+    exact = bool(COUNT.get()) and len(norm(slides)) == COUNT.get(); tok = EXACT.set(exact)   # v5 P1-4: "10 slides" stays ten
+    try: return _build(slides, title, username, style, nonce, avoid, topic, exact)
+    finally: EXACT.reset(tok)
+
+def _fold(body, cap):
+    """All the points of a slide in at most `cap` lines, so none is lost when the slide count is fixed."""
+    return [". ".join(x.rstrip(" .") for x in body[i::cap]) if len(body[i::cap]) > 1 else body[i] for i in range(min(cap, len(body)))]
+
+def _build(slides, title, username, style, nonce, avoid, topic, exact=False):
     """Lay the deck out and repair it. Returns {scenes, theme, slides (as drawn), issues (what is left), fixed (what was repaired)}."""
-    S = norm(slides); title = re.sub(r"\s+", " ", str(title or "")).strip() or "Slides"
+    from .clean_text import decode
+    S = norm(slides); title = re.sub(r"\s+", " ", decode(str(title or ""))).strip() or "Slides"
     try:   # upgrade round D: the member's own writing rules (no emojis, words they never use) hold on slides too
         from . import member_style as _ms
         _r = _ms.rules(username) if username else None
@@ -452,6 +467,7 @@ def build(slides, title, username=None, style=None, nonce=0, avoid=(), topic="")
     capped = []   # no layout draws more than a handful of points, so a longer slide continues on the next one: nothing is ever left off
     for i, s in enumerate(S):
         cap = 3 if i == 0 else 4 if (i == len(S) - 1 and len(S) > 2) else 6
+        if exact: s = dict(s, body=_fold(s["body"], cap))
         chunks = [s["body"][j:j + cap] for j in range(0, len(s["body"]), cap)] or [[]]
         capped.append(dict(s, body=chunks[0]))
         for c in chunks[1:]: capped.append(dict(s, body=c, head=(s["head"] + " (continued)")[:140], notes="", beat=s["beat"] if i else ""))
@@ -469,7 +485,7 @@ def build(slides, title, username=None, style=None, nonce=0, avoid=(), topic="")
         issues = check(scenes)
         bad = sorted({x["slide"] - 1 for x in issues if x["code"] in ("overflow", "dense", "overlap", "off_slide")}, reverse=True)
         todo = [i for i in bad if len(S[i]["body"]) >= 2 and 0 < i and len(S) < 60]
-        if not todo: break
+        if exact or not todo: break
         for i in todo: S[i:i + 1] = _split(S[i]); fixed.append({"slide": i + 1, "fix": "split into two slides"})
     for sc in scenes:   # weak contrast: swap in black or white, whichever reads better on that background
         for p in sc["p"]:
@@ -758,13 +774,14 @@ def _remember(username, key, sig):
 LOOKS_KEPT = 16                            # how many recent looks a new deck is kept apart from
 APART_MAX = 0.55                           # a candidate must score at or under this against each (layout mix counted as identical)
 APART_NONCES = 6                           # how many of the member's alternative palettes are tried
-_LOOKS_READY = False
+_LOOKS_READY = None                        # the registry file the table was made in: another data folder needs its own
 
 def _looks_table():
     global _LOOKS_READY
     from . import tenancy
-    if not _LOOKS_READY:
-        tenancy.reg_exec("CREATE TABLE IF NOT EXISTS deck_looks(id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, sig TEXT)", write=True); _LOOKS_READY = True
+    at = str(tenancy.root())
+    if _LOOKS_READY != at:
+        tenancy.reg_exec("CREATE TABLE IF NOT EXISTS deck_looks(id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, sig TEXT)", write=True); _LOOKS_READY = at
     return tenancy
 
 def looks(n=LOOKS_KEPT):
@@ -816,14 +833,33 @@ def _state(d):
     try: return json.loads((Path(d) / "design.json").read_text(encoding="utf-8"))
     except Exception: return None
 
+# Photo edits, restyles and restores all write the same version index and exports.
+# Bound the number of locks while letting unrelated decks render concurrently.
+import threading
+_EDIT_LOCKS = tuple(threading.RLock() for _ in range(64))
+
+
+def edit_lock(folder):
+    return _EDIT_LOCKS[hash(Path(folder).resolve()) % len(_EDIT_LOCKS)]
+
+
 def _save_version(d, deck, footer, username, st=None):
     d = Path(d); st = st or {"versions": [], "slides": None}
+    photos = deck.get("member_photos") or {}
+    st.pop("pending_photos",None)
+    if photos:
+        scenes=_pics(deck["scenes"])
+        for n in photos:
+            if not any(p.get("_pic") for p in scenes[int(n)-1]["p"]): raise ValueError("The selected slide has no picture")
     files = {"deck.pptx": to_pptx(deck, footer), "deck.pdf": to_pdf(deck), "deck.html": to_html(deck, footer).encode("utf-8")}
+    if photos:
+        from .photo_placement import verify_exports
+        verify_exports(files, scenes, photos)
     n = (max([v["n"] for v in st["versions"]], default=0)) + 1
     for name, data in files.items():
         (d / name).write_bytes(data); (d / f"v{n}-{name}").write_bytes(data)
     sig = signature(deck)
-    st["versions"].append({"n": n, "style": deck["theme"]["style"], "nonce": deck["theme"]["nonce"], "ts": time.time(), "sig": sig, "geo": geometry(deck)})
+    st["versions"].append({"n": n, "photos": photos, "style": deck["theme"]["style"], "nonce": deck["theme"]["nonce"], "ts": time.time(), "sig": sig, "geo": geometry(deck)})
     st["versions"] = st["versions"][-12:]; st["current"] = n; st["footer"] = footer; st["title"] = deck["title"]; st["username"] = username
     (d / "design.json").write_text(json.dumps(st, default=str), encoding="utf-8")
     return n, sig
@@ -844,11 +880,17 @@ def write(d, slides, title, footer="", username=None, key=""):
     return {"pptx": "deck.pptx", "pdf": "deck.pdf", "html": "deck.html", "style": deck["theme"]["style"], "style_name": STYLES[deck["theme"]["style"]][0], "slides": len(deck["scenes"]),
             "checked": True, "fixed": len(deck["fixed"]), "version": n, "design": True}
 
-def _rebuild(st, style, nonce):
+def _rebuild(st, style, nonce, folder=None):
     from . import member_context as mc
     user, cid = st.get("username"), st.get("for_client")
     with mc.for_saved_client(user, cid):
-        return build(st["slides"], st.get("source_title") or st.get("title"), user, style=style, nonce=nonce)
+        deck = build(st["slides"], st.get("source_title") or st.get("title"), user, style=style, nonce=nonce)
+        cur = next((v for v in st.get("versions", []) if v["n"] == st.get("current")), {})
+        photos = st.get("pending_photos",cur.get("photos"))
+        if photos:
+            from . import photo_placement
+            return photo_placement.apply_deck_photos(deck,photos,folder)
+        return deck
 
 
 def options(d, count=3):
@@ -860,22 +902,26 @@ def options(d, count=3):
     order = sorted((s for s in STYLES if s != cur["style"]), key=lambda s: (s in seen, _seed(st.get("source_title"), s)))
     out = []
     for s in order[:count]:
-        deck = _rebuild(st, s, cur.get("nonce", 0))
+        deck = _rebuild(st, s, cur.get("nonce", 0), d)
         if deck["issues"]: continue
         sc = _pics(deck["scenes"]); body = next((x for x in sc[1:] if x["kind"] not in ("close",)), sc[0])
         out.append({"style": s, "name": STYLES[s][0], "about": STYLES[s][1], "cover": slide_svg(sc[0]), "inside": slide_svg(body),
                     "difference": round(1 - similarity(signature(deck), cur["sig"]), 2)})
-    return {"current": {"style": cur["style"], "name": STYLES[cur["style"]][0], "version": cur["n"]}, "options": out,
+    return {"current": {"style": cur["style"], "name": STYLES[cur["style"]][0], "version": cur["n"], "slides":len(cur.get("geo") or [])}, "options": out,
             "versions": [{"n": v["n"], "name": STYLES.get(v["style"], (v["style"],))[0], "ts": v["ts"], "current": v["n"] == st.get("current")} for v in st["versions"]]}
 
 def restyle(d, style=None, key=""):
+    with edit_lock(d): return _restyle(d, style, key)
+
+
+def _restyle(d, style=None, key=""):
     """The same words in a different design, saved as a new version (earlier ones are kept). style None = the next unused style."""
     st = _state(d)
     if not st or not st.get("slides"): raise KeyError("no design for this deck")
     cur = next((v for v in st["versions"] if v["n"] == st.get("current")), st["versions"][-1])
     seen = [v["style"] for v in st["versions"]]
     if style not in STYLES: style = next((s for s in sorted(STYLES, key=lambda s: _seed(st.get("source_title"), s)) if s not in seen), None) or next(s for s in STYLES if s != cur["style"])
-    deck = _rebuild(st, style, cur.get("nonce", 0))
+    deck = _rebuild(st, style, cur.get("nonce", 0), d)
     if deck["issues"]: raise ValueError("that design does not fit this deck")
     n, sig = _save_version(d, deck, st.get("footer") or "", st.get("username"), st)
     _remember(st.get("username"), key or Path(d).name, sig)
@@ -883,6 +929,10 @@ def restyle(d, style=None, key=""):
             "layout_change": layout_change(cur.get("geo") or [], geometry(deck))}
 
 def restore(d, n):
+    with edit_lock(d): return _restore(d, n)
+
+
+def _restore(d, n):
     st = _state(d); d = Path(d)
     if not st or not any(v["n"] == n for v in st["versions"]): raise KeyError("no such version")
     for name in ("deck.pptx", "deck.pdf", "deck.html"):

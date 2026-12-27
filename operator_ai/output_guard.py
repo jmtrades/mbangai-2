@@ -11,7 +11,7 @@ It is called on every answer path (coach AI, rules-only, saved replays, fallback
 guard_answer(out) / guard(text). Nothing here calls a model. Returns (text, slots, removed) where removed counts claims taken out."""
 import re
 
-from . import claim_check as _cc
+from . import claim_check as _cc, guard_events
 
 OUTCOME = "what your programme helps them do, in your own words"
 _DANGLING = re.compile(r"\[[^\]\n]*$")
@@ -69,7 +69,11 @@ def hygiene(text, profile=None):
     for line in text.split("\n"):
         if line.strip().startswith("```"): fence = not fence; out.append(line); continue
         if fence or not line.strip(): out.append(line); continue
+        if re.fullmatch(r"\s*(?:\w+\s*=\s*\[|\d+(?:,\s*\d+)*\])\s*", line):
+            out.append(line)
+            continue
         orig = line
+        line = re.sub(r"\[(\d{1,3}\s*[-–]\s*\d{1,3}s)(?![\w\]])", r"[\1]", line)
         line = re.sub(r"(?:\bAdd:\s*)?\brewrite:\s*[^.\n|]*\.?", "", line, flags=re.I)   # "Add: rewrite: no guarantee" leftovers
         # a raw profile value glued into prose ("…(online fitness coaching), UK He switched…")
         for pv in profs:
@@ -110,7 +114,7 @@ def use_profile(username):
         return PROFILE.set({})
 
 
-def guard(text, profile=None, member_text=""):
+def guard(text, profile=None, member_text="", *, fragment=False):
     """-> (text, slots, removed). The one pass every member/prospect-visible text goes through. With no profile known (None and none
     set for this context) prices are left alone (we can't tell the member's own from an invented one); every other claim is checked."""
     if not text or not isinstance(text, str): return text, [], 0
@@ -121,15 +125,23 @@ def guard(text, profile=None, member_text=""):
         member_text = member_text or _sg.MEMBER_TEXT.get() or ""
         t = _sg.scrub_stories(t, member_text or None)
     except Exception:
-        pass
+        guard_events.crashed("story_guard")
     t, slots = _cc.check(t, profile or {}, member_text or "", money=profile is not None)
     removed = len(_SLOT.findall(t)) - len(_SLOT.findall(text))
+    try:   # item 6: "consistently gets them 20lbs lighter" is a result nobody gave us, taken out whole; each DM on its own line
+        from . import copy_proof as _cp, copy_repair as _cpr
+        t = _cp.drop(t, member_text or "", profile)
+        from . import case_proof as _csp
+        t = _csp.drop(t, member_text or "")   # item 15: results in number words, and a saved client used as proof for someone else
+        if not fragment: t = _cpr.dm_lines(t)
+    except Exception:
+        guard_events.crashed("copy_proof")
     t, _ = hygiene(t, profile)
     try:   # t980u: a rate the member never gave ("at 25% close", "assuming a 25% close rate") is an example to replace, never stated as theirs
         from . import coach_followup as _cfu
-        t = _cfu.label_assumptions(t, (member_text or "") + " " + " ".join(str(v) for v in (profile or {}).values() if isinstance(v, (str, int, float))))
+        t = _cfu.label_assumptions(t, (member_text or "") + " " + _cfu.profile_rates(profile))
     except Exception:
-        pass
+        guard_events.crashed("label_assumptions")
     added = [s for s in _SLOT.findall(t) if f"_(add {s})_" not in text]
     slots = list(dict.fromkeys(slots + added))
     removed = max(removed, len(set(added)))
@@ -141,15 +153,17 @@ def guard(text, profile=None, member_text=""):
     removed = max(0, removed) + len(story_slots)
     try:   # A15: never show empty headings / "Label:" items or dangling fragments. fix-all P0-4: no cut-short notice here: this pass also
         from . import completeness as _cm   # runs on streamed segments and previews, so completeness is decided once on the saved deliverable
-        t, _ = _cm.tidy(_cm.hygiene(t))
+        t = _cm.hygiene(t)
+        if not fragment:
+            t, _ = _cm.tidy(t)
         t = _cm.repair(t)   # C-19: renumber a list a removal left with a gap; close "to and" joints
     except Exception:
-        pass
+        guard_events.crashed("completeness")
     try:   # C-10 / N-1: never a claim about which AI model runs the assistant, never a model comparison
         from . import identity_q as _iq
         t = _iq.strip_model_claims(t)
     except Exception:
-        pass
+        guard_events.crashed("identity")
     return t, list(dict.fromkeys(slots + [s.strip("[]") for s in story_slots])), removed
 
 

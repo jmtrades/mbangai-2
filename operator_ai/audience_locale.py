@@ -3,7 +3,8 @@ import re
 from . import translate
 
 NATIVE = dict(en="English", es="Español", fr="Français", pt="Português", de="Deutsch", it="Italiano",
-              nl="Nederlands", ar="العربية", ru="Русский", zh="中文", ja="日本語", ko="한국어", hi="हिन्दी")
+              nl="Nederlands", ar="العربية", ru="Русский", zh="中文", ja="日本語", ko="한국어", hi="हिन्दी",
+              sv="Svenska", no="Norsk", da="Dansk", fi="Suomi")
 REGIONS = ("Argentina|Australia|Austria|Belgium|Brazil|Canada|Chile|China|Colombia|Egypt|France|Germany|Hong Kong|India|"
            "Indonesia|Ireland|Italy|Japan|Mexico|Morocco|Netherlands|New Zealand|Nigeria|Pakistan|Peru|Philippines|"
            "Poland|Portugal|Qatar|Saudi Arabia|Singapore|South Africa|South Korea|Spain|Sweden|Switzerland|Taiwan|"
@@ -55,4 +56,6 @@ QUERIES = {
     "nl": "diensten tarieven hoe werkt het afspraak", "ja": "サービス 料金 予約 よくある質問",
     "ko": "서비스 가격 예약 자주 묻는 질문", "zh": "服务 价格 预约 常见问题",
     "ar": "خدمات الأسعار حجز كيف يعمل", "ru": "услуги цены как работает записаться", "hi": "सेवाएं कीमत बुक करें",
+    "sv": "tjänster priser så fungerar det boka", "no": "tjenester priser slik fungerer det bestill",
+    "da": "ydelser priser sådan fungerer det book", "fi": "palvelut hinnat miten se toimii varaa",
 }

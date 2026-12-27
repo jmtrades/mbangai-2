@@ -70,7 +70,25 @@ EXTRA = {   # angle-specific structures so every angle has at least five distinc
 VERB = re.compile(r"\b(?:is|are|was|were|be|do|does|did|doing|get|got|gets|try|watch|stop|fix|make|makes|use|using|struggle|tested|tried|told|think|steal|handle|looks|works|work|wins|need|keeps|feels|fixes|tells|track|ignore|changed|solved|picture|imagine|spend|lost|explained|switching|backfires|taught|give|matters|happening|seen|decide|running|becomes|seems)\b", re.I)
 CTA_ONLY = re.compile(r"^\s*(?:book|buy|click|sign up|register|join|tap|call|get started|apply|download)\b[^.?!]{0,30}[.!]?\s*$", re.I)
 
-def _clean(v, n=60): return re.sub(r"\s+", " ", str(v or "")).strip().strip(".")[:n]
+# item 17: an amount is one word, however it is typed ("4 000 €", "4\u202f000 €", "€4,000", "4.000 EUR")
+_NUMBER = r"\d{1,3}(?:[ \u00a0\u202f\u2009.,']\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d+)?"
+_AMOUNT = rf"(?:(?:[£$€]|(?:GBP|USD|EUR|CHF|SEK|NOK|DKK|PLN)\s)\s?(?:{_NUMBER})\s?[kKmM]?|(?:{_NUMBER})\s?[kKmM]?\s?(?:[£$€]|(?:GBP|USD|EUR|CHF|SEK|NOK|DKK|PLN|kr|zł)\b))"
+_PRICE_TAIL = re.compile(rf"\s*(?:[,(:–-]\s*)?(?:\b(?:at|for|from|priced at|costing|à|a|pour|für|zu|por|per|voor|till|för|til|za|da|de)\s+)?{_AMOUNT}\)?(?:\s*(?:/|per|a|par|pro|al|por)\s*\w+)?\s*$", re.I)
+
+
+def _clean(v, n=60):
+    s = re.sub(r"\s+", " ", str(v or "")).strip().strip(".")
+    if len(s) <= n: return s
+    for m in re.finditer(_AMOUNT, s):   # the cut never lands inside an amount: "4 000 €" goes whole or stays whole
+        if m.start() < n < m.end(): return s[:m.start()].rstrip()
+    return s[:n]
+
+
+def _no_price(v):
+    """The name of the thing without its price: "accompagnement à 4 000 €" -> "accompagnement". Left alone when nothing else is there."""
+    return _PRICE_TAIL.sub("", v or "").strip() or (v or "")
+
+
 def _lc(v): v = _clean(v); return v[:1].lower() + v[1:] if v and not re.match(r"^[A-Z]{2,}|^I\b", v) else v
 
 _NOT_TOPIC = re.compile(r"^(?:it|this|that|them|these|those|one|mine|ours|the (?:ad|ads|creative|headline|headlines|hook|hooks|offer|thing|one)|my (?:ad|ads|offer|thing))$", re.I)
@@ -79,6 +97,8 @@ def brief_from(d):
     b = {k: _clean(d.get(k)) for k in ("topic", "audience", "outcome", "problem", "mechanism", "common_advice", "action", "goal", "objection", "authority", "stat", "proof", "tested", "offer")}
     if _NOT_TOPIC.match(b["topic"]): b["topic"] = ""   # audit 596 item 8: "it" is not a topic (it made "The it plan for business owners")
     if not b["topic"]: b["topic"] = b["offer"] or b["mechanism"] or ""
+    b["topic"], b["mechanism"] = _no_price(b["topic"]), _no_price(b["mechanism"])   # item 17: a hook is about the offer, not its price tag
+    if b["mechanism"].lower() == b["topic"].lower(): b["mechanism"] = ""
     if not b["topic"]: raise ValueError("Tell me the core topic (what the offer is about), e.g. 'getting dental patients from ads'.")
     from . import business_fit as _bf   # audit 596 item 8: who it is for comes from the member's own facts; a business that serves the public is never "business owners"
     said = " ".join(str(d.get(k) or "") for k in ("topic", "offer", "mechanism", "outcome", "problem", "business_name", "business", "niche", "avatar"))

@@ -24,8 +24,8 @@ HIGGSFIELD_QUALITY = {
               "why": "best text rendering + typography on the account; top quality tier (low<medium<high<xhigh<max) at its top resolution",
               "aspects": ["1:1", "4:5", "9:16", "16:9"], "min_long_side": 3000, "min_long_side_by_aspect": {"1:1": 2880}, "credits": 15.0,
               "retry_ladder": [{"variant": "sunburst"}, {"variant": "flare"}]},
-    "video": {"model": "kling3_0", "params": {"mode": "std", "duration": 10, "sound": "on", "multi_shots": True},
-              "why": "Kling 3.0, 9:16, 10s with sound and multi-shot. 4K only when the plan includes it and the member picks it. "
+    "video": {"model": "kling3_0", "params": {"mode": "std", "duration": 10, "sound": "on", "multi_shots": False},
+              "why": "Kling 3.0, 9:16, 10s with sound and a continuous shot. 4K only when the plan includes it and the member picks it. "
                      "An on-screen presenter is allowed only when clearly AI-generated.",
               "aspects": ["9:16", "16:9", "1:1"], "min_short_side": 1080, "min_duration": 4.5, "credits": 30.0,
               "retry_ladder": [{}, {}]},
@@ -126,13 +126,19 @@ def path(name):
             if p.is_file(): return p
     return None
 
-def section(limit=6):
+def section(limit=6, *, workspace=False):
+    """The operator inventory includes model details. Workspace drafts only link to the finished files."""
     rows = done()[:limit]
     if not rows: return ""
-    md = ["## Generated creatives (Higgsfield, demo example offer)", "", "_Made with Higgsfield for an example coaching offer. Not live, not uploaded to any ad account._", ""]
+    md = ["## Sample creatives" if workspace else "## Sample creatives · Higgsfield", "", "_Created for an example coaching offer. Not live, not uploaded to any ad account._", ""]
     for j in rows:
         tag = "quality-gated" if (j.get("gate") or {}).get("ok") else "draft made before the quality lock, not ad-ready"
+        if workspace:
+            from . import member_face
+            label = member_face.presentation(j.get("title") or j["kind"])
+            md.append(f"- **{label}** ({j['kind']}, {j.get('aspect','')}, {tag}) — [Open creative](/api/assistant/creatives/{j['file']})")
+            continue
         md.append(f"- **{j.get('title') or j['kind']}** ({j['kind']}, {j.get('aspect','')}, {j.get('model','')}, {tag}): `/api/assistant/creatives/{j['file']}`")
     q = pending()
-    if q: md += ["", f"_{_pl.n(len(q), 'more creative job')} queued for the box-side runner._"]
+    if q and not workspace: md += ["", f"_{_pl.n(len(q), 'more creative job')} queued for the box-side runner._"]
     return "\n".join(md) + "\n"

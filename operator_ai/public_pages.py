@@ -59,6 +59,9 @@ def pricing():
                 "<p class='muted'>Secure checkout by Whop on this site. Use the same email as your MBang AI account.</p>")
     if wv and wv["provider"] == "commas" and join:
         join = join.split("<p id='same-email'>")[0] + "<p>Sign in or create your workspace before paying securely through Commas.</p>"
+        from . import commas_billing
+        if commas_billing.trial_days():
+            join += f"<p id='trial'><b>{e(commas_billing.trial_line())}</b> One trial per workspace and payment account, on the monthly membership.</p>"
     status = (("<p>Membership is open: join below, or under Credits after you sign in.</p>" + join) if live else
               "<p><b>Card payments open shortly.</b> Membership is the only way in: there is no free plan. "
               "The membership price below is the price we will charge when payments open, and nothing is charged until then.</p>")

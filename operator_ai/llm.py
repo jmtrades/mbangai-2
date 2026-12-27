@@ -219,6 +219,7 @@ def status(probe=True):
 def spend_block_reason(purpose="chat"):
     """Plain reason paid AI calls are blocked right now (ledger missing/corrupt, not activated, pricing not verified, no approval,
     cap used up), or None. Read-only. The load-test stub spends nothing and is never blocked."""
+    if production_test_modes(): return "AI answers paused by an incompatible test configuration"
     if _stub_on(): return None
     try:
         from . import ai_ledger
@@ -235,6 +236,7 @@ def _status_core(probe):
     item 26): "disabled" only when switched off by config, "no_key" when no key is set, "unreachable" when the endpoint cannot be
     reached (also when the budget is 0 or spend is blocked: an endpoint that is down is not 'disabled')."""
     _probe = _probe_bg if probe else (lambda: None)
+    if production_test_modes(): return {"state": "disabled", "ready": "disabled", "label": "AI answers are paused right now"}
     if config.DISABLE_LLM: return {"state": "disabled", "ready": "disabled", "label": "AI offline (switched off in this server's settings) · saved AI runs replayed"}
     if not _load_key(): return {"state": "disabled", "ready": "no_key", "label": "AI offline (no AI key set) · saved AI runs replayed"}
     with _stl: st = dict(_ST)
@@ -314,10 +316,22 @@ AI_OFF_PLAIN = {   # member-facing reasons: plain words, never a provider, a fil
     "used_up": "AI answers are paused: the AI allowance is used up",
     "meter": "this workspace has reached today's usage limit",
 }
+def production_test_modes():
+    """Neither play back answers nor send a paid request from a misconfigured test process."""
+    modes = []
+    if _stub_on(): modes.append("OPERATOR_LLM_STUB")
+    if _cache_dir(): modes.append("OPERATOR_LLM_CACHE")
+    if os.environ.get("OPERATOR_LLM_CACHE_ONLY", "").strip() == "1": modes.append("OPERATOR_LLM_CACHE_ONLY")
+    if not modes: return ()
+    from .live_ops import production
+    return tuple(modes) if production() else ()
+
+
 def ai_state(purpose="chat"):
     """A1: the single 'is AI on for this member right now' answer, with a plain reason. Same inputs as the real call path:
     DISABLE_LLM / offline(), the key, the spend ledger (block_reason: activation or standing approval, caps) and the usage meter.
     Returns {"on": bool, "code": str, "reason": str|None (member-facing), "detail": str|None (owner-facing)}."""
+    if production_test_modes(): return {"on": False, "code": "paused", "reason": AI_OFF_PLAIN["paused"], "detail": "test configuration in production"}
     if config.DISABLE_LLM or getattr(_OFF, "on", False): return {"on": False, "code": "disabled", "reason": AI_OFF_PLAIN["disabled"], "detail": "DISABLE_LLM/offline"}
     if not _load_key(): return {"on": False, "code": "no_key", "reason": AI_OFF_PLAIN["no_key"], "detail": "no AI key source"}
     try:
@@ -334,7 +348,7 @@ def _meter_over():
     try:
         from . import usage as _um; return _um.over("tokens") or _um.over("llm_call")
     except Exception: return False
-def _off(): return config.DISABLE_LLM or getattr(_OFF, "on", False) or budget_zero() or _meter_over()
+def _off(): return config.DISABLE_LLM or getattr(_OFF, "on", False) or bool(production_test_modes()) or budget_zero() or _meter_over()
 
 _DEMO = threading.local()
 class demo_proxy:
@@ -364,8 +378,10 @@ def real_available(): return (not _off()) and bool(_load_key())
 def member_visible_fallback(e):
     """A note a member may read. The ledger reason stays in the server log: it names models and providers."""
     kind = error_kind(e)
-    what = FALLBACK_WORDS.get(kind, FALLBACK_WORDS["error"])[0]
-    return what + ". This is not an AI answer: showing the built-in version."
+    note_fallback(e)
+    if kind == "timeout": return "The response timed out. Please try again."
+    if kind in ("busy", "rate_limit"): return "The service is busy. Please try again shortly."
+    return "I couldn't complete that request. Please try again."
 
 def friendly(e):
     note_fallback(e)   # audit 596 item 26: the reply that follows this fallback names the real reason (fallback_reason)
@@ -520,8 +536,34 @@ def _stub_chat(json_mode, max_tokens):
         except Exception: pass
     return ({} if json_mode else _STUB_TEXT), 0.0
 
-BACKUP_MODEL = os.environ.get("OPERATOR_LLM_BACKUP_MODEL", "grok-4").strip()   # launch v2 CP-02: same xAI key, second model; "" = none
+BACKUP_MODEL = os.environ.get("OPERATOR_LLM_BACKUP_MODEL", "grok-4.20-0309-reasoning").strip()   # launch v2 CP-02: same xAI key, second model; "" = none
 _LAST_MODEL = threading.local()
+def _record_model(name):
+    from . import turn_evidence
+    _LAST_MODEL.m = name
+    turn_evidence.model_used(name)
+
+
+_LAST_END = threading.local()   # B5: the provider says why it stopped. "length" is the token cap, whatever the text looks like
+def _ended(choice): _LAST_END.r = (choice or {}).get("finish_reason") or None
+
+
+def _wrote(system, user, out):
+    """B7: credit prices the model came up with itself are kept with the turn, so a reply can't state one as the app's price."""
+    from . import turn_evidence
+    ev = turn_evidence.CURRENT.get()
+    if ev is not None: ev.model_wrote(f"{system}\n{user}", out[0] if isinstance(out, tuple) else out)
+
+
+def cut_off():
+    """True when the last answer on this thread stopped at the token cap instead of finishing."""
+    return getattr(_LAST_END, "r", None) in ("length", "interrupted")
+
+
+def interrupted():
+    return getattr(_LAST_END, "r", None) == "interrupted"
+
+
 def last_model():
     """The model that answered the last chat() on this thread (primary or backup), for labels and the run trace."""
     return getattr(_LAST_MODEL, "m", None)
@@ -530,27 +572,38 @@ def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe
     """Degradation chain (launch v2 CP-02): primary model (with its own retry) -> backup model on the same provider, only after an
     outcome the provider cannot have billed -> the caller's labelled cached / knowledge-base answer (LLMError reaches the caller)."""
     m = model or config.LLM_MODEL
+    _ended(None)
     try:
-        out = _chat_one(system, user, json_mode, temperature, max_tokens, _probe, m); _LAST_MODEL.m = m
-        if json_mode or _probe or not isinstance(out, tuple) or not broken(out[0], max_tokens): return out
+        out = _chat_one(system, user, json_mode, temperature, max_tokens, _probe, m); _record_model(m); _wrote(system, user, out)
+        if json_mode or _probe or not isinstance(out, tuple) or not (cut_off() and near_cut(out[0]) or broken(out[0], max_tokens)): return out
         try:   # F-025/F-027 rest: one regenerate (same chat-turn charge, F-141) with more room; else close what was left open
-            out2 = _chat_one(system, user, json_mode, temperature, min(4000, int(max_tokens * 1.6) + 1), _probe, m)
-            if not broken(out2[0], int(max_tokens * 1.6) + 1): return out2
+            out2 = _chat_one(system, user, json_mode, temperature, min(4000, int(max_tokens * 1.6) + 1), _probe, m); _wrote(system, user, out2)
+            if not (cut_off() and near_cut(out2[0]) or broken(out2[0], int(max_tokens * 1.6) + 1)): return out2
         except LLMError: pass
-        return repair(out[0]), out[1]
+        whole = repair(out[0])
+        if cut_off() or near_cut(out[0]):
+            from . import turn_evidence
+            ev = turn_evidence.CURRENT.get()
+            if ev is not None and len(whole) > 200: ev.cuts.append(whole.rstrip()[-60:])   # B5: if this ends up as the reply, the reply says it was cut short
+        return whole, out[1]
     except SpendBlocked:
         raise
     except LLMError as e:
         if _probe or model or not BACKUP_MODEL or BACKUP_MODEL == m or not getattr(e, "unbilled", False): raise
         try:
-            out = _chat_one(system, user, json_mode, temperature, max_tokens, False, BACKUP_MODEL); _LAST_MODEL.m = BACKUP_MODEL
-            print(f"[llm] primary {m} unavailable ({str(e)[:60]}); answered by backup {BACKUP_MODEL}", flush=True)
-            return out
+            # An explicit model cannot fall back again. Repair stays on the authoring model.
+            return chat(system, user, json_mode, temperature, max_tokens, model=BACKUP_MODEL)
         except LLMError:
             raise e from None
 
 _END = re.compile(r"""[.!?:;)\]"'’”`*_>|-]\s*$""")
 _LISTY = re.compile(r"^(?:[-*•]|\d+[.)]|#)")
+
+
+def near_cut(text):
+    """The text stops part-way through a line of prose. A capped answer that happened to end on a full stop or a list item reads complete."""
+    last = ((text or "").rstrip().splitlines() or [""])[-1].strip()
+    return bool(last) and not _END.search(last) and not last.startswith("#")
 
 
 def broken(text, max_tokens=1800):
@@ -630,7 +683,7 @@ def _chat_one(system, user, json_mode, temperature, max_tokens, _probe, model):
     try: _usage = r.json().get("usage") or {}; _add_usage(_usage)
     except Exception: pass
     _ledger_end(_rid, body, usage=_usage, status=200)
-    try: text = r.json()["choices"][0]["message"]["content"].strip()
+    try: text = r.json()["choices"][0]["message"]["content"].strip(); _ended(r.json()["choices"][0])
     except Exception: raise LLMError("malformed response") from None
     if not text: raise LLMError("empty response")
     if not _probe: _cache_put(body, text if not json_mode else (re.search(r"\{.*\}", text, re.S) or [text])[0])
@@ -650,8 +703,41 @@ STREAM_TRIES = max(1, int(os.environ.get("OPERATOR_LLM_STREAM_TRIES", "2")))
 STREAM_BACKOFF_S = float(os.environ.get("OPERATOR_LLM_STREAM_BACKOFF_S", "1.5"))
 
 def stream(system, user, temperature=0.4, max_tokens=900, model=None):
-    """Token stream for the chat-first agent (fast first token). Same gates as chat(): offline / budget 0 / demo proxy / credits
-    cooldown. Anything that can't stream (proxy, error mid-stream) falls back to one chat() call yielded whole. Yields text pieces."""
+    """One independently gated backup only after a confirmed unbilled failure before output."""
+    from contextlib import closing
+    started, said = False, []
+    _ended(None)
+    try:
+        with closing(_stream_one(system, user, temperature, max_tokens, model)) as source:
+            for piece in source:
+                started = True; said.append(piece)
+                if "credit" in "".join(said[-6:]).lower(): _wrote(system, user, "".join(said))   # before the piece is shown
+                yield piece
+        if cut_off() and not interrupted(): yield from _carry_on(system, user, temperature, max_tokens, model, "".join(said))
+    except LLMError as exc:
+        if started or model or not exc.unbilled or not BACKUP_MODEL or BACKUP_MODEL == config.LLM_MODEL:
+            raise
+        yield from stream(system, user, temperature, max_tokens, BACKUP_MODEL)
+
+
+CARRY_ON = ("\n\nYour reply so far stopped at the length limit. It ends with:\n<<<\n{tail}\n>>>\nWrite only what comes next, starting with the very next word. "
+            "Do not repeat anything, do not start again and do not mention the limit. Finish within the space you have.")
+
+
+def _carry_on(system, user, temperature, max_tokens, model, said):
+    """B5: an answer that hit the token cap is continued once. If it still doesn't end, or can't be continued, the reply says so."""
+    from . import completeness
+    more = []
+    _ended(None)
+    try:
+        for piece in _stream_one(system, user + CARRY_ON.format(tail=said[-1500:]), temperature, max_tokens, model):
+            if not more and said[-1:].isspace(): piece = piece.lstrip()
+            more.append(piece); yield piece
+    except LLMError: pass
+    if cut_off() or not more: yield "\n\n" + completeness.UNFINISHED
+
+
+def _stream_one(system, user, temperature, max_tokens, model):
     if _proxied() or _off():
         text, _ = chat(system, user, temperature=temperature, max_tokens=max_tokens); yield text; return
     if _stub_on():
@@ -684,7 +770,7 @@ def stream(system, user, temperature=0.4, max_tokens=900, model=None):
             t_end = time.time() + max(120, 3 * config.LLM_TIMEOUT)   # hardening2: a slow-drip stream can't hold a reply (or a slot) forever
             for line in r.iter_lines():
                 if time.time() > t_end:
-                    if got: break
+                    if got: _ended({"finish_reason": "interrupted"}); break
                     raise httpx.ReadTimeout("stream exceeded total deadline")
                 if not line.startswith("data:"): continue
                 data = line[5:].strip()
@@ -696,10 +782,22 @@ def stream(system, user, temperature=0.4, max_tokens=900, model=None):
                     try: _add_usage(j["usage"])
                     except Exception: pass
                 for ch in j.get("choices") or []:
+                    if ch.get("finish_reason"): _ended(ch)
                     piece = (ch.get("delta") or {}).get("content")
-                    if piece: got = True; yield piece
-        _record(True)
+                    if piece:
+                        if not got: _record_model(body["model"])
+                        got = True
+                        yield piece
         _ledger_end(_rid, body, usage=_usage, status=200 if _usage is not None else None)   # no usage frame -> UNKNOWN until reconciled
+        _rid = None
+        if got and getattr(_LAST_END, "r", None) not in ("length", "stop"):
+            _ended({"finish_reason": "interrupted"})
+            _record(False, "incomplete stream")
+            return
+        if not got:
+            _record(False, "empty response")
+            raise LLMError("empty response")
+        _record(True)
         return
       except _Retry:
         time.sleep(STREAM_BACKOFF_S * (2 ** attempt)); continue
@@ -708,15 +806,21 @@ def stream(system, user, temperature=0.4, max_tokens=900, model=None):
         raise
       except LLMError:
         _ledger_end(_rid, body, error="LLMError")
-        if got: return
+        if got:
+            _ended({"finish_reason": "interrupted"})
+            return
         raise
       except Exception as e:
         sent = not _never_sent(e)
         _ledger_end(_rid, body, error=type(e).__name__, sent=sent)
-        if got: return
+        if got:
+            _ended({"finish_reason": "interrupted"})
+            return
         if attempt + 1 < STREAM_TRIES and not sent:
             time.sleep(STREAM_BACKOFF_S * (2 ** attempt)); continue
-        raise LLMError(redact(f"{type(e).__name__}: {e}") + (UNKNOWN_NOTE if sent else "")) from None
+        err = LLMError(redact(f"{type(e).__name__}: {e}") + (UNKNOWN_NOTE if sent else ""))
+        err.unbilled = not sent
+        raise err from None
 
 
 def vision(system, prompt, images, max_tokens=900, temperature=0.2):

@@ -374,7 +374,7 @@ def member_view(cid, v=None, connected=None):
             gated = gated or member_features.connector_hidden(cid, p) or member_features.connector_hidden(_aid or "")
     except Exception: gated = False
     if gated or s in _SOON or (s == "setup_required" and ls["missing_env"]):
-        return {"status": "coming_soon", "label": COMING_SOON, "text": "We're finishing setup with this provider. It will appear here as soon as it's ready."}
+        return {"status": "coming_soon", "label": COMING_SOON, "text": (ls.get("member_text") if cid=="netlify" else "") or "We're finishing setup with this provider. It will appear here as soon as it's ready."}
     return {"status": "available", "label": "Not connected", "text": ls.get("member_text") or ""}
 
 def member_summary():

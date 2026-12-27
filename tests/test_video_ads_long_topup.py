@@ -16,7 +16,7 @@ def test_duration_plan_covers_multi_minute_requests():
     assert VL.parse_seconds("make a 60 second video ad") == 60
     assert VL.parse_seconds("a 2 minute presenter ad") == 120
     assert VL.parse_seconds("180s ugc") == 180
-    assert VL.parse_seconds("make it 9 minutes") == 180
+    assert VL.parse_seconds("make it 9 minutes") == 300
     assert VL.plan(60) == [15, 15, 15, 15]
     assert VL.plan(120) == [15] * 8
     assert VL.plan(180) == [15] * 12

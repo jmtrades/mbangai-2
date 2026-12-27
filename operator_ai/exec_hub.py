@@ -212,6 +212,8 @@ def conn_block(cid, stamp, mode="live", now=None):
             flag = ((v.get(connections.STATE_KEY) or {}).get(cid) or {}).get("state")
         except Exception: _sw.note("exec_hub.conn_block_refresh")
     if flag == "revoked": return f"the {lab} connection was revoked or disconnected after it was approved"
+    if flag == "refresh_failed" and connections.refresh_unavailable(cid, v):
+        return f"the {lab} provider is temporarily unavailable. Try again later"
     if flag == "refresh_failed": return f"the {lab} sign-in expired after it was approved (the token refresh failed)"
     m = (v.get("_oauth") or {}).get(cid) or {}
     try: exp = float(m.get("expires_at") or 0)
@@ -499,12 +501,18 @@ def set_ghl_internal_standing(on, user):
     if not can_approve(user): raise PermissionError("Only the workspace owner can change this.")
     settings.put(GHL_INTERNAL_STANDING, bool(on), _who(user)); db.audit(_who(user), "ghl_internal_standing", "ghl", "ON" if on else "OFF")
     return {"on": bool(on), "covers": "internal CRM changes only", "never": "workflow enrolments, messages and notifying bookings"}
+def _sandbox_review():
+    """The selected test location always needs a separate tap for internal writes."""
+    from . import test_accounts
+    return bool(test_accounts.ghl_preferred() and test_accounts.in_scope())
+
+
 def ghl_gate(op, payload, m):
     """The gate the policy gives this op in mode `m`: None (run now), 'write' (one tap for an internal change) or 'send' (always a tap)."""
     cls = ghl_class(op, payload)
     if cls == "read": return None
     if cls == "person": return "send"
-    return "write" if (m == "live" and not ghl_internal_standing()) else None
+    return "write" if (m == "live" and (_sandbox_review() or not ghl_internal_standing())) else None
 
 # t941u (Junior: "set everything up and actually do stuff in all of their accounts"): internal setup in the member's OWN tool (create or
 # update a page, row, task, note, contact, deal, list, tag, form, design, draft...) runs straight away, no tap. Anything that reaches
@@ -518,13 +526,13 @@ TAP_WRITES = frozenset({("stripe_pay", "payment_link"), ("square_pay", "create_p
 def setup_op(aid, op, o=None):
     """True when this op is an internal setup write in the member's own tool (gate 'write', not a money object): it runs without a tap."""
     o = o if o is not None else ((AREAS.get(aid) or {}).get("ops") or {}).get(op) or {}
-    return SETUP_RUNS_NOW and o.get("gate") == "write" and (aid, op) not in TAP_WRITES and not o.get("money_object") and aid not in AD_AREAS
+    return SETUP_RUNS_NOW and not (aid == "ghl_full" and _sandbox_review()) and o.get("gate") == "write" and (aid, op) not in TAP_WRITES and not o.get("money_object") and aid not in AD_AREAS
 def effective_gate(aid, op, payload=None, m=None):
     """The gate propose() will apply: None (runs now) or send/spend/post/publish/change/write. Chat uses this to say 'done' vs 'tap'."""
     load_areas(); o = AREAS[aid]["ops"][op]
     if aid == "ghl_full":
         g = ghl_gate(op, payload or {}, m or mode(aid))
-        return None if (g == "write" and SETUP_RUNS_NOW) else g
+        return None if (g == "write" and SETUP_RUNS_NOW and not _sandbox_review()) else g
     return None if setup_op(aid, op, o) else o.get("gate")
 
 def op_scopes(aid, op):
@@ -616,7 +624,7 @@ def propose(aid, op, payload, user, thread_id=None):
         except _um.UsageLimit as e: raise ExError(str(e), "Wait for tomorrow (UTC) or ask the workspace owner to raise the limit.", "limit", 429) from None
     if aid == "ghl_full":   # S9 (after prepare: a booking's notify choice is on the payload by now)
         o["gate"] = ghl_gate(op, payload, m); o["always_ask"] = bool(o.get("always_ask")) or ghl_class(op, payload) == "person"
-        if o["gate"] == "write" and SETUP_RUNS_NOW: o["gate"] = None; o["setup"] = True   # t941u: internal CRM change in the member's own HighLevel
+        if o["gate"] == "write" and SETUP_RUNS_NOW and not _sandbox_review(): o["gate"] = None; o["setup"] = True   # t941u: internal CRM change in the member's own HighLevel
     elif setup_op(aid, op, o):
         o = {**o, "gate": None, "setup": True}
     money = o.get("money", lambda p: None)(payload)
@@ -815,6 +823,8 @@ def decide(xid, decision, user, wait=None):
                 except SG.Duplicate: return public(xid)
                 except SG.Blocked as e:
                     if e.kind in ("not_human", "not_owner"): raise PermissionError(str(e))
+                    from . import ops_alerts
+                    ops_alerts.failure_event("approval", e)
                     db.x("UPDATE ex_actions SET status='failed', error=? WHERE id=? AND status='awaiting'", (json.dumps(e.public()), xid))
                     if r["qid"]:
                         try: db.x("UPDATE queue SET status='failed', decided=? WHERE id=? AND status IN ('pending','approved')", (time.time(), r["qid"]))
@@ -845,6 +855,8 @@ def on_queue_decision(item, decision, by="owner"):
 def _refuse_bound(r, why, by="system"):
     """Close an action whose binding no longer matches: nothing runs, the card and the queue item say why."""
     err = ExError(f"Not run: {why}, so nothing was sent or changed.", "Ask again and I'll show you a fresh card to approve.", "binding", 409)
+    from . import ops_alerts
+    ops_alerts.failure_event("approval", err)
     db.x("UPDATE ex_actions SET status='failed', error=? WHERE id=? AND status IN ('awaiting','running')", (json.dumps(err.public()), r["id"]))
     if r["area"] in AD_AREAS: SG.close("ex", r["id"], "void")
     if r.get("qid"):
@@ -898,6 +910,8 @@ def _run(xid):
                 metrics.incr("unknown_outcome_holds")
             except Exception: _sw.note("exec_hub._run")
         else:
+            from . import ops_alerts
+            ops_alerts.failure_event("approval", e)
             db.x("UPDATE ex_actions SET status='failed', error=?, calls=? WHERE id=?", (json.dumps(e.public()), json.dumps(h.calls), xid))
             db.audit("exec_hub", "ex_failed", xid, f"{aid}.{op} {e.kind} {e.code}")
             if r["mode"] == "live": _note_conn_failure(aid, e, stamp.get("gen"))
@@ -905,9 +919,13 @@ def _run(xid):
         _sw.note("exec_hub._run")
         return   # already ran / running elsewhere: change nothing
     except SG.Blocked as e:
+        from . import ops_alerts
+        ops_alerts.failure_event("approval", e)
         db.x("UPDATE ex_actions SET status='failed', error=?, calls=? WHERE id=?", (json.dumps(e.public()), json.dumps(h.calls), xid))
         db.audit("exec_hub", "ex_blocked", xid, f"{aid}.{op} {e.kind}")
     except Exception as e:
+        from . import ops_alerts
+        ops_alerts.failure_event("approval", e)
         db.x("UPDATE ex_actions SET status='failed', error=?, calls=? WHERE id=?",
              (json.dumps({"message": f"Unexpected error ({type(e).__name__}).", "fix": "Nothing else was changed. Try again.", "kind": "bug"}), json.dumps(h.calls), xid))
         db.audit("exec_hub", "ex_failed", xid, f"{aid}.{op} {type(e).__name__}")
@@ -999,8 +1017,17 @@ def _check_setter(now):
 
 
 TICKS = [_check_setter, lambda now: expire_stale(now), _meta_expire, _spend_sweep, _health_sweep, _health_nightly]   # area functions run by the scheduler in each workspace: fn(now) -> int
+def recover_actions(now):
+    """A lost acknowledgement needs owner reconciliation, never another send."""
+    _init()
+    db.x("""UPDATE ex_actions SET status='unknown'
+            WHERE status='running' AND area IN ('email_send','sms_send','booking')
+              AND COALESCE(decided,created) < ?""", (now - 3600,))
+
+
 def tick(now=None):
     load_areas(); now = now or time.time(); n = 0
+    recover_actions(now)
     for f in TICKS:
         try: n += f(now) or 0
         except Exception as e: db.audit("exec_hub", "tick_failed", getattr(f, "__module__", "?"), f"{type(e).__name__}")

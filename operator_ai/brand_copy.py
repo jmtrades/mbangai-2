@@ -21,8 +21,8 @@ Owner copy follows the J7 setting (source_names.show(), Settings > "Source names
 coaching keeps the platform name; off, owner copy gets the same phrase rewrite as a member's."""
 import re
 
-PLATFORM_NAME = "your course platform"
-LIBRARY_NAME = "the library material"
+PLATFORM_NAME = "your member area"
+LIBRARY_NAME = "proven practice"
 
 _K = r"(?<![\w/\\.:@-])(?:my)?kajabi(?![\w/\\-]|\.\w)"      # the word, never a path, slug, id or host name (those go through the path rules)
 # an outside author's name, or the placeholder an earlier name scrub (runtime.scrub) already put in its place
@@ -52,8 +52,8 @@ _PHRASES = [
     (re.compile(r"\b(on|in|inside|within|at|from|into|to|through|via|with)\s+(?:the\s+|your\s+|our\s+|their\s+)?" + _K + r"(?:\s+(?:portal|library|platform|site|account|dashboard|membership))?\b", re.I), r"\1 " + PLATFORM_NAME),
     (re.compile(r"\b(?:the\s+|your\s+|our\s+)?" + _K + r"\s+(course|programme|program|lessons?|training|trainings|calls?|recordings?|resources?|sops?)\b", re.I),
      lambda m: "the course" if m.group(1).lower() in ("course", "programme", "program") else "the course " + m.group(1)),
-    (re.compile(r"\b(the|your|our|a|an|their)\s+" + _K + r"(?:\s+(?:portal|library|platform|site|account|dashboard|membership))?\b", re.I), lambda m: ("your" if m.group(1).lower() in ("a", "an", "the", "our", "their") else m.group(1)) + " course platform"),
-    (re.compile(r"\b" + _K + r"\s+(portal|library|platform|site|account|dashboard|membership|login|analytics|data|reports?|settings)\b", re.I), r"course platform \1"),
+    (re.compile(r"\b(the|your|our|a|an|their)\s+" + _K + r"(?:\s+(?:portal|library|platform|site|account|dashboard|membership))?\b", re.I), lambda m: ("your" if m.group(1).lower() in ("a", "an", "the", "our", "their") else m.group(1)) + " member area"),
+    (re.compile(r"\b" + _K + r"\s+(portal|library|platform|site|account|dashboard|membership|login|analytics|data|reports?|settings)\b", re.I), r"member area \1"),
     (re.compile(r"\b" + _K + r"(?:'s|’s)\s+", re.I), PLATFORM_NAME + "'s "),
     (re.compile(r"\b" + _K + r"\b", re.I), PLATFORM_NAME),
 ]
@@ -94,7 +94,11 @@ def pre(text, platform=None, names=True, drop=True, plain=True):
     """Rewrite whole phrases / sentences that carry the platform name or an outside author's name. `platform` None: decided by the
     workspace (member workspaces always; the owner workspace only when the J7 setting hides source names). `drop` False (stored
     values passing the response net: titles, the member's own words): phrases are rewritten but no sentence is removed."""
-    if not isinstance(text, str) or not text or not _HINT.search(text): return text
+    if not isinstance(text, str) or not text: return text
+    if names:
+        text = re.sub(r"(?im)(^|[.!?]\s+)(?:as\s+(?:" + _H + r"|the library material)\s+" + _SAY + r"|according to\s+(?:" + _H + r"|the library material))\s*,\s*(?P<start>\w)",
+                      lambda m: m[1] + m["start"].upper(), text)
+    if not _HINT.search(text): return text
     if platform is None: platform = platform_hidden()
     out_lines, any_change = [], False
     for line in text.split("\n"):
@@ -209,8 +213,11 @@ def platform_hidden():
 def public_html(html):
     """A public page's HTML: phrases rewritten, nothing dropped, markup untouched (the patterns never match inside a path, a host
     name, an id or an attribute name). Fast path: a page with none of the names is returned as it is."""
-    if not isinstance(html, str) or not _HINT.search(html): return html
-    return pre(html, platform=True, names=True, drop=False, plain=False)
+    if not isinstance(html, str) or not (_HINT.search(html) or "library material" in html.lower()): return html
+    def visible(m):
+        t = re.sub(r"\bKajabi\s+(?:course|programme|program)\b", PLATFORM_NAME, m[0], flags=re.I)
+        return pre(t, platform=True, names=True, drop=False, plain=False)
+    return re.sub(r"(?<=>)[^<>]+(?=<|$)|^[^<>]+", visible, html)
 
 
 def member_facing(user=None):
@@ -282,23 +289,15 @@ def identity_kind(text):
     return None
 
 
-def identity_answer(text):
-    """The fixed answer to 'what is this app called / is this the <platform> course / who teaches this', or None. From config only."""
+def identity_answer(text, member=False):
+    """The fixed answer to 'what is this app called / is this the <platform> course / who teaches this', or None. From config only.
+    member: B9, a member gets the version with nothing in it that the display rules would have to cut."""
     k = identity_kind(text)
     if not k: return None
-    b, prog = brand(), _programme()
-    what = (f"{b} is the AI assistant for members of the programme: it works from the programme's own lessons, SOPs and call notes." if prog else
-            f"{b} is an AI assistant for coaching and course businesses.")
+    b = brand()
+    identity = f"I'm {b}, an AI assistant for your business. I'm not a person and I don't speak for anyone."
     if k == "name":
-        return (f"This app is called {b}. {what} I'm not a person and I don't speak for anyone. "
-                "Ask me a question about your business, or tell me what you want built.")
+        return f"This app is called {b}. {identity}"
     if k == "platform":
-        return (f"No. This is {b}, and it isn't a course-hosting platform or a login to one. {what} "
-                + ("The lessons I work from are the ones in the library here, so you can ask me about any of them without leaving this app. " if prog else
-                   "It works from proven coaching-business methods and what you tell me about your business. ")
-                + "What do you want to work on?")
-    return ((f"The course is the programme's own: its lessons, SOPs and call recordings are what I work from, and the programme's team runs it. " if prog else
-             f"Nobody teaches inside this app. ")
-            + f"I'm {b}, an AI assistant" + (" built on the programme's method" if prog else " for coaching and course businesses")
-            + ". I'm not a person, I'm not the teacher and I don't speak for anyone. Ask me about any topic and I'll answer from "
-            + ("the lessons." if prog else "proven methods and what you've told me about your business."))
+        return "No. " + identity + " You can ask me a question about your business here."
+    return identity

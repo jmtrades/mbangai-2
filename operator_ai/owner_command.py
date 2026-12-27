@@ -9,7 +9,7 @@ import csv, io, json, os, re, sqlite3, threading, time, datetime as dt
 from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
-from . import auth, tenancy, config
+from . import auth, tenancy, config, workspace_kind
 
 router = APIRouter()
 R = auth.require
@@ -191,7 +191,7 @@ def wallet_view(c, kind, now=None):
 def summarise(t, now=None):
     now = now or time.time(); p = tenancy.db_path(t)
     base = {"id": t["id"], "name": t.get("name") or t["id"], "kind": t.get("kind"), "status": t.get("status"), "created": t.get("created"),
-            "demo": is_demo(t), "test": tenancy.is_test(t), "sig": _sig(p), "at": now}
+            "demo": is_demo(t), "test": workspace_kind.is_test(t), "sig": _sig(p), "at": now}
     if not Path(p).exists(): return {**base, "empty": True}
     with _ro(p) as c:
         users = _q(c, "SELECT username, role FROM users ORDER BY id")
@@ -286,7 +286,8 @@ def _agentic(c):
             "reviews": rv.get("done", 0), "reviews_failed": rv.get("error", 0)}
 
 def _members():
-    return [t for t in tenancy.all_tenants() if t.get("kind") != "owner" and not t.get("legacy")]
+    from .buyer import SAMPLE_TID
+    return [t for t in tenancy.all_tenants() if t.get("kind") != "owner" and not t.get("legacy") and t["id"] != SAMPLE_TID]   # B10: the same rows as the Members list
 
 def _path(t):
     """tenant.db path without tenancy.tenant_dir's mkdir/chmod (two syscalls per workspace per scan at 5k workspaces)."""
@@ -309,12 +310,12 @@ def refresh(budget=BUDGET_S, force=False, new_only=False):
         if new_only and cur: break                      # sorted: everything after this is already cached
         if t.get("status") != "active":
             if cur and cur.get("inactive") and cur.get("status") == t.get("status"): continue
-            with _L: _CACHE[t["id"]] = {"id": t["id"], "name": t.get("name") or t["id"], "status": t.get("status"), "demo": is_demo(t), "inactive": True, "created": t.get("created")}; _VER[0] += 1
+            with _L: _CACHE[t["id"]] = {"id": t["id"], "name": t.get("name") or t["id"], "status": t.get("status"), "demo": is_demo(t), "test": workspace_kind.is_test(t), "inactive": True, "created": t.get("created")}; _VER[0] += 1
             continue
         if cur and not force and cur.get("sig") == _sig(_path(t)) and cur.get("status") == t.get("status"): continue
         if budget is not None and time.time() - t0 > budget: stale += 1; skipped.add(t["id"]); continue
         try: s = summarise(t)
-        except Exception as e: s = {"id": t["id"], "name": t.get("name") or t["id"], "error": type(e).__name__, "demo": is_demo(t), "at": time.time()}
+        except Exception as e: s = {"id": t["id"], "name": t.get("name") or t["id"], "error": type(e).__name__, "demo": is_demo(t), "test": workspace_kind.is_test(t), "at": time.time()}
         with _L: _CACHE[t["id"]] = s; _VER[0] += 1
     if not new_only:   # a full pass knows exactly which changed workspaces it could not reach: those tiles are labelled stale
         _STALE.clear(); _STALE.update(skipped)

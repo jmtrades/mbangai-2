@@ -6,6 +6,8 @@ Every booking now carries an explicit choice, sends it (GoHighLevel toNotify, Go
 same words everywhere. A notifying booking reaches a person: it is prospect-facing and waits for the owner's tap like any send."""
 import datetime as dt
 
+# Persist exact provider evidence in the private approval audit. Member responses
+# use the CRM label through member_surface.
 GHL_WILL = "The contact WILL get a confirmation from GoHighLevel and its automations will run."
 GOOGLE_WILL = "The guest WILL get the calendar invite by email from Google."
 NOBODY = "Nobody is notified."

@@ -8,7 +8,7 @@ import re
 
 ASPECTS = ("9:16", "16:9", "1:1")
 MIN_SECONDS = 15
-MAX_SECONDS = 180
+from .video_long import MAX_SECONDS
 BEAT_MIN = 1.5
 BEAT_MAX = 5.0
 GEN_MIN = 5
@@ -454,12 +454,14 @@ def generation_clips(scenes):
         planned = int(scene["seconds"])
         while left > 0:
             take = min(GEN_MAX, left)
+            if 0 < left - take < GEN_MIN:
+                take = left - GEN_MIN
             if take < GEN_MIN:
                 take = GEN_MIN
             clips.append({
                 "scene": scene["n"],
                 "seconds": take,
-                "planned": planned,
+                "planned": min(planned, take),
                 "prompt": scene["prompt"],
                 "role": scene["role"],
                 "live_action": bool(scene.get("live_action")),
@@ -469,7 +471,7 @@ def generation_clips(scenes):
                 "character_ref": scene.get("character_ref") or "",
             })
             left -= take
-            planned = 0
+            planned -= take
     return clips
 
 

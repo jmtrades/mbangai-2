@@ -158,6 +158,14 @@ MEMBERSHIP = {"label": "MBang AI membership", "currency": "usd", "symbol": "$", 
 # "Price coming soon" for it (never a pound price next to the dollar membership). Once filled, credits.packs() charges these.
 PACK_PRICES_USD: dict = {}
 
+# One-off workspace credits, in USD cents. They never grant access or renew.
+# Keep these separate from the legacy single-ad tokens and other payment systems.
+COMMAS_WORKSPACE_PACKS = {
+    "workspace_2500": (2500, 1200),
+    "workspace_12500": (12500, 4900),
+    "workspace_37500": (37500, 13500),
+}
+
 
 def pack_display(pack_id):
     """What a member sees for a pack's price: {"currency": "usd", "price_minor": cents or None, "price_pending": bool}."""

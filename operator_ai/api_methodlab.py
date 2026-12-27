@@ -12,7 +12,7 @@ def _v(fn, *a, **k):
     try: return fn(*a, **k)
     except HTTPException: raise
     except ValueError as e: raise HTTPException(400, str(e))
-    except KeyError as e: raise HTTPException(404, f"Not found: {e}")
+    except KeyError: raise HTTPException(404, "Not found.") from None
     except (TypeError, AttributeError) as e:   # wrong-shaped body (a list or number where text belongs): the caller's 400, never a 500
         raise HTTPException(400, f"Some fields have the wrong type ({type(e).__name__}). Send text for text fields.")
 

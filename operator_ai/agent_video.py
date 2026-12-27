@@ -18,17 +18,27 @@ def _video_att(turn, user):
     from . import db
     import json
     for a in getattr(turn, "atts", None) or []:
-        if (a.get("ext") or "").lower() in VA.VIDEO_EXT: return a
+        if (a.get("ext") or "").lower() in VA.VIDEO_EXT and a.get("video") is not False: return a
+    from . import footage_import
+    if getattr(turn, "atts", None) or footage_import.find_link(getattr(turn, "raw_text", "") or getattr(turn,"user_text","")):
+        return None
     try: rows = db.q("SELECT meta FROM messages WHERE thread_id=? AND role='user' ORDER BY id DESC LIMIT 20", (turn.tid,))
     except Exception: rows = []
     for m in rows:
-        for a in (json.loads(m["meta"] or "{}").get("attachments") or []):
-            if (a.get("ext") or "").lower() in VA.VIDEO_EXT and uploads.load(user["username"], a.get("id", "")): return a
+        meta = json.loads(m["meta"] or "{}")
+        if not member_context.same_client(meta, member_context.FOR_CLIENT.get()) or not member_context.usable_message(meta):
+            continue
+        if (meta.get("attachment_client") or None) != (member_context.FOR_CLIENT.get() or None):
+            continue
+        for a in meta.get("attachments") or []:
+            if (a.get("ext") or "").lower() in VA.VIDEO_EXT and a.get("video") is not False and a.get("owner", user["username"]) == user["username"] and uploads.load(user["username"], a.get("id", "")): return a
     return None
 
 def wants_cut(turn):
     atts = getattr(turn, "atts", None) or []
-    if any((a.get("ext") or "").lower() in VA.VIDEO_EXT for a in atts): return bool(VIDEO_INTENT.search(turn.raw_text or ""))
+    if any((a.get("ext") or "").lower() in VA.VIDEO_EXT and a.get("video") is not False for a in atts):
+        from . import attachment_review
+        return bool(VIDEO_INTENT.search(turn.raw_text or "")) and not attachment_review.review_intent(turn.raw_text)
     # a GIF or other non-video sent with a clear "cut this into ads": answer straight (it isn't a video) instead of a planner guess
     img = [a for a in atts if a.get("kind") == "image" or (a.get("ext") or "").lower() in ("gif", "png", "jpg", "jpeg", "webp", "heic")]
     return bool(img) and bool(re.search(r"\bcut\b.{0,30}\b(?:ads?|reels?|variants?|hooks?|clips?)\b", turn.raw_text or "", re.I))
@@ -38,8 +48,10 @@ def fast(text, tid, user):
     t = text or ""
     if "[Attached " in t or len(t) > 400: return None
     from . import footage_import as FI   # Phase 1B: a Drive / Dropbox / Vimeo / Loom / .mp4 link + "cut this into ads"; a filming script
+    from .request_scope import NEGATIVE
+    if NEGATIVE.search(t): return None
     if FI.find_link(t) and VIDEO_INTENT.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "video_ads"}]}, "fast"
-    if SCRIPT.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "video_script"}]}, "fast"
+    if SCRIPT.search(t) and re.search(r"\b(?:write|give|make|create|draft|need|want|what (?:should|do) i|shot ?list|script for)\b",t,re.I): return {"action": "tools", "say": "", "calls": [{"tool": "video_script"}]}, "fast"
     tt = TIKTOK.search(t) and TT_GO.search(t) and re.search(r"\b(?:hooks?|variants?|cuts?|these|video|them|a/?b)\b", t, re.I)
     if not (LAUNCH.search(t) or tt): return None
     try:
@@ -202,7 +214,6 @@ def t_video_ads_tiktok(turn, sid, c, user):
         return {"tool": "video_ads_tiktok", "status": "not_ready", "final": True}
     hub.load_areas(); r = meta_ads.parse_request(turn.user_text or ""); prof = _profile(user)
     link = next(iter(re.findall(r"https://\S+", turn.user_text or "")), "") or prof.get("website") or ""
-    if hub.mode("tiktok_ads") == "practice": link = link or "https://example.com/your-landing-page"
     ads = []
     for x in crs[:5]:
         v = vs[x["job"].split(":", 1)[1]]
@@ -212,12 +223,12 @@ def t_video_ads_tiktok(turn, sid, c, user):
     biz = (prof.get("business_name") or "My business")[:40]
     payload = {"name": f"Hook test · {biz} · {time.strftime('%d %b %Y')} · TikTok", "user": user["username"], "pkg": pkg["id"], "ads": ads,
                "per_adgroup": max(20, (r.get("daily") or 0) / max(1, len(ads))), "days": r.get("days") or 7, "countries": r.get("countries") or ["GB"],
-               "landing_url": link, "display_name": biz, "comparison": VA.comparison_label(crs),   # ad_text/headline come fixed from launch_creatives (single factor: the hook)
+               "landing_url": link, "practice": hub.mode("tiktok_ads") == "practice", "display_name": biz, "comparison": VA.comparison_label(crs),   # ad_text/headline come fixed from launch_creatives (single factor: the hook)
                "causal_label": "observational comparison (separate ad groups, no randomised split)"}
     from .areas import tiktok_ads as TT
     from . import oauth_connect
     errs = TT.validate_hook_test(payload)
-    if not link: errs.insert(0, "Which page should the ads send people to? Reply with the https:// link "
+    if not link and not payload["practice"]: errs.insert(0, "Which page should the ads send people to? Reply with the https:// link "
                                 "(for example: test the hooks on TikTok to https://yoursite.com/offer).")
     if hub.mode("tiktok_ads") == "live" and not (oauth_connect.public_base(None) or "").startswith("https://"):
         errs.append("TikTok downloads each video from a public https link, and this workspace has no public address yet "

@@ -16,7 +16,7 @@ BUILDERS = {
     "webinar_build": ("operator_ai.webinarrun", "build"),
     "funnel_build": ("operator_ai.vslfunnel", "build"),
 }
-LABEL = {"webinar_build": "webinar", "funnel_build": "funnel", "ad_set_render": "ad set"}
+LABEL = {"film_render": "video", "webinar_build": "webinar", "funnel_build": "funnel", "ad_set_render": "ad set"}
 # E2 (c0c8e26a): the member read "Your webinar uses about 1,650 credits" next to a webinar SCRIPT that cost 72 and thought the estimate was
 # 23x off. These rows are the done-for-you HOSTED build (every page, the room, slides, reminders), a different product: say so.
 TITLE = {"webinar_build": "hosted webinar (pages, room, slides and reminders)", "funnel_build": "hosted funnel (pages, emails and follow-ups)",
@@ -24,7 +24,7 @@ TITLE = {"webinar_build": "hosted webinar (pages, room, slides and reminders)", 
 CONFIRM_TTL_S = 24 * 3600   # E2: an un-confirmed estimate is not a hold forever; after a day it expires (nothing was ever reserved)
 # F-145 (b): paused actions that are NOT one fixed-price build. Each render inside holds and settles its own credits (creative_jobs), so
 # they run without usage.billed; a balance short of the confirmed total parks them as paused (nothing started, nothing charged).
-DIRECT = {"ad_set_render": ("operator_ai.agent", "run_confirmed_ad_set")}
+DIRECT = {"film_render": ("operator_ai.agent", "run_confirmed_film"), "ad_set_render": ("operator_ai.agent", "run_confirmed_ad_set")}
 _ready = set()
 _LOCK = threading.Lock()
 
@@ -127,7 +127,22 @@ STATUS = {"paused": "paused_for_credits", "confirm": "awaiting_confirm"}
 def public(r):
     if not r: return None
     msg = message(r["need"]) if r["status"] == "paused" else confirm_message(r["action"], r["need"]) if r["status"] == "confirm" else None
-    return {"id": r["id"], "action": r["action"], "kind": LABEL.get(r["action"], r["action"]), "title": TITLE.get(r["action"], LABEL.get(r["action"], r["action"])),
+    info = {}
+    if r["action"] in ("ad_set_render", "film_render"):
+        try:
+            inputs = json.loads(r["answers"])
+            if inputs.get("stills"):
+                stills = inputs["stills"]
+                info["render_summary"] = f'{int(stills["count"])} static ads in {stills["aspect"]}. Only delivered images use credits.'
+            elif (inputs.get("options") or {}).get("quality") == "cinema_4k":
+                info["render_summary"] = ("15 seconds · 4K widescreen · sound included. Uses your workspace "
+                                          "balance only. No card payment or automatic top-up.")
+            elif (inputs.get("options") or {}).get("reference_jobs"):
+                info["render_summary"] = ("Use the selected media in this chat. By confirming, you agree you have permission "
+                                          "to use it for this video.")
+        except (ValueError, KeyError, TypeError, AttributeError):
+            pass
+    return {**info, "id": r["id"], "action": r["action"], "kind": LABEL.get(r["action"], r["action"]), "title": TITLE.get(r["action"], LABEL.get(r["action"], r["action"])),
             "status": STATUS.get(r["status"], r["status"]),
             "need_credits": r["need"], "message": msg, "slug": r["slug"], "created": r["created"], "thread_id": r["thread_id"]}
 
@@ -191,7 +206,7 @@ def card(row):
     except Exception: bal = 0.0
     need = float(row.get("need_credits") or 0)
     return {"t": "card", "kind": "cost_confirm", "id": row["id"], "action": row["action"], "credits": need, "balance": bal, "title": TITLE.get(row["action"], ""),
-            "balance_after": round(bal - need, 2), "short": bal < need, "what": WHAT.get(row["action"], ""), "status": row["status"],
+            "balance_after": round(bal - need, 2), "short": bal < need, "what": row.get("render_summary") or WHAT.get(row["action"], ""), "status": row["status"],
             "label": LABEL.get(row["action"], "build")}
 
 

@@ -193,7 +193,7 @@ def _contact():
         ico = _env(ICO_ENV)
         if ico and not _na(ico) and not _is_placeholder(ico): bits.append(f"ICO registration {e(ico)}")
         unset = any(_is_placeholder(d[k]) for k in ("OPERATOR_LEGAL_ADDRESS", "OPERATOR_LEGAL_TRADING_NAME", "OPERATOR_LEGAL_COMPANY_NO", "OPERATOR_LEGAL_VAT_NO"))
-        return "; ".join(bits) + (f". Other business details on request, contact <a href='mailto:{e(ON_REQUEST_EMAIL)}'>{e(ON_REQUEST_EMAIL)}</a>." if unset else ".")
+        return "; ".join(bits) + (f". Business information is available on request from MBang AI at <a href='mailto:{e(ON_REQUEST_EMAIL)}'>{e(ON_REQUEST_EMAIL)}</a>." if unset else ".")
     return (("" if _na(d["OPERATOR_LEGAL_TRADING_NAME"]) else f"trading as {_v('OPERATOR_LEGAL_TRADING_NAME')}; ")
             + f"email <a href='mailto:{e(em)}'>{e(em)}</a>; post: {_v('OPERATOR_LEGAL_ADDRESS')}"
             + ("" if _na(no) else f"; company number {_v('OPERATOR_LEGAL_COMPANY_NO')}")

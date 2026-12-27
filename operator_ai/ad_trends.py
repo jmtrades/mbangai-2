@@ -89,14 +89,11 @@ def synthesize(brief, notes=None, seconds=15, aspect="9:16", salt=""):
     """Build a fresh style directive and storyboard from the brief and any research notes."""
     notes = list(notes or [])
     chosen = _pick(_clean(brief, 280), notes, salt=salt or str(len(notes)))
-    cue = _clean(" ".join(n.get("title") or "" for n in notes[:2]), 120)
-    directive = chosen["directive"]
-    if cue:
-        directive = _clean(f"{directive} Current public angle: {cue}.", 240)
+    directive = chosen["directive"]   # A6.2: the notes choose the format. A page title (a film, a stranger with the same name) never goes into the ad itself
     board = AS.storyboard("custom", brief, seconds, aspect, custom=directive, hook=chosen["hook"])
     board["trend"] = {
         "label": chosen["label"],
-        "why": _clean(cue or "A fresh format chosen for this offer, not a repeated template.", 180),
+        "why": "A fresh format chosen for this offer, not a repeated template.",
         "researched": bool(notes),
     }
     board["style_directive"] = directive

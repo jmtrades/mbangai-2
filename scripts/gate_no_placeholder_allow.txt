@@ -67,3 +67,4 @@ web/src/views/Credits.tsx:Price coming soon  # shown for a credit pack whose pri
 operator_ai/chat_guards.py:FAKE_WORDS = re  # the detector regex that refuses made-up testimonials: it lists the words fake/imaginary/made-up on purpose, it is not placeholder content
 operator_ai/support.py:Coming soon  # the support assistant says live phone calling shows Coming soon until that line is switched on; honest, not a fake result
 web/src/components/connections.tsx:Coming soon  # a connector that is not proven to round-trip shows Coming soon instead of a broken Connect button
+operator_ai/voice_style.py:^_PLAY = re\.compile  # regex that reads a member's ask for a role play, so a part they asked for is not taken for the assistant naming itself

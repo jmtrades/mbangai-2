@@ -109,7 +109,7 @@ class SystemAdapter:
         except Exception as e:
             return {"state": "unavailable", "why": f"the CRM adapter is unavailable ({type(e).__name__})", "connected": True}
         if not g["ok"]: return {"state": "connected_no_live", "why": "; ".join(g["reasons"]), "connected": True}
-        return {"state": "available", "why": "GoHighLevel live adapter on the connected location", "connected": True}
+        return {"state": "available", "why": "CRM live adapter on the connected location", "connected": True}
 
     def _live_crm(self):
         """The live GHL adapter, or None. MockGHL is never returned: its DEMO data is not a fact about this workspace."""
@@ -246,8 +246,8 @@ class SystemAdapter:
             return {"id": fid, "mode": "live", "approval": qid}
         rs = self.crm_status()
         body = (f"CRM custom field '{name}' ({kind}) was approved (card {qid}) but there is no live CRM write path here: {rs['why']}.\n"
-                f"Nothing was written. Create the field in GoHighLevel, or turn the live switch on and ask again. Approving this card runs nothing.")
-        pid = db.enqueue(None, "goal_engine", "ghl-change", "GoHighLevel (no live path)", str(self.stamps()["crm"]["account"] or "-"),
+                f"Nothing was written. Create the field in CRM, or turn the live switch on and ask again. Approving this card runs nothing.")
+        pid = db.enqueue(None, "goal_engine", "ghl-change", "CRM (no live path)", str(self.stamps()["crm"]["account"] or "-"),
                          f"GHL create custom field {name} (not run)", body,
                          {"ghl_action": {"action": "create_custom_field", "args": {"name": str(name), "kind": str(kind)}}, "mode": "proposal",
                           "approval_card": qid, "payload_hash": payload_hash, "prospect_facing": False, "opener": False}, demo=False)

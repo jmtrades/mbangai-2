@@ -25,7 +25,9 @@ STYLE = ("STYLE (match the programme's coaching structure): direct and plain-spo
          "check in with a short 'right?' now and then, then give the move. Short punchy lines. Use the programme's own frameworks only when they "
          "appear in the SOURCES, with [S#]. If THEIR BUSINESS gives a name, niche, offer, price or tone, write for exactly that business in that tone. ")
 RULES = ("RULES: never invent results, testimonials, client names, income claims, guarantees or statistics; use placeholders like [client result], "
-         "[your proof], [price], [real deadline]. No fake scarcity or false urgency (never 'limited spots', 'spots filling', 'before spots fill', 'only N left'). Do not speak as MBang or any real person; the presenter is "
+         "[your proof], [price], [real deadline]. No fake scarcity or false urgency (never 'limited spots', 'spots filling', 'before spots fill', 'only N left'). "
+         "Describe the offer ONLY with what THEIR BUSINESS gives: never invent a programme length (weeks, months), a session cadence, templates, checklists, community or bonuses. "
+         "Do not speak as MBang or any real person; the presenter is "
          "[your name]. British spelling. Cite [S#] only for lines that come from the SOURCES. ")
 
 _GUIDANCE = contextvars.ContextVar("full_build_guidance", default=())
@@ -203,7 +205,9 @@ def deck_files(slides, title, key, footer=None):
     """Write the slide deck as .pptx (python-pptx: headline, bullets, speaker notes) and a self-contained .html deck. Returns names.
     The footer label is an optional 4th argument. Callers that only pass (slides, title, key) keep working; the label then comes from _DECK_FOOTER."""
     if footer is None: footer = _DECK_FOOTER.get()
-    title = re.sub(r"[*_`#]+", "", str(title or "")).strip()
+    from .clean_text import decode
+    title = decode(str(title or "")); slides = [{k: [decode(x) for x in v] if isinstance(v, list) else decode(v) for k, v in s.items()} if isinstance(s, dict) else s for s in slides or []]   # A5
+    title = re.sub(r"[*_`#]+", "", title).strip()
     if not re.search(r"[A-Za-z0-9]", title): title = "Webinar slides"   # 14 Dec (live): a deck was titled "****"
     d = FILES / re.sub(r"[^A-Za-z0-9_-]", "", str(key)); d.mkdir(parents=True, exist_ok=True)
     try:   # upgrade round B: the designed deck (the member's own look, checked before it is saved). Any problem -> the plain deck below.
@@ -393,6 +397,10 @@ def build(skill, request, ev, ctx_line, r=None):
     note = (lambda m: r.note(m)) if r is not None else (lambda m: None)
     k = skill["key"]
     spine = runner(_w_spine if k == "webinar" else _a_spine, request, ctx_line, ev)
+    from . import offer_scope
+    scope = offer_scope.CURRENT.get()
+    if offer_scope.conflicts(str(spine), scope):
+        raise llm.LLMError("offer mismatch")
     if k == "webinar": spine = pin_webinar_offer(spine, ctx_line, request)
     note(f"Spine set in {time.time() - t0:.0f}s: " + (f"“{spine.get('title', '')}”, secrets: {', '.join(map(str, spine.get('secrets') or []))[:160]}" if k == "webinar"
          else "angles: " + ", ".join(str(a.get('name')) for a in (spine.get('angles') or []) if isinstance(a, dict))[:200]))
@@ -406,7 +414,12 @@ def build(skill, request, ev, ctx_line, r=None):
             futs[ex.submit(runner, _a_extras, spine, request, ctx_line, ev)] = ("extras", "Hooks bank and test plan")
         for f in as_completed(futs):
             key, label = futs[f]
-            try: results[key] = f.result(); note(f"Written: {label} ({time.time() - t0:.0f}s).")
+            try:
+                part = f.result()
+                if offer_scope.conflicts(str(part), scope):
+                    raise llm.LLMError("product copy mismatch")
+                results[key] = part
+                note(f"Written: {label} ({time.time() - t0:.0f}s).")
             except Exception as e:
                 failed.append(label)
                 why = llm.member_visible_fallback(e) if isinstance(e, llm.LLMError) and tenancy.is_client() else (llm.friendly(e) if isinstance(e, llm.LLMError) else type(e).__name__)
@@ -418,7 +431,16 @@ def build(skill, request, ev, ctx_line, r=None):
         _cm = re.search(r"money amount in \S+ \(([A-Z]{3})\)", ctx_line or "")
         meta["currency"] = _mc.offer_currency({"currency": _cm.group(1) if _cm else ""}, request)
     except Exception: pass
-    if k == "webinar": d = _w_assemble(spine, results, skill, meta)
+    if k == "webinar":
+        try:   # A4: a member's deck and script describe the offer only with what they supplied (the files are written from these parts)
+            from . import grounding as _gr
+            if _gr.MEMBER_BUILD.get():
+                _sup = f"{request} {ctx_line}"; _req = _gr.own_words(request)
+                _g = lambda v: (_gr.ground(v, _sup, _req)[0] if isinstance(v, str) and v else [_g(x) for x in v] if isinstance(v, list)
+                                else {kk: _g(x) for kk, x in v.items()} if isinstance(v, dict) else v)
+                spine = _g(spine); results = {kk: _g(v) for kk, v in results.items()}
+        except Exception: pass
+        d = _w_assemble(spine, results, skill, meta)
     else:
         d = _a_assemble(spine, results, meta)
         qa = [p for k2 in sorted(results) if k2.startswith("angle") for p in ((results[k2] or {}).get("_qa") or [])]
@@ -428,7 +450,7 @@ def build(skill, request, ev, ctx_line, r=None):
                                                  "body": "\n".join(f"- {p}" for p in qa[:12])})
     if meta.get("currency"):   # P1-3: one currency per offer in every section too (a relabel, never a conversion)
         from . import member_context as _mc
-        d["sections"] = [{**s, "body": _mc.one_currency(s["body"], meta["currency"])} if isinstance(s, dict) and isinstance(s.get("body"), str) else s
+        d["sections"] = [{**s, "body": _mc.one_offer_currency(s["body"], meta["currency"])} if isinstance(s, dict) and isinstance(s.get("body"), str) else s
                          for s in (d.get("sections") or [])]
     return d, meta
 
@@ -444,7 +466,7 @@ def _w_assemble(spine, res, skill, meta):
     slides = [s for s in ((res.get("deck") or {}).get("slides") or []) if isinstance(s, dict) and s.get("headline")]
     if slides and meta.get("currency"):   # P1-3: one currency per offer on every slide (symbol relabel only, amounts never converted)
         from . import member_context as _mc
-        cv = lambda v: _mc.one_currency(v, meta["currency"]) if isinstance(v, str) else [cv(x) for x in v] if isinstance(v, list) else v
+        cv = lambda v: _mc.one_offer_currency(v, meta["currency"]) if isinstance(v, str) else [cv(x) for x in v] if isinstance(v, list) else v
         slides = [{k: cv(v) for k, v in s.items()} for s in slides]
     _title = str(spine.get("title") or skill["title"] or "Webinar")
     slides, from_model = fit_webinar_slides(slides, title=_title, who=str(spine.get("audience") or ""), offer=str(spine.get("offer_name") or ""), topic=str(spine.get("promise") or _title))
@@ -468,6 +490,9 @@ def _w_assemble(spine, res, skill, meta):
             "next_steps": ["Fill every [placeholder] with your real story, proof and dates", "Download the deck and drop in your brand", "Load the reminder sequence into your email/SMS tool as drafts"]}
 
 def _a_assemble(spine, res, meta):
+    from . import creative_requests as _crq
+    _still = _crq.STILLS.get()   # v5 P0-9: a still-image request has no video script and no video cards
+    if _still: meta["static_only"] = _still["count"]
     from . import gen_guard as _gg   # addendum 1 item 5: nothing internal, garbled or about spend that never happened reaches the member
     angles = [_gg.clean_notes(a) for a in (spine.get("angles") or []) if isinstance(a, dict)][:3]
     secs = [{"heading": "Angles to test", "body": "\n".join(f"{i}. **{a.get('name')}** ({a.get('format') or 'static'}): {a.get('core_idea') or ''} _{a.get('why') or ''}_" for i, a in enumerate(angles, 1))}]
@@ -478,9 +503,10 @@ def _a_assemble(spine, res, meta):
         if isinstance(o.get("video"), dict):
             o = {**o, "video": {**o["video"], "caption": _gg.clean_notes(o["video"].get("caption")),
                                 "shots": [_gg.clean_ad(s) if isinstance(s, dict) else s for s in (o["video"].get("shots") or [])]}}
+        if _still: o = {**o, "video": None}
         if not ads and not o.get("video"): continue
         body = "\n".join(_ad_md(x) for x in ads) + "\n" + _video_md(o.get("video"))
-        secs.append({"heading": f"Angle {i + 1}: {a.get('name')} · {len(ads)} ads + video script", "body": body})
+        secs.append({"heading": f"Angle {i + 1}: {a.get('name')} · {len(ads)} ads" + ("" if _still else " + video script"), "body": body})
         for x in ads:
             cb = x.get("creative_brief") if isinstance(x.get("creative_brief"), dict) else {}
             pkg.append({"angle": str(a.get("name") or ""), "name": str(x.get("name") or ""), "placement": str(x.get("placement") or ""), "aspect": str(x.get("aspect") or "1:1"),
@@ -506,6 +532,9 @@ def _a_assemble(spine, res, meta):
         from .mbang import _deurge, _deproof, _deoutcome, _de_before_after, _ad_safe, ad_guard
         # Package 03: ads.json is published to the creative generator; its scrubbed fields keep their safety restrictions and the member's rules
         pkg = [{k: (ad_guard(v, _ad_safe(_de_before_after(_deoutcome(_deproof(_deurge(v))))).strip()).strip() if isinstance(v, str) else v) for k, v in x.items()} for x in pkg]
+        if _still:   # one card per still asked for, from different angles first
+            _first = {}; [_first.setdefault(x.get("angle"), x) for x in pkg]
+            pkg = _crq.stills_only(list(_first.values()) + [x for x in pkg if x is not _first[x.get("angle")]], _still["count"])
         (d / "ads.json").write_text(json.dumps(pkg[:24])); meta["ad_package"] = {"dir": d.name, "items": len(pkg[:24])}
     except Exception as e: meta["ad_package"] = {"error": type(e).__name__}
     n_ads = sum(1 for p in pkg if p.get("kind") != "video")
@@ -516,6 +545,6 @@ def _a_assemble(spine, res, meta):
         if _nb: _sm = re.sub(r"\b(\d{1,3}|twelve|ten)\s+(scroll[- ]stoppers|scroll[- ]stopping\s+\w+|hooks|first lines|openers)\b", lambda m: f"{_nb} {m.group(2)}", _sm, flags=re.I)
     except Exception: pass
     return {"title": str(spine.get("title") or "Ad package"),
-            "summary": str(_sm or f"{len(angles)} angles, {n_ads} finished ads across feed, stories and desktop, a video script per angle and a creative brief for every ad. Test angles, not tiny wording changes."),
+            "summary": str(_sm or f"{len(angles)} angles, {n_ads} finished ad{'' if n_ads == 1 else 's'}" + ("" if _still else " across feed, stories and desktop, a video script per angle") + f" and a creative brief for every ad. Test angles, not tiny wording changes."),
             "sections": secs, "best_practice": ex.get("best_practice") or "- One idea per ad; make the first line stop the scroll.",   # fix5m: a list renders as bullets (str() gave "['…', '…']")
             "next_steps": [str(x) for x in (ex.get("next_steps") or [])][:3] or ["Generate the image for each ad", "Load the ads as drafts, paused", "Judge after 3 days on cost per lead"]}

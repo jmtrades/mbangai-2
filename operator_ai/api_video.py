@@ -56,7 +56,7 @@ def footage_script(angle: str = "mistake", u=Depends(R("mbang"))):
 
 @router.post("/api/mbang/agent/uploads/link")
 def footage_link(p: dict = Body(...), u=Depends(R("mbang"))):
-    try: return FI.fetch(u["username"], str(p.get("url") or ""), name=(str(p.get("name"))[:120] if p.get("name") else None))
+    try: return FI.attach(u["username"], str(p.get("url") or ""), original=p.get("original") is True)
     except FI.ImportError_ as e: raise HTTPException(e.status, e.msg)
 
 @router.get("/api/mbang/agent/video_ads/{pid}/library")

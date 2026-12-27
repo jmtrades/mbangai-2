@@ -26,6 +26,8 @@ def _uname(user): return (user or {}).get("username") if isinstance(user, dict) 
 
 def fast(text, tid, user):
     """The plan for a multi-step research ask, or None. Called from agent.plan."""
+    from . import intent_gate
+    if intent_gate.inline(text): return None
     if not RA.enabled(): return None
     t = (text or "").strip()
     if not t or len(t) > 400 or not _uname(user) or not ASK.search(t) or NOT.search(t): return None
@@ -87,6 +89,13 @@ def t_research_run(turn, sid, c, user):
         turn.say("This one is taking a while, so I'm carrying on in the background. The card above shows each step as it finishes, and the answer with its sources will be there when you come back. "
                  "I only read public pages; nothing is submitted, posted, bought or signed into.")
         return {"tool": "research_run", "id": run["id"], "final": True}
+    from . import turn_evidence
+    if run.get("sources"):
+        turn_evidence.record("research", "ok", run["sources"])
+    elif A._member_facing(user):
+        turn.step(sid, label="No usable sources", status="blocked")
+        turn.say("I couldn't verify that search. Share a public link or paste the information you want checked.")
+        return {"tool": "research_run", "blocked": True, "final": True}
     text = summary(run)
     try:   # the figures and names in a sourced answer come from the pages read, not from us: the claim checks treat them as sourced (as the older research replies do)
         from . import agent_web

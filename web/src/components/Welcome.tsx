@@ -59,7 +59,24 @@ export function OnboardGate({ me, children }: { me: Me; children: React.ReactNod
   const eligible = canOpenSetupWizard(me);
   const home = HOME_HASH.test(hash);
   const money = BILLING_OR_CREDITS.test(hash);
-  React.useEffect(() => { if (eligible) api<OnboardState>("/api/tenant/onboard").then((r) => { setS(r); if (reopen) setOpen(true); }, () => setS(null)); }, [eligible]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    if (!eligible) return;
+    let stop = false, tries = 0, timer = 0;
+    const load = () => {
+      api<OnboardState>("/api/tenant/onboard").then((r) => {
+        if (stop) return;
+        setS(r);
+        if (reopen) setOpen(true);
+      }, () => {
+        if (stop) return;
+        // A just-paid member can land here before the first onboard read succeeds. Retry, then give up.
+        if (tries++ < 4) timer = window.setTimeout(load, 400 * tries);
+        else setS(null);
+      });
+    };
+    load();
+    return () => { stop = true; window.clearTimeout(timer); };
+  }, [eligible]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     if (!eligible) return;
     const show = () => { api<OnboardState>("/api/tenant/onboard").then((r) => { setS(r); setReopen(true); setOpen(true); }, () => undefined); };

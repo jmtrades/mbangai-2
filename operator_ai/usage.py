@@ -39,6 +39,7 @@ class OutOfCredits(UsageLimit):
     fix = "Top up credits (Credits page) or wait for your monthly allowance to refresh."
     resume_token = ""   # F-002: set by credits.require() when the member's inputs were kept for after a top-up
     def __init__(self, kind, balance, cost):
+        balance = _available(balance) or 0.0
         self.kind, self.used, self.limit, self.balance, self.cost = kind, 0, 0, balance, cost
         Exception.__init__(self, f"You're out of credits ({LABEL.get(kind, kind)} costs {cost:g} credits; balance {balance:g}). "
                                  "Top up on the Credits page, or wait for your monthly allowance to refresh.")
@@ -153,7 +154,7 @@ def record(kind, qty=1, detail="", enforce=False, charge=True):
 # added up and written as ONE ledger row when the answer is finished, capped at the price book's coach_answer_max_credits; anything
 # above the cap is absorbed and noted for the owner. If the run raises, nothing is charged.
 _ONE = contextvars.ContextVar("opai_one_charge", default=None)
-_ONE_LOCK = threading.Lock()
+_ONE_LOCK = threading.RLock()
 ANSWER_MAX_CREDITS = 16.0
 
 def answer_cap():
@@ -210,11 +211,23 @@ def turn_remaining():
     spent = float(box.get("side") or 0) + float(box.get("extra_spent") or 0) + min(_tok_cost(box), float(box.get("cap") or 1e18))
     return max(0.0, round(float(box["budget"]) - spent, 4))
 
+def _available(value):
+    """An empty wallet has no spendable credits. An invalid reading cannot authorise a spend."""
+    import math
+    if value is None or value == "": return 0.0
+    if isinstance(value, bool): return None
+    try: n = float(value)
+    except (TypeError, ValueError, OverflowError):
+        _sw.note("usage.invalid_amount")
+        return None
+    return max(0., n) if math.isfinite(n) else None
+
+
 def turn_reserve(n, what=""):
     """True when the open turn's quote still covers n more credits (and books them on the turn); False: ask the member first."""
     box = _ONE.get()
-    try: n = float(n or 0)
-    except (TypeError, ValueError): _sw.note("usage.turn_reserve"); return False
+    n = _available(n)
+    if n is None: return False
     if box is None or box.get("budget") is None or n <= 0: return True
     with _ONE_LOCK:
         left = turn_remaining()
@@ -230,20 +243,25 @@ def turn_reserve_or_extend(n, what="", available=None):
     figure to check against, so ask first). No open turn budget: always ok (the render's own hold still checks the balance)."""
     if turn_reserve(n, what): return True, ""
     box = _ONE.get()
-    try: n = float(n or 0)
-    except (TypeError, ValueError): return False, "cap"
+    n = _available(n)
+    if n is None: return False, "cap"
     if box is None or box.get("budget") is None or n <= 0: return True, ""
     if available is None:
         try:
             from . import credits
             b = credits.balance() or {}
-            available = float(b.get("available", b.get("balance")))
+            available = b.get("available", b.get("balance"))
         except Exception: _sw.note("usage.turn_reserve_or_extend"); return False, "cap"
+    available = _available(available)
+    if available is None: return False, "cap"
     with _ONE_LOCK:
         new_budget = round(float(box["budget"]) + n, 4)   # the whole render is added on top of the quote, so the reply keeps its own share
         if float(available) + 1e-9 < new_budget: return False, "insufficient"
+        previous = box["budget"]
         box["budget"] = new_budget
-    return (True, "") if turn_reserve(n, what) else (False, "cap")
+        if turn_reserve(n, what): return True, ""
+        box["budget"] = previous
+        return False, "cap"
 
 def turn_side_spent(n):
     """A side spend already settled inside this turn (counted once, not reserved first)."""
@@ -252,10 +270,13 @@ def turn_side_spent(n):
     with _ONE_LOCK: box["side"] = float(box.get("side") or 0) + float(n or 0)
 
 def chat_quick_price():
+    """The short-answer cap is an action price. Keep the old ceiling even if a new book charges more."""
     try:
         from . import price_book
-        return float(price_book.estimate("chat_quick")["credits"])
-    except Exception: _sw.note("usage.chat_quick_price"); return 12.0
+        return min(12.0, float(price_book.action_credits("chat_quick")))
+    except Exception:
+        _sw.note("usage.chat_quick_price")
+        return 0.0   # never guess a price when the active book is unreadable
 
 CHAT_TURN_MAX_CREDITS = 30.0
 
@@ -457,7 +478,7 @@ def billed(name, qty=1, job_id=None, detail=""):
         credits.check(name, qty)
         # sweep t981u: a small action used to run the AI work and only then fail to charge when the balance was short (the result was
         # thrown away and every retry repeated it). Refuse before the work instead.
-        try: avail = float(credits.balance().get("available"))
+        try: avail = _available((credits.balance() or {}).get("available"))
         except Exception: avail = None
         if avail is not None and avail < need: raise OutOfCredits(name, round(avail, 2), need)
     act = {"action": name, "job_id": job_id}

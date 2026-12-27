@@ -119,7 +119,7 @@ export default function VoiceAudio({ modes }: { modes: Record<string, string> })
     if (!sid || rec) return;
     setErr(undefined);
     if (playing || (s && ["recognising", "thinking", "speaking"].includes(s.state))) {   // barge-in: stop the reply now; the upload also tells the server
-      stopPlayback(); api<Session>(`${BASE}/sessions/${sid}/interrupt`, {}).then(setS).catch(() => undefined);
+      stopPlayback(); api<Session>(`${BASE}/sessions/${sid}/interrupt`, {}).then(setS).catch(setErr);
     }
     try { const r = new Recorder(); await r.start(); recorder.current = r; setRec(true); }
     catch (e) { setErr(new Error(`Microphone: ${e instanceof Error ? e.message : String(e)}. Allow the microphone, or type instead.`)); }

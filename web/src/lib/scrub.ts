@@ -13,12 +13,13 @@ const [FN, LN, F2, L2] = [rv("ymerej"), rv("senyah"), rv("nosaj"), rv("neildalf"
 const SOURCE = new RegExp(String.raw`\b(?:${FN}\s+${LN}|${LN}|${FN}\s+ai|${F2}\s+${L2}|${L2}|${rv("hsurc dipar").replace(" ", "\\s+")}|${rv("nived")})(?:'s)?\b|\b${rv("nodolagem")}(?:\s+marketing)?\b|\b${FN}${LN}\.com\b|\b${rv("ijabak")}\b`, "gi");
 /* Our own tunnel hostnames (published member links) are kept as-is: scrubbing them breaks the link. */
 const OWN_HOST = /\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:ts\.net|ngrok(?:-free)?\.(?:app|dev|io))\b/gi;
-export const scrub = (s: string | undefined | null) => {
+const scrubAs = (s: string | undefined | null, name: string) => {
   const hosts: string[] = [];
   const t = (s ?? "").replace(OWN_HOST, (h) => { hosts.push(h); return `\u0002${hosts.length - 1}\u0002`; });
-  return t.replace(BYLINE, "").replace(CLAIM, "the $1").replace(GENERIC, "the $1").replace(NAME, "the programme").replace(SOURCE, "[source]")
+  return t.replace(BYLINE, "").replace(CLAIM, "the $1").replace(GENERIC, "the $1").replace(NAME, name).replace(SOURCE, "[source]")
     .replace(/\u0002(\d+)\u0002/g, (_, i) => hosts[Number(i)]);
 };
+export const scrub = (s: string | undefined | null) => scrubAs(s, "the team");
 /** Server-built citation labels (attribution-v1) already speak in the right brand: only the outside-name pass runs on them. */
 export const sourceOnly = (s?: string | null) => (s ?? "").replace(SOURCE, "[source]");
 /** Citation chips drop the programme prefix the server puts on member labels ("<owner> programme, " / "Programme, " /
@@ -27,15 +28,34 @@ const PROGRAMME_PREFIX = /^(?:MBang programme|Programme),\s*|^Programme library:
 export const shortLabel = (s?: string | null) => sourceOnly(s).replace(PROGRAMME_PREFIX, "").replace(PROGRAMME_PREFIX, "");
 export const hasBanned = (s: string) => { NAME.lastIndex = 0; SOURCE.lastIndex = 0; return NAME.test(s) || SOURCE.test(s); };
 /** The diagnostic engine's wording is written for internal docs; screens speak about "your material" and name no one. */
-export const neutral = (s?: string | null) => scrub((s ?? "")
+/** v6 P1-13: programme references and edit marks are never drawn, for a member or the owner, whatever an older saved chat holds. */
+export const dropInternal = (s: string) => s
+  .replace(/[ \t]*_(?:From|Related)[^_\n]*programme[^_\n]*_/gi, "")
+  .replace(/[ \t]*\[(?:claim removed|cut|rewrite)\s*:[^\]\n]*\]/gi, "");
+const plainWords = (s?: string | null) => dropInternal(s ?? "")
   .replace(/no MBang benchmark/gi, "no benchmark in your material")
   .replace(/\bHis material\b/g, "Your material").replace(/\bhis material\b/g, "your material")
   .replace(/\bHis only\b/g, "The only").replace(/\bhis only\b/g, "the only")
-  .replace(/\b(from )?his SOPs\b/g, "$1the playbook").replace(/\bHis SOPs\b/g, "The playbook"));
+  .replace(/\b(from )?his SOPs\b/g, "$1the playbook").replace(/\bHis SOPs\b/g, "The playbook");
+export const neutral = (s?: string | null) => scrub(plainWords(s));
 /** Owner instance only: "MBang's method" stays as written there. The product name "MBang AI" survives the scrub in every workspace
-    (NAME above), so buyer tenants also read the product name; every other mention of the person is still scrubbed. */
+    (NAME above), so buyer tenants also read the product name; every other mention of the person is still scrubbed. `owner` is true for
+    students and programme members too, so a screen also says whether it may name a source (useStaffSources). Where it may not, it is "the team". */
 const KEEP: [RegExp, string][] = [[/\bMBang AI(?![A-Za-z0-9])/g, "\u0001A\u0001"], [/\bMBang['’]s method(?![A-Za-z0-9])/g, "\u0001M\u0001"]];
 /** Progress and trace lines a member can see. Lesson, SOP, citation and provider names are taken out. */
+// Keep the identity and AI disclosure in old and new conversations. Apply this
+// before laying out prose and before copying a response to the clipboard.
+// A verified link retains its destination. Only its visible label and body
+// copy are rewritten, including when the response came from a saved chat.
+export const visibleLabel = (s: string) => s
+  .replace(/\b(?:gohighlevel|highlevel|ghl)\b/gi, "CRM")
+  .replace(/\b(?:claude|gpt|grok|anthropic|openai|xai|higgsfield|kling|elevenlabs|ffmpeg|whop)\b/gi, "the service");
+
+export const assistantProse = (s: string) =>
+  dropInternal(s).replace(/\s+built on the programme['’]s method\b/gi, "")
+   .replace(/\b(?:the )?programme['’]s method\b/gi, "the approach")
+   .split(/(\]\(https:\/\/[^)\s]+\))/).map((part, i) => i % 2 ? part : visibleLabel(part)).join("");
+
 export const memberProgress = (s?: string | null) => (s ?? "")
   /* 14 Dec real-user round: taking the word out left "Finding the right", and two trace notes read as internal jargon
      ("AI off: ... (s) checked at the cited line.", "Programme method: ... (provenance: method), charged as a coach answer."). */
@@ -56,9 +76,30 @@ export const memberProgress = (s?: string | null) => (s ?? "")
   .replace(/\s+([,.:])/g, "$1")
   .trim();
 
-export const neutralFor = (s: string | undefined | null, owner: boolean) => {
+/** The line as it is drawn. The old trace note names a source; what is shown says what it means for the member. */
+export const progressLine = (s?: string | null) => memberProgress(s).replace("Answered from your programme material.", "Answered from your saved business info.");
+
+export const neutralFor = (s: string | undefined | null, owner: boolean, sources = owner) => {
   if (!owner) return neutral(s);
   let t = s ?? "";
   for (const [rx, tok] of KEEP) t = t.replace(rx, tok);
-  return neutral(t).replace(/\u0001A\u0001/g, "MBang AI").replace(/\u0001M\u0001/g, "MBang's method");
+  return scrubAs(plainWords(t), sources ? "the programme" : "the team").replace(/\u0001A\u0001/g, "MBang AI").replace(/\u0001M\u0001/g, "MBang's method");
 };
+
+// Stored drafts may contain a legacy status as the first line of the answer.
+export function draftText(text: string, legacyLabel: string) {
+  const start = (text || "").trimStart();
+  for (const label of [legacyLabel, "_" + legacyLabel + "._", "**" + legacyLabel + "**"]) {
+    if (start.startsWith(label)) return start.slice(label.length).replace(/^\.?\s*/, "");
+  }
+  return text;
+}
+
+export function offlineStatus(label: string) {
+  return typeof label === "string" && label.startsWith("Built-in version")
+    ? "Draft without AI · no credits used"
+    : "Draft · no credits used";
+}
+
+/** v5 P0-10: working notes about retrieval, citations or models are never drawn, whatever an older saved chat holds. */
+export const PRIVATE_NOTE = /\blayers?:|\bpassages?\b|\blessons?\b|\bcitations?\b|\bprovenance\b|\bmethod notes?\b|\bframework\b|\b[a-z]+_[a-z_]+\b|\/api\//i;

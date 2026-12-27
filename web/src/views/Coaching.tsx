@@ -64,7 +64,7 @@ export default function Coaching({ me }: { me: Me; go: (k: string) => void }) {
   return (
     <>
       <PageHeader title="Coaching"
-        subtitle="Paste one DM, follow-up, video pitch script, profile bio, caption or reminder. Each fix quotes your line, says what's wrong and how to fix it, based on the programme's training. Rules only: nothing is rewritten by AI, sent or posted." />
+        subtitle="Paste one DM, follow-up, video pitch script, profile bio, caption or reminder. Each fix quotes your line, says what's wrong and how to fix it. Rules only: nothing is rewritten by AI, sent or posted." />
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <Card className="xl:sticky xl:top-6">
           <form onSubmit={(e) => { e.preventDefault(); check(text, kind, isDemo); }} className="grid gap-3">
@@ -142,7 +142,7 @@ function ResultView({ r, demo, busy }: { r: Result; demo: boolean; busy: boolean
           ))}
         </ul>
         {r.excluded?.length ? <details className="mt-4 text-[12px] text-muted-foreground"><summary className="cursor-pointer select-none">{r.excluded.length} passage{r.excluded.length > 1 ? "s" : ""} set aside</summary><p className="mt-1">{r.excluded[0].note.replace(/^Not used:\s*/i, "")}</p></details> : null}
-        <p className="mt-4 text-[12px] text-muted-foreground">Rule-based check: no AI used, 0 credits. Fixes are rule-based instructions with short examples.</p>
+        <p className="mt-4 text-[12px] text-muted-foreground">This check uses no credits. Each fix includes a short example.</p>
       </Card>
     </div>
   );

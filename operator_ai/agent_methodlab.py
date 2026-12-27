@@ -172,9 +172,13 @@ _SELF_REF = re.compile(r"^(?:main\s+|new\s+|current\s+)?(?:offer|business|produc
 def _brief(turn, c, user):
     t = turn.user_text or ""
     b = {k: v for k, v in (c or {}).items() if isinstance(v, str) and v.strip() and k not in ("tool",)}
-    for k, v in _kv(t).items(): b.setdefault(k, v)
-    m = re.search(r"\bhooks?\b[^.?!\n]{0,10}\b(?:for|about)\s+(?:my\s+|our\s+)?(.+?)(?:\s+(?:for|aimed at|targeting|to)\s+([^.?!\n,]{3,60}))?(?:[.?!\n,]|$)", t, re.I) or \
-        re.search(r"\bheadlines?\b[^.?!\n]{0,10}\b(?:for|about)\s+(?:my\s+|our\s+)?(.+?)(?:\s+(?:for|aimed at|targeting)\s+([^.?!\n,]{3,60}))?(?:[.?!\n,]|$)", t, re.I)
+    from . import agent
+    prior = [h["text"] for h in reversed(agent._prior_turns(getattr(turn,"tid",None),6)) if h["role"]=="user"]
+    for msg in [t]+prior:
+        for k, v in _kv(msg).items(): b.setdefault(k, v)
+    t = "\n".join([t]+prior)
+    m = re.search(r"\bhooks?\b[^.?!\n]{0,400}?\b(?:for|about)\s+(?:my\s+|our\s+)?(.+?)(?:\s+(?:for|aimed at|targeting|to)\s+([^.?!\n,]{3,60}))?(?:[.?!\n,]|$)", t, re.I) or \
+        re.search(r"\bheadlines?\b[^.?!\n]{0,400}?\b(?:for|about)\s+(?:my\s+|our\s+)?(.+?)(?:\s+(?:for|aimed at|targeting)\s+([^.?!\n,]{3,60}))?(?:[.?!\n,]|$)", t, re.I)
     if m:
         if not _SELF_REF.match(m.group(1).strip()): b.setdefault("topic", m.group(1).strip()[:80])   # "hooks for my offer": the saved offer is the topic, not the word "offer"
         if m.group(2): b.setdefault("audience", m.group(2).strip())
@@ -253,7 +257,7 @@ def t_hooks(turn, sid, c, user):
             return {"tool": "hooks", "final": True, "count": 0}
         r["angles"] = len({h["angle"] for h in r["hooks"]})
     r["count"] = len(r["hooks"])
-    L = [f"## {r['count']} hook{'s' if r['count'] != 1 else ''} for {r['brief']['topic']}", "", f"Who it's for: {r['brief']['audience']}. Every hook names the topic, is 8-14 words and passed the ad compliance check.", ""]
+    L = [f"## {r['count']} hook{'s' if r['count'] != 1 else ''} for {r['brief']['topic']}", "", f"Who it's for: {r['brief']['audience']}.", ""]
     for aid, label in H.ANGLES:
         hs = [h for h in r["hooks"] if h["angle"] == aid]
         if hs: L += [f"### {label}"] + [f"{i}. {h['hook']}" for i, h in enumerate(hs, 1)] + [""]

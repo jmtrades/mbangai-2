@@ -144,6 +144,8 @@ def no_merge_fields(text):
     """P0-7 (fix-all 81b79317): the merge-field part of deslot for queued drafts: a '[First Name]' greeting reads 'Hi there', any
     other bracketed name merge field is removed. Other fill-ins the member completes on purpose ([Booking Link], [PROOF: ...]) stay."""
     if not text or not isinstance(text, str): return text
+    text = re.sub(r"(?i)\{\{?(?:name|date|booking_link)\}?\}|\[(?:first step|top objection|your method in 3 lines|to set)\]", "", text)
+    text = re.sub(r"(?im)^[ \t]*(?:your business|our team)[ \t]*$", "", text)
     if not _NAME_BRACKET.search(text): return text
     t = _NAME_BRACKET.sub(lambda m: (m.group(1) + "there") if m.group(1) else "", text)
     t = re.sub(r"(?<=\S)[ \t]{2,}(?=\S)", " ", t)

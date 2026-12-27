@@ -95,7 +95,7 @@ def _ghl_state():
     try:
         from . import exec_hub as hub
         hub.load_areas(); st = hub.area_status("ghl_full"); return st
-    except Exception: return {"mode": "setup", "connected": False, "label": "GoHighLevel"}
+    except Exception: return {"mode": "setup", "connected": False, "label": "CRM"}
 
 def connection_config(sid, crm, prev=None):
     prev = prev or {}; g = _ghl_state()
@@ -106,7 +106,7 @@ def connection_config(sid, crm, prev=None):
                    "pipeline": ["New lead", "Contacted", "Call booked", "Won", "Lost"], "tags": ["new-lead", f"followup-{sid}"],
                    "field_map": {"name": "firstName + lastName", "email": "email", "phone": "phone", "source": "source"},
                    "workflow": "Enrol new contacts in 'New lead follow-up' (mirrors the steps here)",
-                   "note": "Until it's connected, contacts and enrolments run on the labelled GoHighLevel PRACTICE simulator: nothing reaches a real account."},
+                   "note": "Until it's connected, contacts and enrolments run on the labelled CRM PRACTICE simulator: nothing reaches a real account."},
            "webhook": {"url": wh.get("url") or None, "method": "POST", "content_type": "application/json", "events": ["lead.created", "followup.step_due"],
                        "status": "ready (each delivery waits for your approval)" if wh.get("url") else "needs your webhook URL",
                        "payload_example": {"event": "lead.created", "lead": {"name": "DEMO Sam Example", "email": "sam@example.com", "phone": "", "source": "funnel:<page>"},
@@ -140,9 +140,9 @@ def _md(sid, prof, steps, cfg, trig):
     lines += ["", "## Messages in full", ""]
     for s in steps: lines += [f"### {s['n']}. {s['when']} · {s['ch'].upper()}", *( [f"**Subject:** {s['subject']}"] if s.get("subject") else []), "", s["body"], ""]
     lines += ["## CRM connection", "", f"- **Primary:** {cfg['primary']}",
-              f"- **GoHighLevel:** pipeline {' > '.join(cfg['ghl']['pipeline'])}; tags {', '.join(cfg['ghl']['tags'])}; {cfg['ghl']['note']}",
+              f"- **CRM:** {cfg['ghl']['note']}",
               f"- **Webhook:** POST JSON to {cfg['webhook']['url'] or '(your URL)'} on {', '.join(cfg['webhook']['events'])}",
-              f"- **CSV export:** {cfg['csv']['url']}", "", "Every message and every CRM delivery waits in your approval queue. Nothing goes out on its own."]
+              f"[Download CSV]({cfg['csv']['url']})", "", "Every message and every CRM delivery waits in your approval queue. Nothing goes out on its own."]
     return "\n".join(lines)
 
 def get(sid):
@@ -608,7 +608,7 @@ def h_followup(turn, text, user, tid):
                 try: pend = hub.propose("ghl_full", "enroll", {"contact_ids": [i for i in ids if i], "workflow_name": "New lead follow-up"}, user, tid)
                 except Exception: pend = None
         live = g.get("mode") == "live"
-        ghl_line = (f"**GoHighLevel:** {'LIVE' if live else 'PRACTICE simulator (labelled, nothing reaches a real account)'}. Pipeline {' > '.join(cfg['ghl']['pipeline'])}, tags {', '.join(cfg['ghl']['tags'])}."
+        ghl_line = (f"**CRM:** {'Connected' if live else 'Practice mode. No changes to live accounts'}."
                     + (f" {n_ct} of your leads were added as contacts" + (", and enrolling them in the workflow is waiting for your approval." if pend and pend.get("status") == "awaiting" else ".") if n_ct else ""))
         if pend: 
             try:
@@ -620,10 +620,10 @@ def h_followup(turn, text, user, tid):
              f"**Approval:** every message lands in your approval queue as a draft. Nothing goes out on its own.\n\n"
              + (ghl_line + "\n" if ghl_line else "")
              + f"**Webhook (any other CRM, Zapier or Make):** {('connected to ' + urlparse(wh['url']).hostname + '. Each delivery waits for your approval.') if wh.get('url') else 'set up and waiting for your URL.'}\n"
-             f"**CSV export:** {_abs(s['csv_url'])}\n\n"
+             f"[Download CSV]({s['csv_url']})\n\n"
              + (f"{queued} message drafts for the leads you already have are in your approval queue now.\n\n" if queued else "No leads in your workspace yet, so nothing is queued. The second someone fills in one of your forms, their first message drops into your approval queue.\n\n"))
     need = []
-    if not _ghl_state().get("connected") and cfg["primary"] == "ghl": need.append("your GoHighLevel **Private Integration token** and **Location ID** (use the secure Connect box, not the chat)")
+    if not _ghl_state().get("connected") and cfg["primary"] == "ghl": need.append("your CRM **Private Integration token** and **Location ID** (use the secure Connect box, not the chat)")
     if not wh.get("url"): need.append("your **webhook URL** if you want leads pushed to another CRM (paste it here)")
     if need:
         try:

@@ -38,7 +38,7 @@ def _norm(text):
     t = (text or "").strip().lower()
     t = t.replace("auto-pilot", "autopilot").replace("follow-ups", "followups").replace("follow-up", "followup").replace("follow ups", "followups").replace("follow up", "followup")
     t = re.sub(r"[^\w\s']", " ", t)
-    t = " ".join(t.split())
+    t = re.sub(r"\bad\s+sets?\b", "ads", " ".join(t.split()))   # "pause my ad sets" is about the ads on Meta, same as "pause my ads"
     t = re.sub(r"\b(turn|switch|shut|power)\s+((?:\w+\s+){1,3}?)(off|down|on)\b", r"\1 \3 \2", t)   # "turn it off" -> "turn off it"
     t = re.sub(r"^(autopilot|everything|it all|all|jobs)\s+(off|on)$", lambda m: ("turn " + m.group(2) + " " + m.group(1)), t)
     return " ".join(t.split())
@@ -87,6 +87,14 @@ def parse(text):
     return {"op": op, "area": area, "kill": False, "pause_ads": False}
 
 
+def live_ads(text):
+    """True for "pause my ads" / "stop my campaigns": the ads running on Meta. Naming the job or Autopilot ("pause my ads job") still means
+    the background job (v6 P0-2: a member who asked to pause their ads was told no ads job was running)."""
+    p = parse(text)
+    return bool(p and p["op"] in ("pause", "stop") and p["area"] == "ads" and not p["kill"]
+                and not re.search(r"\b(?:jobs?|auto[\s-]?pilot|automations?|tasks?|goals?|work)\b", str(text), re.I))
+
+
 def is_control(text):
     """True for a control intent or a bare STOP (both are free at 0 credits)."""
     if parse(text): return True
@@ -106,6 +114,8 @@ class _Collect:
 def run_free(text, username):
     """Run a control intent outside chat (L-01): same state change as chat, no model call, no charge. Returns the reply or None."""
     if not parse(text): return None
+    if live_ads(text):   # the ad account is paused from a chat, where the approval card can be shown
+        return "To pause the ads running on Meta, send \"pause my ads\" in a chat. I'll list them there and pause them once you approve. Nothing has changed yet."
     from . import operator_brain
     t = _Collect()
     if not operator_brain.control_turn(t, text, {"username": username}): return None

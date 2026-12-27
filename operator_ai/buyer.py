@@ -308,8 +308,17 @@ def _provision_member(username, password, display, business, via, hint="", after
     except Exception: pass
     return out
 
+def _new_workspace_id(business):
+    # Same business names can collide on a short random suffix. Never reuse a
+    # workspace or repeat provisioning after a partial signup.
+    for _ in range(5):
+        tid = _slug(business)
+        if not tenancy.get(tid): return tid
+    raise HTTPException(409, "Couldn't create a new workspace. Please try again.")
+
+
 def _provision_claimed(username, password, display, business, via, hint="", after=None):
-    tid = _slug(business)
+    tid = _new_workspace_id(business)
     t = tenancy.provision(tid, business, kind="client", kb_scope="own", owner_username=username, owner_password=password, brand=business, by="signup")
     with tenancy.use(t):
         from . import schema
@@ -672,10 +681,10 @@ def reset_verify(request: Request, resp: Response, p: dict = Body(...)):
     if not _pw_ok(password, email):
         _untake_token(row); raise HTTPException(400, "That password is too easy to guess. Mix in a few different characters.")
     t = tenancy.login_tenant(email)
-    if not t or t.get("kind") != "client" or t.get("status") != "active": raise HTTPException(403, "That account isn't available. Ask the programme owner.")
+    if not t or t.get("kind") != "client" or t.get("status") != "active": raise HTTPException(403, "That account isn't available. Ask the workspace owner.")
     with tenancy.use(t):
         u = db.q("SELECT * FROM users WHERE username=? AND demo=0", (email,), one=True)
-        if not u: raise HTTPException(403, "That account isn't available. Ask the programme owner.")
+        if not u: raise HTTPException(403, "That account isn't available. Ask the workspace owner.")
         db.x("UPDATE users SET pw=? WHERE id=?", (auth.hashpw(password), u["id"])); db.x("DELETE FROM sessions WHERE user_id=?", (u["id"],))
         db.audit(email, "password_reset", f"user:{email}", "email_link")
         auth.forget_devices(email)   # B2: a reset also ends every device's way round the account lock
@@ -733,7 +742,7 @@ def reset_password(request: Request, resp: Response, p: dict = Body(...)):
     now = time.time()
     with _RLL:
         fails = [x for x in _RESET_FAILS.get(username, []) if now - x < 3600]; _RESET_FAILS[username] = fails
-        if len(fails) >= 5: raise HTTPException(429, "Too many wrong codes for this username. Try again in an hour or ask the programme owner for a reset code.")
+        if len(fails) >= 5: raise HTTPException(429, "Too many wrong codes for this username. Try again in an hour or ask the workspace owner for a reset code.")
     t = tenancy.login_tenant(username) if username else None
     row = None
     if t and code:
@@ -742,7 +751,7 @@ def reset_password(request: Request, resp: Response, p: dict = Body(...)):
             if r and secrets.compare_digest(r["code_hash"], _h("rc|" + code)) and (not r["expires"] or r["expires"] > now): row = r; break
     if not row or t.get("kind") != "client" or t.get("status") != "active":
         with _RLL: _RESET_FAILS.setdefault(username, []).append(now)
-        raise HTTPException(403, "That email (or username) and recovery code don't match. Check the code you saved at sign-up, or ask the programme owner for a reset code.")
+        raise HTTPException(403, "That email (or username) and recovery code don't match. Check the code you saved at sign-up, or ask the workspace owner for a reset code.")
     if not _pw_ok(password, username):
         raise HTTPException(400, f"Choose a stronger password: at least {PW_MIN} characters, with a few different ones")
     with tenancy.use(t):
@@ -946,11 +955,23 @@ def _write_doc(title, text, src):
     d = _kb_dir()
     if len([x for x in d.glob("*") if x.suffix in (".md", ".txt")]) >= KB_MAX_FILES: raise HTTPException(400, f"Knowledge is limited to {KB_MAX_FILES} documents per workspace")
     from .runtime import scrub
-    text = scrub(text or "").strip()[:KB_MAX_CHARS]
+    if len(text or "") > KB_MAX_CHARS:
+        raise HTTPException(400, f"This document exceeds the {KB_MAX_CHARS:,} character limit. Split it into smaller documents.")
+    text = scrub(text or "").strip()
     if len(text.split()) < 12: raise HTTPException(400, "That's too short to be useful. Add at least a few sentences.")
-    name = _safe_name(title); p = d / name
-    if p.exists(): p = d / _safe_name(f"{title} {secrets.token_hex(2)}")
-    p.write_text(f"# {title}\n\n{text}\n"); db.audit(tenancy.current()["id"], "kb_added", f"kb:{p.name}", f"{src} {len(text.split())} words")
+    base = Path(_safe_name(title)).stem
+    suffix = ""
+    for _ in range(10):
+        p = d / (base[:60 - len(suffix)] + suffix + ".md")
+        try:
+            with p.open("x", encoding="utf-8") as doc:
+                doc.write(f"# {title}\n\n{text}\n")
+            break
+        except FileExistsError:
+            suffix = "_" + secrets.token_hex(4)
+    else:
+        raise HTTPException(409, "That name is already in use. Please choose a different title.")
+    db.audit(tenancy.current()["id"], "kb_added", f"kb:{p.name}", f"{src} {len(text.split())} words")
     return {"ok": True, "name": p.name, "words": len(text.split())}
 
 @router.get("/api/tenant/kb")
@@ -1164,15 +1185,25 @@ def invalidate_overview():
 @router.get("/api/buyers/overview")
 def buyers_overview(u=Depends(OWNER), fresh: bool = False):
     """Members admin: every member workspace with sign-up time, how it joined, last sign-in, credits left and today's AI use (cached 20 s)."""
+    import concurrent.futures
+    from .api_credits import _wallet_stamp
+    tenants = [t for t in tenancy.all_tenants() if t["kind"] == "client" and t["id"] != SAMPLE_TID]
+    try:
+        stamps = [(t["id"], t["status"], t["name"], _wallet_stamp(t)) for t in tenants]
+    except OSError:
+        stamps = None
     with _OV_LOCK:
         generation = _OV["generation"]
-        if not fresh and _OV["v"] and time.time() - _OV["t"] < 20: return _OV["v"]
+        if (not fresh and stamps is not None and stamps == _OV.get("stamps")
+                and _OV["v"] and time.time() - _OV["t"] < 20):
+            return _OV["v"]
     sig = {r["tid"]: r for r in tenancy.reg_exec("SELECT * FROM signups")}
-    rows, day = [], time.time() - 86400
-    for t in tenancy.all_tenants():
-        if t["kind"] != "client" or t["id"] == SAMPLE_TID: continue
+    day = time.time() - 86400
+
+    from . import workspace_kind
+    def read(t):
         r = {"id": t["id"], "name": t["name"], "status": t["status"], "created": t["created"], "via": (sig.get(t["id"]) or {}).get("via", "cli"),
-             "owner": (sig.get(t["id"]) or {}).get("username", ""), "test": tenancy.is_test(t)}   # D3: the owner's list hides these by default
+             "owner": (sig.get(t["id"]) or {}).get("username", ""), "test": workspace_kind.is_test(t)}   # D3: the owner's list hides these by default
         try:
             with tenancy.use(t) if t["status"] == "active" else _null():
                 if t["status"] == "active":
@@ -1190,7 +1221,10 @@ def buyers_overview(u=Depends(OWNER), fresh: bool = False):
                         r["plan_id"] = "unlimited" if b.get("unlimited") else b.get("plan")
                     except Exception: r["credits_left"] = None
         except Exception as e: r["error"] = type(e).__name__
-        rows.append(r)
+        return r
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        rows = list(pool.map(read, tenants))
     rows.sort(key=lambda r: -(r["created"] or 0))
     real = [r for r in rows if not r["test"]]
     out = {"members": rows, "total": len(rows), "last_24h": sum(1 for r in rows if (r["created"] or 0) > day),
@@ -1200,7 +1234,7 @@ def buyers_overview(u=Depends(OWNER), fresh: bool = False):
     # A slow pre-change read must not repopulate the cache after an edit.
     with _OV_LOCK:
         if generation == _OV["generation"]:
-            _OV.update(t=time.time(), v=out)
+            _OV.update(t=time.time(), v=out, stamps=stamps)
     return out
 
 import contextlib as _ctx

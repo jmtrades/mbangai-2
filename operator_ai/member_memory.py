@@ -30,7 +30,7 @@ VALUE = {"conversation": 0, "coaching": 1, "deliverable": 2, "progress": 3, "fac
 PROTECTED_KINDS = ("goal",)
 MEMBER_SAID = ("fact", "preference", "goal", "progress")   # kinds taken from the member's own words; the rest (chat recaps, coaching, deliverables, advice) quote what the assistant wrote
 TOMBSTONE_TTL = 900.0             # seconds a deletion keeps cancelling automatic writes for that key (a long research/agent turn)
-EXPLICIT_SOURCES = ("remembered", "added", "edited", "manual")   # the member said it in so many words: overrides a tombstone and clears it
+EXPLICIT_SOURCES = ("remembered", "added", "edited", "manual", "your feedback")   # the member said it in so many words: overrides a tombstone and clears it
 _READY, _RL = set(), threading.Lock()
 SCHEMA = ["CREATE TABLE IF NOT EXISTS member_memory(id INTEGER PRIMARY KEY, username TEXT NOT NULL, kind TEXT NOT NULL, key TEXT, text TEXT NOT NULL, "
           "source TEXT, thread_id INTEGER, created REAL, updated REAL)",
@@ -141,9 +141,24 @@ def _migrate(user):
         f.rename(f.with_suffix(".json.migrated"))
     except Exception: pass
 
-def _clean(t, n=400): return re.sub(r"\s+", " ", str(t or "")).strip()[:n]
+def _clean(t, n=400):
+    text = re.sub(r"\s+", " ", str(t or "")).strip()
+    if len(text) <= n:
+        return text
+    boundary = text.rfind(" ", 0, n)
+    return text[:boundary].rstrip() + "…" if boundary > 0 else "…"
+
+
+def plain_title(text):
+    from . import member_face
+    text = re.sub(r"\s*\(\[open it\]\([^)]+\)\)", "", str(text or ""), flags=re.I)
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    text = re.sub(r"(?:https?://|/(?:sites|s|api)/)\S+|\[S\d*.*$|[*#\x60]", "", text)
+    text = re.sub(r"(?i)\bprogramme\b","plan",member_face.presentation(text))
+    return text.strip()
 # Policy placeholders / template slots ("[rewrite without an outcome claim]", "[Proof: ...]", "[your niche]") are never member facts.
 PLACEHOLDER = re.compile(r"\[(?:rewrite\b[^\[\]\n]*|proof:[^\[\]\n]*|(?:your|insert|add|enter|client|business|name|niche|price|offer|placeholder|tbd|todo|x)\b[^\[\]\n]{0,60})\](?!\()", re.I)
+SAVED_ONLY = "Saved."
 def echo(t):
     """A member's own saved line, shown back without any result/outcome clause (so the claim filter never turns it into a placeholder)."""
     from . import mbang
@@ -151,10 +166,10 @@ def echo(t):
     m = re.match(r"^([\w ']{1,40}:)\s*(.*)$", t, re.S); lead, body = (m.group(1), m.group(2)) if m else ("", t)
     if not mbang._outcome(t): out = t
     else:
-        keep = [c for c in re.split(r",\s*|;\s*", body) if c.strip() and not mbang._outcome(c)]
+        keep = [c for c in re.split(r",(?!\d{3}(?!\d))\s*|;\s*", body) if c.strip() and not mbang._outcome(c)]
         out = ((lead + " " if lead else "") + ", ".join(keep)) if keep else None
     if out is not None and _guard_keeps(out): return out
-    return (lead[:-1] + " (saved)") if lead else "Saved (shown without the result claim)"
+    return (lead[:-1] + " (saved)") if lead else SAVED_ONLY
 
 def _guard_keeps(line):
     """15 Dec round: "I sell a programme that is guaranteed to earn you $10,000 a month to busy dads" came back as "I sell a programme
@@ -272,6 +287,13 @@ def save(user, kind, text, source="chat", tid=None, key=None, started=None):
     turn was running: `started` = when the turn began). Key/password-like text is refused (ValueError) with an audit line."""
     if not user or kind not in KINDS: raise ValueError("Unknown memory type.")
     ensure(); _migrate(user)
+    if source == "auto":
+        if re.search(r"(?i)\b(?:video|image) render failed\b", text or ""):
+            return None
+        if kind == "deliverable":
+            text = plain_title(_shown(text))
+            if not text:
+                return None
     text = _clean(text, 600 if kind in ("conversation", "coaching") else 300)
     text = scrub(text)
     if text is None: return None   # a policy placeholder / template slot, not something the member said
@@ -303,10 +325,36 @@ def list_(user, kinds=None, limit=500):
     rows = db.q(f"SELECT * FROM member_memory WHERE username=? AND kind IN ({','.join('?' * len(kinds))}) AND {LIVE} ORDER BY updated DESC, id DESC LIMIT ?", (user, *kinds, limit))
     out = []
     for r in rows:   # never surface a template slot (rows saved before the save-time filter)
+        if r["source"] == "auto" and r["kind"] in ABOUT and (scenario(r["text"]) or task_prompt(r["text"])): continue
         x = _row(r); t = scrub(x["text"])
         if t is None: continue
+        if x.get("source") == "auto":
+            if re.search(r"(?i)\b(?:video|image) render failed\b", t):
+                continue
+            t = plain_title(_shown(t))
+            if re.fullmatch(r"dl:\d+", x.get("key") or ""):
+                x["link"] = "#/deliverables?id=" + x["key"][3:]
+            if x["kind"] == "coaching":
+                from . import display_request as _dr
+                t = _dr.coaching_note(t)   # v5 P0-6: notes saved earlier lose source labels and cut-off fragments when read
+            if x["kind"] in ("conversation", "coaching"): t = _own_words(t)
+            if not t.strip(): continue
         x["text"] = x["fact"] = t; out.append(x)
     return out
+
+_ANSWERED = re.compile(r";\s*I answered:\s*(?P<a>.*)$", re.S)
+def _own_words(t):
+    """Item 7: a saved recap keeps no "the material doesn't cover it" line (in any language), provider name or status label. Old rows are cleaned here."""
+    from . import display_request, provider_scrub, source_net
+    m = _ANSWERED.search(t); head, a = (t[:m.start()], m["a"]) if m else (t, "")
+    clean = lambda s: provider_scrub.scrub(source_net.clean(s)) if s.strip() else ""
+    a = clean(" ".join(s for s in re.split(r"(?<=[.!?])\s+", a) if not display_request.status(s))).strip()
+    if not m: return clean(head).strip()
+    return clean(head).strip() + (f"; I answered: {a}" if re.search(r"\w{2}", a) else "")
+
+def _recap(t):
+    """The line shown to the member for one earlier chat: what they asked, never our raw reply."""
+    return _ANSWERED.sub("", t).strip()
 
 def history(user, mid):
     """Every version in the lineage of `mid` (oldest first), superseded ones marked, so a correction can be audited. Only the owner's rows."""
@@ -337,6 +385,14 @@ def edit(user, mid, text):
     nid = _supersede(user, head, text, "edited", None, now, prov={"edited_from": mid, "edited_at": now, "by": user})
     _audit(user, "edit", f"{cur['kind']}:{nid}", json.dumps({"from": mid, "lineage": cur.get("lineage") or cur["id"]}))
     return get(user, nid)
+
+def retire(user, ids, nid):
+    """These older lines are replaced by `nid`: kept as its earlier versions, so they are never used again and are deleted with it."""
+    new = db.q("SELECT id, lineage FROM member_memory WHERE id=? AND username=?", (nid, user), one=True)
+    if not new: return
+    now = time.time()
+    for i in ids:
+        if i != nid: db.x(f"UPDATE member_memory SET superseded_by=?, superseded_at=?, lineage=? WHERE id=? AND username=? AND {LIVE}", (nid, now, new["lineage"] or nid, i, user))
 
 def delete(user, mid):
     """Remove the whole lineage of `mid` (every version) and leave a tombstone for its key, so a write still in flight for that key is
@@ -377,19 +433,43 @@ def _sentences(t):
     t = re.sub(r"\[Attached[^\]]*\][\s\S]*", "", t or "")
     return [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", t) if 6 < len(s.strip()) < 260]
 
-def extract(text):
+_EXAMPLE = re.compile(r"\b(?:hypothetical(?:ly)?|for (?:example|instance)|as an example|(?:test|sample|example) (?:scenario|brief|case)|suppose (?:i|we)|imagine (?:i|we))\b", re.I)
+_THIRD_PARTY = re.compile(r"\b(?:(?:my|our|a|this|the) (?:new |potential )?(?:client|prospect)(?:['’]s)?\b|(?:for|about) (?:a |my |our )?prospect\b)", re.I)
+
+
+def scenario(text):
+    return bool(_THIRD_PARTY.search(text or "") or _EXAMPLE.search(text or ""))
+
+
+# v5 P2-1: "DEMO TEST: Write a 3-step outreach sequence ... always include a CTA" was saved as a standing preference
+_TASK_LABEL = re.compile(r"^\s*(?:(?:demo|test|qa|sample|task|prompt|brief|request)\b[\s:#\d-]*)+(?:[:\-\u2013]\s*)", re.I)
+_TASK_VERB = re.compile(r"^\s*(?:please\s+)?(?:write|build|create|make|draft|design|generate|give|produce|plan|review|analy[sz]e|summari[sz]e)\b", re.I)
+def task_prompt(text):
+    """A labelled test or task prompt: something to do once, never a fact or a preference."""
+    m = _TASK_LABEL.match(text or "")
+    return bool(m and (re.match(r"\s*(?:demo|qa)?\s*test\b", m.group(0), re.I) or _TASK_VERB.match((text or "")[m.end():])))
+
+
+def extract(text, user=None):
     """[(kind, text, key)] picked up from what the member said about themselves. Questions and requests are skipped."""
     out = []
-    if not text or len(text) > 4000: return out
+    if not text or len(text) > 4000 or scenario(text) or task_prompt(text): return out
+    if re.search(r"(?i)\b(?:out of ideas|brainstorm(?:ing)?|(?:I am|I'm|we are|we're|team is) stuck)\b|(?:^|[,.!]\s*)help\b", text):
+        return out
     style_only = None
     for s in _sentences(text):
         if s.endswith("?") or _Q.match(s) or _QMID.search(s) or _secret(s): continue
         for kind, rx in (("goal", R_GOAL), ("progress", R_PROG), ("preference", R_PREF), ("fact", R_MY), ("fact", R_IAM)):
             m = rx.search(s)
             if not m: continue
+            if kind == "goal":   # A6.1: "we want to hit £427K with this for Acme" is Acme's target
+                from . import whose_fact
+                if whose_fact.owner(user, s): break
             frag = _clean(m.group(0).rstrip(" ,;:"), 240)
             key = None
-            if kind == "fact" and rx is R_MY: key = "my " + re.sub(r"\s+", " ", m.group(1).lower())
+            if kind == "fact" and rx is R_MY:   # the same key as a fact the member asked to remember, so one replaces the other
+                from . import memory_facts as _mf
+                key = _mf.own_key(frag) or "my " + _mf.norm(m.group(1))
             if kind == "goal": key = "goal"
             out.append((kind, frag[0].upper() + frag[1:], key)); break
         else:
@@ -403,18 +483,36 @@ def extract(text):
             if style_only and _ms.is_rule(s): out.append(("preference", _clean(s.rstrip(" .,;:!"), 240), None))
     return out[:6]
 
+def _their_figures(reply, said):
+    """A6.1: a recap of our own answer keeps no money figure the member didn't type. Saved, it came back in a later chat as if it were theirs.
+    B8: the same goes for a rate or a count of calls, leads or sales, so an example number never turns into their number."""
+    from . import example_numbers, whose_fact
+    from .turn_evidence import magnitude
+    have = {v for t in said for _, v in whose_fact.figures(t)}
+    typed = {magnitude(n) for t in said for n in re.findall(r"\d[\d,]*(?:\.\d+)?", t or "")}
+    return " ".join(s for s in re.split(r"(?<=[.!?])\s+|\n+", reply or "") if all(v in have for _, v in whose_fact.figures(s))
+                    and not example_numbers._made_up(s, lambda n: magnitude(n) in typed))
+
+
 def _summary(turn):
-    msgs = db.q("SELECT role, text FROM messages WHERE thread_id=? ORDER BY id", (turn.tid,))
+    msgs = db.q("SELECT role, text, meta FROM messages WHERE thread_id=? ORDER BY id", (turn.tid,))
+    from . import member_context
+    msgs = [m for m in msgs if member_context.usable_message(json.loads(m["meta"] or "{}"))]
+    personal = [m for m in msgs if member_context.same_client(json.loads(m["meta"] or "{}"), None)]
+    mixed = len(personal) != len(msgs)
+    msgs = [m for m in personal if not scenario(m["text"])]
     us = [m["text"] for m in msgs if m["role"] == "user" and m["text"]]
     title = (db.q("SELECT title FROM threads WHERE id=?", (turn.tid,), one=True) or {}).get("title") or "Chat"
+    if mixed or scenario(title): title = "Chat"
     first = _clean(re.sub(r"\[Attached[^\]]*\][\s\S]*", "", us[0] if us else turn.user_text or ""), 140)
-    last = _clean(turn.user_text, 140)
-    reply = _clean(re.sub(r"[*#>`_]", "", turn.text or ""), 160)
+    last = _clean(re.sub(r"\[Attached[^\]]*\][\s\S]*", "", us[-1] if us else turn.user_text or ""), 140)   # v5 P2-1: the member's own latest words
+    from . import member_face
+    reply = _clean(_their_figures(member_face.presentation(turn.text or ""), us), 480)
     d = time.strftime("%d %b %Y", time.localtime())
     s = f"Chat \"{_clean(title, 60)}\" ({d}, {len(us)} message{'s' if len(us) != 1 else ''} from you): you asked \"{first}\""
     if last and last != first: s += f"; latest: \"{last}\""
     if reply and not re.match(r"^\W*(?:undefined|null|NaN|None|\[object Object\])?\W*$", reply): s += f"; I answered: {reply}"
-    return s
+    return _own_words(s)
 
 def after_turn(turn, status="done"):
     """Called when a chat turn finishes (agent.Turn.finish). Never raises.
@@ -424,6 +522,7 @@ def after_turn(turn, status="done"):
     turn logs ONE line naming the kinds skipped and the chat, never the text."""
     refused = []
     def _auto(user, kind, text, source="auto", tid=None, key=None):
+        if kind == "deliverable" and scoped: source = PASTED_SOURCE
         try: return save(user, kind, text, source, tid, key)
         except SecretRefused: refused.append(kind)
         except ValueError: pass   # nothing worth keeping (too short): same as before for the extracted facts
@@ -431,28 +530,34 @@ def after_turn(turn, status="done"):
     try:
         u = (turn.user or {}).get("username") if isinstance(turn.user, dict) else None
         if not u or status == "stopped" or not getattr(turn, "tid", None): return
+        from . import member_context
+        if member_context.FOR_CLIENT.get() or getattr(turn, "discard_context", False): return
         txt = getattr(turn, "user_text", "") or ""
+        if scenario(txt): return
         if re.match(r"^\s*(?:remember|forget)\b", txt, re.I): return   # explicit memory commands are handled by agent_memory
         evs = getattr(turn, "events", []) or []
         tools = {e.get("tool") for e in evs if e.get("tool")}
-        pasted = is_pasted(txt, tools)   # t988u live: a pasted call / email / ad under review is someone else's words ("Our programme is 12 weeks, it's $3,000"), never the member's facts
-        for kind, t, key in ([] if pasted else extract(txt)): _auto(u, kind, t, "auto", turn.tid, key)
-        if "coach" in tools and turn.text:
-            refs = []
-            for e in evs:
-                if e.get("t") == "card" and e.get("kind") == "sources":
-                    refs = [_clean(i.get("title") or i.get("file") or "", 60) for i in (e.get("items") or [])][:3]
-            gist = _clean(re.sub(r"\[[A-Z]{1,2}\d+\]|[*#>`_]", "", turn.text), 220)
-            _auto(u, "coaching", f"Coaching ({time.strftime('%d %b %Y')}): you asked \"{_clean(txt, 140)}\". Gist: {gist}" + (f" Lessons: {'; '.join(r for r in refs if r)}." if refs else ""),
+        # A request about a named offer belongs in Past Chats and the Library. Keep
+        # those links discoverable without making them evidence for another chat.
+        scoped = bool(getattr(turn,"scoped_draft",False) or re.search(
+            r"\b(?:draft|write|create|build|rewrite|critique|generate|brainstorm|make me|review this|design|"
+            r"for (?:my |this |a )?(?:client|prospect)|give me \d+ (?:short )?(?:hooks?|headlines?))\b",txt,re.I))
+        pasted = scoped or is_pasted(txt, tools)
+        for kind, t, key in ([] if pasted else extract(txt, u)): _auto(u, kind, t, "auto", turn.tid, key)
+        if "coach" in tools and turn.text and not scoped:
+            from . import member_face, display_request as _dr
+            gist = _dr.gist(member_face.presentation(turn.text))   # v5 P0-6: one whole sentence, or none
+            _auto(u, "coaching", f"Coaching ({time.strftime('%d %b %Y')}): you asked \"{_clean(txt, 140)}\"." + (f" Gist: {gist}" if gist else ""),
                  "auto", turn.tid)
         for e in evs:
             if e.get("t") == "deliverable" and e.get("id"):
-                _auto(u, "deliverable", f"{_clean(e.get('title') or (str(e.get('skill') or 'deliverable').replace('_', ' ').title()), 90)} (deliverable #{e['id']}, /api/mbang/deliverables/{e['id']})",
+                _auto(u, "deliverable", f"{_clean(e.get('title') or (str(e.get('skill') or 'deliverable').replace('_', ' ').title()), 90)}",
                      "auto", turn.tid, key=f"dl:{e['id']}"); continue
             if e.get("t") != "card": continue
             if e.get("kind") == "site" and isinstance(e.get("site"), dict):
                 s = e["site"]; link = ((s.get("published") or {}).get("url")) or s.get("url") or s.get("preview") or (f"/sites/{s['slug']}" if s.get("slug") else "")
-                _auto(u, "deliverable", f"{s.get('kind') or 'Page'}: {_clean(s.get('title') or s.get('name') or s.get('slug') or 'funnel page', 80)} {link}".strip(), "auto", turn.tid,
+                label = "Landing page" if s.get("kind")=="vsl" and "landing" in str((s.get("pages") or [{}])[0]).lower() else s.get("kind") or "Page"
+                _auto(u, "deliverable", f"{label}: {_clean(s.get('title') or s.get('name') or s.get('slug') or 'funnel page', 80)} {link}".strip(), "auto", turn.tid,
                      key="site:" + str(s.get("slug") or link))
             elif e.get("kind") in ("creative_set", "deck_design") and e.get("id"):   # upgrade round D: the new builders write to memory too
                 what = "Ad creative set" if e["kind"] == "creative_set" else "Slide deck design"
@@ -478,12 +583,15 @@ def _score(q, t):
 def relevant(user, text, kinds, k=4, exclude_tid=None, min_hits=1):
     from .agent_memory import _toks
     q = set(_toks(text))
-    rows = [r for r in list_(user, kinds, 800) if not (exclude_tid and r["thread_id"] == exclude_tid and r["kind"] == "conversation")
+    from . import memory_facts
+    rows = [r for r in memory_facts.newest(memory_facts.own(list_(user, kinds, 800)[::-1]))[::-1] if not (exclude_tid and r["thread_id"] == exclude_tid and r["kind"] == "conversation")
             and r.get("source") != PASTED_SOURCE]   # t988u: a chat about someone else's pasted words is never context for an answer
     sc = [(_score(q, r["text"]), r) for r in rows] if q else []
     sc = [x for x in sc if x[0] >= min_hits]
     sc.sort(key=lambda x: (-x[0], -x[1]["at"]))
-    return [r for _, r in sc[:k]]
+    from . import turn_evidence, whose_fact
+    proof = turn_evidence.CURRENT.get(); other = proof.foreign if proof is not None else whose_fact.foreign(user)
+    return [{**r, "text": whose_fact.redact(r["text"], other)} if other else r for _, r in sc[:k]]
 
 RULES_LIMIT = 600   # chars of the prompt budget reserved for the member's own standing rules (opt-outs / limits)
 def constraints(user, limit=8):
@@ -537,6 +645,11 @@ def context_for(user, text, tid=None, limit=1600):
             l = f"- [{c['kind']} #{c['id']}] {c['text'][:200]}"
             if rn + len(l) > min(RULES_LIMIT, limit): break
             rules.append((c["id"], l)); rule_rows.append(c); rn += len(l) + 1
+        from . import member_context
+        if member_context.FOR_CLIENT.get() or scenario(text):
+            if not rules: return empty
+            return {"block": "MEMBER RULES (standing limits only):\n" + "\n".join(l for _, l in rules),
+                    "ids": [i for i, _ in rules], "constraints": [r["text"] for r in rule_rows], "provenance": rule_rows}
         rule_ids = {i for i, _ in rules}
         about = [r for r in relevant(user, text, ABOUT, k=6) if r["id"] not in rule_ids]
         goals = [r for r in list_(user, ["goal"], 2) if r not in about and r["id"] not in rule_ids]
@@ -586,15 +699,33 @@ def _shown(text):
     t = _DL_REF.sub(lambda m: f" ([open it](#/deliverables?id={m.group(1)}))", str(text or ""))
     return t.replace("score None/100", "no score (too little shown to check)")
 
-def recall_answer(user, tid=None):
-    conv = [r for r in list_(user, ["conversation"], 6) if r["thread_id"] != tid][:4]
-    about = list_(user, ABOUT, 8); coach = list_(user, ["coaching"], 2); dls = list_(user, ["deliverable"], 4)
-    if not (conv or about or coach or dls or list_(user, ["recommendation"], 1)): return None
+_SUBJECT = re.compile(r"\b(?:remember|know|recall|have|got|saved|talk(?:ed)?|chat(?:ted)?|discuss(?:ed)?|sa(?:y|id)|do(?:ne)?|time|decid\w+|agree\w*)\b[^?.!\n]{0,40}?\b(?:about|on|regarding|for|with)\s+(?P<s>[^?.!\n]{2,80})", re.I)
+_NO_SUBJECT = re.compile(r"^(?:me|us|it|this|that|them|here|you|my\s+business|our\s+business|last\s+time|today|yesterday|(?:my|our)\s+(?:last|past|previous|earlier)\b.*)\W*(?:please|again|so far)?\W*$", re.I)
+def subject(text):
+    """What a "what do you remember about ..." question is about, or "" when it is about everything."""
+    m = _SUBJECT.search(str(text or "")); s = re.sub(r"\s+", " ", m["s"]).strip() if m else ""
+    s = re.sub(r"\s*\b(?:last|this|the\s+other)\s+(?:time|week|month|chat|session|day)\b|\s*\b(?:yesterday|today|before|earlier|again|please)\b", "", s, flags=re.I).strip()
+    return "" if not s or _NO_SUBJECT.match(s) else s
+
+def recall_answer(user, tid=None, text=""):
+    """`text`: the question. One about a named subject is answered with what is saved about that subject and nothing else (item 7)."""
+    from . import memory_facts
+    from .agent_memory import _toks, items
+    want = subject(text); q = set(_toks(want)) if want else set()
+    fits = lambda r: not q or len(q & set(_toks(_recap(r["text"])))) >= max(1, (len(q) + 1) // 2)
+    n = lambda k: 200 if q else k
+    conv = [r for r in list_(user, ["conversation"], n(6)) if r["thread_id"] != tid and fits(r)][:4]
+    about = [r for r in memory_facts.own(items(user))[::-1] if fits(r)][:8]
+    coach = [r for r in list_(user, ["coaching"], n(2)) if fits(r)][:2]; dls = [r for r in list_(user, ["deliverable"], n(4)) if fits(r)][:4]
+    recs = [r for r in list_(user, ["recommendation"], n(3)) if fits(r)][:3]
+    if not (conv or about or coach or dls or recs): return f"I don't have anything saved about {want}." if q else None
     parts = []
     if about: parts.append("**What you've told me:**\n" + "\n".join(f"- {echo(r['text'])}" for r in about))
-    if conv: parts.append("**Our recent chats:**\n" + "\n".join(f"- {r['text']}" for r in conv))
+    if conv: parts.append("**Our recent chats:**\n" + "\n".join(f"- {_recap(r['text'])}" for r in conv))
     if coach: parts.append("**Recent coaching:**\n" + "\n".join(f"- {r['text']}" for r in coach))
-    if dls: parts.append("**Things I've built for you:**\n" + "\n".join(f"- {_shown(r['text'])}" for r in dls))
-    recs = list_(user, ["recommendation"], 3)
+    if dls:
+        # Chat renders labelled links. Home and the memory list get plain text and the link separately.
+        items = [f"- {_shown(r['text'])}" + (f" [open it]({r['link']})" if r.get("link") else "") for r in dls]
+        parts.append("**Things I've built for you:**\n" + "\n".join(items))
     if recs: parts.append("**My recommendations for you:**\n" + "\n".join(f"- {r['text']}" for r in recs))
     return "\n\n".join(parts) + "\n\nYou can see, edit or delete any of this in your memory settings (Office > Memory)."

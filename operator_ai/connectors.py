@@ -34,7 +34,7 @@ class MetaAdsRead:
         return out
 
 class GHLRead:
-    name, label = "ghl", "GoHighLevel (read-only)"
+    name, label = "ghl", "CRM (read-only)"
     def __init__(self): self.d = _load("ghl_demo.json")
     def verify(self): return {"ok": True, "mode": "fixture", "location": self.d["location"], "scopes": ["contacts.readonly, opportunities.readonly (simulated)"], "go_live": GO_LIVE, "label": self.d["label"]}
     def pipeline(self):
@@ -82,22 +82,22 @@ class MetaLive:
 
 class GHLLive:
     """Read-only LeadConnector v2 reads with the vault Private Integration token."""
-    name, label = "ghl", "GoHighLevel (read-only)"
+    name, label = "ghl", "CRM (read-only)"
     def __init__(self):
         from . import connections
         self.c = connections.get("ghl")
     def _get(self, path, **params):
         from .live import ghl_http, net   # S1: the one guarded GHL chokepoint
         try: r = ghl_http.request("GET", "/" + path, token=self.c["private_token"], location_id=self.c.get("location_id"), params=params, where="connectors")
-        except ghl_http.Refused as e: raise ValueError(f"GHL read refused: {e}") from None
-        except net.LiveError as e: raise ValueError(f"GHL read failed: HTTP {getattr(e, 'status', '?')}") from None
+        except ghl_http.Refused as e: raise ValueError(f"CRM read refused: {e}") from None
+        except net.LiveError as e: raise ValueError(f"CRM read failed: HTTP {getattr(e, 'status', '?')}") from None
         return r.json()
     def verify(self):
         from .live import ghl_http
         expected = self.c["location_id"]
         data = self._get(f"locations/{expected}")
         if not ghl_http.matches_location(data, expected):
-            raise ValueError("GoHighLevel did not confirm this location.")
+            raise ValueError("CRM did not confirm this location.")
         return {"ok": True, "mode": "live", "location": {"id": expected, "name": data["location"].get("name")}}
     def pipeline(self):
         ps = self._get("opportunities/pipelines", locationId=self.c["location_id"]).get("pipelines", [])
@@ -163,14 +163,14 @@ def skill_input(skill):
             if not ins: return {"ad": {}, "ad_text": "", "_source": "Meta Ads (live): no ads in the last 30 days"}
             b = ins[0]; return {"ad": {k: b.get(k) for k in ("impressions", "clicks", "leads", "spend")}, "ad_text": "", "_source": f"Meta Ads (live): {b.get('name')}"}
         if skill == "lead_rescue":
-            if connections.has("ghl"): return {"leads": read("ghl", "contacts", quiet_days=1), "_source": "GHL (live), anonymous ids"}
+            if connections.has("ghl"): return {"leads": read("ghl", "contacts", quiet_days=1), "_source": "CRM (live), anonymous ids"}
             ps = L.prospects(); leads = []
             for p in ps:
                 s = p["stages"]
                 if not s["sent"] or s["closed"] or p["outcome"] == "negative": continue
                 st = "no-show" if s["booked"] and not s["showed"] else "thinking" if s["replied"] and not s["link_sent"] else "went quiet" if not s["replied"] and p["touches"] < 3 and (p["days_quiet"] or 0) >= 3 else None
                 if st: leads.append({"name": p["id"], "notes": "", "days_quiet": p["days_quiet"] or 0, "status": st})
-            return {"leads": leads, "_source": "Live lead tracker + send log (anonymous ids; GHL not connected)"}
+            return {"leads": leads, "_source": "Live lead tracker + send log (anonymous ids; CRM not connected)"}
         if skill == "setter_audit":
             return {"setters": L.setter_audit().get("counts", []), "_source": "Live lead tracker (counts per sender)"}
         raise ValueError("no connector feeds this skill")
@@ -178,6 +178,6 @@ def skill_input(skill):
         best = sorted(read("meta_ads", "insights"), key=lambda a: -(a["impressions"]))[0]
         return {"ad": {k: best[k] for k in ("impressions", "clicks", "leads", "booked", "spend")}, "ad_text": best["text"], "demo": True, "_source": f"Meta Ads fixture: {best['name']}"}
     if skill == "lead_rescue":
-        return {"leads": [{"name": c["name"], "notes": c["notes"], "days_quiet": c["days_quiet"], "status": c["status"]} for c in read("ghl", "contacts", quiet_days=1)], "demo": True, "_source": "GHL fixture contacts"}
-    if skill == "setter_audit": return {"setters": read("ghl", "setters"), "demo": True, "_source": "GHL fixture setters"}
+        return {"leads": [{"name": c["name"], "notes": c["notes"], "days_quiet": c["days_quiet"], "status": c["status"]} for c in read("ghl", "contacts", quiet_days=1)], "demo": True, "_source": "CRM fixture contacts"}
+    if skill == "setter_audit": return {"setters": read("ghl", "setters"), "demo": True, "_source": "CRM fixture setters"}
     raise ValueError("no connector feeds this skill")

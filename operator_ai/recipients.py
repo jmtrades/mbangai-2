@@ -56,7 +56,15 @@ def _stored_contact(name):
     return False
 
 
+def invalid_name(value):
+    s = str(value or "").strip()
+    if EMAIL.fullmatch(s) or PHONE.fullmatch(s) or HANDLE.fullmatch(s): return False
+    return bool(not s or s[0] in "'\"‘“" or "?" in s or len(s.split())>5
+                or re.match(r"(?i)^(?:are you|is your|do you|can you|would you|how to|new lead(?:$|:))",s))
+
+
 def real(r, meta=None):
+    if (meta or {}).get("needs_recipient"): return False
     meta = meta or {}
     if any(meta.get(k) not in (None, "", 0) and not placeholder(meta.get(k)) for k in ("lead_id", "contact_id", "student_id", "registrant_id", "to_email")):
         return True   # the row carries the id / address of who it is for, whatever the display label says
@@ -94,7 +102,33 @@ def problem(row):
     if not is_send(row): return None
     if meta.get("needs_recipient"): return NEEDS
     # a named person or a short id the workspace typed is a recipient; only a placeholder / nobody is refused (the same rule db.enqueue applies)
-    return NEEDS if placeholder(row.get("recipient")) and not real(row.get("recipient"), meta) else None
+    if real(row.get("recipient"), meta): return None
+    return NEEDS if placeholder(row.get("recipient")) or sentence(row.get("recipient")) else None   # v5 P2-1: "Are you an accounting firm" is an opener, not a person
+
+
+_OPENER = re.compile(r"(?i)^\W*(?:are|is|do|does|did|can|could|would|will|have|has|what|why|how|who|when|where|quick question|hi|hey|hello|re:)\b")
+NOBODY = "No recipient yet"
+
+def sentence(r):
+    s = str(r or "").strip()
+    return "?" in s or bool(_OPENER.match(s) and len(s.split()) > 2)
+
+def label(row):
+    """v5 P2-1: who a card says it is for: an address or a name, or 'No recipient yet'. Never a subject line or an opener."""
+    meta = row.get("meta") or {}
+    if isinstance(meta, str):
+        try:
+            import json; meta = json.loads(meta or "{}")
+        except Exception: meta = {}
+    for k in ("to_email", "email", "to"):
+        v = str(meta.get(k) or "").strip()
+        if EMAIL.fullmatch(v): return v
+    s = re.sub(r"^['\"\u2018\u201c]+|['\"\u2019\u201d]+$", "", str(row.get("recipient") or "").strip())
+    if real(s, {k: v for k, v in meta.items() if k == "needs_recipient"}): return s
+    send = is_send(row)
+    if not s or placeholder(s): return NOBODY if send or not s else s
+    if sentence(s) or (send and invalid_name(s)): return NOBODY
+    return s
 
 
 def of_payload(payload):

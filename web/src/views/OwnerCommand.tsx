@@ -137,7 +137,7 @@ export default function OwnerCommand() {
         {NAV.map(([k, l]) => <a key={k} href={`#cc-${k}`} onClick={(e) => { e.preventDefault(); document.getElementById(`cc-${k}`)?.scrollIntoView({ behavior: "smooth" }); }} className="shrink-0 rounded-full px-3 py-1.5 text-[12.5px] text-muted-foreground hover:bg-[color-mix(in_oklab,var(--foreground)_6%,transparent)] hover:text-foreground">{l}</a>)}
       </nav>
       <div className="grid grid-cols-2 gap-x-8 gap-y-6 border-t border-rule pt-7 pb-4 sm:grid-cols-3 lg:grid-cols-6">
-        <Big label="Members" value={fmtN(showTest ? T.members : T.members - (T.test_members || 0))} sub={<>{fmtN(T.real_members)} real · {fmtN(T.demo_members)} demo{T.test_members ? <> · {fmtN(T.test_members)} test{showTest ? "" : " (hidden)"}</> : null}</>} spark={R.signups} />
+        <Big label="Members" value={fmtN(showTest ? T.members : T.real_members)} sub={<>{fmtN(T.real_members)} real · {fmtN(T.demo_members)} demo{T.test_members ? <> · {fmtN(T.test_members)} test{showTest ? "" : " (hidden)"}</> : null}</>} spark={R.signups} />
         <Big label="Active 24h" value={fmtN(T.active_24h)} sub={`${fmtN(T.active_7d)} this week`} />
         <Big label="Chats 24h" value={fmtN(T.chats_24h)} sub={`${fmtN(T.chats)} all time`} spark={R.chats} />
         <Big label="Builds" value={fmtN(T.builds)} sub={`${fmtN(T.funnels)} funnels live`} />

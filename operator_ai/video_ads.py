@@ -67,7 +67,7 @@ def _ff(args, timeout=900, cwd=None):
     return r
 
 # ------------------------------------------------------------------ probe
-def probe(path):
+def probe(path, *, for_placement=False):
     """Streams, duration, size; raises VideoError for the cases the chat explains (not a video, damaged, too short)."""
     p = Path(path)
     if not p.exists(): raise VideoError("That file isn't on disk any more (expired or never finished uploading).", "Attach it again.", "missing")
@@ -86,7 +86,7 @@ def probe(path):
     try: dur = float(j["format"].get("duration") or v.get("duration") or 0)
     except Exception: dur = 0.0
     if dur <= 0: raise VideoError("That video has no length I can read. It may be damaged.", "Export it again as an MP4 and re-upload.", "format")
-    if dur < MIN_SECS: raise VideoError(f"That clip is only {dur:.1f}s, too short to cut into ads.", "Upload a clip of at least 5 seconds (15-90s of you talking works best).", "too_short")
+    if dur < MIN_SECS and not (for_placement and dur >= 1): raise VideoError(f"That clip is only {dur:.1f}s, too short to cut into ads.", "Upload a clip of at least 5 seconds (15-90s of you talking works best).", "too_short")
     w, h = int(v.get("width") or 0), int(v.get("height") or 0)
     rot = 0
     for sd in v.get("side_data_list") or []:
@@ -145,7 +145,7 @@ def xai_words(mp3_path):
                 ch.sent()
                 try:
                     r = httpx.post(f"{voice.BASE}/stt", headers={"Authorization": f"Bearer {llm._load_key()}"}, timeout=600,
-                                   data={"model": voice.STT_MODEL, "language": "en", "filler_words": "true"}, files={"file": ("audio.mp3", f, "audio/mpeg")})
+                                   data={"model": voice.STT_WIRE_MODEL, "language": "en", "filler_words": "true"}, files={"file": ("audio.mp3", f, "audio/mpeg")})
                 except (httpx.ConnectError, httpx.ConnectTimeout) as ex:
                     ch.not_billed(f"connection never established ({type(ex).__name__})"); raise
             if r.status_code >= 500: ch.outcome_unknown(f"HTTP {r.status_code}")

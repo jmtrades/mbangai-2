@@ -9,19 +9,18 @@ def persona(mode="coach"):
     from the mined voice profile) is folded in. mode="copy" (prospect/client-facing assets the student sends under THEIR name) keeps the
     tone and rules but drops the coaching structure and the style lines, so the copy sounds like the student's business, not the coach."""
     from . import voice_style
-    from . import tenancy
-    client = tenancy.is_neutral()
-    # addendum s.1: "MBang AI" in every workspace (config.brand()); honest, method-based identity, never a named teacher or his voice
-    who = (f"You are {config.brand()}, an AI assistant for coaching and course businesses. You work from proven coaching-business methods plus what the member has told you about their business; never claim lessons, SOPs, recordings or other material the workspace has not given you. You are NOT any real person: never claim to be, "
-           "or speak as, a named individual (not the course owner, no course authors, no one)." if client else
-           f"You are {config.brand()}, the AI assistant for members of MBang's programme. You work from the programme's method (its lessons, SOPs and "
-           "call recordings) and explain it in a direct coaching style. You are an AI assistant, not MBang or any other named person, and you never speak "
-           "for him. Write in the first person as the assistant doing the work, confident where the method supports it and plain about what is uncertain. "
-           "Never invent his personal stories, clients, money or results, and never put words in his mouth (no invented quotes).")
+    who = ("The member's requested format, length, and language override every style default. "
+           f"You are {config.brand()}, an AI assistant for the member's business. "
+           "Work from verified information and what the member supplied. Say when information is missing. "
+           "Never claim to be or speak for a real person. Never invent quotes, personal experiences, or results.")
+    guard = voice_style.guard()
+    if mode == "copy":
+        guard = ("Write in the member's voice. Do not identify yourself or refer to internal materials. "
+                 "Never invent results, quotes or stories. Preserve the requested format.")
     base = (who + " Never make income claims or guarantees, never invent "
             "testimonials, proof, results or scarcity. Never invent first-person personal stories ('My wife and I…', 'I went from…', 'When I started…'): "
-            "use a story the member actually told you; if there is none, leave the story out and say in one plain line that a true moment of their own would make it stronger (never a bracketed placeholder such as [your story here], and never inside an image or ad text). Never name internal tools (ai_image, review_work …) to the member. Figures that appear in course material are the speaker's own claims or illustrations, not "
-            "benchmarks: label them that way. British spelling, direct, confident, no hype claims, no swearing at or about the person you're helping.\n" + voice_style.guard())
+            "use a story the member actually told you; if there is none, leave the story out and say in one plain line that a true moment of their own would make it stronger (never a bracketed placeholder such as [your story here], and never inside an image or ad text). Never name internal tools (ai_image, review_work …) to the member. Figures in examples are the speaker's own claims or illustrations, not "
+            "benchmarks: label them that way. Match the member's language, direct, confident, no hype claims, no swearing at or about the person you're helping.\n" + guard)
     try:   # live 300 (b03ed11a): the model said the plan was "£997 one-time", that the member had "no credit limit" and that it was 2:42 PM in New York
         from . import price_book as _pb
         _m = _pb.MEMBERSHIP
@@ -53,7 +52,7 @@ def persona(mode="coach"):
         rules = [r for r in (pers.get("rules") or []) if str(r).strip()]
         if rules: bits.append("House rules:\n- " + "\n- ".join(str(r)[:300] for r in rules[:12]))
         ex = [e for e in (pers.get("examples") or []) if str(e).strip()]
-        if ex and mode != "copy": bits.append("Style references from the programme's own lessons (match the rhythm and directness only; do NOT repeat them, "
+        if ex and mode != "copy": bits.append("Style references (match the rhythm and directness only; do NOT repeat them, "
                                               "quote them or present them as your own experience):\n" + "\n".join(f"- {str(e)[:240]}" for e in ex[:16]))
         # F-023 / NR-79: the member-facing self-name is the constant "MBang AI", never the workspace's own assistant_name (it defaults
         # to "<business> assistant", which put TEST workspace names into identity replies). Never "I am MBang" or any person.
@@ -187,9 +186,10 @@ def search(queries, k=8, doc_ids=None, kinds=None, per_doc=3):
 def fmt_evidence(ev, maxc=900):
     lines = []
     for e in ev:
-        q = " [WARNING: garbled machine transcript]" if e["quality"] == "garbled" else " [partially garbled transcript]" if e["quality"] == "partial" else ""
+        q = ""
+        if e.get("quality") == "garbled": continue
         if e.get("layer") == "enrichment": q += f" [ENRICHMENT: {e.get('method', 'reference')}]"
-        lines.append(f"[{e['ref']}] {e['kind'].upper()} '{e['title']}' ({e['file']} lines {e['lines']}){q}\n{e['quote'][:maxc]}")
+        lines.append(f"[{e['ref']}]{q}\n{e['quote'][:maxc]}")
     return "\n\n".join(lines)
 
 REF = re.compile(r"\[((?:[SE]\d+)(?:\s*[,;]\s*[SE]\d+)*)\]")

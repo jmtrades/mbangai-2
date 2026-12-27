@@ -60,12 +60,15 @@ _QTY = (r"(?:\d+(?:\.\d+)?\s?(?:kg|kgs|kilos?|lbs?|stone|pounds|inches|cm|%|perc
         r"(?:stone|kilos?|pounds|dress sizes?|inches|sizes?)\b)")
 _STORY3 = re.compile(
     r"\b(?:a|one|another|this|that|our)\s+(?:[\w-]+\s+){0,3}" + _PERSON + r"s?,?\s+(?:from|in|out of)\s+(?-i:[A-Z][a-z]+)"
-    r"|\b\d{2}[- ]year[- ]old\b|\b" + _PERSON + r",\s*\d{2}\s*,"
+    r"|\b\d{2}[- ]years?[- ]old\b|\b" + _PERSON + r",\s*\d{2}\s*,"
     r"|\b(?:a|one|another|this|that)\s+(?:[\w-]+\s+){0,3}" + _PERSON + r"s?\s+(?:just like you\s+)?(?:who\s+)?(?:joined|signed up|came to|started|followed|switched|tried|"
     r"decided|took|went from|got the result|got results|got fit|got lean|transformed|recomposed)\b"
     r"|\b(?:he|she)\s+(?:then\s+|finally\s+|just\s+|quickly\s+)?(?:switched|joined|followed|dropped|lost|gained|recomposed|went from|signed up|finished|"
     r"doubled|transformed|is now|now has|became|got (?:fit|lean|leaner|stronger|in shape|his|her))\b"
-    r"|\b(?:dropp?ed|lost|shed|gained|added|put on|recomposed)\b[^.!?\n]{0,30}?" + _QTY +
+    r"|\b(?:average of|lose[sd]?|losing|dropped|lost|shed|shredded|gained|added|put on|recomposed)\b[^.!?\n]{0,30}?" + _QTY +
+    r"|\b(?:went|grew|jumped|dropped|fell|scaled) from\s*[$£€]?\d[\d.,]*[%kKmM]?\s+to\s*[$£€]?\d[\d.,]*[%kKmM]"
+    r"|\b(?:shredded|dropped|lost|lose[sd]?|shed)\s+\d+(?:\.\d+)?%"
+    r"|\b(?:our|my|a) (?:clients?|members?|students?)\b[^.!?\n]{0,45}\b(?:earned|made|generated|closed|added|netted|grew to)\s+[$£€]\d"
     r"|\brecomposed (?:his|her|their) body\b|\bfollowed (?:this|the|our|my) (?:shortcut|system|method|plan|programme|program)\b"
     r"|\b(?:stronger|fitter),\s*leaner\b", re.I)
 _BACK2 = re.compile(r"\bI'd (?:smash|spend|train|try|go|hit|push|beat|quit|start|eat|skip|sit|stay|work|wake|feel)\b|\bonce I (?:saw|realised|realized|figured|understood|learned|learnt|discovered|found)\b"
@@ -86,6 +89,14 @@ _HEAD_BACK = re.compile(r"\bmy (?:own )?(?:story|journey|low point|lowest point|
 
 
 def _norm(x): return (x or "").replace("’", "'").replace("‘", "'")
+
+
+# The app's own arithmetic on the member's figures ("5.25 x $5,000 = $26,250"), set for the turn that shows it. The result is a figure
+# nobody typed, so the price check took it for an invented one and dropped the line (PR 61, B2).
+WORKED = contextvars.ContextVar("claim_check_worked", default="")
+def worked_out(text):
+    """Call before showing a calculation done here (never a model's text): its figures and wording pass the claim check this turn."""
+    WORKED.set((WORKED.get() + "\n" + (text or "")).strip())
 
 
 def _allowed_numbers(profile, member_text):
@@ -133,16 +144,32 @@ def _has_slot(s): return "_(add " in (s or "")
 _SLOT_RE = re.compile(r"_\(add [^)]*\)_")
 
 
+# C1: "the mistake most people make is talking first" is a common habit, not a client's result, and was deleted from every reply. Only with no figure in the sentence.
+_HABIT = re.compile(r"\b(?:mistakes?|errors?|assumptions?|traps?|excuses?|questions?)\s+(?:that\s+)?(?:most|many|so many|lots of)\s+(?:[\w-]+\s+)?" + _WHO + r"\s+(?:actually\s+)?make\b"
+                    r"|\b(?:most|many)\s+(?:[\w-]+\s+)?" + _WHO + r"\s+make\s+(?:(?:this|it|that|things)\s+(?:harder|too\s+\w+|more\s+(?:complicated|difficult))|(?:the\s+same|this|that|one)\s+(?:\w+\s+)?mistakes?)\b", re.I)
+
+
+def _own_offer(n, a, b):
+    from . import copy_proof
+    return copy_proof.own_offer(n, a, b)
+
+
 def _claim(n, ctx):
     """The slot a claim sentence becomes, or None. n has its existing slots removed."""
     if _told(n, ctx["told"]): return None
+    if not re.search(r"[\d$£€%]", n): n = _HABIT.sub(" ", n)
     ex = _EXAMPLE.search(n)
     if ex and _STORY3.search(n[ex.start():]): return RESULT   # "Say something like: 'This busy dad, 38, dropped 9kg…'" is a testimonial
     for rx, lab in ((_BACK, ORIGIN), (_BACK2, ORIGIN), (_RES, RESULT), (_STORY3, RESULT)):
         m = rx.search(n)
-        if m and not _ADVICE.search(n[:m.start()]): return lab
-    if (_GUAR.search(n) or _GUAR2.search(n)) and not ctx["guarantee"] and not _DISCLAIM.search(n) and not n.rstrip().endswith("?"): return GUARANTEE
-    if (_DEAD.search(n) or _DEAD2.search(n)) and not ctx["deadline"]: return DEADLINE
+        if m and not _ADVICE.search(n[:m.start()]) and not (lab == RESULT and _own_offer(n, m.start(), m.end())): return lab
+    # Billing tickets and numeric field labels aren't promises to buyers.
+    guarantees = re.sub(r'(?i)"refunds?"\s*:|\brefund requests?\b', "", n)
+    guarantees = re.sub(r"(?i)\b(?:doesn['’]t|does not|don['’]t|do not)\s+(?:include|mention|offer|cover)\s+(?:a\s+)?refunds?\b", "", guarantees)
+    if (_GUAR.search(guarantees) or _GUAR2.search(guarantees)) and not ctx["guarantee"] and not _DISCLAIM.search(n) and not n.rstrip().endswith("?"): return GUARANTEE
+    scarcity = re.sub(r"""(?i)\b(?:drop|remove|delete|cut|avoid) (?:the )?['"‘“]limited spots!?['"’”]?""", "", n)
+    scarcity = re.sub(r"(?i)\bend on the (?:product|checkout|landing) page\b", "", scarcity)
+    if (_DEAD.search(scarcity) or _DEAD2.search(scarcity)) and not ctx["deadline"]: return DEADLINE
     return None
 
 
@@ -156,6 +183,11 @@ def _sentence(s, ctx, found):
     lab = _claim(bare, ctx)
     if lab:
         found.append(lab); return slot(lab)
+    if not _told(bare, ctx["told"]):   # v5 P1-7: a head-count nobody gave us ("200+ overwhelmed dads", "trusted by 1,000 owners")
+        from . import copy_repair as _cr
+        fixed, whole = _cr.counts(s, ctx["numbers"])
+        if whole: found.append(RESULT); return slot(RESULT)
+        if fixed != s: s, n = fixed, _norm(fixed)
     if _has_slot(n) and not _MONEY.search(n): return s
     if _TOTAL.search(n) and _MONEY.search(n) or _TOTAL.search(n) and re.search(r"\bvalue\b", n, re.I) and re.search(r"\b(?:total|above|over)\b", n, re.I):
         found.append(TOTAL); return slot(TOTAL)
@@ -181,7 +213,7 @@ def check(text, profile=None, member_text="", money=True, mode=None):
     P0-2 (fix-all 81b79317): a slot never sits inside a sentence. See place_slots(): chat/advice drops the sentence, a build puts one
     slot on its own line, prospect-facing text never carries a slot."""
     if not text: return text, []
-    p = profile or {}
+    p = profile or {}; member_text = ((member_text or "") + "\n" + WORKED.get()).strip()
     told = " ".join(str(p.get(k) or "") for k in ("proof", "testimonials", "case_studies", "story", "origin_story", "about")) + " " + (member_text or "")
     ctx = {"told": told.strip(), "numbers": _allowed_numbers(p, member_text),
            "guarantee": _has(p, "guarantee", "guarantee_terms", "refund_policy"),
@@ -199,6 +231,9 @@ def check(text, profile=None, member_text="", money=True, mode=None):
             h = re.match(r"^(\s*#+\s*)(.*)$", line)
             if h and _HEAD_BACK.search(_norm(h.group(2))) and not _told(h.group(2), ctx["told"]):
                 found.append(ORIGIN); out.append(h.group(1) + "Your story " + slot(ORIGIN)); continue
+            if h and not _told(h.group(2), ctx["told"]):   # v5 P1-7: a hook written as a heading carries no invented head-count either
+                from . import copy_repair as _cr
+                line = h.group(1) + _cr.counts(h.group(2), ctx["numbers"])[0]
             out.append(line); continue
         if line.lstrip().startswith("|"):
             out.append("|".join(_line(c, ctx, found) if c.strip() and not re.fullmatch(r"\s*:?-{2,}:?\s*", c) else c for c in line.split("|"))); continue

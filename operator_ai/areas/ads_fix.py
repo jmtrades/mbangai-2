@@ -285,7 +285,7 @@ for _p, (_pause, _scale, _dup, _prac, _strat) in OPS.items():
 
 # ---------------------------------------------------------------- chat
 R_ANALYSE = re.compile(
-    r"\b(?:analy[sz]e|audit|diagnose|review|break ?down|look (?:at|over)|check)\b[^.?!\n]{0,30}\b(?:my |our |the |client'?s? )?(?:\w+ )?(?:ads?|campaigns?|ad accounts?|ad spend|facebook ads|meta ads|google ads|tik ?tok ads)\b"
+    r"\b(?:pull|show|get|analy[sz]e|audit|diagnose|review|break ?down|look (?:at|over)|check)\b[^.?!\n]{0,30}\b(?:my |our |the |client'?s? )?(?:\w+ )?(?:ads?|campaigns?|ad accounts?|ad spend|facebook ads|meta ads|google ads|tik ?tok ads)\b"
     r"|\b(?:bottlenecks?|what'?s (?:wrong|broken|not working) with (?:my|our|the) (?:\w+ )?(?:ads?|campaigns?)|why (?:are|aren'?t|is|isn'?t) (?:my|our|the) (?:\w+ )?(?:ads?|campaigns?) (?:not )?(?:working|converting|performing|getting))\b"
     r"|\bads? (?:analysis|audit|diagnosis|health check)\b", re.I)
 R_BARE_BN = re.compile(r"\bbottlenecks?\b", re.I)
@@ -326,6 +326,9 @@ def chat(X):
             if r["status"] in ("reconnect", "disconnected") or (r["mode"] == "practice" and not r["connected"]):
                 aid = {"meta": None, "google": "google_ads", "tiktok": "tiktok_ads"}[r["platform"]]
                 if aid and r["status"] in ("reconnect", "disconnected"): X.connect_card(turn, aid, user, r.get("message") or "")
+        from .. import turn_evidence
+        live = [r for r in res["platforms"] if r.get("mode") == "live" and r.get("status") in ("ok", "partial", "zero")]
+        turn_evidence.record("ads_analyse", "ok" if live else "empty", live)
         say = res["headline"]
         if res["demo"]:
             say = "DEMO: " + say + " These numbers come from a simulated practice account, not yours. Connect Meta, Google or TikTok and switch it live, and I'll pull your real account the same way."

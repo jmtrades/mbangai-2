@@ -185,7 +185,7 @@ def nudge_text(x):
     code = next((c for c in NUDGE_PRIORITY if c in flags), None); f = flags.get(code, "")
     days = re.search(r"(\d+) days", f); wk = re.search(r"\((\d+)/wk\)", f)
     if code == "gap": return f"{n}, it's been {days.group(1) if days else 'a couple of weeks'} days since your last check-in. Reply with the one thing in the way this week and we fix that first. Simple."
-    if code == "show": return f"{n}, your calls are booking but not all showing. Make sure the short pre-call video from the confirmation-page lesson is live before the next one. Reply 'done' when it is."
+    if code == "show": return f"{n}, your calls are booking but not all showing. Make sure the short pre-call video on your confirmation page is live before the next one. Reply 'done' when it is."
     if code == "outreach": return f"{n}, outreach was {wk.group(1) + ' this week' if wk else 'light this week'}. Block 45 minutes tomorrow morning for one focused, value-first outreach session. Reply 'sent' when it's done. Let's go."
     if code == "stall": return f"{n}, a few weeks without a new client usually means one step is stuck. Send your last 7 days of numbers and we'll find the bottleneck together."
     if code == "mood": return f"{n}, sounds like a heavy week. Grab 15 minutes with your coach before Friday; the goal is one small win, not a perfect week. You've got this."

@@ -1,3 +1,5 @@
+import { tell, refreshFailed, shareFailed, copyTextToClipboard } from "@/components/ActionNotice";
+import { PhotoPlacement } from "./PhotoPlacement";
 import { FunnelConnections } from "./FunnelConnections";
 /* vslfn: the done-for-you VSL funnel. The intake card (one form, prefilled; only the first four answers needed) and the funnel card:
    phone preview, quality check with fixes, one "Approve & go live" tap, then the live link (Open / Copy / Share), the lead inbox and the
@@ -42,7 +44,7 @@ export function VslIntakeCard({ c, onReply }: { c: Any; onReply?: (t: string) =>
             <input className={input} value={v[f.key]} placeholder={f.ph} onChange={(e) => setV({ ...v, [f.key]: e.target.value })} aria-label={f.label} /></label>))}
       </div>
       <details className="mt-3 rounded-[10px] border border-border/70 px-3 py-2 text-[12.5px]">
-        <summary className="cursor-pointer text-muted-foreground">Optional: who it's not for, real results, booking link, video (defaults are fine)</summary>
+        <summary className="cursor-pointer text-muted-foreground">Business name, audience fit, results, booking link and video</summary>
         <div className="mt-2 grid gap-3">
           {rest.map((f) => (
             <label key={f.key} className="grid gap-1"><span className="text-muted-foreground">{f.label}</span>
@@ -65,11 +67,11 @@ export interface Funnel { slug: string; title: string; brand: string; demo: bool
   qa: Qa; todo: { key: string; label: string }[]; copy: Any; script: { short: { n: number; section: string; say: string }[]; long: { n: number; section: string; say: string }[] } | null;
   stats: { applications: number; qualified: number; booked: number; owner_reported?: number }; embed: { button: string; link: string; iframe: string | null } | null; download: string; script_txt: string }
 
-function copyText(t: string, done: () => void) { navigator.clipboard?.writeText(t).then(done).catch(() => null); }
+function copyText(t: string, done: () => void) { copyTextToClipboard(t, done); }
 
 export function LiveBar({ url }: { url: string }) {
   const [cp, setCp] = React.useState(false);
-  const share = () => (navigator.share ? navigator.share({ url }).catch(() => null) : copyText(url, () => setCp(true)));
+  const share = () => (navigator.share ? navigator.share({ url }).catch(shareFailed) : copyText(url, () => setCp(true)));
   return (
     <div data-testid="vsl-live" className="flex flex-wrap items-center gap-2 rounded-[12px] border border-ok/30 bg-ok/[0.06] px-4 py-3">
       <Check size={16} className="text-ok" /><span className="text-[13.5px] font-semibold">Your funnel is live</span>
@@ -86,7 +88,7 @@ export function VslFunnelCard({ c }: { c: Any }) {
   const [busy, setBusy] = React.useState(""); const [err, setErr] = React.useState(""); const [tab, setTab] = React.useState<"setup" | "leads" | "script" | "share" | "">("");
   const [rev, setRev] = React.useState(0);
   const [view, setView] = React.useState<"phone" | "desktop">("phone"); const [page, setPage] = React.useState("watch");
-  React.useEffect(() => { api<Funnel>(`${API}/${f.slug}`).then((r) => { if (r && Array.isArray(r.pages)) setF(r); }).catch(() => null); }, [f.slug]);
+  React.useEffect(() => { api<Funnel>(`${API}/${f.slug}`).then((r) => { if (r && Array.isArray(r.pages)) setF(r); }).catch(() => refreshFailed("Showing the saved funnel. Reopen it to check for updates.")); }, [f.slug]);
   const run = async (k: string, p: () => Promise<Funnel>) => { setBusy(k); setErr(""); try { const r = await p(); if (r && Array.isArray(r.pages)) setF(r); else setF((o) => ({ ...o, ...(r as Partial<Funnel>), pages: o.pages })); } catch (e) { setErr((e as Error).message); } finally { setBusy(""); setRev((x) => x + 1); } };
   const live = !!f.live_url; const qa = f.qa;
   const src = ((f.pages ?? []).find((p) => p.key === page)?.url ?? f.preview);
@@ -95,6 +97,7 @@ export function VslFunnelCard({ c }: { c: Any }) {
       <div className="px-5 pt-4">
         <p className={eyebrow}>VSL funnel{f.demo ? " · demo" : ""} · 5 pages · hosted for you</p>
         <p className="mt-1 text-[15px] font-semibold">{f.title}</p>
+        {!live && <PhotoPlacement key={f.slug} target={`site:${f.slug}`} disabled={!!busy} onSaved={() => {setPage("watch");setRev(n=>n+1);}} />}
         {live && <div className="mt-3"><LiveBar url={f.live_url} /></div>}
       </div>
       <div className="grid gap-4 px-5 py-4 md:grid-cols-[minmax(0,300px)_1fr]">
@@ -198,9 +201,9 @@ function Setup({ f, busy, run }: { f: Funnel; busy: string; run: (k: string, p: 
 
 function Leads({ slug }: { slug: string }) {
   const [d, setD] = React.useState<{ leads: Lead[]; statuses: string[]; note: string } | null>(null);
-  const load = React.useCallback(() => api<{ leads: Lead[]; statuses: string[]; note: string }>(`${API}/${slug}/leads`).then(setD).catch(() => null), [slug]);
+  const load = React.useCallback(() => api<{ leads: Lead[]; statuses: string[]; note: string }>(`${API}/${slug}/leads`).then(setD).catch(() => refreshFailed("Could not load leads. Reopen the list to try again.")), [slug]);
   React.useEffect(() => { load(); const t = setInterval(load, 20000); return () => clearInterval(t); }, [load]);
-  const set = (tok: string, p: Record<string, unknown>) => api(`${API}/${slug}/leads/${tok}`, p).then(load).catch(() => null);
+  const set = (tok: string, p: Record<string, unknown>) => api(`${API}/${slug}/leads/${tok}`, p).then(load).catch(() => tell("Could not update this lead. Refresh it before trying again."));
   if (!d) return <div className="border-t border-border/70 px-5 py-4"><Loader2 size={14} className="animate-spin" /></div>;
   return (
     <div data-testid="vsl-leads" className="border-t border-border/70 px-5 py-4 text-[12.5px]">
@@ -269,7 +272,7 @@ export function VslBuildCard({ onBuilt }: { onBuilt?: () => void }) {
     <form data-testid="vsl-build" className={cn(card, "px-5 py-4")} onSubmit={(e) => { e.preventDefault(); go(); }}>
       <p className={eyebrow}>Build a VSL funnel</p>
       <div className="mt-2 grid gap-3 sm:grid-cols-2">
-        {f("offer", "What do you sell?", "e.g. a 12-week 1:1 fat-loss coaching programme")}{f("price", "What does it cost?", `e.g. ${example("3,000")}`)}
+        {f("offer", "What do you sell?", "e.g. a 12-week 1:1 fat-loss coaching")}{f("price", "What does it cost?", `e.g. ${example("3,000")}`)}
         {f("who", "Who is it for?", "e.g. busy dads over 35")}{f("result", "What result do they get?", "e.g. lose 10 kg in 12 weeks")}
       </div>
       <CostLines className="mt-3" items={[{ key: "funnel_build", label: "VSL funnel", note: "script, every page, the emails and follow-ups" }]} />

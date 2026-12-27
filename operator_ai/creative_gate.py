@@ -85,9 +85,40 @@ def check(path, kind, aspect=None, job_status=None, **mins):
     if size < (50_000 if kind == "image" else 200_000): reasons.append(f"file too small ({size} bytes)")
     r, st = (check_image(p, aspect, mins.get("min_long")) if kind == "image" else check_video(p, aspect, mins.get("min_short"), mins.get("min_dur")))
     reasons += r; stats.update(st)
+    if kind == "video" and mins.get("cinema_delivery"):
+        if (st.get("width"), st.get("height")) != (3840, 2160):
+            reasons.append("The finished video was not 4K widescreen.")
+        if abs(st.get("duration", 0) - 15) > 0.5:
+            reasons.append("The finished video was not 15 seconds long.")
+    if kind == "video" and mins.get("require_audio") and not reasons:
+        from . import video_long
+        try:
+            audible = video_long._audible(p)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            audible = False
+        if not audible:
+            reasons.append("The requested audio was missing or silent.")
     return {"ok": not reasons, "reasons": reasons, "stats": stats}
 
-def run_with_retries(generate, kind, aspect=None, profile=None, base_extra=None, mins_extra=None, max_retries=None):
+def lift_video(path, min_short):
+    """v5 P0-9: a finished 720p clip is brought up to the locked 1080 px short side before the check, so it is never rejected and
+    rendered (and paid for) again. The minimum itself is unchanged; anything smaller, or a failed upscale, still meets the gate as it is."""
+    p = Path(path) if path else None
+    if p is None or not p.is_file() or not min_short or min_short > 1080 or not shutil.which("ffmpeg") or not shutil.which("ffprobe"): return path
+    out = p.with_name(p.stem + "_up.mp4")
+    try:
+        from . import video_long
+        v = video_long.probe(p)[0]; w, h = int(v["width"]), int(v["height"])
+        if not 700 <= min(w, h) < min_short: return path
+        k = min_short / min(w, h); W, H = (2 * round(x * k / 2) for x in (w, h))
+        subprocess.run([*_NICE, "ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(p), "-map", "0:v:0", "-map", "0:a?", "-vf", f"scale={W}:{H}:flags=lanczos",
+                        "-c:v", "libx264", "-preset", "fast", "-crf", "16", "-pix_fmt", "yuv420p", "-c:a", "copy", "-threads", "2", "-movflags", "+faststart", str(out)],
+                       check=True, capture_output=True, timeout=600)
+        out.replace(p)
+    except (OSError, ValueError, KeyError, StopIteration, subprocess.SubprocessError): out.unlink(missing_ok=True)
+    return path
+
+def run_with_retries(generate, kind, aspect=None, profile=None, base_extra=None, mins_extra=None, max_retries=None, *, finish_still=None, source_aspect=None):
     """generate(params) -> (path, job_status, job_id). Tries locked params, then each retry-ladder step (max_retries).
     Returns {"ok": True, "path", "attempts"} or an honest {"ok": False, "attempts": [...reasons...]} without any file.
     26 Nov member renders: base_extra pins the approved tier (image 2k/high, presenter sound on), mins_extra the gate minimums that
@@ -95,6 +126,8 @@ def run_with_retries(generate, kind, aspect=None, profile=None, base_extra=None,
     q = C.HIGGSFIELD_QUALITY; base = C.locked(kind, aspect, profile) if kind == "video" else C.locked(kind, aspect); attempts = []
     if base_extra: base = {**base, **base_extra}
     mins = {"min_short": C.VIDEO_PROFILES[base["profile"]]["min_short_side"]} if kind == "video" else {}
+    if kind == "video" and base.get("duration") in (3,4):
+        mins["min_dur"] = base["duration"] - .25
     if mins_extra: mins.update(mins_extra)
     ladder = [{}] + q[kind]["retry_ladder"][: q["max_retries"] if max_retries is None else max(0, int(max_retries))]
     for step in ladder:
@@ -103,9 +136,54 @@ def run_with_retries(generate, kind, aspect=None, profile=None, base_extra=None,
         except Exception as e:
             if getattr(e, "abort", False): raise
             attempts.append({"params": params, "ok": False, "reasons": [f"generation error: {type(e).__name__}: {str(e)[:120]}"]}); continue
-        g = check(path, kind, params["aspect_ratio"], status, **mins)
+        if kind == "video": path = lift_video(path, mins.get("min_short"))
+        g = check(path, kind, source_aspect or params["aspect_ratio"], status, **mins)
+        if g["ok"] and finish_still:
+            try:
+                path = finish_still(path)
+            except Exception:
+                g.update(ok=False, reasons=["The artwork did not pass placement checks."])
         attempts.append({"params": params, "job_id": jid, **g})
         if g["ok"]: return {"ok": True, "path": str(path), "job_id": jid, "attempts": attempts}
         try: Path(path).unlink()
         except (OSError, TypeError): pass
     return {"ok": False, "attempts": attempts, "message": f"{kind} failed the quality gate after {_pl.n(len(attempts), 'attempt')}; nothing returned"}
+
+
+def safe_ad_lines(plan):
+    from . import ad_compliance
+    text = " ".join(plan.get(k) or "" for k in ("headline","sub","cta")).strip()
+    return not text or not any(x["severity"] == "high" for x in ad_compliance.check(text)["issues"])
+
+
+def _letterboxed(im):
+    from PIL import ImageStat
+    gray = im.convert("L").resize((100, 100))
+    # Only reject paired, solid black margins with an abrupt lighter interior.
+    for frame in (gray, gray.rotate(90)):
+        def level(a, b, frame=frame):
+            return ImageStat.Stat(frame.crop((a, 0, b, 100))).mean[0]
+        if max(level(0, 4), level(96, 100)) < 3 and min(level(10, 25), level(75, 90)) > 40:
+            return True
+    return False
+
+
+def check_static(path, plan, report):
+    """The base still already passed check(). Audit the final pixels and actual draw calls separately."""
+    from .static_ad import SIZES
+    from PIL import Image
+    with Image.open(path) as im:
+        im.load()
+        if im.size != SIZES[plan["aspect"]] or _blank(im)[0] or _letterboxed(im):
+            raise ValueError("Incorrect placement or empty creative.")
+    if len(plan["headline"])>90 or not safe_ad_lines(plan):
+        raise ValueError("Unsafe ad copy")
+    l,t,r,b = report["safe"]
+    actual = {}
+    for item in report["items"]:
+        x,y,x2,y2 = item["bounds"]
+        if not (l<=x<x2<=r and t<=y<y2<=b and item["contrast"]>=4.5):
+            raise ValueError("Type outside placement or low contrast.")
+        actual[item["field"]] = " ".join(item["text"].split())
+    if actual != {k:" ".join(plan[k].split()) for k in ("headline","sub","cta") if plan.get(k)}:
+        raise ValueError("The displayed copy differs from the approved words.")

@@ -51,10 +51,13 @@ def _removed(user, name):
 def _entity_add(t):
     """'Add new DEMO Northstar Mindset Coaching fictional demo no website' -> the business, not the whole instruction.
     Only that shape: an add of a named demo business. 'Add a row to Airtable' and 'add X to Mailchimp' stay their own tools."""
+    from .. import intent_gate
+    if intent_gate.inline(t) or re.match(r"(?i)^\s*add (?:a |an )?(?:note|reminder|fact|preference)\b", t): return None
     if not re.match(r"^\s*(?:please\s+)?(?:add|save|onboard)\b", t or "", re.I): return None
     if not re.search(r"\b(?:fictional|demo|no website|without a website)\b", t, re.I): return None
     if re.search(r"\b(?:invoice|mailchimp|airtable|ghl|row|table|tagged|tag|list|headline|hook|email|script|page|funnel|ad|post)\b", t, re.I):
         return None
+    if re.search(r"\b(?:to|in|into|on|onto)\s+(?:my\s+|the\s+|our\s+)?(?:team|staff)?\s*(?:directory|team|staff|pipeline|calendar|diary)\b", t, re.I): return None   # it names another place to add to: "demo" is only part of the name
     try:
         from ..deep_research import parse_target
         ent = parse_target(t)

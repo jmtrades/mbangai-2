@@ -111,9 +111,11 @@ def _whop_packs():
         return []
 
 def _whop_view():
-    """3 Dec 2026: the Whop embedded checkout links for this workspace (None while fulfilment isn't ready)."""
+    """Checkout links for the selected provider. A failed lookup must not switch stores."""
+    provider = "commas"
     try:
         from . import whop_billing
+        provider = whop_billing.provider()
         t = tenancy.current()
         view = whop_billing.view(t["id"] if t and tenancy.is_client() else None)
         if view["provider"] == "commas" and t and tenancy.is_client():
@@ -121,7 +123,7 @@ def _whop_view():
             view["pending"] = {k: link for k in ("credits", "video")
                                if (link := commas_billing.recent_order(t["id"], k))}
         return view
-    except Exception: return {"provider": "whop", "open": False, "monthly_url": None, "yearly_url": None, "yearly_open": False}
+    except Exception: return {"provider": provider, "open": False, "monthly_url": None, "yearly_url": None, "yearly_open": False}
 
 
 def _whop_claim():
@@ -333,10 +335,26 @@ def billing_summary(u=Depends(R("usage"))):
     if not credits._charged(): return {"charged": False, "message": "This workspace isn't charged credits."}
     from . import billing_view, price_book as _pbm
     _m = _pbm.MEMBERSHIP
-    return {**billing_view.summary(), "paid_open": _paid_open(), "currency": credits.currency(),  # C3 / F-004
+    checkout = _whop_view()
+    term = None
+    if checkout["provider"] == "commas" and tenancy.is_client():
+        from . import commas_billing
+        term = commas_billing.sync(tenancy.current()["id"])
+    summary = billing_view.summary()
+    if term:
+        # A Commas buyer has no card-processor subscription ID. Without this
+        # state the UI mistakes paid accounts for complimentary access.
+        summary["state"] = "canceled_pending" if term["closed"] else "active"
+        summary["subscription"] = {"linked": True, "status": summary["state"], "renews": term["expires"]}
+        if term.get("trial"):
+            import time
+            ends = time.strftime("%d %b %Y", time.gmtime(term["expires"]))
+            summary["trial"] = {"ends": term["expires"], "monthly": _m["monthly"],
+                                "line": f"Free trial, ends {ends}, then {_m['symbol']}{_m['monthly']:,}/month"}
+    return {**summary, "paid_open": _paid_open(), "currency": credits.currency(),  # C3 / F-004
             "membership": {"label": _m["label"], "monthly": _m["monthly"], "yearly": _m["yearly"], "symbol": _m["symbol"],
                            "included_credits": _pbm.membership_included_credits(_m), "credits_line": _pbm.membership_credits_line(_m),
-                           "line": _pbm.membership_price_line(_m), "checkout": _whop_view()}}
+                           "line": _pbm.membership_price_line(_m), "checkout": checkout}}
 
 @router.get("/api/credits/auto-refill/consent")
 def auto_refill_consent(pack: str = "pack_1k", u=Depends(R("usage_admin"))):
@@ -501,7 +519,41 @@ def owner_revshare(period: str, format: str = "json", u=Depends(R("usage_admin")
     return M.revshare(period)
 
 # ------------------------------------------------------------------ platform owner
+_SUMMARIES = {}
+
+
+def _wallet_stamp(t):
+    # The WAL may change without a checkpoint. Include both files to invalidate
+    # across workers, including after grants, holds and refunds.
+    path = tenancy.db_path(t)
+    def stamp(p):
+        try:
+            st = p.stat()
+            return st.st_ino, st.st_mtime_ns, st.st_size
+        except FileNotFoundError:
+            return None
+    return stamp(path), stamp(path.with_name(path.name + "-wal"))
+
+
 def _credits_row(t):
+    import time
+    key = (t["id"], str(tenancy.db_path(t)), t.get("name"), t.get("status"))
+    try:
+        before = _wallet_stamp(t)
+    except OSError:
+        return _read_credits_row(t)
+    cached = _SUMMARIES.get(key)
+    if cached and before[0] and cached[0] == before and time.monotonic() < cached[1]:
+        return dict(cached[2])
+    row = _read_credits_row(t)
+    if before[0] and "balance" in row and (row.get("cycle_end") or 0) > time.time()+15:
+        if len(_SUMMARIES) > 4096:
+            _SUMMARIES.clear()
+        _SUMMARIES[key] = before, time.monotonic()+15, dict(row)
+    return row
+
+
+def _read_credits_row(t):
     if t.get("status") != "active":
         return {"tenant": t["id"], "name": t.get("name") or t["id"], "status": t.get("status")}
     try:
@@ -515,7 +567,8 @@ def _credits_row(t):
 @router.get("/api/owner/credits")
 def all_credits(u=Depends(R("usage_admin"))):
     _owner_only()
-    tenants = [t for t in tenancy.all_tenants() if not t.get("legacy") and t.get("kind") == "client"]
+    from .buyer import SAMPLE_TID
+    tenants = [t for t in tenancy.all_tenants() if not t.get("legacy") and t.get("kind") == "client" and t["id"] != SAMPLE_TID]   # B10: the same rows as the Members list
     if len(tenants) <= 1:
         out = [_credits_row(t) for t in tenants]
     else:

@@ -1,6 +1,6 @@
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useAsync, useIsDemo } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, LoadingBlock, useAsync, useIsDemo } from "@/components/ui";
 import { canOpenSetupWizard, openSetupWizard } from "@/components/Welcome";
 import { DATA_COPY, PendingDelete, type Pending } from "@/components/DeletionRequests";
 import { PersonaliseCard } from "@/components/Personalise";
@@ -36,7 +36,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
   const [busy, setBusy] = React.useState(false);
   React.useEffect(() => { if (st.data) setForm(st.data); }, [st.data]);
   if (st.error) return <><PageHeader title="Settings" />{limits}<ErrorBox error={st.error} /></>;
-  if (!form || !st.data) return <><PageHeader title="Settings" />{limits}<Skeleton className="h-96" /></>;
+  if (!form || !st.data) return <><PageHeader title="Settings" />{limits}<LoadingBlock label="Loading settings…" /></>;
 
   const orig = st.data;
   const wsum = Object.values(form.lead_weights).reduce((a, b) => a + (Number(b) || 0), 0);
@@ -86,7 +86,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
           {form.warm_threshold >= form.hot_threshold && <p className="mt-3 text-[12.5px] text-bad">The warm score must be lower than the hot score.</p>}
         </Card>
         {!_.me.tenant && _.me.user.role === "owner" && <Card data-testid="source-names-setting">
-          <CardHeader title="Source names on owner pages" subtitle="Your knowledge, Knowledge import, Owner console and Live. When off, these pages say “Library source A”, “Library source B” and so on instead of the real source names. Members never see source names either way." />
+          <CardHeader title="Show where your knowledge came from" subtitle="On your own pages: Your knowledge, Knowledge import, Owner console and Live. When off, they say “Library source A”, “Library source B” and so on instead of the real names. Members never see source names either way." />
           <label className="flex items-center gap-2 text-[13.5px]"><input type="checkbox" checked={form.show_source_names !== false} onChange={(e) => set("show_source_names", e.target.checked)} />Show source names on my owner pages</label>
         </Card>}
         <div className="sticky bottom-0 z-[2] -mx-1 flex flex-wrap items-center gap-3 rounded-[14px] bg-background/95 px-1 py-3">

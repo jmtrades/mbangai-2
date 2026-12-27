@@ -178,6 +178,31 @@ def _save_notes(o, cid, prof):
     db.x("UPDATE client_profiles SET profile=json_set(profile, '$.notes', json(?)), updated=? WHERE owner=? AND id=?",
          (json.dumps(prof.get("notes", [])), time.time(), o, cid))
 
+def feedback_note(user, cid, mid, text):
+    """Replace or withdraw only this answer's preference. Never resolve a name or evict a manual note."""
+    from contextlib import closing
+    _init()
+    owner = _who(user)
+    if text and _secret(text): return False
+    with closing(db.conn()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("SELECT profile FROM client_profiles WHERE owner=? AND id=? AND status='active'",
+                           (owner, cid)).fetchone()
+        if not row: return False
+        p = json.loads(row["profile"])
+        before = p.get("notes") or []
+        notes = [n for n in before if n.get("feedback_message") != mid]
+        now = time.time()
+        if text:
+            notes.append({"at": now, "text": text, "source": "feedback", "by": owner, "feedback_message": mid})
+        if notes == before: return True
+        if text and (len(notes) > MAX_NOTES or len(json.dumps({**p, "notes": notes})) > PROFILE_BYTES):
+            return False
+        conn.execute("UPDATE client_profiles SET profile=json_set(profile,'$.notes',json(?)), updated=? WHERE owner=? AND id=?",
+                     (json.dumps(notes), now, owner, cid))
+        return True
+
+
 def add_note(user, key, text):
     o = _who(user); c = _get(o, key)
     if not c: raise KeyError(key)
@@ -380,6 +405,18 @@ def attach_dossier(user, key, brief, sources=None):
     add_history(user, c["id"], "research", "Research dossier saved on this client")
     return get(user, c["id"])
 
+def mark_research_empty(user, key):
+    """A completed search with zero matches must not replace an offer or prior dossier."""
+    o = _who(user); c = _get(o, key)
+    if not c: raise KeyError(key)
+    if research_state(c) != "done":
+        db.x("UPDATE client_profiles SET research_status='done', research_gen=research_gen+1, sources='[]', updated=? "
+             "WHERE owner=? AND id=? AND status='active' AND research_status!='done'",
+             (time.time(), o, c["id"]))
+    add_history(user, c["id"], "research", "No matching public source found.")
+    return get(user, c["id"])
+
+
 def mark_research_failed(user, key, why):
     """The research for this client stopped: say so on the record (never 'running' for ever, never an empty 'done')."""
     o = _who(user); c = _get(o, key)
@@ -418,6 +455,12 @@ def _research(o, cid, gen):
                 # that the search engine returned for a rare name, is never read, saved or shown
                 if isinstance(r, dict) and r.get("url") and not any(s.get("url") == r.get("url") for s in results) and source_on_target(r, target):
                     results.append(r)
+        from . import web_match   # A6.2: the name alone doesn't make it them. With something the member said to compare, only pages that agree are kept
+        known = web_match.saved(get(o, cid) or c); want = {"name": name, "about": web_match.words(known["about"]) - web_match.words(name), "domain": known["domain"]}
+        strangers = 0
+        if want["about"]:
+            kept = [r for r in results if web_match.fits(r, want) == "yes"]
+            strangers, results = len(results) - len(kept), kept
         if not _alive(o, cid, gen): return
         site, found_site = c.get("website"), bool((c["profile"].get("research") or {}).get("found_site"))
         if not site:
@@ -478,13 +521,16 @@ def _research(o, cid, gen):
                          if not re.match(r"\s*(?:k\b|m\b|million|billion|in sales|revenue)", amounts[m.end():], re.I)})[:6]
         aud = re.search(r"\b(?:for|helping|help|helps) ((?:busy |ambitious |small |online |local )?[a-z][a-z\- ]{2,40}?(?:s|owners|founders|coaches|agencies|brands|businesses|teams|women|men|parents|clinics|practices))\b", low)
         desc = _quote(((pages[0].get("description") or pages[0].get("text")) if pages else "") or (results[0].get("snippet") if results else ""), 280)
+        confirmed = bool(known["domain"] or (want["about"] and results))
+        if strangers and not results and not pages:
+            desc = "Not stated publicly: the pages found had the same name but nothing else that matched what you told me, so none were used."
         if errors and not desc:
             desc = "Search or the site didn't answer (" + ", ".join(errors[:3]) + "). Nothing public was saved as fact."
         # Only merge research-owned keys. The member can edit the brief while pages load.
         p = {}
         def put(field, auto):
             sec = p.get(field) if isinstance(p.get(field), dict) else {}
-            sec["web"] = auto; p[field] = sec
+            sec["web"] = {**auto, "confirmed": confirmed}; p[field] = sec
         put("offer", {"summary": desc or "No public description found (to confirm).", "prices_seen": prices, "confidence": "public web, to confirm"})
         put("audience", {"summary": (f"Looks aimed at {aud.group(1)} (to confirm)." if aud else "Not stated publicly (to confirm)."), "confidence": "public web, to confirm"})
         put("funnel", {"summary": (("Main calls to action: " + ", ".join(ctas) + ".") if ctas else "No clear call to action found on the public page (to confirm)."),
@@ -547,6 +593,7 @@ def _sec(p, f):
     if not isinstance(s, dict): return ""
     if s.get("user"): return s["user"]
     web = s.get("web")
+    if isinstance(web, dict) and web.get("confirmed") is False: return ""   # A6.2: the member sees it "to confirm"; no draft is built on it
     summary = web.get("summary") if isinstance(web, dict) else web
     if not isinstance(summary, str) or f == "ads" or summary.startswith(("Not stated publicly", "No public description", "Search or the site", "No clear call")):
         return ""
@@ -570,7 +617,9 @@ def profile_text(c, limit=900):
 def context_for(user, text):
     """Profile-to-generator interface: {'block': <what block() returns>, 'ids': ['client:<id>', 'client:<id>:<field>' ...], 'client': {id, name} | None}.
     The ids name the client and the fields/notes the block used, so a generator can log where its client facts came from."""
-    m = match_in_text(user, text)
+    from . import member_context
+    selected = member_context.FOR_CLIENT.get()
+    m = {"id": selected} if selected else match_in_text(user, text)
     if not m: return {"block": "", "ids": [], "client": None}
     c = get(user, m["id"])
     if not c: return {"block": "", "ids": [], "client": None}

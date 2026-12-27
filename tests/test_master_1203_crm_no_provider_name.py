@@ -45,3 +45,17 @@ def test_crm_sources_say_your_crm():
         src = (ROOT / "operator_ai" / f).read_text(encoding="utf-8")
         for bad in ("GHL not connected", "GoHighLevel isn't connected", "your real GoHighLevel", "live GHL in Settings", "LIVE GoHighLevel:"):
             assert bad not in src, (f, bad)
+
+
+def test_sandbox_guard_diagnostics_are_neutral_for_members(monkeypatch):
+    from operator_ai import test_accounts as scope
+    from operator_ai.live import ghl_http
+    monkeypatch.setattr(scope, "in_scope", lambda: True)
+    monkeypatch.setattr(scope, "ghl_allowed", lambda: {"DEMO_ONE", "DEMO_TWO"})
+    monkeypatch.setattr(scope, "ghl_preferred", lambda: "DEMO_TWO")
+    reasons = [scope.ghl_location_reason("DEMO_ONE"), ghl_http.reason(ghl_http.url("/contacts/"))]
+    monkeypatch.setattr(scope, "ghl_allowed", lambda: set())
+    reasons.append(scope.ghl_location_reason("DEMO_TWO"))
+    for reason in reasons:
+        copy = member_surface.text(reason)
+        assert "your CRM" in copy and not re.search("HighLevel|GHL|OPERATOR_|DEMO_", copy, re.I)

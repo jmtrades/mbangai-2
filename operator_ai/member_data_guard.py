@@ -65,7 +65,8 @@ def _variants(span):
 
 def shield(s, spans):
     """(text with every span swapped for a placeholder, restore). Longest spans first; JSON-escaped forms too."""
-    if not spans or not isinstance(s, str) or not HINT.search(s): return s, (lambda x: x)
+    if isinstance(s, str) and not HINT.search(s): spans = {x for x in (QUOTED.get() or ()) if x in s}   # lines of their own file need no name in them
+    if not spans or not isinstance(s, str): return s, (lambda x: x)
     table = []
     for sp in sorted({x for x in spans if x}, key=len, reverse=True):
         for v in _variants(sp):
@@ -85,11 +86,13 @@ def guarded(fn, s, spans):
 
 # the spans for the turn being worked on (set when a turn starts, grown when an executor card is made)
 KEEP = contextvars.ContextVar("member_data_keep", default=None)
+QUOTED = contextvars.ContextVar("member_file_lines", default=None)   # item 10: short lines read back, word for word, from the file they attached
 def start(spans=()):
     k = set(spans); KEEP.set(k); return k
 def add(spans):
     k = KEEP.get()
     if k is None: k = start()
     k.update(spans or ())
+def quote(lines): QUOTED.set(set(QUOTED.get() or ()) | {x for x in lines if x})
 def current():
-    return set(KEEP.get() or ())
+    return set(KEEP.get() or ()) | set(QUOTED.get() or ())

@@ -135,8 +135,11 @@ def tick(now=None):
     now = now or time.time(); out = {}
     w = db.q("SELECT * FROM credit_wallet WHERE id=1", one=True)
     if not w: return out
-    soon = db.q("SELECT lot_id, remaining, expires_at FROM credit_lots WHERE remaining>0 AND expires_at>? AND expires_at<=? "
-                "AND source IN ('topup','welcome','promo','comp','rollover') ORDER BY expires_at", (now, now + 7 * 86400))
+    # Legacy wallets have no lot table but still qualify for annual reminders.
+    soon = []
+    if db.q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='credit_lots'", one=True):
+        soon = db.q("SELECT lot_id, remaining, expires_at FROM credit_lots WHERE remaining>0 AND expires_at>? AND expires_at<=? "
+                    "AND source IN ('topup','welcome','promo','comp','rollover') ORDER BY expires_at", (now, now + 7 * 86400))
     tot = sum(float(r["remaining"]) for r in soon)
     if tot >= 500:
         first = soon[0]

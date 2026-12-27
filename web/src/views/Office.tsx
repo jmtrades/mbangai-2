@@ -1,3 +1,4 @@
+import { tell } from "@/components/ActionNotice";
 /* The office layer (operator_ai/office.py via /api/office): Today, Usage, Playbooks, Approval rules, Pipeline, Finance, Workspace data, Tools.
    Every empty state is honest: no sample numbers, no invented people. */
 import * as React from "react";
@@ -36,7 +37,7 @@ export function Today(_: P) {
   if (t.error !== undefined) return <ErrorBox error={t.error} />;
   const d = t.data;
   const doPlan = async () => { if (planning) return; setPlanning(true); setPlanErr(undefined); try { setPlan(await api(`${O}/plan-day`, {})); } catch (e) { setPlanErr(e); } finally { setPlanning(false); } };
-  const dismiss = async (id: string) => { setGone((g) => [...g, id]); await api(`${O}/suggestions/${id}/dismiss`, {}).catch(() => null); };
+  const dismiss = async (id: string) => { setGone((g) => [...g, id]); await api(`${O}/suggestions/${id}/dismiss`, {}).catch(() => { setGone((g) => g.filter((key) => key !== id)); tell("Could not dismiss the suggestion. Try again."); }); };
   const sugs = (d?.suggestions ?? []).filter((s) => !gone.includes(s.id));
   return (
     <>

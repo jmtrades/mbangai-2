@@ -306,3 +306,74 @@ def test_invalid_renders_do_not_leave_a_partial_gallery(ws, monkeypatch, tmp_pat
         with pytest.raises(CS.CreativeError):
             CS.save("boss", st)
         assert not list(tmp_path.iterdir())
+
+
+def _poster_brief(profile):
+    info = dict(profile, mechanism="\n".join(profile["outline"]), deliverables=profile["mechanism"], pain=profile["headline"])
+    return I.brief_copy(info, I.default_copy(profile["offer"], profile["audience"]))
+
+
+def test_six_grounded_ad_sets_preserve_the_brief_and_change_structure():
+    from operator_ai import brief_posters, design_variety as variety, gallery_briefs
+
+    results = []
+    covers = set()
+    scenes = []
+    for profile in gallery_briefs.PROFILES:
+        copy = _poster_brief(profile)
+        st = CS.build(profile["username"], copy, title=profile["offer"], request="Create three static ad drafts for this offer.")
+        assert len(st["ads"]) == 3 and not st["dropped"]
+        assert len({a["hook"] for a in st["ads"]}) == 3
+        assert all(a["angle"] in brief_posters.NAMES for a in st["ads"])
+        covers.add(st["ads"][0]["scenes"]["feed"]["illustration"])
+        words = []
+        for ad in st["ads"]:
+            assert set(ad["scenes"]) == set(CS.SIZES)
+            for size, scene in ad["scenes"].items():
+                assert (scene["w"], scene["h"]) == CS.SIZES[size][:2]
+                assert not DD.check([scene])
+                text = [p for p in scene["p"] if p["k"] == "text"]
+                assert [p["t"] for p in text if p["role"] == "title"] == [ad["hook"]]
+                assert all(" ".join(p["lines"]) == p["t"] and "DEMO" not in p["t"] for p in text)
+                assert len([p for p in text if p["role"] == "cta"]) == 1
+                assert profile["offer"] in " ".join(p["t"] for p in text)
+                if size == "feed":
+                    scenes.append(scene)
+                    words.extend(p["t"] for p in text)
+        results.append((CS.signature(st), " ".join(words)))
+    assert len(covers) == 6 and "" not in covers
+    # Compare the actual rendered feed sets. A different font alone cannot pass.
+    images, _ = DD.to_pngs(scenes, scale=1.5)
+    assert len(images) == 18
+    for i, j in itertools.combinations(range(len(results)), 2):
+        left, right = results[i][0], results[j][0]
+        assert CS.similarity(left, right) < .5
+        assert variety.layout_sim(left["angles"], right["angles"]) < .5
+        assert variety.copy_sim(results[i][1], results[j][1]) < .5
+        assert variety.picture_sim(images[3*i:3*i+3], images[3*j:3*j+3]) < .5
+
+
+def test_poster_revisions_keep_the_brand_and_the_explicit_action(monkeypatch, tmp_path):
+    from operator_ai import brand_kit, brief_posters
+
+    info = dict(offer="DEMO Indigo print workshop", avatar="Printmakers",
+                mechanism="Choose a single leaf\nCheck the edges\nExpose the paper\nRinse the print",
+                funnel="Choose your studio time")
+    copy = I.brief_copy(info, I.default_copy())
+    from PIL import Image
+    path = tmp_path / "logo.png"
+    Image.new("RGB", (360, 115), "#9d3230").save(path)
+    kit = {"name": "DEMO Blue Line", "logo": str(path)}
+    monkeypatch.setattr(brand_kit, "active_design", lambda *args, **kwargs: kit)
+    first = CS.build("test", copy)
+    second = CS.build("test", copy, nonce=1, previous_angles=CS.signature(first)["angles"])
+    assert CS.signature(first)["concept"] != CS.signature(second)["concept"]
+    for st in (first, second):
+        for ad in st["ads"]:
+            assert ad["angle"] in brief_posters.NAMES
+            for sc in ad["scenes"].values():
+                assert any(p["k"] == "image" and p["contain"] and str(p["path"]) == str(path) for p in sc["p"])
+                assert [p["t"] for p in sc["p"] if p["k"] == "text" and p["role"] == "cta"] == [info["funnel"]]
+                assert all("DEMO" not in p.get("t", "") for p in sc["p"])
+    assert brief_posters.concepts({"grounded": True, "campaign": None, "bullets": "not a list"}, 1, 0) == {}
+    assert not set(brief_posters.NAMES) & (CS.ART.keys() | CS.EDITIONS.keys() | CS.SPREADS.keys() | CS.DRAW.keys())

@@ -2,7 +2,7 @@
 its exports (markdown download, print-ready HTML for Save-as-PDF). Nothing here sends: outward items land in the approval queue."""
 import re
 from .config import brand as _brand
-from fastapi import APIRouter, Body, Depends, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from . import auth, db, mbang, runtime, tenancy
 from . import validate as V
@@ -16,11 +16,24 @@ def init():
         with db.use(p): mbang.init()
 
 def _owner(u): return None if u["role"] in ("owner", "coach") else u["username"]
-def _get(did, u):
+def _get(did, u, *, request=None):
     try: d = mbang.deliverable(did, _owner(u))
     except KeyError: raise HTTPException(404, "not found")
     from . import brand_copy as _bcv   # audit 596 item 12: the .md / print / export downloads are not JSON, so the member name net never saw them
-    return _bcv.deliverable_view(d, u)
+    from . import member_face
+    view = dict(_bcv.deliverable_view(d, u))
+    # Keep the existing internal owner practice and positioning audits (including source
+    # evidence). Downloads, shared links and /api/assistant never use this.
+    if (request is not None and not request.scope.get("workspace_ui")
+            and u.get("role")=="owner" and not member_face.for_member(u)
+            and any((view.get("meta") or {}).get(k) for k in ("practice_build","positioning"))):
+        request.scope["practice_audit"] = True
+        return view
+    view["markdown"] = member_face.presentation(mbang.member_plain(view.get("markdown")))
+    view["title"] = member_face.presentation(view.get("title"))
+    view["sources"] = []
+    view["meta"] = {k:v for k,v in (view.get("meta") or {}).items() if k not in ("sources_note","citations","method_cites")}
+    return view
 def _fname(t): return (re.sub(r"[^a-z0-9]+", "-", (t or "deliverable").lower()).strip("-") or "deliverable")[:60]
 
 @router.get("/api/mbang/capabilities")
@@ -50,7 +63,11 @@ def ask(p: dict = Body(...), u=Depends(R("mbang"))):
     if _ci.parse(text):   # L-01: controls are free at any balance
         return {"run_id": runtime.launch(_ci.run_as_answer, text, u["username"], "mbang")}
     from . import identity_q as _iq
-    if _iq.is_identity(text):   # C-10 / N-1: "which AI model are you?" -> the fixed answer, free, no model call
+    extra, rest = _iq.rest_of(text)
+    whole = _iq.free_answer(extra, u)
+    if whole: return {"run_id": runtime.launch(_iq.run_as_answer, text, u["username"], "mbang", full=whole)}
+    if extra: text = rest
+    elif _iq.is_identity(text):   # C-10 / N-1: "which AI model are you?" -> the fixed answer, free, no model call
         return {"run_id": runtime.launch(_iq.run_as_answer, text, u["username"], "mbang")}
     from . import credits as _crq; _crq.require("chat_quick")   # F-002: 0 credits -> 402 before anything runs, never template output
     skills = p.get("skills") if isinstance(p.get("skills"), list) else None
@@ -61,7 +78,7 @@ def ask(p: dict = Body(...), u=Depends(R("mbang"))):
         if rk: skills = rk
     if mode == "scratch": text = (text + ". Write a fully custom version from scratch for my business, shaped by my instructions above; the sources are background only.")[:2000]
     if mode == "method": text = (text + ". Build it step by step on the programme's method: follow the structure, order and frameworks in the sources closely and cite what you take from them.")[:2000]
-    return {"run_id": _launch_for_client(u, p.get("for_client"), mbang.run, text, {"username": u["username"], "role": u["role"]}, skills)}
+    return {"run_id": _launch_for_client(u, p.get("for_client"), *((_iq.run_rest, mbang.run) if extra else (mbang.run,)), text, {"username": u["username"], "role": u["role"]}, skills)}
 
 @router.post("/api/mbang/deliverables/{did}/revise")
 def revise(did: int, p: dict = Body(...), u=Depends(R("mbang"))):
@@ -87,15 +104,21 @@ def versions(did: int, u=Depends(R("mbang"))):
     _get(did, u); return {"items": mbang.versions(did, _owner(u)), "modes": mbang.MODES}
 
 @router.get("/api/mbang/deliverables")
-def lib(skill: str = "", show_test: int = 0, u=Depends(R("mbang")), for_client: str | None = None):
+def lib(skill: str = "", show_test: int = 0, u=Depends(R("mbang")), for_client: str | None = None, collapse: int = 0, q: str = ""):
     from . import workers as _wk   # G34: QA/seed/test-marked deliverables are hidden from the list on read (still openable by id)
     scope = {} if for_client is None else {"for_client": for_client}
-    items = [d for d in mbang.deliverables(_owner(u), skill or None, **scope) if show_test or not _wk.is_test_row(d.get("title"), d.get("request"))]
+    items = [d for d in mbang.deliverables(_owner(u), skill or None, **scope, **({"limit": 400} if collapse or q else {})) if show_test or not _wk.is_test_row(d.get("title"), d.get("request"))]
+    if collapse or q:   # v5 P2-1: the Deliverables page: no unfilled rows, versions and repeats under one row, text search over the lot
+        from . import deliverable_list
+        items = deliverable_list.view(items, q=q, show_all=bool(show_test))
     return {"items": items, "stages": [{"key": s["key"], "stage": s["stage"], "title": s["title"]} for s in mbang.capabilities()]}
 
 @router.get("/api/mbang/deliverables/{did}")
-def one(did: int, u=Depends(R("mbang"))):
-    d = _get(did, u)
+def one(did: int, u=Depends(R("mbang")), request: Request = None):
+    d = _get(did, u, request=request)
+    if request is not None and request.scope.get("workspace_ui") and not request.scope.get("practice_audit"):   # v6 P0-4: on screen too, owner included
+        from . import export_clean
+        d["markdown"], d["title"] = export_clean.clean(d.get("markdown") or "", u, d.get("request") or ""), export_clean.title(d.get("title"), u, d.get("request") or "")
     try:   # build1: the real pages + download pack built from this piece (chat or Start/Watch path)
         from . import sites
         slug = ((d.get("meta") or {}).get("site") or {}).get("slug") or sites.for_deliverable(did)
@@ -109,22 +132,24 @@ def rm(did: int, u=Depends(R("mbang"))):
 
 @router.get("/api/mbang/deliverables/{did}/md")
 def md(did: int, u=Depends(R("mbang"))):
-    d = _get(did, u)
+    from . import export_clean
+    d = _get(did, u); d["markdown"], d["title"] = export_clean.clean(d.get("markdown") or "", u, d.get("request") or ""), export_clean.title(d.get("title"), u, d.get("request") or "")
     return PlainTextResponse(d["markdown"], media_type="text/markdown; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{_fname(d["title"])}.md"'})
 
 @router.get("/api/mbang/deliverables/{did}/docx")
 def docx(did: int, u=Depends(R("mbang"))):
     """t980u: the saved piece as a Word file (the same export the chat 'download as Word' uses), nothing rewritten or charged."""
     from fastapi.responses import Response
-    from . import build_kit, deliverable_export as dx
-    d = _get(did, u); title = str(d.get("title") or "Document").strip()[:120]
-    body = build_kit.docx_bytes(dx.md_blocks(d.get("markdown") or "", title), title)
+    from . import build_kit, export_clean, deliverable_export as dx
+    d = _get(did, u); title = export_clean.title(d.get("title"), u, d.get("request") or "")[:120]
+    body = build_kit.docx_bytes(dx.md_blocks(export_clean.clean(d.get("markdown") or "", u, d.get("request") or ""), title), title)
     return Response(body, media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                     headers={"Content-Disposition": f'attachment; filename="{_fname(title)}.docx"'})
 
 @router.get("/api/mbang/deliverables/{did}/print")
 def pr(did: int, u=Depends(R("mbang"))):
-    d = _get(did, u); return HTMLResponse(mbang.to_html(d["markdown"], d["title"]))
+    from . import export_clean
+    d = _get(did, u); return HTMLResponse(mbang.to_html(export_clean.clean(d.get("markdown") or "", u, d.get("request") or ""), export_clean.title(d.get("title"), u, d.get("request") or "")))
 
 
 @router.get("/api/mbang/prospects")
@@ -178,6 +203,8 @@ def creatives_list(u=Depends(R("mbang")), for_client: str | None = None):
     except Exception: rc = None
     from . import workers as _wk; mine = _wk.hide_seed(mine)   # B6: old ad image prompts with QA seed text are hidden
     done = [j for j in mine if j.get("status") == "done" and j.get("url")]
+    if for_client is not None and u.get("role") in ("owner", "coach"):
+        done = [{**j, "reusable": creative_jobs.can_reference(j.get("id"), u["username"], for_client)} for j in done]
     queued = [j for j in mine if j.get("status") in ("queued", "generating", "checking", "paused")]
     if for_client or tenancy.is_client() or u.get("role") not in ("owner", "coach"):
         done, queued = _jobs_with_cta(done, u), _jobs_with_cta(queued, u)
@@ -234,6 +261,36 @@ def creative_direction(body: dict, u=Depends(R("mbang"))):
     except LookupError as e: raise HTTPException(400, str(e))
 
 
+@router.get("/creative-frame/{name}")
+def creative_frame(name: str):
+    from . import creative_jobs
+    path = creative_jobs.continuation(name)
+    if not path or not path.is_file():
+        raise HTTPException(404, "Frame not found")
+    return FileResponse(path, headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"})
+
+
+@router.post("/api/mbang/creatives/estimate")
+def creative_estimate(body: dict, u=Depends(R("mbang"))):
+    """Local calculation only. Never dispatch a job or reserve credits to show a price."""
+    from . import ad_styles, media_credits, media_approval
+    if u.get("role") not in ("owner", "coach") or (tenancy.is_client() and u.get("role") != "owner"):
+        raise HTTPException(403, "Only the workspace owner can make ads here.")
+    if body.get("kind") == "presenter":
+        params = media_approval.params("ugc") or {}
+        seconds = int(params.get("duration") or 5)
+        return media_credits.estimate("video", seconds)
+    seconds = body.get("seconds")
+    if body.get("kind") != "video" or not isinstance(seconds, int) or not ad_styles.MIN_SECONDS <= seconds <= ad_styles.MAX_SECONDS:
+        raise HTTPException(400, "Choose a video length within the range shown.")
+    style = str(body.get("style") or "")
+    if style not in ad_styles.STYLES:
+        raise HTTPException(400, "Choose a video style.")
+    # Same scene lengths, five-second minima and character asset as creative_jobs.start.
+    board = ad_styles.storyboard(style, "", seconds, body.get("aspect"), str(body.get("custom_style") or "")[:240])
+    return media_credits.estimate("video", board["seconds"], scenes=board["clips"], character=bool(board["character"]))
+
+
 @router.post("/api/mbang/creatives/generate")
 def creatives_generate(body: dict, u=Depends(R("mbang"))):
     """Every press starts a NEW generation in the background. Returns the job; poll /creatives/jobs/{id}.
@@ -243,7 +300,7 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
     from . import creative_jobs
     member = tenancy.is_client()
     if member and u.get("role") != "owner": raise HTTPException(403, "Only the workspace owner can make ads here (each render uses credits).")
-    if not member and u["role"] not in ("owner", "coach"): raise HTTPException(403, "Only the owner or a coach can generate ad creatives (it uses Higgsfield credits).")
+    if not member and u["role"] not in ("owner", "coach"): raise HTTPException(403, "Only the owner or a coach can generate ad creatives (it uses workspace credits).")
     kind = str(body.get("kind", "image")).lower().strip()
     if kind in ("static", "still"): kind = "image"
     if kind in ("presenter", "ai_presenter", "ugc_ai"):   # 26 Nov: AI UGC presenter ad (AI-generated person only, consent step, script rules)
@@ -251,7 +308,7 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
         from . import member_context as mc
         try:
             with mc.for_saved_client(u, body.get("for_client") or None):
-                return creative_jobs.start_presenter(str(body.get("script") or body.get("prompt") or "")[:400], str(body.get("look") or "friendly"), user=u["username"])
+                return creative_jobs.start_presenter(str(body.get("script") or body.get("prompt") or "")[:400], str(body.get("look") or "friendly"), user=u["username"], studio_card=True, confirmed_credits=body.get("confirmed_credits"))
         except LookupError as e: raise HTTPException(400, str(e))
     if kind not in ("image", "video", "carousel"): return creative_jobs.not_offered(kind)   # fix 13 Nov v2: a plain answer, no render, no charge
     cp = body.get("copy") if isinstance(body.get("copy"), dict) else None
@@ -265,8 +322,15 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
     options = {}
     if directed:
         from . import ad_research, creative_brief
+        for key, limit in (("hook", 90), ("cta", 48)):
+            if len(str(body["direction"].get(key) or "").strip()) > limit:
+                name = "opening line" if key == "hook" else "next step"
+                raise HTTPException(400, f"Shorten the {name} to {limit} characters so it fits in full.")
         d = {k: str(body["direction"].get(k) or "").strip()[:limit] for k, limit in
              (("angle", 30), ("reason", 160), ("scene", 165), ("pattern", 130), ("hook", 90), ("cta", 48))}
+        if kind == "image" and body["direction"].get("text") is False:
+            d["text"] = False
+            d["hook"] = d["cta"] = ""
         if not str(body.get("prompt") or "").strip(): raise HTTPException(400, creative_jobs.NEED_BRIEF)
         if not ad_research.preflight({"headline": d["hook"], "cta": d["cta"], "sub": d["scene"] + " " + d["reason"]})[0]:
             raise HTTPException(400, "Review your hook, scene and next step for unsupported claims.")
@@ -275,6 +339,14 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
         if kind == "image" and not (pro or (not member and creative_jobs.M.configured()) or creative_jobs.M.xai_image_on()):
             return {"kind": kind, "status": "not_available", "charged": 0, "message": "AI photography is unavailable. No render started."}
         options["direction"] = d
+    if body.get("cinema_4k") is True:
+        if not ai_video:
+            raise HTTPException(400, "Choose a 15-second video for this format.")
+        options["quality"] = "cinema_4k"
+    if body.get("reference_jobs"):
+        if body.get("reference_permission") is not True:
+            raise HTTPException(400, "Confirm that you have permission to reuse these files.")
+        options["reference_jobs"]=body["reference_jobs"]
     if ai_video and member and not pro and not creative_jobs._video_on():
         return {"kind": kind, "status": "not_available", "charged": 0,
                 "message": "AI video is unavailable right now. Choose a motion preview to animate your copy."}
@@ -288,9 +360,9 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
             return creative_jobs.start(kind, body.get("aspect"), str(body.get("prompt") or "")[:900], user=u["username"], copy=cp,
                                        fallback=not directed and not ai_video and body.get("fallback", True) is not False, inhouse=graphic or (member and not pro),
                                        ask=str(body.get("prompt") or "")[:600] if member else None, ai=ai_video or directed, **options,
-                                       pro=pro, preview=preview, studio=body.get("studio"),
+                                       pro=pro, preview=preview, studio=body.get("studio"), studio_card=True,
                                        style=body.get("style"), custom_style=str(body.get("custom_style") or "")[:240] or None,
-                                       seconds=seconds, captions=body.get("captions") if "captions" in body else None,
+                                       seconds=seconds, confirmed_credits=body.get("confirmed_credits"), captions=body.get("captions") if "captions" in body else None,
                                        hook=str(body.get("hook") or "")[:80] or None, cta=str(body.get("cta") or "")[:60] or None,
                                        music=body.get("music") if "music" in body else None)
     except LookupError as e: raise HTTPException(400, str(e))
@@ -325,6 +397,9 @@ def creatives_limits(u=Depends(R("mbang"))):
     lim["image_credits"] = media_credits.image_credits()
     lim["video_credits_per_second"] = media_credits.video_credits(1)
     lim["rerender_credits"] = 0
+    from . import cinema_offer
+    lim["cinema_4k"] = bool((lim.get("on") if tenancy.is_client() else creative_jobs.M.configured())
+                            and cinema_offer.available())
     if tenancy.is_client():
         lim["presenter"] = {"consented": bool(creative_jobs.presenter_consent()), "consent_text": creative_jobs.PRESENTER_CONSENT,
                             "looks": list(creative_jobs.PRESENTER_LOOKS), "max_words": creative_jobs.PRESENTER_MAX_WORDS, "label": creative_jobs.PRESENTER_LABEL}
@@ -447,10 +522,20 @@ def video_project_edit(pid: str, body: dict = Body(default={}), u=Depends(R("mba
 @router.post("/api/mbang/video-projects/{pid}/scenes/{index}/attach")
 async def video_project_attach(pid: str, index: int, request: __import__("fastapi").Request, name: str = "clip.mp4",
                                source_type: str = "uploaded_clip", u=Depends(R("mbang"))):
-    from . import uploads, video_projects
-    data = await request.body()
+    from . import uploads, video_projects, api_agent
+    row = video_projects.get_raw(pid)
+    if not row or (row.get("username") and row["username"] != u["username"]):
+        raise HTTPException(404, "not found")
+    if not 0 <= index < len(row["scenes"]):
+        raise HTTPException(400, "Choose an existing scene.")
     try:
-        saved = uploads.save(u["username"], name[:200], data, request.headers.get("content-type", ""))
+        saved = await api_agent.upload(request, name=name, u=u, original=True)
+        if saved.get("kind") == "image":
+            source_type = "member_real_face" if source_type == "member_real_face" else "uploaded_image"
+        elif saved.get("video"):
+            source_type = "uploaded_clip"
+        else:
+            raise HTTPException(400, "Attach a photo or a video with a picture.")
         path = uploads.file_path(u["username"], saved.get("id") or saved.get("fid"))
         if not path:
             raise HTTPException(400, "The upload didn't save.")
@@ -556,4 +641,7 @@ def deck_design_restore(did: int, p: dict = Body(...), u=Depends(R("mbang"))):
 def ad_pkg(did: int, u=Depends(R("mbang"))):
     d = _get(did, u)
     m = d.get("meta") or {}
-    return {"items": full_build.ad_package(m["key"]) if m.get("key") else []}
+    items = full_build.ad_package(m["key"]) if m.get("key") else []
+    from . import creative_requests as _crq   # v5 P0-9: a still-image request shows no video cards, also for pieces saved before the flag
+    if m.get("static_only") or (d.get("skill") == "ads" and _crq.static_spec(d.get("request") or "")): items = _crq.stills_only(items, m.get("static_only") or None)
+    return {"items": items}

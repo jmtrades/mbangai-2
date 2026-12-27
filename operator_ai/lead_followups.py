@@ -130,7 +130,7 @@ def assets(owner=None, lead=None):
             from . import member_context as _mc
             prof = _mc.profile(owner)   # P9 #13
         except Exception: prof = {}
-        for item in re.split(r"[,;\n]+", str(prof.get("assets") or "")):
+        for item in re.split(r"(?:,(?!\d{3}(?!\d))|[;\n])+", str(prof.get("assets") or "")):
             item = re.sub(r"\s+", " ", item).strip(" .")
             if len(item) >= 4 and not _URL.search(item): out.append({"key": "profile_asset:" + re.sub(r"\W+", "_", item.lower())[:60], "kind": "profile_asset", "title": item[:90], "summary": ""})
         for u in _URL.findall(str(prof.get("links") or "")):

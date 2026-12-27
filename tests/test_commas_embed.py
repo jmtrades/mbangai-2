@@ -36,7 +36,7 @@ async function go() {
     const data = await r.json();
     if (!r.ok) {msg.textContent = data.detail || 'Please sign in again.'; action.disabled=false; return;}
     if (checking) {
-      if (data.confirmed) {msg.textContent='Payment confirmed. Opening your workspace…'; location.replace('/#/credits'); return;}
+      if (data.confirmed) {msg.textContent='Payment confirmed. Opening your workspace…'; const next=data.next_url; location.replace(typeof next==='string'&&/^\\/#\\/[A-Za-z0-9][A-Za-z0-9_/?=&%-]*$/.test(next)?next:'/#/credits'); return;}
       msg.textContent = 'We’re checking your payment. Please don’t pay twice.';
       if (retries++ < 4) timer = setTimeout(go, 15000);
       else msg.textContent = 'Confirmation is taking longer than usual. Check again or contact support before retrying payment.';
@@ -106,7 +106,7 @@ def test_flag_off_is_the_hosted_checkout_unchanged(app, merchant, monkeypatch, v
     n = nonce(back)
     assert back.headers["content-security-policy"] == LEGACY_CSP.format(n=n)
     assert back.text == legacy_page("Check your payment", legacy_button("status", order["metadata"]["mbang_order"], "Check again")
-                                    + "<a href='/#/credits'>Open workspace</a>", LEGACY_SCRIPT, n)
+                                    + "<a href='/#/agent'>Open workspace</a>", LEGACY_SCRIPT, n)
 
 
 def test_flag_on_renders_the_embed_and_keeps_fulfilment(app, merchant, monkeypatch):
@@ -154,7 +154,7 @@ def test_flag_on_leaves_the_other_pages_alone(app, merchant, monkeypatch):
     back = c.get("/checkout/commas/return?order=" + ref)
     assert back.headers["content-security-policy"] == LEGACY_CSP.format(n=nonce(back))
     assert back.text == legacy_page("Check your payment", legacy_button("status", ref, "Check again")
-                                    + "<a href='/#/credits'>Open workspace</a>", LEGACY_SCRIPT, nonce(back))
+                                    + "<a href='/#/agent'>Open workspace</a>", LEGACY_SCRIPT, nonce(back))
 
 
 @pytest.mark.parametrize("answer", [

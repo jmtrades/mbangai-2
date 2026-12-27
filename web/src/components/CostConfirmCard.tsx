@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 import { fmt } from "@/lib/credits";
 
 type Row = { id: string; status: string; slug?: string | null; message?: string | null; kind?: string };
-type Card = { id: string; credits: number; balance: number; balance_after: number; short: boolean; what: string; status: string; label: string; title?: string };
+type Card = { action?: string; id: string; credits: number; balance: number; balance_after: number; short: boolean; what: string; status: string; label: string; title?: string };
 
 const LINK: Record<string, string> = { webinar: "register", funnel: "watch" };
 
@@ -61,7 +61,8 @@ export function CostConfirmCard({ c }: { c: Card }) {
           <Button size="sm" variant="primary" disabled={after < 0} onClick={() => act("confirm")}>Go ahead</Button>
           <Button size="sm" variant="ghost" onClick={() => act("cancel")}>Cancel</Button>
         </div>)}
-      {(st === "running" || st === "resuming") && <p className="mt-3 text-muted-foreground" role="status">{c.label === "ad set" ? "Rendering your ad set… each creative lands in Deliverables as it finishes." : <>Building your {c.label}… it also appears under {c.label === "webinar" ? "Webinars" : "Funnels"} when it's ready.</>}</p>}
+      {(st === "running" || st === "resuming") && <p className="mt-3 text-muted-foreground" role="status">{c.action === "film_render" ? "Preparing your creative for this chat and Library…" : c.label === "ad set" ? "Rendering your ad set… each creative lands in Deliverables as it finishes." : <>Building your {c.label}… it also appears under {c.label === "webinar" ? "Webinars" : "Funnels"} when it's ready.</>}</p>}
+      {st === "done" && c.action === "film_render" && <p className="mt-3" role="status">Track your render on the creative card in this chat.</p>}
       {st === "done" && c.label === "ad set" && <p className="mt-3" role="status">Rendered. <a className="font-medium hover:underline" href="#/deliverables">See your creatives in Deliverables →</a></p>}
       {st === "done" && row?.slug && <p className="mt-3" role="status">Built. <a className="font-medium hover:underline" href={`/s/${row.slug}/${LINK[c.label] ?? ""}`} target="_blank" rel="noreferrer">Open the private preview →</a></p>}
       {st === "paused_for_credits" && <p className="mt-3 text-warn" role="status">{row?.message || "Paused, nothing lost. It builds by itself after a top-up."} <a href="#/credits" className="font-medium hover:underline">Top up →</a></p>}

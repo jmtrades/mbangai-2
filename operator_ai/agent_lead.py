@@ -46,6 +46,8 @@ def parse_lead(text):
         name = named.group(1).strip()
     else:
         name = nm.group(1) if nm else (re.split(r",|\.|\bowner\b|\bfrom\b", body.strip(), maxsplit=1)[0].strip()[:60] or "New lead")
+    from .recipients import invalid_name
+    if invalid_name(name): name = "New lead"
     em = EMAIL.search(t)
     low = t.lower()
     from .agents.sales import money
@@ -61,7 +63,7 @@ def parse_lead(text):
     want = want or PAIN_RX.search(t)   # fix5q: 'I'm working 60-hour weeks fixing client issues' is a stated bottleneck
     answers = {"revenue": rev or (spend.group(0) if spend else ""), "capital": capital, "timeline": timeline, "decision": decision,
                "bottleneck": (next((g for g in want.groups() if g), "").strip() if want else "")}
-    return {"name": name, "email": em.group(0) if em else "", "source": "chat", "message": t[:1500], "answers": answers}
+    return {"name": name, "needs_recipient": name == "New lead" and not em, "email": em.group(0) if em else "", "source": "chat", "message": t[:1500], "answers": answers}
 
 # ---------------------------------------------------------------- P9 addendum L4: "draft outreach to <lead>" in a member workspace
 # used to fall through to the generic builders (two template documents, no draft for that lead, nothing queued). Now: one opener for
@@ -69,6 +71,11 @@ def parse_lead(text):
 # approval queue is the only way out, and STOP / opt-out rules still apply at approval.
 OUTREACH_TO = re.compile(r"\b(?:draft|write|prepare|create)\s+(?:me\s+)?(?:an?\s+|the\s+|my\s+)?(?:first\s+|cold\s+|short\s+)?"
                          r"(?:outreach|opener|opening message|dm|message|email|cold email|intro(?:duction)?)(?:\s+(?:message|email|dm))?\s+(?:to|for)\s+(?P<who>[^\n.?!]{2,120})", re.I)
+
+# "a UK dental implant clinic", "dentists", "gym owners": who the message is written for, not one lead's name (PR 61, section D)
+_KIND = re.compile(r"(?:an?|one)\s+(?!.*\b(?:called|named)\b)|(?:[a-z0-9&/-]+\s+){0,4}(?:owners|coaches|consultants|trainers|therapists|founders|freelancers|creators|agents|realtors|lawyers|doctors|dentists|"
+                   r"physios|surgeons|accountants|contractors|roofers|plumbers|builders|agencies|clinics|practices|gyms|studios|salons|shops|stores|restaurants|firms|brands|businesses|companies|startups|"
+                   r"teams|leads|prospects|clients|customers|people)\b")
 
 def outreach_target(text):
     """The lead named in a 'draft outreach to <lead>' ask, in a member workspace; None otherwise (owner workspace keeps its own route)."""
@@ -79,6 +86,7 @@ def outreach_target(text):
     who = m.group("who").strip()
     em = EMAIL.search(who) or EMAIL.search(text or "")
     if re.match(r"(?:my|our|the|all|every|each|some|these|those|new|cold|warm)\b", who, re.I) and not em: return None   # "to my list" / "for cold leads": a system, not one lead
+    if _KIND.match(who) and not em: return None
     name = re.split(r"\s+(?:about|re|regarding|who|that|at|from|on|offering|asking|saying|,)\b|[,(]", EMAIL.sub("", who), maxsplit=1)[0].strip(" -:'\"")
     name = " ".join(name.split()[:5])
     if not name and em: name = em.group(0).split("@")[0].replace(".", " ").title()

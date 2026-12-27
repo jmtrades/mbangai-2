@@ -4,6 +4,7 @@ No AI image/video model is involved: the ad is laid out from the written copy (h
 designed HTML/CSS templates with real typefaces, rendered by headless Chrome to PNG, and for video frame-by-frame into a 9:16
 kinetic-type MP4 with burned-in captions (ffmpeg). Every output is labelled "made in-house" in the chat, never passed off as Higgsfield.
 Copy rules: no income figures, results, testimonials, guarantees or scarcity; no real person's name."""
+import contextvars
 import html
 import re
 import shutil
@@ -46,19 +47,41 @@ def _health_flag(x):
         return bool(_HEALTH.search(x or "") or mbang._outcome(x) or mbang.BEFORE_AFTER.search(x))
     except Exception: return False
 
+def public_label(value, limit=60):
+    """The fixture badge belongs to the workspace, never on a new ad."""
+    return clean(re.sub(r"^\s*DEMO(?:\s+|\s*[-:–]\s*)", "", str(value or "")), limit)
+
+
 def default_copy(offer="the programme", niche="business owners", req=""):
-    """Neutral fallback copy: works for any coaching offer (fitness, business, life) without promising an outcome."""
-    offer = clean(offer, 60) or "The Programme"
-    niche = clean(niche, 60) or "business owners"
-    return {"eyebrow": f"For {niche}"[:48], "headline": "One clear plan, built around your week.",
-            "highlight": "plan", "sub": f"{offer}: one clear plan, step by step, built around your week.",
-            "bullets": ["One clear plan, step by step", "Built around your real week", "Support when you get stuck"],
-            "cta": "Watch the free training", "offer": offer,
-            "hook_lines": ["Working hard but stuck?", "There's a simpler way.", "Follow one clear plan.", "Step by step, built for your week.", offer, "Watch the free training"],
-            "vo": f"Working hard but still stuck? {offer} gives you one clear plan, step by step, built around your week. Watch the free training.",
-            "pain": "Working hard but still stuck?", "old_way": ["Guessing what to do next", "Starting over every Monday", "Doing it all alone"],
-            "steps": [{"t": "Start with the basics", "d": "One clear first step for your week"}, {"t": "Follow the plan", "d": "Simple steps in the right order"},
-                      {"t": "Check in and adjust", "d": "Keep what works, fix what doesn't"}]}
+    """When only a name is confirmed, frame buyer questions, never invent the answers."""
+    offer = public_label(offer) or "The Programme"
+    niche = public_label(niche, 42) or "business owners"
+    if _health_flag(offer) or SLOP.search(offer):
+        offer = "The Programme"
+    if _health_flag(niche) or SLOP.search(niche):
+        niche = "business owners"
+    named = not D.GENERIC.match(offer)
+    title = offer[0].upper() + offer[1:] if named else "One clear plan, built around your week."
+    topics = ("What does it cover?", "What do I need to start?", "How much time should I allow?")
+    if named:
+        if re.search(r"\b(pilates|yoga|dance|fitness|boxing)\b", offer, re.I):
+            topics = ("What does a session look like?", "Do I need any equipment?", "Can I start as a beginner?")
+        elif re.search(r"\b(bookkeeping|accounting|audit|audits|tax)\b", offer, re.I):
+            topics = ("Which records should I bring?", "What period should they cover?", "What happens after the review?")
+        elif re.search(r"\b(webinar|workshop|masterclass)\b", offer, re.I):
+            topics = ("Which topics are covered?", "Can I bring a question?", "Is there a replay?")
+    action = "Get the plan" if re.search(r"coach|fitness|consult", offer, re.I) else "See details"
+    benefit = "Find a training routine that fits your week." if re.search(r"fitness|pilates|yoga|boxing", offer, re.I) else (
+        "Choose a practical next step for your goals." if action == "Get the plan" else f"See how {offer} fits your needs.")
+    reason = f"Is {offer} right for me?" if named and len(offer) <= 38 else "What should I ask before I start?"
+    lead = "Three questions to ask before you start" if named else "There's a simpler way."
+    return {"eyebrow": f"For {niche}", "headline": title, "highlight": "",
+            "sub": benefit, "bullets": list(topics), "cta": action, "offer": offer,
+            "hook_lines": [title, lead, *topics, action],
+            "vo": " ".join([title.rstrip(".") + ".", *topics, action + "."]),
+            "pain": reason, "old_way": [] if named else ["Scope unclear", "Preparation unknown", "Time left open"],
+            "steps": [{"t": t, "d": ""} for t in topics]}
+
 
 # Copy gate (fix 13 Nov, P2): stock ad phrases a member's ad must not lead with. A line containing one falls back to the base copy;
 # in the voice-over only the offending sentence is dropped.
@@ -100,7 +123,7 @@ def norm_copy(c, base=None):
     bb = default_copy() if "pain" not in b else b
     out["pain"] = clean(c.get("pain"), 60) or bb["pain"]
     ow = [clean(x, 40) for x in entries("old_way") if isinstance(x, str) and clean(x, 40)]
-    out["old_way"] = (ow + bb["old_way"])[:3]
+    out["old_way"] = [] if c.get("old_way") == [] else (ow + bb["old_way"])[:3]
     st = []
     for x in entries("steps"):
         if isinstance(x, dict) and clean(x.get("t"), 34): st.append({"t": clean(x.get("t"), 34), "d": clean(x.get("d"), 60)})
@@ -133,14 +156,17 @@ def brief_copy(profile, base):
         items = re.split(r"\s*(?:;|→|->|•|\n)\s*", str(profile.get(key) or ""))
         return [x for x in (line(item, 160) for item in items) if x]
 
-    offer, audience = line(profile.get("offer"), 60), line(profile.get("avatar"), 40)
+    offer = public_label(line(profile.get("offer"), 60))
+    audience = public_label(line(profile.get("avatar"), 40), 40)
     if not offer or D.GENERIC.match(offer):
         return base
     method = parts("mechanism")
     items = parts("deliverables")
     pain = line(profile.get("pain"), 60)
     question = line(profile.get("objections"), 60).split("?")[0] if "?" in str(profile.get("objections")) else ""
-    cta = line(profile.get("funnel"), 34) or "Learn more"
+    cta = line(profile.get("funnel"), 34) or "Get the plan"
+    if re.search(r"\b(?:free\s+)?DEMO\b", cta):
+        cta = "See details"
     headline = (question + "?") if question else (pain if pain.endswith("?") else offer)
     sub = offer if headline != offer else ""
     for point in method or items or [audience or offer]:
@@ -160,6 +186,8 @@ def brief_copy(profile, base):
          "vo": " ".join(s if s.endswith("?") else s + "." for s in cuts),
          "steps": [{"t": clean(t, 34), "d": ""} for t in facts]}
     result = norm_copy(c, c)
+    if not line(profile.get("funnel"), 34):
+        result["default_action"] = True
     # Keep complete, checked phrases for multi-image sets. The model cannot
     # add evidence to these lists. Do not turn a truncated line into a quote.
     def distinct(key):
@@ -190,6 +218,8 @@ def write_copy(kind, req, context, offer, niche, profile=None):
                 profile[labels[label.strip().lower()]] = value.strip()[:160]
         offer, niche = profile.get("offer"), profile.get("avatar") or profile.get("niche")
         context = {k: v for k, v in profile.items() if v}
+    if kind == "carousel" and client and not profile.get("funnel"):
+        profile = {**profile, "funnel": "Learn more"}
     base = brief_copy(profile or {}, default_copy(offer, niche, req))
 
     def fallback():
@@ -278,7 +308,7 @@ body{{background:#f4f1e9;color:#15140f}}
 """
         body = f"""<div class='ad'><div class='top'><span><span class='dot'></span>{E(c['eyebrow'])}</span><span>{E(c['offer'])}</span></div>
 <div class='rule'></div><div class='hl fit' data-min='64' data-max='210'><div class='in'>{_headline_html(c)}</div></div><p class='sub'>{E(c['sub'])}</p>
-<div class='foot'><span class='cta'>{E(c['cta'])}<b>&rarr;</b></span><span class='offer'>Free training<br>no card needed</span></div></div>"""
+<div class='foot'><span class='cta'>{E(c['cta'])}<b>&rarr;</b></span></div></div>"""
     elif layout == "bold":
         css += f"""
 body{{background:#0e0d0a;color:#f6f3ea}}
@@ -383,6 +413,24 @@ def render_images(copy, jobs, out_dir=None, kit=None):
     return _render_batch([(copy, layout, aspect, name) for layout, aspect, name in jobs], out_dir, kit)
 
 
+def _capture(pg, **options):
+    """Retry a transient Chromium surface miss on this exact card or paused frame.
+
+    Keep the same page, output path and timestamp. Never repeat the order or
+    swallow a missing browser, bad clip, timeout or persistent capture error.
+    """
+    from playwright.sync_api import Error
+
+    for delay in (80, 160):
+        try:
+            return pg.screenshot(**options)
+        except Error as exc:
+            if "Page.captureScreenshot): Unable to capture screenshot" not in str(exc):
+                raise
+            pg.wait_for_timeout(delay)
+    return pg.screenshot(**options)
+
+
 def _render_batch(cards, out_dir, kit):
     """Use one browser per order, including multi-card carousels."""
     k = kit or dict(D.DEFAULT, images={}, name="")
@@ -400,7 +448,7 @@ def _render_batch(cards, out_dir, kit):
                 pg.set_content(doc, wait_until="load")
                 pg.evaluate(FIT_JS)
                 p = out_dir / name
-                pg.screenshot(path=str(p), type="png", clip={"x": 0, "y": 0, "width": w, "height": h})
+                _capture(pg, path=str(p), type="png", clip={"x": 0, "y": 0, "width": w, "height": h})
                 pg.close(); paths.append(p)
         finally:
             b.close()
@@ -601,7 +649,7 @@ def render_video(copy, name, out_dir=None, dur=12.0, fps=24, size=(1080, 1920), 
                 for f in range(int(dur * fps)):
                     t = f / fps * 1000
                     pg.evaluate("t => document.getAnimations().forEach(a => { a.currentTime = t; })", t)
-                    pg.screenshot(path=str(tmp / f"f{f:05d}.jpg"), type="jpeg", quality=92)
+                    _capture(pg, path=str(tmp / f"f{f:05d}.jpg"), type="jpeg", quality=92)
             finally:
                 b.close()
         mp4 = out_dir / f"{name}.mp4"
@@ -692,14 +740,49 @@ def duplicate_of(name, jid):
     return None
 
 
-def carousel_slides(copy):
+SLIDES = contextvars.ContextVar("inhouse_carousel_slides", default=0)   # v5 P1-4: the number of slides the member asked for; 0 = not said
+
+
+def _exact(slides, n):
+    """Exactly n cards: the cover and the end card count. Spare points are joined onto the cards that stay (the type shrinks to fit); a short set
+    gets more cards from the copy's own words, and is left short when there are none."""
+    if not 2 <= n <= 12 or len(slides) == n: return slides
+    cover, mid, end = slides[0], list(slides[1:-1]), slides[-1]; want = n - 2
+    if len(mid) > want:
+        if want:
+            groups = [mid[i::want] for i in range(want)]
+            mid = [{**g[0], "headline": ". ".join(str(x["headline"]).strip().rstrip(".") for x in g), "pain": ". ".join(str(x["pain"]).strip().rstrip(".") for x in g)} if len(g) > 1 else g[0] for g in groups]
+        else: mid = []
+    base = mid[-1] if mid else {**cover, "highlight": "", "sub": "", "bullets": [], "cta": "", "old_way": []}
+    used = {str(x.get("headline") or "").strip().casefold() for x in (cover, *mid, end)}
+    more = [str(x).strip() for k in ("sub", "pain", "new_way", "old_way", "hook_lines", "vo", "offer") for x in (lambda v: v if isinstance(v, (list, tuple)) else re.split(r"(?<=[.!?])\s+", str(v or "")))(cover.get(k))]
+    for t in more:
+        if len(mid) >= want: break
+        if len(t.split()) >= 2 and t.casefold() not in used: used.add(t.casefold()); mid.append({**base, "headline": t[:160], "pain": t[:160]})
+    for i, x in enumerate(mid, 1):
+        x = mid[i - 1] = {**x, **({"sequence": (i, len(mid))} if x.get("sequence") else {"eyebrow": f"{i} / {len(mid)}"})}
+    return [cover, *mid, end]
+
+
+def carousel_slides(copy, n=0):
+    return _exact(_carousel_slides(copy), n or SLIDES.get())
+
+
+def _carousel_slides(copy):
     """Cover (the headline), one card per point (bullets, then the hook lines), and a CTA end card: 3-7 slides, all from the copy.
 
     Mid-cards set `pain` to the point as well as `headline`: the in-house callout layout (used for every
     carousel slide) paints `pain` as the hook, so a headline-only change used to render five identical PNGs."""
-    pts = list(dict.fromkeys([x for x in (copy.get("bullets") or []) + (copy.get("hook_lines") or [])[1:] if x]))[:5]
-    if copy.get("grounded"):
-        pts = [x for x in pts if x not in (copy.get("headline"), copy.get("cta"))]
+    # The opening and closing lines are already rendered on their own slides.
+    seen = {str(copy.get(k) or "").strip().casefold() for k in ("headline", "cta", "pain")}
+    pts = []
+    for line in (copy.get("bullets") or []) + (copy.get("hook_lines") or [])[1:]:
+        key = str(line or "").strip().casefold()
+        if key and key not in seen:
+            pts.append(line)
+            seen.add(key)
+        if len(pts) == 5:
+            break
     slides = [{**copy, "eyebrow": copy.get("eyebrow") or ""}]  # keep bullets on the cover so "the new way" is not empty
     for i, p in enumerate(pts, 1):
         slides.append({**copy, "eyebrow": f"{i} / {len(pts)}", "headline": p, "pain": p, "highlight": "", "sub": "",
@@ -729,7 +812,7 @@ def _make_carousel(copy, jid, aspect, k):
     why = None if chrome_ok() else explain(RenderFailed("renderer_missing", "This server has no headless browser to lay the ad out."))
     paths = None
     if not why:
-        layout = "feature" if copy.get("grounded") else "callout"
+        layout = "feature" if copy.get("grounded") or not copy.get("old_way") else "callout"
         try: paths = _render_batch([(s, layout, aspect, n) for s, n in zip(slides, names)], C.FILES, k)
         except Exception as e: why = explain(e)
     if paths is None:

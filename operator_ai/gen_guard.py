@@ -365,7 +365,11 @@ def email_cap_price(md, price="", cap=2):
             lead = re.match(r"^\s*(?:[-*>]\s+|\d+[.)]\s+)?(?:\*\*[^*\n]{1,40}:\*\*\s*)?", ln).group(0)
             rest = " ".join(s for s in _sentences(ln[len(lead):]) if not hit(s))
             if rest.strip(): kept.append(lead + rest)
-            elif _META.match(ln): kept.append(re.sub(r"\s*[£$€]\s?\d[\d,]*(?:\.\d+)?(?:\s?k\b)?", "", ln).rstrip())
+            elif _META.match(ln):   # v5 P0-8: "Stuck at £10k with X?" lost only the amount and shipped as "Stuck at with X?"
+                from . import clean_text as _ct
+                m = re.match(r"\s*(?:[-*]\s+)?\**[A-Za-z ]{3,20}:\**\s*", ln); lab = m.group(0) if m else ""
+                left = _ct.without_amount(ln[len(lab):])
+                kept.append((lab + left) if left else _neutral_price(ln, want))
         nb = re.sub(r"\n{3,}", "\n\n", "\n".join(kept))
         if has_body(b) and not has_body(nb):
             # PR2 review: never ship an email that is only a greeting, and still keep the cap: if taking the price sentence out would empty

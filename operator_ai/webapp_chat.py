@@ -80,7 +80,7 @@ def _find_field(e, raw):
 
 
 def _opts(raw):
-    return [o.strip(" .\"'") for o in re.split(r",|\bor\b|\band\b|/", raw or "") if o.strip(" .\"'")][:25]
+    return [o.strip(" .\"'") for o in re.split(r",(?!\d{3}(?!\d))|\bor\b|\band\b|/", raw or "") if o.strip(" .\"'")][:25]
 
 
 def _name_for(text, spec):

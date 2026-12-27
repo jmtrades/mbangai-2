@@ -25,10 +25,24 @@ def _w(s, size, bold=False):
         t += tab[o - 32] if 32 <= o < 127 else _HX.get(c, (667, 722))[1 if bold else 0]
     return t * size / 1000.0
 
+_SWAP = {"\u2192": "->", "\u2190": "<-", "\u2191": "up", "\u2193": "down", "\u2265": ">=", "\u2264": "<=", "\u00d7": "x", "\u2212": "-", "\u2011": "-", "\u2010": "-",
+         "\u2610": "[ ]", "\u2611": "[x]", "\u2612": "[x]", "\u2713": "[x]", "\u2714": "[x]", "\u2705": "[x]", "\u25cf": "\u2022", "\u25aa": "\u2022", "\u2043": "\u2022", "\u202f": " ", "\u2009": " ", "\u2248": "~", "\u2260": "not equal to"}
+def plain(s):
+    """Text these fonts can draw. An emoji or symbol they can't is left out (it used to print as "?"), an accented letter keeps its base."""
+    s = str("" if s is None else s).replace("\r", "")
+    if s.isascii(): return s
+    out = []
+    for ch in s:
+        ch = _SWAP.get(ch, ch)
+        try: ch.encode("cp1252"); out.append(ch); continue
+        except UnicodeEncodeError: pass
+        import unicodedata
+        out.append(unicodedata.normalize("NFKD", ch).encode("cp1252", "ignore").decode("cp1252"))
+    t = "".join(out)
+    return re.sub(r"(?m)^[ \t]+(?=\S)", lambda m: m.group(0) if m.group(0) in s else "", re.sub(r"(?<=\S)[ \t]{2,}(?=\S)", " ", t)) if t != s else s
+
 def _esc(s):
-    s = str(s).replace("\r", "")
-    for a, b_ in (("\u2192", "->"), ("\u2190", "<-"), ("\u2191", "up"), ("\u2193", "down"), ("\u2265", ">="), ("\u2264", "<="), ("\u00d7", "x")): s = s.replace(a, b_)
-    b = s.encode("cp1252", "replace")
+    b = plain(s).encode("cp1252", "ignore")
     return b.replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
 
 def _wrap(text, size, width, bold=False):
@@ -225,6 +239,33 @@ class Doc:
             x = M
             for k in range(n): self._text(x + 4, self.y - 11.5, clip(r[k] if k < len(r) else "", cw[k]), size); x += cw[k]
             self.y -= 16
+        self.y -= 8
+    def grid(self, head, rows, size=9.0):
+        """A table whose cells wrap inside their column, so nothing is cut (table() above clips to one line)."""
+        n = max(1, len(head)); avail = W - 2 * M; pad = 5.0
+        want = [max([min(260.0, _w(str(c), size, i == 0)) for i, c in enumerate([head[k]] + [r[k] for r in rows])] + [30.0]) + 2 * pad for k in range(n)]
+        tot = sum(want); cw = [avail * w / tot for w in want]
+        def row(cells, bold, fill, rgb):
+            wrapped = [_wrap(str(c), size, cw[k] - 2 * pad, bold) or [""] for k, c in enumerate(cells)]
+            at = 0; most = max(len(x) for x in wrapped)
+            while at < most:
+                if self.y - (size + 12) < M + 24: self._new_page()
+                fit = max(1, int((self.y - M - 24 - 8) // (size + 3.5))); part = min(fit, most - at); hgt = part * (size + 3.5) + 8
+                if fill: self._rect(M, self.y - hgt, avail, hgt, fill)
+                x = M
+                for k in range(n):
+                    for j, ln in enumerate(wrapped[k][at:at + part]): self._text(x + pad, self.y - 4 - size - j * (size + 3.5), ln, size, bold, rgb)
+                    x += cw[k]
+                self.y -= hgt; self._rect(M, self.y, avail, 0.6, LINE); at += part
+        self.need(48); row(head, True, INK, (1, 1, 1))
+        for i, r in enumerate(rows): row(r, False, (0.97, 0.97, 0.975) if i % 2 else None, INK)
+        self.y -= 10
+    def code(self, text, size=9.0):
+        """A code or template block: its own lines and indents, on a light panel."""
+        for raw in str(text).split("\n"):
+            ind = len(raw) - len(raw.lstrip()); left = 10 + min(ind, 24) * 4.0
+            for ln in _wrap(raw.strip(), size, W - 2 * M - left - 8) or [""]:
+                self.need(size + 5); self._rect(M, self.y - size - 5, W - 2 * M, size + 5.2, (0.955, 0.955, 0.96)); self._text(M + left, self.y - size - 1, ln, size); self.y -= size + 5
         self.y -= 8
     def cta(self, label, url):
         """Draw a CTA button and attach a clickable URI annotation over the same box."""

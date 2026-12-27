@@ -148,9 +148,11 @@ def test_publish_it_does_not_approve_the_funnel_when_another_card_is_open(monkey
 
 def test_sourced_reply_keeps_currency_and_figures_through_finish(monkeypatch):
     from operator_ai import agent, member_context as mc
-    T = "- Mastermind: **£49/month**.\n- Higher tiers for £10k+ and £30k+ earners."
-    assert "$49" in mc.ad_budget_currency(T, "USD")   # the relabel this skips
+    T = "- Mastermind: **£49/month**.\n- Higher tiers for £10k+ and £30k+ earners.\n- They set a daily ad budget of £20."
+    relabelled = mc.ad_budget_currency(T, "USD")
+    assert "ad budget of $20" in relabelled and "£49/month" in relabelled   # the relabel this skips: ad budgets only, never a price (v5 P1-2)
     monkeypatch.setattr(mc, "account_currency", lambda *a, **k: "USD")
+    monkeypatch.setattr(mc, "ad_account_currency", lambda *a, **k: "USD")
     monkeypatch.setattr(agent.Turn, "persist", lambda self, *a, **k: None, raising=False)
     out = {}
     for src in (None, T):
@@ -159,8 +161,9 @@ def test_sourced_reply_keeps_currency_and_figures_through_finish(monkeypatch):
         try: agent.Turn.finish(t)
         except Exception: pass
         out[bool(src)] = t.text
-    assert "$49" in out[False]   # proves finish ran its relabel on an unsourced reply
-    assert "£49/month" in out[True] and "£10k+" in out[True] and "£30k+" in out[True]
+    assert "ad budget of $20" in out[False]   # proves finish ran its relabel on an unsourced reply
+    assert "ad budget of £20" in out[True]    # a sourced reply is left as written
+    for v in out.values(): assert "£49/month" in v and "£10k+" in v and "£30k+" in v and "$49" not in v   # prices and income keep their symbol either way
 
 
 def test_review_reads_the_members_own_hosted_page_only(monkeypatch):

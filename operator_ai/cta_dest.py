@@ -46,6 +46,20 @@ def abs_url(url):
     return u
 
 
+ASK_PAGE = " These ads don't have a page to send people to yet. What's the https:// link? They can't go live without it."
+_TEST_PAGE = re.compile(r"https://(?:[\w-]+\.)*example\.(?:com|org|net)/(?!your-landing-page)\S", re.I)
+
+
+def page_ok(url, practice=False, approved=False):
+    """B3: can an ad plan carry this landing page? A real https link, yes. The app's own filler, never. No link at all only in the practice
+    account, where nothing runs: the plan says so and asks for the link (ASK_PAGE). A test page the member typed (example.com/their-test)
+    is refused while a real plan is being written, and stands in practice, in a goal they wrote it into, or once a person approved the card."""
+    u = str(url or "").strip()
+    if not u: return bool(practice)
+    if (practice or approved) and _TEST_PAGE.match(u): return True
+    return u.startswith("https://") and not is_placeholder(u)
+
+
 def is_placeholder(url):
     u = str(url or "").strip()
     if not u:

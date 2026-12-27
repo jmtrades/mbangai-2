@@ -559,6 +559,7 @@ def _plain(url):
     if r.status in (401, 403):
         raise LinkError(LOGIN_WALL, f"http_{r.status}")
     if r.status == 404: raise LinkError(NOT_FOUND, "not_found")
+    if r.status == 429: raise LinkError("That site is limiting requests. Try later or paste the text.", "rate_limit")
     if r.status >= 400: raise LinkError(NO_ANSWER, f"http_{r.status}")
     ct = str(r.headers.get("content-type") or "text/html")
     if ct.startswith("text/plain"): return {"final_url": r.url, "title": "", "text": r.text, "wall": None, "js": False}
@@ -566,7 +567,8 @@ def _plain(url):
     title, text, _meta, _links = BS.parse_html(r.text, r.url)
     mt = BS.parse_html(BS.main_html(r.text), r.url)[1]
     if _words(mt) >= 120: text = mt
-    return {"final_url": r.url, "title": title, "text": text, "wall": BS.wall_kind(title, text, r.url), "js": bool(JS_SHELL.search(r.text[:200000]))}
+    return {"final_url": r.url, "title": title, "text": text, "linked_profiles": BS.html_profiles(r.text, r.url),
+            "wall": BS.wall_kind(title, text, r.url), "js": bool(JS_SHELL.search(r.text[:200000]))}
 
 
 def _browser_error(e):
@@ -576,6 +578,8 @@ def _browser_error(e):
         return LinkError(BROWSER_BUSY, "browser_busy")
     if kind == "credits":
         return LinkError(str(e), "browser_credits")
+    if kind == "restricted": return LinkError(LOGIN_WALL, "login_wall")
+    if kind == "rate_limit": return LinkError("That site is limiting requests. Try later or paste the text.", "rate_limit")
     if kind == "dns" or "doesn't resolve" in low or "did not resolve" in low or "address didn't resolve" in low:
         return LinkError(DNS_FAIL, "dns")
     if kind == "timeout" or "timed out" in low or "too long" in low:
@@ -605,6 +609,7 @@ def _render(url, member_paste=False):
     if not isinstance(pg, dict): raise LinkError(UNREACHABLE, "browser_error")
     wall = pg.get("wall") or BS.wall_kind(pg.get("title"), pg.get("text"), pg.get("final_url") or url)
     return {"final_url": pg.get("final_url") or url, "title": pg.get("title") or "", "text": pg.get("text") or "", "wall": wall, "js": False,
+            "linked_profiles": pg.get("linked_profiles", []) if not wall else [],
             "status": int(pg.get("status") or 0)}
 
 
@@ -631,7 +636,7 @@ def read_page(url, wall_msg=LOGIN_WALL, source="page", min_words=40, member_past
     plain_missing = False
     try: pg = _plain(url)
     except LinkError as e:
-        if e.reason in ("blocked_address", "binary"): raise
+        if e.reason in ("blocked_address", "binary", "rate_limit"): raise
         plain_missing = e.reason == "not_found"
         if e.reason not in ("not_found", "unreachable", "dns", "timeout", "network", "no_text") and e.reason.startswith("http_"):
             pg = None
@@ -657,8 +662,15 @@ def read_page(url, wall_msg=LOGIN_WALL, source="page", min_words=40, member_past
     if pg.get("wall") == "bot_check": raise LinkError(BOT_CHECK, "bot_check")
     if pg.get("wall") == "login_wall": raise LinkError(wall_msg, "login_wall")
     if _words(pg.get("text")) < 8: raise LinkError(wall_msg if source in ("readai", "zoom") else EMPTY_PAGE, "no_text")
-    return _result("page", source, url, pg.get("final_url"), pg.get("title"), pg.get("text"),
-                   note="Opened read-only: plain read, then a sandboxed browser if the page needs JavaScript. No login, nothing clicked.")
+    result = _result("page", source, url, pg.get("final_url"), pg.get("title"), pg.get("text"),
+                     note="Opened read-only: plain read, then a sandboxed browser if the page needs JavaScript. No login, nothing clicked.")
+    # Preserve only the chosen public page's links, never a discarded shell's.
+    if source == "page" and not pg.get("wall") and pg.get("linked_profiles"):
+        from . import browser_service as BS
+        profiles = BS.linked_profiles(pg["linked_profiles"])
+        if profiles:
+            result["linked_profiles"] = profiles
+    return result
 
 
 def read_recording_page(url, source, wall_msg, member_paste=False):

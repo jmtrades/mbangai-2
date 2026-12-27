@@ -299,13 +299,16 @@ def pricing_sha256():
         return None
 
 
-def prices_fingerprint(path=None):
+def prices_fingerprint(path=None, *, before_rest_meter=False):
     """A1 (20 Nov): sha256 of the PRICES only (currency, units, every model row without its 'verification' block), so a byte-different
     copy of the same table (ai_activate.py re-writes /data/ai_activation/pricing.json with verified_by/verified_at and sorted keys)
     still matches. A real price change still changes it. None when the file can't be read."""
     try:
         d = json.loads(Path(path or _pricing_path()).read_text(encoding="utf-8"))
         rows = {m: {k: v for k, v in (r or {}).items() if k != "verification"} for m, r in (d.get("models") or {}).items()}
+        if before_rest_meter:
+            # Only reconstruct the pre-upgrade table. Never omit a named chat, vision or media rate.
+            rows.pop("grok-voice-transcribe-2.0#rest", None)
         return hashlib.sha256(_canon({"currency": d.get("currency"), "units": d.get("units"), "models": rows}).encode()).hexdigest()
     except Exception:
         _sw.note("ai_ledger.prices_fingerprint")
@@ -317,7 +320,18 @@ def _standing_pricing_ok(rec) -> bool:
     if str(rec.get("pricing_sha256")) == str(pricing_sha256()): return True
     cur = prices_fingerprint()
     if cur is None: return False
-    if rec.get("pricing_prices_sha256"): return str(rec["pricing_prices_sha256"]) == cur
+    expected = rec.get("pricing_prices_sha256")
+    if expected == cur: return True
+    # The b05601cb standing approval covers chat, stream, vision and probe only.
+    # An additive, separately approved REST speech meter must not turn off those calls.
+    # Require an exact match of EVERY previous price and never grant the new meter.
+    meter = "grok-voice-transcribe-2.0#rest"
+    if "stt" not in STANDING_PURPOSES and isinstance(rec.get("models"), list) and meter not in rec["models"]:
+        if not expected and rec.get("pricing_sha256") == "0b7c89c640e1ad08132ec1bd2068945d563b74df0a6144a40b02f478a4b9b878":
+            # Legacy approval with only the byte digest of b05601cb's shipped file.
+            expected = "8140cd2ebf360257349c39d3b540cb794e89147f178c796fa26133748fc4e3c8"
+        if expected and expected == prices_fingerprint(before_rest_meter=True): return True
+    if expected: return False
     try: shipped_sha = hashlib.sha256(PRICING_FILE.read_bytes()).hexdigest()
     except Exception: _sw.note("ai_ledger._standing_pricing_ok"); return False
     return str(rec.get("pricing_sha256")) == shipped_sha and prices_fingerprint(PRICING_FILE) == cur   # older records bound the shipped file
@@ -347,7 +361,9 @@ def _row(model):
     # Production keeps a disk copy of the table from activation day. If that copy still has an
     # unverified Higgsfield placeholder, use the shipped verified row so a deploy can unblock ads
     # without rewriting the activation hash. Tests and any other pricing path stay on the active file.
-    if key.startswith("higgsfield:") and _production_pricing_copy() and not _verified_row(row):
+    # Only the new REST-specific meter can be absent from a pre-upgrade disk copy.
+    # The general speech placeholder stays unverified. Approval checks still apply.
+    if (key.startswith("higgsfield:") or (key == "grok-voice-transcribe-2.0#rest" and row is None)) and _production_pricing_copy() and not _verified_row(row):
         shipped = _shipped_models().get(key)
         if _verified_row(shipped):
             return shipped
@@ -1152,12 +1168,16 @@ def _owner_higgsfield(est_usd, purpose, model, tenant, member, ad, res):
     if str(purpose or "") not in ("image", "video", "ugc"): return None
     path = str(model or "")
     if not path.startswith("higgsfield:/"): return None
-    video_ep = "text-to-video" in path or "image-to-video" in path
-    if purpose == "ugc":
+    video_ep = path.endswith(("/text-to-video", "/image-to-video", "/image-to-video#presenter", "/text-to-video#presenter"))
+    quoted = (_BIND.get() or {}).get("quoted_model") == model
+    if quoted:
+        if not _ma.model_row(model,purpose):
+            return None
+    elif purpose == "ugc":
         if not path.endswith("#presenter") or not video_ep: return None
     elif "#" in path: return None
-    if purpose == "image" and "/image/" not in path: return None
-    if purpose == "video" and not video_ep: return None
+    if not quoted and purpose == "image" and "/image/" not in path: return None
+    if not quoted and purpose == "video" and not video_ep: return None
     row = _row(path)
     if not row:
         shipped = _shipped_models().get(path)
@@ -1175,9 +1195,15 @@ def _owner_higgsfield(est_usd, purpose, model, tenant, member, ad, res):
     ads, attempts, usd = set(), {}, Decimal(0)
     for r in mine:
         key = str(r.get("ad") or r.get("rid"))
-        ads.add(key); attempts[key] = attempts.get(key, 0) + 1; usd += _counted_d(r)
+        ads.add(key)
+        segment_key = (key, str(r.get("segment")))
+        attempts[segment_key] = attempts.get(segment_key, 0) + 1
+        usd += _counted_d(r)
     ad = str(ad or "")
-    if ad and attempts.get(ad, 0) >= OWNER_HF_ATTEMPTS:
+    segment = (_BIND.get() or {}).get("segment")
+    if segment is not None and (not str(segment).isdigit() or int(segment) > 64):
+        raise LedgerOverCap("Invalid video segment", "over_attempts")
+    if ad and attempts.get((ad, str(segment)), 0) >= OWNER_HF_ATTEMPTS:
         raise LedgerOverCap(f"this ad already used its {OWNER_HF_ATTEMPTS} render attempts", "over_attempts")
     if (not ad or ad not in ads) and len(ads) >= _owner_hf_daily_jobs():
         raise LedgerOverCap(f"today's {_owner_hf_daily_jobs()} owner renders are used (resets 00:00 UTC)", "over_global_daily")
@@ -1203,6 +1229,11 @@ def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant
         act = activation()
         if provider == "higgsfield":   # 26 Nov: Junior's member media approval (operator_ai/media_approval.json); None = not covered
             from . import media_approval as _ma
+            from . import higgsfield_registry as registry
+            spec = registry.ENTRIES.get(str(model).removeprefix("higgsfield:").removesuffix("#presenter"))
+            if str(model).startswith("higgsfield:/") and (not spec or (spec["quote_required"]
+                    and not spec.get("mode") and (_BIND.get() or {}).get("quoted_model") != model)):
+                raise LedgerHeld("The selected workflow lacks approval.", "no_approval")
             res = _state()
             mp = _ma.check(est_usd, purpose, provider, model, tenant, member, ad, res)
             if mp: return mp
@@ -1300,7 +1331,8 @@ def block_reason(provider=PROVIDER, model=None, unit="tokens", purpose="chat", t
             if pp: return pp[1]
             ap = _find_approval(act["approvals"], b["tenant"], b["member"], b["purpose"], provider, model) if act["state"] == "ACTIVE" else None
             if not ap and st["state"] == "ACTIVE":
-                sp = _standing_problem(st, Decimal(0), b["purpose"], provider, model, b["tenant"], _state())
+                # A zero-sized probe fits an exhausted budget. Require room for the smallest ledger unit.
+                sp = _standing_problem(st, Decimal(0), b["purpose"], provider, model, b["tenant"], _state(), hold=USD_QUANTUM)
                 if sp: return sp[1]
                 if provider == PROVIDER and supplier()["source"] == "none": return "no xAI key source (supplier missing)"
                 return None
@@ -1323,6 +1355,7 @@ def chat_real_ok():
     has been verified by a real (not stubbed, not cached) call. Model availability, mocks or placeholder pricing never count."""
     if os.environ.get("OPERATOR_LLM_STUB") == "1": return False, "load-test stub is on (no real model)"
     if os.environ.get("OPERATOR_LLM_CACHE_ONLY") == "1": return False, "cache-only replay mode (no real model)"
+    if os.environ.get("OPERATOR_LLM_CACHE", "").strip(): return False, "reply replay cache configured"
     why = block_reason(purpose="chat", tenant="owner", member="owner")
     if why: return False, why
     if not supplier()["verified"]: return False, "supplier unverified: no real xAI call has succeeded since the last failure"
@@ -1358,6 +1391,12 @@ def reserve(purpose, est_usd, meta=None, *, provider=PROVIDER, model=None, unit=
         ap = check(est_usd, b["purpose"], provider=provider, model=model, unit=unit, tenant=b["tenant"], member=b["member"], parts=parts,
                    run=b.get("run"), ad=b.get("ad"), hold_usd=hold_usd)
         held = _dx(est_usd) if hold_usd is None else max(_dx(est_usd), _dx(hold_usd))
+        film_limit = (_BIND.get() or {}).get("film_limit")
+        if film_limit and b.get("ad"):
+            used = sum(_counted_d(r) for r in _state().values() if r.get("ad") == b["ad"]
+                       and r.get("tenant") == b["tenant"] and r.get("state") != "released")
+            if used + held > _dx(film_limit):
+                raise LedgerOverCap("The film reached its total cost limit.", "over_film")
         owner = _ensure_owner()
         rid = "r-" + uuid.uuid4().hex[:16]
         act = activation()
@@ -1486,6 +1525,12 @@ def charge(provider, model, unit, units=1, purpose="media", tenant=None, member=
         from . import media_approval as _ma
         e_ma = _ma.estimate(model, units, seconds=(meta or {}).get("seconds"))
         if e_ma is not None: est = e_ma
+        # A standard owner clip can use native sound, unlike the standing silent member preset.
+        if (meta or {}).get("sound") == "on" and purpose == "video":
+            from . import higgsfield_registry
+            contract = higgsfield_registry.ENTRIES.get(str(model).removeprefix("higgsfield:"))
+            if contract and contract.get("mode") in ("std", "std_i2v"):
+                est = round(contract["rate_usd"] * meta["seconds"] * units, 6)
     extra = []
     for pm, pu, pn in (parts or []):
         e2 = estimate_units(pm, pn)

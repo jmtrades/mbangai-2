@@ -512,6 +512,11 @@ def test_a_webinar_plan_launch_run_and_follow_through(ws, monkeypatch):
     from operator_ai import sites, webinar_system as WS
     from operator_ai.app import app
     monkeypatch.setattr(llm, "budget_zero", lambda: True)
+    # "next Thursday 7pm" is read as if asked on the coming Monday at noon. Asked for real from Wednesday 7pm UK on, the webinar is less
+    # than a day away, so no "24h before" reminder can exist and the ladder check below failed every Wednesday evening.
+    today = dt.datetime.now(sites.UK).replace(hour=12, minute=0, second=0, microsecond=0)
+    monday = (today + dt.timedelta(days=7 - today.weekday())).timestamp(); parse = WS.parse_start
+    monkeypatch.setattr(WS, "parse_start", lambda text, tz="Europe/London", now=None: parse(text, tz, now or monday))
     c = ws["c"]
     _tid, m = _chat(c, WEBINAR_ASK)
     trail = [lb for lb, _ in _trail(m)]

@@ -1,3 +1,4 @@
+import { PhotoPlacement } from "./PhotoPlacement";
 /* Customise design (upgrade round B): the same slides in a different look. Three clearly different designs are shown as small
    previews of the deck's own cover and one inside slide; picking one redraws the PowerPoint, the PDF and the browser deck and keeps
    the earlier version, which can be brought back. Nothing is rewritten and no AI is used, so it is instant and costs no credits. */
@@ -8,7 +9,7 @@ import { api } from "@/lib/api";
 
 interface Opt { style: string; name: string; about: string; cover: string; inside: string }
 interface Ver { n: number; name: string; ts: number; current: boolean }
-interface View { current: { style: string; name: string; version: number }; options: Opt[]; versions: Ver[] }
+interface View { current: { style: string; name: string; version: number; slides: number }; options: Opt[]; versions: Ver[] }
 
 const svgSrc = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;   // drawn as an image: nothing in it can run
 
@@ -45,6 +46,8 @@ export function DeckDesign({ id, onChange, startOpen }: { id: number | string; o
         <button type="button" onClick={() => setOpen(false)} className="text-[12.5px] text-muted-foreground underline-offset-2 hover:underline">Close</button>
       </div>
       <p className="mt-1 text-[12.5px] leading-[1.5] text-muted-foreground">Same slides, same words, a different look. Pick one and your PowerPoint, PDF and browser slides are redrawn. No credits used.</p>
+      {v && v.current.slides > 0 && <PhotoPlacement key={id} target={`deck:${id}`} slides={v.current.slides} disabled={!!busy}
+        onSaved={() => { onChange?.(); void api<View>(base).then(setV).catch(fail); }} />}
       {busy === "load" && <p className="mt-3 inline-flex items-center gap-2 text-[13px] text-muted-foreground"><Loader2 size={14} className="animate-spin" />Drawing three designs…</p>}
       {err && <p role="alert" data-testid="deck-design-error" className="mt-3 rounded-[10px] border border-bad/40 bg-bad/5 p-2.5 text-[13px]">{err}</p>}
       {msg && <p role="status" data-testid="deck-design-note" className="mt-3 rounded-[10px] border border-border bg-background p-2.5 text-[13px]">{msg}</p>}

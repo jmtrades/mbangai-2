@@ -27,10 +27,12 @@ interface Conn { private?: { label: string; help: string } | null; id: string; l
 interface ProviderT { key: string; group: string; title: string; ids: string[]; unlocks: string[] }
 type List = { connections: Conn[]; providers?: ProviderT[]; groups?: string[]; storage: string; tests: string };
 
+/** "needs Your Porkbun account" -> "add your Porkbun account" */
+const plainNeeds = (s?: string | null) => (s || "add your account").replace(/^needs Your /, "add your ");
 function badgeOf(c: Conn): BadgeT {
   if (c.badge) return c.badge;
   return c.last_test ? (c.last_test.ok ? { state: "connected", tone: "ok", text: "Connected" } : { state: "error", tone: "warn", text: `Error: ${c.last_test.message}` })
-    : c.ready ? { state: "untested", tone: "neutral", text: "Saved, not tested yet" } : { state: "not_connected", tone: "warn", text: `Not connected: ${c.needs}` };
+    : c.ready ? { state: "untested", tone: "neutral", text: "Saved, not tested yet" } : { state: "not_connected", tone: "warn", text: `Not connected: ${plainNeeds(c.needs)}` };
 }
 
 const filters = { all: "All", attention: "Needs attention", working: "Working", available: "Available", later: "Coming soon" };
@@ -196,7 +198,7 @@ function Row({ c, onDone, sub }: { c: Conn; onDone: () => void; sub?: string }) 
         </details>)}
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="primary" onClick={save} disabled={!!busy || !Object.values(vals).some((v) => v.trim())}>{busy === "save" ? "Saving…" : "Save"}</Button>
-        <Button size="sm" onClick={test} disabled={!!busy || !c.ready} title={c.ready ? "One read-only call" : c.needs}>{busy === "test" ? "Testing…" : "Test connection"}</Button>
+        <Button size="sm" onClick={test} disabled={!!busy || !c.ready} title={c.ready ? "One read-only call" : plainNeeds(c.needs)}>{busy === "test" ? "Testing…" : "Test connection"}</Button>
         {c.ready && <Button size="sm" variant="danger" onClick={clear} disabled={!!busy}>Remove</Button>}
       </div>
     </div>);
@@ -205,7 +207,7 @@ function Row({ c, onDone, sub }: { c: Conn; onDone: () => void; sub?: string }) 
   if (soon) action = <span data-testid={`conn-soon-${c.id}`} className="max-w-full min-w-0"><Badge tone="neutral" className="h-auto min-h-[22px] max-w-full whitespace-normal py-0.5 text-left leading-snug">Coming soon</Badge></span>;
   else if (oauth && !k.available && !c.ready && (c.private || k.alt_key)) action = <Button size="sm" aria-expanded={open} onClick={toggle} disabled={!!busy} data-testid={`conn-open-${c.id}`}>{open ? "Close" : c.private ? "Use a private key" : k.alt_key}</Button>;
   else if (oauth && k.available && c.ready && b.state === "reconnect") action = <><Button size="sm" variant="primary" onClick={() => connect()} disabled={!!busy} data-testid={`conn-reconnect-${c.id}`}>{busy === "connect" ? "Opening sign-in…" : (c.health?.fix?.action === "reconnect" && c.health.fix.label) || "Reconnect"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
-  else if (oauth && c.ready) action = <><Button size="sm" onClick={test} disabled={!!busy}>{busy === "test" ? "Testing…" : "Test connection"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
+  else if (oauth && c.ready) action = <><Button size="sm" onClick={test} disabled={!!busy}>{busy === "test" ? "Testing…" : c.health?.state === "provider_problem" ? "Check again" : "Test connection"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
   else if (oauth && k.available) action = <span className="grid justify-items-end gap-1"><Button size="sm" variant="primary" onClick={() => connect()} disabled={!!busy} data-testid={`conn-connect-${c.id}`} aria-label={k.button} title={k.button}>{busy === "connect" ? "Opening sign-in…" : "Connect"}</Button></span>;
   else action = <Button size="sm" aria-expanded={open} disabled={!!busy} onClick={toggle} data-testid={`conn-open-${c.id}`}>{open ? "Close" : c.ready ? "Manage" : "Connect"}</Button>;
   return (

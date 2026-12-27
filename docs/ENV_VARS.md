@@ -62,6 +62,7 @@ How to read the tables:
 | `OPERATOR_KB_BLOCKED` | `0` | `1` scores with the packed index's full block bitmap (default: the bitmap is only a pre-filter). |
 | `OPERATOR_INDEX_MIGRATE` | `1` | `0` reads a legacy pickle index in memory only; nothing is converted or renamed. |
 | `OPERATOR_TENANT_IX_MAX` | `256` | How many member-workspace indexes are kept in memory at once. |
+| `OPERATOR_TURN_LEDGER` | `on` | The check that every figure, action and "you told me" in a reply is backed by this turn's evidence. `shadow` records what it would change and changes nothing, `off` switches it off (`turn_evidence.py`). |
 | `OPERATOR_ROLE` | unset (`all`) | Process role in the multi-process layout: `all`, `web` or `jobs` (`jobworker.py` sets `jobs`). |
 | `OPERATOR_LEADER` | `auto` | `off` disables leader election (a single process does the background work regardless). |
 | `OPERATOR_LEADER_HB_S` | `15` | Seconds between the leader's heartbeat writes. |
@@ -551,6 +552,8 @@ Variables read by code that was added after the tables above were last completed
 | `COMMAS_WEBHOOK_SECRET` | unset | Commas uses this value when `OPERATOR_COMMAS_WEBHOOK_SECRET` is unset. |
 | `OPERATOR_COMMAS_ADDONS` | empty catalog | Approved credit and video packs in USD cents. See [Commas setup](COMMAS_BILLING.md). |
 | `COMMAS_ADDONS` | unset | Commas uses this value when `OPERATOR_COMMAS_ADDONS` is unset. |
+| `OPERATOR_COMMAS_TRIAL_DAYS` | unset | Whole days free before the first monthly charge, 1 to 30. A new monthly Commas checkout is then created with `subscription.free_trial_days`. Unset, `0` or any other value keeps the paid checkout exactly as it is. Yearly never has a trial. See [Commas setup](COMMAS_BILLING.md). |
+| `OPERATOR_COMMAS_TRIAL_CREDITS` | `3000` | Credit allowance of a workspace on a Commas free trial. The normal membership allowance applies from the first payment. |
 | `OPERATOR_COMMAS_EMBED` | unset | Set to exactly `1` to show the Commas payment form inside `/checkout/commas`. Any other value keeps the hosted checkout only. The hosted checkout remains the fallback when the form cannot load. |
 | `OPERATOR_COMMAS_CREATOR_SLUG` | unset | Creator handle for the embedded Commas form when the payment link is `/checkout/<token>`, which carries no handle. An `/agency-checkout/<handle>/<id>` link keeps its own handle. Unset or invalid keeps the hosted checkout. |
 | `PUBLIC_URL` | unset | Commas uses this value when `OPERATOR_PUBLIC_URL` is unset. |
@@ -623,3 +626,25 @@ These checks are disabled unless the verification switch matches the exact host 
 | `OPERATOR_ACTIVECAMPAIGN_API_KEY` | unset | API key for that same platform account, or the configured ACTIVECAMPAIGN_API_KEY alias. |
 | `TELEGRAM_BOT_TOKEN` | unset | Platform bot credential used only for the Telegram getMe identity call in this check. |
 | `OPERATOR_TEST_GHL_PRIVATE_INTEGRATION_TOKEN` | unset | Optional dedicated sandbox credential for `OPERATOR_TEST_GHL_LOCATION_ID`. When present the read uses only that pair and never substitutes the platform credential. |
+
+## Owner creative smoke tests
+
+These optional inputs apply only to the manual smoke script. The offline dry run uses no credentials or network. An operator supplies fictional test media only for an explicitly authorised live run. Keep signed URLs private and out of the command line.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `MBANG_SMOKE_STILL` | unset | HTTPS location of the fictional start image for animation, image references and transitions. |
+| `MBANG_SMOKE_END` | unset | HTTPS location of the fictional end image for a first and last frame transition. |
+| `MBANG_SMOKE_CLIP` | unset | HTTPS location of the fictional source clip for models that require a video reference. |
+
+### Dedicated DEMO model evaluation
+
+These variables belong to the local process running `scripts/live_model_eval.py`. No deployment configuration is needed. Use a separately provisioned DEMO account with empty memory and a private DEMO Hooks preview. Keep authentication values in the test environment and out of reports.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `MBANG_EVAL_USER` | unset | Dedicated DEMO login matching the runner's reserved address format. Required with password authentication. |
+| `MBANG_EVAL_PASSWORD` | unset | Secret for that login when no session is provided. |
+| `MBANG_EVAL_SESSION` | unset | Optional session cookie for that same dedicated account. Takes precedence over password login. |
+| `MBANG_EVAL_MINI` | unset | Required private DEMO Hooks preview slug. The server checks ownership and topics before the test starts. |
+| `MBANG_EVAL_ORIGIN` | unset | Optional exact HTTPS staging origin. The runner also accepts loopback and the production HTTPS origin. |

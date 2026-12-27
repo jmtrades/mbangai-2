@@ -105,14 +105,16 @@ def after_round(turn, text, user, p, how, calls, results):
             except Exception: pass
         if any(isinstance(r, dict) and r.get("tool") in LEAD_TOOLS for r in results):   # P0-5: the lead search is the answer; no browsing after it
             nxt = [c for c in nxt if c.get("tool") not in BROWSER_TOOLS]
+        from . import web_match
+        if web_match.copy_from_their_words(text): nxt = [c for c in nxt if c.get("tool") not in ("research", "research_run", "deep_research")]   # A6.2
         nxt = [c for c in nxt if not _same(c, ran)][:max(0, min(A.MAX_CALLS, MAX_STEPS - steps))]
         if not nxt: break
-        if say: turn.say(A._no_jargon(A.safe(say))[:300])
+        if say and not A._member_facing(user): turn.say(A._no_jargon(A.safe(say))[:300])
         new = []
         for i, c in enumerate(nxt):
             sid = f"r{rnd + 1}s{i + 1}"
             turn.step(sid, label=A._lab(c["tool"]), tool=c["tool"], status="running")
-            try: r = A.TOOLS[c["tool"]](turn, sid, c, user)
+            try: r = A._call_tool(turn, sid, c, user)
             except A.Stopped: raise
             except Exception:
                 traceback.print_exc()

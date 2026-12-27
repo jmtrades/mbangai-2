@@ -1,3 +1,4 @@
+import { refreshFailed } from "@/components/ActionNotice";
 /* Package 39 / addendum s.9: the member's own computer beside the chat (a browser, or a Linux desktop app where the server supports
    it). Live view (needs a short-lived viewer token, re-minted before it expires), state badge, sign-in and permission requests,
    Take control, Hand back, Approve step, Cancel, and after the end: Keep for review / Delete artifacts. The student's lease token lives in sessionStorage for this tab only (a reload reconnects to the same session and gets
@@ -49,11 +50,11 @@ const WHY: Record<string, string> = {
 };
 const NEED: Record<string, string> = { password: "a password", otp: "a one-time code", captcha: "a CAPTCHA check", two_factor: "a 2-step verification" };
 
-async function call<T>(url: string, body?: unknown, lease?: string | null): Promise<T> {
+async function call<T>(url: string, body?: unknown, lease?: string | null, signal?: AbortSignal): Promise<T> {
   const h: Record<string, string> = {};
   if (body !== undefined) h["Content-Type"] = "application/json";
   if (lease) h["X-Browser-Lease"] = lease;
-  const r = await fetch(url, body === undefined ? { credentials: "same-origin", headers: h } : { method: "POST", credentials: "same-origin", headers: h, body: JSON.stringify(body) });
+  const r = await fetch(url, body === undefined ? { credentials: "same-origin", headers: h, signal } : { method: "POST", credentials: "same-origin", headers: h, body: JSON.stringify(body) });
   if (!r.ok) {
     let msg = r.statusText;
     try { const j = await r.json(); if (typeof j?.detail === "string") msg = j.detail; } catch { /* not json */ }
@@ -68,12 +69,30 @@ const setLease = (id: string, v: string | null) => { try { if (v) sessionStorage
 /** The member's current browser session, polled (faster while the pane is open). Hidden tabs don't poll. */
 export function useBrowserSession(open: boolean) {
   const [s, setS] = React.useState<BrowserSession | null>(null);
-  const load = React.useCallback(() => { call<{ session: BrowserSession | null }>(`${B}/session`).then((r) => setS(r.session)).catch(() => null); }, []);
+  const pending = React.useRef<AbortController | null>(null);
+  const stop = React.useCallback(() => { pending.current?.abort(); pending.current = null; }, []);
+  const load = React.useCallback(() => {
+    stop();
+    const current = pending.current = new AbortController();
+    const timeout = setTimeout(() => current.abort(), 12000);
+    call<{ session: BrowserSession | null }>(`${B}/session`, undefined, undefined, current.signal)
+      .then(r => { if (!current.signal.aborted) setS(r.session); })
+      .catch(() => { if (!current.signal.aborted) refreshFailed("Could not reconnect to your browser session."); })
+      .finally(() => { clearTimeout(timeout); if (pending.current === current) pending.current = null; });
+  }, [stop]);
   React.useEffect(() => {
-    load();
-    const t = setInterval(() => { if (document.visibilityState === "visible") load(); }, open ? 1500 : 8000);
-    return () => clearInterval(t);
-  }, [open, load]);
+    const poll = () => { if (!pending.current && document.visibilityState === "visible") load(); };
+    const visible = () => { if (document.hidden) stop(); else poll(); };
+    poll();
+    const t = setInterval(poll, open ? 1500 : 8000);
+    window.addEventListener("pagehide", stop);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      stop(); clearInterval(t);
+      window.removeEventListener("pagehide", stop);
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, [open, load, stop]);
   return { session: s, reload: load, set: setS };
 }
 
@@ -155,7 +174,7 @@ export function BrowserPane({ open, onClose, bs }: { open: boolean; onClose: () 
   const retain = () => act(async () => { if (s) await call(`${B}/sessions/${s.id}/retain`, { days: 7 }); });
   const forget = () => act(async () => { if (s) await call(`${B}/sessions/${s.id}/artifacts/delete`, {}); });
   const [caps, setCaps] = React.useState<Caps | null>(null);
-  React.useEffect(() => { if (open && !caps) call<Caps>(`${B}/capabilities`).then(setCaps).catch(() => null); }, [open, caps]);
+  React.useEffect(() => { if (open && !caps) call<Caps>(`${B}/capabilities`).then(setCaps).catch(() => refreshFailed("Could not check which browser actions are available.")); }, [open, caps]);
   const desk = caps?.capabilities?.native_desktop_apps;
 
   const send = React.useCallback((ev: Record<string, unknown>) => {

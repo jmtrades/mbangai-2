@@ -251,6 +251,9 @@ def _send_now(r, to):
     kn = kind(r); k = KINDS[kn]
     if kn == "sms": to = re.sub(r"[\s()-]", "", to or "")
     meta = _meta(r)
+    if r.get("agent") == "weekly_report":
+        from . import member_face
+        r = {**r, "body": member_face.presentation(r.get("body") or "")}
     if r.get("agent") == "followup_system" and meta.get("enrollment"):
         from . import growth_systems
         if not growth_systems.delivery_allowed(meta, kn, to):

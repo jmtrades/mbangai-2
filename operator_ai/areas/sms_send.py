@@ -114,16 +114,42 @@ def _body(first, rest):
     return f"Hi {first}, {s}" + ("" if s.endswith((".", "!", "?")) else ".")
 
 
+def _explicit(text):
+    from ..intent_gate import draft_only_request
+    text = draft_only_request(text or "")
+    m = re.fullmatch(
+        r"\s*(?:please\s+)?(?:(?:send|draft|write)\s+(?:a\s+)?(?:follow[- ]?up\s+)?)?"
+        r"(?:text|sms)(?: message)?(?: to)?\s+(?:(?:my )?(?:demo )?(?:lead|contact) )?"
+        r"(?P<name>[^\W\d_][\w'’-]*(?: [\w'’-]+){0,2}?)?(?:\s+(?:on |at )?)?"
+        r"(?P<phone>\+?\d[\d ().-]{6,}\d)?\s+(?:saying|that)\s+(.+)", text or "", re.I | re.S)
+    if not m or not (m[1] or m[2]) or (m[2] and not _e164(m[2])): return None
+    if m[1] and re.search(r"\b(?:all|everyone|leads|contacts|and|group|list|broadcast)\b", m[1], re.I): return None
+    return m[1] or "", _e164(m[2]), m[3].strip()
+
+
 def chat(X):
     def t_text(turn, sid, c, user):
         from .. import db
         m = R_TEXT.match(turn.user_text or "")
         name, rest = (m.group(1), m.group(2)) if m else ("", "")
-        wa = bool(re.search(r"\bwhats\s?app\b", turn.user_text or "", re.I))
+        explicit = _explicit(getattr(turn, "raw_text", None) or turn.user_text)
+        number = ""
+        if explicit: name, number, rest = explicit
+        wa = not explicit and bool(re.search(r"\bwhats\s?app\b", turn.user_text or "", re.I))
         if not X._owner_or_coach(turn, sid, user, "Texting a contact"): return {"tool": "sms_draft", "final": True}
-        hits = contacts_named(name)
+        hits = contacts_named(name) if name else []
+        if number: hits = [h for h in hits if _e164(h.get("phone")) == number]
         first = re.sub(r"^(?i:demo|mbang-test)\s+", "", hits[0]["name"] if len(hits) == 1 else name).split()[0].title() if (hits or name) else "there"
-        body = _body(first, rest)
+        if explicit:
+            # The delimiter was already parsed. Keep the member's casing and wording.
+            body = rest
+            if name and not number:
+                if not re.match(r"(?i)(?:hi|hey|hello)\b", body):
+                    body = f"Hi {first}, {body}"
+                if not body.endswith((".", "?", "!")):
+                    body += "."
+        else:
+            body = _body(first, rest)
         if not body:
             turn.step(sid, label="What should the text say?", status="done")
             turn.say(f"What would you like the text to {first} to say? For example: \"text {first} that I'm running 10 minutes late\". Nothing was sent."); return {"tool": "sms_draft", "status": "ask", "final": True}
@@ -132,6 +158,12 @@ def chat(X):
             turn.say(f"You have {len(hits)} people called {name.title()} on file: " + ", ".join(f"**{h['name']}**" for h in hits[:5]) + ". Which one? Say their full name and I'll draft it. Nothing was sent.")
             return {"tool": "sms_draft", "status": "ask", "final": True}
         who = hits[0] if hits else None
+        if number and not who:
+            who = dict(id=None, name=name or "Contact", phone=number, consent=False, demo=db.is_demo_db())
+        if who and who.get("phone") and opted_out(who["phone"]):
+            turn.step(sid, label="Contact opted out", status="blocked")
+            turn.say("This number has opted out. I haven't queued a text.")
+            return {"tool": "sms_draft", "status": "blocked", "final": True}
         if wa:
             turn.step(sid, label=f"WhatsApp draft for {first}", status="done")
             turn.say(f"Here's the WhatsApp message for {first} (a draft, not sent):\n\n> {body}\n\nI can't send WhatsApp messages to your contacts, so copy it into WhatsApp yourself"
@@ -144,7 +176,7 @@ def chat(X):
             return {"tool": "sms_draft", "status": "no_number", "final": True}
         p = _prep_send({"body": body})
         qid = db.enqueue(None, "followup", "text message", "sms", who["phone"], f"Text to {who['name']}"[:160], p["body"],
-                         meta={"prospect_facing": True, "opener": False, "prior_contact": "existing contact on file", "lead_id": who["id"], "name": who["name"],
+                         meta={"prospect_facing": True, "opener": False, "prior_contact": "existing contact on file" if who["id"] else "", "lead_id": who["id"], "name": who["name"],
                                "sms_consent": who["consent"], "source": "chat"}, demo=who["demo"])
         if not qid:
             turn.step(sid, label="Not queued", status="blocked", detail=db.NOT_QUEUED); turn.say(db.NOT_QUEUED + " Nothing was sent."); return {"tool": "sms_draft", "final": True}
@@ -163,6 +195,8 @@ def chat(X):
         return {"tool": "sms_draft", "status": "queued", "queue_id": qid, "final": True}
 
     def fast(t, tid, user):
+        if _explicit(t):
+            return ({"action": "tools", "say": "", "calls": [{"tool": "sms_draft"}]}, "fast")
         m = R_TEXT.match(t or "")
         if m and not re.search(r"\b(?:template|templates|sequence|campaign|all my|my leads|everyone|broadcast|ideas?|examples?|script|overlays?|copy)\b", t, re.I) \
                 and (m.group(1)[:1].isupper() or contacts_named(m.group(1))):   # "text overlays for my reel" is not a person

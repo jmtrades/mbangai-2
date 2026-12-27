@@ -1,3 +1,5 @@
+import { Md } from "@/components/agent";
+import { offlineStatus } from "@/lib/scrub";
 /* Ask the assistant: the command bar (top bar on every screen + home hero) and the deliverable document renderer. */
 import * as React from "react";
 import { Customise, FallbackNotice } from "@/components/Customise";
@@ -49,7 +51,7 @@ export function AskHero({ title, subtitle, autoFocus, initial = "" }: { title?: 
   React.useEffect(() => { if (autoFocus) ta.current?.focus(); }, [autoFocus]);
   const [how, setHow] = React.useState<"" | "scratch" | "method">("");
   const owner = !React.useContext(NeutralContext);
-  const HOW = { "": "", scratch: " Make it fully custom from scratch for my business.", method: owner ? METHOD_LABEL.ownerAsk : " Build it on the proven method, step by step." };
+  const HOW = { "": "", scratch: " Make it fully custom from scratch for my business.", method: owner ? METHOD_LABEL.ownerAsk : " Build it on the proven approach, step by step." };
   const go = () => { if (v.trim()) askAI(v.trim() + HOW[how]); };
   return (
     <section aria-label={`Ask ${brand}`} className="relative">
@@ -62,7 +64,7 @@ export function AskHero({ title, subtitle, autoFocus, initial = "" }: { title?: 
           className="ask-input block w-full resize-none bg-transparent px-3.5 pt-3 pb-1 text-[16px] leading-[1.5] outline-none placeholder:text-muted-foreground" />
         <div className="flex items-center justify-between gap-3 px-2 pb-1">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground" role="radiogroup" aria-label="How the AI should build it">
-            {([["", "AI decides"], ["scratch", "Fully custom"], ["method", owner ? METHOD_LABEL.ownerShort : "Proven method"]] as const).map(([k, l]) => (
+            {([["", "AI decides"], ["scratch", "Fully custom"], ["method", owner ? METHOD_LABEL.ownerShort : "Proven approach"]] as const).map(([k, l]) => (
               <button key={k} type="button" role="radio" aria-checked={how === k} onClick={() => setHow(k)}
                 className={cn("rounded-full px-2 py-0.5 ring-1", how === k ? "bg-foreground text-background ring-foreground" : "ring-border hover:text-foreground")}>{l}</button>))}
             <span className="hidden sm:inline">· drafts only · nothing is sent without your approval</span>
@@ -91,7 +93,7 @@ function parse(md: string): { title: string; sections: { heading: string; blocks
     if (!line.trim()) { sec.blocks.push({ kind: "p", lines: [] }); continue; }
     if (BRAND_LINE.test(line)) continue;
     if (/^# /.test(line)) { title = line.slice(2); continue; }
-    if (/^## /.test(line)) { out.push({ heading: line.slice(3), blocks: [] }); continue; }
+    if (/^\s*#{2,5} /.test(line)) { out.push({ heading: line.replace(/^\s*#+\s+/, ""), blocks: [] }); continue; }
     if (/^---+$/.test(line)) continue;
     const ul = /^\s*[-*]\s+/.test(line), ol = /^\s*\d+\.\s+/.test(line), note = /^_.*_$/.test(line.trim());
     const kind: Block["kind"] = ul ? "ul" : ol ? "ol" : note ? "note" : "p";
@@ -131,7 +133,7 @@ export function DeliverableDoc({ d, onDelete, go, onNew }: { d: Deliverable; onD
           <h2 className="mt-3 font-display text-[26px] leading-[1.1] text-balance sm:text-[30px]">{scrub(doc.title || d.title)}</h2>
           <p className="mt-2 flex flex-wrap items-center gap-2 text-[12.5px] text-muted-foreground">
             <span>Built by {brand} · {new Date(d.created * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
-            <Badge tone={d.meta.ai ? "neutral" : "warn"}>{d.meta.ai ? "Written with AI" : "Built-in version (no AI used, no credits)"}</Badge>
+            <Badge tone={d.meta.ai ? "neutral" : "warn"}>{d.meta.ai ? "Written with AI" : offlineStatus(d.meta?.fallback_label || "Built-in version · no credits used")}</Badge>
             {!!d.meta.queued?.length && <Badge tone="warn">{d.meta.queued.length} draft{d.meta.queued.length > 1 ? "s" : ""} awaiting approval</Badge>}
             {d.meta.practice_build && <Badge>Practice campaign · paused</Badge>}
           </p>
@@ -165,6 +167,7 @@ export function DeliverableDoc({ d, onDelete, go, onNew }: { d: Deliverable; onD
                   {s.blocks.filter((b) => b.lines.length).map((b, j) => b.kind === "ul" ? <ul key={j} className="grid list-disc gap-1.5 pl-5 marker:text-signal">{b.lines.map((l, k) => <li key={k}><Inl text={l} onRef={showRef} /></li>)}</ul>
                     : b.kind === "ol" ? <ol key={j} start={b.start ?? 1} className="grid list-decimal gap-1.5 pl-5 marker:text-muted-foreground marker:tabular-nums">{b.lines.map((l, k) => <li key={k}><Inl text={l} onRef={showRef} /></li>)}</ol>
                     : b.kind === "note" ? <p key={j} className="text-[12.5px] text-muted-foreground"><Inl text={b.lines.join(" ")} /></p>
+                    : b.lines.some((line) => /^\s*\|/.test(line)) ? <Md key={j} text={b.lines.join("\n")} />
                     : <p key={j}>{b.lines.map((l, k) => <React.Fragment key={k}>{k > 0 && <br />}<Inl text={l} onRef={showRef} /></React.Fragment>)}</p>)}
                 </div>
               </section>);
@@ -177,11 +180,11 @@ export function DeliverableDoc({ d, onDelete, go, onNew }: { d: Deliverable; onD
               <button type="button" onClick={() => setOpen(open === s.ref ? null : s.ref)} aria-expanded={open === s.ref}
                 className={cn("grid w-full grid-cols-[22px_1fr] gap-2 rounded-[10px] px-2.5 py-2 text-left text-[12.5px] transition-colors hover:bg-[color-mix(in_oklab,var(--foreground)_4%,transparent)]", open === s.ref && "bg-[color-mix(in_oklab,var(--signal)_8%,transparent)]")}>
                 <span className="font-medium text-signal tabular-nums">{s.ref.slice(1)}</span>
-                <span className="min-w-0"><span className="block truncate font-medium text-foreground">{scrub(s.title || s.method || "Programme material")}</span>
-                  <span className="text-muted-foreground">{s.source_label ? `${s.source_label}${s.source_type === "course" && s.kind === "sop" ? " (SOP)" : ""}` : s.kind === "sop" ? "SOP" : s.kind === "transcript" ? "Lesson" : "Programme material"}</span>
+                <span className="min-w-0"><span className="block truncate font-medium text-foreground">{scrub(s.title || s.method || "Saved material")}</span>
+                  <span className="text-muted-foreground">{s.source_label ? `${s.source_label}${s.source_type === "course" && s.kind === "sop" ? " (SOP)" : ""}` : s.kind === "sop" ? "SOP" : s.kind === "transcript" ? "Training" : "Saved material"}</span>
                   {open === s.ref && s.quote && <span className="mt-1.5 block border-l-2 border-signal pl-2 leading-[1.5] text-muted-foreground">“{scrub(s.quote).slice(0, 320)}{(s.quote ?? "").length > 320 ? "…" : ""}”</span>}</span>
               </button>
-            </li>))}</ol> : <p className="text-[12.5px] text-muted-foreground">Built from the programme’s frameworks and operator best practice.</p>}
+            </li>))}</ol> : <p className="text-[12.5px] text-muted-foreground">Built around your business.</p>}
         </aside>}
         <p className={cn("text-[11.5px] leading-[1.5] text-muted-foreground", showSources ? "lg:col-span-2 border-t border-rule pt-4" : "border-t border-rule pt-4")}>AI-generated draft by {brand}, an AI assistant. Check it before you use it. Nothing has been sent.</p>
         {(go && !!d.meta.queued?.length) || (go && d.meta.practice_build) ? <div className={cn("flex flex-wrap gap-2", showSources && "lg:col-span-2")}>

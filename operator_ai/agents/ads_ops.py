@@ -6,7 +6,7 @@ from .. import mbang_method as _mm
 import time
 from ..config import brand as _brand
 import json
-from .. import llm, tools, actions, guardrails, retrieval, external, settings
+from .. import tenancy, llm, tools, actions, guardrails, retrieval, external, settings
 from ..adapters import ads as ads_mod
 from ..runtime import Run
 from .. import ad_strategies as AS
@@ -61,14 +61,14 @@ def run(account=None, brief=None, mode="diagnose", _started=None):
     try:
         out, _ = r.tool("llm.diagnose_and_create", {}, lambda: llm.chat(tools.persona("copy") + (
             "\nYou are the Ads Ops agent. Using the COURSE EVIDENCE [E#] as the rules (and EXTERNAL [X#] only as clearly labelled external best practice), "
-            "write a short diagnosis and 3 new test ad creatives for a Thunder Dome test. Creatives: no invented proof, results, guarantees, prices or fees; no dollar amounts at all; DEMO brand. "
+            "write a short diagnosis and 3 new test ad creatives for a Thunder Dome test. Creatives: no invented proof, results, guarantees, prices or fees; no dollar amounts at all. Use only the supplied business. If no brief is supplied, return an empty creatives array. "
             "JSON: {\"diagnosis\":\"markdown bullets with [E#]/[X#]\",\"creatives\":[{\"name\":..,\"headline\":..,\"primary_text\":..}]}"),
-            f"BRIEF: {brief or 'DEMO dental clinic lead-gen account'}\nDIAGNOSTICS: {json.dumps(diag)}\nSTRUCTURE ISSUES: {struct}\n\nCOURSE EVIDENCE:\n{tools.fmt_evidence(ev, 500)}\n\n{external.fmt(ext)}",
+            f"BRIEF: {brief or 'No brief supplied. Ask for the business and offer before writing creatives.'}\nDIAGNOSTICS: {json.dumps(diag)}\nSTRUCTURE ISSUES: {struct}\n\nCOURSE EVIDENCE:\n{tools.fmt_evidence(ev, 500)}\n\n{external.fmt(ext)}",
             json_mode=True, max_tokens=1300), plan_idx=3, summarize=lambda o: {"creatives": len(o[0].get("creatives", []))})
         r.llm_used.append("ads"); diagnosis, creatives = out.get("diagnosis", ""), out.get("creatives", [])[:3]
     except llm.LLMError:
         from ..runtime import replay
-        rep = replay("ads_ops", "ads", lambda inp: True)
+        rep = None if tenancy.is_client() else replay("ads_ops", "ads", lambda inp: True)
         if rep and rep[2].get("creatives"):
             replayed = {"run_id": rep[0], "at": time.strftime("%d %b %H:%M", time.localtime(rep[1] or time.time())), "label": f"Diagnosis and creatives replayed from AI run #{rep[0]}: the AI is offline right now"}
             # AI offline: reuse the last real AI diagnosis + creatives (labelled); every action below is still freshly gated on the mock account
@@ -80,7 +80,10 @@ def run(account=None, brief=None, mode="diagnose", _started=None):
             ev = prev.get("evidence") or ev; ext = prev.get("external") or ext
         else:
           diagnosis = "\n".join(f"- **{d['name']}**: " + "; ".join(x[1] for x in d["flags"]) for d in diag) or "No rule breaches found."
-          creatives = [{"name": "DEMO test A", "headline": "Empty chairs are a follow-up problem", "primary_text": "Most clinics buy more ads. The leak is the 5 minutes after an enquiry. See the 3-step fix."}]
+          creatives = [] if tenancy.is_client() else [{"name": "DEMO test A", "headline": "Empty chairs are a follow-up problem", "primary_text": "Most clinics buy more ads. The leak is the 5 minutes after an enquiry. See the 3-step fix."}]
+    if tenancy.is_client() and not (brief or "").strip():
+        creatives = []
+        diagnosis = "Share your business and offer so I can draft relevant ads."
     diagnosis = tools.verify_citations(diagnosis, ev + [{"ref": x["ref"]} for x in ext])[0]
     def gate():
         ok = []

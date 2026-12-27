@@ -1,3 +1,4 @@
+import { tell, refreshFailed, copyTextToClipboard } from "@/components/ActionNotice";
 import { ASK_API } from "@/lib/brand";
 /* Hand-built (31 Oct): richer agent cards. Ad video cut plans, the 90-day scaling plan, chat-made schedules and one-sentence assistants. */
 import * as React from "react";
@@ -12,7 +13,7 @@ export const shell = "rounded-[16px] border border-border bg-card px-5 py-4 shad
 
 export function CopyBtn({ text, label = "Copy" }: { text: string; label?: string }) {
   const [ok, setOk] = React.useState(false);
-  return <button type="button" onClick={() => { navigator.clipboard?.writeText(text).catch(() => null); setOk(true); setTimeout(() => setOk(false), 1400); }}
+  return <button type="button" onClick={() => { copyTextToClipboard(text, () => { setOk(true); setTimeout(() => setOk(false), 1400); }); }}
     className="inline-flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground">{ok ? <Check size={12} className="text-ok" /> : <Copy size={12} />}{ok ? "Copied" : label}</button>;
 }
 
@@ -26,7 +27,7 @@ export function CutPlanCard({ c, owner, onReply }: { c: Any; owner: boolean; onR
   const p = cut.plan;
   React.useEffect(() => {
     if (cut.status !== "rendering") return;
-    const t = setInterval(() => api<Cut>(`${ASK_API}/agent/cuts/${cut.id}`).then(setCut).catch(() => null), 5000);
+    const t = setInterval(() => api<Cut>(`${ASK_API}/agent/cuts/${cut.id}`).then(setCut).catch(() => refreshFailed("The edit status could not be refreshed. Retrying automatically.")), 5000);
     return () => clearInterval(t);
   }, [cut.status, cut.id]);
   const render = async () => {
@@ -277,35 +278,39 @@ function useOutside(ref: React.RefObject<HTMLElement | null>, on: () => void, ac
 }
 export const shareUrl = (tok: string) => `${location.origin}${location.pathname}#/agent?share=${tok}`;
 
-export function ThreadItem({ t, active, ago, onOpen, onChanged, onDeleted, folders }: { t: ThreadRowT; active: boolean; ago: string; onOpen: () => void; onChanged: () => void; onDeleted: () => void; folders: string[] }) {
+export function ThreadItem({ t, active, ago, onOpen, onChanged, onDeleted, folders }: { t: ThreadRowT; active: boolean; ago: string; onOpen: () => void; onChanged: (title?: string) => void; onDeleted: () => void; folders: string[] }) {
   const [menu, setMenu] = React.useState(false);
   const [edit, setEdit] = React.useState(false);
   const [name, setName] = React.useState(t.title);
+  const saving = React.useRef(false);
+  React.useEffect(() => { if (!edit && !saving.current) setName(t.title); }, [t.title, edit]);
   const [note, setNote] = React.useState("");
   const box = React.useRef<HTMLDivElement>(null);
   const close = React.useCallback(() => setMenu(false), []);
   useOutside(box, close, menu);
   const flash = (s: string) => { setNote(s); setTimeout(() => setNote(""), 2600); };
   const save = async () => {
+    if (saving.current) return;
     setEdit(false); const v = name.trim();
     if (!v || v === t.title) { setName(t.title); return; }
-    try { await send("PATCH", `${AG}/threads/${t.id}`, { title: v }); onChanged(); } catch { setName(t.title); flash("Couldn't rename. Try again."); }
+    saving.current = true;
+    try { await send("PATCH", `${AG}/threads/${t.id}`, { title: v }); onChanged(v); } catch { setName(t.title); flash("Couldn't rename. Try again."); } finally { saving.current = false; }
   };
   const move = async (p: string) => { setMenu(false); try { await send("PATCH", `${AG}/threads/${t.id}`, { project: p }); onChanged(); flash(p === "general" ? "Moved to All chats" : `Moved to ${p}`); } catch { flash("Couldn't move it. Try again."); } };
   const share = async () => {
     setMenu(false);
-    try { const r = await api<{ token: string }>(`${AG}/threads/${t.id}/share`, {}); await navigator.clipboard?.writeText(shareUrl(r.token)).catch(() => null); onChanged(); flash("Read-only link copied"); }
+    try { const r = await api<{ token: string }>(`${AG}/threads/${t.id}/share`, {}); await navigator.clipboard.writeText(shareUrl(r.token)); onChanged(); flash("Read-only link copied"); }
     catch { flash("Couldn't make a link. Try again."); }
   };
-  const unshare = async () => { setMenu(false); await send("DELETE", `${AG}/threads/${t.id}/share`).catch(() => null); onChanged(); flash("Link turned off"); };
-  const del = async () => { setMenu(false); await send("DELETE", `${AG}/threads/${t.id}`).catch(() => null); onDeleted(); };
+  const unshare = async () => { setMenu(false); try { await send("DELETE", `${AG}/threads/${t.id}/share`); onChanged(); flash("Link turned off"); } catch { flash("Couldn’t turn off the link. Try again."); } };
+  const del = async () => { setMenu(false); if (!window.confirm("Archive this chat?")) return; try { await send("DELETE", `${AG}/threads/${t.id}`); onDeleted(); } catch { flash("Couldn’t archive this chat. Try again."); } };
   const item = "flex w-full items-center gap-2 rounded-[7px] px-2.5 py-1.5 text-left text-[12.5px] hover:bg-muted";
   return (
     <div ref={box} className={cn("group relative flex items-center rounded-[8px] transition", active ? "bg-sidebar-hover" : "hover:bg-white/[0.04]")}>
       {active && <span className="absolute top-2 bottom-2 left-0 w-[2px] rounded-full bg-signal" />}
       {edit ? (
         <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onBlur={save} aria-label="Chat name"
-          onKeyDown={(e) => { if (e.key === "Enter") save(); if (e.key === "Escape") { setName(t.title); setEdit(false); } }}
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur(); } if (e.key === "Escape") { setName(t.title); setEdit(false); } }}
           className="mx-1.5 my-1 min-w-0 flex-1 rounded-[6px] border border-white/20 bg-white/[0.06] px-2 py-1 text-[13px] text-sidebar-foreground outline-none focus:border-signal" />
       ) : (
         <button onClick={onOpen} onDoubleClick={() => setEdit(true)} className="min-w-0 flex-1 px-3 py-2 text-left">
@@ -319,11 +324,11 @@ export function ThreadItem({ t, active, ago, onOpen, onChanged, onDeleted, folde
           <button className={item} onClick={() => { setMenu(false); setEdit(true); }}><PenLine2 /> Rename</button>
           <button className={item} onClick={share}><LinkI /> {t.shared ? "Copy read-only link" : "Share read-only link"}</button>
           {t.shared ? <button className={item} onClick={unshare}><LinkOff /> Turn link off</button> : null}
-          <p className="px-2.5 pt-2 pb-1 text-[10.5px] tracking-[0.1em] text-muted-foreground uppercase">Move to folder</p>
+          {folders.length > 0 && <><p className="px-2.5 pt-2 pb-1 text-[10.5px] tracking-[0.1em] text-muted-foreground uppercase">Move to folder</p>
           {["general", ...folders].map((f) => (
             <button key={f} className={cn(item, (t.project || "general") === f && "font-medium")} onClick={() => move(f)}>
               <FolderI />{f === "general" ? "All chats" : f}{(t.project || "general") === f && <Check size={12} className="ml-auto text-ok" />}
-            </button>))}
+            </button>))}</>}
           <div className="my-1 h-px bg-border" />
           <button className={cn(item, "text-foreground/80")} onClick={del}><Trash2 size={13} /> Archive chat</button>
         </div>
@@ -365,33 +370,60 @@ export function ChatFilters({ q, setQ, folder, setFolder, folders, reload }: { q
 }
 
 /* ---------- message actions: thumbs + regenerate ---------- */
+/** C3: the reason codes operator_ai/reply_reports.py knows. One tap sends the reason with the thumbs-down. */
+const WRONG: [string, string][] = [["made_up_number", "Made-up number"], ["wrong_person", "Wrong person"], ["said_it_did_something", "Said it did something"],
+  ["wrong_language", "Wrong language"], ["cut_off", "Cut off"], ["other", "Other"]];
 export function MsgActions({ tid, mid, feedback, canRegen, onRegen }: { tid: number; mid: number; feedback?: { rating: number } | null; canRegen: boolean; onRegen: () => void }) {
   const [r, setR] = React.useState<number>(feedback?.rating ?? 0);
   const [thanks, setThanks] = React.useState("");
   const [ask, setAsk] = React.useState(""); const [note, setNote] = React.useState("");   // P9 #20: one optional question after a bare down-vote
-  const rate = async (v: number, n = "") => {
-    const nv = n ? v : r === v ? 0 : v; setR(nv);
+  const [saving, setSaving] = React.useState(false);
+  const clearThanks = React.useRef<number | undefined>(undefined);
+  React.useEffect(() => () => window.clearTimeout(clearThanks.current), []);
+  const rate = async (v: number, n = "", reason = "") => {
+    if (saving) return;
+    const nv = n || reason ? v : r === v ? 0 : v;
+    window.clearTimeout(clearThanks.current);
+    setSaving(true); setThanks("");
     try {
-      const res = await api<{ feedback: { ask?: string; preference?: { text: string } } }>(`${AG}/threads/${tid}/messages/${mid}/feedback`, { rating: nv, note: n });
-      const f = res?.feedback ?? {};
-      setAsk(f.ask ?? ""); setNote("");
-      setThanks(f.preference ? `Saved to Memory: “${f.preference.text}”. You can delete it there.` : nv === 1 ? "Thanks. I'll keep doing that." : nv === -1 && !f.ask ? "Noted. Tell me what to change and I'll redo it." : "");
-      setTimeout(() => setThanks(""), 5000);
-    }
-    catch { setR(r); }
+      const res = await api<{ feedback: { ask?: string; preference?: { text: string; scope?: string }; notice?: string } | null }>(
+        `${AG}/threads/${tid}/messages/${mid}/feedback`, { rating: nv, note: n, ...(reason ? { reason } : {}) });
+      const f = res.feedback ?? {};
+      setR(nv); setAsk(reason ? "" : f.ask ?? ""); setNote("");
+      setThanks(f.notice ?? (f.preference
+        ? (f.preference.scope === "client" ? "Saved only in this client’s notes." : "Saved to Memory. You can delete it there.")
+        : nv === 1 ? "Thanks for the feedback." : nv === 0 ? "Rating removed." : f.ask && !reason ? "" : "Thanks for letting me know."));
+      clearThanks.current = window.setTimeout(() => setThanks(""), 5000);
+    } catch {
+      setThanks("Couldn’t save feedback. Try again.");
+    } finally { setSaving(false); }
   };
   const b = (on: boolean) => cn("inline-flex items-center rounded-md p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground", on && "text-foreground");
   return (
-    <span className="inline-flex items-center gap-0.5">
-      <button className={b(r === 1)} onClick={() => rate(1)} aria-label="Good answer" aria-pressed={r === 1} title="Good answer"><Thumb up filled={r === 1} /></button>
-      <button className={b(r === -1)} onClick={() => rate(-1)} aria-label="Bad answer" aria-pressed={r === -1} title="Needs work"><Thumb filled={r === -1} /></button>
+    <span className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-0.5" aria-busy={saving}>
+      <button disabled={saving} className={b(r === 1)} onClick={() => rate(1)} aria-label="Good answer" aria-pressed={r === 1} title="Good answer"><Thumb up filled={r === 1} /></button>
+      <button disabled={saving} className={b(r === -1)} onClick={() => rate(-1)} aria-label="Bad answer" aria-pressed={r === -1} title="Needs work"><Thumb filled={r === -1} /></button>
       {canRegen && <button className={b(false)} onClick={onRegen} aria-label="Regenerate" title="Answer again"><svg {...ic}><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8" /><path d="M21 3v5h-5" /></svg></button>}
-      {thanks && <span className="ml-1 text-[11.5px] text-muted-foreground">{thanks}</span>}
-      {ask && <form className="ml-1 inline-flex items-center gap-1" onSubmit={(e) => { e.preventDefault(); if (note.trim()) void rate(-1, note.trim()); }}>
+      {thanks && <span role="status" className="ml-1 text-[11.5px] text-muted-foreground">{thanks}</span>}
+      {ask && <form className="my-1 flex w-full min-w-0 flex-wrap items-center gap-1" onSubmit={(e) => { e.preventDefault(); if (note.trim()) void rate(-1, note.trim()); }}>
         <input aria-label={ask} value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder={`${ask} (optional)`}
-          className="h-7 w-56 rounded-md bg-card px-2 text-[12px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-        <button type="submit" className="rounded-md px-2 py-1 text-[12px] ring-1 ring-border hover:bg-muted">Send</button>
-        <button type="button" onClick={() => setAsk("")} className="rounded-md px-1.5 py-1 text-[12px] text-muted-foreground hover:bg-muted" aria-label="Skip">Skip</button>
+          className="h-8 min-w-0 basis-36 flex-1 rounded-md bg-card px-2 text-[12px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+        <button disabled={saving || !note.trim()} type="submit" className="rounded-md px-2 py-1 text-[12px] ring-1 ring-border hover:bg-muted">Send</button>
+        <button type="button" onClick={() => { setAsk(""); setNote(""); }} className="rounded-md px-1.5 py-1 text-[12px] text-muted-foreground hover:bg-muted" aria-label="Skip">Skip</button>
+        <span className="flex w-full flex-wrap gap-1">
+          {["Wrong client", "Repeated script", "Wrong numbers", "Missed my file"].map(label => (
+            <button key={label} type="button" disabled={saving} onClick={() => setNote(label)}
+              className="rounded-full border px-2 py-1 text-xs hover:bg-muted">{label}</button>
+          ))}
+        </span>
+        <span className="flex w-full flex-wrap items-center gap-1" role="group" aria-label="Something looks wrong">
+          <span className="text-xs text-muted-foreground">Something looks wrong:</span>
+          {WRONG.map(([code, label]) => (
+            <button key={code} type="button" disabled={saving} onClick={() => void rate(-1, note.trim(), code)}
+              className="rounded-full border px-2 py-1 text-xs hover:bg-muted">{label}</button>
+          ))}
+        </span>
+        <span className="w-full text-xs text-muted-foreground">Style preferences may be saved for this business. Leave out private details.</span>
       </form>}
     </span>
   );
@@ -408,13 +440,13 @@ export function NotificationBell() {
   const box = React.useRef<HTMLDivElement>(null);
   const close = React.useCallback(() => setOpen(false), []);
   useOutside(box, close, open);
-  const load = React.useCallback(() => { api<{ items: Note[]; unread: number }>(`${AG}/notifications`).then(setD).catch(() => null); }, []);
+  const load = React.useCallback(() => { api<{ items: Note[]; unread: number }>(`${AG}/notifications`).then(setD).catch(() => refreshFailed("Could not load notifications. Please try again.")); }, []);
   React.useEffect(() => {   // hidden tabs don't poll (each poll is a tunnel request); catch up the moment the tab is visible again
     load(); const t = setInterval(() => { if (document.visibilityState === "visible") load(); }, 60000);
     const vis = () => { if (document.visibilityState === "visible") load(); };
     document.addEventListener("visibilitychange", vis); return () => { clearInterval(t); document.removeEventListener("visibilitychange", vis); };
   }, [load]);
-  const toggle = () => { const o = !open; setOpen(o); if (o && d.unread) api(`${AG}/notifications/read`, {}).then(() => setD((x) => ({ ...x, unread: 0 }))).catch(() => null); };
+  const toggle = () => { const o = !open; setOpen(o); if (o && d.unread) api(`${AG}/notifications/read`, {}).then(() => setD((x) => ({ ...x, unread: 0 }))).catch(() => tell("Could not mark notifications as read. Please try again.")); };
   return (
     <div ref={box} className="relative">
       <button onClick={toggle} aria-label={d.unread ? `${d.unread} new notifications` : "Notifications"} className="relative grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
@@ -563,7 +595,7 @@ export function ChatList({ threads, heading, emptyText, renderItem, onChanged }:
   const restore = async (ids: number[]) => {
     try { await api(`${AG}/threads/unarchive`, { ids }); setUndo(null); onChanged(); if (arch) setArch(arch.filter((t) => !ids.includes(t.id))); } catch { /* quiet */ }
   };
-  const openArchived = () => { setArch([]); api<{ items: ThreadRowT[] }>(`${AG}/archived-threads`).then((r) => setArch(r.items)).catch(() => setArch([])); };
+  const openArchived = () => { setArch([]); api<{ items: ThreadRowT[] }>(`${AG}/archived-threads`).then((r) => setArch(r.items)).catch(() => { setArch(null); tell("Could not load archived chats. Please try again."); }); };
   const toggle = (id: number) => setSel((s) => { const n = new Set(s ?? []); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const list = threads ?? [];
   const groups = (["Today", "Yesterday", "Earlier"] as const).map((g) => ({ g, items: list.filter((t) => dayGroup(t.updated) === g) })).filter((x) => x.items.length);

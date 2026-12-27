@@ -9,8 +9,8 @@ from . import agent
 
 def on(): return os.environ.get("OPERATOR_GENERAL_CHAT", "1") != "0"
 
-GENERAL_SYS = ("\n\nTHIS MESSAGE IS NOT ABOUT THEIR BUSINESS. Answer it fully and well, like the best general assistant would, in your own voice: "
-    "direct, confident, warm, plain British English, no filler openers ('Great question', 'Sure!'), no em dashes. Do the actual task: "
+GENERAL_SYS = ("\n\nTHIS MESSAGE IS NOT ABOUT THEIR BUSINESS. Answer supported parts honestly. Never invent a fact, link, action or account value. Label worked examples Illustrative example. "
+    "direct, confident, warm, the member’s language (UK spelling for English), no filler openers ('Great question', 'Sure!'), no em dashes. Do the actual task: "
     "an explanation gets a clear explanation with a worked example; a trip or plan gets every day/step laid out; code gets the fix in a fenced "
     "code block plus why; maths gets the working and the answer (double-check the arithmetic); a letter or email gets the full text ready to send; "
     "a poem or story gets the piece itself; a translation gets each language on its own line. Use markdown headings or lists only where they help. "
@@ -57,7 +57,7 @@ def fast(text, tid, user):
     return None
 
 def _history(tid, n=6):
-    try: rows = agent._hist(tid, n + 1)[:-1]
+    try: rows = agent._prior_turns(tid, n)
     except Exception: rows = []
     return "\n".join(f"{h['role'].upper()}: {(h.get('text') or '')[:700]}" for h in rows[-n:])
 
@@ -79,6 +79,10 @@ def answer_text(question, history="", mem="", max_tokens=1400):
 
 def t_answer(turn, sid, c, user):
     from . import llm, tools, guardrails, voice_style, agent_memory
+    if c.get("scope"):
+        from . import request_scope
+        request_scope.answer(turn,c["scope"],user)
+        return {"tool":"answer","final":True}
     q = agent.scrub(turn.user_text)[:4000]
     turn.step(sid, label="Thinking it through", tool="answer", status="running")
     if not (llm.available() or llm._proxied()):

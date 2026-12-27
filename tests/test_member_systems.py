@@ -201,9 +201,9 @@ def test_bottleneck_maps_checkin_numbers(monkeypatch):
 
 def test_kling_payload_is_a_real_ad():
     locked = C.locked("video", "9:16")
-    assert locked["duration"] == 10 and locked["sound"] == "on" and locked["multi_shots"] is True and locked["aspect_ratio"] == "9:16"
+    assert locked["duration"] == 10 and locked["sound"] == "on" and locked["multi_shots"] is False and locked["aspect_ratio"] == "9:16"
     _path, body = M.body_for("video", locked, "hook then offer")
-    assert body["sound"] == "on" and body["duration"] == 10 and body["multi_shots"] is True
+    assert body["sound"] == "on" and body["duration"] == 10 and body["multi_shots"] is False
     assert "multi_prompt" not in body
     assert "No people" in C.SAFE and "AI-generated" in C.SAFE
 

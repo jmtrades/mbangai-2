@@ -18,7 +18,7 @@ def _t(tid, u):
 def hello(u=Depends(R("mbang"))):
     prof = member_context.profile(u["username"])
     keep = {k: prof.get(k) for k in ("business_name", "niche", "offer", "price", "tone") if prof.get(k) not in (None, "")}
-    return {"brand": agent.brand(), "disclosure": agent.disclosure(), "client": agent.client(), "programme": agent.programme(), "user": u["username"], "role": u["role"],
+    return {"brand": agent.brand(), "disclosure": agent.disclosure_for(u), "client": agent.client(), "programme": agent.programme(), "user": u["username"], "role": u["role"],
             "profile": keep, "owner_tools": u["role"] == "owner" and not agent.client()}
 
 @router.get("/api/mbang/agent/threads")
@@ -31,6 +31,7 @@ def threads_new(request: Request, p: dict = Body(default={}), u=Depends(R("mbang
     if not isinstance(p, dict): raise HTTPException(422, "body must be a JSON object")
     if p.get("text") is not None and not isinstance(p.get("text"), str): raise HTTPException(422, "text must be a string")
     if p.get("attachments") is not None and not isinstance(p.get("attachments"), list): raise HTTPException(422, "attachments must be a list")
+    if len(p.get("attachments") or []) > 6: raise HTTPException(400, "Attach up to six files per message.")
     if "text" in p and not str(p.get("text") or "").strip() and not p.get("attachments"):   # AG-16: an empty message is refused, no empty chat
         raise HTTPException(400, "Type a message first.")
     cid = agent.client_id(p.get("client_id"))
@@ -62,7 +63,7 @@ def threads_new(request: Request, p: dict = Body(default={}), u=Depends(R("mbang
         from .audience_locale import NATIVE
         if p["reply_language"] in NATIVE:
             u = {**u, "_reply_language": p["reply_language"]}
-    try: mid = agent.post(tid, u, text if isinstance(text, str) else "", [str(a)[:40] for a in atts][:6], regen=regen) if has else None
+    try: mid = agent.post(tid, u, text if isinstance(text, str) else "", [str(a)[:40] for a in atts], regen=regen) if has else None
     except ValueError as e: raise HTTPException(400, str(e))
     if cid and mid: agent.cid_done(u, cid, mid)
     return {"id": tid, "message_id": mid}
@@ -94,6 +95,7 @@ def message_post(tid: int, p: dict = Body(...), u=Depends(R("mbang"))):
     _t(tid, u)
     if not isinstance(p, dict) or (p.get("text") is not None and not isinstance(p.get("text"), str)): raise HTTPException(422, "text must be a string")
     if p.get("attachments") is not None and not isinstance(p.get("attachments"), list): raise HTTPException(422, "attachments must be a list")
+    if len(p.get("attachments") or []) > 6: raise HTTPException(400, "Attach up to six files per message.")
     atts = p.get("attachments") if isinstance(p.get("attachments"), list) else []
     from . import credits as _crq, control_intent as _ci
     if not (_ci.is_control(p.get("text") if isinstance(p.get("text"), str) else "") or __import__("operator_ai.identity_q", fromlist=["x"]).is_free_text(p.get("text") if isinstance(p.get("text"), str) else "")): _crq.require("chat_quick")   # F-002: 402 at 0; A-01: controls are free
@@ -118,7 +120,8 @@ def message_post(tid: int, p: dict = Body(...), u=Depends(R("mbang"))):
         from .audience_locale import NATIVE
         if p["reply_language"] in NATIVE:
             u = {**u, "_reply_language": p["reply_language"]}
-    try: mid = agent.post(tid, u, p.get("text") if isinstance(p.get("text"), str) else "", [str(a)[:40] for a in atts][:6], regen=regen)
+    try: mid = agent.post(tid, u, p.get("text") if isinstance(p.get("text"), str) else "", [str(a)[:40] for a in atts],
+                          regen=regen, **({"edit_job": str(p["edit_job"])[:60]} if p.get("edit_job") else {}))
     except ValueError as e:
         if str(e) == agent.BUSY_MSG: raise HTTPException(429, str(e), headers={"Retry-After": "5"})   # Launch FINAL A-14
         raise HTTPException(409 if "Still working" in str(e) else 400, str(e))
@@ -126,12 +129,15 @@ def message_post(tid: int, p: dict = Body(...), u=Depends(R("mbang"))):
     return {"message_id": mid}
 
 @router.get("/api/mbang/agent/threads/{tid}/messages/{mid}")
-def message_get(tid: int, mid: int, u=Depends(R("mbang"))):
+def message_get(tid: int, mid: int, request: Request, u=Depends(R("mbang"))):
     _t(tid, u)
     m = next((m for m in agent.thread_messages(tid) if m["id"] == mid), None)
     if not m: raise HTTPException(404, "not found")
     lv = agent.live_in(tid, mid)
     if lv and not lv.done: m = {**m, "text": lv.text, "meta": {**m["meta"], "events": [e for e in lv.events if e.get("t") != "delta"], "status": "running"}}
+    # The response middleware performs the single projection for reads.
+    request.scope["member_reader"] = u.get("role") == "student"
+    request.scope["staff_message"] = not agent._member_facing(u) and u.get("role") == "owner"
     return m
 
 TAIL_MAX_S = float(__import__("os").environ.get("OPERATOR_STREAM_TAIL_MAX_S", "1500"))   # t936u (A): longest a cross-worker stream tails a turn
@@ -173,15 +179,17 @@ async def message_stream(tid: int, mid: int, request: Request, after: int = 0, u
     _prog = agent.programme()   # resolved here, while the tenant is bound: programme members keep the MBang name, buyers never see it
     from . import attribution as _at
     _mf = agent._member_facing(u)
-    _nl = _at.no_lessons_event if _mf else (lambda e: e)
-    _nlt = _at.no_lessons_text if _mf else (lambda t: t)
+    from . import member_face
+    def _nl(event):
+        return member_face.displayed(_at.no_lessons_event(event))
+    _nlt = member_face.presentation
     from . import member_data_guard as _mdg
     _keep = set()   # t961u: what this member typed in the thread, and every executor card so far: their own words, never netted
     try: _keep |= _mdg.spans_from_obj([{"role": m.get("role"), "text": m.get("text"), "meta": m.get("meta")} for m in await asyncio.to_thread(agent.thread_messages, tid)]) if _mf else set()
     except Exception: pass
     def _net(x):
         if _mf and "bang" in x.lower(): _keep.update(_mdg.spans_from_json_text(x))
-        return _at.text_net(agent.client_net(x, _prog, _keep))
+        return _at.text_net(agent.client_net_shown(x, _prog, _keep))
     net = _net if _mf else (lambda x: x)   # members and students: same name and path safety net the JSON middleware applies
     async def gen():
         # Event-driven (ent-v1): the turn wakes this stream when it emits, instead of every open stream polling the event loop
@@ -263,7 +271,8 @@ async def voice_tts(p: dict = Body(...), u=Depends(R("mbang"))):
 
 # ---------------- attachments ----------------
 @router.post("/api/mbang/agent/uploads")
-async def upload(request: Request, name: str = "file", u=Depends(R("mbang"))):
+async def upload(request: Request, name: str = "file", u=Depends(R("mbang")), original: bool = False, review: bool = False):
+    name = uploads.movie_name(name, request.headers.get("content-type", ""))
     ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
     if ext in uploads.MOVIE_EXT:   # videos stream straight to disk (up to 1 GB), never held in memory
         import secrets
@@ -275,11 +284,11 @@ async def upload(request: Request, name: str = "file", u=Depends(R("mbang"))):
                     n += len(chunk)
                     if n > video_ads.MAX_BYTES: raise HTTPException(413, "That video is over 1 GB. Export a smaller version (1080p H.264 is plenty).")
                     f.write(chunk)
-            return await asyncio.to_thread(uploads.save_video, u["username"], name[:200], tmp)
+            return await asyncio.to_thread(uploads.save_video, u["username"], uploads._safe_name(name), tmp, original=original, review=review)
         except uploads.UploadError as e: raise HTTPException(400, str(e))
         finally: tmp.unlink(missing_ok=True)
     data = await _body(request, uploads.MAX_BYTES + 1)
-    try: return await asyncio.to_thread(uploads.save, u["username"], name[:200], data, request.headers.get("content-type", ""))
+    try: return await asyncio.to_thread(uploads.save, u["username"], uploads._safe_name(name), data, request.headers.get("content-type", ""), original=original)
     except uploads.UploadError as e: raise HTTPException(400, str(e))
 
 @router.get("/api/mbang/agent/uploads/{fid}")
@@ -324,9 +333,11 @@ def memory_all(kind: str = "", u=Depends(R("mbang"))):
 
 @router.post("/api/mbang/agent/memory/item")
 def memory_item_add(p: dict = Body(...), u=Depends(R("mbang"))):
-    from . import member_memory as MM
-    kind = V.s(p, "kind", maxlen=20) or "fact"
-    try: mid = MM.save(u["username"], kind if kind in MM.ABOUT else "fact", V.s(p, "text", maxlen=600), "added")
+    from . import member_memory as MM, memory_facts as MF
+    kind = V.s(p, "kind", maxlen=20) or "fact"; text = V.s(p, "text", maxlen=600); key = MF.own_key(text) if kind == "fact" else None
+    try:
+        mid = MM.save(u["username"], kind if kind in MM.ABOUT else "fact", text, "added", key=key)
+        if key and mid: MF._replace(u["username"], key, mid)   # item 14: the new value takes the old one's place
     except ValueError as e: raise HTTPException(400, str(e))
     return {"item": MM.get(u["username"], mid)}
 
@@ -365,7 +376,7 @@ def cut_get(cid: str, u=Depends(R("mbang"))):
 def cut_render(cid: str, u=Depends(R("mbang"))):
     import threading
     from . import creative_cut
-    if agent.client() or u["role"] not in ("owner", "coach"): raise HTTPException(403, "Rendering spends Higgsfield credits, so it's for the workspace owner.")
+    if agent.client() or u["role"] not in ("owner", "coach"): raise HTTPException(403, "Only the workspace owner can approve this render.")
     c = creative_cut.get(cid)
     if not c or c["user"] != u["username"]: raise HTTPException(404, "not found")
     if c["status"] == "rendering": return creative_cut.public(c)
@@ -492,12 +503,13 @@ def shared_view(tok: str, u=Depends(R("mbang"))):
     t = agent.db.q("SELECT id, title, username, created FROM threads WHERE share_token=? AND source=? AND archived=0", (tok, agent.SOURCE), one=True)
     if not t: raise HTTPException(404, "This link isn't valid in your workspace, or sharing was turned off.")
     out = []
+    from .member_face import presentation
     for m in agent.thread_messages(t["id"]):
         meta = m.get("meta") or {}
         if meta.get("superseded") or meta.get("status") == "running": continue
-        out.append({"role": m["role"], "text": m["text"], "created": m["created"],
-                    "deliverables": [{"title": d.get("title"), "kind": d.get("kind")} for d in (meta.get("deliverables") or []) if isinstance(d, dict)][:8]})
-    return {"title": t["title"], "created": t["created"], "mine": t["username"] == u["username"], "messages": out, "brand": agent.brand(), "disclosure": agent.disclosure()}
+        out.append({"role": m["role"], "text": presentation(m["text"], reply=m["role"] == "assistant"), "created": m["created"],
+                    "deliverables": [{"title": presentation(d.get("title")), "kind": d.get("kind")} for d in (meta.get("deliverables") or []) if isinstance(d, dict)][:8]})
+    return {"title": presentation(t["title"]), "created": t["created"], "mine": t["username"] == u["username"], "messages": out, "brand": agent.brand(), "disclosure": presentation(agent.disclosure_for(u))}
 
 @router.post("/api/mbang/agent/threads/{tid}/messages/{mid}/stop")
 def message_stop(tid: int, mid: int, u=Depends(R("mbang"))):
@@ -512,7 +524,7 @@ def message_regen(tid: int, mid: int, u=Depends(R("mbang"))):
 @router.post("/api/mbang/agent/threads/{tid}/messages/{mid}/feedback")
 def message_feedback(tid: int, mid: int, p: dict = Body(...), u=Depends(R("mbang"))):
     _t(tid, u)
-    try: return {"feedback": agent.feedback(tid, u, mid, int(p.get("rating") or 0), p.get("note") or "")}
+    try: return {"feedback": agent.feedback(tid, u, mid, int(p.get("rating") or 0), p.get("note") or "", str(p.get("reason") or ""))}
     except KeyError: raise HTTPException(404, "not found")
 
 # ---------------- one-sentence assistants ----------------
@@ -566,3 +578,58 @@ def checklist(u=Depends(R("mbang"))):
 
 from .api_films import router as films_router
 router.include_router(films_router)
+
+@router.post("/api/mbang/agent/place-photo")
+def place_photo(p: dict = Body(...), u=Depends(R("mbang"))):
+    """Edit only an owned saved draft. No external calls and no publication."""
+    from . import photo_placement as pp
+    fid = "" if p.get("remove") is True else p.get("upload")
+    if not fid and p.get("remove") is not True:
+        raise HTTPException(400,"Choose a photo.")
+    try:
+        return pp.change(u, p.get("target"), p.get("position"), fid)
+    except pp.PlacementError as exc:
+        raise HTTPException(409,str(exc)) from None
+    except HTTPException:
+        raise HTTPException(404,"I couldn't find an editable draft in this workspace.") from None
+    except Exception:
+        raise HTTPException(409,"The photo change couldn't be verified. Reopen the draft and check it before retrying.") from None
+
+
+def _eval_user(u):
+    """Only a separately provisioned synthetic account may run the eval."""
+    import re
+    from . import tenancy
+    name = u["username"]
+    if (not u.get("demo") or not re.fullmatch(r"demo-eval-[a-z0-9]{6,20}@example\.invalid", name)
+            or tenancy.is_client() or (agent.db.split() and not agent.db.is_demo_db())):
+        raise HTTPException(403, "Dedicated DEMO workspace required")
+    return name
+
+
+@router.get("/api/mbang/agent/eval/status")
+def eval_status(mini: str = "", u=Depends(R("mbang"))):
+    from . import llm, minis, usage
+    name = _eval_user(u)
+    usage._init()
+    count = agent.db.q("SELECT COUNT(*) AS n FROM usage_events WHERE username=? AND kind='tokens' AND qty>0",
+                       (name,), one=True)
+    preview = minis.get(mini) if mini else None
+    owned = bool(preview and preview["by"] == name and preview["name"] == "DEMO Hooks"
+                 and preview["status"] == "preview" and preview["topics"] == ["hooks"])
+    return {"demo": True, "model_enabled": llm.real_available(), "token_events": count["n"],
+            "own_preview": owned}
+
+
+@router.delete("/api/mbang/agent/eval/uploads/{fid}")
+def eval_upload_remove(fid: str, u=Depends(R("mbang"))):
+    """Discard just this user's synthetic CSV, never an arbitrary path."""
+    import re
+    name = _eval_user(u)
+    meta = uploads.load(name, fid)
+    if not meta or meta.get("ext") != "csv" or not re.fullmatch(r"demo_eval_[a-f0-9]{20}\.csv", meta["name"]):
+        raise HTTPException(404, "No eval upload")
+    root = uploads._dir(name)
+    for suffix in (".csv", ".json"):
+        (root / (fid + suffix)).unlink(missing_ok=True)
+    return {"removed": True}

@@ -7,6 +7,7 @@ the token is optional and only sent if one is saved. There is no Google sandbox 
 from .. import plurals as _pl
 import datetime as dt, random
 from .. import connections, exec_hub as hub
+from ..cta_dest import page_ok
 
 V = "v26"
 BASE = f"https://googleads.googleapis.com/{V}"
@@ -90,7 +91,7 @@ def _mutate(h, hd, cust, svc, ops):
 
 def validate(p):
     errs = []
-    if not str(p.get("final_url", "")).startswith("https://"): errs.append("The landing page must be an https:// link.")
+    if not page_ok(p.get("final_url"), p.get("practice"), p.get("approved")): errs.append("The landing page must be an https:// link.")
     hl = [x for x in p.get("headlines", []) if x]; ds = [x for x in p.get("descriptions", []) if x]
     if len(hl) < 3: errs.append("A responsive search ad needs at least 3 headlines.")
     if len(ds) < 2: errs.append("It needs at least 2 descriptions.")
@@ -101,7 +102,7 @@ def validate(p):
     return errs
 
 def run_launch(h, p, ctx):
-    errs = validate(p)
+    errs = validate({**p, "practice": ctx["mode"] != "live", "approved": True})
     if errs: raise hub.ExError(" ".join(errs), "Fix the ad copy and ask again.", "invalid")
     c = ctx["conn"]; hd = headers(h, c) if ctx["mode"] == "live" else {}; cust = _cust(ctx)
     if ctx["mode"] == "live":   # S10: checked before the first mutate, so an approved launch never dies half-built in a manager account
@@ -206,7 +207,7 @@ NO_VERIFY = "Google Ads only reads through a search request and a fresh login, w
 hub.area("google_ads", "Google Ads", "google_ads", {
     "launch": {"gate": "spend", "run": run_launch, "no_verify": NO_VERIFY, "money": _money, "card_note": lambda p: PAUSED_NOTE,
                "describe": lambda p: f"Create Search campaign '{p.get('name')}' PAUSED, budgeted at {_cur(p.get('daily_budget'))}/day for {p.get('days', 7)} days "
-                                     f"(most it could spend once switched on: {_cur(float(p.get('daily_budget') or 0) * int(p.get('days') or 7))}), {len(p.get('keywords', []))} keywords, to {p.get('final_url')}"},
+                                     f"(most it could spend once switched on: {_cur(float(p.get('daily_budget') or 0) * int(p.get('days') or 7))}), {len(p.get('keywords', []))} keywords, to {p.get('final_url') or 'no page yet'}"},
     "switch_on": {"gate": "spend", "run": run_switch_on, "no_verify": NO_VERIFY, "money": _money, "always_ask": True,
                   "card_note": lambda p: "This is the step that starts spending. It never runs without your tap on this card.",
                   "describe": lambda p: f"Switch ON Search campaign '{p.get('name') or p.get('campaign')}': it starts spending up to {_cur(p.get('daily_budget'))}/day"

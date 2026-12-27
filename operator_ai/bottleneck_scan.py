@@ -181,7 +181,10 @@ def gather(user, timeout=SOURCE_TIMEOUT_S, message=""):
             diagnosis = diagnostic.diagnose(diag_input, retrieve=False)
     except Exception:
         diagnosis = None
+    typed = bool(measured.from_message(message))
     return {
+        "question": measured.question(message),   # B6: one count with two different bases is asked about, never picked
+        "stated": {} if client and not measured.stated_rates(message) else measured.said_rates([] if typed or client else ordered, message, () if typed or client else member_context.THREAD_SAID.get()),
         "sources": ordered,
         "as_of": time.time(),
         "input": diag_input,
@@ -302,7 +305,7 @@ def report(turn, sid, user, scan):
     ids, docs = [], []
     if not diag.get("invalid") and (diag.get("stages") or diag.get("costs")):
         name = "Funnel review · " + time.strftime("%d %b %Y", time.gmtime())
-        did = mbang.save(user["username"], "optimise", name, "Review the following measured figures. "+answer, answer, [],
+        did = mbang.save(user["username"], "optimise", name, agent.scrub(turn.user_text or "") or name, answer, [],
                          {"measurement_sources":scan["measurement_sources"],"diagnostic":diag,"no_ai":True}, None, False)
         ids.append(did)
         doc = agent._dl(did, agent._ownf(user))

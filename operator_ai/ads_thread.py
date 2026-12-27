@@ -160,7 +160,8 @@ def price_guard(text, turn):
     for a in amounts:
         if price is not None and abs(price - a) < 0.005: continue
         amt = re.escape(f"{a:g}") + r"(?:\.00)?"
-        not_budget = r"(?![\d,.]*\d)(?!\s*(?:/|a\s+|per\s+|each\s+)?\s*(?:day|daily)\b)"
+        out = re.sub(rf"\s*\b(?:for|at)\s+(?:(?:a|only|just|the)\s+)*(?:flat\s+)?[£$€]\s?{amt}\s+(?:per|each|a|every)\s+(?!day\b)[a-z]+", "", out, flags=re.I)   # v5 P0-8: the whole price phrase, never "for a flat per participant"
+        not_budget = r"(?!\s+(?:per|each|every)\b)(?![\d,.]*\d)(?!\s*(?:/|a\s+|per\s+|each\s+)?\s*(?:day|daily)\b)"
         out = re.sub(rf"[£$€]\s?{amt}{not_budget}\s+((?:[a-z][a-z'-]*\s+){{0,3}}?{_NOUN}\b)", r"\1", out, flags=re.I)
         out = re.sub(rf"\s*\b(?:for\s+(?:only|just)|costs?(?:\s+(?:only|just))?|priced\s+at(?:\s+(?:only|just))?|(?:at\s+)?(?:a|the)\s+price\s+of)\s+[£$€]\s?{amt}{not_budget}"
                      rf"(?=\s*(?:[.,;:!?)]|$|\s+(?:and|so|to|with)\b))", "", out, flags=re.I)

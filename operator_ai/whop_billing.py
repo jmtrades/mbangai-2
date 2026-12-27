@@ -70,8 +70,15 @@ STUCK_S = 300   # a webhook row left 'processing' this long was interrupted (dep
 
 
 def provider():
+    # MBang's hosted storefront must never fall back to a legacy processor,
+    # including during a configuration error. Commas.ready() can close sales.
+    public = (os.environ.get("OPERATOR_PUBLIC_URL") or os.environ.get("PUBLIC_URL") or "").strip().lower().rstrip("/")
     v = (os.environ.get("OPERATOR_BILLING_PROVIDER") or "whop").strip().lower()
-    return v if v in ("whop", "stripe", "commas") else "disabled"
+    if v not in ("whop", "stripe", "commas"):
+        return "disabled"
+    if public in {"https://mbangai.com", "https://www.mbangai.com"}:
+        return "commas"
+    return v
 
 
 def _secret():
@@ -266,35 +273,8 @@ def _tenant_for(f):
 
 
 def _set(tid, active, why, mid=None, *, source="whop"):
-    """Move one workspace onto the membership plan (active) or back to Free. A no-op when it is already there.
-    sweep t981u: ending ONE membership (mid) never downgrades a workspace that still has another active Whop membership (monthly
-    cancelled after buying yearly), nor one whose membership plan was last set by the owner (a comped account)."""
-    from . import tenancy, credits
-    t = tenancy.get(tid)
-    if not t or t.get("kind") != "client" or t.get("status") != "active": return {"skipped": "unknown workspace"}
-    # t972u: back to the workspace's DEFAULT plan. Billing v1 (production's default until the box flag is set) has no "free" plan, so a
-    # cancel raised ValueError("no such plan") -> 500, Whop retried forever and the cancelled member kept the membership.
-    want = "membership" if active else (credits.config().get("default_plan") or "free")
-    with tenancy.use(t):
-        cur = (credits._wallet() or {}).get("plan")
-        if cur == want: return {"plan": want, "changed": False}
-        if not active and cur != "membership": return {"plan": cur, "changed": False}   # never downgrade a plan Whop didn't give
-        if not active:
-            from . import commas_billing
-            if commas_billing.active(tid):
-                return {"plan": cur, "changed": False, "kept": "active Commas membership"}
-            try:
-                with db.use(db.DB):
-                    other = db.q("SELECT membership_id FROM whop_memberships WHERE tenant=? AND membership_id<>? AND status='active' LIMIT 1", (tid, mid or ""), one=True)
-            except Exception: other = None
-            if other: return {"plan": cur, "changed": False, "kept": "another active membership"}
-            try: last = db.q("SELECT actor FROM audit WHERE action='credits_plan_set' AND detail='membership' ORDER BY id DESC LIMIT 1", one=True)
-            except Exception: last = None
-            if last and not str(last.get("actor") or "").startswith(("whop (", "commas (")): return {"plan": cur, "changed": False, "kept": "set by the owner"}
-        credits.set_plan(want, by=f"{source} ({why})")
-        db.audit(source, "membership_" + ("granted" if active else "revoked"), tid, why[:200])
-    return {"plan": want, "changed": True}
-
+    from .membership_access import set_membership
+    return set_membership(tid, active, why, mid, source=source)
 
 
 PACK_BUY = ("payment.succeeded",)
@@ -1026,6 +1006,9 @@ def _return_status(status):
 def checkout_return(status: str = "", plan: str = "monthly", ws: str = "", pack: str = ""):
     """Where Whop sends the buyer back. The membership itself is applied by the webhook, never by this page.
     HEAD is the same page with an empty body (link checkers). canceled and cancelled are the same outcome."""
+    if provider() in ("commas", "disabled"):
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse("/#/credits" if pack else "/membership", status_code=303)
     from . import public_style as _ps
     status = _return_status(status)
     if pack:

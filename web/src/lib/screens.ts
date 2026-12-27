@@ -6,7 +6,7 @@ export function setSearchScreens(xs: SearchItem[]) { items = xs; }
 export function searchScreens(): SearchItem[] { return items; }
 /** Extra words a screen answers to, so "meta", "stripe" or "password" finds the right page. */
 export const SCREEN_KEYWORDS: Record<string, string> = {
-  connections: "connectors integrations connect apps google gmail calendar sheets whop calendly kit keap pipedrive salesforce clickup discord meta facebook instagram highlevel ghl gohighlevel crm slack stripe paypal tiktok",
+  connections: "connectors integrations connect apps google gmail calendar sheets whop calendly kit keap pipedrive salesforce clickup discord meta facebook instagram crm slack stripe paypal tiktok",
   settings: "account preferences autonomy domains memory profile",
   billing: "plan payment card invoices subscription whop",
   credits: "plan usage top up balance",

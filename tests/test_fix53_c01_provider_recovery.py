@@ -101,6 +101,9 @@ def test_provider_500_then_recovers_next_turn(provider):
 
 def test_supplier_unverified_label_not_budget(provider, monkeypatch):
     """While the provider is still failing, the hold is called what it is: a provider failure being re-checked. Never the budget."""
+    # P-2 added a 1 s minimum wait after this was written, and that is the wait that applied here. Set in this test only:
+    # tests/test_botfix_p2_recheck.py shares the fixture and checks that the wait grows from that minimum
+    monkeypatch.setattr(llm, "SUPPLIER_RECHECK_MIN", 3600.0)
     o = client("owner")
     turn(o, "Write me a two line thank-you note for a new client")
     llm._sup["at"] = llm.time.time()

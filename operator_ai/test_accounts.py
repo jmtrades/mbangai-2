@@ -21,6 +21,7 @@ META_APP = "OPERATOR_META_APP_ID"
 GADS_LOGIN = "OPERATOR_TEST_GOOGLE_ADS_LOGIN_CUSTOMER_ID"
 GHL_LOCATION = "OPERATOR_TEST_GHL_LOCATION_ID"
 GHL_APP = "OPERATOR_TEST_GHL_APP_ID"
+GHL_PREFERRED = "OPERATOR_TEST_GHL_PREFERRED_LOCATION_ID"
 GHL_ALLOWLIST = "OPERATOR_TEST_GHL_LOCATION_ALLOWLIST"   # S1: optional extra sandbox locations, comma-separated (never a production one)
 # S1: production GoHighLevel locations that the owner / test workspace can never reach, whatever the env says (Alderstone Systems).
 GHL_NEVER = frozenset({"c50h278bZfa5sMg0Lo58"})
@@ -75,6 +76,7 @@ def meta_ad_account():
 def meta_page(): return digits(_env(META_PAGE))
 def google_login_customer_id(): return digits(_env(GADS_LOGIN))
 def ghl_location(): return _env(GHL_LOCATION)
+def ghl_preferred(): return _env(GHL_PREFERRED)
 def ghl_allowed():
     """The GoHighLevel locations the owner / test workspace may operate on: the sandbox one plus the optional allowlist, minus every
     production location in GHL_NEVER (even if someone put one in the env). Empty when nothing is set: the guard then fails closed."""
@@ -116,7 +118,10 @@ def ghl_location_reason(location_id):
     if not in_scope(): return None
     ok = ghl_allowed()
     if not ok: return f"GoHighLevel is limited to the sandbox location in this workspace, and {GHL_LOCATION} isn't set on the server."
-    if str(location_id or "").strip() not in ok:
+    selected = str(location_id or "").strip()
+    if ghl_preferred() and selected != ghl_preferred():
+        return "Select the approved sandbox in your CRM. Nothing was changed."
+    if selected not in ok:
         return "This workspace may only operate on the GoHighLevel sandbox location (MBang AI Sandbox). That location is blocked."
     return None
 

@@ -130,11 +130,11 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
       </Card>}
       <Card data-testid="studio-video-ads">
         <CardHeader title="Video Ads" subtitle="Video ads use your workspace credits." />
-        <p className="text-[13.5px] text-muted-foreground">Image ads, video ads, presenter clips, and single-scene regenerations all use this credit balance. A longer video uses more credits. Caption, trim, and music re-renders use no generation credits. If the balance is too low, buy more credits below.</p>
-        <a className="mt-3 inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href="#/credits">Buy more credits</a>
+        <p className="text-[13.5px] text-muted-foreground">Image ads, video ads, presenter clips, and single-scene regenerations all use this credit balance. The cost depends on length, quality and sound. Your existing credits count first. Caption, trim, and music re-renders use no generation credits. If the balance is too low, buy more credits below.</p>
+        <a className="mt-3 inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href="#/credits" onClick={e => { e.preventDefault(); document.getElementById("workspace-packs")?.focus(); }}>Buy more credits</a>
       </Card>
-      <Card>
-        <CardHeader title="Buy more credits" subtitle={(d.whop_credit_packs?.length ?? 0) > 0 ? "One-off packs, added to your balance once your payment clears." : d.membership?.checkout?.provider === "commas" ? "No extra packs are available right now." : !d.paid_open ? "Paid plans open soon. Join the list and we'll tell you here when you can buy." : owner ? "One-off packs, added straight to your balance." : "Only the workspace owner can buy credits."} />
+      <section id="workspace-packs" tabIndex={-1}><Card>
+        <CardHeader title="Buy more credits" subtitle={(d.whop_credit_packs?.length ?? 0) > 0 ? "One-time purchases. Your subscription stays the same. After payment, review and confirm your render separately." : d.membership?.checkout?.provider === "commas" ? "No extra packs are available right now." : !d.paid_open ? "Paid plans open soon. Join the list and we'll tell you here when you can buy." : owner ? "One-off packs, added straight to your balance." : "Only the workspace owner can buy credits."} />
         {msg && <p role="status" className={`mb-4 border-l-2 py-1 pl-4 text-[13.5px] ${msg.tone === "ok" ? "border-ok" : "border-warn"}`}>{msg.text}</p>}
         {err !== undefined && <div className="mb-4"><ErrorBox error={err} onRetry={() => { setErr(undefined); c.reload(); }} /></div>}
         {d.membership?.checkout?.pending?.credits && <p><a className="underline" href={d.membership.checkout.pending.credits}>Check your last credit order</a></p>}
@@ -180,7 +180,7 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
           </div>
         )
           : d.rates && <p className="mt-5 text-[12.5px] leading-[1.6] text-muted-foreground">What things cost: {Object.entries(d.rates).filter(([, v]) => v > 0).map(([k, v]) => `${KIND[k] ?? k} ${k === "tokens" ? `${fmt(v * 1000)} per 1,000` : fmt(v)}`).join(" · ")}. Chat messages, tool calls and settings are free.</p>}
-      </Card>
+      </Card></section>
       {(d.orders?.length ?? 0) > 0 && <Card>
         <CardHeader title="Orders" />
         <div className="overflow-x-auto" role="region" tabIndex={0} aria-label="Orders"><table className="w-full text-left text-[13px]"><thead className="text-muted-foreground"><tr><th className="py-2 font-medium">Placed</th><th className="font-medium">Pack</th><th className="font-medium">Price</th><th className="font-medium">Status</th><th /></tr></thead>

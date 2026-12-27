@@ -148,3 +148,72 @@ def fetch(user, url, name=None):
     try: rec = uploads.save_video(user, nm, tmp)
     except uploads.UploadError as e: Path(tmp).unlink(missing_ok=True); raise ImportError_(str(e))
     return {**rec, "source": k}
+
+
+def attach(user, url, *, original=False):
+    """Explicit chat attachment. Never persist the link, query, redirect or remote filename."""
+    from . import uploads
+    try:
+        u = _safe(url.strip())
+        parsed = urllib.parse.urlsplit(u)
+        if parsed.scheme != "https" or parsed.username is not None or parsed.password is not None:
+            raise ImportError_("Use a public HTTPS download link without a login.")
+        if kind(u) in {"loom", "vimeo"}:
+            return fetch(user, u, name="linked-video.mp4")
+        import contextlib
+        with contextlib.ExitStack() as stack:
+            if FETCH:
+                final, chunks, ctype, name = FETCH(u)
+            else:
+                final, response = _http(direct_url(u))
+                stack.callback(response.close)
+                ctype = response.headers.get("content-type", "")
+                chunks = response.iter_content(256 * 1024)
+                name = response.headers.get("content-disposition", "")
+            if not final.lower().startswith("https://"):
+                raise ImportError_("Use a public HTTPS download link.")
+            ctype = (ctype or "").split(";")[0].strip().lower()
+            if ctype in ("text/html", "application/xhtml+xml"):
+                raise ImportError_("That link opens a page. Use a public download link or attach the file.")
+            allowed = uploads.IMG_EXT | uploads.MOVIE_EXT | uploads.DOC_EXT | {"txt","md","csv","srt","vtt"}
+            mime = {**{v:k for k,v in uploads.MIME.items()}, "application/pdf":"pdf", "text/csv":"csv",
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document":"docx",
+                    "video/mp4":"mp4", "video/quicktime":"mov", "video/webm":"webm", "video/x-matroska":"mkv"}
+            ext = mime.get(ctype)
+            if not ext:
+                for path in (name or "", urllib.parse.urlsplit(final).path, parsed.path):
+                    possible = path.rstrip('"').rsplit(".", 1)[-1].lower()
+                    if possible in allowed:
+                        ext = possible
+                        break
+            if not ext and ctype == "text/plain":
+                ext = "txt"
+            if ext not in allowed:
+                raise ImportError_("Attach a video, photo, PDF, Word document or text brief.")
+            if ext in uploads.MOVIE_EXT:
+                with tempfile.NamedTemporaryFile(dir=uploads._dir(user), delete=False) as temp:
+                    tmp = Path(temp.name)
+                stack.callback(tmp.unlink, missing_ok=True)
+                _stream_to(chunks, tmp)
+                with tmp.open("rb") as f:
+                    header = f.read(32)
+                if not (header[4:8] in (b"ftyp", b"moov", b"wide", b"mdat", b"free") or header.startswith(bytes.fromhex("1a45dfa3"))):
+                    raise ImportError_("That download isn't a video. Check the link or upload the original.")
+                return uploads.save_video(user, "linked-video." + ext, tmp, original=original)
+            data = bytearray()
+            for chunk in chunks:
+                if len(chunk) + len(data) > uploads.MAX_BYTES:
+                    raise ImportError_("Choose a file under 40 MB.", 413)
+                data.extend(chunk)
+            if ((ext == "pdf" and not data.startswith(b"%PDF-"))
+                    or (ext == "docx" and not data.startswith(b"PK\x03\x04"))
+                    or (ext in uploads.TEXT_EXT and (b"\x00" in data or re.search(
+                        rb"(?i)<(?:!doctype html|html|script|form)\b", data[:4096])))):
+                raise ImportError_("The download doesn't match the file type. Attach the original file.")
+            return uploads.save(user, "linked-file." + ext, bytes(data), ctype, original=original)
+    except ImportError_:
+        raise
+    except uploads.UploadError as exc:
+        raise ImportError_(str(exc)) from None
+    except Exception:
+        raise ImportError_("The download stopped. Check sharing permissions or attach the file.") from None

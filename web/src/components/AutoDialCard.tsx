@@ -3,7 +3,7 @@
    Until a phone number and calling registration are connected, the card says plainly that calling isn't connected yet. Nothing here dials. */
 import * as React from "react";
 import { api } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, ErrorBox, Skeleton, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, ErrorBox, LoadingBlock, useAsync } from "@/components/ui";
 
 interface Standing { on: boolean; by: string | null; at: number | null; statement: string | null; off_at: number | null; consent_text: string }
 interface Check { key: string; label: string; ok: boolean; detail: string }
@@ -27,7 +27,7 @@ export function AutoDialCard({ platformOwner }: { platformOwner: boolean }) {
   const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState(false);
   const [wf, setWf] = React.useState<string | null>(null); const [ag, setAg] = React.useState<string | null>(null);
   if (s.error) return <Card><CardHeader title="Auto-dial (AI appointment setter)" /><ErrorBox error={s.error} /></Card>;
-  if (!s.data) return <Skeleton className="h-48" />;
+  if (!s.data) return <LoadingBlock label="Loading calling preferences…" />;
   const d = s.data; const st = d.standing;
   const run = async (fn: () => Promise<unknown>) => { setBusy(true); setErr(undefined); try { await fn(); s.reload(); } catch (e) { setErr(e); } finally { setBusy(false); } };
   return (
@@ -39,7 +39,7 @@ export function AutoDialCard({ platformOwner }: { platformOwner: boolean }) {
           <h3 className="text-[13px] font-medium">What's needed to make calls</h3>
           <ul className="grid gap-1 text-[12.5px]" data-testid="autodial-checklist">
             {(d.connection.checklist || []).map((i) => (
-              <li key={i.key}><Badge tone={i.ok ? "ok" : "neutral"}>{i.ok ? "Done" : "Not yet"}</Badge> <strong>{i.label}</strong> · <span className="text-muted-foreground">{i.detail}</span></li>
+              <li key={i.key}><Badge tone={i.ok ? "ok" : "neutral"}>{i.ok ? "Done" : "To do"}</Badge> <strong>{!i.ok && i.key === "crm" ? "CRM not connected yet" : i.label}</strong> · <span className="text-muted-foreground">{i.detail}</span></li>
             ))}
           </ul>
           <p role="status" data-testid="autodial-connection" className="text-[12.5px] text-muted-foreground">{d.connection.status_text}</p>

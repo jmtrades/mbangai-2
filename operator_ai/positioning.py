@@ -84,7 +84,7 @@ def _bool(v: Any) -> Optional[bool]:
 def _list(v: Any) -> list[str]:
     if v in (None, "", UNKNOWN): return []
     if isinstance(v, (list, tuple, set)): return [_s(x) for x in v if _s(x)]
-    return [p.strip() for p in re.split(r"[;,\n]| and ", str(v)) if p.strip()]
+    return [p.strip() for p in re.split(r"(?:,(?!\d{3}(?!\d))|[;\n])| and ", str(v)) if p.strip()]
 
 # ----------------------------------------------------------------------------------------------------------------------
 # member facts (profile + settings) -> one dict with a provenance map
@@ -375,11 +375,11 @@ def pricing(m: dict, arch: dict, tier: dict) -> dict:
     if tgt is not None:
         prop = {"price": tgt, "display": _money(m, tgt), "price_status": PROPOSED, "basis": "your stated target price; not approved until you say so"}
     elif t == "resource_light":
-        prop = {"price": None, "display": "[to set]", "price_status": PROPOSED, "basis": "resource-light pilot: a price a first client can say yes to without proof, set by you; no 'was' figure, no invented number"}
+        prop = {"price": None, "display": "to be set by you", "price_status": PROPOSED, "basis": "resource-light pilot: a price a first client can say yes to without proof, set by you; no 'was' figure, no invented number"}
     elif t == "premium":
-        prop = {"price": None, "display": "[to set]", "price_status": PROPOSED, "basis": "premium position supported by your verified proof and capacity; the figure is yours to set, never anchored against an inflated value stack"}
+        prop = {"price": None, "display": "to be set by you", "price_status": PROPOSED, "basis": "premium position supported by your verified proof and capacity; the figure is yours to set, never anchored against an inflated value stack"}
     else:
-        prop = {"price": None, "display": "[to set]", "price_status": PROPOSED, "basis": "keep the current terms until the facts (proof, capacity, hours) justify a change"}
+        prop = {"price": None, "display": "to be set by you", "price_status": PROPOSED, "basis": "keep the current terms until the facts (proof, capacity, hours) justify a change"}
     if price is not None and prop.get("price") is None and t != "resource_light": prop["basis"] = "keep " + _money(m, price) + " as the approved term; " + prop["basis"]
     prop["anchor_rule"] = "no 'was X now Y' anchor, no inflated value stack, no invented figure (mastering_vsls:54)"
     return {"approved": approved, "proposed": fact(prop, "derived", ref="archetype/tier", note="a proposal, not a term; the member approves before it appears anywhere public"),
@@ -640,6 +640,25 @@ def extract_member_hints(request: str) -> dict:
     if urls: out["research"] = urls[:10]
     return out
 
+_STATED_PRICE = re.compile(r"[$£€]\s*\d[\d,]*(?:\.\d{1,2})?[kK]?(?!\w)")
+def offer_terms(md: str, request: str, facts: dict) -> str:
+    """Guard customer copy before adding the internal positioning report."""
+    # Do not infer a selling price from an outcome, a budget or a competitor comparison.
+    named = re.search(r"(?:\b(?:offer price|price|priced|sell(?:s)? (?:it )?for|charge|costs?)\s*(?:is|at|of|:|=)?\s*)"
+                      r"([$£€]\s*\d[\d,]*(?:\.\d{1,2})?[kK]?)(?!\w)", request or "", re.I)
+    if named:
+        price = named[1].rstrip(".,")
+        facts["price"] = price
+        facts["currency"] = price[0]
+        facts.setdefault("_prov", {})["price"] = "member"
+        md = _STATED_PRICE.sub(lambda m: price if _fig_num(m[0]) == _fig_num(price) else m[0], md)
+    if not re.search(r"\b(?:guarantee\w*|refund\w*|money.back)\b",request or "",re.I) or re.search(r"\b(?:no|without|never)\b.{0,20}\b(?:guarantee|refund)",request or "",re.I):
+        md = re.sub(r"(?im)^.*\b(?:money.back guarantee|(?:we|I) guarantee|(?:full |partial |your |a )refund|refund guarantee|money back if)\b.*$", "", md)
+    if not re.search(r"\b(?:the only|exclusive)\b",request or "",re.I):
+        md = re.sub(r"(?im)^.*\b(?:we(?: are|['’]re)|i(?: am|['’]m)|is)\s+the only\s+.*$", "", md)
+    return md
+
+
 def finish(skill: str, md: str, subject: str, request: str = "", extra: Optional[dict] = None) -> tuple[str, dict]:
     """Structure + validate a rendered icp / offer deliverable: (markdown with the positioning section, meta). Idempotent on the text's facts;
     never contacts the network; never changes the member's approved terms."""
@@ -648,6 +667,8 @@ def finish(skill: str, md: str, subject: str, request: str = "", extra: Optional
     m = member_facts(subject, hints)
     research = hints.pop("research", None)
     cpo = cpo_profile(m, research)
+    if skill == "offer":
+        md = offer_terms(md, request, m)
     body, guard = facts_guard(md, m)
     offer = offer_draft(m, cpo) if skill == "offer" else None
     vsl = validate_vsl_usp(re.sub(r"\n## Sources.*", "", body, flags=re.S)) if skill == "offer" else None
