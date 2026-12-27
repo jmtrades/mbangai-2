@@ -212,6 +212,8 @@ def conn_block(cid, stamp, mode="live", now=None):
             flag = ((v.get(connections.STATE_KEY) or {}).get(cid) or {}).get("state")
         except Exception: _sw.note("exec_hub.conn_block_refresh")
     if flag == "revoked": return f"the {lab} connection was revoked or disconnected after it was approved"
+    if flag == "refresh_failed" and connections.refresh_unavailable(cid, v):
+        return f"the {lab} provider is temporarily unavailable. Try again later"
     if flag == "refresh_failed": return f"the {lab} sign-in expired after it was approved (the token refresh failed)"
     m = (v.get("_oauth") or {}).get(cid) or {}
     try: exp = float(m.get("expires_at") or 0)
@@ -1015,8 +1017,17 @@ def _check_setter(now):
 
 
 TICKS = [_check_setter, lambda now: expire_stale(now), _meta_expire, _spend_sweep, _health_sweep, _health_nightly]   # area functions run by the scheduler in each workspace: fn(now) -> int
+def recover_actions(now):
+    """A lost acknowledgement needs owner reconciliation, never another send."""
+    _init()
+    db.x("""UPDATE ex_actions SET status='unknown'
+            WHERE status='running' AND area IN ('email_send','sms_send','booking')
+              AND COALESCE(decided,created) < ?""", (now - 3600,))
+
+
 def tick(now=None):
     load_areas(); now = now or time.time(); n = 0
+    recover_actions(now)
     for f in TICKS:
         try: n += f(now) or 0
         except Exception as e: db.audit("exec_hub", "tick_failed", getattr(f, "__module__", "?"), f"{type(e).__name__}")

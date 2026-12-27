@@ -234,7 +234,7 @@ function useHash() {
 const VALUE = [
   ["Straight answers, in your terms", "Ask MBang AI anything about strategy, offers, ads, funnels, sales or daily execution and get a practical answer built around your business."],
   ["Drafts, never sends", "Outreach, ads, funnels, webinars and client work arrive as drafts with a review. Nothing leaves without your approval."],
-  ["One place to run the programme", "Students, leads, calls and delivery on one screen, with the bottleneck called out each week."],
+  ["One place to run your business", "Students, leads, calls and delivery on one screen, with the bottleneck called out each week."],
 ] as const;
 
 /** Signed out inside the app bundle. On the public door (/api/door) go back to "/", where the proxy serves the separate public
@@ -296,7 +296,7 @@ function SignIn({ onDone, ended }: { onDone: () => void; ended?: boolean }) {
 function DoorPanel({ owner }: { owner: boolean }) {
   const lines = owner
     ? { kicker: OWNER_DOOR.kicker, big: <>{OWNER_DOOR.lead} <em className="text-signal">{OWNER_DOOR.accent}</em><br />{OWNER_DOOR.tail}</>, foot: OWNER_DOOR.foot }
-    : { kicker: `${NEUTRAL_BRAND} · AI for coaching businesses`, big: <>Run the whole programme from <em className="text-signal">one quiet</em> screen.</>, foot: "Answers from your own material. It's an AI assistant, not a person. Drafts, never sends." };
+    : { kicker: `${NEUTRAL_BRAND} · AI for coaching businesses`, big: <>Run the whole business from <em className="text-signal">one quiet</em> screen.</>, foot: "Answers from your own material. It's an AI assistant, not a person. Drafts, never sends." };
   return (
     <div aria-hidden className="relative overflow-hidden bg-sidebar text-sidebar-foreground">
       <div className="pointer-events-none absolute -right-24 -bottom-40 h-[520px] w-[520px] rounded-full border border-white/[0.06]" />

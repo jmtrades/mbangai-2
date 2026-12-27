@@ -24,7 +24,8 @@ def _own(fact):
     """The member's saved line. Their own turnover is a fact about them, so it is named plainly rather than hidden with result claims."""
     from . import member_memory
     out = member_memory.echo(fact)
-    if out.startswith("Saved (shown without"):
+    if out == member_memory.SAVED_ONLY:
+        if re.search(r"\b(?:goal|target)\b", fact, re.I): return fact
         m = _REVENUE.search(fact)
         if m: return "Revenue: " + m[1].strip()
     return out
@@ -32,11 +33,12 @@ def _own(fact):
 
 def answer(user, bullets=lambda it: "\n".join("- " + str(x) for x in it[-12:])):
     """-> (the remembered facts, the reply)."""
-    from . import agent_memory, member_context, member_memory
+    from . import agent_memory, member_context, member_memory, memory_facts
     name = user["username"]; facts = []
-    for x in agent_memory.items(name):
+    for x in memory_facts.own(agent_memory.items(name)):
         f = re.sub(r"\s+", " ", str(x.get("fact") or "")).strip()
         if f and f.casefold() not in {y.casefold() for y in facts}: facts.append(_own(f))
+    facts = [f for f in facts if f and f != member_memory.SAVED_ONLY]
     try: prof = member_context.profile(name) or {}
     except LookupError: raise
     except Exception: prof = {}
@@ -50,9 +52,17 @@ def answer(user, bullets=lambda it: "\n".join("- " + str(x) for x in it[-12:])):
     parts = []
     if lines: parts.append("**From your business profile**\n" + "\n".join(lines))
     if facts: parts.append(f"**What you've told me**{' (the latest 12)' if len(facts) > 12 else ''}\n" + bullets(facts))
+    told = [f"- {c[0]}: {member_memory.echo(memory_facts.described(c[1], c[2]))}" for c in memory_facts.clients(name).values()]
+    if told: parts.append("**Clients you've told me about**\n" + "\n".join(told[-12:]))
     if not parts:
         try: parts = [member_memory.recall_answer(name)]
         except Exception: parts = []
         if not (parts and parts[0]): return [], NOTHING
         return facts, parts[0]
     return facts, "\n\n".join(parts) + "\n\nYou can see, edit or delete any of this in your memory settings (Office > Memory)."
+
+
+def clean_fields(text):
+    labels = "|".join(re.escape(label) for _, label in _FIELDS)
+    text = re.sub(rf"(?m)^- (?:{labels}):[ \t]*$\n?", "", text)
+    return re.sub(r"\*\*From your business profile\*\*\s*(?=\*\*|$)", "", text).strip()

@@ -46,7 +46,7 @@ export function OwnerAccountability() {
       </Card>
       <Card><CardHeader title="Week by week" subtitle="Sends from the send log; replies, links, bookings and shows from the lead tracker; members from the Skool log." /><WeekTable weeks={d.weeks} /></Card>
       <Card>
-        <CardHeader title="Your targets" subtitle="Yours to set. They drive the flags above; they are not programme benchmarks." actions={<Button size="sm" variant="primary" onClick={save}>Save targets</Button>} />
+        <CardHeader title="Your targets" subtitle="Yours to set. They drive the flags above; they are not general benchmarks." actions={<Button size="sm" variant="primary" onClick={save}>Save targets</Button>} />
         <div className="grid gap-2.5 sm:grid-cols-4">{Object.keys(TL).map((k) => <Field key={k} label={TL[k]}><Input inputMode="decimal" value={t[k] ?? ""} onChange={(e) => setT({ ...t, [k]: e.target.value })} /></Field>)}</div>
         {err !== undefined && <div className="mt-3"><ErrorBox error={err} /></div>}
       </Card>

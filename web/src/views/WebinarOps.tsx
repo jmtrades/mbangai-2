@@ -4,7 +4,7 @@ import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { n } from "@/lib/format";
 import { neutral } from "@/lib/scrub";
-import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useIsDemo, WorkspaceContext } from "@/components/ui";
+import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useIsDemo } from "@/components/ui";
 import { BuildPanel } from "@/components/BuildPanel";
 import { WebinarAttendance } from "@/components/WebinarAttendance";
 import { CostLines } from "@/components/credits";
@@ -26,13 +26,20 @@ const txt = (m: Msg) => (typeof m === "string" ? m : `${m.when ? m.when + (m.cha
 
 export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void }) {
   const latest = useLatestRun<WebOut>("webinar_ops");
-  const pitch = useIsDemo(); const ws = React.useContext(WorkspaceContext);
+  const pitch = useIsDemo();
+  const touched = React.useRef(new Set<string>());
   const [f, setF] = React.useState<Record<string, string | number>>(Object.fromEntries(FIELDS.map(([k, , v]) => [k, pitch ? v : ""])));
   const [label, setLabel] = React.useState(""); const [csv, setCsv] = React.useState("");
   const [instr, setInstr] = React.useState(""); const [mode, setMode] = React.useState<"method" | "scratch">("method"); const [rev, setRev] = React.useState("");
   React.useEffect(() => {   // real owner: pre-fill from Live (Skool sign-ups, your own show rate); the pitch demo keeps its fictional numbers
     if (pitch) return;
-    api<{ label: string; fields?: Record<string, string | number> }>("/api/prefill/webinar_ops").then((p) => { if (p.fields) setF(p.fields); setLabel(p.label); }).catch(() => null);
+    api<{ label: string; fields?: Record<string, string | number> }>("/api/prefill/webinar_ops").then((p) => { if (p.fields) setF((current) => {
+      const next = { ...current };
+      for (const [key, value] of Object.entries(p.fields ?? {})) {
+        if (!touched.current.has(key)) next[key] = value;
+      }
+      return next;
+    }); setLabel(p.label); }).catch(() => null);
   }, [pitch]);
   const { start, busy, error } = useStart<WebOut>("/api/webinar", (r) => latest.setRun(r));
   const run = latest.run, o = run?.output;
@@ -55,7 +62,7 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
           <div className="grid grid-cols-2 gap-2.5">
             {FIELDS.map(([k, l]) => (
               <label key={k} className={k === "title" ? "col-span-2 grid gap-1 text-[12px] font-medium text-muted-foreground" : "grid gap-1 text-[12px] font-medium text-muted-foreground"}>{l}
-                <input value={String(f[k])} onChange={(e) => setF({ ...f, [k]: e.target.value })} className="h-9 w-full min-w-0 rounded-[10px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                <input value={String(f[k])} onChange={(e) => { touched.current.add(k); setF({ ...f, [k]: e.target.value }); }} className="h-9 w-full min-w-0 rounded-[10px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
               </label>
             ))}
           </div>
@@ -69,7 +76,7 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
             <textarea aria-label="Instructions for the webinar pack" rows={2} maxLength={800} value={instr} onChange={(e) => setInstr(e.target.value)} placeholder="e.g. 45 minutes, more aggressive on the offer, aimed at dentists"
               className="w-full min-w-0 rounded-[10px] bg-card p-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" /></label>
           <div role="radiogroup" aria-label="How to build it" className="mt-2 flex flex-wrap gap-3 text-[12.5px]">
-            <label className="flex items-center gap-1.5"><input type="radio" checked={mode === "method"} onChange={() => setMode("method")} />On the {ws ? "proven" : "course"} method</label>
+            <label className="flex items-center gap-1.5"><input type="radio" checked={mode === "method"} onChange={() => setMode("method")} />On the proven approach</label>
             <label className="flex items-center gap-1.5"><input type="radio" checked={mode === "scratch"} onChange={() => setMode("scratch")} />Fully custom from scratch</label>
           </div>
           <div className="mt-3"><RunButton label="Plan this webinar" busyLabel="Planning…" busy={busy} onClick={() => start(body())} /></div>

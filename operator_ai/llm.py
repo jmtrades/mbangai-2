@@ -378,8 +378,10 @@ def real_available(): return (not _off()) and bool(_load_key())
 def member_visible_fallback(e):
     """A note a member may read. The ledger reason stays in the server log: it names models and providers."""
     kind = error_kind(e)
-    what = FALLBACK_WORDS.get(kind, FALLBACK_WORDS["error"])[0]
-    return what + ". This is not an AI answer: showing the built-in version."
+    note_fallback(e)
+    if kind == "timeout": return "The response timed out. Please try again."
+    if kind in ("busy", "rate_limit"): return "The service is busy. Please try again shortly."
+    return "I couldn't complete that request. Please try again."
 
 def friendly(e):
     note_fallback(e)   # audit 596 item 26: the reply that follows this fallback names the real reason (fallback_reason)
@@ -555,7 +557,11 @@ def _wrote(system, user, out):
 
 def cut_off():
     """True when the last answer on this thread stopped at the token cap instead of finishing."""
-    return getattr(_LAST_END, "r", None) == "length"
+    return getattr(_LAST_END, "r", None) in ("length", "interrupted")
+
+
+def interrupted():
+    return getattr(_LAST_END, "r", None) == "interrupted"
 
 
 def last_model():
@@ -585,9 +591,8 @@ def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe
     except LLMError as e:
         if _probe or model or not BACKUP_MODEL or BACKUP_MODEL == m or not getattr(e, "unbilled", False): raise
         try:
-            out = _chat_one(system, user, json_mode, temperature, max_tokens, False, BACKUP_MODEL); _record_model(BACKUP_MODEL); _wrote(system, user, out)
-            print(f"[llm] primary {m} unavailable ({str(e)[:60]}); answered by backup {BACKUP_MODEL}", flush=True)
-            return out
+            # An explicit model cannot fall back again. Repair stays on the authoring model.
+            return chat(system, user, json_mode, temperature, max_tokens, model=BACKUP_MODEL)
         except LLMError:
             raise e from None
 
@@ -708,11 +713,11 @@ def stream(system, user, temperature=0.4, max_tokens=900, model=None):
                 started = True; said.append(piece)
                 if "credit" in "".join(said[-6:]).lower(): _wrote(system, user, "".join(said))   # before the piece is shown
                 yield piece
-        if cut_off(): yield from _carry_on(system, user, temperature, max_tokens, model, "".join(said))
+        if cut_off() and not interrupted(): yield from _carry_on(system, user, temperature, max_tokens, model, "".join(said))
     except LLMError as exc:
         if started or model or not exc.unbilled or not BACKUP_MODEL or BACKUP_MODEL == config.LLM_MODEL:
             raise
-        yield from _stream_one(system, user, temperature, max_tokens, BACKUP_MODEL)
+        yield from stream(system, user, temperature, max_tokens, BACKUP_MODEL)
 
 
 CARRY_ON = ("\n\nYour reply so far stopped at the length limit. It ends with:\n<<<\n{tail}\n>>>\nWrite only what comes next, starting with the very next word. "
@@ -723,6 +728,7 @@ def _carry_on(system, user, temperature, max_tokens, model, said):
     """B5: an answer that hit the token cap is continued once. If it still doesn't end, or can't be continued, the reply says so."""
     from . import completeness
     more = []
+    _ended(None)
     try:
         for piece in _stream_one(system, user + CARRY_ON.format(tail=said[-1500:]), temperature, max_tokens, model):
             if not more and said[-1:].isspace(): piece = piece.lstrip()
@@ -764,7 +770,7 @@ def _stream_one(system, user, temperature, max_tokens, model):
             t_end = time.time() + max(120, 3 * config.LLM_TIMEOUT)   # hardening2: a slow-drip stream can't hold a reply (or a slot) forever
             for line in r.iter_lines():
                 if time.time() > t_end:
-                    if got: break
+                    if got: _ended({"finish_reason": "interrupted"}); break
                     raise httpx.ReadTimeout("stream exceeded total deadline")
                 if not line.startswith("data:"): continue
                 data = line[5:].strip()
@@ -784,6 +790,10 @@ def _stream_one(system, user, temperature, max_tokens, model):
                         yield piece
         _ledger_end(_rid, body, usage=_usage, status=200 if _usage is not None else None)   # no usage frame -> UNKNOWN until reconciled
         _rid = None
+        if got and getattr(_LAST_END, "r", None) not in ("length", "stop"):
+            _ended({"finish_reason": "interrupted"})
+            _record(False, "incomplete stream")
+            return
         if not got:
             _record(False, "empty response")
             raise LLMError("empty response")
@@ -796,12 +806,16 @@ def _stream_one(system, user, temperature, max_tokens, model):
         raise
       except LLMError:
         _ledger_end(_rid, body, error="LLMError")
-        if got: return
+        if got:
+            _ended({"finish_reason": "interrupted"})
+            return
         raise
       except Exception as e:
         sent = not _never_sent(e)
         _ledger_end(_rid, body, error=type(e).__name__, sent=sent)
-        if got: return
+        if got:
+            _ended({"finish_reason": "interrupted"})
+            return
         if attempt + 1 < STREAM_TRIES and not sent:
             time.sleep(STREAM_BACKOFF_S * (2 ** attempt)); continue
         err = LLMError(redact(f"{type(e).__name__}: {e}") + (UNKNOWN_NOTE if sent else ""))

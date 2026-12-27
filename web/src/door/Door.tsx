@@ -689,11 +689,11 @@ function Reset() {
       s.run(async () => { const r = await post<RC>("/api/auth/reset", { username: u.trim(), code: code.trim(), password: pw }); if (r.recovery_code) setRc(r); else enter(); }); }}>
       {s.err && <Alert>{s.err}</Alert>}
       <Field id="rs-user" label="Email or username"><TextInput id="rs-user" value={u} onChange={(e) => setU(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} required autoFocus /></Field>
-      <Field id="rs-code" label="Recovery or reset code" hint="Starts with RC- (yours, from sign-up) or RESET- (from your programme team)."><TextInput id="rs-code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" spellCheck={false} required /></Field>
+      <Field id="rs-code" label="Recovery or reset code" hint="Starts with RC- (yours, from sign-up) or RESET- (from your workspace owner)."><TextInput id="rs-code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" spellCheck={false} required /></Field>
       <Field id="rs-pw" label="New password" hint={<span className={st.ok ? "text-[var(--ok)]" : undefined}>{st.label}</span>}><Password id="rs-pw" value={pw} onChange={setPw} autoComplete="new-password" /></Field>
       <Btn type="submit" disabled={s.busy} className="w-full">{s.busy ? "Saving…" : "Set new password"}</Btn>
       <p className="text-center text-[14px] text-[var(--muted-foreground)]"><Btn type="button" kind="link" onClick={() => setUseCode(false)}>Email me a link instead</Btn></p>
-      <p className="text-center text-[12.5px] text-[var(--muted-foreground)]">Lost your code? Ask your programme team for a one-time reset code.</p>
+      <p className="text-center text-[12.5px] text-[var(--muted-foreground)]">Lost your code? Ask your workspace owner for a one-time reset code.</p>
       <p className="text-center text-[14px]"><Btn type="button" kind="link" onClick={() => go("signin")}>Back to sign in</Btn></p>
     </form>
   );

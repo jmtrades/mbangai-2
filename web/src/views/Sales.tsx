@@ -130,7 +130,7 @@ function SalesView({ run, o: raw, me, go }: { run: RunDetail<SalesOut>; o: Sales
         </div>
       </Card>
       {o.evidence.length || o.external?.length ? <Card>
-        <CardHeader title="What it rests on" subtitle="Course passages and outside references" />
+        <CardHeader title="What it rests on" subtitle="Notes and outside references" />
         <EvidenceList items={o.evidence} max={5} />
         {o.external?.length ? <div className="mt-3"><ExternalList items={o.external} /></div> : null}
       </Card> : null}

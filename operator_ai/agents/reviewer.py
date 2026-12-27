@@ -346,7 +346,7 @@ def run(text, kind="auto", student=None, _started=None, source=None):
         if outside: sysmsg += _ri.OUTSIDE_NOTE.format(site=outside)
         rubtxt = "\n".join(f"- {c['key']}: {c['label']} (evidence: {', '.join(crit_ev[c['key']])})" for c in rub["criteria"])
         out, secs = r.tool("llm.score_asset", {"criteria": len(rub["criteria"]), "evidence": len(ev_all)}, lambda: llm.chat(
-            sysmsg, f"ASSET TYPE: {rub['label']}\nRULE CHECKS: {h}\n\nRUBRIC:\n{rubtxt}\n\nEVIDENCE:\n{tools.fmt_evidence(ev_all, 700)}\n\nASSET:\n\"\"\"\n{text[:12000]}\n\"\"\"",
+            sysmsg, f"ASSET TYPE: {rub['label']}\nRULE CHECKS: {h}\n\nRUBRIC:\n{rubtxt}\n\nEVIDENCE:\n{tools.fmt_evidence(ev_all, 700)}\n\nASSET:\n\"\"\"\n{text}\n\"\"\"",
             json_mode=True, max_tokens=2500), plan_idx=4, summarize=lambda o: {"criteria_scored": len(o[0].get("criteria", [])), "seconds": o[1]})
         r.llm_used.append("score")
         by = {c.get("key"): c for c in out.get("criteria", []) if isinstance(c, dict)}

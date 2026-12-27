@@ -582,7 +582,7 @@ AREA_ALIASES = {
     # L-09: the member's Autopilot rules live on /api/autopilot/rules. Platform-owner console routes (/api/owner/*, /api/live/*,
     # /api/evals, /api/beyond/links) stay a server-side 403 for member workspaces; the web never asks for them there (runtime guards).
     "/api/owner/judgement": ("/api/autopilot/rules", None),
-    "/api/profile/from-sources": (None, "Building a profile from the course sources is a platform-owner tool. Fill in your profile under Settings."),
+    "/api/profile/from-sources": (None, "Building a profile from built-in sources is a platform-owner tool. Fill in your profile under Settings."),
     "/api/widget/setup": (None, "The website chat widget isn't part of member workspaces yet."),
     "/api/request": (None, "Access requests go to the platform team, not your workspace. People who contact you land in Leads; questions for us go to Help."),
 }

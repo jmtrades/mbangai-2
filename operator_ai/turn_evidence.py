@@ -492,7 +492,7 @@ class Evidence:
     def shared(self, part):
         """"You told me", "we discussed", "your spot is confirmed": kept only when this member's own records hold it."""
         from . import shared_history as SH
-        if ledger_mode() == "off" or self.copy_ask or self.past is None or EXAMPLE.search(part) or not any(rx.search(part) for rx in (SH.LEAD, SH.SAID, SH.PAST, SH.STATUS, SH.THEIRS, SH.EVENT, SH.WHEN_WE, SH.OURS)): return part
+        if ledger_mode() == "off" or self.copy_ask or self.past is None or EXAMPLE.search(part) or not any(rx.search(part) for rx in (SH.LEAD, SH.SAID, SH.PAST, SH.STATUS, SH.THEIRS, SH.EVENT, SH.WHEN_WE, SH.OURS, SH.OUR_WORK, SH.AS_WE, SH.WHAT_WE, SH.WE_AGREED)): return part
         if SH.STATUS.search(part) and any(re.search(r"book|calend|appoint|call|queue|approv", str(k), re.I) for k in [*self.ok, *(r["kind"] for r in self.done())]): return part   # read from the calendar this turn
         if callable(self.past): self.past = self.past()
         kept = SH.fix(part, *self.past)
@@ -500,6 +500,9 @@ class Evidence:
             from . import guard_events
             guard_events.record("shared_history", "shadow", "history")
             return part
+        if kept != part and not self.__dict__.get("_told_history"):   # once a turn: a streamed reply passes here sentence by sentence
+            from . import guard_events
+            self._told_history = True; guard_events.record("shared_history", "rewritten", "no_record")
         return kept
 
     def model_wrote(self, prompt, out):

@@ -198,7 +198,7 @@ def draft_opener(brand, observation="", channel="webinars", lever=None, qualifie
     P9 #8: in a member workspace (or with an explicit profile) the line is built from the member's own offer and audience."""
     prof = profile if profile is not None else member_profile()
     if prof is not None: return _member_opener(brand, observation, prof)
-    brand = scrub((brand or "your programme").strip())[:80] or "your programme"
+    brand = scrub((brand or "your business").strip())[:80] or "your business"
     ch = "webinars" if (channel or "").lower().startswith("web") else "ads"
     if not lever:
         obs = (observation or "").strip().lower()
@@ -255,14 +255,14 @@ def draft_followup(brand, day=3, channel="webinars", lever=None, profile=None, o
     """Value-only follow-up. Starts with the same money line; offers ONE asset; statements only."""
     prof = profile if profile is not None else member_profile()
     if prof is not None: return _member_followup(brand, day, prof, observation or (lever or ""))
-    brand = scrub((brand or "your programme").strip())[:80] or "your programme"
+    brand = scrub((brand or "your business").strip())[:80] or "your business"
     ch = "webinars" if (channel or "").lower().startswith("web") else "ads"
     lever = scrub(str(lever or "the leads already sitting in your pipeline"))[:120]
     answers = {"brand": brand, "bottleneck": lever, "revenue": 15000, "capital": "yes", "timeline": "now", "decision": "yes"}
     tg = sales_agent.target(answers, "hot"); tg["lever"] = lever; tg["channel"] = ch; tg["brand"] = brand
     l1 = sales_agent.target_line(tg)
     assets = {
-        3: f"{l1}\nI mapped where {ch} usually break for programmes like yours: three fixes, in order.\nReply 'map' and it's yours.",
+        3: f"{l1}\nI mapped where {ch} usually break for businesses like yours: three fixes, in order.\nReply 'map' and it's yours.",
         7: f"{l1}\nI can run the model on your own numbers, kept conservative.\nReply 'model' and I'll send it.",
         14: f"{l1}\nLast note from me on this.\nIf it becomes a priority, reply 'clip' for a two-minute walkthrough on demo data.",
     }
@@ -275,7 +275,7 @@ def draft_followup(brand, day=3, channel="webinars", lever=None, profile=None, o
 def draft_booking(brand, slots=None, profile=None):
     """Call-booking ask after a reply. Statements + two slots; no price; no email."""
     prof = profile if profile is not None else member_profile()
-    brand = scrub((brand or "your programme").strip())[:80] or "your programme"
+    brand = scrub((brand or "your business").strip())[:80] or "your business"
     slots = slots or next_slots(2)
     a, b = slots[0], slots[1] if len(slots) > 1 else slots[0]
     if prof is not None:   # P9 #8: the member's own offer, never the agency "grow through webinars" line
@@ -301,7 +301,7 @@ def draft_booking(brand, slots=None, profile=None):
 
 def draft_ladder(brand, call_at=None, *, profile=None):
     """Show-up ladder drafts (same steps as beyond.booking_ladder), prospect-facing, no price."""
-    brand = scrub((brand or "your programme").strip())[:80]
+    brand = scrub((brand or "your business").strip())[:80]
     steps = [
         ("on booking", ("Booked. Here is what we'll cover on the call: where your funnel leaks and the one fix that matters most. Reply with your main question so I can prep."
                         if member_profile() is None else "Booked. Here is what we'll cover on the call: where you are now and the one next step that matters most. Reply with your main question so I can prep.")),
@@ -335,7 +335,7 @@ def draft_ladder(brand, call_at=None, *, profile=None):
 # (usage.one_charge), the claim / story checker (output_guard.guard) and the prospect guardrails. The P9 #8 house rules are checked in
 # code, not only asked for: a draft that breaks one (or names a fact that isn't on file) is not used, its charge is voided
 # (fallback.void_charge) and the built-in version is used instead, labelled as a template. Nothing is sent from here.
-TEMPLATE_LABEL = "Built-in template (no AI used, no credits)"
+TEMPLATE_LABEL = "Standard draft (no credits)"
 _CHECKING_IN = re.compile(r"\b(?:just\s+)?check(?:ing)?[\s-]+in\b|\bfollow(?:ing)?[\s-]+up\s+on\b|\bjust\s+following\s+up\b|\bbump(?:ing)?\s+(?:this|my)\b"
                           r"|\bcircl(?:e|ing)\s+back\b|\btouch(?:ing)?\s+base\b|\bfloat(?:ing)?\s+this\b|\bany\s+update\b|\bdid\s+you\s+(?:see|get)\b", re.I)
 _PLEASANTRY = re.compile(r"^\s*(?:hi|hey|hiya|hello|dear|good\s+(?:morning|afternoon|evening))\b[^,.!\n]{0,40}[,.!]?\s*", re.I)
@@ -818,7 +818,7 @@ def queue_rescue_dms(leads, by="owner"):
     demo = _demo()
     queued = []
     for i, l in enumerate((leads or [])[:20], 1):
-        brand = scrub((l.get("brand") or l.get("name") or "your programme").strip())[:80]
+        brand = scrub((l.get("brand") or l.get("name") or "your business").strip())[:80]
         pid = l.get("id") or l.get("_id") or f"rescue-{i}"
         status = (l.get("status") or "went quiet").lower()
         # Value-only DM (no email). Avoid opener rules: these are follow-ups to prior contact.

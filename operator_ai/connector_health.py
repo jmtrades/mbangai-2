@@ -85,6 +85,7 @@ def health(cid, v=None):
     if not on(): return _rec("working")
     v = connections._load() if v is None else v
     flag = connections._flag(cid, v)
+    if connections.refresh_unavailable(cid, v): return _rec("provider_problem")
     if flag in ("refresh_failed", "revoked"): return _rec("needs_reconnect")
     t = (v.get("_tests") or {}).get(cid)
     gen = int((v.get(connections.GEN_KEY) or {}).get(cid) or 0)
@@ -186,11 +187,13 @@ def sweep(now=None, force=False):
     due = []
     for cid, c in list(connections.CONN.items()):
         if not c.get("test") or not connections.has(cid): continue
-        if connections._flag(cid, v) in ("refresh_failed", "revoked"): continue     # already says Needs reconnecting: nothing to re-test
+        retry = connections.refresh_unavailable(cid, v)
+        if not retry and connections._flag(cid, v) in ("refresh_failed", "revoked"): continue
         t = (v.get("_tests") or {}).get(cid) or {}
         gen = int((v.get(connections.GEN_KEY) or {}).get(cid) or 0)
         ts = t.get("ts") if isinstance(t.get("ts"), (int, float)) and int(t.get("gen") or 0) == gen else 0
         st = "working" if t.get("ok") else (t.get("health") or kind_of(False, t.get("message"))) if ts else "not_tested"
+        if retry: st = "provider_problem"
         if st in ("needs_reconnect", "missing_permission", "needs_setup"): continue  # waits for the member's fix; re-testing can't change it
         if now - ts >= (RECHECK_S if st == "working" else RETRY_S): due.append((ts, cid))
     n = 0
@@ -240,7 +243,7 @@ def nightly(now=None, force=False):
     flags, n, ws = {}, 0, _ws_name()
     for cid, c in list(connections.CONN.items()):
         if not c.get("test") or not connections.has(cid): continue
-        if connections._flag(cid) not in ("refresh_failed", "revoked") and n < NIGHT_MAX:   # one already marked for reconnecting is not asked again
+        if n < NIGHT_MAX and (connections._flag(cid) not in ("refresh_failed", "revoked") or connections.refresh_unavailable(cid)):   # one already marked for reconnecting is not asked again
             try: connections.test(cid, "nightly-check"); n += 1
             except Exception: pass
         st = health(cid)["state"]

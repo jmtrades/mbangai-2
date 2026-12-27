@@ -817,7 +817,7 @@ def _clean_saved_answer(r):
         a0 = o["answer"]
         a = voice_style.human(a0)
         if not re.sub(r"(?:\[S?\d+\]|\s|[.,;:])+", "", a):   # nothing left but citation refs
-            a = voice_style.NEUTRAL_NO_ANSWER if tenancy.is_client() else voice_style.NO_ANSWER
+            a = "This saved reply doesn’t show whether anyone flagged it for follow-up. Bring your numbers to your next call."
         else:   # Package 03: the read-time clean-up never drops a negation, opt-out, condition, price or retention rule of the saved answer
             try:
                 from . import meaning_guard
@@ -828,7 +828,9 @@ def _clean_saved_answer(r):
             from .agents import coach as _co
             who = db.q("SELECT role FROM users WHERE username=?", (r.get("subject") or "",), one=True)
             a = _co.display(a, member=tenancy.is_client() or bool(who and who["role"] == "student"), question=str((r.get("input") or {}).get("question") or "") if isinstance(r.get("input"), dict) else "")
-        o["answer"] = a
+        from . import source_net
+        q = str((r.get("input") or {}).get("question") or "") if isinstance(r.get("input"), dict) else ""
+        o["answer"] = source_net.no_labels(source_net.no_coverage(a, q)) or source_net.no_answer(a)   # 8a.3: an old answer in any language
     return r
 
 def _classic(): return (STATIC / "index.html").read_text(encoding="utf-8").replace("{{BRAND}}", config.brand())   # platform chrome: the product name (addendum s.1), not the editable business-brand setting
@@ -1789,7 +1791,7 @@ def queue_revise(qid: int, p: dict = Body(...), u=Depends(_queue_user)):
         o = json.loads(out) if isinstance(out, str) else out
         nb = str((o or {}).get("body") or "").strip()
     except Exception as e:
-        raise HTTPException(503, "AI didn't answer this time, so nothing was changed. " + (llm.friendly(e) if hasattr(llm, "friendly") else ""))
+        raise HTTPException(503, "AI didn't answer this time, so nothing was changed. " + llm.member_visible_fallback(e))
     if not nb or nb == (item.get("body") or "").strip(): raise HTTPException(503, "AI didn't produce a change this time, so nothing was changed. Try rewording the instruction.")
     from .agent import _clean_keep_refs
     try: nb = _clean_keep_refs(nb, "outreach") or nb
@@ -2376,6 +2378,8 @@ async def _threads():
         while True:
             try:
                 n = _fa.sweep_stuck()
+                from . import creative_jobs
+                creative_jobs.sweep_stale()
                 if n: __import__("logging").getLogger("operator_ai.footage").warning("footage sweep refunded %d stuck package(s)", n)
             except Exception as e: __import__("logging").getLogger("operator_ai.footage").warning("footage sweep failed: %s", e)
             if _sd.wait(300): return

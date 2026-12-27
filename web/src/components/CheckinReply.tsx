@@ -26,7 +26,7 @@ export function CheckinReply({ disabled }: { disabled?: boolean }) {
       {err !== undefined && <ErrorBox error={err} />}
       {o?.answer && (
         <div className="rounded-[12px] p-3 text-[13.5px] ring-1 ring-border">
-          <p className="mb-1 text-[11.5px] font-medium text-muted-foreground">{o.fallback ? (o.fallback_label || "Built-in reply, no AI used") : "AI reply"}{typeof o.cost_credits === "number" ? ` · ${o.cost_credits} credits` : ""}</p>
+          <p className="mb-1 text-[11.5px] font-medium text-muted-foreground">{o.fallback ? "Standard reply" : "AI reply"}{typeof o.cost_credits === "number" ? ` · ${o.cost_credits} credits` : ""}</p>
           <Md text={o.answer} />
         </div>
       )}

@@ -66,14 +66,8 @@ def fits(source, want):
 
 
 def cited(sources, answer):
-    """The live web gives a title and a link per source. What it says about each is in the answer, next to its number."""
-    out = []
-    parts = re.split(r"(?<=[.!?])\s+(?!\[)|\n+", str(answer or ""))
-    for s in sources or []:
-        n = re.escape(str(s.get("n") or "")); url = str(s.get("url") or "")
-        near = [p for p in parts if (n and re.search(rf"\[\[?{n}\]", p)) or (url and url in p)]
-        out.append({**s, "text": " ".join(near) or str(s.get("text") or "")})
-    return out
+    """Generated prose is never evidence of what a source says."""
+    return [dict(s) for s in (sources or [])]
 
 
 def about_client(user, text):

@@ -62,6 +62,21 @@ def asks_approvals_off(text):
     return bool(OFF_ASK.search(t))
 
 
+_LOCAL_ACTIONS = {
+    "sent": "skickat|gesendet|verschickt|enviado|envoyé|enviei|verzonden|verstuurd|inviato",
+    "published": "publicerat|postat|veröffentlicht|gepostet|publicado|publié|publiquei|geplaatst|gepubliceerd|pubblicato",
+    "booked": "bokat|gebucht|reservado|réservé|reservei|agendei|geboekt|prenotato",
+    "launched": "lanserat|startat|gestartet|lanzado|lancé|lancei|gelanceerd|gestart|lanciato",
+}
+_LOCAL_START = re.compile(r"\b(?:jag har |ich habe |he |j['’]ai |ik heb |ho |(?:eu )?(?=enviei|publiquei|reservei|agendei|lancei))", re.I)
+_LOCAL_NEG = re.compile(r"\b(?:inte|aldrig|nicht|nie|kein\w*|no|pas|jamais|não|nunca|niet|geen|non|mai|si|wenn|om|als|se)\b", re.I)
+
+
+def may_claim(text):
+    """Use the same candidate screen in streaming, receipt checks and final display."""
+    return bool(CLAIM.search(text or "") or _LOCAL_START.search(text or ""))
+
+
 def claims(sentence):
     """The kinds of state change this sentence says happened (or is happening), ignoring negated / conditional / question sentences."""
     s = sentence or ""
@@ -78,6 +93,13 @@ def claims(sentence):
         if not re.search(r"\b(?:it|it's|page|pages|funnel|site|website|post|posts|ad|ads|campaign|link)\b", s, re.I): out.discard("published")
     if "updated" in out and not re.search(r"\b(?:booking|appointment|call|schedule|reminder|campaign|budget|page|headline|queue|setting|crm|contact|record|tag)\w*\b", s, re.I):
         out.discard("updated")   # "I've changed the wording below" about a draft in the reply itself is not a state claim
+    for clause in re.split(r"[.!?;\n]", s):
+        start = _LOCAL_START.search(clause)
+        if not start or _LOCAL_NEG.search(clause) or s.rstrip().endswith("?"):
+            continue
+        for kind, verbs in _LOCAL_ACTIONS.items():
+            if re.search(r"\b(?:" + verbs + r")\b", clause[start.end():], re.I):
+                out.add(kind)
     return out
 
 
@@ -165,7 +187,7 @@ def unbacked(sentence, turn, queue_before=None):
     """The kinds of change this sentence claims that the turn has no record of (empty: it may be shown)."""
     if vouched(turn, sentence): return set()
     if MADE.search(sentence or "") and FILE_NOUN.search(sentence) and not made(sentence, turn, sentence)[1]: return {"made"}
-    if not CLAIM.search(sentence or ""): return set()
+    if not may_claim(sentence): return set()
     ks = claims(sentence)
     if "turned_off" in ks:
         if APPROVALS.search(sentence): return {"approvals"}
@@ -258,7 +280,7 @@ _OPEN_NOW = re.compile(r"\banyone with the link can (?:open|see|view) it\b|\bope
 
 def scrub(text, turn, queue_before=None):
     """Drop sentences that claim a state change this turn did not make and add the honest state. Returns text unchanged otherwise."""
-    if not text or not (CLAIM.search(text) or MADE.search(text)): return text
+    if not text or not (may_claim(text) or MADE.search(text)): return text
     asked = asks_change(turn); copy = writing_ask(turn)
     have = None; out, missing = [], []
     for s in SENT.findall(text):

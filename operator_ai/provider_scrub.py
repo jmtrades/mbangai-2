@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 import contextlib, contextvars
 
-_P = (r"gpt-image(?:-\d+)?|sora\s*\d*|veo\s*\d*|seedance|nano[\s-]*banana|ChatGPT|GPT(?:-[0-9](?:\.[0-9])?o?)?(?:\s+Image)?|OpenAI|Open AI|"
+_P = (r"ffmpeg|gpt-image(?:-\d+)?|sora\s*\d*|veo\s*\d*|seedance|nano[\s-]*banana|ChatGPT|GPT(?:-[0-9](?:\.[0-9])?o?)?(?:\s+Image)?|OpenAI|Open AI|"
       r"Claude(?:\s+(?:Opus|Sonnet|Haiku)(?:\s+[0-9](?:\.[0-9])?)?)?|Anthropic|"
       r"Gemini|Grok(?:\s+[0-9](?:\.[0-9])?)?|xAI|Tavus|LLaMA|Llama(?:\s*[0-9])?|Mistral|DeepSeek|Copilot|Higgsfield|Kling(?:\s*[0-9](?:\.[0-9])?)?|"
       r"ElevenLabs|HeyGen|Midjourney|RunwayML|Runway|Flux|Perplexity|DALL[-· ]?E(?:\s*\d*)?")

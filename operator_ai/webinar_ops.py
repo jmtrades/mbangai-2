@@ -39,6 +39,8 @@ NAMED = re.compile(r"\b(?:called|named|for)\s+((?:DEMO\s+)?[A-Z][\w'’-]+(?:\s+
 
 
 def wants_stats(text):
+    from . import intent_gate
+    if intent_gate.inline(text): return False
     t = text or ""
     return bool(WEBINARISH.search(t) and STATS_Q.search(t) and not BUILDISH.search(t) and not TRIAGE_Q.search(t))
 

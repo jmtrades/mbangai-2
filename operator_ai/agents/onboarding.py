@@ -86,7 +86,7 @@ def member_self(intake):
 def run(intake, _started=None):
     r = Run("onboarding", f"Onboard: {intake.get('name','?')}", intake, subject=intake.get("name", ""))
     if _started: _started(r.id)
-    r.plan(["Save intake to the student record", "Readiness gap analysis (offer, niche, outreach, sales, fulfilment)", "Retrieve course lessons for each gap",
+    r.plan(["Save intake to the student record", "Readiness gap analysis (offer, niche, outreach, sales, fulfilment)", "Find next steps for each gap",
             "Build a 30/60/90 plan with weekly KPIs", "Assign a coach + create milestone tasks", "Queue welcome message + kickoff call for approval"])
     def save():
         sid = intake.get("student_id")
@@ -113,7 +113,7 @@ def run(intake, _started=None):
         for k in gap + ["fulfilment"]:
             res += [x for x in retrieval.recall(AREAS[k], [], pool=6) if x["chunk"].quality != "garbled" and x["chunk"].id not in {y["chunk"].id for y in res}][:2]
         return tools.evidence_from(res[:10], prefix="E")
-    ev = r.tool("search_lessons_per_gap", {"gaps": gap}, ev_fn, plan_idx=2, summarize=lambda e: [f"{x['ref']} {x['title'][:40]}" for x in e])
+    ev = r.tool("review_gaps", {"gaps": gap}, ev_fn, plan_idx=2, summarize=lambda e: {"matches": len(e)})
     try:
         plan, _ = r.tool("llm.plan_30_60_90", {}, lambda: llm.chat(tools.persona() + (
             "\nYou are the Onboarding Agent. Build a realistic 30/60/90-day plan for this student, using the course EVIDENCE as the method, citing [E#]. "

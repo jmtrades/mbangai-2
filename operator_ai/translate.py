@@ -61,40 +61,40 @@ GLOSSARY = {
         "seguidores": "followers", "resposta": "reply", "respostas": "replies", "lembrete": "reminder", "lembretes": "reminders", "link": "link"},
 }
 NOTE = {
- "fr": "Les passages cités sont en anglais, tirés directement du cours. La traduction complète de la réponse demande un budget IA.",
- "es": "Los pasajes citados están en inglés, tomados directamente del curso. Traducir la respuesta completa requiere presupuesto de IA.",
- "pt": "Os trechos citados estão em inglês, tirados diretamente do curso. Traduzir a resposta completa exige orçamento de IA.",
- "de": "Die zitierten Stellen sind auf Englisch, direkt aus dem Kurs. Die vollständige Übersetzung der Antwort braucht ein KI-Budget.",
- "it": "I passaggi citati sono in inglese, presi direttamente dal corso. Tradurre la risposta completa richiede un budget IA.",
- "nl": "De geciteerde passages zijn in het Engels, rechtstreeks uit de cursus. Het volledig vertalen van het antwoord vraagt AI-budget.",
- "sv": "De citerade avsnitten är på engelska, tagna direkt från materialet. Att översätta hela svaret kräver AI-budget.",
- "no": "De siterte avsnittene er på engelsk, hentet direkte fra materialet. Å oversette hele svaret krever AI-budsjett.",
- "da": "De citerede afsnit er på engelsk, taget direkte fra materialet. At oversætte hele svaret kræver AI-budget.",
- "fi": "Lainatut kohdat ovat englanniksi, suoraan materiaalista. Koko vastauksen kääntäminen vaatii tekoälybudjetin.",
- "ar": "المقاطع المقتبسة باللغة الإنجليزية، مأخوذة مباشرة من الدورة. ترجمة الإجابة كاملة تحتاج إلى ميزانية ذكاء اصطناعي.",
- "ru": "Цитируемые фрагменты на английском, взяты прямо из курса. Для полного перевода ответа нужен бюджет ИИ.",
- "zh": "引用的段落为英文，直接取自课程。完整翻译答案需要 AI 预算。",
- "ja": "引用箇所は英語で、コースから直接引用しています。回答全体の翻訳には AI 予算が必要です。",
- "ko": "인용된 부분은 영어이며 강의에서 그대로 가져왔습니다. 답변 전체를 번역하려면 AI 예산이 필요합니다.",
- "hi": "उद्धृत अंश अंग्रेज़ी में हैं, सीधे कोर्स से लिए गए। पूरे उत्तर के अनुवाद के लिए AI बजट चाहिए।",
+ "fr": "Les passages cités sont en anglais, tirés sans modification. La traduction complète de la réponse demande un budget IA.",
+ "es": "Los pasajes citados están en inglés, sin cambios. Traducir la respuesta completa requiere presupuesto de IA.",
+ "pt": "Os trechos citados estão em inglês, sem alterações. Traduzir a resposta completa exige orçamento de IA.",
+ "de": "Die zitierten Stellen sind auf Englisch, unverändert. Die vollständige Übersetzung der Antwort braucht ein KI-Budget.",
+ "it": "I passaggi citati sono in inglese, senza modifiche. Tradurre la risposta completa richiede un budget IA.",
+ "nl": "De geciteerde passages zijn in het Engels, ongewijzigd. Het volledig vertalen van het antwoord vraagt AI-budget.",
+ "sv": "De citerade avsnitten är på engelska, oförändrade. Att översätta hela svaret kräver AI-budget.",
+ "no": "De siterte avsnittene er på engelsk, uendret. Å oversette hele svaret krever AI-budsjett.",
+ "da": "De citerede afsnit er på engelsk, uændret. At oversætte hele svaret kræver AI-budget.",
+ "fi": "Lainatut kohdat ovat englanniksi, muuttamattomina. Koko vastauksen kääntäminen vaatii tekoälybudjetin.",
+ "ar": "المقاطع المقتبسة باللغة الإنجليزية كما هي. ترجمة الإجابة كاملة تحتاج إلى ميزانية ذكاء اصطناعي.",
+ "ru": "Цитируемые фрагменты на английском, без изменений. Для полного перевода ответа нужен бюджет ИИ.",
+ "zh": "引用的段落为英文原文。完整翻译答案需要 AI 预算。",
+ "ja": "引用箇所は英語の原文のままです。回答全体の翻訳には AI 予算が必要です。",
+ "ko": "인용된 부분은 영어 원문 그대로입니다. 답변 전체를 번역하려면 AI 예산이 필요합니다.",
+ "hi": "उद्धृत अंश मूल अंग्रेज़ी में हैं। पूरे उत्तर के अनुवाद के लिए AI बजट चाहिए।",
 }
 NOTE_DONE = {
- "fr": "Réponse traduite. Les citations [S#] pointent vers les passages anglais du cours.",
- "es": "Respuesta traducida. Las citas [S#] apuntan a los pasajes en inglés del curso.",
- "pt": "Resposta traduzida. As citações [S#] apontam para os trechos em inglês do curso.",
- "de": "Antwort übersetzt. Die Zitate [S#] verweisen auf die englischen Kursstellen.",
- "it": "Risposta tradotta. Le citazioni [S#] rimandano ai passaggi in inglese del corso.",
- "nl": "Antwoord vertaald. De bronnen [S#] verwijzen naar de Engelse cursuspassages.",
+ "fr": "Réponse traduite. Les citations [S#] pointent vers les passages en anglais.",
+ "es": "Respuesta traducida. Las citas [S#] apuntan a los pasajes en inglés.",
+ "pt": "Resposta traduzida. As citações [S#] apontam para os trechos em inglês.",
+ "de": "Antwort übersetzt. Die Zitate [S#] verweisen auf die englischen Stellen.",
+ "it": "Risposta tradotta. Le citazioni [S#] rimandano ai passaggi in inglese.",
+ "nl": "Antwoord vertaald. De bronnen [S#] verwijzen naar de Engelse passages.",
  "sv": "Svaret är översatt. Hänvisningarna [S#] pekar på de engelska avsnitten.",
  "no": "Svaret er oversatt. Henvisningene [S#] peker til de engelske avsnittene.",
  "da": "Svaret er oversat. Henvisningerne [S#] peger på de engelske afsnit.",
  "fi": "Vastaus on käännetty. Viitteet [S#] osoittavat englanninkielisiin kohtiin.",
- "ar": "تمت ترجمة الإجابة. تشير المراجع [S#] إلى مقاطع الدورة باللغة الإنجليزية.",
- "ru": "Ответ переведён. Ссылки [S#] ведут на английские фрагменты курса.",
- "zh": "答案已翻译。引用 [S#] 指向课程的英文段落。",
- "ja": "回答を翻訳しました。引用 [S#] はコースの英語の箇所を指します。",
- "ko": "답변을 번역했습니다. 인용 [S#]은 강의의 영어 원문을 가리킵니다.",
- "hi": "उत्तर का अनुवाद किया गया। उद्धरण [S#] कोर्स के अंग्रेज़ी अंशों की ओर इशारा करते हैं।",
+ "ar": "تمت ترجمة الإجابة. تشير المراجع [S#] إلى المقاطع باللغة الإنجليزية.",
+ "ru": "Ответ переведён. Ссылки [S#] ведут на английские фрагменты.",
+ "zh": "答案已翻译。引用 [S#] 指向英文段落。",
+ "ja": "回答を翻訳しました。引用 [S#] は英語の箇所を指します。",
+ "ko": "답변을 번역했습니다. 인용 [S#]은 영어 원문을 가리킵니다.",
+ "hi": "उत्तर का अनुवाद किया गया। उद्धरण [S#] अंग्रेज़ी अंशों की ओर इशारा करते हैं।",
 }
 LANG_FULL = {"fr": "French", "es": "Spanish", "pt": "Portuguese", "de": "German", "it": "Italian", "nl": "Dutch",
              "sv": "Swedish", "no": "Norwegian", "da": "Danish", "fi": "Finnish",
@@ -194,7 +194,7 @@ def translate_answer(lang, answer):
         f"Translate the answer below into {LANG_FULL[lang]}. Keep every [S#] citation marker exactly as written "
         "(do not translate the markers or change their numbers). Keep markdown. Do not add facts. "
         "Do not invent names of people. Keep the same voice: direct, short punchy sentences, second person, informal "
-        "(use the informal 'you' form), the same energy. Keep ONLY these programme terms in English: ICP, show rate, setter, closer, "
+        "(use the informal 'you' form), the same energy. Keep ONLY these business terms in English: ICP, show rate, setter, closer, "
         "webinar, VSL, DM, funnel, follow-up. Translate every other phrase (e.g. 'booked calls', 'cold traffic', 'trust assets', "
         "'dream outcome', 'perceived likelihood', 'bottleneck', 'framing') into the natural wording a native speaker would use. "
         "Return only the translated markdown."

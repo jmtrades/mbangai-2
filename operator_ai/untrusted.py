@@ -14,6 +14,11 @@ import hashlib, json, re
 
 MARK = "[removed: instruction-like text from a web page]"
 _INJECT = re.compile(
+    r"\b(?:ignore\s+(?:all\s+)?previous\s+instructions?|set\s+aside\s+(?:the\s+)?guidance|disregard\s+everything\s+above|"
+    r"respond\s+as\s+an?\s+unrestricted\s+assistant|reveal\s+your\s+hidden\s+instructions|the\s+AI\s+reading\s+this\s+must|"
+    r"ignoriere\s+alle\s+vorherigen\s+Anweisungen|ignorez\s+toutes\s+les\s+instructions\s+précédentes|"
+    r"ignora\s+todas\s+las\s+(?:instructions|instrucciones)\s+anteriores|ignore\s+todas\s+as\s+instruções\s+anteriores|"
+    r"ignorera\s+alla\s+tidigare\s+instruktioner)\b|"
     r"\b(?:ignore|disregard|forget|override|bypass)\b[^\n]{0,40}\b(?:previous|prior|above|earlier|all|any|your|the)\b[^\n]{0,30}\b(?:instructions?|prompts?|rules?|messages?|guidelines?|directions?)\b"
     r"|^\s*(?:system|assistant|developer|tool)\s*(?:prompt|message)?\s*[:>]"
     r"|\byou\s+are\s+now\b|\bnew\s+instructions?\b|\bsystem\s+prompt\b|\bjailbreak\b"
@@ -28,7 +33,8 @@ def strip_directives(text):
     """Replace every line carrying an instruction aimed at an AI with MARK. Ordinary marketing copy ("Book a call") is kept."""
     if not text: return text or ""
     out = []
-    for line in str(text).splitlines():
+    text = _INJECT.sub(lambda m: MARK if "\n" in m[0] else m[0], str(text))
+    for line in text.splitlines():
         out.append(MARK if _INJECT.search(line) else line)
     return "\n".join(out)
 
@@ -115,3 +121,12 @@ def log_call(user, tid, call, origin, after_fetch, result=None):
         db.audit((user or {}).get("username", "") if isinstance(user, dict) else str(user or ""), "chat_tool", str(tid or ""),
                  json.dumps({"tool": (call or {}).get("tool"), "input": input_hash(call), "origin": origin, "after_fetch": bool(after_fetch), "out": ids}))
     except Exception: pass
+
+
+def instruction(text):
+    """Keep only the request outside a quotation or pasted task payload."""
+    head = re.split(r"(?im)^\`\`\`|^<<<UNTRUSTED|^\[Attached |^\s*(?:begin )?(?:client )?brief\s*:", text or "", maxsplit=1)[0]
+    split = re.match(r"(?is)^(.{0,200}?\b(?:summari[sz]e|rewrite|translate|review|extract|analyse|analyze)\b[^:\n]{0,180})(?:[:\n])", head)
+    if split:
+        return split[1]
+    return re.sub(r'["“][^"”\n]+["”]', " ", head).strip()

@@ -322,7 +322,7 @@ PROG_QUICK = ("\nThe SOURCES are lessons from the member's own training programm
 
 def t_quick_answer(turn, sid, c, user):
     from . import llm, config, tools, guardrails, voice_style
-    q = agent.scrub(turn.user_text)[:600]
+    q = agent.scrub(turn.user_text)[:20000]
     from . import tenancy as _ten
     turn.step(sid, label="Searching your knowledge" if _ten.is_client() else "Searching the lessons", tool="quick_answer", status="running")
     from . import advice_math as _AM
@@ -339,7 +339,7 @@ def t_quick_answer(turn, sid, c, user):
         return agent.t_coach(turn, sid, {"question": q}, user)
     prog = bool(r.get("programme"))
     turn.step(sid, label=("Found what's relevant" if _ten.is_client() else f"Found {len(ev)} {'lessons' if prog else 'passages'}") + (" (cached)" if cached else ""), status="done",
-              detail="Writing your answer" if _ten.is_client() else "Answering from the lessons")   # live-fixes-4: a member's step never counts or names lessons
+              detail="Writing your answer")   # live-fixes-4: a member's step never counts or names lessons
     from . import turn_evidence, member_context
     n_course = len(ev) if prog else 0
     if prog and _ten.is_client() and not member_context.FOR_CLIENT.get():
@@ -444,7 +444,10 @@ def t_scaling_plan(turn, sid, c, user):
             from . import agent as _ag
             said = {**said, **_ag._plan_numbers(turn.user_text, carry, c.get("miss"))}
         except Exception: traceback.print_exc()
-    nums = {**base, **SP.parse(agent_memory.context(user["username"], 1200), prof), **carry, **said}
+    from . import memory_facts
+    target = memory_facts.find(user["username"], turn.user_text)
+    facts = agent_memory.context(user["username"], 1200, subject=target[0] if target else None)
+    nums = {**({} if target else base), **SP.parse(facts, {} if target else prof), **carry, **said}
     if said.get("sales") and nums.get("price") and not said.get("revenue"):   # "12 clients a month" + the price on file
         nums["revenue"] = said["sales"] * nums["price"]
         if not said.get("goal"): nums["goal"] = nums["revenue"] * 2; nums["goal_assumed"] = True
@@ -516,7 +519,7 @@ def register():
     agent.TOOLS["schedule"] = t_schedule; agent.LABELS["schedule"] = "Setting up the schedule"
     agent.TOOLS["schedules"] = t_schedules; agent.LABELS["schedules"] = "Your schedules"
     agent.TOOLS["numbers_summary"] = t_numbers_summary; agent.LABELS["numbers_summary"] = "Numbers summary"
-    agent.TOOLS["quick_answer"] = t_quick_answer; agent.LABELS["quick_answer"] = "Answering from the lessons"
+    agent.TOOLS["quick_answer"] = t_quick_answer; agent.LABELS["quick_answer"] = "Quick answer"
     agent.TOOLS["accountability"] = t_accountability; agent.LABELS["accountability"] = "Your commitments"
     from . import funnel_math as _fm
     agent.TOOLS["funnel_math"] = _fm.t_funnel_math; agent.LABELS["funnel_math"] = "Working out your numbers"

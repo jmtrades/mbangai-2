@@ -56,9 +56,9 @@ PROGRAMME_RULES = [
     "Prospect- or client-facing copy the member sends under their own name never names MBang or any outside author.",
 ]
 MEMBER_IDENTITY = "I'm MBang AI, an AI assistant for your business. I'm not a person."   # B9: what a member reads. Written whole, so no display rule has to cut a word out of it
-PROGRAMME_DISCLOSURE = "I'm MBang AI, an AI assistant built on the programme's method. I'm not a person and I don't speak for anyone."   # the owner workspace's own line (pinned by tests/test_agent.py and tests/test_persona_t217.py)
-NEUTRAL_NO_ANSWER = "Bring this one to your next call with your numbers, it needs your specifics to answer properly. I've flagged it for the team."
-NO_ANSWER = "Bring this one to your next call with your numbers, it needs your specifics to get right. I've flagged it for the team so it gets answered properly."
+PROGRAMME_DISCLOSURE = "I'm MBang AI, an AI assistant for your business. I'm not a person and I don't speak for anyone."   # the owner workspace's own line (pinned by tests/test_agent.py and tests/test_persona_t217.py)
+NEUTRAL_NO_ANSWER = "Bring this one to your next call with your numbers, it needs your specifics to answer properly."
+NO_ANSWER = "Bring this one to your next call with your numbers, it needs your specifics to get right."
 
 def defaults():
     return {"speaking_style": SPEAKING_STYLE, "instructions": INSTRUCTIONS, "rules": list(RULES), "examples": list(EXAMPLES)}
@@ -94,7 +94,7 @@ def guard(): return PROGRAMME_GUARD if programme() else GUARD
 def disclosure(name=None):
     n = (name or "").strip()
     if programme(): return PROGRAMME_DISCLOSURE
-    return f"Quick heads-up: I'm {n + ', ' if n else ''}an AI assistant trained on the programme's method, not a person."
+    return f"Quick heads-up: I'm {n + ', ' if n else ''}an AI assistant for your business, not a person."
 
 # ---------------- deterministic fixer for first-person impersonation slips ----------------
 _SUBS = [
@@ -293,6 +293,8 @@ _REFUSAL2 = re.compile(r"(?:\*\*|_)?(?:this |that |it )?(?:isn't|is not|wasn't) 
                        r"_?Not from the lessons\s*[—-]\s*best practice[._:]*_?[ \t]*\n?|_?General best practice\. The programme's lessons don't cover this part[^_\n]*_?\n?|"
                        r"(?:\*\*|_)?not covered(?: by the (?:lessons|course|material))?[.:]?(?:\*\*|_)?[ \t]*|I searched (?:all|every)[^.\n]*[.]\s*", re.I)
 def no_refusal(text):
+    from . import source_net
+    text = source_net.no_coverage(text)
     t = _REFUSAL2.sub("", _REFUSAL.sub("", text or ""))
     t = re.sub(r"^\s*_\s*_\s*$", "", t, flags=re.M)
     return re.sub(r"\n{3,}", "\n\n", t).strip()

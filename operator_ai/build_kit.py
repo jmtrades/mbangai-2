@@ -244,12 +244,14 @@ def docx_bytes(blocks, title):
     ps = []
     for k, t in blocks:
         if k == "table": ps.append(table(*t)); continue
-        t = str(t)
+        if not isinstance(t, str): t = str(t)
         if k == "code": ps.append(code(t)); continue
         if k == "h1": ps.append(f'<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr>{run(t)}</w:p>')
         elif k == "h2": ps.append(f'<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr>{run(t)}</w:p>')
-        elif k == "li": ps.append(f'<w:p><w:pPr><w:pStyle w:val="ListParagraph"/><w:ind w:left="360" w:hanging="240"/></w:pPr>{run("• " + t)}</w:p>')
-        elif k == "check": ps.append(f'<w:p><w:pPr><w:ind w:left="360" w:hanging="300"/></w:pPr>{run("☐  " + t)}</w:p>')
+        elif k in ("li", "check", "checked"):
+            marker = getattr(t, "number", "") or {"li": "•", "check": "☐", "checked": "☑"}[k]
+            left = 360 + getattr(t, "indent", 0) * 90
+            ps.append(f'<w:p><w:pPr><w:pStyle w:val="ListParagraph"/><w:ind w:left="{left}" w:hanging="240"/></w:pPr>{run(marker + " " + t)}</w:p>')
         elif k == "note": ps.append(f'<w:p>{run(t, bold=True, size=18, color="7A5400")}</w:p>')
         else: ps.append(f"<w:p>{run(t)}</w:p>")
     W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
@@ -283,7 +285,7 @@ def docx_bytes(blocks, title):
 
 def pdf_bytes(blocks, title, cta=True):
     from . import pdfout
-    blocks = [(k, tuple([pdfout.plain(c) for c in t[0]] if i == 0 else [[pdfout.plain(c) for c in r] for r in t[1]] for i in (0, 1)) if k == "table" else pdfout.plain(t)) for k, t in blocks]
+    blocks = [(k, tuple([pdfout.plain(c) for c in t[0]] if i == 0 else [[pdfout.plain(c) for c in r] for r in t[1]] for i in (0, 1)) if k == "table" else t if hasattr(t, "number") else pdfout.plain(t)) for k, t in blocks]
     title = pdfout.plain(title)
     # addendum-1 item 7: the first paragraph is the header line only when it is short; a long intro is a normal wrapped paragraph
     # (it used to be cut at 110 characters and still ran past the right margin)
@@ -295,7 +297,15 @@ def pdf_bytes(blocks, title, cta=True):
         if lis: d.bullets(list(lis)); lis.clear()
     first_p = True
     for k, t in blocks:
-        if k in ("li", "check"): lis.append(("[ ] " if k == "check" else "") + str(t)); continue
+        if k in ("li", "check", "checked"):
+            marker = getattr(t, "number", "") or {"check": "[ ]", "checked": "[x]"}.get(k)
+            indent = getattr(t, "indent", 0)
+            if marker or indent:
+                flush()
+                d.p((marker or "•") + " " + t, indent=indent * 5)
+            else:
+                lis.append(str(t))
+            continue
         flush()
         if k == "h1": continue
         if k == "h2": d.h(t)

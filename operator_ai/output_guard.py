@@ -128,6 +128,14 @@ def guard(text, profile=None, member_text="", *, fragment=False):
         guard_events.crashed("story_guard")
     t, slots = _cc.check(t, profile or {}, member_text or "", money=profile is not None)
     removed = len(_SLOT.findall(t)) - len(_SLOT.findall(text))
+    try:   # item 6: "consistently gets them 20lbs lighter" is a result nobody gave us, taken out whole; each DM on its own line
+        from . import copy_proof as _cp, copy_repair as _cpr
+        t = _cp.drop(t, member_text or "", profile)
+        from . import case_proof as _csp
+        t = _csp.drop(t, member_text or "")   # item 15: results in number words, and a saved client used as proof for someone else
+        if not fragment: t = _cpr.dm_lines(t)
+    except Exception:
+        guard_events.crashed("copy_proof")
     t, _ = hygiene(t, profile)
     try:   # t980u: a rate the member never gave ("at 25% close", "assuming a 25% close rate") is an example to replace, never stated as theirs
         from . import coach_followup as _cfu

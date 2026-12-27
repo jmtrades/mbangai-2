@@ -2,6 +2,7 @@
 
 import json
 import re
+from .csv_rank import TOTAL_ROW as _TOTAL_ROW
 
 NEGATIVE = re.compile(
     r"\b(?:don['’]?t|do not|never|without|no|not a|instead of|stop|avoid|skip)\s+"
@@ -116,7 +117,7 @@ _CSV_UNSAFE = (
     "I couldn’t verify the totals. Please upload the detail rows without totals or subtotals, "
     "with complete dates and one currency per file."
 )
-_TOTAL_ROW = re.compile(r"(?:(?:grand\s+)?totals?|sub[ -]?totals?)\s*:?", re.I)
+
 _TOTAL_ASK = re.compile(
     r"\b(?:spend|spent|costs?|sales|revenue|roas|return on ad spend|best day|highest|"
     r"totals?|sum|add up|how much|performance|analy[sz]e|analysis|calculate|numbers)\b", re.I
@@ -201,6 +202,10 @@ def answer(turn, purpose, user, facts=""):
                 break
         if business:
             break
+    if facts and facts not in (_CSV_INCOMPLETE, _CSV_UNSAFE):
+        from . import claim_check
+
+        claim_check.worked_out(facts)   # their own sheet's sums, not a claim: the price check blanked them for everyone but the owner
     context = {
         "business_model_hint": business,
         "task": purpose,
@@ -227,6 +232,8 @@ Never claim an action was taken. Do not invent claims, exclusivity, urgency, res
 Use computed totals exactly and flag missing or partial data. Ask one clear question if an essential fact is absent."""
     if wanted:
         system += "\nREQUESTED PAGES holds the slides or pages the member named, from their file. Say what is on each one, one line per number, starting with its number. Never skip one."
+    if purpose == "attachment":
+        system += "\nWhen you list fields or items from the file, put each one on its own line as a markdown list. Never run two items together."
     if purpose == "sequence draft":
         system += "\nWrite the exact number of emails, each beginning on a separate line with Email N, then Subject and body. End with a separate Critique heading and specific feedback if requested. If the hook is missing ask for it. No automation or template variables."
     if editing:
@@ -260,23 +267,43 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
         reply = guardrails.redact_deceptive(reply)[0]
         if purpose == "direct messages" and re.search(r"(?im)^\W*subject\s*:", reply):
             raise ValueError()
+        if purpose == "attachment":
+            from . import docx_text
+
+            reply = docx_text.split_items(reply, context["attachment_data"])
+            from . import member_data_guard
+
+            member_data_guard.quote(docx_text.quoted(reply, context["attachment_data"]))   # a line of their own file, word for word: not a claim we make
         if purpose != "attachment":   # a line about what is in their file is a report, not a promise we wrote
             reply = _no_new_promises(reply, raw, context["attachment_data"])
         if not reply.strip():
             raise ValueError()
-        if facts and _TOTAL_ASK.search(raw):
+        from . import csv_rank
+
+        sheets = getattr(turn, "_ranked_sheets", None) or []
+        wrong = False
+        if sheets:   # the campaign named as the best one is the computed one
+            reply, wrong = csv_rank.fix(reply, sheets)
+            if wrong:
+                from . import guard_events
+
+                guard_events.record("csv_ranking", "rewritten", "computed_ranking")
+        ranks = bool(sheets and (wrong or csv_rank.RANK_ASK.search(raw)))
+        shown = facts if ranks or not sheets else facts.split("\n**")[0].strip()
+        if facts and (ranks or _TOTAL_ASK.search(raw) or csv_rank.RATE_ASK.search(raw)):
             # Preserve verified figures even when the writer omits or changes them.
             if re.search(r"\bROAS\s+[\d,.]+x", facts):
                 reply = "\n".join(
                     line
                     for line in reply.splitlines()
                     if not re.search(
-                        r"\b(?:ROAS|spend|revenue|return on ad spend|best day|highest)\b.*\d|\d.*\b(?:ROAS|spend|revenue)\b",
+                        r"\b(?:ROAS|spend|revenue|return on ad spend|best day|highest)\b.*\d|\d.*\b(?:ROAS|spend|revenue)\b"
+                        + (r"|\b(?:CPL|cost per lead|total leads)\b.*\d|\d[\d,]*\s+(?:total\s+)?leads\b" if " · CPL " in facts else ""),
                         line,
                         re.I,
                     )
                 )
-                reply = (facts + "\n\n" + reply.strip()).strip()
+                reply = (shown + "\n\n" + reply.strip()).strip()
         if purpose in ("sequence draft","sequence edit"):
             from . import mbang
             reply = agent.drop_story_placeholders(agent.safe(reply))
@@ -334,17 +361,21 @@ def csv_facts(turn, user):
     for a in turn.atts:
         if a.get("ext") == "csv":
             data = uploads.load(user["username"], a["id"]) or {}
+            if data.get("size_limited"):
+                return "This CSV is too large to analyse in one upload — please export a smaller date range and try again."
             if data.get("partial"):
                 return _CSV_INCOMPLETE
-            report = csv_report(data.get("text", ""), invalid=_CSV_UNSAFE)
+            report = csv_report(data.get("text", ""), invalid=_CSV_UNSAFE, rank_reconciled=True)
             if report == _CSV_UNSAFE:
                 return report
             if report:
                 out.append(report)
+                if "| Campaign |" in report:
+                    turn.__dict__.setdefault("_ranked_sheets", []).append(data.get("text", ""))
     return "\n".join(out)
 
 
-def csv_report(text, *, invalid=""):
+def csv_report(text, *, invalid="", rank_reconciled=False):
     """Compute totals only for unambiguous, complete money columns. Aggregate dates before ranking."""
     import csv
     import io
@@ -361,19 +392,21 @@ def csv_report(text, *, invalid=""):
                 raise ValueError("Ambiguous column")
             return matches[0] if matches else None
 
-        cost = column(r"(?:amount spent|spend|ad spend|cost)(?: \([A-Z]{3}\))?")
-        revenue = column(
-            r"(?:revenue|sales value|purchase conversion value|purchases conversion value)(?: \([A-Z]{3}\))?"
-        )
+        from . import csv_rank
+
+        cost = csv_rank.column(fields, csv_rank.SPEND)
+        revenue = csv_rank.column(fields, csv_rank.REVENUE)
         if not cost or not revenue:
             return ""
         day = column(r"date|day|reporting starts")
         currency = column(r"(?:account )?currency(?: code)?")
         if len({f.strip().casefold() for f in fields}) != len(fields):
             return invalid
+        lead_col = csv_rank.column(fields, csv_rank.LEADS)
+        summary_leads = None
         labels = [k for k in fields if k not in (cost, revenue, currency)]
         money = set()
-        codes = set(re.findall(r"\(([A-Z]{3})\)", (cost + revenue).upper()))
+        codes = {c for c in (csv_rank.base(cost)[1], csv_rank.base(revenue)[1]) if c}
 
         def number(s):
             s = (s or "").strip()
@@ -406,6 +439,12 @@ def csv_report(text, *, invalid=""):
                 if (summary or len(markers) != 1 or markers[0].lower().startswith("sub")
                         or (day and r[day].strip() and not _TOTAL_ROW.fullmatch(r[day].strip()))):
                     return invalid
+                # A labelled rollup is evidence of currency but never extra spend.
+                for unit in _TOTAL_ROW.fullmatch(markers[0]).groups():
+                    if unit:
+                        (money if len(unit) == 1 else codes).add(unit.upper())
+                if lead_col and r[lead_col].strip():
+                    summary_leads = csv_rank.number(r[lead_col])
                 summary = (i, x, y)
                 continue
             if labels and not any(r[k].strip() for k in labels):
@@ -432,10 +471,20 @@ def csv_report(text, *, invalid=""):
             return invalid
         unit = next(iter(money), symbol)
         result = f"Spend {unit}{spend:,.2f} · Revenue {unit}{sales:,.2f} · ROAS {sales/spend:.2f}x"
+        leads = csv_rank.leads(text)
+        if summary_leads is not None and summary_leads != leads:
+            return invalid
+        if leads:
+            result += f" · Leads {leads:,} · CPL {unit}{spend/leads:,.2f}"
         ranked = {d: b / a for d, (a, b) in dates.items() if a}
         if ranked:
             best = max(ranked.values())
             result += " · Highest daily ROAS " + ", ".join(d for d, v in ranked.items() if v == best)
-        return result
+        # A sheet with its own grand total has a pinned one-line reconciliation
+        # format. Chat can still request the breakdown after that footer is verified.
+        if summary and not rank_reconciled:
+            return result
+        ranking = csv_rank.report(text, unit)
+        return result + ("\n" + ranking if ranking else "")
     except (KeyError, InvalidOperation, ValueError, AttributeError, csv.Error):
         return invalid

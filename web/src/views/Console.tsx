@@ -220,7 +220,10 @@ function Minis() {
             <div className="grid gap-3 text-[13px]">
               <div className="flex flex-wrap gap-1.5">{m.topics.map((t) => <Badge key={t}>{t}</Badge>)}</div>
               <div className="grid grid-cols-3 gap-2"><Stat label="Visitors" value={m.stats.sessions} /><Stat label="Questions" value={m.stats.questions} /><Stat label="Leads (opted in)" value={m.stats.leads} /></div>
-              <Field label="Embed snippet"><div className="flex gap-2"><Input readOnly value={m.embed} className="font-mono text-[12px]" /><Button size="sm" onClick={() => { navigator.clipboard?.writeText(m.embed); setCopied(m.slug); }}><Copy size={14} />{copied === m.slug ? "Copied" : "Copy"}</Button></div></Field>
+              <Field label="Embed snippet"><div className="flex gap-2"><Input readOnly value={m.embed} className="font-mono text-[12px]" /><Button size="sm" onClick={async () => {
+                try { await navigator.clipboard.writeText(m.embed); setCopied(m.slug); }
+                catch { setCopied("failed:" + m.slug); }
+              }}><Copy size={14} />{copied === m.slug ? "Copied" : copied === "failed:" + m.slug ? "Select and copy" : "Copy"}</Button></div></Field>
               <div className="flex flex-wrap gap-2">
                 {m.status === "preview" && <a className="inline-flex h-8 items-center rounded-[10px] px-3 text-[13px] ring-1 ring-border hover:bg-[var(--color-bg-secondary)]" href={`/mini/${m.slug}`} target="_blank" rel="noreferrer">Open preview</a>}
                 <Button size="sm" variant="ghost" onClick={() => status(m, m.status === "preview" ? "paused" : "preview")}>{m.status === "preview" ? "Pause" : "Resume preview"}</Button>

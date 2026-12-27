@@ -27,8 +27,9 @@ export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) 
   const pitch = useIsDemo(); const ws = React.useContext(WorkspaceContext);
   const acct = useAsync(() => api<{ account: { id: string; name: string } | null; mode: string; allowlist?: string[]; needs?: string }>("/api/ads/account"));
   const latest = useLatestRun<AdsOut>("ads_ops");
-  const [brief, setBrief] = React.useState(pitch ? "DEMO coaching programme: webinar registrations + booked strategy calls" : "");
-  React.useEffect(() => { if (!pitch) api<{ brief?: string }>("/api/prefill/ads_brief").then((p) => setBrief(p.brief ?? "")).catch(() => null); }, [pitch]);
+  const [brief, setBrief] = React.useState(pitch ? "DEMO coaching offer: webinar registrations + booked strategy calls" : "");
+  const touched = React.useRef(false);
+  React.useEffect(() => { if (!pitch) api<{ brief?: string }>("/api/prefill/ads_brief").then((p) => { if (!touched.current) setBrief(p.brief ?? ""); }).catch(() => null); }, [pitch]);
   const needs = !pitch && acct.data && !acct.data.account ? acct.data.needs ?? "needs Meta Business Manager admin login" : null;
   const { start, busy, error } = useStart<AdsOut>("/api/ads/run", (r) => latest.setRun(r));
   const run = latest.run, o = run?.output;
@@ -57,7 +58,7 @@ export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) 
         <Card className="self-start">
           <CardHeader title="Run the agent" />
           <label className="grid gap-1 text-[12px] font-medium text-muted-foreground">Brief
-            <input value={brief} onChange={(e) => setBrief(e.target.value)} className="h-9 w-full min-w-0 rounded-[10px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            <input value={brief} onChange={(e) => { touched.current = true; setBrief(e.target.value); }} className="h-9 w-full min-w-0 rounded-[10px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
           </label>
           <ul className="mt-3 grid gap-2.5">
             {MODES.map(([k, l, h]) => (

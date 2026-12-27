@@ -71,14 +71,38 @@ def _tenant():
 
 @contextlib.contextmanager
 def turn(thread_id=None, message_id=None):
-    """Everything recorded inside is written once, when the turn ends."""
+    """Everything recorded inside is written once: at flush(), or when the turn ends."""
     box = {"thread": thread_id, "message": message_id, "tenant": _tenant(), "rows": [], "seen": set()}
     tok = _BUF.set(box)
     try: yield box
     finally:
         _BUF.reset(tok)
-        rows, box["rows"] = box["rows"], None
+        rows, box["rows"] = box["rows"][box.get("written", 0):], None
         _write(rows)
+
+
+def summarise(proof=None):
+    """Record the outcome in the same batch as the checks that determined it."""
+    box = _BUF.get()
+    if not box or box.get("summarised") or not isinstance(box.get("rows"), list):
+        return
+    if proof is not None and proof.gate != "pass":
+        record("grounding", proof.gate, proof.reason)
+    actions = {row[5] for row in box["rows"]}
+    record(TURN, next((a for a in ("error", "blocked", "rewritten") if a in actions), "pass"))
+    box["summarised"] = True
+
+
+def flush(*, final=False, proof=None):
+    """Write what this turn recorded so far. Called just before the reply is marked finished, so whoever sees it finished can read its rows.
+    The rows stay in the turn's list; the end of the turn writes only what came after."""
+    try:
+        box = _BUF.get() or {}; rows = box.get("rows")
+        if not isinstance(rows, list): return
+        if final: summarise(proof)
+        new, box["written"] = rows[box.get("written", 0):], len(rows)
+        _write(new)
+    except Exception: pass
 
 
 def record(guard, action, reason="", error_type=""):

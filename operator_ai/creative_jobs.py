@@ -1496,6 +1496,35 @@ def release_card(jid, mid, at):
         reconcile_turn(jid)
 
 
+def sweep_stale(now=None):
+    """Expire abandoned single renders without placing another order."""
+    from . import tenancy
+    from contextlib import nullcontext
+    now = time.time() if now is None else now
+    expired = []
+    with _LOCK:
+        data = _load()
+        for jid, job in data.items():
+            kind = job.get("kind")
+            if job.get("shots") or job.get("awaiting_card") or kind not in TIMEOUT:
+                continue
+            if job.get("status") not in ("queued", "generating", "checking"):
+                continue
+            stamp = job.get("updated") or job.get("created")
+            if not stamp or now - stamp < TIMEOUT[kind]: continue
+            job.update(status="failed", stage="Not charged", progress=100, updated=now,
+                       charged=0, error="timeout", message="The render timed out. Nothing was charged.")
+            expired.append((jid, job.copy()))
+        if expired: _save(data)
+    for jid, job in expired:
+        with tenancy.use(job["tenant"]) if job.get("tenant") else nullcontext():
+            if job.get("pending_hold"):
+                M.finish_job({"_hold":job["pending_hold"]}, False, "Render timed out")
+            _release_failed_slot(jid, "Render timed out")
+            _release_studio(jid)
+    return len(expired)
+
+
 def resume_films():
     """Called once by the elected worker. Rebind the stored workspace before any account read."""
     from . import tenancy
@@ -1608,7 +1637,7 @@ def _run_hf(jid):
                 return None, "failed", None
             raise RenderUnconfirmed("Could not confirm the render order.") from e
         subs[sub["request_id"]] = sub
-        _set(jid, request_id=str(sub.get("request_id") or "")[:80], cost_usd=sub.get("_cost"))
+        _set(jid, pending_hold=sub.get("_hold"), request_id=str(sub.get("request_id") or "")[:80], cost_usd=sub.get("_cost"))
         s = _poll(jid, kind, sub["request_id"], n["i"])
         if s.get("status") != "completed":
             if live.get("shots"):

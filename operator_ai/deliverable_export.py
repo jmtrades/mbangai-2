@@ -41,9 +41,23 @@ def pick(text, user):
     items = mbang.deliverables(owner, None, limit=40)
     if not items: return None
     t = text or ""
+    request = re.search(r"(?i)\b(?:export|download|save|convert|get|give me|send me)\s+(?:(?:my|the|our|last|latest|recent)\s+)*(.+?)\s+(?:as|in|into|to)\s+", t)
+    def tokens(value):
+        return re.findall(r"\w+", value.casefold())
+    wanted = tokens(request[1]) if request else []
+    if wanted:
+        exact = [d for d in items if tokens(d.get("title", "")) == wanted]
+        if len(exact) == 1: return exact[0]
+        if len(exact) > 1 and not re.search(r"\b(?:latest|last)\b", t, re.I): return None
     for words, skills, title in KINDS:
         if re.search(rf"\b(?:{words})\b", t, re.I):
             hit = [d for d in items if re.search(title, str(d.get("title") or ""), re.I)] or [d for d in items if d.get("skill") in skills]
+            if wanted:
+                extra = [w for w in wanted if not re.fullmatch(words, w, re.I)
+                         and w not in ("script", "sequence", "my", "the", "for", "it", "this", "that", "doc", "document", "latest", "last")]
+                if any(not w.isdigit() for w in extra):
+                    matches = [d for d in hit if set(extra) <= set(tokens(d.get("title", "")))]
+                    return matches[0] if len(matches) == 1 else None
             return hit[0] if hit else None
     if re.search(r"\b(?:it|this|that|the\s+(?:last|latest)\s+one|the\s+above)\b", t, re.I): return items[0]
     return None
@@ -59,6 +73,15 @@ def _plain(line):
 
 def _cells(line):
     return [_plain(c.replace("\x00", "|").strip()) for c in line.strip().strip("|").replace("\\|", "\x00").split("|")]
+
+
+class ListText(str):
+    """Retain numbering and leading spaces without changing plain-text consumers."""
+    def __new__(cls, value, indent=0, number=""):
+        item = super().__new__(cls, value)
+        item.indent = indent
+        item.number = number
+        return item
 
 
 def md_blocks(md, title):
@@ -82,12 +105,22 @@ def md_blocks(md, title):
         clean = _plain(line)
         if clean.startswith("# "): B.append(("h1", clean[2:].strip()))
         elif re.match(r"#{2,6}\s", clean): B.append(("h2", clean.lstrip("#").strip()))
-        elif re.match(r"[-*•]\s+\[[ xX]\]\s+", clean): B.append(("check", re.sub(r"^[-*•]\s+\[[ xX]\]\s+", "", clean)))
-        elif re.match(r"(?:[-*•]|\d+[.)])\s+", clean): B.append(("li", re.sub(r"^(?:[-*•]|\d+[.)])\s+", "", clean)))
+        elif m := re.match(r"(?P<marker>[-*•]|\d+[.)])\s+(?:\[(?P<tick>[ xX])\]\s+)?(?P<value>.+)", clean):
+            kind = "li" if m["tick"] is None else "check" if m["tick"] == " " else "checked"
+            indent = len(raw.expandtabs(4)) - len(raw.expandtabs(4).lstrip())
+            number = m["marker"] if m["marker"][0].isdigit() else ""
+            B.append((kind, ListText(m["value"], indent, number)))
         elif clean.startswith(">"): B.append(("note", clean.lstrip("> ").strip()))
         else: B.append(("p", clean))
     if not B or B[0][0] != "h1": B.insert(0, ("h1", title))
     return B
+
+
+def _pdf_pictures(text):
+    """Represent pictographs only in the PDF copy. Preserve the original in Word."""
+    import unicodedata
+    return re.sub("[\U0001F300-\U0001FAFF]", lambda m: "[" + unicodedata.name(m[0], "symbol").lower() + "]"
+                  if unicodedata.category(m[0]) == "So" else m[0], text)
 
 
 def export(user, d):
@@ -95,13 +128,21 @@ def export(user, d):
     (v6 P0-4: without lesson, book or source names, and without filter tokens)."""
     from . import mbang, build_kit, export_clean, system_builder as SB
     full = mbang.deliverable(d["id"])
-    title = export_clean.title(full.get("title") or d.get("title") or "Document", user)[:120]
-    B = md_blocks(export_clean.clean(full.get("markdown") or "", user), title)
+    own = str(full.get("request") or "")
+    title = export_clean.title(full.get("title") or d.get("title") or "Document", user, own)[:120]
+    markdown = export_clean.clean(full.get("markdown") or "", user, own)
+    B = md_blocks(markdown, title)
     fn = SB._slug(title)
-    files = {f"{fn}.docx": build_kit.docx_bytes(B, title), f"{fn}.pdf": build_kit.pdf_bytes(B, title, cta=False), f"{fn}.html": SB.preview_html({"title": title}, B)}
+    files = {f"{fn}.docx": build_kit.docx_bytes(B, title), f"{fn}.html": SB.preview_html({"title": title}, B)}
+    from . import pdfout
+    pdf_title = _pdf_pictures(title)
+    pdf_blocks = md_blocks(_pdf_pictures(markdown), pdf_title)
+    pdf_ok = all(pdfout.plain(ch) for ch in set(pdf_title + str(pdf_blocks)) if ord(ch) > 127)
+    if pdf_ok:
+        files[f"{fn}.pdf"] = build_kit.pdf_bytes(pdf_blocks, pdf_title, cta=False)
     m = SB.save(user, "docx", title, files, {"ai": False, "from_deliverable": d["id"]})
     return {"title": title, "build": m["id"], "files": [{"fmt": "DOCX", "url": SB.url(m["id"], f"{fn}.docx"), "name": f"{fn}.docx"},
-                                                       {"fmt": "PDF", "url": SB.url(m["id"], f"{fn}.pdf"), "name": f"{fn}.pdf"},
+                                                       *([{"fmt": "PDF", "url": SB.url(m["id"], f"{fn}.pdf"), "name": f"{fn}.pdf"}] if pdf_ok else []),
                                                        {"fmt": "Preview", "url": SB.url(m["id"], f"{fn}.html", view=True), "name": "preview"}]}
 
 
@@ -110,11 +151,20 @@ def t_export(turn, sid, c, user):
     try: d = pick(turn.user_text, user)
     except Exception: d = None
     if not d:
+        if re.search(r"(?i)\bproposal\b", turn.user_text):
+            turn.step(sid, label="Which proposal?", status="done")
+            turn.say("Which proposal do you mean? Please give the exact saved title.")
+            return {"tool": "deliverable_export", "final": True, "found": False}
         turn.step(sid, label="Nothing saved to export yet", status="done")
         turn.say("I couldn't find that piece saved in your workspace yet, so there's nothing to export. Ask me to write it and the "
                  "Word and PDF downloads come with it. Nothing was charged.")
         return {"tool": "deliverable_export", "final": True, "found": False}
     res = export(user, d)
+    if not any(f["fmt"] == "PDF" for f in res["files"]):
+        turn.step(sid, label="Word document and preview ready", status="done")
+        turn.emit({"t": "card", "kind": "files", "title": res["title"], "files": res["files"]})
+        turn.say("The PDF font cannot display all the characters. Use the Word document or preview to keep the full text.")
+        return {"tool": "deliverable_export", "final": True, "found": True, "deliverable": d["id"], "build": res["build"]}
     turn.step(sid, label=f"Exported {res['title']}", status="done", detail="Word, PDF and a preview")
     turn.emit({"t": "card", "kind": "files", "title": res["title"], "files": [{"fmt": f["fmt"], "url": f["url"]} for f in res["files"]]})
     turn.say(f"Here's **{html.unescape(res['title'])}** as a Word doc and a PDF, exactly as it's saved (card above, with a preview). "
@@ -125,7 +175,9 @@ def t_export(turn, sid, c, user):
 def router(t, tid, user):
     if not wants(t): return None
     try:
-        if not pick(t, user): return None   # nothing saved that matches: the builders write it (with its files)
+        if not pick(t, user):
+            if not re.search(r"(?i)\bproposal\b", t): return None
+            return {"action": "tools", "calls": [{"tool": "deliverable_export"}]}, "fast"   # nothing saved that matches: the builders write it (with its files)
     except Exception: return None
     return {"action": "tools", "say": "", "calls": [{"tool": "deliverable_export"}]}, "fast"
 

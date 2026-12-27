@@ -23,10 +23,23 @@ def _general_q(t):
 
 
 R_PIPE = re.compile(r"\b(?:pipeline|deals?|revenue|finances?|financials|mrr|cash ?flow|sales numbers|money coming in)\b", re.I)
-R_PIPE_ASK = re.compile(r"\b(?:summary|summari[sz]e|how(?:'s| is| are)|show|give|what(?:'s| is| are)|where|status|update|overview|report|look(?:ing)?)\b", re.I)
+R_PIPE_ASK = re.compile(r"\b(?:summary|summari[sz]e|how(?:'s| is| are)|give|what(?:'s| is| are)|where|status|update|overview|report|look(?:ing)?)\b"
+                        r"|(?:^|[.!?;,:\n]|\b(?:please|pls|can you|could you|will you|and|then|to|just|now)\b)\W*show\b(?!\s*[- ]?(?:up|rate)\b)", re.I)   # "show" as an order, never the "show" in "show rate"
+def _own_figures(t):
+    """The message brings its own counts and asks for a rate or a total: a sum to work out, not the stored pipeline."""
+    from . import own_math
+    return own_math.asks(t) or bool(
+        re.search(r"\b(?:roas|roi|cpl|cpa|conversion rate|cost per (?:lead|acquisition))\b", t, re.I)
+        and re.search(r"\b(?:spent|spend|revenue|sales|leads?|clicks?|conversions?)\b", t, re.I)
+        and len(re.findall(r"(?<![\d,.])\d[\d,.]*", t)) >= 2)
+def _their_figures(t, user):
+    """Item 12: an update or a question about a named client's figures belongs to the memory, not to this workspace's pipeline."""
+    from . import memory_facts
+    u = (user or {}).get("username")
+    return bool(memory_facts.intent(t, u)) or memory_facts.names_other(t, u)
 R_BOARD = re.compile(r"\b(?:board\s*pack|board\s+(?:report|update|deck|meeting\s+pack)|investor\s+(?:update|report|letter|memo)|shareholder\s+(?:update|letter)|monthly\s+update\s+for\s+(?:my\s+)?(?:investors|board|shareholders|partners))\b", re.I)
-R_TEAM = re.compile(r"\b(?:who(?:'s| is| are)?\s+(?:on|in)\s+(?:my|the|our)\s+team|team\s+directory|my\s+team(?:\s+list)?\s*\??$|who(?:'s| is)\s+(?:off|out|away|on holiday|on leave)|who\s+(?:handles|owns|looks after|does|is responsible for)\b)", re.I)
-R_OFF = re.compile(r"^\s*(?:mark\s+|put\s+|log\s+|note\s+(?:that\s+)?|record\s+(?:that\s+)?)?([A-Z][\w'-]+(?:\s+[A-Z][\w'-]+)?)\s+(?:is|will be|'s|as)\s+(?:off|out|away|on holiday|on leave|on annual leave|unavailable)\b(.*)$", re.I)
+R_TEAM = re.compile(r"\b(?:who(?:'s| is| are)?\s+(?:on|in)\s+(?:my|the|our)\s+team|team\s+directory|my\s+team(?:\s+list)?\s*\??$|who(?:'s| is)\s+(?:off|out(?! of (?!office\b))|away|on holiday|on leave)|who\s+(?:handles|owns|looks after|does|is responsible for)\b)", re.I)
+R_OFF = re.compile(r"^\s*(?:mark\s+|put\s+|log\s+|note\s+(?:that\s+)?|record\s+(?:that\s+)?)?([A-Z][\w'-]+(?:\s+[A-Z][\w'-]+)?)\s+(?:is|will be|'s|as)\s+(?:off|out(?! of (?!office\b))|away|on holiday|on leave|on annual leave|unavailable)\b(.*)$", re.I)
 R_DIR_ADD = re.compile(r"\badd\s+(.+?)\s+to\s+(?:my\s+|the\s+)?(?:team\s+directory|team\s+list|directory)\b(.*)$", re.I)
 R_BIZ = re.compile(r"\b(?:save|store|remember|set|use|update)\b[^.?!\n]{0,40}\b(?:as\s+)?(?:my\s+)?business\s+(?:profile|info|details)\b|^\s*my\s+business(?:\s+is)?\s*[:\-]|^\s*(?:here'?s|this is)\s+my\s+business\b|\bmy\s+offer\s+is\b[^.?!\n]{3,}\b(?:for|to)\b[^.?!\n]{3,}[£$€]\s?\d", re.I)
 R_APP_LOGIN = re.compile(r"\b(?:add|put|turn on|switch on|enable|require|need|make|let|give)\b[^.?!\n]{0,60}\b(?:log ?ins?|sign[- ]?ins?|sign[- ]?ups?|passwords?|access codes?|private|log in|sign in|access)\b[^.?!\n]{0,60}\b(?:app|mini[- ]?app|tool|calculator|tracker|quiz|checklist|form|planner)\b|\b(?:app|mini[- ]?app|tool|calculator|tracker|quiz|checklist|form|planner)\b[^.?!\n]{0,40}\b(?:log ?ins?|sign[- ]?ins?|private|password)\b", re.I)
@@ -51,6 +64,8 @@ def _bigger_ask(t):
     except Exception: return False
 
 def route(turn, text, user, tid=None):
+    from . import intent_gate
+    if intent_gate.inline(text, user): return None
     t = (text or "").strip()
     if not t or len(t) > 900 or "[Attached " in t: return None
     try:   # t988u live 300: a pasted VSL saying "stuck at the same revenue" is a review, never the pipeline / revenue readout
@@ -86,7 +101,7 @@ def route(turn, text, user, tid=None):
     if R_TOPUP.search(t) and not re.search(r"\b(?:ads?|campaign|meta|facebook|budget)\b", t, re.I): return topup_turn(turn, user)
     if R_CREDITS.search(t): return credits_turn(turn, user)
     if R_WAITING.search(t) and not _bigger_ask(t): return waiting_turn(turn, user)
-    if R_PIPE.search(t) and R_PIPE_ASK.search(t) and not re.search(r"\b(?:build|make|create|write|design|template|how (?:do|should|can) i|ways? to|ideas?)\b", t, re.I) and not _general_q(t): return pipeline_turn(turn, user)
+    if R_PIPE.search(t) and R_PIPE_ASK.search(t) and not intent_gate.advisory_metric(t) and not re.search(r"\b(?:build|make|create|write|design|template|how (?:do|should|can) i|ways? to|ideas?)\b", t, re.I) and not _general_q(t) and not _own_figures(t) and not _their_figures(t, user): return pipeline_turn(turn, user)
     return None
 
 # ------------------------------------------------------------------ credits
@@ -459,6 +474,12 @@ def _fmt_range(o):
     a, b = datetime.fromisoformat(o["from"]), datetime.fromisoformat(o["to"])
     return f"{a:%a} {a.day} {a:%b}" + ("" if a == b else f" to {b:%a} {b.day} {b:%b}")
 
+def assigned(people, task):
+    return [p for p in people if task.strip().casefold() in {
+        area.strip().casefold() for area in re.split(r"[,;\n]", p.get("owns") or "") if area.strip()
+    }]
+
+
 def team_turn(turn, text, user):
     turn.step("td", label="Reading your team directory", tool="team_directory", status="running")
     ppl = directory(user); turn.step("td", status="done")
@@ -468,7 +489,7 @@ def team_turn(turn, text, user):
         return True
     m = re.search(r"who\s+(?:handles|owns|looks after|does|is responsible for)\s+(.+?)[?.!]*$", text, re.I)
     if m:
-        q = m.group(1).lower(); hits = [p for p in ppl if q.split()[0] in (p.get("owns", "") + " " + p.get("title", "")).lower()]
+        q = m.group(1).lower(); hits = assigned(ppl, q) or [p for p in ppl if q.split()[0] in (p.get("owns", "") + " " + p.get("title", "")).lower()]
         turn.say(("\n".join(f"- **{p['name']}**{' (' + p['title'] + ')' if p.get('title') else ''}: {p.get('owns') or 'no area set'}" + (" · off today" if p["off_today"] else "") for p in hits))
                  if hits else f"No one in the directory is down as owning \"{m.group(1)}\". Say \"add <name> to my team directory as <role>, handles {m.group(1)}\" to set it.")
         return True

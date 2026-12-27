@@ -93,17 +93,36 @@ def _clean(s, n=220):
     from .agent import safe
     from . import mbang
     s = re.sub(r"\[S\d+\]|\*\*|__|`|#+\s*", "", str(s or ""))
-    s = mbang._de_before_after(safe(s)) if hasattr(mbang, "_de_before_after") else safe(s)
+    from . import source_net
+    tok = source_net.COPY.set(True)
+    try: s = mbang._de_before_after(safe(s)) if hasattr(mbang, "_de_before_after") else safe(s)
+    finally: source_net.COPY.reset(tok)
     return re.sub(r"\s+", " ", s).strip(" -–—:")[:n]
 
-_INTERNAL_LINE = re.compile(r"\b(?:students?|programme|coach(?:es|ing)?|mentor\w*|reviewing|celebrate|prospects?|outreach|cold (?:dm|email|call)s?|dms?|sop|framework|checklist|rubric|in order|"
-                            r"source|cited?|\[\d+\]|S\d+|transcript|module|lesson|call recording|fill (?:the|this) gap|placeholder|insert)\b", re.I)
+_INTERNAL_LINE = re.compile(r"(?:\[(?:[SE])?\d+\]|\b(?:internal (?:note|only)|sops?|rubric|source:|cited (?:in|from)|"
+                            r"transcript|lesson \d+|call recording|fill (?:the|this) gap|placeholder|insert here)\b)", re.I)
+def _paid_webinar(prof, lock, *texts):
+    for source in (prof or {}, lock or {}):
+        if any(str(source.get(k)).lower() in ("true", "yes", "1", "paid")
+               for k in ("paid_event", "paid_webinar", "is_paid", "paid")):
+            return True
+        for key in ("ticket_price", "webinar_price", "event_price", "registration_fee"):
+            amount = re.search(r"\d+(?:\.\d+)?", str(source.get(key, "")))
+            if amount and float(amount[0]) > 0:
+                return True
+    price = r"(?:[£$€]\s*[1-9]\d*|[1-9]\d*\s*(?:GBP|USD|EUR|pounds?|dollars?|euros?))"
+    event = r"(?:webinar|event|workshop|tickets?|admission|registration|entry|attendance|seats?)"
+    return any(re.search(rf"\bpaid[- ]+{event}\b|{price}\s+(?:per |a |for (?:a |the )?)?{event}\b|"
+                         rf"\b{event}(?: price| fee)?\s*(?:is|at|costs?|for|:|=)?\s*{price}", t or "", re.I)
+               for t in texts)
+
+
 def _rules_copy(kind, md, prof, lock, title):
     lines = [l.strip() for l in (md or "").splitlines()]
     h1 = next((re.sub(r"^#+\s*", "", l) for l in lines if l.startswith("# ")), "") or title
     bullets = [re.sub(r"^(?:[-*]|\d+[.)])\s+", "", l) for l in lines if re.match(r"^(?:[-*]|\d+[.)])\s+\S", l)]
     bullets = [b for b in bullets if 18 <= len(b) <= 160 and not _INTERNAL_LINE.search(b)][:12]   # build1: no coaching-internal lines on a buyer page
-    offer = (lock or {}).get("offer") or prof.get("offer") or "the programme"
+    offer = (lock or {}).get("offer") or prof.get("offer") or "our team"; named = offer.strip().lower() != "our team"   # nothing saved: the page never says "the programme"
     mech = (lock or {}).get("mechanism") or prof.get("mechanism") or ""
     niche = prof.get("niche") or __import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners")
     # master I-2: the generic "a predictable way to win clients" made the copy gate hold the whole register/confirm page ("check back soon").
@@ -116,17 +135,17 @@ def _rules_copy(kind, md, prof, lock, title):
     result = re.sub(r"^(?:to|and|or)\s+", "", str(result).strip(), flags=re.I).rstrip(".") or "the result they're after"   # E-01: "want to and build"
     head = h1 if len(h1) > 20 and not re.search(r"webinar|funnel|vsl|script|deck|package", h1, re.I) else f"How {niche} get {result} without guessing"
     learn = bullets[:3] or [f"The one shift that makes {niche} stop guessing", f"The {mech or 'step-by-step'} plan, start to finish", "The first move to make this week"]
-    return {"brand": offer, "eyebrow": ("Free live training" if kind == "webinar" else "Watch the short video") + f" for {niche}",
-            "headline": head, "highlight": "", "sub": f"{offer[:1].upper() + offer[1:]} shows {niche} exactly how to get {result}, step by step." + (f" Built around {mech}." if mech else ""),
+    return {"brand": offer, "eyebrow": ("Live training" if kind == "webinar" else "Watch the short video") + f" for {niche}",
+            "headline": head, "highlight": "", "sub": (f"{offer[:1].upper() + offer[1:]} shows {niche} exactly how to get {result}, step by step." if named else f"See exactly how {niche} get {result}, step by step.") + (f" Built around {mech}." if mech else ""),
             "bullets": learn, "for_who": [f"{niche.capitalize()} who want {result}", "You've tried posting and hoping, and want a plan", "You'll act on a clear plan this month"],
-            "cta": "Save my free seat" if kind == "webinar" else "Book a call", "steps": ["Watch for the reminder before it starts", "Block the time in your calendar", "Bring one question about your business"],
-            "replay_head": "The replay", "replay_sub": "Missed it live? Watch the full training here.", "apply_head": f"Apply to work with {offer}",
+            "cta": ("Save my seat" if _paid_webinar(prof, lock, md, title) else "Save my free seat") if kind == "webinar" else "Book a call", "steps": ["Watch for the reminder before it starts", "Block the time in your calendar", "Bring one question about your business"],
+            "replay_head": "The replay", "replay_sub": "Check here for session updates.", "apply_head": f"Apply to work with {offer if named else 'us'}",
             "apply_sub": "A few short questions so the call is useful. If it isn't a fit, we'll say so.",
             "questions": ["What does your business do, and who for?", "Where are you now, and where do you want to be in 90 days?", "What's the biggest thing in the way right now?", "Why now?"],
-            "faq": [{"q": "Is it really free?", "a": "Yes. The training is free to attend."}, {"q": "Is there a replay?", "a": "Yes, the replay page goes up after the live session."},
-                    {"q": "Who is it for?", "a": f"{niche.capitalize()} who want {result}."}],
+            "faq": [{"q": "Who is it for?", "a": f"{niche.capitalize()} who want {result}."},
+                    {"q": "How do I register?", "a": "Fill in the registration form on this page."}],
             "how": [f"Watch the short {'training' if kind == 'webinar' else 'video'}", "Apply for a call", "Get a plan for your business"],
-            "optin_head": f"Free for {niche}: the step-by-step plan to get {result}", "optin_sub": "Pop your details in and the free video opens straight away.", "optin_cta": "Get free access"}
+            "optin_head": f"For {niche}: the step-by-step plan to get {result}", "optin_sub": "Pop your details in and the video opens straight away.", "optin_cta": "Get access"}
 
 COPY_SYS = ("You turn a finished marketing document into the on-page copy for a built {what}. Return JSON only with keys: brand (offer/programme name), "
             "eyebrow (<=7 words), headline (<=14 words, specific, no hype), highlight (one word from the headline to emphasise), sub (<=30 words), "
@@ -153,15 +172,21 @@ def descriptor(name, strict=False):
     w = [x.strip(".'\u2019-") or "a" for x in re.findall(r"[A-Za-z0-9&.'\u2019-]+", str(name or ""))]
     return bool(w) and all((_MARKET if strict else _LABELS).fullmatch(x) for x in w)
 
+def _display_brand(brand):
+    """Normalize the legacy register-page placeholder on new and stored pages."""
+    return "Your business" if brand == "Your programme" else brand
+
+
 def page_copy(kind, c):
     """The copy a visitor sees (v5 P1-6). Pages saved before this fix are healed as they are drawn: every question shown has an answer, and a market label is not shown as the brand."""
     c = dict(c or {}); rows = [x for x in c.get("faq") or [] if isinstance(x, dict) and str(x.get("q") or "").strip() and str(x.get("a") or "").strip()]
     if c.get("faq") and len(rows) < len(c["faq"]) and kind == "webinar":
-        std = _rules_copy("webinar", "", {}, {}, "")["faq"][:2]; have = " ".join(str(x["q"]).lower() for x in rows)
-        rows += [x for x, k in zip(std, ("free", "replay")) if k not in have][:max(0, 2 - len(rows))]
+        std = _rules_copy("webinar", "", {}, {}, "")["faq"][:2]; have = {x["q"].strip().casefold() for x in rows}
+        rows += [x for x in std if x["q"].casefold() not in have][:max(0, 2 - len(rows))]
     c["faq"] = rows
+    if c.get("brand"): c["brand"] = _display_brand(c["brand"])
     if c.get("brand") and descriptor(c["brand"], strict=True):
-        c["brand"] = next((n for n in (_signup_name(), _tenant_name()) if n and not descriptor(n)), "Your programme")
+        c["brand"] = next((n for n in (_signup_name(), _tenant_name()) if n and not descriptor(n)), "Your business")
     return c
 
 def _asked_cta(instruction):
@@ -278,6 +303,7 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
         t0 = re.split(r"[:|–—]| (?:That|Which|Who|To|For|So) ", title or "")[0].strip()
         out["brand"] = ("" if _generic(t0) or len(t0) > 48 or descriptor(t0) else _clean(t0, 60)) or _clean(str(prof.get("business_name") or prof.get("brand") or ""), 60) \
         or next((_clean(str(prof.get(k)), 48) for k in ("offer", "mechanism") if prof.get(k) and len(str(prof.get(k))) <= 48 and not descriptor(prof.get(k))), "") or _ask_brand(ask) or _signup_name() or _tenant_name() or "Your programme"
+        out["brand"] = _display_brand(out["brand"])
     try:   # fix3 #3: a member's own pages carry their business name, not an offer phrase the AI picked ("Free Whitening Consult")
         from . import tenancy
         bn = _clean(str(prof.get("business_name") or ""), 60)
@@ -288,14 +314,14 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
     member = member_money(prof, lock, instruction)   # Package 27/55: the member's own price / terms / refund / qualifier sentences stay; AI money goes
     _apply_money(out, rb, member)
     if kind == "vsl" and re.search(r"regist|seat|spot", out.get("cta", ""), re.I): out["cta"] = "Apply for a call"
-    if kind == "webinar" and not re.search(r"seat|regist|save|join|reserve|spot|attend", out.get("cta", ""), re.I): out["cta"] = "Save my free seat"   # a free event: never "Get the system"
+    if kind == "webinar" and not re.search(r"seat|regist|save|join|reserve|spot|attend", out.get("cta", ""), re.I): out["cta"] = rb["cta"]
     want_cta = _asked_cta(instruction)   # fix3 #3: "change the button to Book my calm consult" was overwritten by the webinar seat rule above
     if want_cta and not _money.search(want_cta): out["cta"] = want_cta
     for k in ("bullets", "for_who", "steps", "questions", "how"):   # a thin list refills from the rules copy, through the same money policy (never a raw money line back in)
         if len(out.get(k) or []) < 2: out[k] = _money_list([_clean(x, 160) for x in rb[k]], member) or [_clean(x, 160) for x in _rules_copy(kind, "", prof, lock, title)[k]]
     _niche = _clean(str(prof.get("niche") or ""), 60)
-    for k, fb in (("headline", (f"Free live training for {_niche}" if _niche else "Free live training") if kind == "webinar" else (f"A clear plan for {_niche}" if _niche else "A clear plan, step by step")),
-                  ("eyebrow", "Free live training" if kind == "webinar" else "Watch the short video"), ("sub", "")):
+    for k, fb in (("headline", (f"Live training for {_niche}" if _niche else "Live training") if kind == "webinar" else (f"A clear plan for {_niche}" if _niche else "A clear plan, step by step")),
+                  ("eyebrow", "Live training" if kind == "webinar" else "Watch the short video"), ("sub", "")):
         if not (out.get(k) or "").strip() or "[" in (out.get(k) or ""):   # fix5: a scrubbed headline left the published page with an empty <h1>
             out[k] = fb or out.get(k) or ""
     _apply_money(out, rb, member)   # every fallback above went through the same policy; this is the belt to those braces
@@ -311,6 +337,10 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
     _apply_money(out, rb, member)   # anything the copy check refilled goes through the same money policy
     if plan:
         out["composition_plan"] = plan
+    if kind == "webinar" and (_paid_webinar(prof, lock, md, title, ask, instruction) or (current or {}).get("paid_event")):
+        out["paid_event"] = True
+        if not want_cta or re.search(r"\bfree\b", out["cta"], re.I):
+            out["cta"] = "Save my seat"
     return out, used_ai
 
 # ---------------- copy check (t936u) ----------------
@@ -592,17 +622,17 @@ def render(kind, page, c, act):
     c = page_copy(kind, c)
     if page == "optin":   # build1: the funnel's first step, a short opt-in (name + email) that opens the VSL / sales page
         side = _form(act("submit"), [_in("name", "First name", ph="Your first name"), _in("email", "Email", "email", ph="you@business.com")],
-                     c.get("optin_cta") or "Get free access", page, "Free. We only use this to send you " + ("the next step." if c.get("landing") and not c.get("video") else "the video and the next step."))
+                     c.get("optin_cta") or "Get access", page, "Free. We only use this to send you " + ("the next step." if c.get("landing") and not c.get("video") else "the video and the next step."))
         learn = "".join(f'<div class="tile"><div class="n">0{i}</div>{e(b)}</div>' for i, b in enumerate(c["bullets"][:3], 1))
         body = (f'<header class="hero" id="top"><div class="wrap grid"><div><span class="pill"><i></i>{e(c["eyebrow"])}</span><h1>{_hl(c.get("optin_head") or c["headline"], c.get("highlight"))}</h1>'
                 f'<p class="sub">{e(c.get("optin_sub") or c["sub"])}</p><div class="trust"><span>Free</span><span>Instant access</span><span>No spam</span></div></div>{side}</div></header>'
                 f'<section><div class="wrap"><h2>What you&#39;ll get</h2><div class="cols">{learn}</div></div></section>')
-        return _shell(c, LABEL[page], body, (c.get("optin_cta") or "Get free access", "#top"))
+        return _shell(c, LABEL[page], body, (c.get("optin_cta") or "Get access", "#top"))
     if page in ("register", "watch"):
         if page == "register":
             side = _form(act("submit"), [_in("name", "First name", ph="Your first name"), _in("email", "Email", "email", ph="you@business.com"),
                                          _in("phone", "Mobile (optional)", "tel", req=False, ph="For a text reminder"), _call_box()], c["cta"], page,
-                         "Free to attend. We only use this to send your joining details.")
+                         ("Free to attend. " if c["cta"] == "Save my free seat" else "") + "We only use this to send your joining details.")
             side = f'<div><div class="card" style="margin-bottom:14px;padding:18px 22px"><div class="n">LIVE TRAINING</div><b>{e(c.get("when_label") or "Date and time to be announced")}</b><small style="display:block;margin-top:4px;color:var(--muted)">Online. Joining link sent after you register.</small></div>{side}</div>'
         else:
             nxt = act("order") if c.get("pay_url") else act("apply")
@@ -616,7 +646,7 @@ def render(kind, page, c, act):
         who = "".join(f"<div>{e(x)}</div>" for x in c["for_who"])
         cta_href = "#top" if page == "register" else (act("order") if c.get("pay_url") else act("apply"))
         body = (f'<header class="hero" id="top"><div class="wrap grid"><div><span class="pill"><i></i>{e(c["eyebrow"])}</span><h1>{_hl(c["headline"], c.get("highlight"))}</h1>'
-                f'<p class="sub">{e(c["sub"])}</p><div class="trust">{"".join(f"<span>{e(x)}</span>" for x in (["Free", "Live, with Q&A", "Replay available"] if page == "register" else (["Short video", "Clear next step", "No pressure"] if not (c.get("landing") and not c.get("video")) else ["Free to book", "Clear next step", "No pressure"])))}</div></div>{side}</div></header>'
+                f'<p class="sub">{e(c["sub"])}</p><div class="trust">{"".join(f"<span>{e(x)}</span>" for x in (["Live training", "Online"] if page == "register" else (["Short video", "Clear next step", "No pressure"] if not (c.get("landing") and not c.get("video")) else ["Free to book", "Clear next step", "No pressure"])))}</div></div>{side}</div></header>'
                 f'<section><div class="wrap"><h2>{"What you&#39;ll learn" if page == "register" else "What you&#39;ll get"}</h2><div class="cols">{learn}</div></div></section>'
                 f'<section><div class="wrap grid"><div><h2>Who this is for</h2><div class="list">{who}</div></div><div><h2>How it works</h2><div class="list">{"".join(f"<div>{e(x)}</div>" for x in c["how"][:3])}</div></div></div></section>'
                 f'<section><div class="wrap"><h2>Questions</h2>{_faq(c)}</div></section>'
@@ -698,7 +728,7 @@ _PLAYER = re.compile(r'<div class="player"><div><div class="play"></div><b>(?:Yo
 
 import re as _re_live
 _LIVE_SUBS = [(r"LIVE TRAINING", "RECORDED TRAINING"), (r"Live, with Q&amp;A|Live, with Q&A", "Recorded, shown at a set time"),
-              (r"\bFree live training\b", "Free recorded training"), (r"\bfree live training\b", "free recorded training"),
+              (r"\bLive training\b", "Free recorded training"), (r"\bfree live training\b", "free recorded training"),
               (r"\bLive training\b", "Recorded training"), (r"\blive training\b", "recorded training"),
               (r"\bLive (session|webinar|workshop|class|masterclass|event)\b", r"Recorded \1"), (r"\blive (session|webinar|workshop|class|masterclass|event)\b", r"recorded \1"),
               (r"Missed it live\?", "Missed it?"), (r"\bjoin (us |me )?live\b", "join"), (r"\b(?:live|real-time) Q&amp;A\b|\b(?:live|real-time) Q&A\b", "questions answered"),
@@ -1133,7 +1163,7 @@ def when_label(w):
 
 # ---------------- build / store ----------------
 def _tenant_name():
-    """addendum c87a9f85 E-07: the workspace's own name before the generic "Your programme" on a register page."""
+    """addendum c87a9f85 E-07: the workspace's own name before the generic "Your business" on a register page."""
     try:
         from . import tenancy
         t = tenancy.current() or {}
@@ -1190,7 +1220,7 @@ BOOK_ASK = re.compile(r"\bbooking (?:page|form|step)|\bbook(?:ing)?[- ]a[- ]call
 _VIDEO_WORDS = re.compile(r"\b(?:video|watch|replay|training|webinar|vsl)\b", re.I)
 def landing_tidy(c):
     """t975u: a landing page has no video. The fallback copy (and sometimes the AI's) still said 'Watch the short video', 'Is there a
-    replay?' and 'the free video opens straight away'. Those lines are rewritten to what really happens: a short call / the next page."""
+    replay?' and 'the video opens straight away'. Those lines are rewritten to what really happens: a short call / the next page."""
     if c.get("video"): return c
     eb = str(c.get("eyebrow") or "")
     if _VIDEO_WORDS.search(eb): c["eyebrow"] = re.sub(r"(?i)^.*?\bfor\b\s+", "For ", eb, count=1) if re.search(r"(?i)\bfor\b", eb) else "Free to book"

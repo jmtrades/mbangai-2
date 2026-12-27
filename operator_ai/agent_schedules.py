@@ -392,8 +392,24 @@ def _run_locked(user_row, sid, manual=False, now=None):
         else: s["runs"].pop(); s["next_run"] = time.time() + 120   # busy thread: retry in 2 min instead of dropping a one-off
     elif not manual: s["next_run"] = next_run(s, max(now or 0, time.time())) if s["active"] else None   # a manual "Run now" keeps the next slot
     _save(user_row["username"], xs)
-    if mid: notifications.add(user_row["username"], f"{s['title']} is ready", f"#/agent?t={tid}", kind="schedule")
+
     return mid
+
+def completed(user, tid, mid, status):
+    # The scheduler holds this same lock until post() has returned and saved the run.
+    if status == "running" or not _file(user).exists(): return
+    with _user_lock(user):
+        xs = items(user)
+        for schedule in xs:
+            for run in schedule.get("runs", []):
+                if (run.get("thread_id"), run.get("message_id"), run.get("status")) == (tid, mid, "running"):
+                    run["status"] = status
+                    _save(user, xs)
+                    if status == "done":
+                        from . import notifications
+                        notifications.add(user, f"{schedule['title']} is ready", f"#/agent?t={tid}", kind="schedule")
+                    return
+
 
 # ---------------- ticker ----------------
 _started = False

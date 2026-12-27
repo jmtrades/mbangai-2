@@ -11,7 +11,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 PW = "persona-test-password-1"
-ANSWER = "I'm MBang AI, an AI assistant built on the programme's method. I'm not a person and I don't speak for anyone."
+ANSWER = "I'm MBang AI, an AI assistant for your business. I'm not a person and I don't speak for anyone."
 CAVEAT =re.compile(r"not mbang|i'?m not (?:him|really)|not a person|may differ from mbang|not the course owner", re.I)
 BRAND_LEAK = re.compile(r"m-?bang|haynes|fladlien|devin\b|junior|transcripts/", re.I)
 PERSON_LEAK = re.compile(r"m-?bang(?!\s+AI\b|ai\.com\b)|haynes|fladlien|devin\b|junior|transcripts/", re.I)   # the product name "MBang AI" is allowed
@@ -108,7 +108,7 @@ def test_persona_voice_in_every_prompt_and_byline(env):
         assert "MBang AI" in core.disclosure() and not CAVEAT.search(core.disclosure())
         assert console.personality()["assistant_name"] == "MBang AI" and not TEACHER_IDENTITY.search(" ".join(console.personality()["rules"]))   # addendum s.1: honest identity lines replace the old no-caveat rule
         ia = voice_style.identity_answer("MBang AI")
-        assert ia.startswith("I'm MBang AI, an AI assistant built on the programme's method.") and "not a person" in ia and not TEACHER_IDENTITY.search(ia), ia
+        assert ia.startswith("I'm MBang AI, an AI assistant for your business.") and "not a person" in ia and not TEACHER_IDENTITY.search(ia), ia
         assert voice_style.disclosure() == voice_style.PROGRAMME_DISCLOSURE and not TEACHER_IDENTITY.search(voice_style.disclosure())
     with tenancy.use(tenancy.get(env["btid"])):
         for p in (agent._ident(), voice_style.guard(), deep_review._disclosure(), core.disclosure(), agent.brand(), agent.disclosure()):

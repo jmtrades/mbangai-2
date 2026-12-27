@@ -101,7 +101,7 @@ def test_member_brand_and_identity_sweep(monkeypatch):
         _, m = turn(c, COACH_Q)
         _clean(m["text"], (who, "coach"))
         _clean(json.dumps(m["meta"]), (who, "coach events"))
-        if "Inner Circle" in m["text"]: assert "Inner Circle section on your course platform" in m["text"], (who, m["text"])
+        if "Inner Circle" in m["text"]: assert "Inner Circle section on your member area" in m["text"], (who, m["text"])
         model(monkeypatch, reply=COACH_BAD)                                  # the planner answering it directly, as a plain reply
         _, m = turn(c, "Where do I find the Inner Circle follow-up lesson?")
         _clean(m["text"], (who, "reply"))
@@ -116,7 +116,7 @@ def test_member_brand_and_identity_sweep(monkeypatch):
     try:
         _, m = turn(o, "What should I look at first this week?")
         assert "kajabi" not in m["text"].lower() and not ARTEFACT.search(m["text"]), m["text"]
-        assert "Inner Circle section on your course platform" in m["text"] and "data from your course platform" in m["text"], m["text"]
+        assert "Inner Circle section on your member area" in m["text"] and "data from your member area" in m["text"], m["text"]
     finally:
         with db.use(db.DB): settings.put(source_names.SETTING, True, "test")
 
@@ -137,8 +137,8 @@ def test_member_brand_and_identity_sweep(monkeypatch):
             blob = m["text"] + " " + json.dumps(m["meta"])
             assert "kajabi" not in blob.lower(), (ask, blob[:1500])
             assert not ARTEFACT.search(blob) and not BC.artefacts(m["text"]), (ask, m["text"])
-            if "Inner Circle" in m["text"]: assert "Inner Circle section on your course platform" in m["text"], (ask, m["text"])
-            if "last 30 days" in m["text"]: assert "data from your course platform" in m["text"], (ask, m["text"])
+            if "Inner Circle" in m["text"]: assert "Inner Circle section on your member area" in m["text"], (ask, m["text"])
+            if "last 30 days" in m["text"]: assert "data from your member area" in m["text"], (ask, m["text"])
         with db.use(db.DB): assert BC.platform_hidden() is True
     finally:
         with db.use(db.DB): settings.put(source_names.SETTING, True, "test")
@@ -178,15 +178,15 @@ def test_member_brand_and_identity_sweep(monkeypatch):
 
 def test_brand_phrase_table_unit():
     """The scrubber rewrites whole phrases; what would be left ungrammatical or self-referential is rewritten or dropped."""
-    assert BC.member("Go to the Inner Circle section on Kajabi.") == "Go to the Inner Circle section on your course platform."
-    assert BC.member("Pull your last 30 days of data from Kajabi.") == "Pull your last 30 days of data from your course platform."
+    assert BC.member("Go to the Inner Circle section on Kajabi.") == "Go to the Inner Circle section on your member area."
+    assert BC.member("Pull your last 30 days of data from Kajabi.") == "Pull your last 30 days of data from your member area."
     assert BC.member("**Jeremy Haynes teaches this.** He runs the Kajabi programme. Start with lesson one.").strip("* ") == "Start with lesson one."
     assert BC.member("Yes, the programme uses Kajabi to host all courses. Ask me about any lesson.") == "Ask me about any lesson."
-    assert BC.member("As Jeremy Haynes says, lead with value.") == "As the library material says, lead with value."
+    assert BC.member("As Jeremy Haynes says, lead with value.") == "Lead with value."
     # the artefacts the old noun swap left behind are repaired even when they arrive already swapped
     assert BC.repair("Yes, the programme uses programme to host all courses. Ask me about any lesson.") == "Ask me about any lesson."
     assert BC.repair("**the programme teaches this.** He runs the programme. Start with lesson one.").strip("* ") == "Start with lesson one."
-    assert BC.repair("Open the Inner Circle section on programme.") == "Open the Inner Circle section on your course platform."
+    assert BC.repair("Open the Inner Circle section on programme.") == "Open the Inner Circle section on your member area."
     for ok in ("The programme materials cover this in the follow-up lesson.", "Bring it to the programme team.", "It works from the programme's method."):
         assert BC.repair(ok) == ok and BC.member(ok) == ok and not BC.artefacts(ok), ok
     assert BC.identity_kind("Write me a post about who teaches this course") is None and BC.identity_kind("Who teaches this?") == "teacher"
@@ -197,10 +197,10 @@ def test_brand_phrase_table_unit():
     for fn in (BC.net, attribution.text_net):
         out = json.loads(fn(json.dumps(ev)))
         assert set(out) == set(ev) and out["ok"] is True and out["n"] == 1.5, out
-        assert not re.search(r"haynes|\bkajabi\b(?![/.])", out["text"], re.I) and "Inner Circle section on your course platform" in out["text"], out["text"]
+        assert not re.search(r"haynes|\bkajabi\b(?![/.])", out["text"], re.I) and "Inner Circle section on your member area" in out["text"], out["text"]
     assert BC.net(ev["file"]) == ev["file"] and BC.net(ev["url"]) == ev["url"]            # paths and hosts are the path rules' job, not a phrase
     html = '<p class="x">Join from the Inner Circle section on Kajabi.</p>\n<style>a :hover { color : red }</style>'
-    assert BC.public_html(html) == '<p class="x">Join from the Inner Circle section on your course platform.</p>\n<style>a :hover { color : red }</style>'
+    assert BC.public_html(html) == '<p class="x">Join from the Inner Circle section on your member area.</p>\n<style>a :hover { color : red }</style>'
 
 
 # ====================================================================================================== item 18

@@ -11,7 +11,7 @@ interface Cite { ref: string; title: string; kind: string; file?: string; lines?
 interface Answer { fallback?: boolean; stills?: string[]; answer: string; mode?: "rules"; best_practice?: boolean; covered: "yes" | "partial" | "no" | string; citations: Cite[]; related?: Cite[]; excluded?: { note: string }[]; budget_note?: string; replayed?: { label: string }; language?: { detected: string; note: string; searched_as: string } }
 interface RunRow { id: number; agent: string; title: string; status: string; started: number; asked_by?: string | null; replayed_from?: number | null }
 
-const KIND: Record<string, string> = { sop: "SOP", transcript: "Course lesson", lesson: "Course lesson", note: "Programme notes", reference: "Programme library" };
+const KIND: Record<string, string> = { sop: "SOP", transcript: "Training", lesson: "Training", note: "Notes", reference: "Library" };
 const EXAMPLES = ["How do I cut no-shows on booked calls?", "What are the parts of a VSL script?", "Should I run webinars weekly or monthly?"];
 
 /** Course-relative label for a citation; never shows file paths or names from outside the programme. */
@@ -19,7 +19,7 @@ function toSource(c: Cite): CitationSource {
   const idx = Number(c.ref.replace(/\D/g, "")) || 0;
   if (c.group && c.label) return { id: c.ref, index: idx, title: shortLabel(c.label), type: c.kind?.toLowerCase() === "sop" ? "docs" : "article",
     domain: sourceOnly(c.group), location: c.at ? `at ${c.at}` : undefined, excerpt: sourceOnly(c.preview ?? "") };   // attribution-v1 member shape
-  return { id: c.ref, index: idx, title: scrub(c.title), type: c.kind === "sop" ? "docs" : "article", domain: KIND[c.kind] ?? "Programme material",
+  return { id: c.ref, index: idx, title: scrub(c.title), type: c.kind === "sop" ? "docs" : "article", domain: KIND[c.kind] ?? "Saved material",
     location: c.lines ? `lines ${c.lines}` : undefined, excerpt: scrub(c.quote).replace(/^…/, "").trim() };
 }
 
@@ -89,7 +89,7 @@ function AnswerView({ question, a }: { question: string; a: Answer }) {
       <h2 className="mt-0.5 mb-4 text-[16px] font-semibold tracking-[-0.01em]">{scrub(question)}</h2>
       <div className="mb-4 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
         <CoverageDot covered={covered} />
-        <span>{showSources && sources.length ? `Answered from ${m.src}` : "Coaching answer"}{showSources && covered !== null ? ` · ${sources.length ? "lessons + general expertise" : "general expertise (not cited)"}` : ""}</span>
+        <span>{showSources && sources.length ? `Answered from ${m.src}` : "Coaching answer"}{showSources && covered !== null ? ` · ${sources.length ? "saved material + general expertise" : "general expertise (not cited)"}` : ""}</span>
         {a.fallback ? <><span aria-hidden>·</span><span>Draft without AI · no credits used</span></> : a.mode === "rules" ? <><span aria-hidden>·</span><span>Search-only answer</span></> : a.budget_note && !a.replayed ? <><span aria-hidden>·</span><span>AI answer</span></> : null}
         {a.replayed ? <><span aria-hidden>·</span><span>Saved answer</span></> : null}
       </div>
@@ -160,7 +160,7 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
 
   return (
     <>
-      <PageHeader title={ws ? "Ask the coach" : "Ask the course"} subtitle="Ask MBang AI anything — strategy, offers, ads, funnels, sales or daily execution. You get a straight, practical answer." />
+      <PageHeader title={ws ? "Ask the coach" : "Ask the coach"} subtitle="Ask MBang AI anything — strategy, offers, ads, funnels, sales or daily execution. You get a straight, practical answer." />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
         <Card className="order-2 h-fit p-4 xl:order-none xl:sticky xl:top-6">
           <CardHeader title={staff ? "Recent questions" : "Your questions"} subtitle={staff ? "Asked in this workspace" : "Only you and your coach see these"} actions={me.user.demo ? <Demo /> : undefined} />

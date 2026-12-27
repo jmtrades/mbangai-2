@@ -26,7 +26,7 @@ export const HELP: Article[] = [
     "Students and Accountability show check-ins and who needs a nudge this week."] },
   { id: "student", title: "For students: using your portal", roles: ["student"], body: [
     "My week shows your goal, your last check-ins and what to do next.",
-    "Ask the coach anything about the programme; answers draw on your programme's material and say when a person needs to help.",
+    "Ask the coach anything about your business; answers are tailored to your business and say when a person needs to help.",
     "Submit your ad, funnel page, VSL script or a Loom link's transcript for review under Work reviewer, and send your weekly check-in every week."] },
   { id: "privacy", title: "Your data and safety", roles: ["owner", "coach", "setter", "closer", "student"], body: [
     "Each workspace has its own separate database and file store. Other customers can't see your students, leads, notes or knowledge.",

@@ -404,9 +404,14 @@ def _client(user, client_id):
     return out
 
 
+_ISOLATED = {"client_copy", "translation", "rewrite", "strict_format", "outbound_email"}
+
+
 def get(user, purpose="chat", client_id=None, text=""):
     u = _who(user)
-    purpose = purpose if purpose in PURPOSES else "chat"
+    if re.search(r"(?i)\b(?:translate|rewrite|no intro|only the|sem introdução|sin introducción)\b", text or ""):
+        purpose = "strict_format"
+    purpose = purpose if purpose in PURPOSES or purpose in _ISOLATED else "chat"
     client_id = client_id or FOR_CLIENT.get()
     prof = with_currency(_own_profile(u) if u else {}, text or None)   # P1-3: the member's symbol in this message wins
     ctx = {"purpose": purpose, "user": u, "profile": {}, "stage": None, "goals": {}, "voice": {"tone": "", "samples": []}, "proof": [],
@@ -501,6 +506,13 @@ def _money(prof, v):
 def block(ctx):
     """Prompt text. Private fields are labelled private (prompts only). Client parts from public pages are marked unverified."""
     p = ctx.get("profile") or {}
+    if ctx.get("purpose") in _ISOLATED or ctx.get("client"):
+        p = {k: v for k, v in p.items() if k not in PRIVATE and k != "goal_90d"} if ctx.get("client") else {}
+        # get() resolves feedback exclusively from the selected client.
+        keep = ("client", "limits", "turn_line")
+        if ctx.get("client"):
+            keep += ("feedback",)
+        ctx = {k: ctx[k] for k in keep if k in ctx}
     who = f"this member's client {ctx['client']['name']}" if ctx.get("client") else "this member's business"
     unverified = set((ctx.get("client") or {}).get("unverified") or [])
     pub = [f"{PLAIN.get(k, k.replace('_', ' '))}: {(price_text(p, '') or _money(p, p[k])) if k == 'price' else _t(p[k], 400)}" for k in p if k not in PRIVATE and k not in unverified]

@@ -27,6 +27,34 @@ _NOT_PROOF = re.compile(r"\b(?:audiences?|reach(?:es)?|lookalikes?|list size|sam
                         r"minimum|at least|spots?|places?|seats?|businesses with|you(?:['\u2019]ve| have) (?:helped|coached|worked)|exclude|segment)\b", re.I)
 
 
+_TWICE = re.compile(r"\b(simple|proven|tested|clear|real|easy|fast|clean|strong|great|straightforward|new|free|quick|better|powerful|high|big)(?:,\s*|\s+)\1\b", re.I)
+_DM = re.compile(r"(?P<mark>(?:\*\*)?\b(?:Cold\s+)?DM\s*#?\d{1,2}\s*(?:\*\*)?\s*[:.\u2013\u2014-](?:\*\*)?)(?=\s*\S)", re.I)
+
+
+def once(t):
+    """An adjective a repair doubled ("a simple, simple system") is said once."""
+    return _TWICE.sub(r"\1", t) if t else t
+
+
+def dm_mark(t):
+    """"DM 2: " when this is one piece of one numbered DM, else ''."""
+    m = re.match(r"\s*" + _DM.pattern + r"\s*", t or "", re.I)
+    return m[0] if m and len(_DM.findall(t)) == 1 and t[m.end():].strip() else ""
+
+
+def dm_lines(t):
+    """Each numbered DM starts on its own line, and two sentences in it are never run together ("training?Are you")."""
+    if not isinstance(t, str) or "```" in t or len(marks := list(_DM.finditer(t))) < 2: return t
+    if [int(re.search(r"\d+", m["mark"])[0]) for m in marks] != list(range(1, len(marks) + 1)): return t   # "DM 1: and DM 2:" talked about, not written
+    out, last = [], 0
+    for m in marks:
+        before = t[last:m.start()]
+        if before.strip() and not re.search(r"\n\s*(?:(?:[-*>#]+|\d+[.)])\s*)?$", before) or last and not before.strip(): before = before.rstrip() + "\n\n"
+        out.append(before); last = m.start()
+    head, body = out[0], "".join(out[1:]) + t[last:]
+    return head + re.sub(r"(?<=[a-z][.?!])(?=[A-Z][a-z])", " ", body)
+
+
 def _num(x):
     d = (x or "").replace(",", "").replace(" ", "").lower()
     try: v = float(d.rstrip("k")) * (1000 if d.endswith("k") else 1)

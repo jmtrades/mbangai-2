@@ -171,9 +171,9 @@ def tainted(t):
 
 def scrub(t):
     """v6 P0-4: a claim is rewritten out of its sentence; the reader never sees a "[claim removed: ...]" token or a hole."""
-    from .. import claim_clean
+    from .. import claim_clean, source_net
     t = str(t or "")
-    if member(): t = NAMES.sub("the programme", t)
+    if member(): t = NAMES.sub("the team", source_net.no_credit(t, course=False))   # the credit goes as a whole; a name on its own never becomes a source word
     t = claim_clean.drop(claim_clean.strip(t), CLAIMS)
     t = FAKE_PROOF.sub("[testimonial placeholder: use a real, consented quote]", t)
     t = claim_clean.drop(t, RESULT_CLAIM)

@@ -295,6 +295,12 @@ def _args(turn, c):
 
 def t_written_copy(turn, sid, c, user):
     """The piece, in the reply."""
+    if c.get("job") == "subject_variants":
+        from . import intent_gate, agent
+        text = intent_gate.subject_variants(turn.user_text, turn.tid)
+        turn.step(sid, label="Subject lines", status="done", tool="written_copy")
+        turn.say(agent.safe(text), pace=False)
+        return {"tool": "written_copy", "job": c["job"], "final": True}
     c = _args(turn, c)
     turn.keep_slots = True   # the [brackets] are the fill-ins the member asked for or needs, not leftovers
     if c.get("job") == "report":

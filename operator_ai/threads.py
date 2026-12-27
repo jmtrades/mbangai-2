@@ -3,7 +3,7 @@ Projects scope a student's threads AND their memory (workers.remember/recall use
 never appear in another project. Uploads are parsed locally: text/markdown/CSV/JSON as is, PDF with pdftotext, DOCX from its XML,
 images (screenshots) with local OCR (rapidocr on CPU, scripts/ocr_image.py in its own venv). No paid AI, no network.
 "What I read" is shown for every upload. Sharing a thread makes a read-only link token (internal; nothing is published)."""
-import base64, csv, io, json, os, re, secrets, subprocess, time, zipfile
+import base64, csv, io, json, os, re, secrets, subprocess, time
 from pathlib import Path
 from . import db, config
 from .runtime import scrub
@@ -144,15 +144,15 @@ def share(tid, user):
     db.x("UPDATE threads SET share_token=? WHERE id=?", (tok, tid)); db.audit(user["username"], "thread_shared", f"thread:{tid}", "internal read-only link"); return tok
 def shared(tok):
     t = db.q("SELECT id, title, project, created FROM threads WHERE share_token=? AND archived=0", (tok,), one=True)
-    return {**t, "messages": [{k: m[k] for k in ("role", "text", "created")} for m in messages(t["id"])]} if t else None
+    if not t: return None
+    from .member_face import presentation   # v8 18d: the same display scrub as the chat's own share link, so an old saved answer names no source or provider
+    return {**t, "title": presentation(t["title"]), "messages": [{**{k: m[k] for k in ("role", "text", "created")}, **({} if m["role"] in ("user", "student") else {"text": presentation(m["text"], reply=True)})} for m in messages(t["id"])]}
 
 # ---------- uploads ----------
 DOCX_MAX_XML = 40 * 1024 * 1024
 def _docx(b):
-    with zipfile.ZipFile(io.BytesIO(b)) as z:
-        if z.getinfo("word/document.xml").file_size > DOCX_MAX_XML: raise ValueError("That document is too large to read.")   # a zip bomb unpacks to gigabytes
-        with z.open("word/document.xml") as f: x = f.read(DOCX_MAX_XML + 1)[:DOCX_MAX_XML].decode("utf8", "ignore")
-    return "\n".join(re.sub(r"<[^>]+>", "", p) for p in re.findall(r"<w:p[ >].*?</w:p>", x, re.S))
+    from . import docx_text
+    return docx_text.read(b, cap=DOCX_MAX_XML)[0].strip("\n")
 
 def _ocr(path):
     if not Path(OCR_PY).exists(): return None, "ocr_unavailable"

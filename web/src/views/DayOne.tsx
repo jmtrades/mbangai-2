@@ -59,7 +59,7 @@ export default function DayOne({ me, go }: { me: Me; go: (k: string) => void }) 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Lane who="Student Coach + Work Reviewer" title="Students get unstuck without waiting for a call" go={go} open={can("coach") ? "coach" : undefined}
           what="Answers use your materials and give specific feedback on student work."
-          stats={[[n(d.coach.answered), `questions asked${dt}`], [pc(d.coach.hit5), "relevant guidance found"], [pc(d.coach.nc), "off-course questions flagged, not guessed"]]}
+          stats={[[n(d.coach.answered), `questions asked${dt}`], [pc(d.coach.hit5), "relevant answers found"], [pc(d.coach.nc), "off-topic questions flagged, not guessed"]]}
           control="answers show their source where a passage backs them; coaches can check it in one click." />
         <Lane who="Sales Agent" title="Every enquiry answered, scored and routed" go={go} open={can("sales") ? "sales" : undefined}
           what="Scores each lead on your criteria, drafts a short reply in your voice, and routes it: hot to closers, warm to setters, the rest to nurture."
@@ -78,7 +78,7 @@ export default function DayOne({ me, go }: { me: Me; go: (k: string) => void }) 
           stats={[[n(d.webinar.followups_waiting), `${dm}follow-ups waiting`]]}
           control="every reminder and follow-up waits for approval." />
         <Lane who="Ads Ops (practice account)" title="Ad tests built to your rules, behind your approval" go={go} open={can("ads") ? "ads" : undefined}
-          what="Reads the account against your course's ad rules, builds test campaigns that start paused at zero budget, and queues budget changes for you."
+          what="Reads the account against proven ad rules, builds test campaigns that start paused at zero budget, and queues budget changes for you."
           stats={[[n(d.ads.executed), "changes since reset"], [n(d.ads.awaiting), "waiting for you"], [n(d.ads.rolled_back), "rolled back"]]}
           control="going live is one tap from you; one tap puts it back." />
       </div>

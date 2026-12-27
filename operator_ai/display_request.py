@@ -47,6 +47,15 @@ _LABEL = re.compile(r"(?:[A-Z][\w&'/ -]{2,60}?\s*)?\u00b7\s*reference\s+\d+|\[?\
 _DANGLING = re.compile(r"(?i)\b(?:and|or|but|the|a|an|to|of|for|with|then|your|our|because|so|is|are|most similar guidance|guidance)$")
 
 
+_STATUS = re.compile(r"^\W*(?:draft|saved|done|built[- ]in|written|search[- ]only|offline|basic\s+version)\b[^.!?\n]{0,60}\u00b7[^\n]{0,80}$|"
+                     r"^\W*(?:no\s+credits?\s+(?:were\s+)?used|\d+\s+credits?\s+used|(?:draft|written)\s+with(?:out)?\s+AI|built[- ]in\s+version\b[^.!?\n]{0,80}|search[- ]only\s+answer)\W*$", re.I)
+
+
+def status(line):
+    """A label of the app about the reply ("Draft \u00b7 no credits used."), not something said in it."""
+    return bool(_STATUS.match(re.sub(r"[*`_>#]+", "", str(line or "")).strip()))
+
+
 def gist(text, limit=220):
     """The first whole sentence of a coaching reply that stands on its own, or ''. Never a fragment, a heading or a source label."""
     lines = [ln for ln in str(text or "").splitlines() if not re.match(r"\s*(?:#|\||---|```)", ln)]
@@ -55,6 +64,7 @@ def gist(text, limit=220):
         if _LABEL.search(line): line = _LABEL.sub("\u0000", line)
         for s in re.split(r"(?<=[.!?])\s+(?=[A-Z\"\u201c'\u00a3$\u20ac\d])", line):
             s = re.sub(r"\s+", " ", s).strip()
+            if status(s) or len(re.findall(r"[^\W\d_]{2,}", s)) < 4: continue
             if "\u0000" in s or len(s.split()) < 4 or len(s) > limit or not re.search(r"[.!?][\"\u201d')]?$", s): continue
             if not re.match(r"[A-Z\"\u201c'\u00a3$\u20ac\d]", s) or re.search(r"[:;]\s*[.!?]?$|:;", s) or _DANGLING.search(s.rstrip(".!?\"\u201d')")): continue
             return s

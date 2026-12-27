@@ -177,7 +177,7 @@ export default function Goals({ me }: { me: Me; go: (k: string) => void }) {
         {bad && <p role="alert" className="text-[12.5px] text-bad">{bad}</p>}
         {note && <p role="status" className="text-[12.5px] text-muted-foreground">{note}</p>}
       </div>
-      {err ? <ErrorBox error={err} /> : engine === null ? <Skeleton className="h-24" /> : items.length === 0 ? <Empty title="No goals yet" hint="Try “hire me a video editor”, “find me 10 prospects and draft openers” or “launch a VSL funnel and ads for my programme”." /> : null}
+      {err ? <ErrorBox error={err} /> : engine === null ? <Skeleton className="h-24" /> : items.length === 0 ? <Empty title="No goals yet" hint="Try “hire me a video editor”, “find me 10 prospects and draft openers” or “launch a VSL funnel and ads for my offer”." /> : null}
       {items.length > 0 && <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-1.5" data-testid="goal-list">{items.map((r) => (
           <li key={r.key} className="min-w-0"><button type="button" aria-current={r.key === cur || undefined} onClick={() => open(r.key)}

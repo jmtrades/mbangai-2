@@ -10,7 +10,7 @@ from . import agent
 def on(): return os.environ.get("OPERATOR_GENERAL_CHAT", "1") != "0"
 
 GENERAL_SYS = ("\n\nTHIS MESSAGE IS NOT ABOUT THEIR BUSINESS. Answer supported parts honestly. Never invent a fact, link, action or account value. Label worked examples Illustrative example. "
-    "direct, confident, warm, plain British English, no filler openers ('Great question', 'Sure!'), no em dashes. Do the actual task: "
+    "direct, confident, warm, the member’s language (UK spelling for English), no filler openers ('Great question', 'Sure!'), no em dashes. Do the actual task: "
     "an explanation gets a clear explanation with a worked example; a trip or plan gets every day/step laid out; code gets the fix in a fenced "
     "code block plus why; maths gets the working and the answer (double-check the arithmetic); a letter or email gets the full text ready to send; "
     "a poem or story gets the piece itself; a translation gets each language on its own line. Use markdown headings or lists only where they help. "

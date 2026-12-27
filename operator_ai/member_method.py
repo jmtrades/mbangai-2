@@ -204,7 +204,17 @@ def notes_meta(question, k=8, maxc=4096):
     seen_ids = {_cid(h) for h in lead}
     for h in lead + sorted([h for h in hits if _cid(h) not in seen_ids], key=lambda h: -h.get("score", 0)):
         c = h["chunk"]
-        if not h.get("_lead") and h.get("score", 0) < top * 0.45: break
+        if not h.get("_lead"):
+            score = h.get("score", 0)
+            if score < top * 0.45: break
+            if "coverage" in h or top > 1:
+                from .agents.coach import WEAK_SCORE
+                if score < WEAK_SCORE: continue
+            else:
+                # Normalized ranks alone cannot establish that the passage is on topic.
+                terms = set(index.tokens(retrieval_query(question)))
+                if score < 0.6 or not terms or len(terms.intersection(index.tokens(c.text))) * 3 < len(terms):
+                    continue
         if getattr(c, "quality", "ok") == "garbled": continue
         d = getattr(c, "doc_id", c.path)
         if per.get(d, 0) >= 2: continue
@@ -245,12 +255,16 @@ def cites_on():
     except Exception:
         return False
 
-CITE_PROMPT = ("\n\nPROGRAMME NOTES (passages from the programme's lessons, SOPs and library, numbered [S#] with the lesson name). "
-               "t915u: every note is the programme's method, and all of it is taught in ONE voice, the programme's coaching voice: teach a library "
-               "idea exactly like any other point, as the method's own advice. Never attribute anything to a person, author, course, lesson or library, "
-               "never 'X says' or 'according to'. Base your answer on the principles, order and frameworks in these notes and apply them to the member's situation. After each point that comes from a note put its "
-               "ref in square brackets, e.g. [S2]; only cite a note that really says it. Put every idea in your own words: never quote or copy a sentence, "
-               "never name any person, never write 'the course says'. If the notes don't fit the question, answer from solid practice with no refs.\n")
+CITE_PROMPT = ("\n\nPROGRAMME NOTES (private). Answer in ONE voice and never name any person or identify the source. "
+               "Use only relevant information. Paraphrase it, marking supported points with their [S#] reference. "
+               "Do not cite a point that isn't in the notes.\n")
+
+
+def prompt_notes(notes, *, include_titles=False):
+    if include_titles:
+        return fmt_cite(notes)
+    return "".join(f"\n[S{i}] {note['text']}" for i, note in enumerate(notes, 1))
+
 
 def fmt_cite(ns): return "".join(f"\n[S{i}] ({n['kind']}: {n['title']}) {n['text']}" for i, n in enumerate(ns, 1))
 

@@ -10,7 +10,7 @@ interface Step { n: number; tool: string; why: string; status: "ok" | "error" | 
 interface Run { id: number; goal: string; planner: string; status: string; ms: number; answer: string; steps: Step[]; plan: { tool: string; why: string }[] }
 interface Home { tools: Record<string, string>; files: WsFile[]; runs: { id: number; goal: string; status: string; planner: string }[]; demo_url: string; web_read_live: boolean }
 
-const TOOL_LABEL: Record<string, string> = { kb_search: "Course search", read_doc: "Read document", analyse_table: "Analyse sheet", web_read: "Read web page", write_sheet: "Write sheet", draft_message: "Draft message" };
+const TOOL_LABEL: Record<string, string> = { kb_search: "Knowledge search", read_doc: "Read document", analyse_table: "Analyse sheet", web_read: "Read web page", write_sheet: "Write sheet", draft_message: "Draft message" };
 
 export default function Workspace({ go }: { me: Me; go: (k: string) => void }) {
   const h = useAsync(() => api<Home>("/api/workspace"), []);
@@ -19,9 +19,9 @@ export default function Workspace({ go }: { me: Me; go: (k: string) => void }) {
   const d = h.data;
   const leads = d?.files.find((f) => f.name.includes("leads")); const onb = d?.files.find((f) => f.name.includes("onboarding"));
   const presets = d ? [
-    { label: "Leads → sheet → follow-up", goal: "Find the top 3 warm leads by budget, check what the course says about following up with warm leads, save them to a sheet and draft a follow-up email to the top lead.", files: leads ? [leads.id] : [] },
+    { label: "Leads → sheet → follow-up", goal: "Find the top 3 warm leads by budget, check what works for following up with warm leads, save them to a sheet and draft a follow-up email to the top lead.", files: leads ? [leads.id] : [] },
     { label: "Doc → checklist → Slack", goal: "Turn the onboarding doc into a checklist sheet and draft a Slack note to the team.", files: onb ? [onb.id] : [] },
-    { label: "Web page vs the course", goal: `Read ${d.demo_url} and compare it with the course guidance on pricing your offer.`, files: [] },
+    { label: "Compare a web page", goal: `Read ${d.demo_url} and compare it with what works for pricing your offer.`, files: [] },
   ] : [];
   const go_ = async () => {
     setErr(undefined); setBusy(true); setRun(undefined);
@@ -34,7 +34,7 @@ export default function Workspace({ go }: { me: Me; go: (k: string) => void }) {
   };
   return (
     <>
-      <PageHeader title="Agent workspace" subtitle={<>Give the agent a multi-step job. It plans the steps, runs them with its tools (course search, documents, sheets, web pages, drafting) and shows every step. Anything that would leave the building is a draft in the approval queue. <Demo className="ml-1 align-middle" /></>}
+      <PageHeader title="Agent workspace" subtitle={<>Give the agent a multi-step job. It plans the steps, runs them with its tools (knowledge search, documents, sheets, web pages, drafting) and shows every step. Anything that would leave the building is a draft in the approval queue. <Demo className="ml-1 align-middle" /></>}
         actions={<Button size="sm" onClick={() => go("queue")}>Open the approval queue</Button>} />
       {h.error !== undefined && <ErrorBox error={h.error} />}
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">

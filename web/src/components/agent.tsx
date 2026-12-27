@@ -90,8 +90,9 @@ type MdBlock = { kind: "p" | "list" | "ordered" | "code" | "h" | "hr" | "table" 
 export function Md({ text, className }: { text: string; className?: string }) {
   const blocks: MdBlock[] = [];
   const owner = !React.useContext(NeutralContext);   // owner instance keeps its own byline; buyer tenants scrub every name
+  const sources = useStaffSources();
   let code: MdBlock | undefined;
-  for (const raw of neutralFor(draftText(text, "Built-in version (no AI used, no credits)"), owner).split("\n")) {
+  for (const raw of neutralFor(draftText(text, "Built-in version (no AI used, no credits)"), owner, sources).split("\n")) {
     if (/^\s*```/.test(raw)) {
       if (code) code = undefined;
       else { code = { kind: "code", lines: [] }; blocks.push(code); }
@@ -210,7 +211,7 @@ export function Section({ title, children, className }: { title: string; childre
   return <div className={cn("grid gap-2", className)}><p className="text-[12px] font-medium text-muted-foreground">{title}</p>{children}</div>;
 }
 export function Pre({ text }: { text: string }) {
-  const owner = !React.useContext(NeutralContext);
-  return <div className="border-l-2 border-rule pl-4 py-3 text-[13px] leading-[1.6] whitespace-pre-wrap">{neutralFor(text, owner)}</div>;
+  const owner = !React.useContext(NeutralContext); const sources = useStaffSources();
+  return <div className="border-l-2 border-rule pl-4 py-3 text-[13px] leading-[1.6] whitespace-pre-wrap">{neutralFor(text, owner, sources)}</div>;
 }
 export const plain = (name?: string | null) => (name ?? "").replace(/\s*\(DEMO\)$/, "");

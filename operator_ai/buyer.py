@@ -681,10 +681,10 @@ def reset_verify(request: Request, resp: Response, p: dict = Body(...)):
     if not _pw_ok(password, email):
         _untake_token(row); raise HTTPException(400, "That password is too easy to guess. Mix in a few different characters.")
     t = tenancy.login_tenant(email)
-    if not t or t.get("kind") != "client" or t.get("status") != "active": raise HTTPException(403, "That account isn't available. Ask the programme owner.")
+    if not t or t.get("kind") != "client" or t.get("status") != "active": raise HTTPException(403, "That account isn't available. Ask the workspace owner.")
     with tenancy.use(t):
         u = db.q("SELECT * FROM users WHERE username=? AND demo=0", (email,), one=True)
-        if not u: raise HTTPException(403, "That account isn't available. Ask the programme owner.")
+        if not u: raise HTTPException(403, "That account isn't available. Ask the workspace owner.")
         db.x("UPDATE users SET pw=? WHERE id=?", (auth.hashpw(password), u["id"])); db.x("DELETE FROM sessions WHERE user_id=?", (u["id"],))
         db.audit(email, "password_reset", f"user:{email}", "email_link")
         auth.forget_devices(email)   # B2: a reset also ends every device's way round the account lock
@@ -742,7 +742,7 @@ def reset_password(request: Request, resp: Response, p: dict = Body(...)):
     now = time.time()
     with _RLL:
         fails = [x for x in _RESET_FAILS.get(username, []) if now - x < 3600]; _RESET_FAILS[username] = fails
-        if len(fails) >= 5: raise HTTPException(429, "Too many wrong codes for this username. Try again in an hour or ask the programme owner for a reset code.")
+        if len(fails) >= 5: raise HTTPException(429, "Too many wrong codes for this username. Try again in an hour or ask the workspace owner for a reset code.")
     t = tenancy.login_tenant(username) if username else None
     row = None
     if t and code:
@@ -751,7 +751,7 @@ def reset_password(request: Request, resp: Response, p: dict = Body(...)):
             if r and secrets.compare_digest(r["code_hash"], _h("rc|" + code)) and (not r["expires"] or r["expires"] > now): row = r; break
     if not row or t.get("kind") != "client" or t.get("status") != "active":
         with _RLL: _RESET_FAILS.setdefault(username, []).append(now)
-        raise HTTPException(403, "That email (or username) and recovery code don't match. Check the code you saved at sign-up, or ask the programme owner for a reset code.")
+        raise HTTPException(403, "That email (or username) and recovery code don't match. Check the code you saved at sign-up, or ask the workspace owner for a reset code.")
     if not _pw_ok(password, username):
         raise HTTPException(400, f"Choose a stronger password: at least {PW_MIN} characters, with a few different ones")
     with tenancy.use(t):
@@ -955,11 +955,23 @@ def _write_doc(title, text, src):
     d = _kb_dir()
     if len([x for x in d.glob("*") if x.suffix in (".md", ".txt")]) >= KB_MAX_FILES: raise HTTPException(400, f"Knowledge is limited to {KB_MAX_FILES} documents per workspace")
     from .runtime import scrub
-    text = scrub(text or "").strip()[:KB_MAX_CHARS]
+    if len(text or "") > KB_MAX_CHARS:
+        raise HTTPException(400, f"This document exceeds the {KB_MAX_CHARS:,} character limit. Split it into smaller documents.")
+    text = scrub(text or "").strip()
     if len(text.split()) < 12: raise HTTPException(400, "That's too short to be useful. Add at least a few sentences.")
-    name = _safe_name(title); p = d / name
-    if p.exists(): p = d / _safe_name(f"{title} {secrets.token_hex(2)}")
-    p.write_text(f"# {title}\n\n{text}\n"); db.audit(tenancy.current()["id"], "kb_added", f"kb:{p.name}", f"{src} {len(text.split())} words")
+    base = Path(_safe_name(title)).stem
+    suffix = ""
+    for _ in range(10):
+        p = d / (base[:60 - len(suffix)] + suffix + ".md")
+        try:
+            with p.open("x", encoding="utf-8") as doc:
+                doc.write(f"# {title}\n\n{text}\n")
+            break
+        except FileExistsError:
+            suffix = "_" + secrets.token_hex(4)
+    else:
+        raise HTTPException(409, "That name is already in use. Please choose a different title.")
+    db.audit(tenancy.current()["id"], "kb_added", f"kb:{p.name}", f"{src} {len(text.split())} words")
     return {"ok": True, "name": p.name, "words": len(text.split())}
 
 @router.get("/api/tenant/kb")
