@@ -30,7 +30,7 @@ def _money(rxs, t):
 
 def _rates(t):
     """The percentage that belongs to each word, whichever comes first in the way the member writes ("25% book rate" or "book rate 25%")."""
-    pcts = [(m.start(), m.end(), float(m.group(1))) for m in re.finditer(r"(?<![\d.])(\d{1,3}(?:\.\d+)?)\s?(?:%|percent\b)", t)]
+    pcts = [(m.start(), m.end(), float(m.group(1))) for m in re.finditer(r"(?<![\d.])(\d{1,3}(?:\.\d+)?)\s?(?:%|per\s*cent\b)", t, re.I)]
     words = sorted((m.start(), m.end(), k) for k, rx in _RATE.items() for m in rx.finditer(t))
     out = {}
     if not pcts or not words: return out
