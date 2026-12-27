@@ -256,7 +256,7 @@ def run(student=None, _started=None, by="owner"):
     d["demo"] = bool(d.get("demo", True))
     r = Run("webinar_chain", f"Webinar chain: {d['name']}", {"student": d["name"], "demo": d["demo"]}, subject=d["name"])
     if _started: _started(r.id)
-    r.plan([f"{i + 1}. {label}: build from the owner's templates, cite, self-critique, queue as a draft" for i, (_, label, *_r) in enumerate(STEPS)])
+    r.plan([f"{i + 1}. {label}: build from the templates, review, queue as a draft" for i, (_, label, *_r) in enumerate(STEPS)])
     budget = int(settings.get("critique_token_budget", 0)); cap = min(int(settings.get("critique_max_rewrites", 2)), critique.MAX_REWRITES)
     out_steps, prev = [], None
     n = len(STEPS)

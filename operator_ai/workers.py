@@ -403,7 +403,7 @@ def sk_objections(inp, prof, corpora=None):
                      "partner": "Invite them: book the follow-up with both, and send a one-page summary they can share.",
                      "trust": "Specific process and real, permission-based proof; never a guarantee.",
                      "money": "Talk value and fit on the call; never put amounts in written outreach."}[key], "evidence": ev})
-    return {"headline": f"{len(rows)} objections with the approach and the course passages behind it.", "objections": rows,
+    return {"headline": f"{len(rows)} objections with the approach and supporting details.", "objections": rows,
             "ai_slot": {"status": "inactive", "reason": AI_OFF, "would_add": "Word-for-word answers in the student's voice for their offer."}}
 
 def sk_coaching(inp, prof, corpora=None):
@@ -428,7 +428,7 @@ def sk_cohort_report(inp, prof, corpora=None):
 
 SKILLS = {
  "bottleneck_diagnosis": dict(name="Bottleneck diagnosis", fn=sk_bottleneck, roles={"owner", "coach", "student"}, group="Diagnose", inputs=["outbound", "webinar", "ads"],
-                             blurb="One constraint for one bounded period, against the programme's benchmarks, with the fix."),
+                             blurb="One constraint for one bounded period, against the benchmarks, with the fix."),
  "webinar_funnel_diagnosis": dict(name="Webinar funnel diagnosis", fn=sk_webinar_funnel, roles={"owner", "coach", "student"}, group="Diagnose", inputs=["webinar"],
                                  blurb="Registration, show-up, content, pitch or booking: where the event funnel leaks, before rebuilding slides."),
  "ad_creative_diagnosis": dict(name="Ad creative diagnosis", fn=sk_ad_creative, roles={"owner", "coach", "student"}, group="Diagnose", inputs=["ad", "ad_text"],
@@ -442,9 +442,9 @@ SKILLS = {
  "setter_audit": dict(name="Setter audit", fn=sk_setter_audit, roles={"owner", "coach"}, group="Sell", inputs=["setters"],
                      blurb="Each setter's weakest stage against the team median, with the coaching point."),
  "offer_check": dict(name="Offer check", fn=sk_offer_check, roles={"owner", "coach", "student"}, group="Build", inputs=["offer_text"],
-                    blurb="The offer against the programme's offer rules; reads the business profile if nothing is pasted."),
+                    blurb="The offer against the offer criteria; reads the business profile if nothing is pasted."),
  "objection_library": dict(name="Objection library", fn=sk_objections, roles={"owner", "coach", "closer", "setter", "student"}, group="Sell", inputs=[],
-                          blurb="Common objections, the approach, and the course passages behind it."),
+                          blurb="Common objections, the approach, and supporting details."),
  "coaching_review": dict(name="Line-by-line coaching", fn=sk_coaching, roles={"owner", "coach", "student"}, group="Build", inputs=["text", "kind"],
                         blurb="A DM, follow-up, pitch, bio, caption or reminder, fixed line by line."),
  "cohort_report": dict(name="Cohort report", fn=sk_cohort_report, roles={"owner", "coach"}, group="Report", inputs=[],
@@ -458,7 +458,7 @@ def seed_shared():
     for k, v in SKILLS.items():
         if not db.q("SELECT id FROM workers WHERE shared=1 AND skill=?", (k,), one=True):
             db.x("INSERT INTO workers(name,skill,instructions,corpora,trigger,shared,owner,input,project,created) VALUES(?,?,?,?,?,?,?,?,?,?)",
-                 (v["name"], k, "Shared worker: follows the programme's material; locked.", json.dumps(None), "manual", 1, "system", json.dumps({}), "general", time.time()))
+                 (v["name"], k, "Shared worker: locked.", json.dumps(None), "manual", 1, "system", json.dumps({}), "general", time.time()))
 
 def list_workers(user):
     rows = db.q("SELECT * FROM workers WHERE enabled=1 AND (shared=1 OR owner=?) ORDER BY shared DESC, id", (user["username"],))

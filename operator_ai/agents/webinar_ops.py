@@ -129,7 +129,7 @@ def run(w, _started=None):
     real = _real()
     r = Run("webinar_ops", f"Webinar Ops: {w.get('title') or ('Your webinar' if real else 'DEMO webinar')}", w)
     if _started: _started(r.id)
-    r.plan(["Forecast registrations and show-up (3 scenarios)", "Retrieve course webinar playbook (run-of-show, reminders, chat, offer, replay)",
+    r.plan(["Forecast registrations and show-up (3 scenarios)", "Prepare the webinar playbook (run-of-show, reminders, chat, offer, replay)",
             "Draft run-of-show, show-up sequence, chat + offer prompts, replay + close sequences", "Queue sequences for approval (guardrailed)",
             "Post-webinar: score attendee heat (" + ("your hosted webinar room" if real else "DEMO data") + ")",
             "Hand off to sales: " + ("update your Leads + draft follow-ups for hot leads" if real else "DEMO CRM upserts + setter tasks for hot leads")])

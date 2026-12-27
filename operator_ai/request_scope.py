@@ -35,6 +35,10 @@ def purpose(text):
     # A pasted ad can itself promise "without cold DMs". Its words are
     # evidence for the reviewer, not a request to start or cancel a task.
     t = re.sub(r"(?im)^((?:please\s+)?(?:review|critique|score|audit)\s+(?:my|this|the)\s+[^:\n]{0,55}\bad(?: copy)?):[^\n]*",r"\1",t)
+    from . import write_ask
+    if write_ask.short_ask(t):
+        # The direct writer enforces the native count and noun before generic hooks.
+        return ""
     if _EDIT_EMAIL.search(t) and re.search(r"\b(?:save|sequence|deliverable)\b", t, re.I):
         return "sequence edit"
     if (_SEQUENCE.search(t) and re.search(r"\b(?:write|draft|compose)\b", t, re.I)

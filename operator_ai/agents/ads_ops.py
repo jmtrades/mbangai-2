@@ -41,7 +41,7 @@ def run(account=None, brief=None, mode="diagnose", _started=None):
     ad = ads_mod.get_adapter(account)
     r = Run("ads_ops", f"Ads Ops ({mode}) {ad.account_id}", {"account": ad.account_id, "mode": mode, "brief": brief})
     if _started: _started(r.id)
-    r.plan(["Read the ad account (adapter: " + ad.name + ")", "Check structure + metrics against course rules", "Pull the course passages behind each rule (+ labelled external best practice)",
+    r.plan(["Read the ad account (adapter: " + ad.name + ")", "Check structure + metrics against review criteria", "Gather supporting details",
             "Write diagnosis and new test creatives", "Guardrail + review new creative copy",
             "Read-only: list the changes it WOULD propose (nothing written)" if mode == "diagnose" else "Execute: create PAUSED test ads; queue pauses/scales for approval"])
     acct = r.tool("adapter.read_account", {"adapter": ad.name}, lambda: {"account": ad.account(), "campaigns": [{k: o[k] for k in ("id", "name", "status", "buying", "daily_budget")} for o in ad.list_objects("campaign")]}, plan_idx=0)

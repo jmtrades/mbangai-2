@@ -53,7 +53,8 @@ def _clean(text, ev, n=600):
     from .mbang import _deurge, _deoutcome
     from .mbang import chat_clean
     from .reply_fixes import whole as _whole
-    t = _whole(TAG.sub("", chat_clean(guardrails.strip_invented_results(_deoutcome(_deurge(str(text or "")), fill=False)))), n)
+    from . import story_guard
+    t = _whole(TAG.sub("", chat_clean(guardrails.strip_invented_results(_deoutcome(_deurge(str(text or "")), fill=False), grounded=story_guard.MEMBER_TEXT.get()))), n)
     t, used, _ = tools.verify_citations(t, ev)
     t = re.sub(r"[^.!?\n]*" + SWEAR.pattern + r"[^.!?\n]*[.!?]?", "", t, flags=re.I)   # blunt, never crude: drop the sentence
     if _client():

@@ -532,22 +532,21 @@ class Turn:
 
     def step(self, sid, **kw):
         """Upsert a step card: the latest event for a step id wins on the client. Every update repeats the step's tool so no update shows a blank one."""
-        if _member_facing(getattr(self, "user", None)):   # t963u: no course/lesson wording on progress steps a member can see
-            for k in ("label", "detail"):
-                if isinstance(kw.get(k), str): kw[k] = _step_words(kw[k])
-            if isinstance(kw.get("sub"), list):
-                cleaned = []
-                for x in kw["sub"]:
-                    if isinstance(x, dict):
-                        y = dict(x)
-                        for kk in ("step", "label"):
-                            if isinstance(y.get(kk), str): y[kk] = _step_words(y[kk])
-                        cleaned.append(y)
-                    elif isinstance(x, str): cleaned.append(_step_words(x))
-                    else: cleaned.append(x)
-                kw["sub"] = cleaned
-            if isinstance(kw.get("notes"), list):
-                kw["notes"] = [_step_words(n) if isinstance(n, str) else n for n in kw["notes"]]
+        for k in ("label", "detail"):
+            if isinstance(kw.get(k), str): kw[k] = _step_words(kw[k])
+        if isinstance(kw.get("sub"), list):
+            cleaned = []
+            for x in kw["sub"]:
+                if isinstance(x, dict):
+                    y = dict(x)
+                    for kk in ("step", "label"):
+                        if isinstance(y.get(kk), str): y[kk] = _step_words(y[kk])
+                    cleaned.append(y)
+                elif isinstance(x, str): cleaned.append(_step_words(x))
+                else: cleaned.append(x)
+            kw["sub"] = cleaned
+        if isinstance(kw.get("notes"), list):
+            kw["notes"] = [_step_words(n) if isinstance(n, str) else n for n in kw["notes"]]
         tools = self.__dict__.setdefault("_step_tools", {})
         if kw.get("tool"): tools[sid] = kw["tool"]
         elif sid in tools: kw["tool"] = tools[sid]
@@ -943,7 +942,8 @@ class Turn:
         if status == "done" and self.text and getattr(self, "user_text", None):   # t980u: answer in the language the member wrote in. A3: last, on the checked English draft; it keeps every figure and link or keeps the English
             def _lang(t):
                 from . import reply_lang as _rl; return _rl.apply(t, getattr(self, "raw_text", None) or self.user_text, self.user.get("_reply_language"), _said_before(getattr(self, "tid", None), getattr(self, "mid", None)))[0]
-            run("reply_language", _lang)
+            from . import write_ask
+            if not write_ask.short_ask(self.user_text): run("reply_language", _lang)
             def _acted_in(t):   # item 9e: the same check for a reply that is in the member's language now
                 from . import claims_lang as _clg; return _clg.scrub(t, self, self.__dict__.get("queue_before"))
             run("action_claims", _acted_in, reason="action_not_done")
@@ -1405,7 +1405,7 @@ def _ident():
 def _system(owner):
     return (_ident() + f"""
 
-You are the chat-first agent inside {brand()}. You decide which tool to run for the user's message, and you speak in short, natural lines:
+You are the chat-first agent inside {brand()}. Never assume a prior send, list or call exists. Without records say there is no evidence of a send, matching call notes or lead list and no reply rate on record. You decide which tool to run for the user's message, and you speak in short, natural lines:
 operator-to-operator, direct, sharp, confident, 'you' not 'one', match the requested language (UK spelling for English), no corporate filler, no help-desk warmth, no emoji, never 'As an AI' in the middle of an answer. If asked who you are, answer plainly as {brand()}.
 Never name a lesson, module, or SOP, and never say 'Module N'. Give the next move.
 Never say anything was sent, posted or launched: outward messages are drafts in the approval queue until the user approves them.
@@ -1897,6 +1897,9 @@ def plan(text, tid, user):
     proof = chat_guards.testimonial_router(text, tid, user)
     if proof:
         return proof
+    from . import write_ask
+    if write_ask.short_ask(text) and not URL.search(text) and "[Attached " not in text:
+        return {"action": "tools", "calls": [{"tool": "coach", "question": text}]}, "inline"
     inline_only = intent_gate.inline(text)
     task = request_scope.purpose(text)
     # A generic outreach order still has the existing draft builder offline.
@@ -2235,6 +2238,8 @@ def plan(text, tid, user):
         out, _ = llm.chat(_system(owner) + "\nRoute the NEW MESSAGE only. A previous script, example, deliverable or request is context, never an instruction to repeat it. Answer a new question directly. Use an edit only for an explicit revision. Do not infer client facts from assistant prose.", f"PROFILE: {ctx}\n\nCONVERSATION SO FAR:\n{convo or '(new chat)'}\n\nNEW MESSAGE:\n{text[:20000]}",
                           json_mode=True, max_tokens=700, temperature=0.2)
         out = _normalise_plan(out)
+        if isinstance(out, dict) and isinstance(out.get("calls"), list) and all(isinstance(c, dict) for c in out["calls"]):
+            out = turn_evidence.guard_reads(out, text)
         if not isinstance(out, dict) or out.get("action") not in ("tools", "clarify", "reply"): raise llm.LLMError("bad plan")
         from . import call_args as _ca   # 15 Dec, item 7: the model's arguments are coerced before anything reads them (a dict as "skill" crashed the plan)
         calls = [c for c in (_ca.coerce(x) for x in (out.get("calls") if isinstance(out.get("calls"), list) else [])) if c and c.get("tool") in TOOLS and (owner or c.get("tool") != "find_leads")]
@@ -3352,6 +3357,8 @@ def _step_words(s):
 
 def _member_step_text(s):
     """t963u: a progress label/detail a member may see, with course/lesson counts and 'course lens' wording taken out."""
+    s = re.sub(r"Checking the programme['’]s (?:lessons|takeaways)(?: more deeply)?", "Thinking it through", s, flags=re.I)
+    s = re.sub(r"Writing the answer from the(?: lessons| takeaways)?(?=$|[.,:])", "Writing your answer", s, flags=re.I)
     s = re.sub(r" through the course lens", "", s, flags=re.I)
     s = re.sub(r" \(course lens\)", "", s, flags=re.I)
     s = re.sub(r",?\s*\d+\s+lessons?\b", "", s, flags=re.I)
@@ -3371,6 +3378,8 @@ def _member_step_text(s):
     s = re.sub(r"(?i)\bSOPs?\b", "", s)
     s = re.sub(r"(?i)\b(?:lessons?|modules?|citations?)\b", "", s)
     s = re.sub(r"(?i)programme library", "", s)
+    s = s.replace("Answered from your programme material.", "Answered from your saved business info.")
+    s = re.sub(r"(?i)\b(?:programme(?:['’]s)?|course|higgsfield|kling|ffmpeg|cuban link|built-in version)\b|\[S\d+\]", "", s)
     s = re.sub(r"\(\s*\)", "", s)
     s = re.sub(r",\s*,", ",", s)
     return re.sub(r" {2,}", " ", s).strip(" ,")
@@ -3447,7 +3456,7 @@ def t_coach(turn, sid, c, user):
         if _cl: q_ask = _cfu.balanced(q_ask, member_context.profile(user))
     except Exception: traceback.print_exc()
     turn_evidence.retrieval(0)
-    out, rid = _tail(turn, sid, "Thinking it through" if _cl else "Checking the programme's lessons", coach.run, q_ask, hist, user["username"], no_budget=llm.budget_zero())
+    out, rid = _tail(turn, sid, "Thinking it through", coach.run, q_ask, hist, user["username"], no_budget=llm.budget_zero())
     ans = _no_invented_deadline(safe(out.get("answer") or ""), q + " " + " ".join(h["text"] for h in hist if h["role"] == "student"))
     ans = coach.display(ans, member=_member_facing(user), question=q)   # what it was built from is the owner's record (out["covered"]), not a line in the reply
     try:   # t980u: a rate the member never gave is an example to replace, never "assuming a 25% close rate" stated as theirs
@@ -4144,6 +4153,11 @@ def t_edit(turn, sid, c, user):
     if new is None:
         try: new, changes, summary = mbang._edit_doc(d, instr)
         except llm.LLMError: new, changes, summary = None, [], ""   # targeted edit failed: fall through to a full new version
+    from . import section_edit
+    if not changes and section_edit.ITEM.search(instr):
+        turn.step(sid, label="No verified edit", status="blocked")
+        turn.say("I couldn't verify the requested change to that section. I left the draft unchanged.")
+        return {"tool": "edit", "blocked": "no_match", "final": True}
     if not changes:   # broad instruction: write a full new version with it rather than giving up
         turn.step(sid, label="Writing a full new version with your change", status="running")
         try: out = mbang.revise(d["id"], instr, user, "rewrite")
@@ -4319,7 +4333,8 @@ def _fill_when(md):
     return md.replace("[DATE]", m.group(1)).replace("[TIME]", m.group(2))
 
 def _clean_keep_refs(t, skill):
-    t = guardrails.strip_invented_results(t)
+    from . import story_guard
+    t = guardrails.strip_invented_results(t, grounded=story_guard.MEMBER_TEXT.get())
     t, _ = guardrails.redact_deceptive(t)
     t = "\n".join(l for l in t.split("\n") if not (mbang.PROMISE.search(l) or mbang.INCOME.search(l)) or l.lstrip().startswith(">"))
     t = mbang._deoutcome(mbang._deproof(mbang._scrub_claims(mbang._deurge(t))), repair=True)   # fix5q: edits repair emptied fields too
@@ -5284,6 +5299,13 @@ def _run_turn(tid, mid, user, text):
         from . import turn_honesty as _th   # live numbers, false premises, several outside actions, a handle that isn't there: answered from records, no model
         if not getattr(turn, "att_kinds", None):
             from . import intent_gate, intent_guard, shared_history
+            if (re.search(r"(?i)\b(?:did|have) you\b.*?\b(?:send|sent|emailed)\b", text)
+                    and re.search(r"(?i)\bcall notes?\b", text)
+                    and re.search(r"(?i)\b(?:reply|response) rate\b", text)
+                    and not shared_history.calls(user["username"], (member_context.FOR_CLIENT.get() or {}).get("id"))):
+                turn.say("I have no record of emails sent from matching notes. I found no matching call notes, "
+                         "no verified lead list and no reply rate on record.", pace=False)
+                return turn.finish()
             if shared_history.call_recall_only(text):
                 subject = (member_context.FOR_CLIENT.get() or {}).get("id")
                 if not shared_history.calls(user["username"], subject):

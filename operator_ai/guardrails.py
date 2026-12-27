@@ -513,15 +513,18 @@ RESULT_DEADLINE = re.compile(
     r"\s+(?:in|within|by(?:\s+the\s+end\s+of)?|over)\s+(?:just\s+|only\s+|the\s+next\s+)?" + _NWORD + r"\s+(?:days?|weeks?|months?)\b"
     r"|\byour\s+first\s+[£$€]\s?\d[\d,.]*\s?[kKmM]?\b", re.I)
 RESULT_DEADLINE_PLACEHOLDER = "[a result you can prove]"
-def strip_result_promises(text):
+def strip_result_promises(text, grounded=""):
     """FINAL A3: a promised result by a deadline in suggested copy (headline, hook, title) becomes a placeholder the member fills
     with a real, provable result. Advice ABOUT the rule ('never promise 5 clients in 30 days') is left alone."""
-    return RESULT_DEADLINE.sub(RESULT_DEADLINE_PLACEHOLDER, text or "")
+    def normalise(s):
+        return " ".join(s.casefold().split())
+    known = {normalise(m[0]) for m in RESULT_DEADLINE.finditer(grounded or "")}
+    return RESULT_DEADLINE.sub(lambda m: m[0] if normalise(m[0]) in known else RESULT_DEADLINE_PLACEHOLDER, text or "")
 
-def strip_invented_results(text):
+def strip_invented_results(text, grounded=""):
     """Replace any sentence-fragment that asserts a specific past result with a placeholder the student must fill truthfully.
     FINAL A3: results promised by a deadline ('5+ online clients in 12 weeks') too."""
-    return strip_result_promises(INVENTED.sub(RESULT_PLACEHOLDER, text or ""))
+    return strip_result_promises(INVENTED.sub(RESULT_PLACEHOLDER, text or ""), grounded)
 CLAIMS.append((INVENTED.pattern, "invented past result"))
 CLAIMS.append((RESULT_DEADLINE.pattern, "result promised by a deadline"))
 

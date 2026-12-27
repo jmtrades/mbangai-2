@@ -335,7 +335,7 @@ def t_quick_answer(turn, sid, c, user):
         traceback.print_exc(); r, cached = {"ev": [], "covered": False}, False
     ev = r["ev"]
     if not r["covered"] or not llm.available():   # thin material or no AI: the full coach pipeline gives the honest not-covered / extractive answer
-        turn.step(sid, label="Thinking it through" if _ten.is_client() else "Checking the programme's lessons more deeply", status="running")
+        turn.step(sid, label="Thinking it through", status="running")
         return agent.t_coach(turn, sid, {"question": q}, user)
     prog = bool(r.get("programme"))
     turn.step(sid, label=("Found what's relevant" if _ten.is_client() else f"Found {len(ev)} {'lessons' if prog else 'passages'}") + (" (cached)" if cached else ""), status="done",
@@ -475,9 +475,9 @@ def t_scaling_plan(turn, sid, c, user):
     con = pl["constraint"]; gap = pl["gap"]
     turn.say(f"Here's the maths. You're at about {pl['sales_now']:g} sales a month; the goal needs about {pl['sales_needed']:g}"
              + (f", a gap of £{gap:,.0f} a month." if gap > 0 else ", so you're already there: the plan protects it.")
-             + f" The one constraint is **{con['label'].lower()}**: moving it from {con['from']:g}{con['unit'] if con['unit'] == '%' else ''} to {con['to']:g}{con['unit'] if con['unit'] == '%' else ''} "
-             f"is worth about £{con['uplift']:,.0f} a month on today's numbers, more than any other lever. Weeks 1-2 measure, weeks 3-8 fix that, weeks 9-12 work the next lever."
-             f"\n\nThe mistake to avoid: {pl['mistake']}\n\nEvery target below is editable, and you can log each week's actual number on the card. These are planning targets, not promises.")
+             + (f" Top tied constraints: {', '.join(pl['tied_constraints'])} at £{con['uplift']:,.0f}/mo."
+                if pl.get("tied_constraints") else f" The one constraint is **{con['label'].lower()}**. The potential uplift is £{con['uplift']:,.0f}/mo.")
+             + " You can edit each target and log the actual numbers on the card.")
     turn.emit({"t": "card", "kind": "scaling_plan", "plan": pl})
     if cites: turn.emit({"t": "card", "kind": "sources", "items": cites, "covered": True})
     turn.emit({"t": "suggest", "items": ["Build the fix for my " + con["label"].lower(), "Every Monday send me my numbers summary", "Make me ads"]})

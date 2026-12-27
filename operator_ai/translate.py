@@ -194,9 +194,7 @@ def translate_answer(lang, answer):
         f"Translate the answer below into {LANG_FULL[lang]}. Keep every [S#] citation marker exactly as written "
         "(do not translate the markers or change their numbers). Keep markdown. Do not add facts. "
         "Do not invent names of people. Keep the same voice: direct, short punchy sentences, second person, informal "
-        "(use the informal 'you' form), the same energy. Keep ONLY these business terms in English: ICP, show rate, setter, closer, "
-        "webinar, VSL, DM, funnel, follow-up. Translate every other phrase (e.g. 'booked calls', 'cold traffic', 'trust assets', "
-        "'dream outcome', 'perceived likelihood', 'bottleneck', 'framing') into the natural wording a native speaker would use. "
+        "(use the informal 'you' form), the same energy. Use natural wording. Preserve names and figures exactly. "
         "Return only the translated markdown."
     )
     try:
@@ -205,7 +203,8 @@ def translate_answer(lang, answer):
             out, _ = llm.chat(sysmsg + more, answer[:6000], max_tokens=1200, temperature=0.1)
             text = (out or "").strip()
             if not text: return answer, False
-            if not prompt_echo.echoes(text, answer): return text, True
+            if not prompt_echo.PREFIX.match(answer): text = prompt_echo.PREFIX.sub("", text)
+            if text and not prompt_echo.echoes(text, answer): return text, True
         guard_events.record("prompt_echo", "rewritten", "translation_held")
         return answer, False
     except llm.LLMError:

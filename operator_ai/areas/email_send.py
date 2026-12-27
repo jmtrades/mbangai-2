@@ -479,6 +479,10 @@ def chat(X):
             try: from .. import tenancy as _tn; biz = str((_tn.current() or {}).get("name") or "")[:60]
             except Exception: _sw.note("areas.email_send._draft")
         biz = biz or "our team"; offer = offer or p.get("niche") or "what we do"
+        brief = re.search(r"\bfor (?:a |an )?([£$€][\d,.]+[^\n!?]{0,80}?) for (?:fictional )?(?:client )?([\w &'-]+)", text, re.I)
+        if n > 1 and brief:
+            offer, biz = brief[1].strip(), brief[2].strip()
+            extra = {}
         topic = re.sub(r"https?://\S+|\S+@\S+", "", text or "").strip()
         out = None
         try:

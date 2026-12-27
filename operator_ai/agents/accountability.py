@@ -226,7 +226,7 @@ def run(limit=None, nudge_top=8, _started=None, today=None):
     today = today or dt.date.today(); window = window_start(today)
     r = Run("accountability", "Weekly accountability sweep", {"limit": limit, "window": window})
     if _started: _started(r.id)
-    r.plan(["Aggregate every student's check-ins", "Score risk + trend (owner thresholds)", "Choose a course-grounded intervention per signal",
+    r.plan(["Aggregate every student's check-ins", "Score risk + trend (owner thresholds)", "Choose the right follow-up per signal",
             "Draft nudges for the highest-risk students (queued)", "Escalate high-risk students to their coach (tasks)", "Write the owner digest"])
     scored = r.tool("aggregate_checkins", {"limit": limit}, lambda: score_all(limit), plan_idx=0, summarize=lambda s: f"{len(s)} students")
     dist = r.tool("score_risk_and_trend", {k: settings.get(k) for k in ("risk_checkin_days", "risk_min_outreach")}, lambda: {

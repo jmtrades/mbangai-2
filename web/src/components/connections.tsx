@@ -28,7 +28,7 @@ interface ProviderT { key: string; group: string; title: string; ids: string[]; 
 type List = { connections: Conn[]; providers?: ProviderT[]; groups?: string[]; storage: string; tests: string };
 
 /** "needs Your Porkbun account" -> "add your Porkbun account" */
-const plainNeeds = (s?: string | null) => (s || "add your account").replace(/^needs Your /, "add your ");
+const plainNeeds = (s?: string | null) => (s || "add your account").replace(/^needs\s+(Your|Any|An|A)\s+/i, (_, article: string) => `add ${article.toLowerCase()} `);
 function badgeOf(c: Conn): BadgeT {
   if (c.badge) return c.badge;
   return c.last_test ? (c.last_test.ok ? { state: "connected", tone: "ok", text: "Connected" } : { state: "error", tone: "warn", text: `Error: ${c.last_test.message}` })

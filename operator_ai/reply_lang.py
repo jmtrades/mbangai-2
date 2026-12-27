@@ -136,6 +136,7 @@ def finish(text, lang):
     """A reply that is in `lang` with English sentences left in it (an opener, "Here are 3 ...", "Your move today: ..."): those are put into
     `lang` and every other line stays as it is. Fixed wording first, then the translator."""
     if not left_in_english(text, lang): return text
+    pending = []
     out = []
     for line in text.split("\n"):
         head = _HEAD.match(line)[0]; done = []
@@ -147,11 +148,18 @@ def finish(text, lang):
             if m and lang in MOVE:
                 lead, s = m["b"] + MOVE[lang] + m["e"], s[m.end():]
                 if not s.strip() or not _is_english(s) and translate.guess(s) == lang: done.append((lead + " " + s).strip()); continue
-            tr, ok = translate.translate_answer(lang, s)
-            good = ok and tr.strip() and _same_facts(s, tr) and s.strip().rstrip(".!?") not in tr   # a "translation" with the English line still in it translated nothing
-            done.append((lead + " " + (tr.strip() if good else s)).strip())
+            pending.append(s)
+            done.append((lead + " " + f"\x00{len(pending)}\x00").strip())
         out.append(head + " ".join(x for x in done if x))
-    return "\n".join(out)
+    result = "\n".join(out)
+    if not pending: return result
+    tr, ok = translate.translate_answer(lang, "\n".join(pending))
+    lines = tr.splitlines() if ok else []
+    for i, original in enumerate(pending):
+        candidate = lines[i].strip() if len(lines) == len(pending) else ""
+        good = candidate and _same_facts(original, candidate) and original.strip().rstrip(".!?") not in candidate
+        result = result.replace(f"\x00{i+1}\x00", candidate if good else original)
+    return result
 
 
 def apply(text, user_text, preference=None, earlier=()):

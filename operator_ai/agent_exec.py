@@ -261,6 +261,8 @@ def fast(text, tid, user):
         if _aid: return go("ex_connect", area=_aid)
     if NOT_ASK.search(t): return None
     if R_GADS_PAUSE.search(t): return go("gads_pause")
+    from .turn_evidence import advice
+    if advice(t): return None
     if R_GADS_PERF.search(t): return go("gads_perf")
     if R_GADS_RUN.search(t): return go("gads_run")
     from . import agent_schedules as AS

@@ -120,7 +120,7 @@ def today(user):
     w = waiting(user)
     sug = suggestions(user)
     return {"greeting": greeting(user), "caught_up": not w, "headline": "All caught up. Nothing waiting on you." if not w else
-            f"{sum(x['count'] for x in w)} thing{'s' if sum(x['count'] for x in w) != 1 else ''} waiting on you.",
+            f"{sum(x['count'] for x in w)} deliverable{'s' if sum(x['count'] for x in w) != 1 else ''} waiting on you.",
             "waiting": w, "feed": feed(user), "suggestions": sug[:4], "demo": bool(db.is_demo_db()),
             "date": day_label(datetime.now(TZ)), "clock": "Europe/London"}
 
@@ -166,7 +166,7 @@ def _work_section(user):
     moved = []
     if None in (built, built_prev, leads, leads_prev):
         return {"built": built, "built_prev": built_prev, "leads": leads, "leads_prev": leads_prev, "moved": moved}
-    if built != built_prev: moved.append(f"{built} thing{'s' if built != 1 else ''} built this week (last week {built_prev}).")
+    if built != built_prev: moved.append(f"{built} deliverable{'s' if built != 1 else ''} built this week (last week {built_prev}).")
     if leads != leads_prev: moved.append(f"{leads} new lead{'s' if leads != 1 else ''} this week (last week {leads_prev}).")
     return {"built": built, "built_prev": built_prev, "leads": leads, "leads_prev": leads_prev, "moved": moved}
 
@@ -196,7 +196,7 @@ def pulse(user, with_finance=True):
     moved = work["moved"] + (ads.get("moved") or []) + (pipe.get("moved") or []) + (fin.get("moved") or [])
     prev = "unknown" if work["built_prev"] is None else work["built_prev"]
     tiles = [_tile("Waiting for you", approvals, "approvals", "approval queue (this workspace)"),
-             _tile("Built this week", work["built"], f"last week {prev}", "deliverables (this workspace)"),
+             _tile("Deliverables this week", work["built"], f"last week {prev}", "deliverables (this workspace)"),
              _tile("New leads", work["leads"], "last 7 days", "leads table (this workspace; fictional rows excluded)")]
     if ads["status"] == "ok": tiles += [{"label": "Ad spend", "value": _money(ads["spend"]), "hint": ads.get("range") or "latest analysis"},
                                         {"label": "Cost per result", "value": _money(ads["cpa"]) if ads.get("cpa") else "n/a", "hint": "latest analysis"}]

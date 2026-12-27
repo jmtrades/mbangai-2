@@ -2490,7 +2490,7 @@ def summary(user, gid):
 MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december")
 _MON_RX = "|".join(m[:3] + r"\w*" for m in MONTHS)
 _NOUN = r"(calls?|bookings?|appointments?|assessments?|consultations?|clients?|customers?|enquir(?:y|ies)|inquir(?:y|ies)|registrations?|registrants?|sign-?ups?|attendees?|students?|members?|sales|deals?)"
-R_CHAT_METRIC = re.compile(r"\b(\d{1,4})\s+(?:more\s+)?(?:(?:new|extra|qualified|booked|confirmed|paying|discovery|sales|strategy|consult\w*|assessment|intro|inbound|live|free|paid)\s+){0,3}" + _NOUN
+R_CHAT_METRIC = re.compile(r"(?<![£$€,\d.])\b(\d{1,4})\s+(?:more\s+)?(?:(?:new|extra|qualified|booked|confirmed|paying|discovery|sales|strategy|consult\w*|assessment|intro|inbound|live|free|paid)\s+){0,3}" + _NOUN
                            + r"(?:\s+(?:a|per|each|every)\s+(?:week|month|quarter|day))?", re.I)
 R_CHAT_NOUN = re.compile(r"\b(?:more|new|extra)\s+(?:(?:qualified|booked|confirmed|paying|discovery|sales)\s+){0,2}" + _NOUN + r"\b", re.I)
 R_CHAT_WANT = re.compile(r"\b(?:get|book|land|bring|generate|fill|win|close|sign|qualify|convert|deliver|hit|reach|add|enrol|enroll|register|i want|i need|we want|we need|help me get|aim for|target)\b", re.I)
@@ -2547,10 +2547,15 @@ def chat_deadline(text, today=None):
         return _end(d)
     return None
 
+def _outside_quotes(text):
+    return re.sub(r"""“[^”]*”|"[^"]*"|(?<!\w)'[^'\n]*'(?!\w)""", " ", text or "")
+
+
 def parse_chat_goal(text):
     """-> {'outcome', 'criteria', 'deadline', 'scope', 'noun', 'complete'} when the message states an outcome with a measurable target and/or
     a deadline, else None. 'complete' is True only when BOTH the measurable target and the deadline are present."""
     t = re.sub(r"\s+", " ", str(text or "")).strip()
+    t = _outside_quotes(t)
     if not t or not R_CHAT_WANT.search(t): return None
     crit = [m.group(0).strip() for m in R_CHAT_METRIC.finditer(t)]
     dl = chat_deadline(t)
@@ -2608,8 +2613,8 @@ _DO_REQUEST = re.compile(r"\b(?:get|book|land|find|build|make|write|create|draft
 
 # 14 Dec (live hunt): "Can you build me a webinar?" was taken as an outcome goal ("By when do you want this?"). Asking for a thing to be
 # made (a webinar, a deck, an email, an ad ...) is a build request for the builders, unless it already names a count and a deadline.
-_BUILD_THING = re.compile(r"\b(?:build|make|write|create|draft|design|put together|prepare)\s+(?:me\s+|us\s+)?(?:an?\s+|the\s+|my\s+|our\s+|some\s+)?(?:[\w-]+\s+){0,3}?"
-                          r"(?:webinars?|workshops?|masterclass(?:es)?|slide\s?decks?|slides|decks?|presentations?|vsls?|video sales letters?|ads?|adverts?|emails?|email sequences?|"
+_BUILD_THING = re.compile(r"\b(?:give|share|suggest|send|come up with|hand me|build|make|write|create|draft|design|put together|prepare)\s+(?:me\s+|us\s+)?(?:an?\s+|the\s+|my\s+|our\s+|some\s+)?(?:[\w-]+\s+){0,6}?"
+                          r"(?:objection(?:[- ]handling)?|rebuttals?|talking points?|frameworks?|plans?|webinars?|workshops?|masterclass(?:es)?|slide\s?decks?|slides|decks?|presentations?|vsls?|video sales letters?|ads?|adverts?|emails?|email sequences?|"
                           r"sequences?|landing pages?|sales pages?|funnels?|scripts?|hooks?|headlines?|posts?|captions?|carousels?|lead magnets?|offers?|proposals?|"
                           r"onboarding (?:plan|pack)|content (?:plan|calendar))\b", re.I)
 
@@ -2693,7 +2698,8 @@ def route_chat(text, tid, user):
     """agent.plan() hook: (plan, 'fast') when this message is an outcome request for the closed-loop engine, else None (the older task runner
     and every other route keep their phrasings). Checked BEFORE goals.route_chat in agent.py, so it yields to that router's own matches."""
     from . import intent_gate
-    if intent_gate.inline(text): return None
+    text = _outside_quotes(text)
+    if intent_gate.inline(text) or _BUILD_THING.search(text): return None
     t = re.sub(r"\s+", " ", str(text or "")).strip()
     if len(t) > 240 and "\n" not in str(text or "").strip() and "[Attached " not in t:
         # 15 Dec next round: two paragraphs of background, then "Can you get me more clients?": the ask is the last sentence

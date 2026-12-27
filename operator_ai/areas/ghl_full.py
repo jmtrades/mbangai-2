@@ -322,6 +322,8 @@ def chat(X):
         if not HAS.search(t): return None
         if R_ENROLL.search(t): return go("ghl_enroll")
         if R_ADD.search(t) and EMAIL.search(t): return go("ghl_add")
+        from ..turn_evidence import advice
+        if advice(t): return None
         if R_PIPE.search(t): return go("ghl_pipeline")
     X.add_area_chat({"ghl_add": t_add, "ghl_pipeline": t_pipe, "ghl_enroll": t_enroll}, "CRM", fast,
                     "- ghl_add: add/update contacts (by email) in CRM with tags. ghl_pipeline: open deals by stage. ghl_enroll: enrol contacts in a named CRM workflow (one-tap). args: none")

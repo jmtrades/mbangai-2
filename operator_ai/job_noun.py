@@ -12,7 +12,7 @@ Rules only: no model call decides the route. Nothing here sends, posts or switch
 import re
 
 _Q = re.compile(r"^\s*(?:what(?:'s| is| are| should)|how (?:do|does|should|can|would|long|many|much)|why|should|is it|is there|do i need|does|explain|tell me about|which|when)\b", re.I)
-_WRITE = r"(?:write|draft|compose|give me|put together|prepare|knock up|type up|make|create|produce|i need|i want|can i (?:have|get))"
+_WRITE = r"(?:build|write|draft|compose|give me|put together|prepare|knock up|type up|make|create|produce|i need|i want|can i (?:have|get))"
 _NOT_WRITING = re.compile(r"\b(?:review|critique|score|rate|check|improve|feedback on|post|publish|share|rewrite|edit|shorten|change)\b", re.I)   # those act on an ad that exists
 
 # ---------------------------------------------------------------------------------------------------------------- job ad
@@ -159,9 +159,9 @@ def t_job_ad(turn, sid, c, user):
 
 # ---------------------------------------------------------------------------------------------------------------- written sequence
 _NUM = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7}
-_SEQ = re.compile(r"\b(?:write|draft|compose|give me|put together|prepare|type up|word)\b[^.?!\n]{0,60}?\b(?:(?:\d{1,2}|two|three|four|five|six|seven)[\s-]*(?:part[\s-]+|step[\s-]+)?(?:e-?mails?|messages?)\b|"
+_SEQ = re.compile(r"\b(?:build|write|draft|compose|give me|put together|prepare|type up|word)\b[^.?!\n]{0,60}?\b(?:(?:\d{1,2}|two|three|four|five|six|seven)[\s-]*(?:part[\s-]+|step[\s-]+)?(?:e-?mails?|messages?)\b|"
                   r"(?:e-?mail|nurture|welcome|follow[\s-]?up|drip|onboarding|re-?activation|win-?back|re-?engagement)\s+(?:e-?mail\s+)?(?:sequence|series|campaign|e-?mails))", re.I)
-_SEQ_N = re.compile(r"\b(?:make|create|do|need|want)\b[^.?!\n]{0,30}?\b(?:\d{1,2}|two|three|four|five|six|seven)[\s-]*(?:part[\s-]+|step[\s-]+)?e-?mails?\b[^.?!\n]{0,30}\b(?:sequence|series)\b", re.I)
+_SEQ_N = re.compile(r"\b(?:build|make|create|do|need|want)\b[^.?!\n]{0,30}?\b(?:\d{1,2}|two|three|four|five|six|seven)[\s-]*(?:part[\s-]+|step[\s-]+)?e-?mails?\b[^.?!\n]{0,30}\b(?:sequence|series)\b", re.I)
 # words that make it a request to BUILD / RUN something, not to write: those stay with the system builders and their approval cards
 _SYSTEMY = re.compile(r"\b(?:systems?|automations?|automate[ds]?|automatic(?:ally)?|workflows?|set (?:it |this |that )?up|setup|switch(?:ed)? (?:it )?on|turn(?:ed)? (?:it )?on|go(?:es)? live|"
                       r"triggers?|crm|ghl|gohighlevel|highlevel|webhook|zapier|queue (?:it|them|this)|send (?:it|them|this)|start (?:it|them|this|sending)|schedule (?:it|them|this))\b", re.I)

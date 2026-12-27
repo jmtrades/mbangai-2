@@ -294,6 +294,8 @@ R_HOWTO = re.compile(r"\b(?:how (?:do|should|can|would) (?:i|you|we|one)|how to|
 R_NOT = re.compile(r"\b(?:write|make|create|generate|draft|launch|run (?:an?|some|new)|script)\b", re.I)
 
 def route(t, tid, user):
+    from ..turn_evidence import advice
+    if advice(t): return None
     t = (t or "").strip()
     if not t or len(t) > 400 or user.get("role") not in ("owner", "coach"): return None
     if not R_ANALYSE.search(t) or R_HOWTO.search(t) or (R_NOT.search(t) and not re.search(r"\b(?:analy[sz]e|audit|diagnose|bottleneck)", t, re.I)): return None
@@ -305,6 +307,9 @@ def route(t, tid, user):
 
 def chat(X):
     def t_analyse(turn, sid, c, user):
+        from .. import agent, turn_evidence
+        if turn_evidence.advice(turn.user_text):
+            return agent.t_coach(turn, sid, {"question": turn.user_text}, user)
         if not X._owner_or_coach(turn, sid, user, "Analysing ad accounts"): return {"tool": "ads_analyse", "final": True}
         text = turn.user_text or ""
         since, until, label = AA.parse_range(text); plats = AA.parse_platforms(text)
@@ -321,6 +326,9 @@ def chat(X):
         if client:
             try: CM.add_history(user, client["id"], "ads_analysis", res["headline"], {"run": res["id"]})
             except Exception: pass
+        if res["platforms"] and all(p["status"] == "disconnected" for p in res["platforms"]) and turn_evidence.advice(text, disconnected=True):
+            turn.say("No ad account is connected. This advice uses your brief.\n\n")
+            return agent.t_coach(turn, sid, {"question": text}, user)
         turn.emit({"t": "card", "kind": "ads_analysis", "run": _card(res)})
         for r in res["platforms"]:
             if r["status"] in ("reconnect", "disconnected") or (r["mode"] == "practice" and not r["connected"]):
@@ -338,7 +346,7 @@ def chat(X):
         turn.emit({"t": "suggest", "items": ["Analyse last 30 days", "Only Meta, last 7 days", "What should I fix first?"]})
         return {"tool": "ads_analyse", "run": res["id"], "findings": len(res["findings"]), "final": True}
     X.add_area_chat({"ads_analyse": t_analyse}, "Ads analysis", route,
-                    "- ads_analyse: ONLY when the member asks about their ads or campaigns: pull the connected ad accounts (Meta/Google/TikTok) over a date range and find ad bottlenecks with fixes. A general what-is-my-bottleneck ask is the optimise build from their funnel numbers, not this. args: none")
+                    "- ads_analyse: ONLY for explicit live account reads. For supplied figures, diagnostics, hooks or copy use coach instead. For requested reads only: pull the connected ad accounts (Meta/Google/TikTok) over a date range and find ad bottlenecks with fixes. A general what-is-my-bottleneck ask is the optimise build from their funnel numbers, not this. args: none")
 
 def _card(res):
     """The run as the chat card shows it: trimmed rows, but every finding and action."""

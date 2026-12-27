@@ -52,7 +52,7 @@ export function ExConnectCard({ c }: { c: Any }) {
   const privateLink = a.private && a.conn && !a.connected
     ? <a href={`/#/connections?q=${encodeURIComponent(a.conn)}`} className={btn}><KeyRound size={13} /> Connect with {a.private.label.toLowerCase()}</a> : null;
   const fieldRow = (f: Field) => (
-    <label key={f.id} className="grid gap-1 text-[12.5px]"><span className="text-muted-foreground">{f.label}{f.required && !f.hidden ? "" : " (optional)"}{f.set ? " · saved" : ""}</span>
+    <label key={f.id} className="grid gap-1 text-[12.5px]"><span className="text-muted-foreground">{f.label}{(f.required && !f.hidden) || /\(optional\)/i.test(f.label) ? "" : " (optional)"}{f.set ? " · saved" : ""}</span>
       <input className={input} type={f.secret ? "password" : "text"} autoComplete="off" placeholder={f.set ? "Saved (leave blank to keep)" : ""} value={vals[f.id] ?? ""} onChange={(e) => setVals({ ...vals, [f.id]: e.target.value })} /></label>);
   const startOAuth = () => run("oauth", async () => { const r = await api<{ url: string }>(`/api/oauth/${o!.provider}/start`, { area: a.id }); rememberOAuthReturn(); window.location.assign(r.url); });
   const disconnect = () => run("disc", async () => { const r = await api<Area & { revoke?: string }>(`/api/oauth/${o!.provider}/disconnect`, { area: a.id }); setA(r); setMsg(`Disconnected. ${r.revoke ?? ""}`.trim()); });
@@ -203,7 +203,8 @@ export function ExActionCard({ c }: { c: Any }) {
 }
 
 export function ExTableCard({ c }: { c: Any }) {
-  const cols = (c.cols as [string, string][]) || []; const rows = (c.rows as Any[]) || [];
+  const cols = ((c.cols ?? []) as (string | [string, string])[]).map((col): [string, string] => typeof col === "string" ? [col, col] : col);
+  const rows = ((c.rows ?? []) as Any[]).map(row => Array.isArray(row) ? Object.fromEntries(cols.map(([key], index) => [key, row[index]])) : row);
   return (
     <div className={shell} data-testid="ex-table">
       <div className="flex items-center justify-between gap-3"><p className={eyebrow}>{String(c.title || "Results")}</p>{c.tag ? <span className="rounded-full bg-warn/10 px-2 py-0.5 text-[11px] font-medium text-warn">{String(c.tag)}</span> : <ModeTag mode={String(c.mode)} />}</div>

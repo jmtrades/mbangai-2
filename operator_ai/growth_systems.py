@@ -57,8 +57,8 @@ def _abs(u):
 STOP_ON = ["they reply", "they book a call", "they buy", "they unsubscribe or say stop"]
 
 def steps_for(prof, user):
-    biz = _s(prof.get("business_name"), 60) or "my business"; offer = _s(prof.get("offer"), 90) or "the programme"
-    who = _s(prof.get("avatar"), 80) or "[who it's for]"; res = _s(prof.get("result"), 90) or "the result you came for"
+    biz = _s(prof.get("business_name"), 60) or "my business"; offer = _s(prof.get("offer"), 90) or "your offer"
+    who = _s(prof.get("avatar"), 80) or "your ideal clients"; res = _s(prof.get("result"), 90) or "the result you came for"
     pain = _s(prof.get("pain"), 90) or "the thing that's been holding you back"
     me = _s((user.get("name") or "").split(" ")[0], 30) or "me"
     book = "{book_url}"
@@ -67,9 +67,9 @@ def steps_for(prof, user):
          "body": f"Hi {{first_name}},\n\nThanks for reaching out to {biz}. I read every one of these.\n\nHere's the next step: book a short call and we'll look at where you are with {pain} and what it takes to get {res}.\n\n{book}\n\nIf now's not the time, reply and tell me what you're stuck on. I'll point you the right way.\n\n{me}"},
         {"n": 2, "delay_h": 0.1, "when": "+5 minutes", "ch": "sms",
          "body": f"Hi {{first_name}}, it's {me} from {biz}. Got your details. Quick one: what's the main thing you want sorted first?"},
-        {"n": 3, "delay_h": 24, "when": "Day 1", "ch": "email", "subject": "The one thing most {who_short} get wrong",
+        {"n": 3, "delay_h": 24, "when": "Day 1", "ch": "email", "subject": f"The one thing most {who} get wrong",
          "body": f"Hi {{first_name}},\n\nMost {who} try to fix {pain} by doing more of what isn't working. More effort, same result.\n\nThe fix is a clear plan, done in the right order. That's exactly what {offer} is built around.\n\nWant me to map it for you? Pick a time here: {book}\n\n{me}"},
-        {"n": 4, "delay_h": 72, "when": "Day 3", "ch": "email", "subject": "How {offer_short} works",
+        {"n": 4, "delay_h": 72, "when": "Day 3", "ch": "email", "subject": f"How {offer} works",
          "body": f"Hi {{first_name}},\n\nStraight answer on how it works: {offer}. The goal is {res}.\n\nNo pressure and no hard sell on the call. We look at your situation and decide together if it's a fit.\n\n{book}\n\n{me}"},
         {"n": 5, "delay_h": 120, "when": "Day 5", "ch": "sms",
          "body": f"Hi {{first_name}}, {me} here. Still want help with {pain}? Reply YES and I'll send you a time."},
@@ -468,7 +468,7 @@ SURVEY_FORM = {"title": "Quick feedback: how did it go?", "sub": "Five questions
                           {"id": "quote_ok", "label": "Can we quote your answer (first name only)?", "type": ["No", "Yes"]}], "cta": "Send feedback"}
 
 def _onb_checklist(prof):
-    offer = _s(prof.get("offer"), 80) or "the programme"
+    offer = _s(prof.get("offer"), 80) or "your offer"
     return ["Fill in the welcome form (link sent with this checklist)", "Book your kick-off call", f"Read the {offer} start-here guide",
             "Join the client group / channel", "Set your goal for week 1", "Put your sessions in your calendar", "Send any questions before the kick-off call"]
 
@@ -564,8 +564,8 @@ def h_noshow(turn, text, user, tid):
     ev = W.load(eid); ev["auto_noshow"] = True; W.save(ev)
     seq = ev["plan"]["sequence"]["followup"]["no_show"]
     turn.step("ns", label=f"On: {len(seq)} no-show messages after {ev['plan']['title'][:60]}", status="done")
-    turn.emit({"t": "card", "kind": "ex_table", "area": "followup", "title": "No-show follow-up", "cols": ["When", "Channel", "Message"],
-               "rows": [[f"{st['when'].lstrip('+')} after the start", st["ch"].upper(), (st.get("subject") or st["body"])[:90]] for st in seq],
+    turn.emit({"t": "card", "kind": "ex_table", "area": "followup", "title": "No-show follow-up", "cols": [["when", "When"], ["channel", "Channel"], ["message", "Message"]],
+               "rows": [dict(when=f"{st['when'].lstrip('+')} after the start", channel=st["ch"].upper(), message=(st.get("subject") or st["body"])[:90]) for st in seq],
                "note": "Only registrants who didn't attend. Every message waits for your approval.", "mode": "approval"})
     n = len([r for r in W.segments(eid)["no_show"] if not r.get("demo")])
     turn.say(f"Done. Your no-show follow-up is switched on for **{ev['plan']['title']}** ({ev['when'].get('label') or 'your scheduled date'}).\n\n"
@@ -580,8 +580,8 @@ def h_followup(turn, text, user, tid):
     turn.step("fu", label="Building your follow-up system", status="running", tool="followup_system")
     s = build_followup(user, text, tid); cfg = s["crm"]
     turn.step("fu", label=f"Built: trigger + {len(s['steps'])} timed steps + CRM connection", status="done", detail=s["trigger"][:160])
-    rows = [[st["when"], st["ch"].upper(), (st.get("subject") or st["body"])[:90]] for st in s["steps"]]
-    turn.emit({"t": "card", "kind": "ex_table", "area": "followup", "title": "Follow-up sequence", "cols": ["When", "Channel", "Message"], "rows": rows,
+    rows = [dict(when=st["when"], channel=st["ch"].upper(), message=(st.get("subject") or st["body"])[:90]) for st in s["steps"]]
+    turn.emit({"t": "card", "kind": "ex_table", "area": "followup", "title": "Follow-up sequence", "cols": [["when", "When"], ["channel", "Channel"], ["message", "Message"]], "rows": rows,
                "note": "Stops when " + ", ".join(STOP_ON) + ". Every message waits for your approval.", "mode": "approval"})
     if s.get("deliverable_id"): _dl_emit(turn, s["deliverable_id"], user)
     # backfill: the leads already in the workspace join the sequence now (their step 1 drafts go to the approval queue)
@@ -615,7 +615,10 @@ def h_followup(turn, text, user, tid):
                 from . import agent_exec as X; X.action_card(turn, pend, user)
             except Exception: pass
     wh = cfg["webhook"]
-    turn.say("Done. Your follow-up system is built and switched on.\n\n"
+    intro = "Your follow-up sequence is drafted."
+    if not _ghl_state().get("connected") and not wh.get("url"):
+        intro += " It’s in practice mode. Connect your CRM or add a webhook URL to take it live."
+    turn.say(intro + "\n\n"
              f"**Trigger:** {s['trigger']}.\n**Sequence:** {len(s['steps'])} steps over 7 days (instant email, 5-minute text, day 1, day 3, day 5, day 7). It stops the moment they reply, book or buy.\n"
              f"**Approval:** every message lands in your approval queue as a draft. Nothing goes out on its own.\n\n"
              + (ghl_line + "\n" if ghl_line else "")
@@ -629,7 +632,7 @@ def h_followup(turn, text, user, tid):
         try:
             from . import agent_exec as X; X.connect_card(turn, "ghl_full", user, "Paste your Private Integration token and Location ID here. They're stored encrypted, never shown in chat.")
         except Exception: pass
-        turn.question("To take it live I need " + " and ".join(need) + ". Everything else is finished and running.", [])
+        turn.question("To take it live I need " + " and ".join(need) + ". The draft is ready for review.", [])
     return True
 
 def h_crm(turn, text, user, tid):
@@ -687,7 +690,7 @@ def h_referral(turn, text, user, tid):
     first-degree names from the message (member-entered; nothing is scraped), queues intro drafts for approval, and writes the disclosed
     terms. Never touches ad areas: a Cuban Link ask produces no ad manifest."""
     from . import referrals as RF
-    prof = _prof(user); offer = _s(prof.get("offer"), 80) or "the programme"
+    prof = _prof(user); offer = _s(prof.get("offer"), 80) or "your offer"
     turn.step("ref", label="Building your referral programme: tracker + referral page", status="running", tool="build")
     t = _tool(user, tid, "custom", text, spec=REF_SPEC); f = _tool(user, tid, "form", text, spec=REF_FORM)
     turn.step("ref", label="Built: referral tracker + referral landing page", status="done")
