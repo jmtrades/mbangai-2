@@ -636,3 +636,15 @@ These optional inputs apply only to the manual smoke script. The offline dry run
 | `MBANG_SMOKE_STILL` | unset | HTTPS location of the fictional start image for animation, image references and transitions. |
 | `MBANG_SMOKE_END` | unset | HTTPS location of the fictional end image for a first and last frame transition. |
 | `MBANG_SMOKE_CLIP` | unset | HTTPS location of the fictional source clip for models that require a video reference. |
+
+### Dedicated DEMO model evaluation
+
+These variables belong to the local process running `scripts/live_model_eval.py`. No deployment configuration is needed. Use a separately provisioned DEMO account with empty memory and a private DEMO Hooks preview. Keep authentication values in the test environment and out of reports.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `MBANG_EVAL_USER` | unset | Dedicated DEMO login matching the runner's reserved address format. Required with password authentication. |
+| `MBANG_EVAL_PASSWORD` | unset | Secret for that login when no session is provided. |
+| `MBANG_EVAL_SESSION` | unset | Optional session cookie for that same dedicated account. Takes precedence over password login. |
+| `MBANG_EVAL_MINI` | unset | Required private DEMO Hooks preview slug. The server checks ownership and topics before the test starts. |
+| `MBANG_EVAL_ORIGIN` | unset | Optional exact HTTPS staging origin. The runner also accepts loopback and the production HTTPS origin. |

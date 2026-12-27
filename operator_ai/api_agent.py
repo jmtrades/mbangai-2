@@ -594,3 +594,42 @@ def place_photo(p: dict = Body(...), u=Depends(R("mbang"))):
         raise HTTPException(404,"I couldn't find an editable draft in this workspace.") from None
     except Exception:
         raise HTTPException(409,"The photo change couldn't be verified. Reopen the draft and check it before retrying.") from None
+
+
+def _eval_user(u):
+    """Only a separately provisioned synthetic account may run the eval."""
+    import re
+    from . import tenancy
+    name = u["username"]
+    if (not u.get("demo") or not re.fullmatch(r"demo-eval-[a-z0-9]{6,20}@example\.invalid", name)
+            or tenancy.is_client() or (agent.db.split() and not agent.db.is_demo_db())):
+        raise HTTPException(403, "Dedicated DEMO workspace required")
+    return name
+
+
+@router.get("/api/mbang/agent/eval/status")
+def eval_status(mini: str = "", u=Depends(R("mbang"))):
+    from . import llm, minis, usage
+    name = _eval_user(u)
+    usage._init()
+    count = agent.db.q("SELECT COUNT(*) AS n FROM usage_events WHERE username=? AND kind='tokens' AND qty>0",
+                       (name,), one=True)
+    preview = minis.get(mini) if mini else None
+    owned = bool(preview and preview["by"] == name and preview["name"] == "DEMO Hooks"
+                 and preview["status"] == "preview" and preview["topics"] == ["hooks"])
+    return {"demo": True, "model_enabled": llm.real_available(), "token_events": count["n"],
+            "own_preview": owned}
+
+
+@router.delete("/api/mbang/agent/eval/uploads/{fid}")
+def eval_upload_remove(fid: str, u=Depends(R("mbang"))):
+    """Discard just this user's synthetic CSV, never an arbitrary path."""
+    import re
+    name = _eval_user(u)
+    meta = uploads.load(name, fid)
+    if not meta or meta.get("ext") != "csv" or not re.fullmatch(r"demo_eval_[a-f0-9]{20}\.csv", meta["name"]):
+        raise HTTPException(404, "No eval upload")
+    root = uploads._dir(name)
+    for suffix in (".csv", ".json"):
+        (root / (fid + suffix)).unlink(missing_ok=True)
+    return {"removed": True}
