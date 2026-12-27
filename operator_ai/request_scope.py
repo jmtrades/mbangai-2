@@ -2,6 +2,7 @@
 
 import json
 import re
+from .csv_rank import TOTAL_ROW as _TOTAL_ROW
 
 NEGATIVE = re.compile(
     r"\b(?:don['’]?t|do not|never|without|no|not a|instead of|stop|avoid|skip)\s+"
@@ -116,7 +117,7 @@ _CSV_UNSAFE = (
     "I couldn’t verify the totals. Please upload the detail rows without totals or subtotals, "
     "with complete dates and one currency per file."
 )
-_TOTAL_ROW = re.compile(r"(?:(?:grand\s+)?totals?|sub[ -]?totals?)\s*:?", re.I)
+
 _TOTAL_ASK = re.compile(
     r"\b(?:spend|spent|costs?|sales|revenue|roas|return on ad spend|best day|highest|"
     r"totals?|sum|add up|how much|performance|analy[sz]e|analysis|calculate|numbers)\b", re.I
@@ -401,6 +402,8 @@ def csv_report(text, *, invalid="", rank_reconciled=False):
         currency = column(r"(?:account )?currency(?: code)?")
         if len({f.strip().casefold() for f in fields}) != len(fields):
             return invalid
+        lead_col = csv_rank.column(fields, csv_rank.LEADS)
+        summary_leads = None
         labels = [k for k in fields if k not in (cost, revenue, currency)]
         money = set()
         codes = {c for c in (csv_rank.base(cost)[1], csv_rank.base(revenue)[1]) if c}
@@ -436,6 +439,12 @@ def csv_report(text, *, invalid="", rank_reconciled=False):
                 if (summary or len(markers) != 1 or markers[0].lower().startswith("sub")
                         or (day and r[day].strip() and not _TOTAL_ROW.fullmatch(r[day].strip()))):
                     return invalid
+                # A labelled rollup is evidence of currency but never extra spend.
+                for unit in _TOTAL_ROW.fullmatch(markers[0]).groups():
+                    if unit:
+                        (money if len(unit) == 1 else codes).add(unit.upper())
+                if lead_col and r[lead_col].strip():
+                    summary_leads = csv_rank.number(r[lead_col])
                 summary = (i, x, y)
                 continue
             if labels and not any(r[k].strip() for k in labels):
@@ -463,6 +472,8 @@ def csv_report(text, *, invalid="", rank_reconciled=False):
         unit = next(iter(money), symbol)
         result = f"Spend {unit}{spend:,.2f} · Revenue {unit}{sales:,.2f} · ROAS {sales/spend:.2f}x"
         leads = csv_rank.leads(text)
+        if summary_leads is not None and summary_leads != leads:
+            return invalid
         if leads:
             result += f" · Leads {leads:,} · CPL {unit}{spend/leads:,.2f}"
         ranked = {d: b / a for d, (a, b) in dates.items() if a}

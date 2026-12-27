@@ -19,10 +19,13 @@ _SUPPLIED = re.compile(r"[\"\u201c][^\"\u201d]{15,}[\"\u201d]|\b(?:below|attache
 _OTHER_JOB = re.compile(r"\b(?:request|ask(?:ing)?|collect|gather|template|questions?|survey|section|block|slot|space|placeholder|widget|where\s+to|how\s+(?:to|do|can|should)|ways?\s+to|what|why|should|without|no|don['\u2019]?t|remove|delete|review|check|rate)\b", re.I)
 
 
+# Match within a single clause. Removing the whole sentence would also
+# hide an affirmative instruction after a comma or a conjunction.
+_PROOF_MODIFIER = r"(?:any|fake|real|client|customer|made[- ]up|specific|fictional|invented|fabricated|unverified)"
 _NEG_PROOF = re.compile(
-    r"\b(?:(?:do not|don['’]t|never)\s+(?:invent|make up|fabricate|include|add|use|write)|"
-    r"without\s+(?:inventing|making up|fabricating|including|adding|using)|no\s+fake)"
-    r"(?:\s+(?:any|fake|real|client|customer|made.up|specific))*\s+"
+    r"\b(?:(?:do not|don['’]?t|never)\s+(?:ever\s+)?(?:invent|make up|fabricate|include|add|use|write)|"
+    r"(?:without|avoid)(?:\s+(?:inventing|making up|fabricating|including|adding|using))?|no)"
+    rf"(?:\s+{_PROOF_MODIFIER})*\s+"
     r"(?:case stud(?:y|ies)|testimonials?|reviews?|results?|stats?|stories|quotes?|numbers?)\b", re.I)
 
 

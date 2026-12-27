@@ -1,5 +1,6 @@
 """Classify the request, before a topic word can select a tool."""
 import re
+from decimal import Decimal, ROUND_HALF_UP
 
 _NEGATED = re.compile(
     r"\b(?:avoid|without)\s+(?:building|making|creating|generating|sending|publishing|launching|posting)\b|"
@@ -29,7 +30,7 @@ _COACH = re.compile(
     r"(?:pending|waiting) (?:on|with|in) (?!my approvals|my queue)|waiting for me to approve on|"
     r"what (?:was the original|did I give you)|corrected monthly revenue)\b", re.I)
 _DIAGNOSTIC = re.compile(
-    r"\b(?:spent|spend)\s+[£$€][\d,.]+[^?\n]*[£$€][\d,.]+\s+(?:in )?revenue\b.*\broas\b|"
+    r"\b(?:spent|spend)\s+[£$€][\d,.]+[^?\n]*[£$€][\d,.]+[km]?\s+(?:in )?revenue\b.*\broas\b|"
     r"\b(?:cpl|cost per lead)\b.{0,32}\d.{0,20}\b(?:to|was|now)\s+\d|"
     r"\b\d+\s+(?:sales )?calls?\s*[,; ]+\s*\d+\s+closes?\b|"
     r"\b(?:spend|spent|spending)\s+[£$€][\d,.]+.*?\d+\s+leads?\b.*\b(?:cpl|cost per lead)\b", re.I | re.S)
@@ -43,6 +44,18 @@ def draft_only_request(text):
     if not re.match(r"(?i)^(?:please )?draft\s+(?:(?:an?|the|some)\s+)?(?:follow[- ]?ups?|e-?mails?|texts?|sms)\b", text):
         return text
     return re.sub(r"(?i)(?:[.!]\s+|,\s*|\s+but\s+)(?:please\s+)?(?:don['’]?t|do not) send(?: (?:it|them|anything))?[.! ]*$", "", text)
+
+
+_STRATEGY = re.compile(
+    r"\b(?:what if|suppose|assuming|would|could|hypothetical|projected|calculate[ds]?|"
+    r"strateg(?:y|ies)|advice|tips?|suggestions?|examples?|improve|optimise|increase|grow)\b", re.I)
+_BUSINESS_METRIC = re.compile(r"\b(?:pipeline|deals?|revenue|mrr|cash ?flow|finances?)\b", re.I)
+
+
+def advisory_metric(text):
+    """Strategy and scenarios cannot authorize reading workspace records."""
+    return bool(_BUSINESS_METRIC.search(text) and _STRATEGY.search(text)
+                and not re.search(r"\b(?:could|would) you (?:please )?(?:show|give|list|pull)\b", text, re.I))
 
 
 def classify(text):
@@ -61,6 +74,10 @@ def classify(text):
                      ("explicit_outbound_action", _OUTBOUND)):
         if rx.search(t):
             return kind
+    if advisory_metric(t) and not re.search(r"(?i)\b(?:build|write|make|create|save|remember|set|draft)\b", t):
+        from . import own_math, scenario_math
+        if not (own_math.asks(t) or scenario_math.is_hypothetical(t)):
+            return "coaching_question"
     return ""
 
 
@@ -117,26 +134,46 @@ def _variants(topic, count):
     return "\n".join(options[:count])
 
 
+_CASH = r"([£$€])\s*(\d+(?:,\d{3})*(?:\.\d+)?)([km]?)\b(?![.,]\d)"
+_SPENT = re.compile(r"\b(?:spent|spend|spending)\s+" + _CASH, re.I)
+_EARNED = re.compile(_CASH + r"\s+(?:in )?revenue\b", re.I)
+_LEADS = re.compile(r"(?<![£$€.,\d])\b(\d+(?:,\d{3})*)\s+leads?\b", re.I)
+_CORRECTION = re.compile(r"\b(?:actually|correction|instead|corrected|rather)\b", re.I)
+
+
+def _amount(pattern, text):
+    """Apply only corrections attached to this quantity. Never combine alternatives."""
+    matches = list(pattern.finditer(text))
+    if len(matches) > 1 and not _CORRECTION.search(text, matches[-2].end(), matches[-1].start()):
+        return None
+    return matches[-1] if matches else None
+
+
+def _cash_value(match):
+    return Decimal(match[2].replace(",", "")) * {"": 1, "k": 1000, "m": 1000000}[match[3].lower()]
+
+
 def diagnostic(text):
-    spend = re.search(r"\b(?:spent|spend)\s+([£$€])([\d,]+(?:\.\d+)?)", text, re.I)
-    revenue = re.search(r"([£$€])([\d,]+(?:\.\d+)?)\s+(?:in )?revenue\b", text, re.I)
+    spend = _amount(_SPENT, text)
+    revenue = _amount(_EARNED, text)
     if spend and revenue and re.search(r"\broas\b", text, re.I):
         from . import turn_amounts
         if turn_amounts.mixed(text):
             return turn_amounts.EXCHANGE
-        cost, total = (float(m[2].replace(",", "")) for m in (spend, revenue))
+        cost, total = map(_cash_value, (spend, revenue))
         if not cost:
             return "ROAS is undefined because there was no spend."
         return f"ROAS = {revenue[1]}{total:,.2f} / {spend[1]}{cost:,.2f} = {total / cost:.2f}x."
-    match = re.search(r"\b(?:spend|spent|spending)\s+([£$€])([\d,]+(?:\.\d+)?)\b[^?!\n]*?\b([\d,]+)\s+leads?\b", text, re.I)
-    if match and re.search(r"\b(?:cpl|cost per lead)\b", text, re.I):
-        from decimal import Decimal, ROUND_HALF_UP
-        cur, cost, leads = match.groups()
-        n = int(leads.replace(",", ""))
+    if _SPENT.search(text) and _LEADS.search(text) and re.search(r"\b(?:cpl|cost per lead)\b", text, re.I):
+        leads = _amount(_LEADS, text)
+        if not spend or not leads:
+            return ""
+        n = int(leads[1].replace(",", ""))
         if not n:
             return "Cost per lead is undefined because there were no leads."
-        result = (Decimal(cost.replace(",", "")) / n).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        return f"Cost per lead: {cur}{cost} ÷ {n} = {cur}{result:,.2f}."
+        cost = _cash_value(spend)
+        result = (cost / n).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        return f"Cost per lead: {spend[1]}{cost:,} ÷ {n} = {spend[1]}{result:,.2f}."
     match = re.search(r"\b(\d+) (?:sales )?calls?\s*[,; ]+\s*(\d+) closes?\b", text, re.I)
     if match:
         calls, closes = map(int, match.groups())

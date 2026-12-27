@@ -165,7 +165,8 @@ def safe(text):
     if mark:   # one streamed sentence of a DM
         rest = safe(text[len(mark):])
         return mark + rest if rest.strip() else mark.rstrip() + " "
-    text, restore = _private_terms(text or "")
+    from . import source_net
+    text, restore = _private_terms(source_net.without_source_rows(text or ""))
     t = _safe_all(text)
     try:
         from . import meaning_guard
@@ -1894,7 +1895,7 @@ from . import ask_shape as _ask_shape
 def plan(text, tid, user):
     from . import intent_gate, request_scope, chat_guards
     proof = chat_guards.testimonial_router(text, tid, user)
-    if proof and proof[0]["calls"][0].get("draft_only"):
+    if proof:
         return proof
     inline_only = intent_gate.inline(text)
     task = request_scope.purpose(text)
@@ -5282,7 +5283,12 @@ def _run_turn(tid, mid, user, text):
         from . import static_review
         from . import turn_honesty as _th   # live numbers, false premises, several outside actions, a handle that isn't there: answered from records, no model
         if not getattr(turn, "att_kinds", None):
-            from . import intent_gate, intent_guard
+            from . import intent_gate, intent_guard, shared_history
+            if shared_history.call_recall_only(text):
+                subject = (member_context.FOR_CLIENT.get() or {}).get("id")
+                if not shared_history.calls(user["username"], subject):
+                    turn.say(shared_history.NO_RECORD, pace=False)
+                    return turn.finish()
             if re.fullmatch(r"(?i)\s*what(?: is|['’]s) my (?:90.day )?(?:goal|target)[?.! ]*", text):
                 goal = (member_context.profile(user["username"]) or {}).get("goal_90d")
                 if goal:

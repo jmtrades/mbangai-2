@@ -269,11 +269,39 @@ _INTERNAL_INTRO = re.compile(
     r"as the library material says|according to the (?:programme|course))\s*[:,]\s*(\w)")
 
 
+_ATTRIBUTION_ROW = re.compile(
+    r"^[ \t]*(?:cited|sources?|källa|källor|quellen?|fuentes?|fontes?|bron|références?)"
+    r"[ \t]*:[ \t]*(?P<label>[^\n]+)(?:\n|$)", re.I | re.M)
+
+
+def without_source_rows(text):
+    """Classify whole internal captions before other filters erase the citation
+    or replace a provider. Leave the member's bibliography and public links alone.
+    """
+    from . import provider_scrub
+
+    def keep_public(match):
+        label = match["label"].strip().rstrip(".")
+        if re.search(r"https?://", label, re.I):
+            return match[0]
+        if re.match(r"\[S\d+\]|(?:lesson|module|SOP)\b", label, re.I):
+            return ""
+        if re.fullmatch(r"course playbook|(?:Jeremy )?Haynes", label, re.I):
+            return ""
+        parts = re.split(r"[, /]+", label)
+        if all(provider_scrub._PROV.fullmatch(p) or re.fullmatch(r"GoHighLevel|HighLevel|GHL", p, re.I)
+               for p in parts):
+            return ""
+        return match[0]
+
+    return _ATTRIBUTION_ROW.sub(keep_public, text)
+
+
 def clean(text, own="", course=True, *, public_subjects=()):
     """All three, in the order that leaves whole sentences."""
     if not isinstance(text, str) or not text: return text
     from . import provider_scrub, member_face
-    text = member_face.no_source_line(text)
+    text = member_face.no_source_line(without_source_rows(text))
     text = _INTERNAL_TAG.sub(lambda m: "Draft · no credits used" + ("\n" if m[0].endswith("\n") else "")
                              if re.search(r"\bno credits\b", m[0], re.I) else "", text)
     text = _INTERNAL_INTRO.sub(lambda m: m[1] + m[2].upper(), text)

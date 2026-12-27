@@ -39,6 +39,17 @@ def asks_past(text):
     return next((m[0] for part in re.split(r"(?<=[.!?\n])\s*", text or "") for m in [ASKS.search(part)] if m and _EARLIER.search(part)), "")
 
 
+def call_recall_only(ask):
+    """Only a private call can ground a direct question about that call.
+    Mixed requests still go through the per-claim check at completion.
+    """
+    text = (ask or "").strip().rstrip("?.!")
+    return bool(asks_past(text) and _CALL.search(text)
+                and re.match(r"(?i)^(?:remind|recap|summari[sz]e|(?:what|which)\b(?:\s+[\w-]+){0,4}"
+                             r"\s+(?:did|was|were|had)\b)", text)
+                and not re.search(r"(?i)[?!;\n]|\.\s|\b(?:and|also|then)\b", text))
+
+
 def calls(user, client_id=None):
     """[(when, what was said)] for this member's saved calls with us, newest first. Both sides: a transcript is a record of the call."""
     from . import db

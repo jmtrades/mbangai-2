@@ -13,7 +13,12 @@ LEADS = r"(?:total )?leads"
 CLICKS = r"(?:link )?clicks"
 VIEWS = r"impressions"
 NAMES = (r"campaigns?(?: name)?", r"ad ?set(?: name)?", r"ad(?: name)?|creative(?: name)?")
-TOTAL_ROW = re.compile(r"(?:(?:grand\s+)?totals?|sub[ -]?totals?)\s*:?", re.I)
+_UNIT = rf"(?:{CODES}|[£$€])"
+TOTAL_ROW = re.compile(
+    r"(?:(?:grand\s+|overall\s+)?totals?|sub[ -]?totals?|summary)"
+    rf"(?:\s*:?(?:\s*\(\s*({_UNIT})\s*\)|\s*\[\s*({_UNIT})\s*\]|(?:\s*[:–—-]\s*|\s+(?:in\s+)?)({_UNIT})))?\s*:?",
+    re.I,
+)
 RANK_ASK = re.compile(r"\b(?:which|what|top|best|worst|highest|lowest|strongest|weakest|rank\w*|compare|per|by|each|every)\b[^.?!\n]{0,60}\b(?:campaigns?|ad ?sets?|ads?|creatives?)\b"
                       r"|\b(?:campaigns?|ad ?sets?|ads?|creatives?)\b[^.?!\n]{0,40}\b(?:best|worst|highest|lowest|strongest|weakest|ranked|ranking)\b", re.I)
 RATE_ASK = re.compile(r"\b(?:cpl|cost per lead|total leads|how many leads)\b", re.I)
