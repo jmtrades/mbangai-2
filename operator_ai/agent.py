@@ -939,7 +939,7 @@ class Turn:
             run("whole_reply", _whole, reason="cut_or_missing")
         if status == "done" and self.text and getattr(self, "user_text", None):   # t980u: answer in the language the member wrote in. A3: last, on the checked English draft; it keeps every figure and link or keeps the English
             def _lang(t):
-                from . import reply_lang as _rl; return _rl.apply(t, getattr(self, "raw_text", None) or self.user_text, self.user.get("_reply_language"), _said_before(self.tid, self.mid))[0]
+                from . import reply_lang as _rl; return _rl.apply(t, getattr(self, "raw_text", None) or self.user_text, self.user.get("_reply_language"), _said_before(getattr(self, "tid", None), getattr(self, "mid", None)))[0]
             run("reply_language", _lang)
             def _acted_in(t):   # item 9e: the same check for a reply that is in the member's language now
                 from . import claims_lang as _clg; return _clg.scrub(t, self, self.__dict__.get("queue_before"))
@@ -1001,11 +1001,13 @@ class Turn:
             if extra: self.cost_credits = round(float(self.__dict__.get("cost_credits") or 0) + extra, 2)
         self.emit({"t": "done", "ms": int((time.time() - self.t0) * 1000), "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "status": status,
                    **({"credits": self.cost_credits} if self.__dict__.get("cost_credits") else {})}, save=False)
-        guard_events.flush(final=turn_evidence.CURRENT.get() is self.evidence, proof=self.evidence)   # before the reply reads as finished: its guard rows are there for whoever looks next
+        proof = getattr(self, "evidence", None)
+        guard_events.flush(final=proof is not None and turn_evidence.CURRENT.get() is proof, proof=proof)   # before the reply reads as finished: its guard rows are there for whoever looks next
         self.done = True; self.done_at = time.time(); self.persist(status)
         try:
             from . import agent_schedules
-            agent_schedules.completed(self.user["username"], self.tid, self.mid, status)
+            if getattr(self, "tid", None) and getattr(self, "mid", None):
+                agent_schedules.completed(self.user["username"], self.tid, self.mid, status)
         except Exception: guard_events.crashed("agent_schedules.completed")
         try:   # a slow turn must not expire the provider re-check backoff before the member's next message
             from . import ai_ledger as _aled, llm as _llm
