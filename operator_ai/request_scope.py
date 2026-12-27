@@ -364,7 +364,7 @@ def csv_facts(turn, user):
                 return "This CSV is too large to analyse in one upload — please export a smaller date range and try again."
             if data.get("partial"):
                 return _CSV_INCOMPLETE
-            report = csv_report(data.get("text", ""), invalid=_CSV_UNSAFE)
+            report = csv_report(data.get("text", ""), invalid=_CSV_UNSAFE, rank_reconciled=True)
             if report == _CSV_UNSAFE:
                 return report
             if report:
@@ -374,7 +374,7 @@ def csv_facts(turn, user):
     return "\n".join(out)
 
 
-def csv_report(text, *, invalid=""):
+def csv_report(text, *, invalid="", rank_reconciled=False):
     """Compute totals only for unambiguous, complete money columns. Aggregate dates before ranking."""
     import csv
     import io
@@ -469,6 +469,10 @@ def csv_report(text, *, invalid=""):
         if ranked:
             best = max(ranked.values())
             result += " · Highest daily ROAS " + ", ".join(d for d, v in ranked.items() if v == best)
+        # A sheet with its own grand total has a pinned one-line reconciliation
+        # format. Chat can still request the breakdown after that footer is verified.
+        if summary and not rank_reconciled:
+            return result
         ranking = csv_rank.report(text, unit)
         return result + ("\n" + ranking if ranking else "")
     except (KeyError, InvalidOperation, ValueError, AttributeError, csv.Error):

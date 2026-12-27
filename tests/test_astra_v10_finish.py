@@ -247,3 +247,11 @@ def test_optins(word):
     from operator_ai import scenario_math
     q = f"If 250 registrants, 40% show up, 9% of attendees {word} a €500 offer, how much revenue?"
     assert "€4,500" in scenario_math.answer(q)
+
+
+def test_reconciled_campaigns():
+    data = "Campaign,Spend,Revenue\nDEMO A,100,200\nDEMO B,200,600\nGrand total,300,800"
+    assert request_scope.csv_report(data) == "Spend 300.00 · Revenue 800.00 · ROAS 2.67x"
+    ranked = request_scope.csv_report(data, rank_reconciled=True)
+    assert "DEMO B, 3.00x" in ranked and "Grand total" not in ranked
+    assert not request_scope.csv_report(data.replace("300,800", "300,900"), rank_reconciled=True)
