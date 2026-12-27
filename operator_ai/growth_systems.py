@@ -691,7 +691,7 @@ def h_referral(turn, text, user, tid):
     terms. Never touches ad areas: a Cuban Link ask produces no ad manifest."""
     from . import referrals as RF
     prof = _prof(user); offer = _s(prof.get("offer"), 80) or "your offer"
-    turn.step("ref", label="Building your referral programme: tracker + referral page", status="running", tool="build")
+    turn.step("ref", label="Building your referral tracker and page", status="running", tool="build")
     t = _tool(user, tid, "custom", text, spec=REF_SPEC); f = _tool(user, tid, "form", text, spec=REF_FORM)
     turn.step("ref", label="Built: referral tracker + referral landing page", status="done")
     _site_card(turn, f, "Referral page: share this link with clients. Every entry lands in your workspace and Leads.")

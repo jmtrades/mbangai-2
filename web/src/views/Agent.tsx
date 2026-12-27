@@ -581,7 +581,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
                 <button type="button" className="underline" onClick={() => cur && th.load(cur)}>{language.t("Try again")}</button>
                 <button type="button" className="underline" onClick={() => open(null)}>New chat</button></div>}
               {th.msgs === null ? <div className="grid gap-4"><div className="ml-auto h-10 w-1/2 animate-pulse rounded-2xl bg-muted" /><div className="h-28 animate-pulse rounded-2xl bg-muted" /></div> :
-                th.msgs.filter((m) => !m.meta.superseded).map((m, i, all) => m.role === "user" ? <SavedUserMessage key={m.id} m={m} /> : <SavedReply key={m.id} m={m} brand={brand} onReply={reply} busy={th.running || sending} last={i === all.length - 1} tid={cur} onRedo={redo} />)}
+                th.msgs.filter((m) => !m.meta.superseded).map((m, i, all) => m.role === "user" ? <SavedUserMessage key={m.id} m={m} /> : <SavedReply key={m.id} m={m} planReady={m.meta.events?.some(e => e.kind === "scaling_form") && all.slice(i + 1).some(x => x.meta.events?.some(e => e.kind === "scaling_plan"))} brand={brand} onReply={reply} busy={th.running || sending} last={i === all.length - 1} tid={cur} onRedo={redo} />)}
               <TaskProgressFeed progress={progress} onOpenComputer={() => setBrowserOpen(true)} />
             </div>
           )}
@@ -743,7 +743,7 @@ function UserMsg({ m }: { m: Msg }) {
 }
 
 /* ---------- assistant message: prose interleaved with steps and cards in the order they happened ---------- */
-function AssistantMsg({ m, brand, onReply, busy, last, tid: thread, onRegen }: { m: Msg; brand: string; onReply: (t: string) => void; busy: boolean; last?: boolean; tid?: number | null; onRegen?: () => void }) {
+function AssistantMsg({ m, planReady, brand, onReply, busy, last, tid: thread, onRegen }: { m: Msg; planReady?: boolean; brand: string; onReply: (t: string) => void; busy: boolean; last?: boolean; tid?: number | null; onRegen?: () => void }) {
   const [folded, fold] = React.useState<boolean | null>(null);
   const failed = m.meta.status === "error" || m.meta.status === "failed";
   const evs = m.meta.events ?? [];
@@ -769,7 +769,7 @@ function AssistantMsg({ m, brand, onReply, busy, last, tid: thread, onRegen }: {
     else if (e.t === "question" && e === lastQ && (e.options as string[] | undefined)?.length) anchors.push({ at: Number(e.at ?? 0), key: k, node: <QuickReplies options={e.options as string[]} onPick={onReply} disabled={busy || running} /> });
     else if (e.t === "card" && e.kind === "creative") { const j = e.job as { id?: string }; if (creatives.get(String(j?.id ?? "x")) === e) anchors.push({ at: Number(e.at ?? 0), key: `cr-${j?.id}`, node: <CreativeCard job={e.job as Job} card={e} onPreview={() => onReply("Quick preview")} /> }); }
     else if (e.t === "card" && e.kind === "plan") { const id = String(e.id ?? "p"); if (planFirst.get(id) === e) anchors.push({ at: Number(e.at ?? 0), key: `plan-${id}`, node: <InfoCard c={plans.get(id) as Ev} /> }); }
-    else if (e.t === "card") anchors.push({ at: Number(e.at ?? 0), key: k, node: <InfoCard c={e} onReply={busy || running ? undefined : onReply} /> });
+    else if (e.t === "card") anchors.push({ at: Number(e.at ?? 0), key: k, node: <InfoCard c={e} planReady={planReady} onReply={busy || running ? undefined : onReply} /> });
   });
   const text = assistantProse(m.text);
   // after the final safety pass the text can shrink a little: scale each offset, then snap it to the nearest paragraph break
@@ -1179,7 +1179,7 @@ function FilmReview({ card }: { card: Ev }) {
   </div>;
 }
 
-function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
+function InfoCard({ c, onReply, planReady }: { c: Ev; planReady?: boolean; onReply?: (t: string) => void }) {
   const [more, setMore] = React.useState(false);
   const ownerWs = !React.useContext(WorkspaceContext);
   if (c.kind === "film_plan") return <FilmReview card={c} />;
@@ -1187,7 +1187,7 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   if (c.kind === "nav") return <NavCard c={c} />;
   if (c.kind === "video_ads") return <VideoAdsCard c={c} onReply={onReply} />;
   if (c.kind === "filming_script") return <FilmingScriptCard c={c} onReply={onReply} />;
-  if (c.kind === "scaling_form") return <ScalingForm c={c} onReply={onReply} />;
+  if (c.kind === "scaling_form") return <ScalingForm key={String(planReady)} submittedBefore={planReady} c={c} onReply={onReply} />;
   if (c.kind === "vsl_intake") return <VslIntakeCard c={c} onReply={onReply} />;
   if (c.kind === "vsl_funnel" && c.funnel) return <VslFunnelCard key={String((c.funnel as { slug?: string }).slug)} c={c} />;
   if (c.kind === "webinar_intake") return <WebinarIntakeCard c={c} onReply={onReply} />;

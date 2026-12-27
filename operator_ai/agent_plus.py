@@ -324,21 +324,21 @@ def t_quick_answer(turn, sid, c, user):
     from . import llm, config, tools, guardrails, voice_style
     q = agent.scrub(turn.user_text)[:20000]
     from . import tenancy as _ten
-    turn.step(sid, label="Searching your knowledge" if _ten.is_client() else "Searching the lessons", tool="quick_answer", status="running")
+    turn.step(sid, label="Searching your knowledge", tool="quick_answer", status="running")
     from . import advice_math as _AM
     from .agents import coach as _co
     if _ten.is_client() and (_AM.topic(q) or (_co.CLAIM_Q.search(q) and _co.RISKY_CLAIM.search(q))):   # fix4 hunt 4: claim checks too, so they open on the verdict   # fix4: money/metric questions get the worked figures (coach path), not a quick free-hand answer
         turn.step(sid, label="Working out your numbers", status="running")
         return agent.t_coach(turn, sid, {"question": q}, user)
-    try: r, cached = retrieve(q)
+    try: r, _cached = retrieve(q)
     except Exception:
-        traceback.print_exc(); r, cached = {"ev": [], "covered": False}, False
+        traceback.print_exc(); r, _cached = {"ev": [], "covered": False}, False
     ev = r["ev"]
     if not r["covered"] or not llm.available():   # thin material or no AI: the full coach pipeline gives the honest not-covered / extractive answer
         turn.step(sid, label="Thinking it through", status="running")
         return agent.t_coach(turn, sid, {"question": q}, user)
     prog = bool(r.get("programme"))
-    turn.step(sid, label=("Found what's relevant" if _ten.is_client() else f"Found {len(ev)} {'lessons' if prog else 'passages'}") + (" (cached)" if cached else ""), status="done",
+    turn.step(sid, label="Found what's relevant", status="done",
               detail="Writing your answer")   # live-fixes-4: a member's step never counts or names lessons
     from . import turn_evidence, member_context
     n_course = len(ev) if prog else 0

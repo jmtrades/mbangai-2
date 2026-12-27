@@ -125,3 +125,33 @@ def test_missing_notes(monkeypatch):
         assert "those leads" not in msg["text"]
     finally:
         c.__exit__(None, None, None)
+
+
+@pytest.mark.parametrize("ask,answer", COPY)
+def test_short_turn(monkeypatch, ask, answer):
+    c = client()
+    try:
+        calls = model(monkeypatch, reply=answer)
+        _, msg = turn(c, ask)
+        assert msg["text"] == answer
+        assert len(calls) == 1, [x["system"][:35] for x in calls]
+    finally:
+        c.__exit__(None, None, None)
+
+
+def test_tie():
+    plan = scaling_plan.compute(dict(price=2500, goal=40000, revenue=15000, calls=40, show=75, close=20))
+    assert plan["tied_constraints"] == ["close", "calls"]
+    assert plan["constraint"]["uplift"] == 3750
+
+
+def test_coach_eager(monkeypatch):
+    c = client()
+    try:
+        text = "1. Compare CTR.\n2. Check frequency.\n3. Check placement.\n4. Hook about clarity.\n5. Hook about time."
+        model(monkeypatch, reply=text, plan={"action": "tools", "calls": [{"tool": "ads_analyse"}], "say": "Pulling data"})
+        _, msg = turn(c, CTR)
+        assert "Hook about time" in msg["text"] and "Pulling data" not in msg["text"]
+        assert msg["meta"]["status"] == "done"
+    finally:
+        c.__exit__(None, None, None)

@@ -35,7 +35,7 @@ def translation_echo(text, source, *, check_count=True):
 
 def echoes(text, said=""):
     """The sentences of `text` that repeat an instruction and that the member did not write."""
-    if said and translation_echo(text or "", said): return [text]
+    if said and PREFIX.match(text or "") and translation_echo(text, said): return [text]
     own = re.sub(r"\s+", " ", said or "").lower()
     return [s for s in _SENT.split(text or "") if s.strip() and is_echo(s) and re.sub(r"\s+", " ", s).strip().lower() not in own]
 

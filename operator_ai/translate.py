@@ -204,7 +204,7 @@ def translate_answer(lang, answer):
             text = (out or "").strip()
             if not text: return answer, False
             if not prompt_echo.PREFIX.match(answer): text = prompt_echo.PREFIX.sub("", text)
-            if text and not prompt_echo.echoes(text, answer): return text, True
+            if text and not prompt_echo.translation_echo(text, answer) and not prompt_echo.echoes(text, answer): return text, True
         guard_events.record("prompt_echo", "rewritten", "translation_held")
         return answer, False
     except llm.LLMError:

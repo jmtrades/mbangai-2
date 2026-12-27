@@ -80,10 +80,10 @@ export const Spark = () => <Sparkles size={14} className={cn("text-signal")} />;
 
 /* ---------- 90-day scaling plan ---------- */
 interface Field { key: string; label: string; unit: string; required: boolean; value?: number | null }
-export function ScalingForm({ c, onReply }: { c: Any; onReply?: (t: string) => void }) {
+export function ScalingForm({ c, onReply, submittedBefore }: { c: Any; submittedBefore?: boolean; onReply?: (t: string) => void }) {
   const fields = (c.fields as Field[]) ?? [];
   const [v, setV] = React.useState<Record<string, string>>(() => Object.fromEntries(fields.map((f) => [f.key, f.value != null ? String(f.value) : ""])));
-  const [submitted, setSubmitted] = React.useState(false);
+  const [submitted, setSubmitted] = React.useState(Boolean(submittedBefore));
   if (submitted) return <div className={shell}>Numbers submitted <button onClick={() => setSubmitted(false)}>Edit</button></div>;
   const ok = fields.filter((f) => f.required).every((f) => Number(v[f.key]) > 0);
   const submit = () => {

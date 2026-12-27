@@ -506,20 +506,33 @@ def mini_create(p: dict = Body(...), u=Depends(R("minis"))):
     return _e(minis.create, u["username"], V.s(p, "name", maxlen=200), V.s(p, "intro", maxlen=2000), [V.s({"t": t}, "t", label="topics", maxlen=200) for t in V.l(p, "topics")], V.i(p, "max_questions", 3, lo=1, hi=10), V.s(p, "cta", maxlen=500))
 @router.post("/api/minis/{mid}/status")
 def mini_status(mid: int, p: dict = Body(...), u=Depends(R("minis"))): return _e(minis.set_status, mid, p.get("status"), u["username"])
+def _private_mini(slug, request, *, ask=False):
+    # Mini IDs as well as slugs resolve through minis.get().
+    m = minis.get(slug)
+    if m and m["by"].startswith("demo-eval-") and m["slug"].startswith("demo-hooks-"):
+        if db.q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='eval_identities'", one=True) and db.q(
+                "SELECT 1 FROM eval_identities WHERE username=? AND mini=?", (m["by"], m["id"]), one=True):
+            if not ask or (auth.current(request) or {}).get("username") != m["by"]:
+                raise HTTPException(404, "Unknown preview")
+
+
 @router.post("/api/mini/{slug}/ask")
 def mini_ask(slug: str, request: Request, p: dict = Body(...)):
     _mini_rate(request)
+    _private_mini(slug, request, ask=True)
     try: return minis.ask(slug, p.get("visitor"), p.get("question"), net=__import__("operator_ai.buyer", fromlist=["client_ip"]).client_ip(request))
     except LookupError as e: raise HTTPException(404, str(e))
     except ValueError as e: raise HTTPException(400, str(e))
 @router.post("/api/mini/{slug}/lead")
 def mini_lead(slug: str, request: Request, p: dict = Body(...)):
     _mini_rate(request)
+    _private_mini(slug, request)
     try: return minis.capture(slug, p.get("visitor"), p.get("name"), p.get("email"), bool(p.get("consent")))
     except LookupError as e: raise HTTPException(404, str(e))
     except ValueError as e: raise HTTPException(400, str(e))
 @router.get("/mini/{slug}", include_in_schema=False)
-def mini_page(slug: str):
+def mini_page(slug: str, request: Request):
+    _private_mini(slug, request)
     h = minis.widget_html(slug)
     if not h: raise HTTPException(404)
     return HTMLResponse(h, headers=_WIDGET_CSP)

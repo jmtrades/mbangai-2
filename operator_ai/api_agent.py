@@ -626,13 +626,48 @@ def eval_status(mini: str = "", u=Depends(R("mbang"))):
 
 @router.delete("/api/mbang/agent/eval/uploads/{fid}")
 def eval_upload_remove(fid: str, u=Depends(R("mbang"))):
-    """Discard just this user's synthetic CSV, never an arbitrary path."""
+    """Discard just this user's synthetic attachment, never an arbitrary path."""
     import re
     name = _eval_user(u)
     meta = uploads.load(name, fid)
-    if not meta or meta.get("ext") != "csv" or not re.fullmatch(r"demo_eval_[a-f0-9]{20}\.csv", meta["name"]):
+    if not meta or meta.get("ext") not in ("csv", "png", "pdf") or not re.fullmatch(r"demo_eval_[a-f0-9]{20}\.(?:csv|png|pdf)", meta["name"]):
         raise HTTPException(404, "No eval upload")
     root = uploads._dir(name)
-    for suffix in (".csv", ".json"):
+    for suffix in ("." + meta["ext"], ".json"):
         (root / (fid + suffix)).unlink(missing_ok=True)
     return {"removed": True}
+
+
+@router.post("/api/mbang/agent/eval/provision")
+def eval_provision(response: Response, u=Depends(R("mbang"))):
+    from . import eval_workspace
+    response.headers["Cache-Control"] = "no-store"
+    return eval_workspace.provision(u)
+
+
+@router.post("/api/mbang/agent/eval/session")
+def eval_session(response: Response, p: dict = Body(...), u=Depends(R("mbang"))):
+    from . import eval_workspace
+    token = eval_workspace.exchange(u, p.get("username"), p.get("password"))
+    response.set_cookie("opai_session", token, httponly=True, secure=auth.COOKIE_SECURE,
+                        samesite="strict", max_age=eval_workspace.TTL)
+    response.headers["Cache-Control"] = "no-store"
+    return {"ok": True}
+
+
+@router.delete("/api/mbang/agent/eval/provision/{username}")
+def eval_remove(username: str, u=Depends(R("mbang"))):
+    from . import eval_workspace
+    return eval_workspace.remove(u, username)
+
+
+@router.get("/api/mbang/agent/eval/draft")
+def eval_latest_draft(response: Response, u=Depends(R("mbang"))):
+    """Inspect only the synthetic writer's own saved output, including revisions."""
+    name = _eval_user(u)
+    response.headers["Cache-Control"] = "no-store"
+    row = agent.db.q("SELECT markdown FROM deliverables WHERE owner=? ORDER BY id DESC LIMIT 1",
+                     (name,), one=True)
+    if not row:
+        raise HTTPException(404, "No evaluation draft")
+    return {"markdown": row["markdown"]}

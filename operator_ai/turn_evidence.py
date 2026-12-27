@@ -1126,6 +1126,12 @@ def advice(text, *, disconnected=False):
     return bool(creative or figures and (disconnected or re.search(r"\b(?:give|diagnose|fix|plan|why|help|improve|dropped|fell|went|copy|coach|calculate|what can|what do)\b", t)))
 
 
+def bounded_advice(text):
+    return advice(text) and bool(re.search(
+        r"(?i)\b(?:\d+|two|three|four|five)[- ]+(?:(?:sharp|concrete|fresh|diagnostic|specific|line|ad|objection-handling)\s+){0,4}"
+        r"(?:diagnostic steps?|hooks?|angles?|rebuttals?|objection[- ]handling|script)\b", text))
+
+
 def guard_reads(plan, text):
     if advice(text) and any(c.get("tool") in READ_TOOLS | {"tt_run", "gads_run"} for c in plan.get("calls") or []):
         return {"action": "tools", "say": "", "calls": [{"tool": "coach", "question": text}]}

@@ -1900,6 +1900,8 @@ def plan(text, tid, user):
     from . import write_ask
     if write_ask.short_ask(text) and not URL.search(text) and "[Attached " not in text:
         return {"action": "tools", "calls": [{"tool": "coach", "question": text}]}, "inline"
+    if turn_evidence.bounded_advice(text):
+        return {"action": "tools", "calls": [{"tool": "coach", "question": text}]}, "coach"
     inline_only = intent_gate.inline(text)
     task = request_scope.purpose(text)
     # A generic outreach order still has the existing draft builder offline.
@@ -3436,6 +3438,18 @@ def t_coach(turn, sid, c, user):
     from .agents import coach
     q = scrub(str(c.get("question") or turn.user_text))[:20000]
     from . import agent_memory
+    if turn_evidence.bounded_advice(q) and llm.available():
+        turn.step(sid, label="Writing your answer", status="running")
+        try:
+            answer, _ = llm.chat("Answer the brief directly using only supplied figures. Do not claim account access. "
+                                 "Respect each requested count. Number suggestions consecutively. For a script give only the requested lines. "
+                                 "Do not invent proof, claims or deadlines. Match the user's language.", q, max_tokens=900)
+            if isinstance(answer, str) and safe(answer).strip():
+                turn.say(safe(answer))
+                turn.step(sid, status="done")
+                return {"tool": "coach", "final": True}
+        except llm.LLMError:
+            pass
     _mx = agent_memory.context_for(user["username"], q, tid=turn.tid); _mem = agent_memory.scoped(_mx["block"], q)
     _mi = getattr(turn, "memory_ids", None); turn.memory_ids = list(dict.fromkeys((_mi if isinstance(_mi, list) else []) + list(_mx.get("ids") or [])))
     from . import advice_math as _AM, tenancy as _tn0
@@ -3490,7 +3504,7 @@ def t_coach(turn, sid, c, user):
         for c, e in zip(cites, (out.get("citations") or [])[:8]):
             if _at._still_ok(e.get("still")): c["still"] = e["still"]
     except Exception: pass
-    turn.step(sid, label=("Answered" if _cl else "Answered from the lessons"), status="done", run_id=rid, detail=None if _cl else f"{len(cites)} sources")   # live-fixes-4: a member's step never says how many lessons stood behind it
+    turn.step(sid, label="Answered", status="done", run_id=rid, detail=None if _cl else f"{len(cites)} sources")   # live-fixes-4: a member's step never says how many lessons stood behind it
     # live-fixes-4 (Junior, 3 Dec: "They shouldn't be told what lesson advice comes from"): no "where this comes from" / "no lesson to cite" / "built-in method"
     # note for a member, whatever they asked; the answer is still grounded in the training, the sources are logged for the owner only.
     if question_gate.bad_advice(q, ans, _prev, getattr(turn, "corrected", False)):
@@ -5306,6 +5320,11 @@ def _run_turn(tid, mid, user, text):
                 turn.say("I have no record of emails sent from matching notes. I found no matching call notes, "
                          "no verified lead list and no reply rate on record.", pace=False)
                 return turn.finish()
+            from . import section_edit
+            if (section_edit.ITEM.search(text) and re.search(r"(?i)\b(?:shorten|shorter|half as long|halve|change its)\b", text)
+                    and _latest_deliverable(tid)):
+                t_edit(turn, "edit", {"instruction": text}, user)
+                return turn.finish()
             if shared_history.call_recall_only(text):
                 subject = (member_context.FOR_CLIENT.get() or {}).get("id")
                 if not shared_history.calls(user["username"], subject):
@@ -6540,6 +6559,10 @@ def _invoke_tool(turn, sid, c, user):
     first it turned 'tagged MBANG-TEST' into a tag the CRM never got. Every other tool keeps the filtered text, as before."""
     from . import call_args as _ca
     c = _ca.coerce(c)   # 15 Dec, item 7: every tool gets arguments of the type it reads, whoever made the call
+    if (user.get("demo") and user.get("username", "").startswith("demo-eval-")
+            and c["tool"] in getattr(__import__("operator_ai.agent_exec", fromlist=["TOOLS"]), "TOOLS", {})):
+        turn.say("External actions are disabled in this evaluation.")
+        return {"tool": c["tool"], "blocked": "evaluation", "final": True}
     fn = TOOLS[c["tool"]]
     typed = getattr(turn, "typed_text", None)
     import sys as _sys
