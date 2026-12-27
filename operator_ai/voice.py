@@ -474,7 +474,7 @@ def _turn(sid, user, text, source, audio_s=0.0, abort=None):
             tr = [t for t in tr if t.get("who") != "state"]
             tr.insert(0, {"who": "state", "state": out["_state"]})
     else:
-        out = voice_agent.coach_brain(text, lang, form="voice")
+        out = voice_agent.coach_brain(text, lang, form="recorded_voice")
     flags = [f for f in guardrails.scan(voice_style.brand_safe(out["answer"])) if f["group"] in voice_agent.SPOKEN_GROUPS]
     if flags:
         out["answer"] = "I'd rather not answer that one on a call. Please raise it on your next call."; out["citations"] = []; out["label"] = "held by guardrails"

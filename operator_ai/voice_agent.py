@@ -155,7 +155,11 @@ def turn(sid, user, text=None, audio=None, suffix=".webm"):
     try:
         with usage.action("voice_minute"):   # the model tokens of this turn are cost-only; the call is billed per started minute
             if a["mode"] == "setter": out = setter_brain(state, text, lang, user)
-            else: out = coach_brain(text, lang)
+            else:
+                # Only the owner's typed review can include internal reference IDs.
+                from . import tenancy
+                review = source == "typed" and user.get("role") == "owner" and not tenancy.is_client()
+                out = coach_brain(text, lang, form="recorded_voice" if review else "voice")
     except BaseException:
         if hid: credits.release(hid, "turn failed")
         raise
@@ -191,6 +195,11 @@ def end(sid, user):
 
 # ------------------------------------------------------------------ coach brain (fast, cited, short enough to say)
 def coach_brain(text, lang="en", form="voice"):
+    # The private call record and legacy text review keep opaque evidence IDs.
+    # Always use the spoken-answer constraints on recorded calls.
+    keep_refs = form in ("text", "recorded_voice")
+    if form == "recorded_voice":
+        form = "voice"
     from . import tools, index, llm, console, voice_style
     if voice_style.is_identity_question(text):   # disclosure: fixed answer, no retrieval, no model call
         ans = voice_style.identity_answer(console.personality().get("assistant_name"))
@@ -253,8 +262,7 @@ def coach_brain(text, lang="en", form="voice"):
     clean = _snv.clean(clean if show_refs else _mg.strip_pointers(clean), text)
     if not clean.strip():
         return _unanswered()
-    # Text channels retain verified reference IDs internally. Spoken turns have no citation payload.
-    cites = [{"ref": e["ref"]} for e in ev if e["ref"] in used] if form == "text" else []
+    cites = [{"ref": e["ref"]} for e in ev if e["ref"] in used] if keep_refs else []
     return {"answer": clean, "covered": covered, "citations": cites, "label": label}
 
 def _unanswered():
