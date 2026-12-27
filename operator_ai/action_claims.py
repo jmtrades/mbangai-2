@@ -72,6 +72,11 @@ _LOCAL_START = re.compile(r"\b(?:jag har |ich habe |he |j['’]ai |ik heb |ho |(
 _LOCAL_NEG = re.compile(r"\b(?:inte|aldrig|nicht|nie|kein\w*|no|pas|jamais|não|nunca|niet|geen|non|mai|si|wenn|om|als|se)\b", re.I)
 
 
+def may_claim(text):
+    """Use the same candidate screen in streaming, receipt checks and final display."""
+    return bool(CLAIM.search(text or "") or _LOCAL_START.search(text or ""))
+
+
 def claims(sentence):
     """The kinds of state change this sentence says happened (or is happening), ignoring negated / conditional / question sentences."""
     s = sentence or ""
@@ -182,7 +187,7 @@ def unbacked(sentence, turn, queue_before=None):
     """The kinds of change this sentence claims that the turn has no record of (empty: it may be shown)."""
     if vouched(turn, sentence): return set()
     if MADE.search(sentence or "") and FILE_NOUN.search(sentence) and not made(sentence, turn, sentence)[1]: return {"made"}
-    if not CLAIM.search(sentence or ""): return set()
+    if not may_claim(sentence): return set()
     ks = claims(sentence)
     if "turned_off" in ks:
         if APPROVALS.search(sentence): return {"approvals"}
@@ -275,7 +280,7 @@ _OPEN_NOW = re.compile(r"\banyone with the link can (?:open|see|view) it\b|\bope
 
 def scrub(text, turn, queue_before=None):
     """Drop sentences that claim a state change this turn did not make and add the honest state. Returns text unchanged otherwise."""
-    if not text or not (CLAIM.search(text) or MADE.search(text)): return text
+    if not text or not (may_claim(text) or MADE.search(text)): return text
     asked = asks_change(turn); copy = writing_ask(turn)
     have = None; out, missing = [], []
     for s in SENT.findall(text):

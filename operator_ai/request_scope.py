@@ -469,7 +469,6 @@ def csv_report(text, *, invalid=""):
         if ranked:
             best = max(ranked.values())
             result += " · Highest daily ROAS " + ", ".join(d for d, v in ranked.items() if v == best)
-        from . import csv_rank
         ranking = csv_rank.report(text, unit)
         return result + ("\n" + ranking if ranking else "")
     except (KeyError, InvalidOperation, ValueError, AttributeError, csv.Error):

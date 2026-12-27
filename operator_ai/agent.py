@@ -689,7 +689,7 @@ class Turn:
         place: the tool's receipt may still arrive. _finish puts it back and its own checks, which then have the whole turn, decide."""
         from . import action_claims as _ac, claims_ready as _cr
         try:
-            if not (_ac.CLAIM.search(out) or _cr.CLAIM.search(out)): return out
+            if not (_ac.may_claim(out) or _cr.CLAIM.search(out)): return out
             shown = ""
             for s in _ac.SENT.findall(out):
                 if s.strip() and (_ac.unbacked(s, self) or _cr.scrub(s, self.events) != s):

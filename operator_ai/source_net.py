@@ -272,7 +272,8 @@ _INTERNAL_INTRO = re.compile(
 def clean(text, own="", course=True, *, public_subjects=()):
     """All three, in the order that leaves whole sentences."""
     if not isinstance(text, str) or not text: return text
-    from . import provider_scrub
+    from . import provider_scrub, member_face
+    text = member_face.no_source_line(text)
     text = _INTERNAL_TAG.sub(lambda m: "Draft · no credits used" + ("\n" if m[0].endswith("\n") else "")
                              if re.search(r"\bno credits\b", m[0], re.I) else "", text)
     text = _INTERNAL_INTRO.sub(lambda m: m[1] + m[2].upper(), text)

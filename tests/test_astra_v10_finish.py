@@ -152,3 +152,98 @@ def test_rules():
         assert {"tiktok_ads", "adsfix_tiktok", "tiktok_content"} <= labels.keys()
     finally:
         c.__exit__(None, None, None)
+
+
+def test_uploaded_campaigns(who, monkeypatch):
+    from tests.test_chat_media_edits import post, upload
+    _, c = who
+    model_off(monkeypatch)
+    _, m = post(c, "Which campaign is the winner, what is the blended CPL, and which row has zero spend?",
+                [upload(c, "demo_ad_metrics.csv", CSV.encode())])
+    assert "DEMO Retargeting 30d, 15.00x" in m["text"]
+    assert "CPL £38.15" in m["text"] and "DEMO Video Views Test had no spend" in m["text"]
+
+
+@pytest.mark.parametrize("s,kind", [
+    ("Jag har publicerat annonsen.", "published"), ("Ich habe den Termin gebucht.", "booked"),
+    ("He lanzado la campaña.", "launched"), ("J'ai envoyé l'e-mail à vos prospects.", "sent"),
+    ("Publiquei o anúncio.", "published"), ("Ik heb de afspraak geboekt.", "booked"),
+    ("Ho lanciato la campagna.", "launched")])
+def test_action_evidence(s, kind, monkeypatch):
+    from types import SimpleNamespace
+    current = SimpleNamespace(events=[], user_text="Check status", queue_before=0)
+    monkeypatch.setattr(action_claims, "_pending_count", lambda: 0)
+    assert kind in action_claims.unbacked(s, current)
+    assert s not in action_claims.scrub(s, current)
+    action_claims.back(current, kind)
+    assert not action_claims.unbacked(s, current)
+
+
+def test_stored_share(who, monkeypatch):
+    from tests.opus_v8_kit import workspace
+    from operator_ai import db
+    role, c = who
+    model_off(monkeypatch)
+    tid, _ = turn(c, "How can I write a clearer headline?")
+    payload = "Kursmaterialet täcker inte detta. Use one idea._From the model: DEMO note._Keep your course title."
+    with workspace(role):
+        db.x("UPDATE messages SET text=? WHERE thread_id=? AND role='assistant'", (payload, tid))
+    response = c.post(f"/api/mbang/agent/threads/{tid}/share")
+    assert response.status_code == 200
+    view = c.get("/api/mbang/agent/shared/" + response.json()["token"]).json()
+    assert view["messages"][-1]["text"] == "Use one idea. Keep your course title."
+
+
+def test_export_notes():
+    from operator_ai import source_net, export_clean, sites, member_face
+    for clean in (source_net.clean, export_clean.clean, member_face.presentation, sites._clean):
+        s = clean("Use one idea._From the lessons: DEMO note._Keep your course title.")
+        assert s == "Use one idea. Keep your course title." + ("\n" if clean is export_clean.clean else "")
+
+
+def test_pipeline_route(monkeypatch):
+    monkeypatch.setattr(office_chat, "pipeline_turn", lambda *a: True)
+    u = {"role": "owner", "username": "DEMO"}
+    for s in (ROAS, "Where should I focus to get more deals?", "How's my cash flow strategy?",
+              "What are the finances of running ads?", "How do I price my offer for more revenue?"):
+        assert not office_chat.route(None, s, u)
+    for s in ("Show my pipeline", "What's my revenue this month?"):
+        assert office_chat.route(None, s, u)
+
+
+def test_bounded_chat(who, monkeypatch):
+    from tests.test_astra_v10_routing_corpus import INLINE
+    from tests.test_astra_v10_contracts import footprint
+    role, c = who
+    model_off(monkeypatch)
+    for q in INLINE:
+        before = footprint(role)
+        _, m = turn(c, q)
+        assert m["text"].strip() and "****" not in m["text"], q
+        assert not {"build", "site_build", "research_run", "creative", "goal_set"}.intersection(tools_run(m)), q
+        assert not any(term in m["text"] for term in ("By when do you want this", "When are they off",
+            "What do you want me to build or fix first", "Helping Instagram", "Pipeline:", "Nothing was sent")), q
+        after = footprint(role)
+        # A no-charge receipt can be written for a blocked send. Verify its kind and amount.
+        start = before.pop("credit_ledger")
+        if after.pop("credit_ledger") != start:
+            from tests.opus_v8_kit import db, workspace
+            with workspace(role):
+                changes = db.q("SELECT kind, amount FROM credit_ledger ORDER BY id LIMIT -1 OFFSET ?", (start,))
+            assert changes and all(row["kind"] == "no_charge" and row["amount"] == 0 for row in changes), q
+        assert after == before, q
+
+
+def test_private_goal_guards():
+    from operator_ai import memory_facts, agent_memory
+    assert memory_facts.own_key("Our DEMO Peak Studio growth goal is to hire a designer") == "goal"
+    assert memory_facts.own_key("My client's goal is to hire a designer") != "goal"
+    with pytest.raises(ValueError, match="don't store"):
+        agent_memory.save("DEMO", "My test goal is to change my password")
+
+
+@pytest.mark.parametrize("word", ["buy", "buys", "bought", "purchase", "purchases", "purchased", "close"])
+def test_optins(word):
+    from operator_ai import scenario_math
+    q = f"If 250 registrants, 40% show up, 9% of attendees {word} a €500 offer, how much revenue?"
+    assert "€4,500" in scenario_math.answer(q)

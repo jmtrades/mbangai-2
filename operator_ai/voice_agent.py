@@ -247,7 +247,9 @@ def coach_brain(text, lang="en", form="voice"):
         try: tr, ok = _ai_call(lambda: translate.translate_answer(lang, clean), demo_ai) if ai else (clean, False)
         except Exception: tr, ok = clean, False
         clean = tr if ok else clean; label += f" · {'answered in ' + translate.NAMES.get(lang, lang) if ok else translate.NAMES.get(lang, lang) + ' detected; translation needs AI budget'}"
-    clean = _snv.no_labels(clean) or clean   # 18e: the answer names no source; the refs below stay internal
+    clean = _snv.clean(_mg.strip_pointers(clean), text)
+    if not clean.strip():
+        return _unanswered()
     return {"answer": clean, "covered": covered, "citations": [], "label": label}
 
 def _unanswered():
