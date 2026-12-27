@@ -20,8 +20,14 @@ def test_hosted():
     bullet = "Help coaching students build an outreach framework"
     out = sites._rules_copy("webinar", "- " + bullet, {}, {}, "DEMO")
     assert bullet in out["bullets"]
-    assert "programme" not in str(out) and "free" not in str(out).lower()
+    assert "programme" not in str(out) and "Is it really free" not in str(out)
     assert "replay page" not in str(out)
+    assert out["cta"] == "Save my free seat"
+    for md, prof in [("Paid webinar", {}), ("Tickets cost £25", {}), ("", {"ticket_price": 40}), ("", {"paid_event": True})]:
+        paid = sites._rules_copy("webinar", md, prof, {}, "DEMO")
+        assert paid["cta"] == "Save my seat"
+        page = sites.render("webinar", "register", paid, lambda k: "/" + k)
+        assert "Free to attend" not in page and "Replay available" not in page
 
 
 def test_proof():
