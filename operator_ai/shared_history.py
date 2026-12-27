@@ -186,7 +186,11 @@ def fix(sentence, texts, first=False):
     if s.rstrip().endswith("?") or _LOOSE.search(s): return s
     if not past_claim(s) and not LEAD.match(s): s = our_work(s, texts)
     if not s.strip(): return ""
-    if past_claim(s) and not _backed(s, texts, first): return ""
+    # Preserve independent advice after a removable attribution. Check the remaining
+    # assertion separately so a second unsupported history claim cannot slip through.
+    prefix = LEAD.match(s)
+    assertion = s[prefix.end():] if prefix else s
+    if past_claim(assertion) and not _backed(assertion, texts, first): return ""
     m = STATUS.search(s)
     if m and not re.search(rf"\b{m['what']}s?\b[^.?!\n]{{0,60}}\b(?:confirm|reserv|booked|held|secur|approv|cancel)|\b(?:confirm|reserv|booked|secur|approv|cancel)\w*\b[^.?!\n]{{0,60}}\b{m['what']}s?\b", text, re.I): return ""
     m = THEIRS.search(s)
