@@ -2,7 +2,7 @@
    or delete everything. "How I write for you" shows the writing rules worked out from what they have said (no emojis, keep it
    short, a tone) and which saved item each rule came from, so deleting that item removes the rule. Private to the signed-in member. */
 import * as React from "react";
-import { api, type Me } from "@/lib/api";
+import { api, newClientId, type Me } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
 import { Button, Card, CardHeader, Demo, PageHeader } from "@/components/ui";
 import { Input } from "@/components/form";
@@ -28,11 +28,14 @@ export default function Memory(_: { me: Me; go: (k: string) => void }) {
     }
   }, []);
   React.useEffect(() => { void load(); }, [load]);
+  const pending = React.useRef(false);
   const add = async () => {
-    const t = text.trim(); if (t.length < 3) return;
+    const t = text.trim(); if (pending.current || t.length < 3) return;
+    pending.current = true;
     setErr(""); setNote("");
-    try { await api(`${A}/memory/item`, { kind: "preference", text: t }); setText(""); setNote("Saved. Everything made for you from now on follows it."); await load(); setTick((n) => n + 1); }
+    try { await api(`${A}/memory/item`, { kind: "preference", text: t }, newClientId()); setText(""); setNote("Saved. Everything made for you from now on follows it."); await load(); setTick((n) => n + 1); }
     catch (e) { setErr(String((e as Error).message || e)); }
+    finally { pending.current = false; }
   };
   const where = (f: Rule["from"]) => (typeof f === "number" ? "from a preference saved below" : f ? `from your ${f}` : "");
   return (

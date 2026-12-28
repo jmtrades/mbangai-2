@@ -619,7 +619,7 @@ def after_turn(turn, status="done"):
                 _auto(u, "deliverable", f"Review of your {e.get('type_label') or 'work'}: " + (f"score {e.get('score')}/100" if e.get("score") is not None else "no score (too little shown to check)") + f". {_clean(e.get('summary'), 160)}", "auto", turn.tid)
         # A memory read must not create a second copy of a fact that survives its deletion.
         from . import agent
-        if agent.RECALL.search(txt) or any(e.get("kind") == "memory" for e in evs):
+        if agent.RECALL.search(txt) or any(e.get("kind") == "memory" and e.get("title") != "Saved to your memory" for e in evs):
             return
         _auto(u, "conversation", _summary(turn), PASTED_SOURCE if pasted and not getattr(turn,"att_kinds",None) else "auto", turn.tid, key=f"thread:{turn.tid}")
     except Exception:

@@ -189,7 +189,11 @@ def safe(text):
     except Exception:
         guard_events.crashed("completeness")
     for tag, word in restore.items(): t = t.replace(tag, word)
-    if re.search(r"(?i)\b(?:programmes?|cold video pitch)\b",t):
+    # Preserve member product descriptions when echoing a saved fact or
+    # reviewing a lesson in the member's own product.
+    own_copy = (source_net.COPY.get() and re.search(r"(?i)\b(?:our|your|my)\s+(?:[\w-]+\s+){0,5}programmes?\b", t)) or re.search(r"(?im)^(?:[-*]\s*)?(?:my|our) (?:business|offer|product)\s*:", t) or re.search(
+        r"(?i)\blesson\s+\d+\s+of\s+(?:your|their|my|our)\b[^.\n]*\bprogramme\b", t)
+    if not own_copy and re.search(r"(?i)\b(?:programmes?|cold video pitch)\b",t):
         from .member_face import scrub as clean_product
         t = clean_product(t)
     return _member_fill(_no_sop(_no_stack_trace(t)))
