@@ -5317,6 +5317,24 @@ def _run_turn(tid, mid, user, text):
         from . import static_review
         from . import turn_honesty as _th   # live numbers, false premises, several outside actions, a handle that isn't there: answered from records, no model
         if not getattr(turn, "att_kinds", None):
+            from . import chat_capture as facts
+            cid = member_context.FOR_CLIENT.get()
+            goal = facts.GOAL.match(text)
+            if goal and not cid:
+                text = "Remember: my " + goal[1] + " is to " + goal[2]
+                turn.user_text = text
+            if not scope and not getattr(turn, "discard_context", False):
+                reply = facts.recall(user, text, cid)
+                if reply:
+                    turn.say(reply, pace=False)
+                    return turn.finish()
+                if re.match(r"(?i)^(?:actually,? )?(?:my|our|we|I)\b", text):
+                    saved = facts.capture(turn, user, text, cid)
+                    if saved:
+                        turn.captured_keys = set(saved)
+                        if not facts.TASK.search(text) and "?" not in text and set(saved).intersection(facts.CORE):
+                            turn.say("Saved. " + " · ".join(saved.values()), pace=False)
+                            return turn.finish()
             from . import intent_gate, intent_guard, shared_history
             if (re.search(r"(?i)\b(?:did|have) you\b.*?\b(?:send|sent|emailed)\b", text)
                     and re.search(r"(?i)\bcall notes?\b", text)
@@ -6441,7 +6459,7 @@ def archived_threads(user):
     from . import sample_scope; _hid = sample_scope.hidden("thread")
     return [r for r in db.q("SELECT id, title, project, created, updated FROM threads WHERE username=? AND source=? AND archived=1 ORDER BY updated DESC LIMIT 200", (user["username"], SOURCE)) if str(r["id"]) not in _hid]
 
-def list_threads(user, q="", project=None, show_test=False):
+def list_threads(user, q="", project=None, show_test=False, client_id=None):
     threads.init()
     sql, a = "SELECT id, title, project, created, updated, (share_token IS NOT NULL) shared FROM threads WHERE username=? AND source=? AND archived=0", [user["username"], SOURCE]
     if not show_test: sql += " AND COALESCE(test,0)=0"   # G34: chats made by a test/sweep script never show in the member's list
@@ -6451,6 +6469,7 @@ def list_threads(user, q="", project=None, show_test=False):
     sql += " AND (title NOT IN ('New chat','') OR updated > ? OR id IN (SELECT thread_id FROM messages))"; a.append(time.time() - 600)
     rows = db.q(sql + " ORDER BY updated DESC LIMIT 200", a)
     from . import sample_scope; _hid = sample_scope.hidden("thread")
+    rows = threads.scoped(rows, client_id)
     if _hid: rows = [r for r in rows if str(r["id"]) not in _hid]
     if not show_test:
         from . import workers as _wk; rows = [r for r in rows if not _wk.is_test_row(r["title"])]   # G34: QA/seed-titled chats hidden on read
@@ -6933,6 +6952,7 @@ def library(user, limit=300):
     out, seen = [], set()
     from . import workers as _wk
     for r in rows:
+        if json.loads(r["meta"] or "{}").get("chat_client"): continue
         if _wk.is_test_row(r["thread_title"]): continue   # G34: nothing made in a QA/test chat shows in the member's library
         m = json.loads(r["meta"] or "{}")
         base = {"thread_id": r["thread_id"], "thread_title": r["thread_title"], "message_id": r["id"], "created": r["created"]}

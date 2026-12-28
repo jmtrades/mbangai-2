@@ -168,7 +168,8 @@ def needs_web(text):
     """True when the answer depends on facts outside the training: the model's built-in web runs on its own."""
     t = EMAIL_RX.sub(" ", (text or "")).strip()
     if not t or len(t) > 1200 or "[Attached " in t or URLISH.search(t): return False
-    if own_tool(t): return False
+    from .chat_capture import PRIVATE
+    if PRIVATE.search(t) or own_tool(t): return False
     if LOOKUP.search(t): return True
     if APP_SELF.search(t) or APP_SELF2.search(t): return False
     if _VS_ONLY.search(t) and not _named(t) and not MARKET.search(_VS_ONLY.sub(" ", t)) and not RECENT.search(t): return False

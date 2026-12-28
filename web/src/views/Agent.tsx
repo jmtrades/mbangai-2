@@ -942,8 +942,8 @@ function EditCard({ e }: { e: Ev }) {
       <div className="mt-2.5 grid gap-2.5">
         {ch.slice(0, 4).map((c, i) => (
           <div key={i} className="grid gap-1 text-[13px] leading-[1.55]">
-            <p className="rounded-[8px] bg-bad/[0.06] px-3 py-1.5 text-muted-foreground line-through decoration-bad/40">{c.before}</p>
-            <p className="rounded-[8px] bg-ok/[0.08] px-3 py-1.5">{c.after}</p>
+            <p className="rounded-[8px] bg-bad/[0.06] px-3 py-1.5 text-muted-foreground line-through decoration-bad/40">{String(c.before || "").replace(/\*\*/g, "")}</p>
+            <p className="rounded-[8px] bg-ok/[0.08] px-3 py-1.5">{String(c.after || "").replace(/\*\*/g, "")}</p>
           </div>
         ))}
       </div>

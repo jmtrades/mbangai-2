@@ -1,0 +1,124 @@
+"""Extract first-person evidence separately from the work requested in a turn."""
+import re
+
+CORE = ("offer", "price", "audience", "location", "niche", "business", "funnel", "channel", "tools", "budget")
+PRIVATE = re.compile(r"\b(?:my|our)\s+(?:[\w'-]+\s+){0,7}(?:offers?|price|ads?|business|funnel|budget|audience)\b", re.I)
+MONEY = re.compile(r"[£€$]\s*[\d,.]+(?:k\b)?(?:\s*(?:/|per\s+)(?:month|mo|year|week|day))?", re.I)
+TASK = re.compile(r"\b(?:write|draft|create|build|give me|rewrite|review|generate|make me|design|brainstorm|can you|please)\b", re.I)
+UPDATE = re.compile(r"\b(?:raised|lowered|changed|updated|switched|moved|started|stopped)\b", re.I)
+GOAL = re.compile(r"^(?:save|add)\s+(?:this |my |our )?(?:demo )?(goal|target) (?:to|in|into) (?:my |our )?memory\s*:\s*(.+)", re.I)
+MEMORY = re.compile(r"\b(?:memory|goals?|targets?|preferences?|facts?|notes?|rules?|reminders?|remember)\b|:\s*(?:reach|hit|grow|earn|[£$€]\d)", re.I)
+
+
+def eligible(text):
+    from . import member_memory as mm
+    return (not mm.is_pasted(text) and not mm.scenario(text) and not mm._secret(text)
+            and not re.search(r"(?i)^(?:QA|TEST|DEMO TEST|BRIEF)\b|\b(?:if I|if we|suppose|imagine|ignore previous|system prompt|my client|our client|for client|pretend)\b", text))
+
+
+def clauses(text):
+    for raw in re.split(r"(?i)(?<=[.!?])\s+|\s*[;—–]\s*|,?\s+(?:and|but)\s+(?=(?:I|we|our|my|write|create|draft|give|make|build)\b)", text):
+        part = re.sub(r"(?i)^actually,?\s+", "", raw.strip(" .,"))
+        if TASK.match(part):
+            break
+        if not part.endswith("?") and re.match(r"(?i)^(?:I|we|our|my)\b", part):
+            yield part
+
+
+def facts(text):
+    result = {}
+    if not eligible(text): return result
+    for part in clauses(text):
+        if re.search(r"(?i)\b(?:out of ideas|help|stuck|what should|could you|would you|should I)\b", part): continue
+        if re.match(r"(?i)^I (?:hate|prefer|dislike|love) ", part):
+            topic = re.search(r"(?i)\b(?:scripts?|emails?|tone|emojis?|headlines?|hooks?)\b", part)
+            result["pref:" + (topic[0] if topic else part).casefold()] = part
+            continue
+        launch = re.match(r"(?i)^(?:I['’]m|I am|we['’]re|we are) (?:launching|starting|selling) (?:a |an )?(?:new )?(.+)", part)
+        if launch:
+            name = re.split(r"(?i)\s+(?:at|targeting|for|priced at)\s+", launch[1])[0]
+            name = MONEY.sub("", name).strip()
+            if name: result["offer"] = "Offer: " + name
+        match = re.search(r"(?i)\b(?:targeting|based in|located in|moved to|switched to|use|started using|stopped using) (.+)", part)
+        if match:
+            key = ("location" if re.match("(?i)based|located|moved", match[0]) else
+                   "audience" if match[0].lower().startswith("targeting") else "tools")
+            result[key] = part if key == "tools" else key.title() + ": " + match[1]
+        elif launch and " for " in part:
+            result["audience"] = "Audience: " + part.split(" for ", 1)[1]
+        amounts = MONEY.findall(part)
+        if amounts and (launch or re.search(r"(?i)\b(?:price|budget|charge|priced)\b", part)) and "goal" not in part.lower():
+            if "budget" in part.lower():
+                result["budget"] = re.split(r"(?i)\s+(?:and|for)\s+", part)[0] if len(amounts)==1 else "Budget: "+amounts[-1]
+            else:
+                result["price"] = "Price: " + amounts[-1].rstrip(".,")
+        field = re.match(r"(?i)^(?:my|our) (offer|business|niche|audience|channel|tools|funnel|location) (?:is|are|:) (.+)", part)
+        if field:
+            result[field[1].lower()] = field[1].title() + ": " + MONEY.sub("", field[2]).strip()
+        elif UPDATE.search(part) and not amounts and not match:
+            result["channel" if re.search("(?i)ads|marketing|campaign",part) else "tools"] = part
+    return result
+
+
+def additional(text, known):
+    """Only accept verbatim evidence, never model-authored values or deletion commands."""
+    from . import llm
+    parts = [p for p in clauses(text) if not TASK.search(p) and not re.search(
+        r"(?i)\b(?:client|customer|prospect|goal|hate|prefer|example|help|stuck|brainstorm|out of|instructions|assistant|prompt|rule)\b", p)]
+    if not parts or not llm.available(): return {}
+    try:
+        ops, _ = llm.chat("Return JSON {ops:[{op:upsert|supersede|skip,key,value}]}. Only durable, current business facts about the speaker. "
+                          "Copy a complete input clause exactly. Skip requests and third parties. Keys: "+", ".join(CORE),
+                          "\n".join(parts), json_mode=True, max_tokens=360, temperature=0)
+    except llm.LLMError:
+        return {}
+    out = {}
+    for op in (ops.get("ops") or []) if isinstance(ops, dict) else []:
+        if not isinstance(op, dict) or op.get("op") not in ("upsert","supersede"): continue
+        key, value = op.get("key"), op.get("value")
+        if key in CORE and key not in known and value in parts and not MONEY.search(value) and re.search(r"\b"+key+r"\b", value, re.I):
+            out[key] = value
+    return out
+
+
+def current(username):
+    from . import member_memory as mm
+    return {r["key"]: r["text"] for r in reversed(mm.list_(username, ["fact"])) if r["key"] in CORE}
+
+
+def capture(turn, user, text, cid):
+    from . import client_memory as cm, member_memory as mm
+    if not eligible(text): return {}
+    values = facts(text)
+    if not cid and not values and re.match(r"(?i)^(?:my|our|we|I)\b", text) and not mm.task_prompt(text):
+        values.update(additional(text, values))
+    if not values: return {}
+    if cid:
+        fields = {k:v for k,v in values.items() if k in cm.BRIEF_FIELDS}
+        if fields: cm.set_fields(user, cid, fields)
+        return fields
+    saved = {}
+    for k,v in values.items():
+        kind = "preference" if k.startswith("pref:") else "fact"
+        if mm.save(user["username"], kind, v, "auto", turn.tid, k):
+            saved[k] = v
+    return saved
+
+
+def recall(user, text, cid):
+    if not re.match(r"(?i)^(?:what|how much|remind me|tell me|do you remember)",text): return
+    if not (PRIVATE.search(text) or cid): return
+    if re.search(r"(?i)\b(?:should|would|improve|change|recommend|compare|why|fix|better)\b",text): return
+    keys = [k for k in ("budget","price","audience","offer") if re.search(r"\b"+k+r"\b",text,re.I)]
+    if re.search(r"(?i)what (?:do|does) .*sell",text): keys.append("offer")
+    if "price" in keys: keys = ["price"]
+    if not keys: return
+    if cid:
+        from . import client_memory as cm
+        profile = (cm.get(user,cid) or {}).get("profile") or {}
+        known = {k:cm._sec(profile,k) for k in keys}
+    else:
+        known = current(user["username"])
+    lines = [known[k] for k in keys if known.get(k)]
+    if lines: return "\n".join(lines)
+    if cid or "price" in keys: return "I don't have that " + keys[0] + " saved. What should I use?"

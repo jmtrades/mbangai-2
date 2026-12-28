@@ -475,7 +475,7 @@ export function MemoryManager({ startOpen = false, onChange }: { startOpen?: boo
   const [err, setErr] = React.useState("");
   const load = React.useCallback(async () => { try { const r = await api<{ items: MemItem[] }>(`${A}/memory/all`); setItems(r.items); setErr(""); } catch (e) { setErr(String((e as Error).message || e)); } }, []);
   React.useEffect(() => { if (open && items === null) void load(); }, [open, items, load]);
-  const act = async (fn: () => Promise<unknown>) => { try { await fn(); await load(); onChange?.(); } catch (e) { setErr(String((e as Error).message || e)); } };
+  const act = async (fn: () => Promise<unknown>) => { try { await fn(); await load(); await onChange?.(); } catch (e) { setErr(String((e as Error).message || e)); } };
   const groups = Object.keys(KIND_LABEL).map((k) => [k, (items ?? []).filter((x) => x.kind === k)] as const).filter(([, v]) => v.length);
   return (
     <details className="mt-2" data-testid="memory-manager" open={startOpen || undefined} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>

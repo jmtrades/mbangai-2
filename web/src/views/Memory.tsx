@@ -17,12 +17,12 @@ export default function Memory(_: { me: Me; go: (k: string) => void }) {
   const [note, setNote] = React.useState("");
   const [err, setErr] = React.useState("");
   const [tick, setTick] = React.useState(0);
-  const load = React.useCallback(() => { api<{ rules: Rule[] }>(`${A}/memory/style`).then((r) => setRules(r.rules)).catch(() => setRules([])); }, []);
+  const load = React.useCallback(() => { return api<{ rules: Rule[] }>(`${A}/memory/style`).then((r) => setRules(r.rules)).catch(() => setRules([])); }, []);
   React.useEffect(() => { load(); }, [load, tick]);
   const add = async () => {
     const t = text.trim(); if (t.length < 3) return;
     setErr(""); setNote("");
-    try { await api(`${A}/memory/item`, { kind: "preference", text: t }); setText(""); setNote("Saved. Everything made for you from now on follows it."); setTick((n) => n + 1); }
+    try { await api(`${A}/memory/item`, { kind: "preference", text: t }); setText(""); setNote("Saved. Everything made for you from now on follows it."); await load(); setTick((n) => n + 1); }
     catch (e) { setErr(String((e as Error).message || e)); }
   };
   const where = (f: Rule["from"]) => (typeof f === "number" ? "from a preference saved below" : f ? `from your ${f}` : "");

@@ -78,7 +78,7 @@ def given_name(user):
     for w in str(user.get("display") or "").replace("(", " ").replace(")", " ").split():
         w = w.strip(".,:;!-'")
         # A22: the FIRST name token ("Test Dad" -> "Test", never the last word). Only an all-caps TEST/DEMO marker is skipped.
-        if w and w.isalpha() and (w.lower() not in _NOT_NAMES or (w.lower() in ("test", "demo") and not w.isupper())) and not (w.isupper() and len(w) > 1):
+        if w and w.isalpha() and w.lower() not in ("mbang", "ai") and (w.lower() not in _NOT_NAMES or (w.lower() in ("test", "demo") and not w.isupper())) and not (w.isupper() and len(w) > 1):
             return w[:1].upper() + w[1:]
     return "there"
 
@@ -159,8 +159,8 @@ def _ads_section():
 
 def _work_section(user):
     now = time.time(); u = user["username"]
-    built = _n_known("SELECT COUNT(*) n FROM deliverables WHERE owner=? AND created>=?" + _real_only(), (u, now - 7 * DAY))
-    built_prev = _n_known("SELECT COUNT(*) n FROM deliverables WHERE owner=? AND created>=? AND created<?" + _real_only(), (u, now - 14 * DAY, now - 7 * DAY))
+    from . import member_momentum as momentum
+    built, built_prev = momentum.weekly(u, momentum._date(momentum._day(now)))
     leads = _n_known("SELECT COUNT(*) n FROM leads WHERE created>=?" + _real_only(), (now - 7 * DAY,))
     leads_prev = _n_known("SELECT COUNT(*) n FROM leads WHERE created>=? AND created<?" + _real_only(), (now - 14 * DAY, now - 7 * DAY))
     moved = []

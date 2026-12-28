@@ -32,7 +32,7 @@ MILESTONES = [   # id, title, line: each is a plain fact about something the mem
     ("brand_kit", "Brand kit saved", "Your colours, fonts and voice are saved, so new designs start in your brand."),
     ("first_research", "First research run finished", "Your first step-by-step research run finished with its sources."),
     ("week_3", "Three days in one week", "You were here on three days in one week."),
-    ("weeks_4", "Four weeks running", "You have been here every week for four weeks."),
+    ("weeks_4", "4+ week streak", "You have been here every week for four weeks."),
 ]
 
 
@@ -103,14 +103,17 @@ def _research(username):
 def _profile(username):
     try:
         from . import member_context
-        return member_context.profile(username, settings_fallback=True) or {}
+        from .chat_capture import current
+        profile = member_context.profile(username, settings_fallback=True) or {}
+        return {**current(username), **{k:v for k,v in profile.items() if v}}
     except Exception: return {}
 
 def _last_chat(username):
     try:
         from . import db, agent
         r = db.q("SELECT id, title, updated FROM threads WHERE username=? AND source=? AND COALESCE(archived,0)=0 ORDER BY updated DESC LIMIT 1", (username, agent.SOURCE), one=True)
-        if r and (r["title"] or "").strip() and r["title"] != "New chat": return {"id": r["id"], "title": clip(r["title"], 90), "at": float(r["updated"] or 0)}
+        from . import threads
+        if r and threads.scoped([r]) and (r["title"] or "").strip() and r["title"] != "New chat": return {"id": r["id"], "title": clip(r["title"], 90), "at": float(r["updated"] or 0)}
     except Exception: pass
     return None
 
@@ -122,6 +125,12 @@ def _has_kit(username):
 
 
 # ---------------------------------------------------------------- momentum (no pressure: only what happened)
+def weekly(username, today, things=None):
+    start = week_start(today)
+    dates = [_date(_day(t["at"])) for t in (made(username) if things is None else things) if t["at"]]
+    return (sum(start <= d <= today for d in dates), sum(start - dt.timedelta(days=7) <= d < start for d in dates))
+
+
 def week_start(d): return d - dt.timedelta(days=d.weekday())
 
 def momentum(days, today):
@@ -183,7 +192,7 @@ def next_actions(prof, things, research, has_kit, state, now, last_checkin=None)
     def add(i, title, why, prompt=None, href=None):
         if i not in gone and len(out) < 3 and not any(a["id"] == i for a in out): out.append({"id": i, "title": title, "why": why, **({"prompt": prompt} if prompt else {}), **({"href": href} if href else {})})
     offer = str(prof.get("offer") or "").strip(); niche = str(prof.get("niche") or "").strip(); goal = re.sub(r"\s+", " ", str(prof.get("goal_90d") or "")).strip()
-    if not (prof.get("business_name") and offer):
+    if not offer:
         add("profile", "Tell me what you sell", "Everything is written for your business once I know your offer.", href="#/settings")
     if last_checkin == "stuck":
         add("unstick", "Tell me where you're stuck", "You said last week felt stuck. One line is enough and we'll sort the first step.", prompt="Here is where I'm stuck: ")
@@ -251,7 +260,7 @@ def home(username, now=None):
                     "made": ({"title": things[0]["title"], "when": _ago(things[0]["at"], now), "href": things[0].get("href") or "#/deliverables"} if things else None)} if (chat or things) else None),
         "next": next_actions(prof, things, research, kit, state, now, ck.get("last") if ck.get("last") == "stuck" else None),
         "progress": {"goal": re.sub(r"\s+", " ", str(prof.get("goal_90d") or "")).strip()[:160], "made_total": len(things),
-                     "made_this_week": sum(1 for t in things if t["at"] and _date(_day(t["at"])) >= week_start(today)),
+                     "made_this_week": weekly(username, today, things)[0],
                      "by_kind": dict(by), "research_runs": len(research)},
         "momentum": momentum(days, today),
         "milestones": milestones(earned(things, research, days, today, kit), set(state["seen"])),

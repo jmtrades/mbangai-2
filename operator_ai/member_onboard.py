@@ -321,7 +321,8 @@ def state(u):
 
 def _completeness(user, a):
     """P9 #9: filled/total over every field the builders use, with what each missing one unlocks."""
-    prof = workers.get_profile(user)["data"]
+    from .chat_capture import current
+    prof = {**current(user), **{k:v for k,v in workers.get_profile(user)["data"].items() if v}}
     have = lambda k: str(a.get(k, "") if a.get(k, "") not in (None, "") else (prof.get(k) if prof.get(k) is not None else "")).strip()
     miss = [{"id": k, "label": (FIELDS[k][1] if k in FIELDS else dict(x for _, _, fs in workers.PROFILE for x in fs).get(k, k)), "unlocks": UNLOCKS[k]}
             for k in BUILDER_FIELDS if not have(k)]

@@ -129,7 +129,7 @@ export default function MyClients(_: { me: Me; go: (k: string) => void }) {
         </div>)}
       {!list.data ? (st.error === undefined && <LoadingOrSlow label="Loading your clients…" className="h-40" onRetry={() => load()} />) :
         list.data.clients.length === 0 ? <Empty title="No clients yet" hint="Add the first business you work with here, or say “add a new client” in chat. Your own business stays in Business profile."
-          action={<Button data-testid="clients-add-first" variant="primary" onClick={() => nameRef.current?.focus()}>Add your first client</Button>} /> :
+          action={<Button data-testid="clients-add-first" variant="primary" onClick={() => nameRef.current?.focus()}>Go to form</Button>} /> :
         <div data-testid="clients-list" className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">{list.data.clients.map((c) => <ClientCard key={c.id} c={c} canMakeAds={_.me.features.includes("ads") && ["owner", "coach"].includes(_.me.user.role)} onChange={list.reload} />)}</div>}
     </>
   );
@@ -166,7 +166,7 @@ function ClientCard({ c, canMakeAds, onChange }: { c: Client; canMakeAds: boolea
       {suggestion && <button type="button" disabled={saving} className="justify-self-start text-xs underline" onClick={() => update(val(value))}>Use this suggestion</button>}
     </div>;
   };
-  const remove = async () => { setErr(undefined); try { await send("DELETE", `${ASK_API}/clients/${c.id}`); onChange(); } catch (e) { setErr(e); } };
+  const remove = async () => { if (!confirm(`Remove ${c.name} from your clients?`)) return; setErr(undefined); try { await send("DELETE", `${ASK_API}/clients/${c.id}`); onChange(); } catch (e) { setErr(e); } };
   const [board, setBoard] = React.useState<BoardTask[] | null>(null);
   const toggleBoard = async () => {
     if (board) { setBoard(null); return; }

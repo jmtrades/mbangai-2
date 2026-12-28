@@ -153,7 +153,7 @@ def plain_title(text):
     from . import member_face
     text = re.sub(r"\s*\(\[open it\]\([^)]+\)\)", "", str(text or ""), flags=re.I)
     text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
-    text = re.sub(r"(?:https?://|/(?:sites|s|api)/)\S+|\[S\d*.*$|[*#\x60]", "", text)
+    text = re.sub(r"(?:https?://|/(?:sites|s|api)/)\S+|\[S\d*.*$|[*\x60]", "", re.sub(r"(?m)^#{1,6}\s+", "", text))
     text = re.sub(r"(?i)\bprogramme\b","plan",member_face.presentation(text))
     return text.strip()
 # Policy placeholders / template slots ("[rewrite without an outcome claim]", "[Proof: ...]", "[your niche]") are never member facts.
@@ -473,8 +473,12 @@ def extract(text, user=None):
     if not text or len(text) > 4000 or scenario(text) or task_prompt(text): return out
     if re.search(r"(?i)\b(?:out of ideas|brainstorm(?:ing)?|(?:I am|I'm|we are|we're|team is) stuck)\b|(?:^|[,.!]\s*)help\b", text):
         return out
+    from .chat_capture import facts
+    structured = facts(text)
+    out.extend(("preference" if k.startswith("pref:") else "fact", v, k) for k,v in structured.items())
     style_only = None
     for s in _sentences(text):
+        if structured and facts(s): continue
         if s.endswith("?") or _Q.match(s) or _QMID.search(s) or _secret(s): continue
         from . import memory_facts as _mf
         goal = _mf.GOAL_SCOPE.match(s)
@@ -538,7 +542,9 @@ def _summary(turn):
     first = _clean(re.sub(r"\[Attached[^\]]*\][\s\S]*", "", us[0] if us else turn.user_text or ""), 140)
     last = _clean(re.sub(r"\[Attached[^\]]*\][\s\S]*", "", us[-1] if us else turn.user_text or ""), 140)   # v5 P2-1: the member's own latest words
     from . import member_face
-    reply = _clean(_their_figures(member_face.presentation(turn.text or ""), us), 480)
+    who = (getattr(turn, "user", None) or {}).get("username")
+    saved = [r["text"] for r in list_(who, MEMBER_SAID, 200)] if who else []
+    reply = _clean(_their_figures(member_face.presentation(turn.text or ""), us + saved), 480)
     d = time.strftime("%d %b %Y", time.localtime())
     s = f"Chat \"{_clean(title, 60)}\" ({d}, {len(us)} message{'s' if len(us) != 1 else ''} from you): you asked \"{first}\""
     if last and last != first: s += f"; latest: \"{last}\""
@@ -574,7 +580,10 @@ def after_turn(turn, status="done"):
             r"\b(?:draft|write|create|build|rewrite|critique|generate|brainstorm|make me|review this|design|"
             r"for (?:my |this |a )?(?:client|prospect)|give me \d+ (?:short )?(?:hooks?|headlines?))\b",txt,re.I))
         pasted = scoped or is_pasted(txt, tools)
-        for kind, t, key in ([] if pasted else extract(txt, u)): _auto(u, kind, t, "auto", turn.tid, key)
+        if not is_pasted(txt, tools) and not getattr(turn, "captured_keys", None):
+            for kind, t, key in extract(txt, u):
+                if not scoped or key and (key.startswith("pref:") or key in ("price","offer","audience","tools","location","budget")):
+                    _auto(u, kind, t, "auto", turn.tid, key)
         if "coach" in tools and turn.text and not scoped:
             from . import member_face, display_request as _dr
             gist = _dr.gist(member_face.presentation(turn.text))   # v5 P0-6: one whole sentence, or none
@@ -597,7 +606,7 @@ def after_turn(turn, status="done"):
                 _auto(u, "deliverable", "Brand kit saved" + (f" for {_clean(e.get('client'), 60)}" if e.get("client") else "") + " (colours, fonts, logo, voice)", "auto", turn.tid, key="brand_kit:" + str(e.get("client") or "me"))
             elif e.get("kind") == "review":
                 _auto(u, "deliverable", f"Review of your {e.get('type_label') or 'work'}: " + (f"score {e.get('score')}/100" if e.get("score") is not None else "no score (too little shown to check)") + f". {_clean(e.get('summary'), 160)}", "auto", turn.tid)
-        _auto(u, "conversation", _summary(turn), PASTED_SOURCE if pasted else "auto", turn.tid, key=f"thread:{turn.tid}")
+        _auto(u, "conversation", _summary(turn), PASTED_SOURCE if pasted and not getattr(turn,"att_kinds",None) else "auto", turn.tid, key=f"thread:{turn.tid}")
     except Exception:
         import traceback; traceback.print_exc()   # a real fault (not a refused secret) still shows itself
     finally:
@@ -683,10 +692,13 @@ def context_for(user, text, tid=None, limit=1600):
                     "ids": [i for i, _ in rules], "constraints": [r["text"] for r in rule_rows], "provenance": rule_rows}
         rule_ids = {i for i, _ in rules}
         about = [r for r in relevant(user, text, ABOUT, k=6) if r["id"] not in rule_ids]
-        goals = [r for r in list_(user, ["goal"], 2) if r not in about and r["id"] not in rule_ids]
-        prefs = [r for r in list_(user, ["preference"], 3) if r not in about and r["id"] not in rule_ids]   # preferences apply to everything
+        goals = [r for r in list_(user, ["goal"], 4) if r not in about and r["id"] not in rule_ids]
+        prefs = [r for r in list_(user, ["preference"], 6) if r not in about and r["id"] not in rule_ids]   # preferences apply to everything
         about, goals, prefs = [[r for r in rs if bears_on(r["text"], text)] for rs in (about, goals, prefs)]   # live 300: a saved problem never steers an unrelated answer
         past = relevant(user, text, ["conversation", "coaching", "deliverable"], k=3, exclude_tid=tid, min_hits=2)   # fix3: a 1-word overlap pulled unrelated old answers in
+        from .chat_capture import CORE
+        core = [r for r in list_(user, ["fact"]) if r["key"] in CORE and r["id"] not in rule_ids][:6]
+        about = core + [r for r in about if r not in core]
         told = [(r["id"], f"- [{r['kind']}] {r['text']}") for r in about + goals + prefs]
         earlier = [(r["id"], f"- [past {r['kind']}, {time.strftime('%d %b', time.localtime(r['at']))}] {r['text']}") for r in past]
         if not told and not earlier and not rules: return empty

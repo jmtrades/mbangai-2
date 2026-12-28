@@ -49,6 +49,8 @@ def _removed(user, name):
     except Exception: return None
 
 def _entity_add(t):
+    from ..chat_capture import MEMORY
+    if MEMORY.search(t): return None
     """'Add new DEMO Northstar Mindset Coaching fictional demo no website' -> the business, not the whole instruction.
     Only that shape: an add of a named demo business. 'Add a row to Airtable' and 'add X to Mailchimp' stay their own tools."""
     from .. import intent_gate
@@ -136,7 +138,7 @@ def chat(X):
         a = _args(turn, c, user, "client_add")
         creator = re.search(r"\b(?:add|save|onboard)\s+(?:(?:a|my|our)\s+)?(?:new\s+)?creator\b", turn.user_text or "", re.I)
         person = not creator and not a.get("website") and _person_like(CM.clean_name(a.get("name") or "") if hasattr(CM, "clean_name") else a.get("name"))
-        try: cl, created = CM.add(user, a.get("name"), a.get("website"), research=not person)
+        try: cl, created = CM.add(user, a.get("name"), a.get("website"), research=not person and not (not a.get("website") and re.match(r"(?i)^DEMO\b", a.get("name") or "")))
         except ValueError as e: turn.say(str(e)); return {"tool": "client_add", "final": True}
         restored = bool(cl.get("history")) and cl["history"][0]["kind"] == "restored"
         if a.get("note"):

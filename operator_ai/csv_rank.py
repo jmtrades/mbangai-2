@@ -15,7 +15,7 @@ VIEWS = r"impressions"
 NAMES = (r"campaigns?(?: name)?", r"ad ?set(?: name)?", r"ad(?: name)?|creative(?: name)?")
 _UNIT = rf"(?:{CODES}|[£$€])"
 TOTAL_ROW = re.compile(
-    r"(?:(?:grand\s+|overall\s+)?totals?|sub[ -]?totals?|summary)"
+    r"(?:(?:grand\s+|overall\s+)?totals?|sub[ -]?totals?|summary|average|avg\.?|mean|all campaigns)"
     rf"(?:\s*:?(?:\s*\(\s*({_UNIT})\s*\)|\s*\[\s*({_UNIT})\s*\]|(?:\s*[:–—-]\s*|\s+(?:in\s+)?)({_UNIT})))?\s*:?"
     # Export footnotes and VAT qualifiers are still part of the footer label.
     r"(?:\s+(?:incl\.?|including|excl\.?|excluding)\s+VAT)?"
@@ -50,8 +50,11 @@ def _maybe(fields, pattern):
 
 def number(s):
     s = (s or "").strip()
+    negative = s.startswith("-")
+    if negative: s = s[1:].strip()
+    s = re.sub(rf"\s+(?:{CODES})$", "", s, flags=re.I)
     if not re.fullmatch(r"[$£€]?\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?", s): raise ValueError("not a number")
-    return Decimal(s.lstrip("$£€ ").replace(",", ""))
+    return (-1 if negative else 1) * Decimal(s.lstrip("$£€ ").replace(",", ""))
 
 
 def leads(text):
@@ -64,7 +67,12 @@ def leads(text):
     except (ValueError, InvalidOperation, AttributeError, KeyError, csv.Error): return None
 
 
-def _is_total(row): return any(isinstance(v, str) and TOTAL_ROW.fullmatch(v.strip()) for v in row.values())
+def label_columns(fields):
+    return [k for k in fields if k and any(re.fullmatch(p, base(k)[0], re.I) for p in (*NAMES, "date", "day", "reporting starts", "name", "label"))]
+
+
+def _is_total(row):
+    return any(TOTAL_ROW.fullmatch((row[k] or "").strip()) for k in label_columns(row))
 
 
 def rows(text):
