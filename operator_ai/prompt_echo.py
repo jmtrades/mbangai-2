@@ -22,8 +22,20 @@ def is_echo(sentence):
     return bool(m) and (bool(_BUSINESS.search(m[0])) or len({x.lower() for x in _LISTED.findall(s)}) >= 3)
 
 
+PREFIX = re.compile(r"^\s*(?:Översättning|Translation|Übersetzung|Traducción|Traduction|Tradução|Traduzione|Vertaling)\s*:\s*", re.I)
+EXAMPLES = re.compile(r"\b(?:ICP|show rate|setter|closer|webinar|VSL|funnel|follow-up)\b", re.I)
+
+
+def translation_echo(text, source, *, check_count=True):
+    added = set(EXAMPLES.findall(text.casefold())) - set(EXAMPLES.findall(source.casefold()))
+    def count(s):
+        return len(re.findall(r"(?m)^\s*(?:\d+[.)]|[-•])\s+", s))
+    return len(added) >= 2 or (check_count and abs(count(text) - count(source)) > 1) or len(text) > max(160, 4 * len(source))
+
+
 def echoes(text, said=""):
     """The sentences of `text` that repeat an instruction and that the member did not write."""
+    if said and PREFIX.match(text or "") and translation_echo(text, said): return [text]
     own = re.sub(r"\s+", " ", said or "").lower()
     return [s for s in _SENT.split(text or "") if s.strip() and is_echo(s) and re.sub(r"\s+", " ", s).strip().lower() not in own]
 

@@ -31,7 +31,7 @@ def wants_deep(text):
 
 # ---------------------------------------------------------------- automatic web in any chat
 RECENT = re.compile(r"\b(?:latest|newest|recent(?:ly)?|current(?:ly)?|right\s+now|today|tonight|yesterday|this\s+(?:week|month|year)|last\s+(?:week|month|night)|"
-                    r"news|headlines|breaking|update[sd]?\s+on|price\s+of|how\s+much\s+(?:is|does|are)|stock|share\s+price|exchange\s+rate|weather|forecast|score|"
+                    r"news|(?:news|today'?s|latest|top)\s+headlines|breaking|update[sd]?\s+on|price\s+of|how\s+much\s+(?:is|does|are)|stock|share\s+price|exchange\s+rate|weather|forecast|score|"
                     r"who\s+won|release\s+date|launched|announced|20(?:2[5-9]|3\d))\b", re.I)
 LOOKUP = re.compile(r"^\s*(?:please\s+|can\s+you\s+|could\s+you\s+)?(?:search|google|look\s+up|find\s+(?:me\s+)?(?:info|information|details|articles|sources|stats|statistics|data)|"
                     r"browse|check\s+(?:the\s+)?(?:web|internet|online))\b|\b(?:search\s+(?:the\s+)?(?:web|internet|online)|on\s+the\s+(?:web|internet)|online\s+for|with\s+sources)\b", re.I)
@@ -39,7 +39,7 @@ WORLD_Q = re.compile(r"^\s*(?:who|what|when|where|which|how\s+(?:many|much|big|o
 MARKET = re.compile(r"\b(?:market\s+size|statistics|stats\s+on|industry\s+(?:trends|data|report)|trends?\s+in|reviews?\s+(?:of|for)|competitors?\s+(?:of|for|to)|"
                     r"alternatives\s+to|compare\s+\w+\s+(?:vs|versus|and|with)|\bvs\.?\b|versus)\b", re.I)
 OWN = re.compile(r"\b(?:my|our)\s+(?:offer|funnel|ads?|webinar|vsl|script|copy|emails?|leads?|clients?|business|course|programme|students?|launch|content|pipeline|numbers)\b|"
-                 r"\b(?:write|draft|build|make|create|rewrite|edit)\b", re.I)
+                 r"\b(?:write|draft|build|make|create|rewrite|edit|schreib\w*|erstelle\w*|escribe\w*|crea(?:r|me|nos)?|écris\w*|crée\w*|skriv\w*|rédige\w*|anzeigen|titulares|rubriker|titres)\b", re.I)
 URLISH = re.compile(r"https?://")
 
 

@@ -36,7 +36,7 @@ _NVERB = (r"(?:skriv(?:[ae]r?)?|formulera|formuler|lage?|laga|gör(?:a)?|lav|ska
           r"escrib(?:e|ir|eme|irme)|escríbeme|redacta[r]?|crea[r]?|créame|da(?:me|rme)|haz(?:me)?|necesito|quiero|escrev(?:e|er|a)|cri(?:e|ar)|dá-me|dar(?:-me)?|me\s+dê|faz(?:er|e|es|-me)?|faça|preciso\s+de|quero|"
           r"scriv(?:i|ere|imi|er(?:mi|ci))|crea(?:re|mi|rmi|rci)|dammi|darmi|fammi|farmi|voglio|(?:ho\s+)?bisogno\s+di|mi\s+servono|schrijf|schrijven|maak|maken|geef|geven|bedenk(?:en)?|(?:ik\s+)?(?:wil|heb))")
 _LINK = "par|avec|pour|dans|sur|mit|für|durch|auf|aus|con|per|por|para|sobre|su|da|met|voor|via|door|op|med|för|från|på|til|till|genom|fra"   # "3 clients par mes annonces" asks for clients
-_MANY = rf"(?<!\w)(\d{{1,2}}|{'|'.join(sorted(_NUM, key=len, reverse=True))})\s+(?:(?!(?:{_LINK})\s)[\w'’-]+\s+){{0,3}}?(?:\w+-)?({'|'.join(k for k, _ in _KIND)})(?!\w)"
+_MANY = rf"(?<!\w)(\d{{1,2}}|{'|'.join(sorted(_NUM, key=len, reverse=True))})\s+(?:(?!(?:{_LINK})\s)[\w'’-]+\s+){{0,3}}?(?:\w+-)*({'|'.join(k for k, _ in _KIND)})(?!\w)"
 _COUNT = re.compile(rf"(?<!\w){_NVERB}(?!\w)[^.!?\n]{{0,30}}?{_MANY}", re.I)
 _COUNT_LAST = re.compile(rf"{_MANY}[^.!?\n]{{0,90}}?(?<!\w){_LAST}(?!\w)", re.I)
 

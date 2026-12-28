@@ -80,14 +80,17 @@ export const Spark = () => <Sparkles size={14} className={cn("text-signal")} />;
 
 /* ---------- 90-day scaling plan ---------- */
 interface Field { key: string; label: string; unit: string; required: boolean; value?: number | null }
-export function ScalingForm({ c, onReply }: { c: Any; onReply?: (t: string) => void }) {
+export function ScalingForm({ c, onReply, submittedBefore }: { c: Any; submittedBefore?: boolean; onReply?: (t: string) => void }) {
   const fields = (c.fields as Field[]) ?? [];
   const [v, setV] = React.useState<Record<string, string>>(() => Object.fromEntries(fields.map((f) => [f.key, f.value != null ? String(f.value) : ""])));
+  const [submitted, setSubmitted] = React.useState(Boolean(submittedBefore));
+  if (submitted) return <div className={shell}>Numbers submitted <button onClick={() => setSubmitted(false)}>Edit</button></div>;
   const ok = fields.filter((f) => f.required).every((f) => Number(v[f.key]) > 0);
   const submit = () => {
     if (!ok || !onReply) return;
     const say: Record<string, string> = { revenue: `revenue ${sym()}`, price: `price ${sym()}`, goal: `goal ${sym()}`, calls: "", show: "", close: "close rate ", hours: "" };
     const parts = fields.filter((f) => v[f.key]).map((f) => f.key === "calls" ? `${v.calls} calls a month` : f.key === "show" ? `${v.show}% show up` : f.key === "close" ? `close rate ${v.close}%` : f.key === "hours" ? `${v.hours} hours a week` : `${say[f.key]}${v[f.key]}`);
+    setSubmitted(true);
     onReply(`My scaling numbers: ${parts.join(", ")}. Build my 90-day scaling plan.`);
   };
   return (
@@ -95,7 +98,7 @@ export function ScalingForm({ c, onReply }: { c: Any; onReply?: (t: string) => v
       <p className={eyebrow}>Your numbers · about 60 seconds</p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {fields.map((f) => (
-          <label key={f.key} className="grid gap-1 text-[12.5px]"><span className="text-muted-foreground">{f.label}{f.required ? "" : " (optional)"}</span>
+          <label key={f.key} className="grid gap-1 text-[12.5px]"><span className="text-muted-foreground">{f.label}{f.required || /\(optional\)/i.test(f.label) ? "" : " (optional)"}</span>
             <span className="flex items-center rounded-[10px] border border-border bg-background px-3 focus-within:border-foreground/40">
               {f.unit === "£" && sym() && <span className="text-muted-foreground">{sym()}</span>}
               <input inputMode="decimal" value={v[f.key]} onChange={(e) => setV({ ...v, [f.key]: e.target.value.replace(/[^\d.]/g, "") })} className="h-9 w-full bg-transparent px-1.5 text-[14px] outline-none" aria-label={f.label} />
@@ -110,7 +113,7 @@ export function ScalingForm({ c, onReply }: { c: Any; onReply?: (t: string) => v
 
 interface Lever { key: string; label: string; from: number; to: number; unit: string; uplift: number }
 interface Week { week: number; focus: string; kpi: string; unit: string; target: number; actual: number | null; note: string }
-interface Plan { sales_now: number; sales_needed: number; gap: number; calls_needed: number; funnel: Record<string, number>; levers: Lever[]; constraint: Lever; weeks: Week[]; mistake: string; assumed: string[] }
+interface Plan { tied_constraints?: string[]; sales_now: number; sales_needed: number; gap: number; calls_needed: number; funnel: Record<string, number>; levers: Lever[]; constraint: Lever; weeks: Week[]; mistake: string; assumed: string[] }
 const money = (n: number) => amount(n);   // P1-3: the member's currency
 const fmt = (n: number, u: string) => (u === "£" ? money(n) : `${n}${u}`);
 
@@ -137,9 +140,9 @@ export function ScalingPlanCard({ c }: { c: Any }) {
       </div>
       <p className="mt-2 text-[11px] text-muted-foreground">Built from <em>your</em> revenue, price and funnel — not a shared template.</p>
       <div className="mt-4 rounded-[12px] border border-signal/30 bg-signal/[0.05] px-4 py-3">
-        <p className="text-[11px] font-medium tracking-[0.12em] text-signal uppercase">The one constraint</p>
+        <p className="text-[11px] font-medium tracking-[0.12em] text-signal uppercase">{p.tied_constraints?.length ? `Top tied constraints (tie at ${money(p.constraint.uplift)}/mo): ${p.tied_constraints.join(", ")}` : "The one constraint"}</p>
         <p className="mt-0.5 text-[15px] font-medium">{p.constraint.label}: {fmt(p.constraint.from, p.constraint.unit)} → {fmt(p.constraint.to, p.constraint.unit)}</p>
-        <p className="text-[12.5px] text-muted-foreground">Worth about {money(p.constraint.uplift)} a month on today's numbers.</p>
+        {!p.tied_constraints?.length && <p className="text-[12.5px] text-muted-foreground">Worth about {money(p.constraint.uplift)} a month on today's numbers.</p>}
       </div>
       <p className="mt-4 text-[12px] font-medium text-muted-foreground">Levers, ranked by what they're worth</p>
       <div className="mt-1.5 grid gap-1.5">{p.levers.map((l, i) => (

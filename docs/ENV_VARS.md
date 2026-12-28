@@ -639,10 +639,13 @@ These optional inputs apply only to the manual smoke script. The offline dry run
 
 ### Dedicated DEMO model evaluation
 
-These variables belong to the local process running `scripts/live_model_eval.py`. No deployment configuration is needed. Use a separately provisioned DEMO account with empty memory and a private DEMO Hooks preview. Keep authentication values in the test environment and out of reports.
+These variables belong to the local process running `scripts/live_model_eval.py`. No deployment configuration is needed. By default, use a separately provisioned DEMO account with empty memory and a private DEMO Hooks preview. With `--provision`, use owner authentication instead. The runner creates a disposable DEMO identity and preview, runs scenarios with a separate session and requests removal in a finally block. Public hosts must have separate DEMO storage. Check teardown in the scorecard, especially if a run is interrupted. Keep authentication values in the test environment and out of reports.
 
 | Variable | Default | Purpose |
 |---|---|---|
+| `MBANG_OWNER_SESSION` | unset | Owner session for provisioning and teardown only. Takes precedence over password authentication. |
+| `MBANG_OWNER_USER` | unset | Owner login for `--provision` when an owner session is unavailable. |
+| `MBANG_OWNER_PASSWORD` | unset | Password for the owner login when using `--provision` without an owner session. |
 | `MBANG_EVAL_USER` | unset | Dedicated DEMO login matching the runner's reserved address format. Required with password authentication. |
 | `MBANG_EVAL_PASSWORD` | unset | Secret for that login when no session is provided. |
 | `MBANG_EVAL_SESSION` | unset | Optional session cookie for that same dedicated account. Takes precedence over password login. |

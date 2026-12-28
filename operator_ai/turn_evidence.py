@@ -1112,8 +1112,36 @@ def model_used(model):
         ev.model = model if model in ai_ledger.pricing().get("models", {}) else "other"
 
 
+READ_TOOLS = {"ads_analyse", "tt_perf", "gads_perf", "funnel_metrics", "crm_read",
+              "ghl_pipeline", "booking_events", "review_work"}
+
+
+def advice(text, *, disconnected=False):
+    """An account is not a prerequisite for advice about supplied figures."""
+    t = (text or "").casefold()
+    if not disconnected and re.search(r"\b(?:pull|fetch|read|check|audit|analyse|analyze)\b.{0,50}\b(?:connected|live|account|dashboard)\b", t):
+        return False
+    creative = re.search(r"\b(?:diagnostics?|hooks?|angles?|scripts?|ideas?|tips?|advice|strategy|copywriting|ad copy|steps?|ways to|how to fix|what should i|talking points?|rebuttals?|objection[- ]handling)\b", t)
+    figures = re.search(r"[£$€]\s*\d|\d\s*%|\b(?:ctr|cpa|roas|cpl|cpc|cpm)\s+(?:is |of )?\d|\d+\s+(?:leads|bookings|calls|deals)\b", t)
+    metrics = re.search(r"\b(?:ctr|cpa|cpl|cpm|cpc|roas|conversion rate|ad performance)\b", t)
+    return bool(creative or figures and (metrics or disconnected or re.search(r"\b(?:give|diagnose|fix|plan|why|help|improve|dropped|fell|went|copy|coach|calculate|what can|what do)\b", t)))
+
+
+def bounded_advice(text):
+    return advice(text) and bool(re.search(
+        r"(?i)\b(?:\d+|two|three|four|five)[- ]+(?:(?:sharp|concrete|fresh|diagnostic|specific|line|ad|objection-handling)\s+){0,4}"
+        r"(?:diagnostic steps?|rebuttals?|objection[- ]handling|script)\b", text))
+
+
+def guard_reads(plan, text):
+    if advice(text) and any(c.get("tool") in READ_TOOLS | {"tt_run", "gads_run"} for c in plan.get("calls") or []):
+        return {"action": "tools", "say": "", "calls": [{"tool": "coach", "question": text}]}
+    return plan
+
+
 def lookup(text):
     """Classify explicit, single read requests only. Never infer a write."""
+    if advice(text): return None
     t = (text or "").strip().lower().replace("’", "'")
     if len(t) > 400 or "[attached" in t or re.search(
             r"\b(?:write|create|draft|build|generate|add|edit|send|launch|schedule a|book a|pause|should|would|could i|improve|how (?:to|can i|do i))\b", t):

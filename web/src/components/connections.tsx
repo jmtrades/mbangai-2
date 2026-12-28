@@ -28,7 +28,7 @@ interface ProviderT { key: string; group: string; title: string; ids: string[]; 
 type List = { connections: Conn[]; providers?: ProviderT[]; groups?: string[]; storage: string; tests: string };
 
 /** "needs Your Porkbun account" -> "add your Porkbun account" */
-const plainNeeds = (s?: string | null) => (s || "add your account").replace(/^needs Your /, "add your ");
+const plainNeeds = (s?: string | null) => (s || "add your account").replace(/^needs\s+(Your|Any|An|A)\s+/i, (_, article: string) => `add ${article.toLowerCase()} `);
 function badgeOf(c: Conn): BadgeT {
   if (c.badge) return c.badge;
   return c.last_test ? (c.last_test.ok ? { state: "connected", tone: "ok", text: "Connected" } : { state: "error", tone: "warn", text: `Error: ${c.last_test.message}` })
@@ -178,7 +178,7 @@ function Row({ c, onDone, sub }: { c: Conn; onDone: () => void; sub?: string }) 
   const disconnect = async () => { if (!confirm(`Disconnect ${k.provider_label ?? c.label}? Chat stops using it until you connect again.`)) return; setErr(undefined); setBusy("disc");
     try { if (k.start === "meta" || !k.area) await send("DELETE", `/api/owner/connections/${c.id}`); else await api(`/api/oauth/${k.provider}/disconnect`, { area: k.area });
       setMsg({ ok: true, text: "Disconnected." }); } catch (e) { setErr(e); } finally { setBusy(""); onDone(); } };
-  const name = sub ?? (c.title || c.label);
+  const name = sub ?? (c.id === "ghl" ? "LeadConnector / CRM" : c.title || c.label);
   const steps = (c.how || "").split(/(?<=[.!?])\s+(?=[A-Z])/).filter((x) => x.trim());
   const keyForm = (
     <div className="grid gap-3" data-testid={`conn-keyform-${c.id}`}>

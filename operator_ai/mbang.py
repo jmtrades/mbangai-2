@@ -719,12 +719,21 @@ def _scrub_claims(t):
     """Last line of defence (29 Oct): invented results become a fill-in placeholder, then any sentence that still trips a claims
     guardrail (income, guarantee, 'proven', testimonial) is dropped. Headings, placeholders and citations stay as they are."""
     from . import story_guard as _sg
-    t = guardrails.strip_invented_results(_declaim(_sg.scrub_value_stack(_sg.scrub_stories(t or ""))))   # gp7: invented first-person stories -> placeholder; B3: no invented value stacks
+    t = guardrails.strip_invented_results(_declaim(_sg.scrub_value_stack(_sg.scrub_stories(t or ""))), grounded=_sg.MEMBER_TEXT.get())   # gp7: invented first-person stories -> placeholder; B3: no invented value stacks
     out = []
     for line in t.split("\n"):
         if line.lstrip().startswith("#") or not line.strip(): out.append(line); continue
         lead = _ITEM_LEAD.match(line).group(0); body = line[len(lead):]
-        keep = [x for x in _SENT.split(body) if not [f for f in guardrails.scan(x) if f["group"] == "claims"]]
+        keep = []
+        for sentence in _SENT.split(body):
+            # The first pass replaces ungrounded deadlines. A factual goal can
+            # still match the generic deadline rule on this second pass.
+            check = sentence
+            if re.search(r"(?i)\b(?:goal|target|aim|objective)s?\b", sentence) and not re.search(
+                    r"(?i)\b(?:promis\w*|guarantee\w*|will|achieved|delivered)\b", sentence):
+                check = guardrails.RESULT_DEADLINE.sub("the target", sentence)
+            if not any(f["group"] == "claims" for f in guardrails.scan(check)):
+                keep.append(sentence)
         if keep: out.append(lead + " ".join(keep))
     return "\n".join(out)
 PROMISE = re.compile(r"(?:guarantee[sd]?|you will (?:make|earn)|(?:make|earn|hit|reach|generate|add)\s+[£$€]\s?\d[\d,.]*k?(?:\s*(?:/|per|a)\s*(?:mo|month|year|week))?)", re.I)
@@ -1773,6 +1782,14 @@ def _vtitle(t, n):
 def _edit_doc(d, instr):
     """Targeted edit: the smallest set of exact replacements. Returns (markdown, changes, summary)."""
     md = d.get("markdown") or ""
+    from . import section_edit
+    target = section_edit.ITEM.search(instr)
+    if target:
+        return section_edit.apply(md, instr, target, _edit_body)
+    return _edit_body(md, instr)
+
+
+def _edit_body(md, instr):
     out, _ = llm.chat(tools.persona("copy") + "\nYou edit an existing deliverable. Apply the instruction with the smallest set of exact text replacements; a broad instruction "
                       "(tone, angle, emphasis) may need up to 12 replacements across the document. Keep headings, structure, [S#] citations and placeholders. "
                       "Never add results, testimonials, income figures, guarantees or scarcity. Never name or speak as a real person. "
@@ -1818,7 +1835,7 @@ def revise(did, instruction, user, mode="edit", _started=None):
         return out
     r = Run("mbang_revise", f"Customise: {d['title']}"[:80], {"deliverable": d["id"], "instruction": instr, "mode": mode}, subject=user.get("username", ""))
     if _started: _started(r.id)
-    r.plan([f"Apply your changes to {d['title']}", "Check claims and citations", "Save as a new version"])
+    r.plan([f"Apply your changes to {d['title']}", "Check claims and accuracy", "Save as a new version"])
     if not (llm.available() or llm._proxied()):
         r.mark(0, "blocked"); r.note("AI is unavailable right now, so nothing was changed. Your current version is untouched.")
         return r.finish({"error": "ai_off", "message": "AI is unavailable right now, so nothing was changed. Your current version is untouched; try again in a minute.", "deliverables": []}, status="error")

@@ -273,6 +273,8 @@ def chat(X):
     def fast(t, tid, user):
         go = lambda tool: ({"action": "tools", "say": "", "calls": [{"tool": tool}]}, "fast")
         if R_PAUSE.search(t): return go("tt_pause")
+        from ..turn_evidence import advice
+        if advice(t): return None
         if R_PERF.search(t): return go("tt_perf")
         if R_RUN.search(t): return go("tt_run")
     X.add_area_chat({"tt_run": t_run, "tt_perf": t_perf, "tt_pause": t_pause}, "TikTok Ads", fast,

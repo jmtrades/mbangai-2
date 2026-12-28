@@ -162,7 +162,8 @@ def run(goal, max_sources=4, per_query=5, shots=True, tenant=None, on_step=None,
                     for h in need_js:
                         if len(sources) >= max_sources or time.time() > deadline: break
                         try:
-                            step("read", f"Reading {h['url'][:90]} in the browser")
+                            from urllib.parse import urlsplit
+                            step("read", "Reading " + (urlsplit(h["url"]).hostname or "public source"))
                             p = s.read(h["url"], shots=False, phone=False)
                         except bs.BrowseError as e:
                             skipped.append({"url": h["url"], "why": str(e)}); continue
@@ -178,7 +179,7 @@ def run(goal, max_sources=4, per_query=5, shots=True, tenant=None, on_step=None,
         if not sources or time.time() - t0 > 70: break
         fq, furls = follow_up(goal, sources)
         if not fq and not furls: break
-        step("search", "Following up: " + " | ".join(fq + [u.split("/")[2] for u in furls if "//" in u])[:200])
+        step("search", "Checking related public sources")
         extra = [{"url": u, "title": u, "snippet": "", "query": "follow-up link"} for u in furls]
         for q in fq:
             queries.append(q)

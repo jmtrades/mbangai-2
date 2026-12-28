@@ -30,3 +30,11 @@ test("no progress line a member sees names a banned word or leaves an empty brac
 test("ordinary progress lines are left as written", () => {
   for (const s of ["Understanding your question", "Writing your follow-up email", "Building your files"]) assert.equal(memberProgress(s), s);
 });
+
+test("legacy progress stays readable", () => {
+  for (const label of ["Checking the programme's lessons", "Checking the programme's takeaways", "Checking the programme’s lessons more deeply"]) {
+    assert.equal(memberProgress(label), "Thinking it through");
+  }
+  assert.equal(memberProgress("Writing the answer from the lessons"), "Writing your answer");
+  assert.equal(memberProgress("Writing the answer from the"), "Writing your answer");
+});

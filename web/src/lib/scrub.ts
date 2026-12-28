@@ -59,6 +59,9 @@ export const assistantProse = (s: string) =>
 export const memberProgress = (s?: string | null) => (s ?? "")
   /* 14 Dec real-user round: taking the word out left "Finding the right", and two trace notes read as internal jargon
      ("AI off: ... (s) checked at the cited line.", "Programme method: ... (provenance: method), charged as a coach answer."). */
+  .replace(/Checking the programme['’]s (?:lessons|takeaways)(?: more deeply)?/gi, "Thinking it through")
+  .replace(/Writing the answer from the(?: lessons| takeaways)?(?=$|[.,:])/gi, "Writing your answer")
+  .replace(/ from the lessons/gi, "")
   .replace(/Finding the right lessons/gi, "Finding what applies")
   .replace(/^AI off: answered from the programme framework[^\n]*$/gim, "Answered from your programme material.")
   .replace(/^Programme method: the answer rests on[^\n]*$/gim, "")
@@ -71,6 +74,7 @@ export const memberProgress = (s?: string | null) => (s ?? "")
   .replace(/\bSOPs?\b/g, "")
   .replace(/\b(?:lessons?|modules?|citations?)\b/gi, "")
   .replace(/programme library/gi, "")
+  .replace(/\b(?:programme(?:['’]s)?(?! material\.)|course|higgsfield|kling|ffmpeg|cuban link|built-in version)\b|\[S\d+\]/gi, "")
   .replace(/\(\s*\)/g, "")
   .replace(/\s{2,}/g, " ")
   .replace(/\s+([,.:])/g, "$1")

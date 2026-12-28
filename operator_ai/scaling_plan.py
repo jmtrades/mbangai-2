@@ -50,6 +50,10 @@ def parse(text, prof=None):
         if m:
             v = _num(m.group(1))
             if v is not None and v > 0: out[k] = v
+    if "price" not in out:
+        unit = re.search(r"[£$€]\s*([\d.,]+\s*k?)(?:\s*/\s*mo(?:nth)?)?\s+(?:b2[bc]\s+)?(?:coaching|retainer|offer|package|plan|service|tier)\b", t, re.I)
+        unit = unit or re.search(r"(?<!currently )\bat\s+[£$€]\s*([\d.,]+\s*k?)", t, re.I)
+        if unit and _num(unit[1]): out["price"] = _num(unit[1])
     if "price" not in out and prof and prof.get("price"):
         v = _num(re.sub(r"[^\d.,k]", "", str(prof["price"]).lower()))
         if v: out["price"] = v
@@ -199,13 +203,14 @@ def _compute(n, currency=None, period="month"):
             l["change_points"] = None; l["change_relative_pct"] = ch["relative_pct"]
     levers.sort(key=lambda l: -l["uplift"])
     con = levers[0]
+    tied = [l["key"] for l in levers if l["uplift"] == con["uplift"] > 0]
     calls_needed_raw = need_sales / (max(show, t_show if con["key"] == "show" else show) / 100 * max(close, t_close if con["key"] == "close" else close) / 100)
     return {"status": "ok", "errors": [], "warnings": warnings(n), "inputs": _inputs(n), "currency": cur, "period": period,
             "currency_source": "argument" if currency else "member" if (n or {}).get("currency") else "default", "label": PROJECTION_LABEL,
             "sales_now": _r(sales), "sales_needed": _r(need_sales), "sales_needed_int": _AM.ceil_count(need_sales), "gap": _r0(goal - rev),
             "gap_label": f"monthly revenue gap ({cur}/month) between the goal and last month's revenue; revenue, not cash collected",
             "funnel": {"calls": _r0(calls), "show": _r(show), "close": _r(close), "price": _r0(price)},
-            "calls_needed": _AM.ceil_count(calls_needed_raw), "calls_needed_exact": _r(calls_needed_raw, 2), "levers": levers, "constraint": con,
+            "calls_needed": _AM.ceil_count(calls_needed_raw), "calls_needed_exact": _r(calls_needed_raw, 2), "levers": levers, "constraint": con, "tied_constraints": tied if len(tied) > 1 else [],
             "weeks": weeks(con, levers, calls, show, close, price), "scenarios": scenarios(r, rev, levers, price, cur), "cash_view": cash_view(n, cur),
             "mistake": MISTAKE[con["key"]], "assumed": [k for k in ("calls", "show", "close") if not n.get(k)] + (["goal (2x today, change it)"] if n.get("goal_assumed") else [])}
 

@@ -96,6 +96,29 @@ def own_key(fact):
     return re.sub(r"\s+", " ", f"my {extra} {field}{(m['of'] or '').lower()}").strip()
 
 
+GOAL_SCOPE = re.compile(
+    _LEAD + r"(?:my|our)\s+(?P<subject>" + GOAL_SUBJECT + r")"
+    r"(?:\s+for\s+(?P<scope>[^:;=.!?]{1,80}?))?\s*(?:is\b|:|=)", re.I)
+
+
+def storage_key(fact):
+    """Separate the broad recall category from the scope of a correction."""
+    m = GOAL_SCOPE.match(fact)
+    if not m:
+        return own_key(fact)
+    qualifier = " ".join(m["subject"].casefold().split()[:-1])
+    if qualifier == "main":
+        qualifier = ""
+    scope = m["scope"]
+    if not scope:
+        brand = re.search(r"\bfor\s+([A-Z][\w-]*(?:\s+[A-Z][\w-]*){0,5})[.!]?\s*$", fact)
+        if brand:
+            scope = brand[1]
+    if scope:
+        qualifier = " ".join((qualifier + " " + scope).casefold().split())
+    return "goal:" + qualifier if qualifier else "goal"
+
+
 def _clauses(fact):
     """The separate statements in a line; a second "show rate is 40%" keeps the "my" of the first."""
     parts = [p.strip(" ,;.") for p in re.split(rf"\s*;\s*|\.\s+(?=[A-Z])|\s*,?\s+(?:and|but)\s+(?=(?:my|our|i|we)\s|{_FIELD}\s+(?:is|are|=)\s)|,\s+(?=(?:my|our|i|we)\s|{_FIELD}\s+(?:is|are|=)\s)", fact, flags=re.I)]
@@ -228,7 +251,7 @@ def newest(rows):
     """rows oldest first: of the lines that state the same thing, only the latest."""
     out, seen = [], set()
     for r in reversed(rows):
-        k = r.get("key") or own_key(r.get("fact") or "")
+        k = r.get("key") or storage_key(r.get("fact") or "")
         if k and k in seen: continue
         if k: seen.add(k)
         out.append(r)
@@ -299,10 +322,10 @@ def save(user, fact):
     if f and (f.fields or f.notes):
         name = save_client(user, f)
         return Saved(name, [described(f.fields, f.notes)], fact)
-    parts = _clauses(fact[:240]); keys = [own_key(p) for p in parts]
+    parts = _clauses(fact[:240]); keys = [storage_key(p) for p in parts]
     if not all(keys): parts, keys = [fact[:240]], [None if len(parts) > 1 else keys[0]]
     for p, k in zip(parts, keys):
-        nid = mm.save(user, "goal" if k == "goal" else "fact", p, "remembered", key=k)
+        nid = mm.save(user, "goal" if k == "goal" or (k or "").startswith("goal:") else "fact", p, "remembered", key=k)
         if k and nid: _replace(user, k, nid)
     return Saved("", parts, fact[:240])
 
@@ -314,8 +337,8 @@ def _replace(user, key, nid):
     for r in own(_live(user)):
         if r["id"] == nid or r.get("key") not in (None, "", key): continue
         parts = _clauses(r["fact"])
-        if (r.get("key") or own_key(r["fact"])) == key: gone.append(r["id"]); continue
-        rest = [p for p in parts if own_key(p) != key]
+        if (r.get("key") or storage_key(r["fact"])) == key: gone.append(r["id"]); continue
+        rest = [p for p in parts if storage_key(p) != key]
         if not r.get("key") and len(parts) > 1 and rest and len(rest) < len(parts): mm.edit(user, r["id"], "; ".join(rest))
     if gone: mm.retire(user, gone, nid)
 

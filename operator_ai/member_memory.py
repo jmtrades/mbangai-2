@@ -303,6 +303,13 @@ def save(user, kind, text, source="chat", tid=None, key=None, started=None):
         raise SecretRefused("I don't store passwords, keys, card numbers or codes. Keep those in your password manager.")
     now = time.time()
     if key:
+        if key == "goal":
+            from .memory_facts import storage_key
+            key = storage_key(text) or key
+            # Move a legacy qualified head out of the default slot before replacing it.
+            old = _head(user, kind, key)
+            if key == "goal" and old and (storage_key(old["text"]) or key) != key:
+                db.x("UPDATE member_memory SET key=? WHERE id=? AND username=?", (storage_key(old["text"]), old["id"], user))
         ts = tombstone(user, key, kind)
         if ts and (source not in EXPLICIT_SOURCES or (started and started < ts)):
             _audit(user, "write_cancelled", f"{kind}:{key}", json.dumps({"source": source, "thread": tid, "deleted_at": ts, "started": started}))
@@ -398,11 +405,21 @@ def delete(user, mid):
     """Remove the whole lineage of `mid` (every version) and leave a tombstone for its key, so a write still in flight for that key is
     cancelled. True when something of the member's was deleted."""
     ensure()
-    cur = db.q("SELECT id, kind, key, lineage FROM member_memory WHERE id=? AND username=?", (mid, user), one=True)
+    cur = db.q("SELECT id, kind, key, lineage, text FROM member_memory WHERE id=? AND username=?", (mid, user), one=True)
     if not cur: return False
     lin = cur["lineage"] or cur["id"]; now = time.time()
-    n = len(db.q("SELECT id FROM member_memory WHERE username=? AND (lineage=? OR id=?)", (user, lin, mid)))
-    db.x("DELETE FROM member_memory WHERE username=? AND (lineage=? OR id=?)", (user, lin, mid))
+    from .memory_facts import storage_key
+
+    def identity(row):
+        key = row["key"]
+        if not key or key == "goal":
+            key = storage_key(row["text"]) or key
+        return row["kind"], key
+
+    rows = db.q("SELECT id, kind, key, text FROM member_memory WHERE username=? AND (lineage=? OR id=?)", (user, lin, mid))
+    ids = [r["id"] for r in rows if identity(r) == identity(cur)]
+    n = len(ids)
+    db.x("DELETE FROM member_memory WHERE username=? AND id IN (" + ",".join("?" * n) + ")", (user, *ids))
     if cur.get("key"): _tomb(user, cur["kind"], cur["key"], now)
     _audit(user, "delete", f"{cur['kind']}:{mid}", json.dumps({"versions": n, "key": cur.get("key")}))
     return True
@@ -459,6 +476,18 @@ def extract(text, user=None):
     style_only = None
     for s in _sentences(text):
         if s.endswith("?") or _Q.match(s) or _QMID.search(s) or _secret(s): continue
+        from . import memory_facts as _mf
+        goal = _mf.GOAL_SCOPE.match(s)
+        if goal and len(s[goal.end():].strip()) >= 3:
+            from . import whose_fact
+            # A named scope in "my goal for X is ..." belongs to this goal.
+            # Keep the client boundary for a known CRM subject or a client's own goal.
+            subject = whose_fact.owner(user, s)
+            if not subject or (goal["scope"] and subject[0].startswith("name:")
+                               and not re.search(r"(?i)\b(?:client|customer|prospect|student)\b", goal["scope"])):
+                frag = _clean(s.rstrip(" .,;:!"), 240)
+                out.append(("goal", frag[0].upper() + frag[1:], _mf.storage_key(frag)))
+            continue
         for kind, rx in (("goal", R_GOAL), ("progress", R_PROG), ("preference", R_PREF), ("fact", R_MY), ("fact", R_IAM)):
             m = rx.search(s)
             if not m: continue
@@ -469,8 +498,10 @@ def extract(text, user=None):
             key = None
             if kind == "fact" and rx is R_MY:   # the same key as a fact the member asked to remember, so one replaces the other
                 from . import memory_facts as _mf
-                key = _mf.own_key(frag) or "my " + _mf.norm(m.group(1))
-            if kind == "goal": key = "goal"
+                key = _mf.storage_key(frag) or "my " + _mf.norm(m.group(1))
+            if kind == "goal":
+                from . import memory_facts as _mf
+                key = _mf.storage_key(frag) or "goal"
             out.append((kind, frag[0].upper() + frag[1:], key)); break
         else:
             # upgrade round D: a standing writing rule said plainly ("Keep it short.", "No emojis please.") in a message that asks for nothing.

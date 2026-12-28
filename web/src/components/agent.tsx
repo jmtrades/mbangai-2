@@ -177,7 +177,7 @@ export function Inline({ text }: { text: string }) {
   // security-audit S-05: a markdown link may point in-app (#/, /path) or to https://; never protocol-relative //host or /\host (an
   // off-site page that looks like an in-app link and opens in this tab).
   // system-builder (live 2 Dec): bare https links (web answer sources, older messages) are clickable too, not plain text.
-  const parts = text.split(/(`[^`\n]+`|\*(?!\*)[^*\n]+\*|_\(add [^)\n]{1,120}\)_|\[your story[^\]\n]{0,120}\]|\*\*[^*]+\*\*|\[[^\]\n]{1,80}\]\((?:#\/|\/(?![\/\\])|https:\/\/)[^\s)]*\)|\[(?:[ESX]\d+(?:\]\[|,\s*)?)+\]|https:\/\/[^\s<>()[\]"']*[^\s<>()[\]"'.,;:!?])/g);
+  const parts = text.split(/(`[^`\n]+`|\*(?!\*)[^*\n]+\*|_\(add [^)\n]{1,120}\)_|\[your story[^\]\n]{0,120}\]|\*\*[^*]+\*\*|\[[^\]\n]{1,160}\]\((?:#\/|\/(?![\/\\])|https:\/\/)[^\s)]*\)|\[(?:[ESX]\d+(?:\]\[|,\s*)?)+\]|https:\/\/[^\s<>()[\]"']*[^\s<>()[\]"'.,;:!?])/g);
   return <>{parts.map((p, i) => /^_\(add /.test(p) || /^\[your story/.test(p) ? null   // fix-all P0-2: never a chip mid-sentence; the banner lists it
     : p.startsWith("`") ? <code key={i} className="rounded bg-muted px-1">{p.slice(1,-1)}</code>
     : /^\*[^*]/.test(p) ? <em key={i}>{p.slice(1,-1)}</em>

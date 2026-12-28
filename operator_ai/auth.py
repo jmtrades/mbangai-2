@@ -320,6 +320,9 @@ def current(request: Request):
     if not isinstance(t, str) or len(t) > 200: return None
     r = db.q("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.created>?", (th(t), time.time() - SESSION_TTL), one=True)
     if r:
+        if t.startswith("EV."):
+            from . import eval_workspace
+            if not eval_workspace.permitted(request, r): return None
         r.pop("pw", None); r["session"] = t   # Package 41: proposals made over HTTP are bound to this sign-in (hash stored, never the token)
         from . import usage; usage.set_user(r.get("username"))
         _touch_seen(r, t)

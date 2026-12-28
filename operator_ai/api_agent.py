@@ -305,11 +305,13 @@ def shot(name: str, u=Depends(R("mbang"))):
 
 # ---------------- memory + library ----------------
 @router.get("/api/mbang/agent/memory")
-def memory_get(u=Depends(R("mbang"))):
+def memory_get(response: Response, u=Depends(R("mbang"))):
+    response.headers["Cache-Control"] = "no-store"
     return {"items": agent_memory.items(u["username"])}
 
 @router.get("/api/mbang/agent/memory/style")
-def memory_style(u=Depends(R("mbang"))):
+def memory_style(u=Depends(R("mbang")), response: Response = None):
+    if response is not None: response.headers["Cache-Control"] = "no-store"
     """Upgrade round D: the writing rules worked out from what this member has said, each with the saved memory it came from."""
     from . import member_style
     return member_style.view(u["username"])
@@ -326,7 +328,8 @@ def memory_clear(what: str = "", u=Depends(R("mbang"))):
 
 # ---- long-term member memory (member_memory): view / edit / delete every row; private to the signed-in member ----
 @router.get("/api/mbang/agent/memory/all")
-def memory_all(kind: str = "", u=Depends(R("mbang"))):
+def memory_all(response: Response, kind: str = "", u=Depends(R("mbang"))):
+    response.headers["Cache-Control"] = "no-store"
     from . import member_memory as MM
     kinds = [k for k in kind.split(",") if k] or None
     return {"items": MM.list_(u["username"], kinds), "kinds": list(MM.KINDS)}
@@ -334,7 +337,7 @@ def memory_all(kind: str = "", u=Depends(R("mbang"))):
 @router.post("/api/mbang/agent/memory/item")
 def memory_item_add(p: dict = Body(...), u=Depends(R("mbang"))):
     from . import member_memory as MM, memory_facts as MF
-    kind = V.s(p, "kind", maxlen=20) or "fact"; text = V.s(p, "text", maxlen=600); key = MF.own_key(text) if kind == "fact" else None
+    kind = V.s(p, "kind", maxlen=20) or "fact"; text = V.s(p, "text", maxlen=600); key = MF.storage_key(text) if kind in ("fact", "goal") else None
     try:
         mid = MM.save(u["username"], kind if kind in MM.ABOUT else "fact", text, "added", key=key)
         if key and mid: MF._replace(u["username"], key, mid)   # item 14: the new value takes the old one's place
@@ -623,13 +626,48 @@ def eval_status(mini: str = "", u=Depends(R("mbang"))):
 
 @router.delete("/api/mbang/agent/eval/uploads/{fid}")
 def eval_upload_remove(fid: str, u=Depends(R("mbang"))):
-    """Discard just this user's synthetic CSV, never an arbitrary path."""
+    """Discard just this user's synthetic attachment, never an arbitrary path."""
     import re
     name = _eval_user(u)
     meta = uploads.load(name, fid)
-    if not meta or meta.get("ext") != "csv" or not re.fullmatch(r"demo_eval_[a-f0-9]{20}\.csv", meta["name"]):
+    if not meta or meta.get("ext") not in ("csv", "png", "pdf") or not re.fullmatch(r"demo_eval_[a-f0-9]{20}\.(?:csv|png|pdf)", meta["name"]):
         raise HTTPException(404, "No eval upload")
     root = uploads._dir(name)
-    for suffix in (".csv", ".json"):
+    for suffix in ("." + meta["ext"], ".json"):
         (root / (fid + suffix)).unlink(missing_ok=True)
     return {"removed": True}
+
+
+@router.post("/api/mbang/agent/eval/provision")
+def eval_provision(response: Response, u=Depends(R("mbang"))):
+    from . import eval_workspace
+    response.headers["Cache-Control"] = "no-store"
+    return eval_workspace.provision(u)
+
+
+@router.post("/api/mbang/agent/eval/session")
+def eval_session(response: Response, p: dict = Body(...), u=Depends(R("mbang"))):
+    from . import eval_workspace
+    token = eval_workspace.exchange(u, p.get("username"), p.get("password"))
+    response.set_cookie("opai_session", token, httponly=True, secure=auth.COOKIE_SECURE,
+                        samesite="strict", max_age=eval_workspace.TTL)
+    response.headers["Cache-Control"] = "no-store"
+    return {"ok": True}
+
+
+@router.delete("/api/mbang/agent/eval/provision/{username}")
+def eval_remove(username: str, u=Depends(R("mbang"))):
+    from . import eval_workspace
+    return eval_workspace.remove(u, username)
+
+
+@router.get("/api/mbang/agent/eval/draft")
+def eval_latest_draft(response: Response, u=Depends(R("mbang"))):
+    """Inspect only the synthetic writer's own saved output, including revisions."""
+    name = _eval_user(u)
+    response.headers["Cache-Control"] = "no-store"
+    row = agent.db.q("SELECT markdown FROM deliverables WHERE owner=? ORDER BY id DESC LIMIT 1",
+                     (name,), one=True)
+    if not row:
+        raise HTTPException(404, "No evaluation draft")
+    return {"markdown": row["markdown"]}

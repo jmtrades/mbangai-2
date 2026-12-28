@@ -127,7 +127,8 @@ def md_link(title, url):
     from . import whitelabel as WL
     from .grok_web import source_title   # live-fixes-2 (#3): a bare citation number is never shown as a title
     t = re.sub(r"\s{2,}", " ", re.sub(r"[\[\]\n]+", " ", source_title(title, url))).strip() or "source"
-    t = WL.cited(t[:78] + ("…" if len(t) > 78 else ""))
+    from .display_clip import clip
+    t = clip(re.sub(r"[\[\]]", "", WL.cited(t)), 78)
     u = str(url or "").strip().replace(" ", "%20").replace(")", "%29").replace("(", "%28")
     if u.startswith("http://"): u = "https://" + u[7:]
     return f"[{t}]({u})" if u.startswith("https://") else t
@@ -266,7 +267,7 @@ def t_research(turn, sid, c, user):
     if src and src[0].get("shots"):
         turn.emit({"t": "card", "kind": "page", "url": src[0]["url"], "title": A.safe(src[0]["title"])[:200], "shots": src[0]["shots"], "words": len(src[0]["text"].split()),
                    "label": "Source [1], opened read-only in an isolated browser."})
-    turn.step(sid, label=f"{len(r['results'])} results, {len(src)} read in full" + (f", {len(r['skipped'])} skipped (walls/robots/blocked)" if r["skipped"] else ""), status="done",
+    turn.step(sid, label="Checked public sources", status="done",
               detail="with sources" if r["mode"] == "llm" else "extractive summary (AI off)")
     if src:
         refs = source_lines(src, A.safe)

@@ -325,7 +325,7 @@ CONN = {
                       "Invites only go out after an approval tap.",
                   fields=[F("client_id", "OAuth client id", False), F("client_secret", "OAuth client secret"), F("refresh_token", "OAuth refresh token"),
                           F("calendar_id", "Calendar id (e.g. bookings@yourdomain or the calendar's id)", False)], test=lambda c: _t_gcal(c)),
- "ghl": dict(label="CRM", rows=[21], login="CRM agency or sub-account admin login",
+ "ghl": dict(label="LeadConnector / CRM", rows=[21], login="CRM agency or sub-account admin login",
              how="Connect your CRM and choose the workspace you want to use. Review permissions before approving changes. " + GHL_POLICY_TEXT,
              fields=[F("private_token", "Private Integration token"), F("location_id", "Location id", False),
                      F("calendar_id", "Booking calendar id (optional)", False, False), F("pipeline_id", "Sales pipeline id (optional)", False, False)], test=_t_ghl),
@@ -398,7 +398,7 @@ def status(cid=None, *, for_member=False):
         if cid and k != cid: continue
         if member and not cid and k in PLATFORM_ONLY: continue
         have = v.get(k, {}); tested = v.get("_tests", {}).get(k)
-        title = "CRM" if k == "ghl" else TITLES.get(k, c["label"])
+        title = "CRM" if k == "ghl" and member else TITLES.get(k, c["label"])
         private = {"label": HELP[k][0], "help": HELP[k][1]} if k in HELP else None
         out.append({"id": k, "label": c["label"], "title": title, "private": private, "group": group_of(k), "platform": k in PLATFORM_ONLY,
                     "rows": c["rows"], "login": c["login"], "how": c["how"], "needs": needs(k),
@@ -457,7 +457,7 @@ def connect_info(cid, wiring, member, v=None):
             hidden = _mf.connector_hidden(cid, p) or _mf.connector_hidden(aid or "", "")
         except Exception: hidden = False
         blocked = hidden
-    label = "CRM" if cid == "ghl" else provider_label(p)
+    label = "LeadConnector / CRM" if cid == "ghl" else provider_label(p)
     out = {"kind": "oauth", "provider": p, "provider_label": label, "area": aid, "available": not blocked,
            "button": f"Connect with {label}", "connected": has(cid),
            "start": "meta" if p == "meta" else "oauth"}

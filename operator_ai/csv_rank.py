@@ -16,7 +16,10 @@ NAMES = (r"campaigns?(?: name)?", r"ad ?set(?: name)?", r"ad(?: name)?|creative(
 _UNIT = rf"(?:{CODES}|[£$€])"
 TOTAL_ROW = re.compile(
     r"(?:(?:grand\s+|overall\s+)?totals?|sub[ -]?totals?|summary)"
-    rf"(?:\s*:?(?:\s*\(\s*({_UNIT})\s*\)|\s*\[\s*({_UNIT})\s*\]|(?:\s*[:–—-]\s*|\s+(?:in\s+)?)({_UNIT})))?\s*:?",
+    rf"(?:\s*:?(?:\s*\(\s*({_UNIT})\s*\)|\s*\[\s*({_UNIT})\s*\]|(?:\s*[:–—-]\s*|\s+(?:in\s+)?)({_UNIT})))?\s*:?"
+    # Export footnotes and VAT qualifiers are still part of the footer label.
+    r"(?:\s+(?:incl\.?|including|excl\.?|excluding)\s+VAT)?"
+    r"(?:\s*(?:[*†‡]{1,3}|\[\d{1,3}\]|[–—-]))?",
     re.I,
 )
 RANK_ASK = re.compile(r"\b(?:which|what|top|best|worst|highest|lowest|strongest|weakest|rank\w*|compare|per|by|each|every)\b[^.?!\n]{0,60}\b(?:campaigns?|ad ?sets?|ads?|creatives?)\b"

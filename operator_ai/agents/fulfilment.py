@@ -24,7 +24,7 @@ def money_model(goal, price, close, show, book, cpl):
 def run(client, _started=None):
     r = Run("fulfilment", f"Fulfilment: {client.get('name','?')}", client, subject=client.get("name", ""))
     if _started: _started(r.id)
-    r.plan(["Build the reverse-engineered money model (3 scenarios; inputs are assumptions)", "Find the bottleneck from the client's funnel metrics", "Retrieve course method: financial model, ads, funnel, reporting",
+    r.plan(["Build the reverse-engineered money model (3 scenarios; inputs are assumptions)", "Find the bottleneck from the client's funnel metrics", "Prepare the approach for financial model, ads, funnel, reporting",
             "Draft launch plan, ad hooks, VSL outline and weekly client report (plan/draft, nothing executed)", "Work Reviewer audits the hooks; regenerate any that score low", "Run guardrails and queue client-facing drafts for approval",
             "Record the milestone plan as PLANNED tasks (done needs an artifact + readback later)"])
     m = dict(client.get("model") or {})

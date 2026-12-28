@@ -18,6 +18,7 @@ owner(scans, now) adds the retention figures to the owner dashboard: who came ba
 takes, and how many members use each feature. It reads the same per-workspace scan the dashboard already makes."""
 import datetime as dt, hashlib, json, re, statistics, time
 from collections import Counter
+from .display_clip import clip
 
 FLAG = "home.momentum"
 DAY = 86400.0
@@ -109,7 +110,7 @@ def _last_chat(username):
     try:
         from . import db, agent
         r = db.q("SELECT id, title, updated FROM threads WHERE username=? AND source=? AND COALESCE(archived,0)=0 ORDER BY updated DESC LIMIT 1", (username, agent.SOURCE), one=True)
-        if r and (r["title"] or "").strip() and r["title"] != "New chat": return {"id": r["id"], "title": str(r["title"])[:90], "at": float(r["updated"] or 0)}
+        if r and (r["title"] or "").strip() and r["title"] != "New chat": return {"id": r["id"], "title": clip(r["title"], 90), "at": float(r["updated"] or 0)}
     except Exception: pass
     return None
 
@@ -188,7 +189,7 @@ def next_actions(prof, things, research, has_kit, state, now, last_checkin=None)
         add("unstick", "Tell me where you're stuck", "You said last week felt stuck. One line is enough and we'll sort the first step.", prompt="Here is where I'm stuck: ")
     if things:
         t = things[0]; title, prompt = FOLLOW.get(t["kind"], FOLLOW["build"])
-        add("follow:" + t["kind"], title, f"You made \"{t['title'][:70]}\" {_ago(t['at'], now)}.", prompt=prompt)
+        add("follow:" + t["kind"], title, f"You made \"{clip(t['title'], 70)}\" {_ago(t['at'], now)}.", prompt=prompt)
     if research and not any(t["kind"] == "deck" for t in things[:3]):
         r = research[0]; add("research_deck", "Turn your research into a slide deck", f"Your research on \"{str(r.get('question') or '')[:60]}\" finished.", prompt=f"make a slide deck about {str(r.get('question') or '')[:140]}")
     if offer and not has_kit:
