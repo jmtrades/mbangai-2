@@ -1209,7 +1209,7 @@ def buyers_overview(u=Depends(OWNER), fresh: bool = False):
                 if t["status"] == "active":
                     # Read each tenant once. Older workspaces may predate login or usage tracking.
                     with db.snapshot():
-                        users = db.q("SELECT COUNT(*) AS users, MAX(last_login) AS last_login FROM users WHERE demo=0", one=True) if any(
+                        users = db.q("SELECT COUNT(*) AS users, (SELECT MAX(last_login) t FROM users WHERE demo=0) AS last_login FROM users WHERE demo=0", one=True) if any(
                             col["name"] == "last_login" for col in db.q("SELECT name FROM pragma_table_info('users')")
                         ) else db.q("SELECT COUNT(*) AS users FROM users WHERE demo=0", one=True)
                         r["users"] = users["users"]

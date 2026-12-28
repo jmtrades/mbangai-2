@@ -37,7 +37,13 @@ const plainWords = (s?: string | null) => dropInternal(s ?? "")
   .replace(/\bHis material\b/g, "Your material").replace(/\bhis material\b/g, "your material")
   .replace(/\bHis only\b/g, "The only").replace(/\bhis only\b/g, "the only")
   .replace(/\b(from )?his SOPs\b/g, "$1the playbook").replace(/\bHis SOPs\b/g, "The playbook");
-export const neutral = (s?: string | null) => scrub(plainWords(s));
+// Source-aware attribution retains its internal label. Resolve old nouns
+// when rendering the final member copy, after the staff name substitution.
+export const displayCopy = (s: string) => s
+  .replace(/\bask the programme\b/gi, "Ask the team")
+  .replace(/\bprogrammes\b/gi, "offers")
+  .replace(/\bprogramme\b/gi, "offer");
+export const neutral = (s?: string | null) => displayCopy(scrub(plainWords(s)));
 /** Owner instance only: "MBang's method" stays as written there. The product name "MBang AI" survives the scrub in every workspace
     (NAME above), so buyer tenants also read the product name; every other mention of the person is still scrubbed. `owner` is true for
     students and programme members too, so a screen also says whether it may name a source (useStaffSources). Where it may not, it is "the team". */
@@ -87,7 +93,7 @@ export const neutralFor = (s: string | undefined | null, owner: boolean, sources
   if (!owner) return neutral(s);
   let t = s ?? "";
   for (const [rx, tok] of KEEP) t = t.replace(rx, tok);
-  return scrubAs(plainWords(t), sources ? "the approach" : "the team").replace(/\u0001A\u0001/g, "MBang AI").replace(/\u0001M\u0001/g, "MBang's method");
+  return scrubAs(plainWords(t), sources ? "the programme" : "the team").replace(/\u0001A\u0001/g, "MBang AI").replace(/\u0001M\u0001/g, "MBang's method");
 };
 
 // Stored drafts may contain a legacy status as the first line of the answer.
