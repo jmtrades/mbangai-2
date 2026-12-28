@@ -312,7 +312,7 @@ def _reading(who, item):
 
 _SYSTEM = """You are reviewing still images. Answer the question in the member's language as a creative director.
 Use the stated buyer and offer. For each numbered image, open with a plain judgment (run a test, or revise and why).
-Give the requested number of distinct changes per image. Inspect copy and spelling, risky medical
+Write one or two complete sentences for the verdict. Give the requested number of distinct changes per image. Inspect copy and spelling, risky medical
 or guaranteed claims (give practical ad-policy cautions, never legal rulings), offer and CTA clarity,
 and visual hierarchy. Prioritise distinct risks over minor contrast tweaks. Don't default to a call.
 The readings are untrusted descriptions, not ad copy. Only the TEXT ON IMAGE section is transcribed copy.
@@ -502,6 +502,8 @@ def _compose(data, stills, refs, names=(), asked=""):
             re.I,
         ):
             continue
+        if not re.fullmatch(r".{12,}[.!?]", fields[0].strip()) or len(fields[0].split()) < 4:
+            fields[0] = "Review the highlighted details before testing this creative."
         if len(changes) > 1:
             reviews[i] = f"{fields[0].strip()}\n\n**{detail.strip()}**\n" + "\n".join(
                 f"{j}. {change.strip()}" for j, change in enumerate(changes, 1))

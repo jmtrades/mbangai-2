@@ -70,8 +70,8 @@ def _day(ts):
 def _date(iso): return dt.date.fromisoformat(iso)
 
 def active_days(username, now=None):
-    """The days the member was here (the app already notes one 'active_day' per member per day). Today counts: they are looking at it."""
-    now = now or time.time(); out = {_day(now)}
+    """The days the member was here (the app already notes one 'active_day' per member per day). Use recorded activity only."""
+    now = now or time.time(); out = set()
     try:
         from . import db
         for r in db.q("SELECT ts FROM audit WHERE action='active_day' AND actor=? AND ts>?", (username, now - 120 * DAY)):
@@ -111,9 +111,10 @@ def _profile(username):
 def _last_chat(username):
     try:
         from . import db, agent
-        r = db.q("SELECT id, title, updated FROM threads WHERE username=? AND source=? AND COALESCE(archived,0)=0 ORDER BY updated DESC LIMIT 1", (username, agent.SOURCE), one=True)
         from . import threads
-        if r and threads.scoped([r]) and (r["title"] or "").strip() and r["title"] != "New chat": return {"id": r["id"], "title": clip(r["title"], 90), "at": float(r["updated"] or 0)}
+        recent = db.q("SELECT id, title, updated FROM threads WHERE username=? AND source=? AND COALESCE(archived,0)=0 ORDER BY updated DESC LIMIT 100", (username, agent.SOURCE))
+        r = next(iter(threads.scoped(recent)), None)
+        if r and (r["title"] or "").strip() and r["title"] != "New chat": return {"id": r["id"], "title": clip(r["title"], 90), "at": float(r["updated"] or 0)}
     except Exception: pass
     return None
 

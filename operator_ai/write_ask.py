@@ -71,6 +71,10 @@ _QUOTED = re.compile(r"[\"“”«„]([^\"“”«»„\n]{4,160})[\"”“»]"
 
 def short_ask(text):
     """asked_count() when the pieces are one line each (hooks, headlines, captions), else None: the reply is those lines and nothing else."""
+    from .short_advice import REQUEST
+    cold = REQUEST.search(text)
+    if cold and "cold" in cold[2].casefold() and not re.search(r"(?i)playbook|sequence", text):
+        return int(cold[1]), cold[3], "opener" if cold[3].lower()=="openers" else cold[3][:-1]
     n = asked_count(text)
     return n if n and n[2] in SHORT and 1 <= n[0] <= 20 else None
 

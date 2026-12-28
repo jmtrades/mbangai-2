@@ -14,6 +14,15 @@ def _t(tid, u):
     try: return agent.get_thread(tid, u)
     except PermissionError: raise HTTPException(404, "not found")
 
+@router.get("/api/mbang/agent/activity-day")
+def workspace_day(u=Depends(R("mbang"))):
+    if u["role"] != "owner":
+        raise HTTPException(403, "Owner access required.")
+    since = time.time() - 86400
+    return {"turns":agent.db.q("SELECT COUNT(*) AS n FROM messages WHERE role='user' AND created>?", (since,),one=True)["n"],
+            "runs":agent.db.q("SELECT COUNT(*) AS n FROM runs WHERE started>?", (since,),one=True)["n"]}
+
+
 @router.get("/api/mbang/agent/hello")
 def hello(u=Depends(R("mbang"))):
     prof = member_context.profile(u["username"])
@@ -71,7 +80,16 @@ def threads_new(request: Request, p: dict = Body(default={}), u=Depends(R("mbang
 @router.get("/api/mbang/agent/threads/{tid}")
 def thread_get(tid: int, u=Depends(R("mbang"))):
     t = _t(tid, u)
-    return {"id": t["id"], "title": t["title"], "for_client": agent.for_client(tid, u), "messages": agent.thread_messages(tid)}
+    client_id = agent._for_read(tid)
+    active = agent.for_client(tid, u)
+    messages = agent.thread_messages(tid)
+    if not active:
+        from . import client_memory
+        ids = {m.get("meta",{}).get("chat_client") for m in messages}
+        removed = any(cid and not client_memory.get(u, cid) for cid in ids | {client_id})
+    else:
+        removed = False
+    return {"id": t["id"], "title": t["title"], "client_removed":removed, "for_client":active, "messages": messages}
 
 @router.post("/api/mbang/agent/threads/archive")
 def threads_bulk_archive(p: dict = Body(...), u=Depends(R("mbang"))):
@@ -364,8 +382,8 @@ def memory_delete_kind(kind: str, u=Depends(R("mbang"))):
     return {"removed": MM.delete_all(u["username"], None if kind == "everything" else [kind])}
 
 @router.get("/api/mbang/agent/library")
-def library(u=Depends(R("mbang"))):
-    return {"items": agent.library(u)}
+def library(u=Depends(R("mbang")), client_id: str = ""):
+    return {"items": agent.library(u,client_id=client_id or None)}
 
 # ---------------- ad video cuts (plan is free; render spends one Higgsfield job per shot, owner only) ----------------
 @router.get("/api/mbang/agent/cuts/{cid}")
@@ -459,7 +477,8 @@ def _clean_name(x, n=60):
 def thread_patch(tid: int, p: dict = Body(...), u=Depends(R("mbang"))):
     _t(tid, u)
     if "title" in p:
-        title = agent.scrub(str(p["title"] or "")).strip()[:120]
+        from .display_clip import clip
+        title = clip(agent.scrub(str(p["title"] or "")).strip(),120)
         if not title: raise HTTPException(400, "Give the chat a name.")
         agent.db.x("UPDATE threads SET title=? WHERE id=?", (title, tid))
     if "project" in p:

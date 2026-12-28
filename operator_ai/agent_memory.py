@@ -155,7 +155,13 @@ def scoped(block, text):
     if not b.strip(): return b
     t = str(text or "")
     try:
-        rules = "\n".join(line for line in b.splitlines() if "MEMBER RULES" in line or "[goal]" in line or "[preference]" in line)
+        protected = []
+        standing = False
+        for line in b.splitlines():
+            if line.startswith("MEMBER RULES"): standing = True
+            elif line and not line.startswith("- "): standing = False
+            if standing or "[goal]" in line or "[preference]" in line: protected.append(line)
+        rules = "\n".join(protected)
         if _ACCOUNT_Q.search(t) and len(t) < 300: return rules
         low = b.lower()
         for m in _OTHER_BIZ.finditer(t):

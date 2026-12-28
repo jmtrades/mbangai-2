@@ -30,7 +30,7 @@ export default function Live(_: { me: Me; go: (k: string) => void }) {
       <PageHeader title="Live (owner)" subtitle={<>Your own outreach data, read from files on this server: the lead tracker, the send log, the dossiers and the Skool log. It names real people, so it is owner only and never appears in the pitch, screenshots, student views or MCP tools. Read-only: nothing here queues or sends. <LiveBadge className="ml-1 align-middle" /></>}
         actions={s.data?.status ? <Badge tone={s.data.connected ? (s.data.status === "connected" ? "ok" : "warn") : "neutral"}>{s.data.status === "connected" ? "Connected" : s.data.status === "partly connected" ? "Partly connected" : "Not connected"}</Badge> : undefined} />
       {s.data?.paused && <div className="mb-4 rounded-[12px] px-3 py-2 text-[12.5px] ring-1 ring-[var(--warn)]">DM pause is on. Nothing should be sent until it is cleared.</div>}
-      {off && <div role="note" data-testid="live-not-connected" className="mb-4 border-l-2 border-warn py-1 pl-4 text-[13px]"><span className="font-medium">Not connected.</span> <span className="text-muted-foreground">{s.data?.status_note ?? "None of your data files is on this server yet, so there is nothing to show."}</span></div>}
+      {off && <div role="note" data-testid="live-not-connected" className="mb-4 border-l-2 border-warn py-1 pl-4 text-[13px]"><span className="font-medium">Not connected.</span> <span className="text-muted-foreground">{s.data?.status_note?.replace(/^Not connected[:. ]*/i, "") ?? "None of your data files is on this server yet, so there is nothing to show."}</span></div>}
       <Tabs className="mb-4" value={tab} onChange={setTab} items={off ? [["overview", "Overview"], ["logins", "Logins needed"]] : [["overview", "Overview"], ["prospects", "Prospects"], ["diagnostic", "Diagnostic"], ["rescue", "Lead rescue"], ["audit", "Send audit"], ["logins", "Logins needed"]]} />
       {s.error !== undefined && <ErrorBox error={s.error} />}
       {tab === "overview" && (s.loading ? <Skeleton className="h-40" /> : s.data && (off ? <NotConnected d={s.data} /> : <Overview d={s.data} />))}
@@ -48,8 +48,8 @@ function NotConnected({ d }: { d: Summary }) {
     <div className="grid gap-4 lg:grid-cols-2">
       <Card><CardHeader title="Data sources" subtitle="Each one is a file on this server. None is there yet, so no numbers are shown." />
         <ul className="grid gap-1.5 text-[12.5px]">{d.sources.map((x) => <li key={x.key} className="flex justify-between gap-2"><span>{SRC[x.key] ?? lab(x.key)}</span><span className="text-muted-foreground">Not connected</span></li>)}</ul></Card>
-      <Card><CardHeader title="Knowledge base (real content)" subtitle="Third-party material is licence_pending and source_unconfirmed." />
-        <ul className="grid gap-1.5 text-[12.5px]">{d.kb.map((x) => <li key={x.corpus} className="flex justify-between gap-2"><span>{x.corpus} <Badge>{x.licence}</Badge></span><span className="tabular-nums text-muted-foreground">{x.live} live / {x.ok} ingested</span></li>)}</ul></Card>
+      <Card><CardHeader title="Knowledge base (real content)" subtitle="Third-party material is awaiting licence and source checks." />
+        <ul className="grid gap-1.5 text-[12.5px]">{d.kb.map((x) => <li key={x.corpus} className="flex justify-between gap-2"><span>{x.corpus} <Badge>{String(x.licence).replace(/pending_junior_decision/g, "Awaiting owner review").replace(/_/g," ")}</Badge></span><span className="tabular-nums text-muted-foreground">{x.live} live / {x.ok} ingested</span></li>)}</ul></Card>
     </div>
   );
 }
@@ -65,8 +65,8 @@ function Overview({ d }: { d: Summary }) {
           <Stat label="conversion %" value={String(sk.conversion_pct ?? "-")} /><Stat label="engagement %" value={String(sk.engagement_pct ?? "-")} /><Stat label="MRR" value={String(sk.mrr ?? "-")} /></div> : <Empty title="No Skool readings" />}</Card>
       <Card><CardHeader title="Sources" subtitle="Read at request time; never copied." />
         <ul className="grid gap-1.5 text-[12.5px]">{d.sources.map((x) => <li key={x.key} className="flex justify-between gap-2"><span>{SRC[x.key] ?? lab(x.key)}</span><span className="text-muted-foreground">{x.exists ? `${x.rows} rows · ${x.updated}` : "Not connected"}</span></li>)}</ul></Card>
-      <Card><CardHeader title="Knowledge base (real content)" subtitle="Third-party material is licence_pending and source_unconfirmed." />
-        <ul className="grid gap-1.5 text-[12.5px]">{d.kb.map((x) => <li key={x.corpus} className="flex justify-between gap-2"><span>{x.corpus} <Badge>{x.licence}</Badge></span><span className="tabular-nums text-muted-foreground">{x.live} live / {x.ok} ingested</span></li>)}</ul></Card>
+      <Card><CardHeader title="Knowledge base (real content)" subtitle="Third-party material is awaiting licence and source checks." />
+        <ul className="grid gap-1.5 text-[12.5px]">{d.kb.map((x) => <li key={x.corpus} className="flex justify-between gap-2"><span>{x.corpus} <Badge>{String(x.licence).replace(/pending_junior_decision/g, "Awaiting owner review").replace(/_/g," ")}</Badge></span><span className="tabular-nums text-muted-foreground">{x.live} live / {x.ok} ingested</span></li>)}</ul></Card>
     </div>
   );
 }

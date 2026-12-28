@@ -470,12 +470,13 @@ def task_prompt(text):
 def extract(text, user=None):
     """[(kind, text, key)] picked up from what the member said about themselves. Questions and requests are skipped."""
     out = []
-    if not text or len(text) > 4000 or scenario(text) or task_prompt(text): return out
+    if not text or len(text) > 4000 or scenario(text) or _TASK_LABEL.match(text): return out
     if re.search(r"(?i)\b(?:out of ideas|brainstorm(?:ing)?|(?:I am|I'm|we are|we're|team is) stuck)\b|(?:^|[,.!]\s*)help\b", text):
         return out
     from .chat_capture import facts
     structured = facts(text)
     out.extend(("preference" if k.startswith("pref:") else "fact", v, k) for k,v in structured.items())
+    if task_prompt(text): return out
     style_only = None
     for s in _sentences(text):
         if structured and facts(s): continue
@@ -545,6 +546,7 @@ def _summary(turn):
     who = (getattr(turn, "user", None) or {}).get("username")
     saved = [r["text"] for r in list_(who, MEMBER_SAID, 200)] if who else []
     reply = _clean(_their_figures(member_face.presentation(turn.text or ""), us + saved), 480)
+    reply = re.sub(r"(?i)\b(?:Takeaways|General best practice|General advice)\s*:\s*[;:.]*\s*", "", reply).strip()
     d = time.strftime("%d %b %Y", time.localtime())
     s = f"Chat \"{_clean(title, 60)}\" ({d}, {len(us)} message{'s' if len(us) != 1 else ''} from you): you asked \"{first}\""
     if last and last != first: s += f"; latest: \"{last}\""

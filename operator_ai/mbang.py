@@ -212,6 +212,8 @@ def route_rules(text):
     if not sc: return [], "none"
     # disambiguate the loosest keywords
     if "media_buying" in sc and "ads" in sc and not re.search(r"media|campaign|budget|scal|spend|structure|kill", t): sc.pop("media_buying")
+    if re.match(r"(?:my|our|we|i)\b",t) and not re.search(r"\b(?:build|plan|design|create|make|draft|test|launch|set up)\b",t):
+        sc.pop("media_buying",None)
     if "ads" in sc and "media_buying" in sc and sc["media_buying"] >= 2 and not re.search(r"\b(ad copy|creative|hook|angle|write|make me (?:an|some|\d+) ads?)\b", t): sc.pop("ads")
     if "hiring" in sc and "sales_call" in sc and not re.search(r"hire|hiring|recruit|team", t): sc.pop("hiring")
     if "copy" in sc and len(sc) > 1 and not re.search(r"copy|headline|sales page|email", t): sc.pop("copy")
@@ -1134,6 +1136,8 @@ def practice_build(d, request):
         return _practice_build(d, request)
 
 def _practice_build(d, request):
+    if re.search(r"\bgoogle ads?\b", request or "", re.I):
+        return {"note":"Google Ads draft only. Review search terms, negative keywords, conversion tracking and the budget before approval."}
     from .adapters.ads import MockAdsAdapter
     ad = MockAdsAdapter(account_id="act_PRACTICE_MBANGAI", seed=False)
     c = d.get("campaign") if isinstance(d.get("campaign"), dict) else {}
@@ -1262,6 +1266,8 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
             from . import sample_scope
             if sample_scope.visible("deliv", previous["id"]):
                 return previous["id"]
+    if meta.get("ai") is False:
+        md = md.replace("AI-generated draft by MBang AI.", "Template draft.")
     did = db.x("INSERT INTO deliverables(owner,skill,title,request,markdown,sources,meta,run_id,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",
                (owner, skill, title[:160], request[:2000], md, json.dumps(src)[:60000], _meta_json(meta), run_id, time.time(), int(demo)))
     from . import sample_scope; sample_scope.own("deliv", did)
@@ -1308,7 +1314,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
     for k in ks:
         sk = BY[k]; plan += [f"{sk['title']}: pull the playbook (SOPs + lessons)", f"{sk['title']}: write the deliverable"]
         if k in showwork.SKILLS: plan += [f"{sk['title']}: research the client and market", f"{sk['title']}: pick the angle"]
-        if k == "media_buying": plan.append("Media buying: build a PRACTICE campaign (paused, practice account)")
+        if k == "media_buying" and not re.search(r"\bgoogle ads?\b", text, re.I): plan.append("Media buying: build a PRACTICE campaign (paused, practice account)")
         if sk.get("outbound"): plan.append(f"{sk['title']}: queue outward messages for your approval")
     plan += ["Check citations, claims and voice", "Save to Deliverables"]
     r.trace["plan"] = [{"step": member_step(p), "status": "done" if i == 0 else "todo"} for i, p in enumerate(plan)]; r._save()
@@ -1359,7 +1365,13 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
             d, meta["voice"] = voice_gate.gate_doc(d, seed=len(text) + i)
             v = meta["voice"]
             if v.get("score") is not None: r.note(f"Voice check: {v['score']:g}/10" + (f", rewritten to {v['final']:g}/10" if v.get("rewritten") else "") + f" (bar {voice_gate.BAR:g}).")
-        if k == "media_buying":
+        if k == "media_buying" and re.search(r"\bgoogle ads?\b", text, re.I):
+            d = {"title":"Google Ads search plan", "sections":[
+                {"heading":"Search intent", "body":"Group closely related queries by intent. Separate brand searches from discovery and review negative keywords."},
+                {"heading":"Budget", "body":"Confirm the daily cap before launch. Run a small search test and check conversion tracking before increasing spend."},
+                {"heading":"Review", "body":"Compare cost per qualified enquiry by search term. No campaign was created."}]}
+            meta["ai"] = False
+        elif k == "media_buying":
             meta["practice_build"] = r.tool("mock_ads.build_practice_campaign", {"account": "act_PRACTICE_MBANGAI"}, lambda d=d: practice_build(d, text), plan_idx=i,
                                             summarize=lambda b: {"adsets": len(b["adsets"]), "status": "PAUSED"}); i += 1
         if k == "client_plan": d = _fix_plan(d, text)

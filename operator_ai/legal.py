@@ -460,7 +460,7 @@ def terms():
 <h2>The service</h2><p>MBang AI drafts content, analyses results and, when you connect your own accounts and approve, takes actions in them (for example launching or pausing ads). You stay responsible for your accounts, your ad spend, your content and compliance with each platform's policies.</p>
 <h2>Accounts and eligibility</h2><p>You must be 18 or over and using MBang AI for a business. Keep your login safe; you are responsible for what happens in your workspace.</p>
 <h2>Your content</h2><p>You own what you put in and what the app makes for you. You give us permission to store and process it only to run the service for you.</p>
-<h2>AI output</h2><p>AI output can be wrong. Review everything before you publish, send or rely on it. Coaching answers are grounded in the programme's method where it covers your question and say so when it doesn't; they are not the words of any real person. See the <a href='/ai-disclaimer'>AI Disclaimer</a>.</p>
+<h2>AI output</h2><p>AI output can be wrong. Review everything before you publish, send or rely on it. Coaching answers are grounded in the available guidance where it covers your question and say so when it doesn't; they are not the words of any real person. See the <a href='/ai-disclaimer'>AI Disclaimer</a>.</p>
 <h2>Approvals and spend</h2><p>Actions that send messages, publish, or spend money wait for your approval, unless you turn on a standing permission with a cap you set. You are responsible for what you approve. You can switch any connection off or disconnect it at any time.</p>
 <h2>No guarantees of results</h2><p>We make no income claims. We don't promise any income, sales, leads or advertising results.</p>
 <h2>Acceptable use</h2><p>Follow the <a href='/acceptable-use'>Acceptable Use Policy</a>. Don't use the service to send spam, impersonate anyone, mislead people, break the law or breach any connected platform's terms.</p>
@@ -533,7 +533,7 @@ def acceptable_use():
     return _page("Acceptable Use Policy", f"""
 <p>You may not use MBang AI, or pages and messages made with it, to:</p>
 <ul><li>send spam or unsolicited bulk messages, or message people who haven't agreed to hear from you;</li>
-<li>impersonate any real person or business, including the people who teach the programme, in copy, voice, images, video or sender name;</li>
+<li>impersonate any real person or business, including the people who provide training, in copy, voice, images, video or sender name;</li>
 <li>use anyone's likeness (face or voice) without their recorded consent;</li>
 <li>publish fake testimonials, invented results, income claims, fake reviews, fake scarcity or countdown timers that don't point at a real deadline;</li>
 <li>scrape websites in breach of their terms or robots.txt, or log in to other people's accounts;</li>
@@ -570,7 +570,7 @@ def ai_disclaimer():
 <h2>No promised results</h2><p>We make no income claims. Suggestions about ads, offers, funnels or sales are ideas to test, not a promise of income, leads or results.</p>
 <h2>You review before anything goes out</h2><p>Messages, posts, published pages and ad spend wait for your approval unless you turn on a standing permission with a cap you set. You are responsible for what you approve and publish, and for following the rules of each platform you use.</p>
 <h2>Results and earnings</h2><p>Any figure, forecast or example in the app is an illustration, not a promise of income, leads, sales or advertising results. Past results, including anyone else's, do not predict yours. See also the <a href='/terms'>Terms of Service</a>.</p>
-<h2>Not a real person</h2><p>Coaching answers, voices and avatars are generated. They are not the words or likeness of any real person, and the app doesn't impersonate anyone. Answers cite programme material where it exists and say so when they have no source.</p>
+<h2>Not a real person</h2><p>Coaching answers, voices and avatars are generated. They are not the words or likeness of any real person, and the app doesn't impersonate anyone. Check important details before relying on an answer.</p>
 <h2>Your data</h2><p>What you type and upload is sent to the AI providers listed in the <a href='/privacy'>Privacy Policy</a> only to produce your results. It isn't used to advertise to you.</p>
 <p>Questions: {_contact()}</p>""", "ai-disclaimer", "MBang AI is an AI assistant, not a person. Check important answers before you act; nothing is sent without your approval.")
 

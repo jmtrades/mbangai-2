@@ -29,7 +29,7 @@ def dismiss(sid: str, u=Depends(R("office"))):
     if not re.fullmatch(r"[0-9a-f]{10}", sid): raise HTTPException(400, "bad id")
     return office.dismiss(u, sid)
 @router.get("/usage")
-def usage(days: int = 30, u=Depends(R("office"))): return office.usage_breakdown(days)
+def usage(days: int = 30, u=Depends(R("usage"))): return office.usage_breakdown(days)
 
 # ---- playbooks + what I remember
 @router.get("/playbooks")

@@ -156,7 +156,7 @@ def wants_funnel(text):
     return build_intent.asks(t, r"vsls?|video sales letters?", r"funnels?|pages?|sites?|websites?|landing")   # B3: the verb has to act on the funnel, not on a headline for it
 
 FIELDS = [
-    {"key": "offer", "q": 1, "label": "What do you sell?", "ph": "e.g. a 12-week 1:1 fat-loss coaching programme", "required": True},
+    {"key": "offer", "q": 1, "label": "What do you sell?", "ph": "e.g. a 12-week 1:1 fat-loss coaching offer", "required": True},
     {"key": "price", "q": 1, "label": "What does it cost?", "ph": "e.g. £3,000", "required": True},
     {"key": "who", "q": 1, "label": "Who is it for?", "ph": "e.g. busy dads over 35", "required": True},
     {"key": "result", "q": 1, "label": "What result do they get?", "ph": "e.g. lose 10 kg and keep it off", "required": True},
@@ -230,7 +230,7 @@ def _business(value):
     from . import name_scrub
     from .member_memory import _secret
     if not isinstance(value, str) or not value.strip() or _secret(value): return ""
-    value = re.sub(r"^DEMO(?:\s*[-:–]\s*|\s+|$)", "", value.strip())
+    value = value.strip()
     if len(value) > 48 or re.search(r"[/<>@]|https?:|www\.", value, re.I): return ""
     if not value or name_scrub.scrub(value) != value or REAL_PERSON.search(value): return ""
     if sites.descriptor(value, strict=True): return ""   # v5 P1-6: "B2B" says who it is for; it is nobody's business name
@@ -494,7 +494,7 @@ def rules_copy(a, brand):
     demo = lesson(a.get("offer"), a.get("mechanism"), a.get("who"), a.get("result"))
     if demo and a.get("pain"):
         return _lesson_copy(a, brand, demo)
-    offer, who, result = a.get("offer") or "my programme", a.get("who") or "people like you", a.get("result") or "the result you want"
+    offer, who, result = a.get("offer") or "my offer", a.get("who") or "people like you", a.get("result") or "the result you want"
     price, mech, tf = a.get("price") or "", a.get("mechanism") or "", a.get("timeframe") or ""
     not_for = a.get("not_for") or f"people looking for a quick fix or someone to do it all for them"
     r = _res(result)
@@ -523,7 +523,7 @@ def rules_copy(a, brand):
     return {
         "headlines": [h1, h2, h3], "headline": h1, "sub": sub, "eyebrow": f"For {who}",
         "chapters": [f"Where to begin with {offer}", "How it works, step by step", "What you get and what it costs", "Who it's for (and who it isn't)"],
-        "bullets": [f"A clear plan to {r}", "What to stop doing straight away", "How the programme works week by week", "Exactly what happens on the call"],
+        "bullets": [f"A clear plan to {r}", "What to stop doing straight away", "How the offer works week by week", "Exactly what happens on the call"],
         "for": [f"{_cap(who)} who want to {r}", "You can make time each week to do the work", "You want a plan, not more information"],
         "not_for": [_cap(not_for)] + (["Anyone after a quick fix"] if "quick fix" not in not_for.lower() else []) + ["Anyone not ready to start in the next 90 days"],
         "letter": [{"h": "Is this for you?", "p": f"If you're one of the {who} who wants to {r}, this page is for you. It shows how it works, who it's for, and how to get started."},
@@ -586,7 +586,20 @@ def ai_copy(a, brand, ground_notes):
                         json_mode=True, max_tokens=4200, temperature=0.45)
     except Exception as ex:
         print("vslfunnel ai_copy failed:", type(ex).__name__, str(ex)[:120]); return None
-    return j if isinstance(j, dict) and j.get("headlines") else None
+    if not isinstance(j, dict) or not j.get("headlines") or unsupported_copy(json.dumps(j, ensure_ascii=False), a):
+        return None
+    from . import member_face
+    def clean(value):
+        if isinstance(value, dict): return {k:clean(v) for k,v in value.items()}
+        if isinstance(value, list): return [clean(v) for v in value]
+        return member_face.scrub(value)
+    return clean(j)
+
+
+def unsupported_copy(text, facts):
+    known = json.dumps(facts, ensure_ascii=False, default=str).casefold()
+    risk = re.compile(r"\b(?:you pay nothing|money.back guarantee|we guarantee|guaranteed results|weekly calls|every (?:\w+ )?weeks?|(?:dozens of|\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve) (?:(?:focused|coaching|weekly|private|UK|business|group) ){0,3}(?:sessions?|calls?|clients|leaders|customers))\b|[£$€][\d,.]+[km]?",re.I)
+    return any(m[0].rstrip(".,").casefold() not in known for m in risk.finditer(text))
 
 def _merge_ai(base, j, c):
     """Take each AI field only if it survives the scrub; otherwise keep the rules version."""
@@ -777,7 +790,7 @@ def build(user, a, thread_id=None):
 def build_for(user, text, thread_id=None, fallback_offer=""):
     """webrun: the Start/Ask and goals entry point. One call builds the full done-for-you VSL funnel (a private preview until the member approves it)."""
     a = merge_answers(text or "", prefill(user, text or ""))
-    if not a.get("offer"): a["offer"] = _plain(fallback_offer or "your coaching programme", 160)
+    if not a.get("offer"): a["offer"] = _plain(fallback_offer or "your coaching offer", 160)
     from . import paused_builds   # billed at funnel_build; raises paused_builds.BuildPaused at 0 credits (answers kept)
     if paused_builds.needs_confirm("funnel_build"):   # charged workspace: waits for Go ahead (NeedsConfirm is a BuildPaused)
         raise paused_builds.NeedsConfirm(paused_builds.request_confirm("funnel_build", user, a, thread_id=thread_id))
@@ -1008,7 +1021,7 @@ def _shell(m, ctx, title, body, cta=None, events=("PageView",)):
     sticky = f'<div class="sticky"><a class="btn" href="{e(cta[1])}">{e(cta[0])}</a></div>' if cta else ""
     earn = MONEY.search(c.get("result") or "") is not None
     disc = ("Results vary from person to person and depend on your effort and circumstances; nothing on this page is a promise of any result" +
-            (" or income" if earn else "") + ". " + ("Page copy drafted with AI and approved by the business. " if m.get("ai") and (not live or _ai_footer()) else "") +
+            (" or income" if earn else "") + ". " + ("Page copy drafted with AI and approved by the business. " if live and m.get("ai") and _ai_footer() else ("Draft preview — not yet approved by the business. " if not live else "")) +
             f"Your details are only used by {e(c['brand'])} to contact you about your application.")
     allowed, eids = tracked_events(m, ctx, events)
     if ctx.get("fired") is not None: ctx["fired"].extend(allowed)
@@ -1080,7 +1093,7 @@ def proof_slot(m):
 PRICE_NOTE = "Review what’s included before you apply."
 def _offer_line(c):
     p = c.get("price")
-    return f'{e(c.get("offer") or "The programme")} · {e(p)}' if p else ""
+    return f'{e(c.get("offer") or "The offer")} · {e(p)}' if p else ""
 
 def _not_recorded(m, ctx):
     guide = ""
@@ -1090,7 +1103,7 @@ def _not_recorded(m, ctx):
         guide = ("<details><summary>Recording guide</summary>Upload your own video, "
                  f"none is generated for you.<ol>{chapters}</ol></details>")
     return ('<section><div class="wrap narrow"><div class="ph" data-video-state="not-recorded">'
-            '<b>Video not recorded yet</b><p>Read the details below or come back to watch the video.</p>'
+            '<b>Video not recorded yet</b><p>Read the details above or come back to watch the video.</p>'
             f'{guide}</div></div></section>')
 
 def render_page(m, page, ctx):
@@ -1146,7 +1159,7 @@ def _questions(c):
         {"n": 2, "key": "q2", "label": q.get("q2") or f"Are you one of the {c.get('who')}?", "opts": Q2_OPTS},
         {"n": 3, "key": "q3", "label": q.get("q3") or "What's your biggest challenge right now?", "text": True},
         {"n": 4, "key": "q4", "label": "When are you looking to get started?", "opts": Q4_OPTS},
-        {"n": 5, "key": "q5", "label": f"{_cap(c.get('offer') or 'The programme')} is {price}. If it's the right fit, are you able to invest at that level now?", "opts": Q5_OPTS},
+        {"n": 5, "key": "q5", "label": f"{_cap(c.get('offer') or 'The offer')} is {price}. If it's the right fit, are you able to invest at that level now?", "opts": Q5_OPTS},
         {"n": 6, "key": "q6", "label": q.get("q6") or "Can you commit a few hours a week to this?", "opts": ["Yes", "Probably, I'd need to plan it", "Not at the moment"], "optional": True},
     ]
 
@@ -1628,7 +1641,7 @@ def ics(m, lead):
     body = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//funnel//EN\r\nMETHOD:REQUEST\r\nBEGIN:VEVENT\r\n"
             f"UID:{lead['token']}@{m['slug']}\r\nDTSTAMP:{dt.datetime.now(dt.timezone.utc).strftime(f)}\r\nDTSTART:{st.strftime(f)}\r\nDTEND:{en.strftime(f)}\r\n"
             + ("STATUS:CONFIRMED\r\n" if truth["booked"] else "STATUS:TENTATIVE\r\nX-OPERATOR-BOOKING-STATE:owner_reported\r\n") +
-            f"SUMMARY:Call with {esc(c['brand'])}\r\nDESCRIPTION:Your call about {esc(c.get('offer') or 'the programme')}."
+            f"SUMMARY:Call with {esc(c['brand'])}\r\nDESCRIPTION:Your call about {esc(c.get('offer') or 'the offer')}."
             + ("" if truth["booked"] else " Time arranged with the team directly; not confirmed by a calendar provider.") + "\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
     return Response(body, media_type="text/calendar", headers=hdr)
 
@@ -1760,6 +1773,9 @@ def fidelity(m, others=None):
     except Exception:
         pv = None
     issues = [f"structure: {k}" for k, v in st.items() if not v]
+    copy_text = _all_text(m)
+    if unsupported_copy(copy_text, {**member_facts(m), **(m.get("intake") or {})}) or re.search(r"\bprogrammes?\b", copy_text, re.I):
+        issues.append("Check the wording and confirm all claims before publishing.")
     if not price: issues.append("price not supplied: the SOP says state it upfront; ask the member (never invented)")
     if led["constraints_missing"]: issues.append("ledger constraints missing: " + ", ".join(led["constraints_missing"]))
     if led["generic"]: issues.append("generic: none of the member's own facts (offer, who it's for, business name, price) appear")
@@ -2163,7 +2179,7 @@ def _latest_vslf(user, tid=None):
 def intake_card(pre):
     miss = missing(pre)
     return {"t": "card", "kind": "vsl_intake", "title": "Your VSL funnel: a few quick answers",
-            "intro": "I'll write, build and host the whole funnel on your own link. Only the first part is needed; I'll use sensible defaults for the rest.",
+            "intro": "I'll write, build and host the whole funnel on your own link. Offer, price, audience and result are required; I'll use sensible defaults for the rest.",
             "fields": [{**f, "value": (pre.get(f["key"]) if not isinstance(pre.get(f["key"]), (list, dict)) else "") or ""} for f in FIELDS], "missing": miss,
             "submit_header": "VSL funnel answers", "defaults_text": "Use defaults"}
 
@@ -2217,7 +2233,7 @@ def chat_turn(turn, tid, user, text, force=False):
             _set_pending(tid, user, pre)
             turn.emit(intake_card(pre))
             have = [k for k in ("offer", "price", "who", "result") if pre.get(k)]
-            turn.say("Let's build your VSL funnel. I've filled in what I already know" + (f" ({', '.join(have)})" if have else "") +
+            turn.say("Let's build your VSL funnel" + (". I've filled in what I already know" if have else "") + (f" ({', '.join(have)})" if have else "") +
                      ". Check the card, fill in anything missing and tap **Build my funnel**, or just reply here in your own words. Say \"use defaults\" for anything you want me to decide.")
             return True
         if not (ANSWERS_HDR.match(t) or DEFAULTS.match(t) or wants_funnel(t)):

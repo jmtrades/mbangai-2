@@ -3,7 +3,7 @@ import { ASK_API } from "@/lib/brand";
    only exists inside a client workspace, so the owner used to fall back to Home. These read the owner's own data instead. */
 import * as React from "react";
 import { CheckCircle2, Circle } from "lucide-react";
-import { api, type Me } from "@/lib/api";
+import { api, timeLimit, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, LoadingOrSlow, PageHeader, Skeleton, LoadingBlock, ErrorBox, useAsync } from "@/components/ui";
 import { PersonaliseCard } from "@/components/Personalise";
 import { n } from "@/lib/format";
@@ -28,7 +28,7 @@ export function OwnerSetup({ go }: { me: Me; go: (k: string) => void }) {
   const prof = useAsync(() => api<Prof>("/api/profile"), [tick]);
   const kb = useAsync(() => api<Corpus[]>("/api/owner/kb"), []);
   const con = useAsync(() => api<Conn[]>("/api/connectors"), []);
-  const h = useAsync(() => api<Health>("/api/owner/ai-health"), []);
+  const h = useAsync(() => timeLimit(api<Health>("/api/owner/ai-health"), 15000, "Could not load this report. Try again."), []);
   const dl = useAsync(() => api<{ items: { skill: string; practice?: boolean }[] }>(`${ASK_API}/deliverables`), []);
   const built = (dl.data?.items ?? []).filter((x) => !x.practice && (x.skill === "webinar" || x.skill === "ads")).length;
   const p = prof.data; const d = (p?.data ?? {}) as Record<string, unknown>;
@@ -75,7 +75,7 @@ export function OwnerTeam({ go }: { me: Me; go: (k: string) => void }) {
       <div className="grid max-w-[880px] gap-4">
         <Card><CardHeader title="Roles and access" />
           <ul>{roles.map(([r, d]) => <li key={r} className="flex gap-3 border-t border-rule py-2.5 text-[13.5px] first:border-t-0"><span className="w-20 shrink-0 font-medium">{r}</span><span className="text-muted-foreground">{d}</span></li>)}</ul></Card>
-        <Card><CardHeader title="Members and invites" subtitle="Programme members and invites live in the owner console. Invites are drafted for approval, never sent automatically." />
+        <Card><CardHeader title="Members and invites" subtitle="Workspace members and invites live in the owner console. Invites are drafted for approval, never sent automatically." />
           <Button size="sm" onClick={() => go("console")}>Open owner console</Button></Card>
       </div>
     </>
@@ -93,7 +93,7 @@ function plainActivation(a: AiBudget["activation"]): string {
 }
 /** E3 (c0c8e26a): AI state, cap, spend, today's member spend vs the daily cap, and a plain "re-run activation" line when HELD. */
 export function AiBudgetCard() {
-  const b = useAsync(() => api<AiBudget>("/api/ops/ai-budget"), []);
+  const b = useAsync(() => timeLimit(api<AiBudget>("/api/ops/ai-budget"), 15000, "Could not load this report. Try again."), []);
   const d = b.data;
   return <Card className="sm:col-span-2"><CardHeader title="AI spend" subtitle="Real money spent on AI calls. Read-only here: the spending limits are set outside the app." />
     {b.error !== undefined ? <p role="alert" className="text-[13px] text-muted-foreground">Couldn't load the AI spend just now. Refresh the page to try again.</p> : !d ? <LoadingOrSlow label="Loading your AI spend…" className="h-16" onRetry={b.reload} /> : <div data-testid="ai-budget-card">
@@ -112,9 +112,8 @@ export function AiBudgetCard() {
 
 export function OwnerPlan({ go }: { me: Me; go: (k: string) => void }) {
   const s = useAsync(() => api<{ ai_token_budget: number; critique_token_budget: number }>("/api/settings"), []);
-  const h = useAsync(() => api<Health>("/api/owner/ai-health"), []);
-  const runs = useAsync(() => api<{ started: number; llm?: string | null }[]>("/api/runs?limit=200"), []);
-  const day = Date.now() / 1000 - 86400; const today = (runs.data ?? []).filter((r) => r.started > day);
+  const h = useAsync(() => timeLimit(api<Health>("/api/owner/ai-health"), 15000, "Could not load this report. Try again."), []);
+  const runs = useAsync(() => timeLimit(api<{turns:number; runs:number}>(ASK_API+"/agent/activity-day"), 15000, "Could not load activity."), []);
   return (
     <>
       <PageHeader eyebrow="Workspace" title="Plan and usage" subtitle="Your own instance. No card on file and nothing billed from here; client workspaces have their own plan page." />
@@ -124,7 +123,7 @@ export function OwnerPlan({ go }: { me: Me; go: (k: string) => void }) {
             <div className="flex justify-between"><dt>Self-critique AI rewrites</dt><dd className="font-mono">{s.data.critique_token_budget ? `${n(s.data.critique_token_budget)} tokens` : "off (rules checks still run)"}</dd></div></dl> : <Skeleton className="h-12" />}</Card>
         <AiBudgetCard />
         <Card><CardHeader title="Activity" subtitle="Last 24 hours" />
-          <dl className="grid gap-2 text-[13.5px]"><div className="flex justify-between"><dt>Runs in this workspace</dt><dd className="font-mono">{runs.data ? n(today.length) : runs.error !== undefined ? "Couldn't load" : <span role="status" className="font-sans text-muted-foreground">Checking…</span>}</dd></div>
+          <dl className="grid gap-2 text-[13.5px]"><div className="flex justify-between"><dt>Chat turns and build runs · last 24 hours</dt><dd className="font-mono">{runs.data ? n(runs.data.turns) + " turns · " + n(runs.data.runs) + " runs" : runs.error !== undefined ? "Couldn't load" : <span role="status" className="font-sans text-muted-foreground">Checking…</span>}</dd></div>
             <div className="flex justify-between"><dt>AI status</dt><dd>{h.data?.ai.label ?? (h.error !== undefined ? "Couldn't load" : <span role="status" className="text-muted-foreground">Checking…</span>)}</dd></div>
             <p className="text-[12px] text-muted-foreground">Members' credit use is on <button className="underline" onClick={() => go("usage")}>Usage</button>.</p></dl></Card>
         <Card className="sm:col-span-2"><CardHeader title="Client plans" subtitle="Each client workspace has its own Plan and billing page with its plan and limits." />

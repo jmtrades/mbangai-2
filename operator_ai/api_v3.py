@@ -122,7 +122,13 @@ def upload_get(uid: int, u=Depends(R("chat"))):
 @router.get("/api/profile")
 def profile(subject: str = "", u=Depends(R("profile"))):
     s = subject if subject and u["role"] in ("owner", "coach") else u["username"]
-    return {**workers.get_profile(s), "sections": [{"id": a, "title": b, "fields": [{"id": k, "label": l} for k, l in fs]} for a, b, fs in workers.PROFILE]}
+    report = workers.get_profile(s)
+    if s == u["username"]:
+        from .chat_capture import current
+        remembered = {"avatar" if k=="audience" else k for k in current(s)}
+        report["missing"] = [k for k in report["missing"] if k not in remembered]
+        report["filled"] = report["total"] - len(report["missing"])
+    return {**report, "sections": [{"id": a, "title": b, "fields": [{"id": k, "label": l} for k, l in fs]} for a, b, fs in workers.PROFILE]}
 @router.put("/api/profile")
 def put_profile(p: dict = Body(...), u=Depends(R("profile"))):
     subj = V.s(p, "subject", maxlen=120)

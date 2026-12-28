@@ -319,7 +319,7 @@ export function ThreadItem({ t, active, ago, onOpen, onChanged, onDeleted, folde
           className="mx-1.5 my-1 min-w-0 flex-1 rounded-[6px] border border-white/20 bg-white/[0.06] px-2 py-1 text-[13px] text-sidebar-foreground outline-none focus:border-signal" />
       ) : (
         <button onClick={onOpen} onDoubleClick={() => setEdit(true)} className="min-w-0 flex-1 px-3 py-2 text-left">
-          <span className={cn("block truncate text-[13px]", active ? "text-sidebar-foreground" : "text-sidebar-foreground/80")}>{note || t.title || "New chat"}</span>
+          <span title={note || t.title || "New chat"} className={cn("block truncate text-[13px]", active ? "text-sidebar-foreground" : "text-sidebar-foreground/80")}>{note || t.title || "New chat"}</span>
         </button>
       )}
       {!edit && (t.status === "running" ? <Loader2 size={13} className="mr-3 animate-spin text-signal" /> : <span className={cn("mr-3 text-[11px] text-sidebar-muted group-hover:hidden", menu && "hidden")}>{t.shared ? "Shared · " : ""}{ago}</span>)}

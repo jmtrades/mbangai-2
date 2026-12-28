@@ -13,6 +13,8 @@ TZ = ZoneInfo("Europe/London")
 _L = threading.Lock()
 DAY = 86400
 
+from .display_clip import clip
+
 def _real_only(): return "" if db.is_demo_db() else " AND COALESCE(demo,0)=0"
 def _safe(fn, default=None):
     try: return fn()
@@ -284,7 +286,7 @@ def suggestions(user, include_dismissed=False):
         from . import sites
         for s in sites.mine(user)[:5]:
             if not s.get("published") and s.get("kind") != "tool" and now - float(s.get("created") or now) > 2 * DAY and not s.get("submissions"):
-                out.append({"id": _sid("site", s["slug"]), "kind": "funnel", "title": f"Your page \"{s['title'][:60]}\" has no visitors yet", "why": "Built but not shared. Share the link or put ads behind it.",
+                out.append({"id": _sid("site", s["slug"]), "kind": "funnel", "title": f"Your page \"{clip(s['title'],60)}\" has no visitors yet", "why": "Built but not shared. Share the link or put ads behind it.",
                             "href": s["url"], "minutes": 5}); break
     except Exception: pass
     if not include_dismissed:
@@ -300,6 +302,16 @@ def dismiss(user, sid):
 # ======================================================================== usage: where credits went + forecast
 FEATURE = {"tokens": "AI thinking (chat, builds, analysis)", "llm_call": "AI requests", "tool_call": "Agent steps", "browser_page": "Web research (pages read)",
            "media_render": "Video and image renders", "send": "Sends (approved email/SMS)", "api_action": "Connected-app actions", "app_read": "Connected-app reads (free)"}
+
+def feature_label(key):
+    if key in FEATURE: return FEATURE[key]
+    if key == "action:browser_minute": return "Browser time"
+    if re.search("(?i)transcri",key): return "Transcription"
+    if re.search("(?i)kling|higgsfield",key): return "Media generation"
+    if re.search("(?i)grok|claude|openai|gpt|llm",key): return "AI requests"
+    if key.startswith("agent:"): return "Assistant work"
+    return key.replace("_"," ").replace(":"," ").strip().capitalize()
+
 
 def usage_breakdown(days=30):
     from . import credits, usage
@@ -344,7 +356,7 @@ def usage_breakdown(days=30):
         fc = {"daily_rate": round(sum(v for d, v in by_day.items() if d >= time.strftime("%Y-%m-%d", time.gmtime(time.time() - 7 * DAY))) / 7, 1), "days_left": None,
               "runs_out_before_renewal": False, "basis": "this workspace isn't charged; figures show what the same usage would cost a member"}
         extra = {"balance": None, "low": False, "policy": {"topups_expire": False, "allowance_rollover_months": int(credits.config().get("rollover_months") or 0), "text": "This workspace isn't charged credits."}}
-    feats = sorted(({"key": k, "label": FEATURE.get(k, k), "credits": round(v, 1)} for k, v in by_feature.items() if v), key=lambda x: -x["credits"])
+    feats = sorted(({"key": k, "label": feature_label(k), "credits": round(v, 1)} for k, v in by_feature.items() if v), key=lambda x: -x["credits"])
     tot = sum(f["credits"] for f in feats) or 0
     for f in feats: f["share"] = round(f["credits"] / tot * 100, 1) if tot else 0
     return {"charged": charged, "days": days, "total": round(tot, 1), "by_feature": feats,
@@ -1014,7 +1026,7 @@ def chat_turn(turn, text, user, tid=None, _depth=0):
                 ev = (_safe(lambda r=r: json.loads(r["meta"] or "{}"), {}) or {}).get("events") or []
                 steps = [e.get("label") for e in ev if e.get("t") == "step" and e.get("label")]
                 if steps: break
-        name = (m.group(1) or re.sub(r"\s+", " ", ask)[:48]).strip()
+        name = (m.group(1) or clip(re.sub(r"\s+", " ", ask),48)).strip()
         try: pb = add_playbook(user, name, ask, list(dict.fromkeys(steps)), "chat")
         except ValueError as e: turn.say(str(e)); return True
         turn.emit({"t": "card", "kind": "playbook", "playbook": pb})

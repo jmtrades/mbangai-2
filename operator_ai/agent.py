@@ -777,6 +777,9 @@ class Turn:
         finally: _sg.MEMBER_TEXT.reset(tok)
 
     def _finish(self, status="done"):
+        for event in self.events:
+            if event.get("t") == "status" and event.get("text") == "Reading your request":
+                event["text"] = "Complete" if status == "done" else "Stopped"
         for ev in self.events:   # a page published this turn: its full public link is always in the reply, whatever the model wrote
             u = ((ev.get("site") or {}).get("published") or {}).get("url") if ev.get("t") == "card" and ev.get("kind") == "site" else None
             if u and status == "done" and u not in (self.text or ""): self.say(f"Live link: {u}", pace=False)
@@ -916,7 +919,7 @@ class Turn:
                 run("example_price", _example, reason="price_not_theirs")
                 def _earlier(t):   # "what did we discuss in our last call?": the saved call, or that there is none
                     from . import shared_history as _shh
-                    return _shh.recall(t, own, _shh.calls((getattr(self, "user", None) or {}).get("username"), (member_context.FOR_CLIENT.get() or {}).get("id"))) if _shh.asks_past(own) else t if t.strip() or proof.reason != "history" else _shh.NO_RECORD
+                    return _shh.recall(t, own, _shh.calls((getattr(self, "user", None) or {}).get("username"), member_context.FOR_CLIENT.get())) if _shh.asks_past(own) else t if t.strip() or proof.reason != "history" else _shh.NO_RECORD
                 run("shared_history", _earlier, reason="no_record")
         if status == "done" and self.text:   # A5: nothing a check took out leaves a scrap, and no "&amp;" reaches the member
             def _debris(t):
@@ -5335,11 +5338,19 @@ def _run_turn(tid, mid, user, text):
                         if not facts.TASK.search(text) and "?" not in text and set(saved).intersection(facts.CORE):
                             turn.say("Saved. " + " · ".join(saved.values()), pace=False)
                             return turn.finish()
+            if not scope and not getattr(turn, "discard_context", False):
+                from . import short_advice
+                if short_advice.REQUEST.search(text) or re.search(r"(?i)%|scale|increase|double|raise", text):
+                    previous = [h["text"] for h in _hist(tid, 8)[:-1] if h["role"] == "user" and h["text"]]
+                    advice = short_advice.answer(text, previous, {} if cid else facts.current(user["username"]))
+                    if advice:
+                        turn.say(advice, pace=False)
+                        return turn.finish()
             from . import intent_gate, intent_guard, shared_history
             if (re.search(r"(?i)\b(?:did|have) you\b.*?\b(?:send|sent|emailed)\b", text)
                     and re.search(r"(?i)\bcall notes?\b", text)
                     and re.search(r"(?i)\b(?:reply|response) rate\b", text)
-                    and not shared_history.matching_call_notes(user["username"], text, (member_context.FOR_CLIENT.get() or {}).get("id"))):
+                    and not shared_history.matching_call_notes(user["username"], text, member_context.FOR_CLIENT.get())):
                 turn.say("I have no record of emails sent from matching notes. I found no matching call notes, "
                          "no verified lead list and no reply rate on record.", pace=False)
                 return turn.finish()
@@ -5352,7 +5363,7 @@ def _run_turn(tid, mid, user, text):
                     turn.say(outcome.get("inline") or f"{outcome['summary']}\n\n{preview}", pace=False)
                 return turn.finish()
             if shared_history.call_recall_only(text):
-                subject = (member_context.FOR_CLIENT.get() or {}).get("id")
+                subject = member_context.FOR_CLIENT.get()
                 if not shared_history.calls(user["username"], subject):
                     turn.say(shared_history.NO_RECORD, pace=False)
                     return turn.finish()
@@ -6942,17 +6953,17 @@ def _unecho(reply, said):
     if u and len(u) > 3 and re.sub(r"\s+", " ", r).lower().startswith(u.lower()): r = r[len(u):].lstrip(" \n:-–—")
     return r
 
-def library(user, limit=300):
+def library(user, limit=300, client_id=None):
     """Everything made in the user's chats, newest first: documents (deliverables) and ad creatives (with their current render state)."""
     from . import creative_jobs
     threads.init()
     rows = db.q("SELECT m.id, m.thread_id, m.meta, m.created, t.title AS thread_title FROM messages m JOIN threads t ON t.id=m.thread_id "
-                "WHERE t.username=? AND t.source=? AND t.archived=0 AND COALESCE(t.test,0)=0 AND m.role='assistant' AND (m.meta LIKE '%\"deliverable\"%' OR m.meta LIKE '%\"creative\"%' OR m.meta LIKE '%\"site\"%') ORDER BY m.id DESC LIMIT 400",
+                "WHERE t.username=? AND t.source=? AND t.archived=0 AND COALESCE(t.test,0)=0 AND m.role='assistant' AND (m.meta LIKE '%\"deliverable\"%' OR m.meta LIKE '%\"creative\"%' OR m.meta LIKE '%\"site\"%' OR m.meta LIKE '%\"vsl_funnel\"%' OR m.meta LIKE '%\"webinar_run\"%') ORDER BY m.id DESC LIMIT 400",
                 (user["username"], SOURCE))
     out, seen = [], set()
     from . import workers as _wk
     for r in rows:
-        if json.loads(r["meta"] or "{}").get("chat_client"): continue
+        if json.loads(r["meta"] or "{}").get("chat_client") != client_id: continue
         if _wk.is_test_row(r["thread_title"]): continue   # G34: nothing made in a QA/test chat shows in the member's library
         m = json.loads(r["meta"] or "{}")
         base = {"thread_id": r["thread_id"], "thread_title": r["thread_title"], "message_id": r["id"], "created": r["created"]}
@@ -6962,6 +6973,14 @@ def library(user, limit=300):
             out.append({**base, "type": "doc", "id": d.get("id"), "title": d.get("title"), "skill": d.get("skill"), "skill_title": d.get("skill_title"),
                         "deck": d.get("deck"), "ads": d.get("ads"), "chars": d.get("chars")})
         for e in m.get("events") or []:
+            if e.get("kind") in ("vsl_funnel", "webinar_run"):
+                page = e.get("funnel") or e.get("run") or {}
+                slug = page.get("slug") or page.get("id")
+                if slug and (e["kind"], slug) not in seen:
+                    seen.add((e["kind"], slug))
+                    out.append({**base, "type":"site", "id":slug, "title":page.get("title") or r["thread_title"],
+                                "kind":e["kind"], "url":page.get("url"), "live":bool(page.get("live"))})
+                continue
             if e.get("t") == "card" and e.get("kind") == "site" and isinstance(e.get("site"), dict):
                 st = e["site"]
                 if ("site", st.get("slug")) in seen: continue

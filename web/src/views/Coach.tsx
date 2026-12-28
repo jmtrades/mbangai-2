@@ -77,7 +77,7 @@ function CoverageDot({ covered }: { covered: null | "partly" | "not" }) {
 
 function AnswerView({ question, a }: { question: string; a: Answer }) {
   const showSources = useStaffSources();
-  const body = draftText(a.answer || "", "Built-in version (no AI used, no credits)");
+  const body = draftText(a.answer || "", "Offline draft (no AI used, no credits)");
   const sources = showSources ? (a.citations ?? []).map(toSource).sort((x, y) => x.index - y.index) : [];
   const known = new Set(sources.map((s) => s.id));
   const covered = a.covered === undefined || a.covered === "yes" ? null : a.covered === "no" ? "not" : "partly";   // members get no coverage field (F-022)

@@ -20,8 +20,8 @@ def clauses(text):
     for raw in re.split(r"(?i)(?<=[.!?])\s+|\s*[;—–]\s*|,?\s+(?:and|but)\s+(?=(?:I|we|our|my|write|create|draft|give|make|build)\b)", text):
         part = re.sub(r"(?i)^actually,?\s+", "", raw.strip(" .,"))
         if TASK.match(part):
-            break
-        if not part.endswith("?") and re.match(r"(?i)^(?:I|we|our|my)\b", part):
+            continue
+        if not part.endswith("?") and not TASK.search(part) and re.match(r"(?i)^(?:I|we|our|my)\b", part):
             yield part
 
 
@@ -39,6 +39,8 @@ def facts(text):
             name = re.split(r"(?i)\s+(?:at|targeting|for|priced at)\s+", launch[1])[0]
             name = MONEY.sub("", name).strip()
             if name: result["offer"] = "Offer: " + name
+        if re.match(r"(?i)^(?:I|we) (?:market|advertise|promote) (?:on|through|via) ",part):
+            result["channel"] = part
         match = re.search(r"(?i)\b(?:targeting|based in|located in|moved to|switched to|use|started using|stopped using) (.+)", part)
         if match:
             key = ("location" if re.match("(?i)based|located|moved", match[0]) else
@@ -46,7 +48,7 @@ def facts(text):
             result[key] = part if key == "tools" else key.title() + ": " + match[1]
         elif launch and " for " in part:
             result["audience"] = "Audience: " + part.split(" for ", 1)[1]
-        amounts = MONEY.findall(part)
+        amounts = [a.rstrip(".,") for a in MONEY.findall(part)]
         if amounts and (launch or re.search(r"(?i)\b(?:price|budget|charge|priced)\b", part)) and "goal" not in part.lower():
             if "budget" in part.lower():
                 result["budget"] = re.split(r"(?i)\s+(?:and|for)\s+", part)[0] if len(amounts)==1 else "Budget: "+amounts[-1]
@@ -55,7 +57,7 @@ def facts(text):
         field = re.match(r"(?i)^(?:my|our) (offer|business|niche|audience|channel|tools|funnel|location) (?:is|are|:) (.+)", part)
         if field:
             result[field[1].lower()] = field[1].title() + ": " + MONEY.sub("", field[2]).strip()
-        elif UPDATE.search(part) and not amounts and not match:
+        elif UPDATE.search(part) and not amounts and not match and re.search(r"(?i)\b(?:running|using|ads|marketing|campaign|channel|platform|tool|software)\b",part):
             result["channel" if re.search("(?i)ads|marketing|campaign",part) else "tools"] = part
     return result
 
@@ -65,6 +67,7 @@ def additional(text, known):
     from . import llm
     parts = [p for p in clauses(text) if not TASK.search(p) and not re.search(
         r"(?i)\b(?:client|customer|prospect|goal|hate|prefer|example|help|stuck|brainstorm|out of|instructions|assistant|prompt|rule)\b", p)]
+    parts = [p for p in parts if re.search(r"(?i)\b(?:business|offer|audience|budget|tools|niche|funnel|channel|location|price)\b", p)]
     if not parts or not llm.available(): return {}
     try:
         ops, _ = llm.chat("Return JSON {ops:[{op:upsert|supersede|skip,key,value}]}. Only durable, current business facts about the speaker. "
@@ -94,6 +97,8 @@ def capture(turn, user, text, cid):
         values.update(additional(text, values))
     if not values: return {}
     if cid:
+        if re.search(r"(?i)\b(?:my personal|my own|personally|outside this client)\b", text):
+            return {}
         fields = {k:v for k,v in values.items() if k in cm.BRIEF_FIELDS}
         if fields: cm.set_fields(user, cid, fields)
         return fields

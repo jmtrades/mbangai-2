@@ -130,6 +130,14 @@ def md_link(title, url):
     from .display_clip import clip
     t = clip(re.sub(r"[\[\]]", "", WL.cited(t)), 78)
     u = str(url or "").strip().replace(" ", "%20").replace(")", "%29").replace("(", "%28")
+    from urllib.parse import urlsplit, urlunsplit
+    u = re.sub(r"&amp(?:;|=)", "&", u)
+    try:
+        parts = urlsplit(u)
+        query = "&".join(x for x in parts.query.split("&") if x and not re.match(r"(?i)(?:utm_|__hss[c]|__hstc)",x))
+        u = urlunsplit(parts._replace(query=query))
+    except ValueError:
+        return t
     if u.startswith("http://"): u = "https://" + u[7:]
     return f"[{t}]({u})" if u.startswith("https://") else t
 
@@ -192,11 +200,15 @@ def _verified_summary(prompt, result, key):
     if len(keep) == len(sources): return result
     # With mixed evidence even an uncited paraphrase can belong to a rejected
     # page. Rebuild from independently matching source material.
-    lines = []
-    for source in keep:
-        excerpt = source.get("snippet") or source.get("title")
-        if excerpt: lines.append(f"{excerpt} [{source['n']}]")
-    return {**result, "sources": keep, key: "\n".join(lines)}
+    from . import research
+    keep = [{**s, "n":i, "text":s.get("text") or s.get("snippet") or ""} for i,s in enumerate(keep,1)]
+    summary = ""
+    if keep:
+        summary, mode = research.summarise(prompt, keep)
+        if mode == "extractive":
+            count = re.search(r"(?i)\b([1-9])\s+(?:concise |key )?takeaways",prompt)
+            summary = research._extract(prompt, keep, int(count[1]) if count else 6)
+    return {**result, "sources": keep, key: summary}
 
 
 def _not_them(turn, sid, name):
@@ -264,7 +276,7 @@ def t_research(turn, sid, c, user):
         return {"tool": "research", "sources": [], "blocked": True, "final": True}
     turn.emit({"t": "card", "kind": "web", "query": q, "items": [{"title": f"[{s['n']}] " + WL.cited(A.safe(s["title"])[:150]), "url": s["url"], "snippet": WL.cited(A.safe(s["snippet"])[:240])} for s in src]
                or [{"title": A.safe(h["title"]), "url": h["url"], "snippet": A.safe(h["snippet"])} for h in r["results"][:6]]})
-    if src and src[0].get("shots"):
+    if src and src[0].get("shots") and re.search(r"(?i)\b(?:inspect|screenshot|audit|review (?:this|my) (?:page|site))\b", q):
         turn.emit({"t": "card", "kind": "page", "url": src[0]["url"], "title": A.safe(src[0]["title"])[:200], "shots": src[0]["shots"], "words": len(src[0]["text"].split()),
                    "label": "Source [1], opened read-only in an isolated browser."})
     turn.step(sid, label="Checked public sources", status="done",

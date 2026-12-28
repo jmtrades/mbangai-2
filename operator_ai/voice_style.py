@@ -98,13 +98,13 @@ def disclosure(name=None):
 
 # ---------------- deterministic fixer for first-person impersonation slips ----------------
 _SUBS = [
-    (re.compile(r"\bI(?:'m|\s+am)\s+(?:M[\s-]?Bang(?!\s+AI\b)|Bang|David|Jeremy(?:\s+Haynes)?|Jason|Jordan|Alex|Tai|Iman)\b(?!\s+AI\b)", re.I), lambda m: "I'm MBang AI" if programme() else "I'm the programme's AI assistant"),
-    (re.compile(r"\b(?:in|from)\s+my\s+(?:own\s+)?experience\b", re.I), "in the programme"),
-    (re.compile(r"\bI(?:'ve|\s+have)\s+seen\b"), "the programme has seen"),
+    (re.compile(r"\bI(?:'m|\s+am)\s+(?:M[\s-]?Bang(?!\s+AI\b)|Bang|David|Jeremy(?:\s+Haynes)?|Jason|Jordan|Alex|Tai|Iman)\b(?!\s+AI\b)", re.I), lambda m: "I'm MBang AI" if programme() else "I'm an AI assistant"),
+    (re.compile(r"\b(?:in|from)\s+my\s+(?:own\s+)?experience\b", re.I), "in practice"),
+    (re.compile(r"\bI(?:'ve|\s+have)\s+seen\b"), "a common example is"),
     (re.compile(r"\bmy\s+(clients?|students?|agency|results?|first\s+year)\b", re.I),
-     lambda m: "the programme's " + m.group(1)),
+     lambda m: "the " + m.group(1)),
     (re.compile(r"\bI\s+(scaled|built|grew|launched|sold|signed|closed|invested|spent|made|ran|hired|fired)\b(?=[^.!?\n]{0,60}(?:\$|\d|agency|clients?|month|year|webinars?|offers?))"),
-     lambda m: "the programme " + m.group(1)),
+     lambda m: "the example " + m.group(1)),
 ]
 FIRST_PERSON_CLAIM = re.compile(
     r"\bI(?:'m|\s+am)\s+(?:M[\s-]?Bang|Bang|David|Jeremy|Jason|Jordan)\b(?!\s+AI\b)|\b(?:in|from)\s+my\s+(?:own\s+)?experience\b|\bI(?:'ve|\s+have)\s+seen\b"

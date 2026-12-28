@@ -489,7 +489,7 @@ def chat(X):
             from .. import llm
             if llm.available():
                 raw = llm.chat(f"Write {n} short plain-text emails as JSON {{emails:[{{subject, body, day}}]}} (day = days after the first, first is 0). "
-                               "Honest, specific, no income or results claims, no guarantees, no urgency or scarcity, no fake familiarity. Sign off with the business name. "
+                               "Honest, specific, no income or results claims, no guarantees, no urgency or scarcity, no fake familiarity. Never invent previous contact, calls, meetings or dates. Keep the timeline consistent with each day offset. Never use programme. Sign off with the business name. "
                                "Follow the requested topic exactly, retaining names, dates and times. In these drafts, never mention other industries, other types of "
                                "customer, the sender's other work or past clients in an email, and never say the sender 'also' sells or works with anyone else.",
                                json.dumps({"business": biz, "offer": offer, "request": topic, **{k: v for k, v in extra.items() if v}}, default=str), json_mode=True, max_tokens=1200)
@@ -498,7 +498,8 @@ def chat(X):
         except Exception: out = None
         good = [e for e in (out or []) if isinstance(e, dict) and isinstance(e.get("subject"), str)
                 and isinstance(e.get("body"), str) and e["subject"].strip() and e["body"].strip()
-                and not SPAMMY.search(e["subject"] + e["body"])]
+                and not SPAMMY.search(e["subject"] + e["body"])
+                and not _invented_contact(e["subject"] + " " + e["body"], topic)]
         if len(good) >= n: return good[:n]
         if n > 1 and re.search(r"\b(?:no[- ]?shows?|missed (?:call|meeting|appointment))\b", topic, re.I):
             return [{"subject": sub, "body": f"Hi,\n\n{msg}\n\nThanks,\n{biz}", "day": day}
@@ -547,6 +548,8 @@ def chat(X):
             steps = _draft(user, turn.user_text, n)
             md = f"# {n}-email sequence (draft)\n\n" + "\n\n".join(f"## Email {i + 1} (day {float(e.get('day', 0) or 0):g})\n**Subject:** {e['subject']}\n\n{e['body']}" for i, e in enumerate(steps))
             from .. import emailfmt as _efq; md = _efq.fix_subject_lines(md)   # t980u: the subject is always its own line
+            from .. import member_face
+            md = member_face.scrub(md)
             did = _core.save(user, "email_sequence", f"{n}-email sequence (draft)", turn.user_text, md)
             _core.emit_deliverable(turn, did, user)
             turn.step(sid, label=f"{n}-email sequence drafted and saved", status="done", detail="Nothing sent")
@@ -576,3 +579,8 @@ def chat(X):
         if R_SEND.search(t) and not re.search(r"\b(?:draft|write me|outreach queue)\b", t, re.I): return go("email_send")
     X.add_area_chat({"email_send": t_send, "email_sequence": t_seq, "email_unsubscribe": t_unsub}, "Email", fast,
                     "- email_send: write and send an email to named addresses (one-tap approval). email_sequence: a 3-email follow-up sequence to named addresses (one approval). email_unsubscribe: never email these addresses again. args: none")
+
+
+def _invented_contact(copy, topic):
+    prior = re.compile(r"\b(?:(?:our|after|following|since|on) (?:last |recent |discovery |sales )*(?:call|meeting|chat|conversation)|we (?:spoke|met|talked)|yesterday|last (?:week|month|monday|friday))\b", re.I)
+    return any(m[0].casefold() not in topic.casefold() for m in prior.finditer(copy))

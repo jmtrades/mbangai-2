@@ -674,7 +674,7 @@ def attribution_sources(u=Depends(R("usage_admin"))):
     from . import attribution
     rows = attribution.sources_table()
     return {"labels": attribution.GROUP_NOTE, "rows": rows,
-            "rule": "MBang's own lessons, calls and signed SOPs show as 'MBang programme'. Library and outside material is never labelled as MBang's teaching."}
+            "rule": "Internal materials are labelled separately. Library and outside material is never labelled as MBang's teaching."}
 
 @router.get("/api/owner/attribution/{tid}")
 def attribution_tenant(tid: str, limit: int = 50, u=Depends(R("usage_admin"))):

@@ -165,9 +165,10 @@ function useThread(id: number | null, onTurnDone: () => void) {
     setErr(null);
     const request = ++generation.current;
     try {
-      const r = await api<{ id: number; messages: Msg[]; for_client?: string | null }>(`${A}/threads/${t}`);
+      const r = await api<{ id: number; messages: Msg[]; for_client?: string | null; client_removed?: boolean }>(`${A}/threads/${t}`);
       if (generation.current !== request) return;
       setScope({ thread: t, client: r.for_client || "" });
+      if (r.client_removed) setErr("Client removed. Past messages are still available. Start a new chat for other work.");
       setMsgs(r.messages);
       const run = r.messages.find((m) => m.role === "assistant" && m.meta.status === "running");
       if (run) attach(t, run.id);
@@ -241,9 +242,10 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const brand = brandFor(neutralWs);   // platform chrome: always the product name (addendum section 1)
   const qRef = React.useRef({ q: "", folder: "" }); qRef.current = { q, folder };
   const listVersion = React.useRef(0);
+  const selectedClient = React.useRef("");
   const refresh = React.useCallback(() => {
     const request = ++listVersion.current;
-    const p = new URLSearchParams(); if (qRef.current.q.trim()) p.set("q", qRef.current.q.trim()); if (qRef.current.folder) p.set("project", qRef.current.folder);
+    const p = new URLSearchParams(); if (selectedClient.current) p.set("client_id", selectedClient.current); if (qRef.current.q.trim()) p.set("q", qRef.current.q.trim()); if (qRef.current.folder) p.set("project", qRef.current.folder);
     api<{ items: ThreadRow[] }>(`${A}/threads${p.toString() ? `?${p}` : ""}`).then((r) => { if (request === listVersion.current) setThreads(r.items.map(t => ({...t, title:visibleLabel(t.title ?? "")}))); }).catch(() => { if (request === listVersion.current) setThreads(t => t ?? []); });
     api<{ items: { name: string; threads: number }[] }>(`${A}/projects`).then((r) => { if (request === listVersion.current) setFolders(r.items); }).catch(() => refreshFailed("Folders could not be loaded. Try reopening your chats."));
   }, []);
@@ -256,6 +258,13 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const th = useThread(cur, afterTurn);
   const loadingClient = !!cur && th.scope?.thread !== cur;
   const forClient = cur ? (th.scope?.thread === cur ? th.scope.client : "") : newClient;
+  React.useLayoutEffect(() => {
+    if (selectedClient.current !== forClient) {
+      selectedClient.current = forClient;
+      setThreads([]);
+      refresh();
+    }
+  }, [forClient, refresh]);
   const liveRow = React.useCallback((t: ThreadRow): ThreadRow => (t.id === cur && th.msgs ? { ...t, status: th.running ? "running" : "idle" } : t), [cur, th.msgs, th.running]);
   const otherRunning = !!threads?.some((t) => t.status === "running" && t.id !== cur);
   const pollUntil = React.useRef(0);
@@ -751,7 +760,7 @@ function AssistantMsg({ m, planReady, brand, onReply, busy, last, tid: thread, o
   const final = evs.some((e) => e.t === "final_text");
   const steps = new Map<string, Ev>();
   for (const e of evs) if (e.t === "step") steps.set(String(e.id), { ...(steps.get(String(e.id)) ?? {}), ...e });
-  const status = [...evs].reverse().find((e) => e.t === "status");
+  const status = running ? [...evs].reverse().find((e) => e.t === "status") : undefined;
   // anchors: the steps block (at the first step), then each card / deliverable / edit / question, at its text offset
   type Anchor = { at: number; key: string; node: React.ReactNode };
   const anchors: Anchor[] = [];

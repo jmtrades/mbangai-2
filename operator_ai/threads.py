@@ -20,6 +20,8 @@ MAX_BYTES = 10 * 1024 * 1024
 OCR_PY = os.environ.get("OPERATOR_OCR_PY", "/srv/operator-ai/ocr-venv/bin/python")   # audit 596 item 29: the Shape A path (deploy/.env.template), not a dev box's home; a missing path = "OCR not available"
 ROOT = Path(__file__).resolve().parent.parent
 
+from .display_clip import clip
+
 def init():
     for s in SCHEMA.strip().split(";"):
         if s.strip(): db.x(s)
@@ -81,7 +83,7 @@ def create_project(username, name):
 # ---------- threads ----------
 def create(user, title="New chat", project="general", source="web"):
     t = time.time()
-    tid = db.x("INSERT INTO threads(username,project,title,source,created,updated) VALUES(?,?,?,?,?,?)", (user["username"], project or "general", scrub(title)[:120], source, t, t))
+    tid = db.x("INSERT INTO threads(username,project,title,source,created,updated) VALUES(?,?,?,?,?,?)", (user["username"], project or "general", clip(scrub(title),120), source, t, t))
     from . import sample_scope; sample_scope.own("thread", tid)   # shared sample workspace: private to this visitor, expires
     return tid
 
@@ -152,7 +154,7 @@ def _title(t, n=60):
     cut = t[:n].rsplit(" ", 1)[0].rstrip(" ,.;:-") if " " in t[:n] else t[:n - 1]
     return cut + "\u2026"
 
-def rename(tid, user, title): get(tid, user); db.x("UPDATE threads SET title=? WHERE id=?", (scrub(title)[:120], tid))
+def rename(tid, user, title): get(tid, user); db.x("UPDATE threads SET title=? WHERE id=?", (clip(scrub(title),120), tid))
 def move(tid, user, project): get(tid, user); db.x("UPDATE threads SET project=? WHERE id=?", (project or "general", tid))
 def archive(tid, user): get(tid, user); db.x("UPDATE threads SET archived=1 WHERE id=?", (tid,))
 def share(tid, user):

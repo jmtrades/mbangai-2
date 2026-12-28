@@ -45,6 +45,7 @@ _RULES = (
     (re.compile(r"\bcited\b", re.I), ""),
     (re.compile(r"\bthe course['’]s own\b", re.I), "the"),   # A5: "the course's own figures" became "the approach own figures"
     (re.compile(r"\b(?:programme library|programme['’]s method|the course['’]s)\b", re.I), "the approach"),
+    (re.compile(r"\bprogramme(s?)\b(?!\s+(?:doesn['’]t|does not|lacks?)\b)", re.I), r"offer\1"),
 )
 
 def for_member(user=None):
