@@ -178,3 +178,18 @@ def test_mini_root_and_owner_gates(monkeypatch):
             assert not re.search(r"(?i)live_ghl_enabled|vault|token|GHL Private Integration",crm)
     finally:
         c.__exit__(None,None,None)
+
+
+def test_approval_hides_transport_details(monkeypatch):
+    from operator_ai import db
+    model_off(monkeypatch)
+    c = client("owner")
+    try:
+        qid = db.enqueue(None, "telegram", "telegram reply", "telegram (MOCK transport)",
+                         "DEMO", "DEMO", "DEMO draft", {"channel_message": 1,
+                         "transport": "mock", "go_live": "needs a Telegram bot token"}, True)
+        item = next(row for row in c.get("/api/queue").json() if row["id"] == qid)
+        assert item["channel"] == "Telegram (practice)"
+        assert item["meta"]["go_live"] == "needs a connected Telegram bot"
+    finally:
+        c.__exit__(None,None,None)

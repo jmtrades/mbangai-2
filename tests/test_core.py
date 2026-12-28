@@ -83,7 +83,7 @@ def test_sales_agent_scores_targets_and_queues():
     o = sales.run(lead)
     # P6 item 3: no income figure for any lead (the old fixed range is gone)
     assert o["score"]["tier"] == "hot" and o["target_internal"]["figure"] is None
-    assert o["drafts"]["reply"].startswith("Let me help your programme grow through webinars, starting with the booked calls that never show up.")
+    assert o["drafts"]["reply"].startswith("Let me help your offer grow through webinars, starting with the booked calls that never show up.")
     big = sales.run({**lead, "name": "Big Lead (DEMO)", "answers": {**lead["answers"], "revenue": 300000}})
     assert big["drafts"]["reply"].splitlines()[0] == o["drafts"]["reply"].splitlines()[0]
     assert sales.target({"revenue": 2_000_000}, "warm")["figure"] is None and sales.target({"revenue": 2_000_000}, "cold")["figure"] is None

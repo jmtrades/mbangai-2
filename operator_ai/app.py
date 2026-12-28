@@ -1768,6 +1768,11 @@ def queue(status: str = "", limit: int = 100, offset: int = 0, u=Depends(R("queu
     from . import recipients as _rcp
     for r in rows:
         r["meta"] = json.loads(r["meta"] or "{}"); r["to_label"] = _rcp.label(r)
+        if r["meta"].get("channel_message") and r["meta"].get("transport") == "mock":
+            from .channels import GO_LIVE, LABEL
+            channel = r["agent"]
+            r["meta"]["go_live"] = GO_LIVE.get(channel, "Connect the channel first.")
+            r["channel"] = LABEL.get(channel, "Channel") + " (practice)"
         if r.get("status") in db.OPEN and _rcp.problem(r):   # audit 596beae5 item 3: the card says so and Approve is disabled
             r["needs_recipient"] = True; r["approve_disabled"] = True; r["approve_disabled_reason"] = _rcp.NEEDS
     return rows
