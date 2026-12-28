@@ -168,7 +168,7 @@ def scoped(block, text):
             quals = [w for w in re.findall(r"[a-z]{3,}", m.group(1).lower()) if w not in _BIZ_STOP]
             kind = m.group(2).lower()
             words = quals or ([] if kind in ("business", "company", "team", "brand") else [kind])   # "web design agency": the words that say which one
-            if words and not any(w in low for w in words): return rules   # "my barbershop" when the saved info is about an AI agency
+            if words and not any(re.search(r"\b"+re.escape(w)+r"\b",low) for w in words): return rules   # "my barbershop" when the saved info is about an AI agency
     except Exception: return b
     return b if SCOPE_NOTE in b else b + SCOPE_NOTE
 

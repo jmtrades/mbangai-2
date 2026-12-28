@@ -70,3 +70,10 @@ def test_controls():
     assert "Built-in version" not in read("views/Coach")
     assert "{w.week} {" in read("components/AgentPlus")
     assert 'client_removed' in read("views/Agent")
+
+
+def test_console_details():
+    views = Path("web/src/views")
+    assert 'c.ingested === 1 ? "doc"' in (views / "Console.tsx").read_text()
+    assert "x.workspace.trim().toLowerCase() !== x.member" in (views / "SupportQueue.tsx").read_text()
+    assert 'v != null && v !== ""' in (views / "Audit.tsx").read_text()

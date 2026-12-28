@@ -374,7 +374,7 @@ def _health(cid, v=None):
 def needs(cid):
     """'needs <exact login>' text for empty states."""
     login = CONN[canon(cid)]["login"]
-    return "needs " + re.sub(r"^(?:Your|Any|An|A|Hosting)\b", lambda m:m[0].lower(), login)
+    return "needs " + re.sub(r"^(?:Any|An|A|Hosting)\b", lambda m:m[0].lower(), login)
 
 def _pending(k):
     """t947u: a sign-in that worked but isn't finished: {"setup_note": plain words, "pick": the choice to make} (both absent otherwise)."""
@@ -402,7 +402,7 @@ def status(cid=None, *, for_member=False):
         title = "CRM" if k == "ghl" and member else TITLES.get(k, c["label"])
         private = {"label": HELP[k][0], "help": HELP[k][1]} if k in HELP else None
         out.append({"id": k, "label": c["label"], "title": title, "private": private, "group": group_of(k), "platform": k in PLATFORM_ONLY,
-                    "rows": c["rows"], "login": c["login"], "how": c["how"], "needs": needs(k),
+                    "rows": c["rows"], "login": needs(k).removeprefix("needs "), "how": c["how"], "needs": needs(k),
                     "preview": will_do(k, TITLES.get(k, c["label"])),
                     "fields": [{**{x: f[x] for x in ("id", "label", "secret", "required")}, "display_label": display_label(f), "set": bool(have.get(f["id"])),
                                 "hidden": bool(f.get("hidden"))} for f in c["fields"]],   # t947u: hidden = a fallback the card tucks away (Whop business id)
@@ -594,7 +594,7 @@ def badge(cid, have=None, tested=None):
     if tested is None and have is None:
         v = _load(); have = v.get(canon(cid), {}); tested = (v.get("_tests") or {}).get(canon(cid))
     if not has(cid):
-        return {"state": "not_connected", "tone": "warn", "text": "Not connected: " + re.sub(r"^needs Your ", "add your ", needs(cid))}
+        return {"state": "not_connected", "tone": "warn", "text": "Not connected: " + re.sub(r"(?i)^needs your ", "add your ", needs(cid))}
     try: expired = _flag(cid) == "refresh_failed"
     except Exception: expired = False
     if expired and refresh_unavailable(cid):

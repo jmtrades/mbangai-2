@@ -302,6 +302,14 @@ def save(user, kind, text, source="chat", tid=None, key=None, started=None):
         _audit(user, "refused_secret", kind, json.dumps({"source": source, "thread": tid, "key": key, "len": len(text)}))
         raise SecretRefused("I don't store passwords, keys, card numbers or codes. Keep those in your password manager.")
     now = time.time()
+    if kind == "fact" and key:
+        from .chat_capture import canonical, CORE
+        plain = canonical(key)
+        if plain in CORE:
+            # Reuse the existing lineage (including tombstones) across both modes.
+            other = plain if key != plain else "my " + plain
+            if not _head(user,kind,key) and (_head(user,kind,other) or tombstone(user,other,kind)):
+                key = other
     if key:
         if key == "goal":
             from .memory_facts import storage_key
@@ -582,8 +590,9 @@ def after_turn(turn, status="done"):
             r"\b(?:draft|write|create|build|rewrite|critique|generate|brainstorm|make me|review this|design|"
             r"for (?:my |this |a )?(?:client|prospect)|give me \d+ (?:short )?(?:hooks?|headlines?))\b",txt,re.I))
         pasted = scoped or is_pasted(txt, tools)
-        if not is_pasted(txt, tools) and not getattr(turn, "captured_keys", None):
+        if not is_pasted(txt, tools):
             for kind, t, key in extract(txt, u):
+                if key in getattr(turn, "captured_keys", set()): continue
                 if not scoped or key and (key.startswith("pref:") or key in ("price","offer","audience","tools","location","budget")):
                     _auto(u, kind, t, "auto", turn.tid, key)
         if "coach" in tools and turn.text and not scoped:
@@ -608,6 +617,10 @@ def after_turn(turn, status="done"):
                 _auto(u, "deliverable", "Brand kit saved" + (f" for {_clean(e.get('client'), 60)}" if e.get("client") else "") + " (colours, fonts, logo, voice)", "auto", turn.tid, key="brand_kit:" + str(e.get("client") or "me"))
             elif e.get("kind") == "review":
                 _auto(u, "deliverable", f"Review of your {e.get('type_label') or 'work'}: " + (f"score {e.get('score')}/100" if e.get("score") is not None else "no score (too little shown to check)") + f". {_clean(e.get('summary'), 160)}", "auto", turn.tid)
+        # A memory read must not create a second copy of a fact that survives its deletion.
+        from . import agent
+        if agent.RECALL.search(txt) or any(e.get("kind") == "memory" for e in evs):
+            return
         _auto(u, "conversation", _summary(turn), PASTED_SOURCE if pasted and not getattr(turn,"att_kinds",None) else "auto", turn.tid, key=f"thread:{turn.tid}")
     except Exception:
         import traceback; traceback.print_exc()   # a real fault (not a refused secret) still shows itself
@@ -698,8 +711,8 @@ def context_for(user, text, tid=None, limit=1600):
         prefs = [r for r in list_(user, ["preference"], 6) if r not in about and r["id"] not in rule_ids]   # preferences apply to everything
         about, goals, prefs = [[r for r in rs if bears_on(r["text"], text)] for rs in (about, goals, prefs)]   # live 300: a saved problem never steers an unrelated answer
         past = relevant(user, text, ["conversation", "coaching", "deliverable"], k=3, exclude_tid=tid, min_hits=2)   # fix3: a 1-word overlap pulled unrelated old answers in
-        from .chat_capture import CORE
-        core = [r for r in list_(user, ["fact"]) if r["key"] in CORE and r["id"] not in rule_ids][:6]
+        from .chat_capture import CORE, canonical
+        core = [r for r in list_(user, ["fact"]) if canonical(r["key"]) in CORE and r["id"] not in rule_ids][:6]
         about = core + [r for r in about if r not in core]
         told = [(r["id"], f"- [{r['kind']}] {r['text']}") for r in about + goals + prefs]
         earlier = [(r["id"], f"- [past {r['kind']}, {time.strftime('%d %b', time.localtime(r['at']))}] {r['text']}") for r in past]

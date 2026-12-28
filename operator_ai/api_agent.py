@@ -383,7 +383,7 @@ def memory_delete_kind(kind: str, u=Depends(R("mbang"))):
 
 @router.get("/api/mbang/agent/library")
 def library(u=Depends(R("mbang")), client_id: str = ""):
-    return {"items": agent.library(u,client_id=client_id or None)}
+    return {"items": agent.library(u, client_id=client_id) if client_id else agent.library(u)}
 
 # ---------------- ad video cuts (plan is free; render spends one Higgsfield job per shot, owner only) ----------------
 @router.get("/api/mbang/agent/cuts/{cid}")

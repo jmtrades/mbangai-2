@@ -189,6 +189,9 @@ def safe(text):
     except Exception:
         guard_events.crashed("completeness")
     for tag, word in restore.items(): t = t.replace(tag, word)
+    if re.search(r"(?i)\b(?:programmes?|cold video pitch)\b",t):
+        from .member_face import scrub as clean_product
+        t = clean_product(t)
     return _member_fill(_no_sop(_no_stack_trace(t)))
 
 # 15 Dec next round: a model answer that carried a stack trace ('File "/app/x.py", line 1, in <module> KeyError: ...') was shown as it came.
@@ -5336,7 +5339,7 @@ def _run_turn(tid, mid, user, text):
                     if saved:
                         turn.captured_keys = set(saved)
                         if not facts.TASK.search(text) and "?" not in text and set(saved).intersection(facts.CORE):
-                            turn.say("Saved. " + " · ".join(saved.values()), pace=False)
+                            turn.say(("Saved to this client. " if cid else "Saved to your memory. ") + " · ".join(saved.values()), pace=False)
                             return turn.finish()
             if not scope and not getattr(turn, "discard_context", False):
                 from . import short_advice
@@ -5477,6 +5480,10 @@ def _run_turn(tid, mid, user, text):
                 turn.say(" ".join(notes))
                 return turn.finish()
         if getattr(turn, "att_kinds", None):
+            from . import brief_doc
+            if brief_doc.detail_request(turn):
+                brief_doc.t_brief(turn, "brief", {}, user)
+                return turn.finish()
             route = None if constrained_file else _attachment_plan(turn)
             if constrained_file or (route and route[1] == "file_question"):
                 request_scope.answer(turn,"attachment",user,request_scope.csv_facts(turn,user))

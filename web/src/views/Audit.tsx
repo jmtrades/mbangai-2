@@ -11,7 +11,8 @@ const L: Record<string, string> = { login: "Signed in", tenant_provisioned: "Wor
   ads_action_proposed: "Ad change proposed", action_rolled_back: "Change rolled back" };
 const actor = (a: string) => (a === "owner_demo" ? "Owner (demo)" : /^auto \(/.test(a) ? "Auto (no spend)" : a.replace(/^(\w+?)_demo_(\d+)$/, (_m, r: string, d: string) => `${r[0].toUpperCase()}${r.slice(1)} ${d} (demo)`).replace(/_demo$/, " (demo)"));
 const detail = (d: string) => {
-  if (d?.startsWith("{")) { try { return Object.entries(JSON.parse(d)).map(([k, v]) => `${titleCase(k)}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join(" · "); } catch { /* plain */ } }
+  if (!d || ['""', "{}", "null"].includes(d.trim())) return "—";
+  if (d?.startsWith("{")) { try { return Object.entries(JSON.parse(d)).filter(([, v]) => v != null && v !== "").map(([k, v]) => `${titleCase(k)}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join(" · "); } catch { /* plain */ } }
   return (d ?? "").replace(/flags=\[.*$/, "(copy-rule flags)");
 };
 const GROUPS: [string, string, (a: string) => boolean][] = [["all", "Everything", () => true], ["runs", "Agent runs", (a) => a.startsWith("run_")],

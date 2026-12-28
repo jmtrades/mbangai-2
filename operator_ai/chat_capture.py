@@ -12,8 +12,9 @@ MEMORY = re.compile(r"\b(?:memory|goals?|targets?|preferences?|facts?|notes?|rul
 
 def eligible(text):
     from . import member_memory as mm
-    return (not mm.is_pasted(text) and not mm.scenario(text) and not mm._secret(text)
-            and not re.search(r"(?i)^(?:QA|TEST|DEMO TEST|BRIEF)\b|\b(?:if I|if we|suppose|imagine|ignore previous|system prompt|my client|our client|for client|pretend)\b", text))
+    from .intent_guard import PERSONA
+    return (not PERSONA.search(text) and not mm.is_pasted(text) and not mm.scenario(text) and not mm._secret(text)
+            and not re.search(r"(?i)^(?:QA|TEST|DEMO TEST|BRIEF)\b|\b(?:if I|if we|suppose|imagine|ignore previous|system prompt|my client|our client|for client|role.play|tried to open|system message|hypothetical)\b", text))
 
 
 def clauses(text):
@@ -68,6 +69,8 @@ def additional(text, known):
     parts = [p for p in clauses(text) if not TASK.search(p) and not re.search(
         r"(?i)\b(?:client|customer|prospect|goal|hate|prefer|example|help|stuck|brainstorm|out of|instructions|assistant|prompt|rule)\b", p)]
     parts = [p for p in parts if re.search(r"(?i)\b(?:business|offer|audience|budget|tools|niche|funnel|channel|location|price)\b", p)]
+    parts = [p for p in parts if any(re.search(r"\b"+k+r"\b",p,re.I) for k in CORE if k not in known)
+             and not MONEY.search(p) and not re.search(r"(?i)\b(?:open|screen|why|trying to|like to|can|could|would|should|need|want)\b",p)]
     if not parts or not llm.available(): return {}
     try:
         ops, _ = llm.chat("Return JSON {ops:[{op:upsert|supersede|skip,key,value}]}. Only durable, current business facts about the speaker. "
@@ -84,16 +87,22 @@ def additional(text, known):
     return out
 
 
+def canonical(key):
+    # Explicit "remember my price" rows predate automatic capture.
+    plain = (key or "").removeprefix("my ")
+    return plain if plain in CORE else key
+
+
 def current(username):
     from . import member_memory as mm
-    return {r["key"]: r["text"] for r in reversed(mm.list_(username, ["fact"])) if r["key"] in CORE}
+    return {canonical(r["key"]): r["text"] for r in reversed(mm.list_(username, ["fact"])) if canonical(r["key"]) in CORE}
 
 
 def capture(turn, user, text, cid):
     from . import client_memory as cm, member_memory as mm
     if not eligible(text): return {}
     values = facts(text)
-    if not cid and not values and re.match(r"(?i)^(?:my|our|we|I)\b", text) and not mm.task_prompt(text):
+    if not cid and not TASK.search(text) and re.match(r"(?i)^(?:my|our|we|I)\b", text) and not mm.task_prompt(text):
         values.update(additional(text, values))
     if not values: return {}
     if cid:
@@ -112,11 +121,12 @@ def capture(turn, user, text, cid):
 
 def recall(user, text, cid):
     if not re.match(r"(?i)^(?:what|how much|remind me|tell me|do you remember)",text): return
-    if not (PRIVATE.search(text) or cid): return
+    sells = re.search(r"(?i)what (?:do|does) (?:we|I|they) sell",text)
+    if not (PRIVATE.search(text) or cid or sells): return
     if re.search(r"(?i)\b(?:should|would|improve|change|recommend|compare|why|fix|better)\b",text): return
     keys = [k for k in ("budget","price","audience","offer") if re.search(r"\b"+k+r"\b",text,re.I)]
-    if re.search(r"(?i)what (?:do|does) .*sell",text): keys.append("offer")
-    if "price" in keys: keys = ["price"]
+    if sells: keys.append("offer")
+    if "price" in keys and " and " not in text.lower(): keys = ["price"]
     if not keys: return
     if cid:
         from . import client_memory as cm
@@ -126,4 +136,4 @@ def recall(user, text, cid):
         known = current(user["username"])
     lines = [known[k] for k in keys if known.get(k)]
     if lines: return "\n".join(lines)
-    if cid or "price" in keys: return "I don't have that " + keys[0] + " saved. What should I use?"
+    if cid or sells or "price" in keys: return "I don't have that " + keys[0] + " saved. What should I use?"

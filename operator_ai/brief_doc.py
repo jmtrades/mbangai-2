@@ -46,6 +46,15 @@ def wants(text, kinds):
     return bool(t and _DO.search(t) and not _REVIEW.search(t))
 
 
+def detail_request(turn):
+    ask = getattr(turn, "raw_text", "") or ""
+    files = getattr(turn, "atts", None) or []
+    return (len(files) == 1 and files[0].get("ext") in ("docx","pdf","txt")
+            and wants(ask, turn.att_kinds)
+            and re.search(r"\b(?:risks?|budgets?|approvers?|compliance)\b",ask,re.I)
+            and not re.search(r"(?i)\b(?:exactly|only|translate|rewrite|word limit|as JSON|as a table)\b",ask))
+
+
 def attachment_route(turn):
     """The plan for agent._attachment_plan, or None. Registers the tool on first use (no table of its own in agent.py)."""
     if not wants(getattr(turn, "raw_text", "") or "", getattr(turn, "att_kinds", None)): return None
@@ -111,6 +120,9 @@ def _model_read(name, text, member_text, base):
         for a in out["actions"][:MAX_ACTIONS + 4]:
             t = _clean_action(a.get("title") if isinstance(a, dict) else a)
             if not t: continue
+            if any(t.casefold().rstrip(".") in v.casefold() for v in re.findall(
+                    r"(?im)^\s*(?:cta|call to action|offer|audience|headline)\s*:\s*(.+)$",text)):
+                continue
             if _allowed(t, member_text) and t.lower() not in [x.lower() for x in acts]: acts.append(t)
             else: dropped += 1
         return {"title": base["title"], "summary": summary, "actions": acts[:MAX_ACTIONS] or base["actions"], "ignored": max(base["ignored"], dropped)}

@@ -226,7 +226,7 @@ def pick_price(text):
     return None
 
 def _business(value):
-    """A workspace label is not part of the public trading name."""
+    """Keep DEMO visible so a test brand cannot be mistaken for a real trading name."""
     from . import name_scrub
     from .member_memory import _secret
     if not isinstance(value, str) or not value.strip() or _secret(value): return ""
@@ -406,6 +406,8 @@ def _res(result):
         {"the", "a", "an", "their", "your", "our", "this", "these"}
     ):
         return r
+    if len(r)>1 and r[1].islower():
+        r = r[0].lower() + r[1:]
     return f"get {r}"
 def _cap(s): s = (s or "").strip(); return s[:1].upper() + s[1:]
 def _short(s, n=60):
@@ -1834,6 +1836,8 @@ def qa_score(m, owner=None):
     txt = _all_text(m); h = c.get("headline") or ""; fails = []
     hard = []
     fid = fidelity(m)   # Package 27: the mastering_vsls ledger check for THIS member is part of the publish gate
+    if any(issue.startswith("Check the wording") for issue in fid["issues"]):
+        hard.append({"rule":"unverified_copy", "label":"Check the wording and confirm all claims", "match":"Unconfirmed draft details"})
     if fid["ledger"]["generic"]: hard.append({"rule": "generic", "label": "Generic page: none of your own facts", "match": "the page names none of your offer, who it's for, business name or price"})
     for v in fid["ledger"]["violations"]: hard.append({"rule": "sop_" + v["id"], "label": v["text"][:80], "match": v["id"]})
     if not fid["structure"]["proof_truthful"] or not fid["structure"]["video_truthful"]: hard.append({"rule": "phantom_asset", "label": "Proof or video shown that the member never supplied", "match": "proof/video"})

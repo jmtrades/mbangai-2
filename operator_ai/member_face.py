@@ -18,6 +18,8 @@ def _sop(m):
 
 
 # Order matters: longer names first. "cited" is dropped. A CRM the research found is "their CRM", not the product name.
+# Product critiques can quote the member's own missing terms verbatim.
+_PRODUCT = re.compile(r"\bprogramme(s?)\b(?!\s+(?:doesn['’]t|does not|lacks?)\b)", re.I)
 _RULES = (
     (re.compile(r"\bGoHighLevel\b", re.I), "their CRM"),
     (re.compile(r"\bHighLevel\b", re.I), "their CRM"),
@@ -45,7 +47,8 @@ _RULES = (
     (re.compile(r"\bcited\b", re.I), ""),
     (re.compile(r"\bthe course['’]s own\b", re.I), "the"),   # A5: "the course's own figures" became "the approach own figures"
     (re.compile(r"\b(?:programme library|programme['’]s method|the course['’]s)\b", re.I), "the approach"),
-    (re.compile(r"\bprogramme(s?)\b(?!\s+(?:doesn['’]t|does not|lacks?)\b)", re.I), r"offer\1"),
+    (_PRODUCT, r"offer\1"),
+    (re.compile(r"(?i)\b(?:perfect )?cold video pitch(?: process)?\b"), "personal video introduction"),
 )
 
 def for_member(user=None):

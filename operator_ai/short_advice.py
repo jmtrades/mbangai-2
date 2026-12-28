@@ -38,7 +38,9 @@ def answer(text, previous, core):
         rates = RATES.findall(evidence)
     if rates and re.search("(?i)opt[- ]?in|show[- ]?(?:up|rate)",evidence) and (scale or re.search(r"(?i)improv|changes|fix|advice|diagnos|what should|what would",text)):
         if scale:
-            return ("I wouldn't increase spend yet. Review the rates you gave (" + " and ".join(rates) + ").\n\nCheck tracking and compare cost per attended call before scaling. Fix the weakest step and retest at the current budget.")
+            next_steps = pieces(text, "Previous funnel figures: " + evidence + "\nExplain what to test before increasing spend. Do not recommend scaling yet.", 1, [
+                "Check tracking and compare cost per attended call before scaling. Fix the weakest step and retest at the current budget."])
+            return "I wouldn't increase spend yet. Review the rates you gave (" + " and ".join(rates) + ").\n\n" + next_steps[0]
         count = re.search(r"(?i)([1-5])\s+(?:\w+ ){0,2}(?:changes|fixes|steps)",text)
         n = int(count[1]) if count else 3
         intro = "Start with the funnel you described (" + " and ".join(rates) + "). Test one change at a time."

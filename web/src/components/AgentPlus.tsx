@@ -5,7 +5,7 @@ import * as React from "react";
 import { Bot, CalendarClock, Check, Circle, X, Clapperboard, Copy, Loader2, Mic, Pause, Play, Sparkles, Trash2, Zap } from "lucide-react";
 import { api, ApiError, send } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { amount, sym } from "@/lib/currency";
+import { amount, sym, hasSymbol } from "@/lib/currency";
 
 type Any = Record<string, unknown>;
 const eyebrow = "text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase";
@@ -114,8 +114,8 @@ export function ScalingForm({ c, onReply, submittedBefore }: { c: Any; submitted
 interface Lever { reason?: string; key: string; label: string; from: number; to: number; unit: string; uplift: number }
 interface Week { week: number; focus: string; kpi: string; unit: string; target: number; actual: number | null; note: string }
 interface Plan { currency?: string; calls_needed_today?: number; calls_needed_target?: number; shortfall?: number; week12_revenue?: number; tied_constraints?: string[]; sales_now: number; sales_needed: number; gap: number; calls_needed: number; funnel: Record<string, number>; levers: Lever[]; constraint: Lever; weeks: Week[]; mistake: string; assumed: string[] }
-const unitMoney = (n: number, u?: string) => u && /^[£$€]$/.test(u) ? u + n.toLocaleString("en-GB") : amount(n);
-const fmt = (n: number, u: string) => (/^[£$€]$/.test(u) ? unitMoney(n, u) : `${n}${u}`);
+const unitMoney = (n: number, u?: string) => u && hasSymbol(u) ? u + n.toLocaleString("en-GB") : amount(n);
+const fmt = (n: number, u: string) => (hasSymbol(u) ? unitMoney(n, u) : `${n}${u}`);
 
 export function ScalingPlanCard({ c }: { c: Any }) {
   const [p, setP] = React.useState<Plan>(c.plan as Plan);
