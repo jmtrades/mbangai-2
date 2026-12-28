@@ -78,6 +78,9 @@ def source_title(title, url) -> str:
     domain plus its last path segment in words ("openai.com: introducing gpt 5"), or the domain alone."""
     t = re.sub(r"\s+", " ", str(title or "")).strip()
     u = str(url or "")
+    host = re.match(r"^https?://(?:www\.)?([^/?#]+)", u)
+    if host and not t.startswith(("http://", "https://")):
+        t = re.sub(r"(?<=\w)(" + re.escape(host[1]) + r")$", r" · \1", t, flags=re.I)
     if t and not re.fullmatch(r"[\[\(]?\s*\d{1,3}\s*[\]\)]?\.?", t) and t.rstrip("/") != u.rstrip("/") and not t.startswith(("http://", "https://")) and len(re.sub(r"[^A-Za-z]", "", t)) >= 3:
         return t
     m = re.match(r"^https?://(?:www\.)?([^/?#]+)([^?#]*)", u)

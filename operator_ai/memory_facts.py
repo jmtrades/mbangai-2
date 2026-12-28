@@ -44,6 +44,8 @@ def _ordered(sentence): return bool(_INSTRUCTION.match(sentence)) or all(_INSTRU
 def cut(text):
     """-> (the text without what was asked of the assistant, a task that was tacked on or "")."""
     if re.match(r"(?i)^\s*(?:remember|note|keep in mind)\b", text or ""):
+        follow = re.search(r"(?i)(?:(?<=[.!?;])\s+|\n+)((?:what|when|where|who|why|how|which|should|can|could|would|do|does|is|are|write|draft|make|give|plan|build|suggest|list)\b.*|[^.!?]+\?)$", text, re.S)
+        if follow: return cut(text[:follow.start()])[0], follow[1].strip()
         split = re.search(r"(?i)(?:(?<=[.!?])\s+|[,;]\s+|\s+(?=then\b))((?:also|then)\s+(?:what|when|why|where|how|can|should|could|write|draft|make|give|create|show|plan)\b.*)$", text, re.S)
         if split:
             return cut(text[:split.start()])[0], split[1].strip()

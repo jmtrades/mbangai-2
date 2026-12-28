@@ -15,7 +15,7 @@ R = auth.require
 STEPS = [
     {"id": "business", "title": "Your business", "why": "So everything is written for your business, not a template.", "fields": [
         ("business_name", "Business name", "text", True, "e.g. Northside Physio"),
-        ("offer", "What you sell", "area", True, "One or two lines: the programme, service or product and how it's delivered"),
+        ("offer", "What you sell", "area", True, "One or two lines: the offer, service or product and how it's delivered"),
         ("price", "Price", "number", False, "Numbers only, e.g. 1500")]},
     {"id": "audience", "title": "Who it's for", "why": "Ads, pages and follow-ups speak to this person.", "fields": [
         ("avatar", "Who you help", "area", True, "e.g. desk workers in Leeds with back pain who've tried rest and pills"),
@@ -321,7 +321,8 @@ def state(u):
 
 def _completeness(user, a):
     """P9 #9: filled/total over every field the builders use, with what each missing one unlocks."""
-    prof = workers.get_profile(user)["data"]
+    from .chat_capture import current
+    prof = {**current(user), **{k:v for k,v in workers.get_profile(user)["data"].items() if v}}
     have = lambda k: str(a.get(k, "") if a.get(k, "") not in (None, "") else (prof.get(k) if prof.get(k) is not None else "")).strip()
     miss = [{"id": k, "label": (FIELDS[k][1] if k in FIELDS else dict(x for _, _, fs in workers.PROFILE for x in fs).get(k, k)), "unlocks": UNLOCKS[k]}
             for k in BUILDER_FIELDS if not have(k)]

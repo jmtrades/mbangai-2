@@ -358,7 +358,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                 "(shown separately; no money figures, client counts or deadlines in them). "
                 "Return JSON: {\"covered\": \"yes|partial|no\", \"answer\": \"markdown with [S#] refs\", \"gap_examples\": [], \"missing\": \"\"}") + (layers.PROMPT if any(e.get("layer") == "enrichment" for e in ev) else "")
             out, secs = r.tool("llm.grounded_answer", {"model_sources": [e["ref"] for e in ev], "coverage_hint": coverage}, lambda: llm.chat(
-                GROUNDING + sysmsg, (f"CONVERSATION SO FAR (context only: it tells you what the new QUESTION refers to. It is NOT a source: anything the SOURCES don't give, e.g. new examples, is a gap you name in missing; a separate note is added separately. Do NOT repeat or re-summarise your earlier answer: answer only what the new question adds, in 1-3 short sentences if the sources give nothing new):\nStudent: {prev_q}\nYou: {prev_a[:900]}\n\n" if follow else "") + f"QUESTION: {question}{_in_english(src_lang)}\nPARTS TO ANSWER SEPARATELY: {[p['sub'] for p in parts]}\n\nSOURCES:\n{tools.fmt_evidence(ev)}{mtx}", json_mode=True, max_tokens=1000), plan_idx=4,
+                _strategy(question,history) + GROUNDING + sysmsg, (f"CONVERSATION SO FAR (context only: it tells you what the new QUESTION refers to. It is NOT a source: anything the SOURCES don't give, e.g. new examples, is a gap you name in missing; a separate note is added separately. Do NOT repeat or re-summarise your earlier answer: answer only what the new question adds, in 1-3 short sentences if the sources give nothing new):\nStudent: {prev_q}\nYou: {prev_a[:900]}\n\n" if follow else "") + f"QUESTION: {question}{_in_english(src_lang)}\nPARTS TO ANSWER SEPARATELY: {[p['sub'] for p in parts]}\n\nSOURCES:\n{tools.fmt_evidence(ev)}{mtx}", json_mode=True, max_tokens=1000), plan_idx=4,
                 summarize=lambda o: {"covered": o[0].get("covered"), "seconds": o[1]})
             r.llm_used.append("answer")
             covered = out.get("covered", "partial"); answer = out.get("answer", ""); missing = str(out.get("missing") or "").strip()[:200]
@@ -1400,7 +1400,7 @@ def _client_ai_paused(question, ev):
         from .. import credits as _cr
         if _cr.empty(): return _cr.OUT_MSG
     except Exception: pass
-    head = "The AI writer is paused right now, so this is a short built-in summary rather than a full answer."
+    head = "Full coaching is temporarily unavailable, so here is a short summary to get you started."
     try:
         from .. import ai_ledger as _al
         head = _al.member_pause_message(llm.spend_block_reason("chat")) or head
@@ -1446,7 +1446,7 @@ def _client_no_cover_body(question):
     except Exception:
         biz = True
     if not biz:   # launch v2 AA-12: an off-topic question never gets a canned business card
-        return (f"{_fb.MARK} _Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ "
+        return (f"{_fb.MARK} _Quick reply (full coaching is temporarily unavailable)._ "
                 "That one's outside your business, so I don't have a full answer to it. For anything on your offer, leads, "
                 "content, calls or delivery I'll answer in full (for example 'how do I get more calls booked?'), or tell me "
                 "what to build ('build my offer'). To teach me a new topic, add a doc on it under Your knowledge.")
@@ -1672,6 +1672,18 @@ def bp_repair(a, reject):
     return out
 
 
+def _strategy(question,history):
+    from .. import short_advice
+    previous = [h.get("text") or h.get("content") or "" for h in history or []
+                if isinstance(h,dict) and h.get("role") in ("student","user") and not h.get("memory")]
+    policy = "Current thread facts, price updates and scheduling constraints always override older saved memory. "
+    if short_advice.diagnostic(question,previous):
+        policy += ("Diagnose every rate the member gave, including prior opt-in and show rates. "
+                   "Give exactly the requested number of concrete changes. Clearly push back against scaling spend "
+                   "into a weak funnel. Avoid intake and offers to build a page. Do not invent benchmarks. ")
+    return policy
+
+
 def _best_practice(question, r=None, history=None, search_q=None, src_lang="en"):
     sq = search_q or question   # notes, frameworks and the English classifiers read this; the writer answers `question`
     from .. import tenancy, voice_style
@@ -1679,7 +1691,7 @@ def _best_practice(question, r=None, history=None, search_q=None, src_lang="en")
     client = tenancy.is_client()   # members' own workspaces: neutral general guidance (no owner voice, no owner names), labelled as such
     try:
         from .. import member_method
-        biz = (_client_business(sq) + _member_memory(history)) if client else ""
+        biz = (_client_business(sq) if client else "") + _member_memory(history)
         cite = client and member_method.cites_on()   # fix7: programme members get [S#] pointers to the lesson/SOP by name
         nq = sq
         if cite and _SRC_Q.search(sq):   # "which part of the training is that from?" -> look up the earlier question's lessons
@@ -1724,7 +1736,7 @@ def _best_practice(question, r=None, history=None, search_q=None, src_lang="en")
                     if r is not None: r.note("Vision skipped (" + ("spend blocked" if isinstance(e, llm.SpendBlocked) else "AI error") + "); answered from the text notes instead.")
                 except Exception:
                     if r is not None: r.note("Vision skipped (error); answered from the text notes instead.")
-            try: return llm.chat(tools.persona() + sysp + extra, f"QUESTION: {question}{_in_english(src_lang, question)}{biz}{mtxt}", json_mode=True, max_tokens=750, temperature=temp)
+            try: return llm.chat(_strategy(question,history) + tools.persona() + sysp + extra, f"QUESTION: {question}{_in_english(src_lang, question)}{biz}{mtxt}", json_mode=True, max_tokens=750, temperature=temp)
             except llm.LLMError as e:   # system-builder: a reply that isn't valid JSON (cut off at the token limit) still has its answer text
                 if getattr(e, "raw", None) and bp_answer_text({"_raw": e.raw}): return {"_raw": e.raw}, 0.0
                 raise

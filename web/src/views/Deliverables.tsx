@@ -25,7 +25,7 @@ export default function Deliverables({ go }: { me: Me; go: (k: string) => void }
   const [lib, setLib] = React.useState<Lib | null>(null);
   const [err, setErr] = React.useState<unknown>();
   const latest = React.useRef("");
-  const load = React.useCallback(() => { const key = `${skill}|${q}`; latest.current = key; setErr(undefined); api<Lib>(`${ASK_API}/deliverables?collapse=1${skill ? `&skill=${skill}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`).then((r) => { if (latest.current === key) setLib(r); }, setErr); }, [skill, q]);
+  const load = React.useCallback(() => { const key = `${skill}|${q}`; latest.current = key; setErr(undefined); api<Lib>(`${ASK_API}/deliverables?collapse=1&for_client=${skill ? `&skill=${skill}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`).then((r) => { if (latest.current === key) setLib(r); }, setErr); }, [skill, q]);
   React.useEffect(() => { load(); }, [load]);
   const [doc, setDoc] = React.useState<Deliverable | null>(null);
   const [docErr, setDocErr] = React.useState<unknown>();   // QA audit D12: one piece that fails to open never breaks the list behind it
@@ -73,7 +73,7 @@ export default function Deliverables({ go }: { me: Me; go: (k: string) => void }
                     {it.queued > 0 && <Badge tone="warn">{it.queued} to approve</Badge>}{it.practice && <Badge>Practice build</Badge>}{it.demo ? <Demo /> : null}
                     <span className="w-[86px] text-right tabular-nums">{new Date(it.created * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span></span>
                 </a>
-                {!!it.versions?.length && <details className="-mt-2 mb-3 ml-[52px] text-[12.5px] text-muted-foreground"><summary className="cursor-pointer hover:text-signal">{it.versions.length} earlier version{it.versions.length === 1 ? "" : "s"}</summary>
+                {!!it.versions?.length && <details className="-mt-2 mb-3 ml-[52px] text-[12.5px] text-muted-foreground"><summary className="cursor-pointer hover:text-signal">Current version · {it.versions.length} earlier version{it.versions.length === 1 ? "" : "s"}</summary>
                   <ul className="mt-1 grid gap-1">{it.versions.map((v) => <li key={v.id}><a className="hover:text-signal" href={`#/deliverables?id=${v.id}`}>{scrub(v.title)} · {new Date(v.created * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</a></li>)}</ul></details>}
               </li>);
           })}

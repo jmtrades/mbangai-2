@@ -189,6 +189,13 @@ def safe(text):
     except Exception:
         guard_events.crashed("completeness")
     for tag, word in restore.items(): t = t.replace(tag, word)
+    # Preserve member product descriptions when echoing a saved fact or
+    # reviewing a lesson in the member's own product.
+    own_copy = (source_net.COPY.get() and re.search(r"(?i)\b(?:our|your|my)\s+(?:[\w-]+\s+){0,5}programmes?\b", t)) or re.search(r"(?im)^(?:[-*]\s*)?(?:my|our) (?:business|offer|product)\s*:", t) or re.search(
+        r"(?i)\blesson\s+\d+\s+of\s+(?:your|their|my|our)\b[^.\n]*\bprogramme\b", t)
+    if not own_copy and re.search(r"(?i)\b(?:programmes?|cold video pitch)\b",t):
+        from .member_face import scrub as clean_product
+        t = clean_product(t)
     return _member_fill(_no_sop(_no_stack_trace(t)))
 
 # 15 Dec next round: a model answer that carried a stack trace ('File "/app/x.py", line 1, in <module> KeyError: ...') was shown as it came.
@@ -777,6 +784,9 @@ class Turn:
         finally: _sg.MEMBER_TEXT.reset(tok)
 
     def _finish(self, status="done"):
+        for event in self.events:
+            if event.get("t") == "status" and event.get("text") == "Reading your request":
+                event["text"] = "Complete" if status == "done" else "Stopped"
         for ev in self.events:   # a page published this turn: its full public link is always in the reply, whatever the model wrote
             u = ((ev.get("site") or {}).get("published") or {}).get("url") if ev.get("t") == "card" and ev.get("kind") == "site" else None
             if u and status == "done" and u not in (self.text or ""): self.say(f"Live link: {u}", pace=False)
@@ -916,7 +926,7 @@ class Turn:
                 run("example_price", _example, reason="price_not_theirs")
                 def _earlier(t):   # "what did we discuss in our last call?": the saved call, or that there is none
                     from . import shared_history as _shh
-                    return _shh.recall(t, own, _shh.calls((getattr(self, "user", None) or {}).get("username"), (member_context.FOR_CLIENT.get() or {}).get("id"))) if _shh.asks_past(own) else t if t.strip() or proof.reason != "history" else _shh.NO_RECORD
+                    return _shh.recall(t, own, _shh.calls((getattr(self, "user", None) or {}).get("username"), member_context.FOR_CLIENT.get())) if _shh.asks_past(own) else t if t.strip() or proof.reason != "history" else _shh.NO_RECORD
                 run("shared_history", _earlier, reason="no_record")
         if status == "done" and self.text:   # A5: nothing a check took out leaves a scrap, and no "&amp;" reaches the member
             def _debris(t):
@@ -3443,7 +3453,7 @@ def t_coach(turn, sid, c, user):
     from .agents import coach
     q = scrub(str(c.get("question") or turn.user_text))[:20000]
     from . import agent_memory
-    if turn_evidence.bounded_advice(q) and llm.available():
+    if not c.get("diagnostic") and turn_evidence.bounded_advice(q) and llm.available():
         turn.step(sid, label="Writing your answer", status="running")
         try:
             answer, _ = llm.chat("Answer the brief directly using only supplied figures. Do not claim account access. "
@@ -3518,7 +3528,7 @@ def t_coach(turn, sid, c, user):
         from . import credits
         credits.no_charge("Off-topic response held", user["username"])
         return {"tool": "coach", "answered": False, "final": True}
-    offer = _build_offer(q) if ans and not getattr(turn, "corrected", False) else None   # capmap: "how do I set up X?" coaches, then offers to build X now; "yes"/"do it" builds it
+    offer = _build_offer(q) if ans and not c.get("diagnostic") and not getattr(turn, "corrected", False) else None   # capmap: "how do I set up X?" coaches, then offers to build X now; "yes"/"do it" builds it
     if offer: ans = ans.rstrip() + "\n\n" + offer["text"]
     from . import coach_fix as _cfx; ans, cites = _cfx.before_say(turn, ans, cites, user)   # audit 596 item 18: course USD figures labelled; a sources card only with an inline [S#]
     turn.say(ans)
@@ -5140,11 +5150,13 @@ def run_turn(tid, mid, user, text):
     from .agents import reviewer as _rvs
     try:
         # PR 61 B1: this chat's currency, words, prices and names end with the turn; the next one on this thread starts without them
-        with ctx_scope.scoped(member_context.THREAD_CURRENCY, member_context.THREAD_SAID, _sgs.MEMBER_TEXT, member_data_guard.KEEP, member_data_guard.QUOTED, _ogs.PROFILE, _cct.WORKED, _rvs.ASK, _fbs.KEEP_SLOTS, _csps.OTHERS, _cpf.OFFER):
+        from . import browse as _shot_capture
+        with ctx_scope.scoped(_shot_capture.SHOT_OWNER, member_context.PRIVATE_TURN, member_context.THREAD_CURRENCY, member_context.THREAD_SAID, _sgs.MEMBER_TEXT, member_data_guard.KEEP, member_data_guard.QUOTED, _ogs.PROFILE, _cct.WORKED, _rvs.ASK, _fbs.KEEP_SLOTS, _csps.OTHERS, _cpf.OFFER):
             member_context.THREAD_CURRENCY.set(""); member_context.THREAD_SAID.set(())
             from . import member_face
             proof.subjects = member_face.subjects(text)
             proof.member_input(text, current=True)
+            _shot_capture.SHOT_OWNER.set(user["username"])
             return _run_turn(tid, mid, user, text)
     finally:
         offer_scope.CURRENT.reset(brief_token)
@@ -5158,6 +5170,8 @@ def run_turn(tid, mid, user, text):
         _mgq.QUIET.reset(_quiet_tok)
 
 def _run_turn(tid, mid, user, text):
+    from . import chat_capture
+    member_context.PRIVATE_TURN.set(chat_capture.private(tid, text))
     turn = _live_for(tid, mid) or Turn(tid, mid, user); turn.user_text = text
     try:   # QA batch 1: the router reads the ask without the greeting / sign-off ("hey, ... cheers"); the member's words stay on the turn
         from . import question_gate as _qg0
@@ -5317,11 +5331,44 @@ def _run_turn(tid, mid, user, text):
         from . import static_review
         from . import turn_honesty as _th   # live numbers, false premises, several outside actions, a handle that isn't there: answered from records, no model
         if not getattr(turn, "att_kinds", None):
+            from . import chat_capture as facts
+            cid = member_context.FOR_CLIENT.get()
+            goal = facts.GOAL.match(text)
+            if goal and not cid and not member_context.PRIVATE_TURN.get() and facts.eligible(text):
+                text = "Remember: my " + goal[1] + " is to " + goal[2]
+                turn.user_text = text
+                if re.search(r"(?i)\b90[ -]days?\b",goal[2]):
+                    turn.goal_90d = goal[2]
+            if not scope and not getattr(turn, "discard_context", False):
+                reply = None if member_context.PRIVATE_TURN.get() else facts.recall(user, text, cid)
+                if reply:
+                    turn.say(reply, pace=False)
+                    return turn.finish()
+                if not member_context.PRIVATE_TURN.get() and any(facts.clauses(text)):
+                    saved = facts.capture(turn, user, text, cid)
+                    if saved:
+                        turn.captured_keys = set(saved)
+                        if not facts.TASK.search(text) and "?" not in text and set(saved).intersection(facts.CORE):
+                            turn.say(("Saved to this client. " if cid else "Saved to your memory. ") + " · ".join(saved.values()), pace=False)
+                            return turn.finish()
+            if not scope and not getattr(turn, "discard_context", False):
+                from . import short_advice
+                if short_advice.REQUEST.search(text) or re.search(r"(?i)%|scale|increase|double|raise", text):
+                    previous = [h["text"] for h in _hist(tid, 8)[:-1] if h["role"] == "user" and h["text"]]
+                    if llm.available() and short_advice.diagnostic(text,previous):
+                        turn.step(1, tool="coach", label="Checking your figures", status="running")
+                        t_coach(turn,1,{"question":text,"diagnostic":True},user)
+                        return turn.finish()
+                    advice = short_advice.answer(text, previous, {} if cid else facts.current(user["username"])) if (
+                        not llm.available() or short_advice.REQUEST.search(text)) else None
+                    if advice:
+                        turn.say(advice, pace=False)
+                        return turn.finish()
             from . import intent_gate, intent_guard, shared_history
             if (re.search(r"(?i)\b(?:did|have) you\b.*?\b(?:send|sent|emailed)\b", text)
                     and re.search(r"(?i)\bcall notes?\b", text)
                     and re.search(r"(?i)\b(?:reply|response) rate\b", text)
-                    and not shared_history.matching_call_notes(user["username"], text, (member_context.FOR_CLIENT.get() or {}).get("id"))):
+                    and not shared_history.matching_call_notes(user["username"], text, member_context.FOR_CLIENT.get())):
                 turn.say("I have no record of emails sent from matching notes. I found no matching call notes, "
                          "no verified lead list and no reply rate on record.", pace=False)
                 return turn.finish()
@@ -5334,7 +5381,7 @@ def _run_turn(tid, mid, user, text):
                     turn.say(outcome.get("inline") or f"{outcome['summary']}\n\n{preview}", pace=False)
                 return turn.finish()
             if shared_history.call_recall_only(text):
-                subject = (member_context.FOR_CLIENT.get() or {}).get("id")
+                subject = member_context.FOR_CLIENT.get()
                 if not shared_history.calls(user["username"], subject):
                     turn.say(shared_history.NO_RECORD, pace=False)
                     return turn.finish()
@@ -5448,6 +5495,10 @@ def _run_turn(tid, mid, user, text):
                 turn.say(" ".join(notes))
                 return turn.finish()
         if getattr(turn, "att_kinds", None):
+            from . import brief_doc
+            if brief_doc.detail_request(turn):
+                brief_doc.t_brief(turn, "brief", {}, user)
+                return turn.finish()
             route = None if constrained_file else _attachment_plan(turn)
             if constrained_file or (route and route[1] == "file_question"):
                 request_scope.answer(turn,"attachment",user,request_scope.csv_facts(turn,user))
@@ -5617,7 +5668,7 @@ def _run_turn(tid, mid, user, text):
         _ppa = None if (_answering or _pe_ask or _rv_ask or _cq or _launch) else _priced_page_action(text)   # C-12: 'build me a sales page' in a paying workspace = the priced build, quoted first
         if _ppa == "webinar_build" and webinarrun.chat_turn(turn, tid, user, text, force=True): return turn.finish()
         if _ppa == "funnel_build" and not _chal_ask and vslfunnel.chat_turn(turn, tid, user, text, force=True): return turn.finish()
-        if not scope and not member_context.FOR_CLIENT.get() and agent_lead.context_only(text):   # 'my niche is…, my goal is…': saved by member_memory.after_turn; just acknowledge
+        if not scope and not member_context.FOR_CLIENT.get() and not member_context.PRIVATE_TURN.get() and agent_lead.context_only(text):   # 'my niche is…, my goal is…': saved by member_memory.after_turn; just acknowledge
             from . import member_memory
             got = member_memory.extract(text)
             turn.emit({"t": "card", "kind": "memory", "title": "Saved to your memory", "items": [member_memory.echo(x[1]) for x in got]})
@@ -5694,10 +5745,22 @@ def _run_turn(tid, mid, user, text):
         if not do_here and REMEMBER.match(text) and not getattr(turn, "att_kinds", None):
             from . import memory_facts
             fact, follow = memory_facts.cut(text)
-            if re.match(r"(?i)^(?:also|then)\s+", follow) and REMEMBER.match(fact) and _memory_turn(turn, fact, user):
+            if follow and REMEMBER.match(fact) and _memory_turn(turn, fact, user):
                 turn.say("\n\n", pace=False)
                 text = re.sub(r"(?i)^(?:also|then)\s+", "", follow)
                 turn.raw_text = turn.user_text = text
+                if re.match(r"(?i)^(?:write|draft|make|create)\b.{0,48}\bads?\b", text):
+                    turn.say("This is a draft request. I haven't started a campaign or spent anything.\n\n", pace=False)
+                from . import llm as _writer, intent_gate as _intent
+                if not _writer.available():
+                    if re.search(r"(?i)\bwhat should I focus on\b",text) and "monday" in text.lower():
+                        turn.say(_intent.respond(text,tid))
+                        return turn.finish()
+                    count = re.match(r"(?i)(?:write|draft|give)(?: me)? ([1-3]) follow[- ]?ups?\b",text)
+                    if count:
+                        from .short_advice import numbered
+                        turn.say(numbered(["Is this still a priority for you?", "Would a short example help you decide?", "Shall I close this out for now?"][:int(count[1])]))
+                        return turn.finish()
         mem = None if do_here else _memory_turn(turn, text, user)
         if mem: return turn.finish()
         if do_here or named_play:   # straight to the planner (it builds the closest skill); the office shortcuts misread these as status questions
@@ -5969,7 +6032,7 @@ def member_memory_secret(t):
 def _memory_turn(turn, text, user):
     """'remember …' / 'forget …' / 'what do you know about my business' are answered straight from the user's private memory."""
     from . import agent_memory
-    if len(text) > 700 or "[Attached " in text: return False
+    if member_context.PRIVATE_TURN.get() or len(text) > 700 or "[Attached " in text: return False
     from . import memory_facts as _mf, remember_ask
     whole = text; text, later = _mf.cut(text) if REMEMBER.match(text) else (text, "")   # item 7: "just confirm you saved it" is for the assistant, never part of the fact
     if len(text) > 320: return False
@@ -6008,6 +6071,11 @@ def _memory_turn(turn, text, user):
             _client_card(turn, user, got.client)
             turn.say(f"Got it. Saved for {got.client}: {got.lines[0]}. I'll use it whenever you mention them." + later); return True
         f = got.text
+        if getattr(turn,"goal_90d",None) and any(turn.goal_90d.rstrip(".") in row["text"] for row in _mm.list_(user["username"],["goal"])):
+            from . import workers
+            workers.put_profile(user["username"], {"goal_90d":turn.goal_90d}, user["username"], demo=bool(user.get("demo")))
+            turn.say("Saved your 90-day goal. Target: " + re.sub(r"(?i)\s+(?:in|within|over) 90 days?\b", "", turn.goal_90d), facts=f)
+            return True
         turn.emit({"t": "card", "kind": "memory", "items": [_mm.echo(x["fact"]) for x in _mf.own(agent_memory.items(user["username"]))][-12:], "added": _mm.echo(f)})
         if _mm.echo(f) == _mm.SAVED_ONLY: turn.say("Got it, that's saved. It goes into everything I build for you from now on, in every chat." + later); return True
         shown = re.sub(r"\b(?:my|our)\b", "your", re.sub(r"\bI(?:'m| am)\b", "you're", re.sub(r"\b(?:I|we)\b", "you", _mm.echo(f))), flags=re.I)   # echo it back in second person
@@ -6441,7 +6509,7 @@ def archived_threads(user):
     from . import sample_scope; _hid = sample_scope.hidden("thread")
     return [r for r in db.q("SELECT id, title, project, created, updated FROM threads WHERE username=? AND source=? AND archived=1 ORDER BY updated DESC LIMIT 200", (user["username"], SOURCE)) if str(r["id"]) not in _hid]
 
-def list_threads(user, q="", project=None, show_test=False):
+def list_threads(user, q="", project=None, show_test=False, client_id=None):
     threads.init()
     sql, a = "SELECT id, title, project, created, updated, (share_token IS NOT NULL) shared FROM threads WHERE username=? AND source=? AND archived=0", [user["username"], SOURCE]
     if not show_test: sql += " AND COALESCE(test,0)=0"   # G34: chats made by a test/sweep script never show in the member's list
@@ -6451,6 +6519,7 @@ def list_threads(user, q="", project=None, show_test=False):
     sql += " AND (title NOT IN ('New chat','') OR updated > ? OR id IN (SELECT thread_id FROM messages))"; a.append(time.time() - 600)
     rows = db.q(sql + " ORDER BY updated DESC LIMIT 200", a)
     from . import sample_scope; _hid = sample_scope.hidden("thread")
+    rows = threads.scoped(rows, client_id)
     if _hid: rows = [r for r in rows if str(r["id"]) not in _hid]
     if not show_test:
         from . import workers as _wk; rows = [r for r in rows if not _wk.is_test_row(r["title"])]   # G34: QA/seed-titled chats hidden on read
@@ -6923,16 +6992,18 @@ def _unecho(reply, said):
     if u and len(u) > 3 and re.sub(r"\s+", " ", r).lower().startswith(u.lower()): r = r[len(u):].lstrip(" \n:-–—")
     return r
 
-def library(user, limit=300):
+def library(user, limit=300, client_id=None):
     """Everything made in the user's chats, newest first: documents (deliverables) and ad creatives (with their current render state)."""
     from . import creative_jobs
     threads.init()
     rows = db.q("SELECT m.id, m.thread_id, m.meta, m.created, t.title AS thread_title FROM messages m JOIN threads t ON t.id=m.thread_id "
-                "WHERE t.username=? AND t.source=? AND t.archived=0 AND COALESCE(t.test,0)=0 AND m.role='assistant' AND (m.meta LIKE '%\"deliverable\"%' OR m.meta LIKE '%\"creative\"%' OR m.meta LIKE '%\"site\"%') ORDER BY m.id DESC LIMIT 400",
+                "WHERE t.username=? AND t.source=? AND t.archived=0 AND COALESCE(t.test,0)=0 AND m.role='assistant' AND (m.meta LIKE '%\"deliverable\"%' OR m.meta LIKE '%\"creative\"%' OR m.meta LIKE '%\"site\"%' OR m.meta LIKE '%\"vsl_funnel\"%' OR m.meta LIKE '%\"webinar_run\"%') ORDER BY m.id DESC LIMIT 400",
                 (user["username"], SOURCE))
     out, seen = [], set()
     from . import workers as _wk
+    visible = {t["id"] for t in threads.scoped([{"id":i} for i in {x["thread_id"] for x in rows}], client_id)}
     for r in rows:
+        if r["thread_id"] not in visible: continue
         if _wk.is_test_row(r["thread_title"]): continue   # G34: nothing made in a QA/test chat shows in the member's library
         m = json.loads(r["meta"] or "{}")
         base = {"thread_id": r["thread_id"], "thread_title": r["thread_title"], "message_id": r["id"], "created": r["created"]}
@@ -6942,6 +7013,14 @@ def library(user, limit=300):
             out.append({**base, "type": "doc", "id": d.get("id"), "title": d.get("title"), "skill": d.get("skill"), "skill_title": d.get("skill_title"),
                         "deck": d.get("deck"), "ads": d.get("ads"), "chars": d.get("chars")})
         for e in m.get("events") or []:
+            if e.get("kind") in ("vsl_funnel", "webinar_run"):
+                page = e.get("funnel") or e.get("run") or {}
+                slug = page.get("slug") or page.get("id")
+                if slug and (e["kind"], slug) not in seen:
+                    seen.add((e["kind"], slug))
+                    out.append({**base, "type":"site", "id":slug, "title":page.get("title") or r["thread_title"],
+                                "kind":e["kind"], "url":page.get("url"), "live":bool(page.get("live"))})
+                continue
             if e.get("t") == "card" and e.get("kind") == "site" and isinstance(e.get("site"), dict):
                 st = e["site"]
                 if ("site", st.get("slug")) in seen: continue

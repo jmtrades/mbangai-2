@@ -14,7 +14,7 @@ from . import db, settings, channels, translate, guardrails, connections
 from .runtime import scrub
 
 channels.LABEL.update({"whatsapp": "WhatsApp", "webchat": "Website chat"})
-channels.GO_LIVE.update({"whatsapp": "needs a WhatsApp Cloud API number + token, the live_whatsapp_enabled switch and approval",
+channels.GO_LIVE.update({"whatsapp": "Connect a WhatsApp Business number, switch on live sending and approve each message.",
                          "webchat": "needs the hosting connection (public URL) so the widget script can load on the website"})
 SWITCH = {"telegram": "live_telegram_enabled", "slack": "live_slack_enabled", "sms": "live_sms_enabled", "whatsapp": "live_whatsapp_enabled"}
 VAULT = {"telegram": "telegram", "slack": "slack", "sms": "twilio", "whatsapp": "whatsapp"}
@@ -195,11 +195,11 @@ def live_state(ch):
     from . import live_ops
     if ch not in SWITCH: return {"live": False, "reasons": [channels.GO_LIVE.get(ch, "mock transport")]}
     r = []
-    if not live_ops.real(): r.append("pitch demo: mock transport only")
-    if settings.get(SWITCH[ch], False) is not True: r.append(f"owner switch {SWITCH[ch]} is OFF")
+    if not live_ops.real(): r.append("Practice mode is on.")
+    if settings.get(SWITCH[ch], False) is not True: r.append(f"Live sending is switched off for this workspace.")
     try:
-        if not connections.has(VAULT[ch]): r.append(f"no {ch} keys in this tenant's vault")   # the channel, never the provider's name (v5 G1.12)
-    except Exception: r.append("tenant vault unavailable")
+        if not connections.has(VAULT[ch]): r.append(f"{channels.LABEL.get(ch, ch.title())} isn’t connected yet.")   # the channel, never the provider's name (v5 G1.12)
+    except Exception: r.append("Could not check this connection.")
     return {"live": not r, "reasons": r}
 
 def capability(ch):
@@ -209,7 +209,7 @@ def capability(ch):
     if ch not in SWITCH and ch not in channels.LABEL: return {"channel": ch, "available": False, "transport": "unavailable", "reasons": [f"unknown channel {ch!r}"]}
     st = live_state(ch)
     if st["live"]: return {"channel": ch, "available": True, "transport": "live", "reasons": []}
-    return {"channel": ch, "available": False, "transport": "stored_only", "reasons": st["reasons"] + ["stored-only path: drafts are kept, nothing can be delivered until a provider is wired"]}
+    return {"channel": ch, "available": False, "transport": "stored_only", "reasons": st["reasons"] + ["stored-only: drafts are saved but cannot be sent"]}
 
 def deliver(queue_row):
     """Approved channel reply. Live only when every gate is open; otherwise the mock transport (no network)."""

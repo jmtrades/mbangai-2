@@ -50,10 +50,10 @@ def va_home(u=Depends(R("voice_agent"))):
     stt, tts, gates = voice_agent.stt_status(), voice_agent.tts_status(), twilio.gates("phone")["reasons"]
     out = {"modes": modes, "stt": stt, "tts": tts, "quota": channels.voice_quota(u["username"]),
            "phone": {"gates": gates, "voice": twilio.VOICE, "webhook": "/api/twilio/voice"},
-           "metrics": voice_agent.metrics(), "demo": bool(u.get("demo", 1)), "live_voice": voice_provider.status(for_member=_member_workspace())}
-    if _member_workspace():   # F-082: members see what works, never the engine, vendor, vault or webhook behind it
+           "metrics": voice_agent.metrics(), "demo": bool(u.get("demo", 1)), "live_voice": voice_provider.status(for_member=_member_workspace() or u.get("role") != "owner")}
+    if _member_workspace() or u.get("role") != "owner":   # F-082: members see what works, never the engine, vendor, vault or webhook behind it
         out["stt"] = {"engine": "Speech to text", "model": "standard", "installed": bool(stt.get("installed")), "warm": bool(stt.get("warm")), "cost": "included"}
-        out["tts"] = {"engine": "Standard voice", "voice": "neutral voice, never a copy of a real person's", "live": bool(tts.get("live")),
+        out["tts"] = {"engine": "Browser voice", "voice": "neutral voice, never a copy of a real person's", "live": bool(tts.get("live")),
                       "gates": [] if tts.get("live") else ["coming soon"]}
         out["phone"] = {"gates": ["Phone calls are coming soon."] if gates else [], "voice": "", "webhook": ""}
     return out
@@ -145,7 +145,8 @@ def ghl_home(u=Depends(R("crm_ghl"))):
     a = ghl.adapter()
     try:
         pipes = a.pipelines(); pid = (pipes[0] if pipes else {}).get("id")
-        return {"mode": a.mode, "gates": ghl.gates()["reasons"], "verify": a.verify(), "pipelines": pipes, "opportunities": a.opportunities(pid),
+        gates = ["Your CRM isn’t connected yet. Practice mode is on, so nothing in your real CRM changes."] if ghl.gates()["reasons"] else []
+        return {"mode": a.mode, "gates": gates, "verify": {**a.verify(),"gates":gates}, "pipelines": pipes, "opportunities": a.opportunities(pid),
                 "calendars": a.calendars(), "slots": a.free_slots(n=4), "contacts": a.contacts(limit=25),
                 "appointments": a.appointments() if hasattr(a, "appointments") else []}
     except Exception as e:
@@ -202,7 +203,7 @@ def widget_msgs(key: str, vid: str = ""): return _e(CX.widget_poll, key, vid)
 def widget_setup(request: Request, u=Depends(R("channels"))):
     base = str(request.base_url).rstrip("/")
     return {"key": CX.widget_key(), "snippet": CX.widget_snippet(base), "preview": f"/api/widget/{CX.widget_key()}/preview",
-            "rule": "Website visitors get the setter assistant (qualify + offer a call), never the course knowledge base. Every reply is approved first."}
+            "rule": "Website visitors get the enquiry assistant, which qualifies them and offers a call. It never answers from your private training material. Every reply is approved first."}
 @router.get("/api/widget/{key}/preview")
 def widget_preview(key: str, request: Request):
     try: CX.widget_js(key, "")

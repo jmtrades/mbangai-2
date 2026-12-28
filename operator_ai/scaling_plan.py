@@ -204,14 +204,21 @@ def _compute(n, currency=None, period="month"):
     levers.sort(key=lambda l: -l["uplift"])
     con = levers[0]
     tied = [l["key"] for l in levers if l["uplift"] == con["uplift"] > 0]
+    if close < t_close:
+        next(l for l in levers if l["key"] == "price")["reason"] = f"Hold until close rate reaches {float(t_close):g}%"
+    projections = scenarios(r, rev, levers, price, cur)
+    week12 = projections[-1]["revenue_projected"]
     calls_needed_raw = need_sales / (max(show, t_show if con["key"] == "show" else show) / 100 * max(close, t_close if con["key"] == "close" else close) / 100)
     return {"status": "ok", "errors": [], "warnings": warnings(n), "inputs": _inputs(n), "currency": cur, "period": period,
             "currency_source": "argument" if currency else "member" if (n or {}).get("currency") else "default", "label": PROJECTION_LABEL,
             "sales_now": _r(sales), "sales_needed": _r(need_sales), "sales_needed_int": _AM.ceil_count(need_sales), "gap": _r0(goal - rev),
             "gap_label": f"monthly revenue gap ({cur}/month) between the goal and last month's revenue; revenue, not cash collected",
             "funnel": {"calls": _r0(calls), "show": _r(show), "close": _r(close), "price": _r0(price)},
+            "calls_needed_today": _AM.ceil_count(need_sales * 10000 / (show * close)),
+            "calls_needed_target": _AM.ceil_count(calls_needed_raw),
+            "week12_revenue": week12, "shortfall": max(0, _r0(goal) - week12),
             "calls_needed": _AM.ceil_count(calls_needed_raw), "calls_needed_exact": _r(calls_needed_raw, 2), "levers": levers, "constraint": con, "tied_constraints": tied if len(tied) > 1 else [],
-            "weeks": weeks(con, levers, calls, show, close, price), "scenarios": scenarios(r, rev, levers, price, cur), "cash_view": cash_view(n, cur),
+            "weeks": weeks(con, levers, calls, show, close, price), "scenarios": projections, "cash_view": cash_view(n, cur),
             "mistake": MISTAKE[con["key"]], "assumed": [k for k in ("calls", "show", "close") if not n.get(k)] + (["goal (2x today, change it)"] if n.get("goal_assumed") else [])}
 
 def scenarios(r, rev, levers, price, cur):

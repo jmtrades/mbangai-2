@@ -18,7 +18,7 @@ const MODE_LABEL: Record<string, string> = { build: "original", edit: "edited", 
 export function FallbackNotice({ d }: { d: Deliverable }) {
   if (d.meta?.ai !== false) return null;
   return <p role="note" data-testid="fallback-notice" className="rounded-[10px] border border-amber-300 bg-amber-50 p-3 text-[13px] leading-[1.5] text-amber-900">
-    <strong>{offlineStatus(d.meta?.fallback_label || "Built-in version · no credits used")}.</strong> The AI writer wasn't available for this build (today's AI allowance is used up, or AI is off for your workspace), so it was put together from the method and your Business profile. Gaps say plainly what to add.
+    <strong>{offlineStatus(d.meta?.fallback_label || "Draft · no AI credits used")}.</strong> This draft uses your business profile and the saved method. Gaps say plainly what to add.
     Use <em>Customise with AI</em> below (Rewrite fully) when AI is available again for a version written from scratch for you.</p>;
 }
 
@@ -58,7 +58,7 @@ export function Customise({ d, onNew }: { d: Deliverable; onNew: (nd: Deliverabl
         placeholder="e.g. make the webinar more aggressive on the offer, aim it at dentists, cut it to 45 minutes"
         className="w-full min-w-0 rounded-[10px] bg-card p-2.5 text-[13.5px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
       <div className="mt-2 flex flex-wrap gap-2">
-        <Button size="sm" variant="primary" disabled={!!busy} onClick={() => go("edit")}>{busy === "edit" ? <><Loader2 size={13} className="mr-1 animate-spin" />Applying…</> : "Apply my changes"}</Button>
+        <Button size="sm" variant="primary" disabled={!!busy || !text.trim()} onClick={() => go("edit")}>{busy === "edit" ? <><Loader2 size={13} className="mr-1 animate-spin" />Applying…</> : "Apply my changes"}</Button>
         <Button size="sm" disabled={!!busy} onClick={() => go("rewrite")} title="A fresh, fully custom version written from scratch with your instructions">{busy === "rewrite" ? <><Loader2 size={13} className="mr-1 animate-spin" />Writing…</> : "Rewrite fully (custom)"}</Button>
         <Button size="sm" disabled={!!busy} onClick={() => go("method")} title={owner ? "Rebuilt step by step on the proven approach" : "Rebuilt step by step on the proven approach"}>{busy === "method" ? <><Loader2 size={13} className="mr-1 animate-spin" />Rebuilding…</> : methodLabel}</Button>
       </div>
@@ -75,7 +75,7 @@ export function Customise({ d, onNew }: { d: Deliverable; onNew: (nd: Deliverabl
           <li key={v.id}><button type="button" aria-current={v.id === d.id} title={v.instruction || undefined}
             onClick={() => v.id !== d.id && api<Deliverable>(`${ASK_API}/deliverables/${v.id}`).then(onNew, () => null)}
             className={cn("max-w-[260px] truncate rounded-full px-2.5 py-1 text-[12px] ring-1 ring-border", v.id === d.id ? "bg-primary text-primary-foreground" : "hover:bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)]")}>
-            v{v.version} · {MODE_LABEL[v.mode] ?? v.mode}{v.ai ? "" : " (template)"}{v.instruction ? `: ${v.instruction}` : ""}</button></li>))}</ul>
+            v{v.version} · {v.ai ? MODE_LABEL[v.mode] ?? v.mode : "template draft"}{v.id === d.id && " · current"} · {new Date(v.created*1000).toLocaleString("en-GB")}</button></li>))}</ul>
       </div>}
     </section>
   );

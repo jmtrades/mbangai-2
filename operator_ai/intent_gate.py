@@ -204,6 +204,18 @@ def respond(text, tid):
         if answer:
             return answer
     t = text.casefold()
+    ab = re.search(r"(?is)\ba\)\s*(.+?)\s+b\)\s*(.+)",text)
+    if ab:
+        def features(line):
+            return [label for label,rx in (("a specific audience",r"\b(?:for|founders|coaches|owners|managers)\b"),
+                    ("a timeframe",r"\b(?:days?|weeks?|months?|by|within)\b"),("a measurable outcome",r"\d")) if re.search(rx,line,re.I)]
+        a,b = map(features,ab.groups())
+        return "A: "+(", ".join(a) or "broad claim")+". B: "+(", ".join(b) or "broad claim")+". "+(
+            ("B" if len(b)>len(a) else "A")+" is more specific. Verify any result before using it." if len(a)!=len(b) else "Both are equally specific. Test which draws more qualified replies.")
+    if "contract" in t and re.search(r"pending|before|sign|waiting",t):
+        return "Keep the deal pending until the contract is signed. Confirm the decision date and next step in writing. Don’t count it as won or start delivery yet."
+    if "monday" in t:
+        return "On Monday morning, review open opportunities, choose the three most urgent follow-ups and block 30 minutes to draft them. Leave Sunday free."
     if re.search(r"\boutreach plan\b", t):
         offer = re.search(r"\bfor (?:an? |my |our )?([^\n.!?]{1,90})", text, re.I)
         subject = offer[1].strip() if offer else "your offer"
@@ -237,12 +249,18 @@ def respond(text, tid):
         return "Start with qualified prospects who already agreed to a next step. Check which ones are waiting for a reply, then compare booking, attendance and close rates."
     if "motivation" in t:
         return "Ask each client to choose one small task for today. Agree when to check in and how they will measure progress."
-    if "hooks" in t or "good hook" in t:
+    if re.search(r"\bhooks?\b",t):
         return "Try three hooks for the same offer: a common mistake, an unexpected comparison and a question your buyers often ask."
     topic = re.search(r"\bad (?:primary text |copy )?for (?:my|our|the) ([\w -]+)", text, re.I)
     if topic:
         return f"Looking for a {topic[1].strip()} that fits your needs? Get in touch to discuss your options."
     if "bio" in t:
+        target = re.search(r"(?i)\b(?:for|about|helping) (.+)",text)
+        if target:
+            audience = re.sub(r"(?i)^(?:instagram|linkedin|facebook|tiktok)(?:\s+(?:for|about|on))?\b", "", target[1]).strip(" .")
+            if audience:
+                return "Helping " + audience + " take the next step with practical advice.\nMessage me to get started."
+            return "Practical ideas you can use today.\nFollow for step-by-step tips or message me with your biggest question."
         return "Who do you help and what outcome do you offer? I need both for the bio."
     if "shorter" in t and ":" in text:
         copy = text.split(":", 1)[1].strip(" '\"")

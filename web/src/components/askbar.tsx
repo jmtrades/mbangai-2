@@ -116,6 +116,9 @@ const BP = "Extra plays";   // un-cited section; provenance shown to staff only
 export function DeliverableDoc({ d, onDelete, go, onNew }: { d: Deliverable; onDelete?: () => void; go?: (k: string) => void; onNew?: (nd: Deliverable) => void }) {
   const brand = useBrand();
   const showSources = useStaffSources();
+  const [linkCopied, setLinkCopied] = React.useState(false);
+  const [share, setShare] = React.useState(false);
+  React.useEffect(() => setShare(false), [d.id]);
   const doc = React.useMemo(() => parse(d.markdown), [d.markdown]);
   const [copied, setCopied] = React.useState(false);
   const [open, setOpen] = React.useState<string | null>(null);
@@ -130,19 +133,24 @@ export function DeliverableDoc({ d, onDelete, go, onNew }: { d: Deliverable; onD
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-rule pb-6">
         <div className="min-w-0 max-w-[60ch]">
           <p className="eyebrow flex items-center gap-2"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-signal" />{d.stage || d.skill_title}</p>
-          <h2 className="mt-3 font-display text-[26px] leading-[1.1] text-balance sm:text-[30px]">{scrub(doc.title || d.title)}</h2>
+          <h2 className="mt-3 font-display text-[26px] leading-[1.1] text-balance sm:text-[30px]">v{d.meta.version ?? 1} · {scrub(doc.title || d.title)}</h2>
           <p className="mt-2 flex flex-wrap items-center gap-2 text-[12.5px] text-muted-foreground">
-            <span>Built by {brand} · {new Date(d.created * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
-            <Badge tone={d.meta.ai ? "neutral" : "warn"}>{d.meta.ai ? "Written with AI" : offlineStatus(d.meta?.fallback_label || "Built-in version · no credits used")}</Badge>
+            <span>Built by {brand} · {new Date(d.created * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
+            <Badge tone={d.meta.ai ? "neutral" : "warn"}>{d.meta.ai ? "Written with AI" : offlineStatus(d.meta?.fallback_label || "Draft · no AI credits used")}</Badge>
             {!!d.meta.queued?.length && <Badge tone="warn">{d.meta.queued.length} draft{d.meta.queued.length > 1 ? "s" : ""} awaiting approval</Badge>}
             {d.meta.practice_build && <Badge>Practice campaign · paused</Badge>}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Export">
+          <Button size="sm" aria-expanded={share} onClick={async () => {
+            setShare(!share); setLinkCopied(false);
+            if (!share) try { await navigator.clipboard.writeText(window.location.origin + window.location.pathname + "#/deliverables?id=" + d.id); setLinkCopied(true); } catch { /* select the displayed link manually */ }
+          }}>{share && linkCopied ? "Link copied" : "Share"}</Button>
+          {share && <label>Private link · existing access required<input readOnly onFocus={ev => ev.target.select()} value={window.location.origin + window.location.pathname + "#/deliverables?id=" + d.id} /></label>}
           <Button size="sm" onClick={copy} aria-live="polite">{copied ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}{copied ? "Copied" : "Copy"}</Button>
           <a className="inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium ring-1 ring-[color-mix(in_oklab,var(--foreground)_16%,transparent)] hover:bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)]" href={`${ASK_API}/deliverables/${d.id}/md`}><Download size={13} aria-hidden />Markdown</a>
           <a className="inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium ring-1 ring-[color-mix(in_oklab,var(--foreground)_16%,transparent)] hover:bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)]" href={`${ASK_API}/deliverables/${d.id}/docx`}><FileDown size={13} aria-hidden />Word</a>
-          <a className="inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium ring-1 ring-[color-mix(in_oklab,var(--foreground)_16%,transparent)] hover:bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)]" href={`${ASK_API}/deliverables/${d.id}/print?print=1`} target="_blank" rel="noopener"><FileDown size={13} aria-hidden />PDF</a>
+          <a className="inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium ring-1 ring-[color-mix(in_oklab,var(--foreground)_16%,transparent)] hover:bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)]" href={`${ASK_API}/deliverables/${d.id}/print?print=1`} target="_blank" rel="noopener"><FileDown size={13} aria-hidden />Print / Save PDF</a>
           {onDelete && <Button size="sm" variant="ghost" onClick={onDelete} aria-label="Delete deliverable"><Trash2 size={13} aria-hidden /></Button>}
         </div>
       </header>

@@ -14,16 +14,26 @@ def _t(tid, u):
     try: return agent.get_thread(tid, u)
     except PermissionError: raise HTTPException(404, "not found")
 
+@router.get("/api/mbang/agent/activity-day")
+def workspace_day(u=Depends(R("mbang"))):
+    if u["role"] != "owner":
+        raise HTTPException(403, "Owner access required.")
+    since = time.time() - 86400
+    return {"turns":agent.db.q("SELECT COUNT(*) AS n FROM messages WHERE role='user' AND created>?", (since,),one=True)["n"],
+            "runs":agent.db.q("SELECT COUNT(*) AS n FROM runs WHERE started>?", (since,),one=True)["n"]}
+
+
 @router.get("/api/mbang/agent/hello")
 def hello(u=Depends(R("mbang"))):
     prof = member_context.profile(u["username"])
     keep = {k: prof.get(k) for k in ("business_name", "niche", "offer", "price", "tone") if prof.get(k) not in (None, "")}
-    return {"brand": agent.brand(), "disclosure": agent.disclosure_for(u), "client": agent.client(), "programme": agent.programme(), "user": u["username"], "role": u["role"],
+    brand_fields = {"programme":agent.programme()} if u.get("role") == "owner" else {}
+    return {**brand_fields, "brand": agent.brand(), "disclosure": agent.disclosure_for(u), "client": agent.client(), "user": u["username"], "role": u["role"],
             "profile": keep, "owner_tools": u["role"] == "owner" and not agent.client()}
 
 @router.get("/api/mbang/agent/threads")
-def threads_list(q: str = "", project: str = "", show_test: int = 0, u=Depends(R("mbang"))):
-    return {"items": agent.list_threads(u, q=q, project=project or None, show_test=bool(show_test))}   # G34: test chats hidden unless asked
+def threads_list(client_id: str = "", q: str = "", project: str = "", show_test: int = 0, u=Depends(R("mbang"))):
+    return {"items": agent.list_threads(u, client_id=client_id or None, q=q, project=project or None, show_test=bool(show_test))}   # G34: test chats hidden unless asked
 
 @router.post("/api/mbang/agent/threads")
 def threads_new(request: Request, p: dict = Body(default={}), u=Depends(R("mbang"))):
@@ -71,7 +81,16 @@ def threads_new(request: Request, p: dict = Body(default={}), u=Depends(R("mbang
 @router.get("/api/mbang/agent/threads/{tid}")
 def thread_get(tid: int, u=Depends(R("mbang"))):
     t = _t(tid, u)
-    return {"id": t["id"], "title": t["title"], "for_client": agent.for_client(tid, u), "messages": agent.thread_messages(tid)}
+    client_id = agent._for_read(tid)
+    active = agent.for_client(tid, u)
+    messages = agent.thread_messages(tid)
+    if not active:
+        from . import client_memory
+        ids = {m.get("meta",{}).get("chat_client") for m in messages}
+        removed = any(cid and not client_memory.get(u, cid) for cid in ids | {client_id})
+    else:
+        removed = False
+    return {"id": t["id"], "title": t["title"], "client_removed":removed, "for_client":active, "messages": messages}
 
 @router.post("/api/mbang/agent/threads/archive")
 def threads_bulk_archive(p: dict = Body(...), u=Depends(R("mbang"))):
@@ -145,6 +164,7 @@ async def _tail_saved(tid, mid, request, i, _nl, _nlt, net):
     """t936u (A): stream a turn running in ANOTHER worker process from its saved row: new step/card events, the reply text as it grows,
     then final_text and done (with the real status and credits) once the row stops running. Closing without done (cap reached, client
     gone) makes the page fall back to polling, never to an empty 'finished' reply."""
+    yield ": connected\n\n"
     sent, t0, idle = "", time.monotonic(), 0
     while True:
         m = next((m for m in await asyncio.to_thread(agent.thread_messages, tid) if m["id"] == mid), None)
@@ -169,7 +189,7 @@ async def _tail_saved(tid, mid, request, i, _nl, _nlt, net):
         if out: yield "".join(out); idle = 0
         else:
             idle += 1
-            if idle % 30 == 0: yield ": ping\n\n"
+            if idle % 20 == 0: yield "event: heartbeat\ndata: {}\n\n"
         if time.monotonic() - t0 > TAIL_MAX_S or await request.is_disconnected(): return
         await asyncio.sleep(0.5)
 
@@ -300,6 +320,11 @@ def upload_file(fid: str, u=Depends(R("mbang"))):
 @router.get("/api/mbang/agent/shots/{name}")
 def shot(name: str, u=Depends(R("mbang"))):
     p = browse.shot_path(name)
+    if p and u.get("role") not in ("owner", "coach"):
+        import hashlib
+        marker = p.with_name(name.split("_")[0] + ".owner")
+        if not marker.is_file() or marker.read_text() != hashlib.sha256(u["username"].encode()).hexdigest():
+            p = None
     if not p: raise HTTPException(404, "not found")
     return FileResponse(p, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
 
@@ -364,8 +389,8 @@ def memory_delete_kind(kind: str, u=Depends(R("mbang"))):
     return {"removed": MM.delete_all(u["username"], None if kind == "everything" else [kind])}
 
 @router.get("/api/mbang/agent/library")
-def library(u=Depends(R("mbang"))):
-    return {"items": agent.library(u)}
+def library(u=Depends(R("mbang")), client_id: str = ""):
+    return {"items": agent.library(u, client_id=client_id) if client_id else agent.library(u)}
 
 # ---------------- ad video cuts (plan is free; render spends one Higgsfield job per shot, owner only) ----------------
 @router.get("/api/mbang/agent/cuts/{cid}")
@@ -459,7 +484,8 @@ def _clean_name(x, n=60):
 def thread_patch(tid: int, p: dict = Body(...), u=Depends(R("mbang"))):
     _t(tid, u)
     if "title" in p:
-        title = agent.scrub(str(p["title"] or "")).strip()[:120]
+        from .display_clip import clip
+        title = clip(agent.scrub(str(p["title"] or "")).strip(),120)
         if not title: raise HTTPException(400, "Give the chat a name.")
         agent.db.x("UPDATE threads SET title=? WHERE id=?", (title, tid))
     if "project" in p:

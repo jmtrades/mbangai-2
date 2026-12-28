@@ -38,7 +38,7 @@ def source_class(c):
     title = f"{getattr(c, 'title', '')} {getattr(c, 'internal_title', '')}"
     stem = str(getattr(c, "path", "") or "").replace("\\", "/").rsplit("/", 1)[-1].replace("_", " ")
     return "reference" if _OUTSIDE.search(f"{title} {stem}") else "course"
-OWN = "Programme method"                      # label for material he has confirmed as his own
+OWN = "Proven approach"                      # label for material he has confirmed as his own
 
 def _is_outside(c):
     """A book summary, an article, a reading list: outside material by its own title / document type, whatever folder it sits in."""
@@ -76,7 +76,7 @@ def source_type(c):
 METHODS = {
     "hammer_them": (r"\bhammer[\s-]?(?:them|dam)\b|\bhammerthem\b", "Hammer Them ad method", UNCONFIRMED,
                     "Kajabi Live #39 [0:42:17]: 'the hammer dam and shit. That's all for my mentor. I just took them.'"),
-    "mastermind_model": (r"\bmastermind\s+(?:program(?:me)?|model)\b", "Mastermind programme model", UNCONFIRMED,
+    "mastermind_model": (r"\bmastermind\s+(?:program(?:me)?|model)\b", "Mastermind model", UNCONFIRMED,
                          "Kajabi Live #39 [0:41:27-0:42:17]: the model came from his mentor ('He told me to start this mastermind program')."),
     "thunder_dome": (r"\bthunder[\s-]?dome\b|\bthunderdome\b", "Thunder Dome ad test", UNCONFIRMED,
                      "No ownership statement found; Live #39 says some of his methods came from his mentor."),

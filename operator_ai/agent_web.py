@@ -130,13 +130,21 @@ def md_link(title, url):
     from .display_clip import clip
     t = clip(re.sub(r"[\[\]]", "", WL.cited(t)), 78)
     u = str(url or "").strip().replace(" ", "%20").replace(")", "%29").replace("(", "%28")
+    from urllib.parse import urlsplit, urlunsplit
+    u = re.sub(r"&amp(?:;|=)", "&", u)
+    try:
+        parts = urlsplit(u)
+        query = "&".join(x for x in parts.query.split("&") if x and not re.match(r"(?i)(?:utm_|__hss[c]|__hstc)",x))
+        u = urlunsplit(parts._replace(query=query))
+    except ValueError:
+        return t
     if u.startswith("http://"): u = "https://" + u[7:]
     return f"[{t}]({u})" if u.startswith("https://") else t
 
 def source_lines(src, safe, n=40):
     from . import provider_scrub as _ps   # a source's title is the publisher's own words: its company names stay
     with _ps.sourced("\n".join(str(s.get("title") or "") for s in src[:n])):
-        return "\n".join(f"[{s['n']}] {md_link(safe(s['title'])[:100], s['url'])}" for s in src[:n])
+        return "\n".join(f"[{s['n']}] {md_link(safe(s['title']), s['url'])}" for s in src[:n])
 
 def say_sourced(turn, text, sourced):
     """t984u (live): a cited web answer's own figures (a competitor's price, a published result) come from its sources, so the claim
@@ -192,11 +200,12 @@ def _verified_summary(prompt, result, key):
     if len(keep) == len(sources): return result
     # With mixed evidence even an uncited paraphrase can belong to a rejected
     # page. Rebuild from independently matching source material.
-    lines = []
-    for source in keep:
-        excerpt = source.get("snippet") or source.get("title")
-        if excerpt: lines.append(f"{excerpt} [{source['n']}]")
-    return {**result, "sources": keep, key: "\n".join(lines)}
+    from . import research
+    keep = [{**s, "n":i, "text":s.get("text") or s.get("snippet") or ""} for i,s in enumerate(keep,1)]
+    summary = ""
+    if keep:
+        summary, _ = research.summarise(prompt, keep)
+    return {**result, "sources": keep, key: summary}
 
 
 def _not_them(turn, sid, name):
@@ -209,13 +218,21 @@ def _not_them(turn, sid, name):
 def t_research(turn, sid, c, user):
     from . import research, whitelabel as WL
     A = _agent()
+    from . import chat_capture, member_context
+    message = turn.user_text or ""
+    if chat_capture.PRIVATE.search(message) and re.search(r"(?i)\b(?:price|budget|cost|charge|sell)\b",message) and not re.search(r"(?i)\b(?:competitors?|public|benchmark|compare|industry)\b",message):
+        line = chat_capture.recall(user, message, member_context.FOR_CLIENT.get())
+        turn.step(sid, label="Checking saved details", status="done")
+        turn.say(line or "I don't have that detail saved. What should I use?")
+        return {"tool":"research","sources":[],"final":True}
     q = re.sub(r"^\s*(?:please\s+|can you\s+)?(?:deep\s+)?(?:research|look up|search(?: the web)?(?: for)?|google|find out|investigate)\s*", "", str(c.get("query") or turn.user_text), flags=re.I).strip() or turn.user_text
     from . import agent_deep_research as _adr
     if _adr._person_only_q(turn.user_text or "") and not _adr.live_fact(turn.user_text or "") and not _adr.asked_person_research(str(c.get("query") or "")) and not c.get("confirmed"):   # live-fixes-2 (#7)
         turn.step(sid, label="Answering from your workspace", tool="research", status="done", detail="no web search: a contact's name is not searched unless you ask")
         from . import agent_general as _ag
         return _ag.t_answer(turn, sid, {}, user)
-    turn.step(sid, label=f"Searching the web: {q[:80]}", status="running")
+    from .display_clip import clip
+    turn.step(sid, label=f"Searching the web: {clip(q,80)}", status="running")
     from . import grok_web   # deep-research (t880u): the model's own live web first; it decides how many searches and which pages to open
     if grok_web.enabled():
         try:
@@ -232,7 +249,7 @@ def t_research(turn, sid, c, user):
             if src:
                 from . import provider_scrub as _ps
                 with _ps.sourced("\n".join(str(s.get("title") or "") for s in src)):
-                    turn.emit({"t": "card", "kind": "web", "query": q, "items": [{"title": f"[{s['n']}] " + A.safe(grok_web.source_title(s["title"], s["url"]))[:150], "url": s["url"], "snippet": ""} for s in src]})
+                    turn.emit({"t": "card", "kind": "web", "query": q, "items": [{"title": f"[{s['n']}] " + clip(A.safe(grok_web.source_title(s["title"], s["url"])),150), "url": s["url"], "snippet": ""} for s in src]})
             k = lr["counts"]
             turn.step(sid, label=f"Searched the live web{' and X' if k.get('x_posts') else ''}: {k.get('web_search', 0)} searches, {len(src)} sources", status="done", detail="with sources")
             refs = source_lines(src, A.safe)
@@ -243,7 +260,7 @@ def t_research(turn, sid, c, user):
             from . import turn_evidence
             turn_evidence.record("web_search", "fail")
             turn.step(sid, label="Trying another search", status="running", detail="No usable sources on the first attempt.")
-    step = lambda kind, d: turn.step(sid, label="Searching the web" if kind == "search" else "Reading sources", status="running", detail=A.safe(d)[:140])
+    step = lambda kind, d: turn.step(sid, label="Searching the web" if kind == "search" else "Reading sources", status="running", detail=clip(A.safe(d),140))
     try: r = bs.run_in_thread(research.run, q, 4, 5, True, None, step, None, 1)
     except bs.BrowseError as e:
         turn.step(sid, label="Research didn't run", status="blocked", detail=A.safe(str(e))[:140]); turn.say(A.safe(str(e)) if "minute" in str(e) else f"{A.safe(str(e))} Try again in a minute."); return {"tool": "research", "final": True}
@@ -262,9 +279,9 @@ def t_research(turn, sid, c, user):
         turn.step(sid, label="No readable sources", status="blocked")
         turn.say("I couldn't read a public source for that search. Share a direct link or paste the relevant text and I'll review it.")
         return {"tool": "research", "sources": [], "blocked": True, "final": True}
-    turn.emit({"t": "card", "kind": "web", "query": q, "items": [{"title": f"[{s['n']}] " + WL.cited(A.safe(s["title"])[:150]), "url": s["url"], "snippet": WL.cited(A.safe(s["snippet"])[:240])} for s in src]
+    turn.emit({"t": "card", "kind": "web", "query": q, "items": [{"title": f"[{s['n']}] " + WL.cited(clip(A.safe(s["title"]),150)), "url": s["url"], "snippet": WL.cited(clip(A.safe(s["snippet"]),240))} for s in src]
                or [{"title": A.safe(h["title"]), "url": h["url"], "snippet": A.safe(h["snippet"])} for h in r["results"][:6]]})
-    if src and src[0].get("shots"):
+    if src and src[0].get("shots") and re.search(r"(?i)\b(?:inspect|screenshot|audit|review (?:this|my) (?:page|site))\b", q):
         turn.emit({"t": "card", "kind": "page", "url": src[0]["url"], "title": A.safe(src[0]["title"])[:200], "shots": src[0]["shots"], "words": len(src[0]["text"].split()),
                    "label": "Source [1], opened read-only in an isolated browser."})
     turn.step(sid, label="Checked public sources", status="done",

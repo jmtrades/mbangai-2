@@ -30,7 +30,9 @@ def route(text, tid, user):
     if R["growth_help"].search(t): return go("growth_team")
     if R["growth_team"].search(t) and user.get("role") in ("owner", "coach"): return {"action": "tools", "say": "", "calls": [{"tool": "goal_start"}]}, "fast"
     if R["mb_opt"].search(t): return go("media_buyer", mode="optimise")
-    if R["ed"].search(t): return go("editor")
+    if R["ed"].search(t) and not re.search(r"(?i)\bad (?:ctr|cpc|cpm|cpl|cpa|roas|performance|results|metrics|spend)\b|\b(?:tips?|advice|how to)\b",t):
+        if re.search(r'(?i)^\s*editor\b|\bscorecard\b|["“].+["”]|\n.+',t) or len(t.split()) >= 20:
+            return go("editor")
     if R["mb"].search(t) and len(t) < 600: return go("media_buyer", mode="plan")
     if R["cw"].search(t) and len(t) < 800: return go("copywriter")
     if R["ds"].search(t) and len(t) < 600: return go("ad_designer")

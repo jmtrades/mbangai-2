@@ -65,6 +65,8 @@ def named_business(text):
     return token if specific_business(token) else ""
 
 def parse_target(text):
+    from .chat_capture import MEMORY
+    if re.match(r"(?i)^(?:save|add|onboard) ", text or "") and MEMORY.search(text): return None
     t = text or ""
     urls = URL_RX.findall(t)
     handles = [(None, h) for h in HANDLE_RX.findall(t)]

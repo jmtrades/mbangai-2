@@ -22,7 +22,7 @@ export default function Crm({ go }: { me: Me; go: (k: string) => void }) {
   };
   return (
     <>
-      <PageHeader title="CRM" subtitle={<>Contacts, pipeline and calendar booking. The agents read freely; every change (new contact, stage move, note, booking) is proposed and applied only after you approve it. {d?.mode !== "live" && <Demo className="ml-1 align-middle" />}</>}
+      <PageHeader title="CRM" subtitle={<>Contacts, pipeline and calendar booking. In practice mode, scoring a lead updates the practice contact straight away. Changes to a connected live CRM wait for your approval. {d?.mode !== "live" && <Demo className="ml-1 align-middle" />}</>}
         actions={<Button size="sm" onClick={() => go("queue")}>Open the approval queue</Button>} />
       {h.error !== undefined && <ErrorBox error={h.error} />}
       {d && <div className="mb-4 flex flex-wrap items-center gap-2 text-[12.5px]"><Badge tone={d.mode === "live" ? "ok" : "neutral"}>{d.mode === "live" ? "LIVE adapter" : "Practice mode"}</Badge><span className="text-muted-foreground">{d.verify.location}</span>

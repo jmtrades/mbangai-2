@@ -71,6 +71,9 @@ def count(request, noun, default, lo=1, hi=30):
             return max(lo, min(hi, n))
     return default
 
+DEFAULT_OFFER = "your offer"
+
+
 def facts(username, request=""):
     """Profile facts, with what the member states in THIS request winning (they asked for that offer/audience this time)."""
     p = profile(username); r = from_request(request)
@@ -82,7 +85,7 @@ def facts(username, request=""):
         mf = memory_facts(username); p = {**{k: v for k, v in mf.items() if v}, **{k: v for k, v in p.items() if v}}
     except Exception: pass
     niche = r["audience"] or __import__("operator_ai.business_fit", fromlist=["x"]).audience(p, default="business owners")
-    return {"offer": str(r["offer"] or p.get("offer") or p.get("offer_name") or "your programme"), "niche": str(niche),
+    return {"offer": str(r["offer"] or p.get("offer") or p.get("offer_name") or DEFAULT_OFFER), "niche": str(niche),
             "avatar": str(r["audience"] or p.get("avatar") or p.get("niche") or "your ideal client"), "price": str(r["price"] or p.get("price") or ""),
             "promise": str(r["promise"] or p.get("promise") or p.get("outcome") or "a predictable result"),
             "website": str(p.get("website") or ""), "business": str(p.get("business_name") or p.get("business") or _biz_name())}

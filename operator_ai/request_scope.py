@@ -413,12 +413,10 @@ def csv_report(text, *, invalid="", rank_reconciled=False):
         codes = {c for c in (csv_rank.base(cost)[1], csv_rank.base(revenue)[1]) if c}
 
         def number(s):
-            s = (s or "").strip()
-            if not re.fullmatch(r"[$£€]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?", s):
-                raise ValueError()
-            if s[0] in "$£€":
-                money.add(s[0])
-            return Decimal(s.lstrip("$£€").replace(",", ""))
+            value = csv_rank.number(s)
+            money.update(re.findall(r"[£$€]",s))
+            codes.update(re.findall(r"\b[A-Z]{3}$",s.strip().upper()))
+            return value
 
         dates = {}
         summary = None
@@ -429,7 +427,10 @@ def csv_report(text, *, invalid="", rank_reconciled=False):
                 return invalid
             # A labelled total can be first or last. Reconcile both amounts
             # against the detail rows instead of adding the same money twice.
-            markers = [r[k].strip() for k in labels if _TOTAL_ROW.fullmatch(r[k].strip())]
+            markers = [r[k].strip() for k in (csv_rank.label_columns(fields) or labels[:1]) if _TOTAL_ROW.fullmatch(r[k].strip())]
+            if markers and re.match(r"(?i)^(average|avg|mean)\b",markers[0]):
+                if i and any(True for _ in data): return invalid
+                continue
             if summary and summary[0] != 0:
                 return invalid
             if currency:

@@ -38,7 +38,7 @@ function KB() {
           <li key={c.id} className="border-t border-rule">
             <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
               <button className="text-left" onClick={() => setOpen(open === c.id ? null : c.id)}><p className="text-[13px] font-medium">{c.label}</p>
-                <p className="text-[11.5px] text-muted-foreground">{c.source} · {c.ingested ?? "all"} docs{c.live != null ? ` · ${c.live} live` : ""}{c.words ? ` · ${Math.round(c.words / 1000)}k words` : ""}{c.enabled ? "" : " · switched off"}</p></button>
+                <p className="text-[11.5px] text-muted-foreground">{c.source.replace(/_/g, " ")} · {c.ingested ?? "all"} {c.ingested === 1 ? "doc" : "docs"}{c.live != null ? ` · ${c.live} live` : ""}{c.words ? ` · ${Math.round(c.words / 1000)}k words` : ""}{c.enabled ? "" : " · switched off"}</p></button>
               <div className="flex items-center gap-2"><Badge tone={(LICENCE[c.licence_status] ?? [c.licence_status, "neutral"])[1]}>{(LICENCE[c.licence_status] ?? [c.licence_status])[0]}</Badge>
                 <Select aria-label={`Priority for ${c.label}`} className="h-8 w-auto" value={String(c.priority)} onChange={(e) => prio(c.id, Number(e.target.value))}><option value="0.5">Low priority</option><option value="1">Normal</option><option value="1.25">High</option><option value="1.5">Highest</option></Select></div>
             </div>
@@ -176,7 +176,7 @@ function Connectors() {
     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
       <Card>
         <CardHeader title="Connectors (read-only)" subtitle={pitch ? "Ads and CRM data for the diagnosis and lead workers. The pitch demo reads DEMO fixtures only." : "Ads and CRM data for the diagnosis and lead workers. Add each key in Connections; until then the workers use your own files."} />
-        <ul className="grid gap-2">{(c.data ?? []).map((x) => <li key={x.id} className="border-t border-rule flex flex-wrap items-center justify-between gap-2 py-3"><span><span className="text-[13px] font-medium">{x.label}</span><span className="block text-[11.5px] text-muted-foreground">{x.note}</span></span><span className="flex items-center gap-2">{x.mode === "needs_login" ? <Badge tone="warn">{x.needs}</Badge> : x.mode === "live" ? <Badge tone="ok">Live, read-only</Badge> : <GoLive>Needs credentials + approval</GoLive>}<Button size="sm" disabled={x.mode === "needs_login"} onClick={() => read(x.id).catch(() => tell("Could not load this preview. Please try again."))}>Preview</Button></span></li>)}</ul>
+        <ul className="grid gap-2">{(c.data ?? []).map((x) => <li key={x.id} className="border-t border-rule flex flex-wrap items-center justify-between gap-2 py-3"><span><span className="text-[13px] font-medium">{x.label}</span><span className="block text-[11.5px] text-muted-foreground">{x.note}</span></span><span className="flex items-center gap-2">{x.mode === "needs_login" ? (x.needs && !x.note.includes(x.needs) && <Badge tone="warn">{x.needs}</Badge>) : x.mode === "live" ? <Badge tone="ok">Live, read-only</Badge> : <GoLive>Needs credentials + approval</GoLive>}<Button size="sm" disabled={x.mode === "needs_login"} onClick={() => read(x.id).catch(() => tell("Could not load this preview. Please try again."))}>Preview</Button></span></li>)}</ul>
         {peek && <pre className="mt-3 max-h-[300px] overflow-auto rounded-[12px] bg-[var(--color-bg-secondary)] p-3 text-[11.5px]">{JSON.stringify(peek.data, null, 1)}</pre>}
       </Card>
       <Card>

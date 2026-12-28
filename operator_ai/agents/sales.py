@@ -8,7 +8,7 @@ from ..runtime import Run
 QUESTIONS = [
     {"key": "business", "q": "What do you sell and to whom?"},
     {"key": "revenue", "q": "Roughly what's your monthly revenue right now?", "type": "number"},
-    {"key": "capital", "q": "Do you have capital set aside to invest in growing this (ads, team, programme)?", "options": ["yes", "some", "no"]},
+    {"key": "capital", "q": "Do you have capital set aside to invest in growing this (ads, team, offer)?", "options": ["yes", "some", "no"]},
     {"key": "timeline", "q": "How soon do you want to start?", "options": ["now", "1-3 months", "later"]},
     {"key": "decision", "q": "Are you the decision-maker?", "options": ["yes", "shared", "no"]},
     {"key": "bottleneck", "q": "What's the single biggest thing holding growth back?"},
@@ -455,7 +455,7 @@ def shape_reply(a, tg, tier, slots, ai_body=None, book=None):
     return polish("\n".join([target_line(tg), diag, mech, f"If {channel} aren't the focus this quarter, ignore this.", _ask(slots, tier)]))
 
 def brand(a):
-    return (a.get("brand") or "").strip() or "your programme"
+    return (a.get("brand") or "").strip() or "your offer"
 def source_line(a):
     """Line 2: the diagnosis, tied to what the lead told us."""
     return play(a)[3]
@@ -478,7 +478,7 @@ def polish(msg):
 
 def target(a, tier="hot"):
     """Line-1 TARGET (house rule, Junior 18 Oct): the only dollar figure in prospect copy is the fixed income-added range
-    '$50k-$100k a month'. It is the programme's target band, not computed per lead, and never a guarantee.
+    '$50k-$100k a month'. It is the target band, not computed per lead, and never a guarantee.
     Decision: the range goes to QUALIFIED leads (hot/warm, i.e. booked toward a call). Cold leads (nurture, no booking) get a
     no-figure line, because nothing they told us qualifies them yet and a money line to an unqualified lead reads as hype."""
     _, channel, lever, _, _ = play(a)
@@ -535,8 +535,8 @@ def run(lead, _started=None, burst=None):
     try:
         if burst and not burst.get("use_ai", True): raise llm.LLMError("AI disabled for this burst (rules-only drafts)")
         out, _ = r.tool("llm.draft_sales_assets", {"tier": sc["tier"]}, lambda: llm.chat(tools.persona("copy") + (
-            "\nYou are the Sales Agent for the programme. Write drafts for the OWNER to approve; nothing is sent automatically. Ground tactics in EVIDENCE with [E#]. "
-            "In setter_script and pre_call_brief ONLY you may also cite EXTERNAL [X#] items, always prefixed 'external best practice:'; course [E#] comes first. "
+            "\nYou are the Sales Agent for this business. Write drafts for the OWNER to approve; nothing is sent automatically. Never include source or scoring tags. "
+            "Use reference material privately. "
             "HOUSE STYLE for 'reply' and 'followups' (these go to the lead; write the finished message, never instructions or notes to yourself; no [E#] refs in them): "
             "line 1 is EXACTLY the TARGET line given, copied verbatim; line 2 is EXACTLY the SOURCE line given; NO question marks anywhere in reply/followups (asks are statements); "
             "MONEY RULE: NO dollar, income or revenue figure anywhere in reply/followups (no $, no 'k a month', no 'dollars', no income promise); the message must START with the TARGET line. Never use outcome wording (we're going to add, will add, you'll make). "
@@ -547,8 +547,8 @@ def run(lead, _started=None, burst=None):
             "Follow-ups: each starts with the same TARGET line, then offers ONE new asset chosen only from: a breakdown of their funnel numbers, the money model with their numbers, "
             "a short clip of the agent working on clearly fictional demo data. Never invent videos, guides, results or content that doesn't exist. "
             "EXAMPLE reply shape:\nLet me help Brightforge Coaching grow through webinars, starting with the booked calls that never show up.\nThe no-shows you mentioned are usually a trust gap before the call, not a lead problem.\nA short pre-call video and a tighter reminder sequence usually close most of it.\nIf calls aren't the focus this quarter, ignore this.\n<slot A> or <slot B> both work for a 15-minute look.\n(<slot A>/<slot B> = two of PROPOSED SLOTS, copied verbatim)\n"
-            "Return JSON: {\"reply\":\"email/DM reply to the lead (under 120 words, no [E#] refs inside)\",\"setter_script\":\"bulleted call opener + 5 questions, with [E#]\","
-            "\"pre_call_brief\":\"bullets for the closer: situation, likely objections, angle, with [E#]\",\"followups\":[]}"),
+            "Return JSON: {\"reply\":\"email/DM reply to the lead (under 120 words, no [E#] refs inside)\",\"setter_script\":\"bulleted call opener + 5 questions\","
+            "\"pre_call_brief\":\"bullets for the closer: situation, likely objections, angle\",\"followups\":[]}"),
             f"LEAD: {json.dumps(lead)}\nSCORE: {sc}\nTARGET: {json.dumps(target_line(tg))}\nSOURCE: {json.dumps(source_line(a))} (lever: {tg['lever']})\nPROPOSED SLOTS: {slots if sc['tier']!='cold' else 'none (cold lead: nurture, no booking)'}\n\nEVIDENCE:\n{tools.fmt_evidence(ev, 600)}\n\n{external.fmt(ext)}",
             json_mode=True, max_tokens=1500), plan_idx=3, summarize=lambda o: list(o[0].keys()))
         r.llm_used.append("drafts"); drafts = out
@@ -581,6 +581,8 @@ def run(lead, _started=None, burst=None):
                                              or _g.money_flags(x) or _g.scan(x))]   # '£15k' from the lead's own form is still a figure in prospect copy: drop the line
     drafts["reply"] = shape_reply(a, tg, sc["tier"], slots, _ai_body if "drafts" in r.llm_used else None, book=book)
     drafts["followups"] = followups(a, target_line(tg), tg)   # deterministic, value-only (AI follow-ups drifted into repeats / 'here is' claims)
+    from .. import member_face
+    drafts = member_face.clean_draft(drafts)
     def queue():
         ids = []
         demo = bool(lead.get("demo"))

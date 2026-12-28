@@ -41,7 +41,7 @@ SYS = SYS.replace("{HONEST}", HONEST)
 EMAIL_RULES = ("EMAIL LAYOUT: each email is '## Email N' then '**Subject:**', '**Preview:**', then the greeting on its own line, then the body: "
                "nothing sits between the preview and the greeting. Name the price in at most two emails (the offer email and the last one). "
                "Each email makes a different point in different words: never reuse a phrase or sentence from another email.")
-_DEFAULTS = {"offer": "your programme", "niche": "business owners", "promise": "a predictable result"}
+_DEFAULTS = {"offer": core.DEFAULT_OFFER, "niche": "business owners", "promise": "a predictable result"}
 
 
 def _given(f, k):
@@ -172,6 +172,14 @@ def short_niche(n):
 # 15 Dec evening, item 5: the long pieces need more room than a short one, or the answer is cut off and nothing is saved
 ROOM = {"vsl": 3000, "landing": 2400, "email": 2400}
 
+def grounded_copy(text, evidence):
+    from .. import member_face
+    pattern = re.compile(r"(?i)[£$€]\s*\d[\d,.]*[km]?(?:\s*/\s*(?:month|mo))?|\b(?:[6-9]|six|seven|eight|nine)[ -]figures?\b")
+    def values(s): return {m[0].lower().replace(",","").replace(" ","").rstrip(".,") for m in pattern.finditer(s)}
+    known = values(evidence)
+    return member_face.clean_draft("".join(line for line in re.split(r"(?<=[.!?\n])(?=\s|[A-Z])", text) if not values(line)-known), evidence)
+
+
 def write(request, user, kind=None):
     kind = kind or kind_of(request); title, qs, _ = ASSETS[kind]; f = core.facts(user["username"], request)
     from .. import offer_scope
@@ -184,12 +192,22 @@ def write(request, user, kind=None):
     from .. import gen_guard
     stated = re.search(r"[$£€]\s?\d[\d,.]*[kK]?", request)
     f = {**f, "price": stated[0].rstrip(".,") if stated else gen_guard.fmt_money(f["price"])}
-    prompt = ("Use only supplied proof. Never invent clients, testimonials, weights, percentages, revenue or transformations. "
-              "If proof is absent, demonstrate the mechanism instead. Omit story slots and all fill-in text.\n"
-              f"ASSET: {spec}\n" + (EMAIL_RULES + "\n" if kind == "email" else "") +
+    from .. import member_context
+    thread = "\n".join(member_context.THREAD_SAID.get())
+    from .. import chat_capture
+    overrides = chat_capture.thread_overrides(request)
+    if "price" in overrides:
+        f["price"] = overrides["price"].split(": ")[-1]
+        mem = [line for line in mem if not chat_capture.MONEY.search(line)]
+    if "offer" in overrides: f["offer"] = overrides["offer"].split(": ")[-1]
+    mem = [line for line in mem if not any(k.split(":")[-1] in line.lower() for k in overrides)]
+    mem.extend(overrides.values())
+    system = SYS + "\n" + ("Current-thread facts, price updates and scheduling constraints override saved memory. Use only supplied proof. Never invent clients, testimonials, weights, percentages, revenue or transformations. "
+              "If proof is absent, demonstrate the mechanism instead. Omit story slots and all fill-in text.\n")
+    prompt = (f"ASSET: {spec}\n" + (EMAIL_RULES + "\n" if kind == "email" else "") +
               f"BUSINESS: {f.get('business') or '-'}; offer={_given(f, 'offer')}; niche={_given(f, 'niche')}; promise={_given(f, 'promise')}; price={_given(f, 'price')}\n"
               f"MEMBER MEMORY: {'; '.join(mem) or '-'}\nREQUEST: {request[:800]}\n{ctx}")
-    out = core.ai_json(SYS, prompt, max_tokens=ROOM.get(kind, 1400))
+    out = core.ai_json(system, prompt, max_tokens=ROOM.get(kind, 1400))
     _md = lambda o: (o or {}).get("markdown") if isinstance((o or {}).get("markdown"), str) and len((o or {}).get("markdown")) > 200 else None
     md = _md(out)
     kn = known(request, user, f, mem)
@@ -197,7 +215,7 @@ def write(request, user, kind=None):
         bad = gen_guard.problems(md, kn, kind, f["price"])
         if bad:
             try:
-                out2 = core.ai_json(SYS, prompt + "\n\nYOUR FIRST DRAFT HAD THESE PROBLEMS. Write it again in full and fix every one:\n- " + "\n- ".join(bad)[:1500], max_tokens=ROOM.get(kind, 1400))
+                out2 = core.ai_json(system, prompt + "\n\nYOUR FIRST DRAFT HAD THESE PROBLEMS. Write it again in full and fix every one:\n- " + "\n- ".join(bad)[:1500], max_tokens=ROOM.get(kind, 1400))
                 md2 = _md(out2)
                 if md2 and len(gen_guard.problems(md2, kn, kind, f["price"])) < len(bad): md, out = md2, out2
             except Exception: pass
@@ -220,4 +238,4 @@ def write(request, user, kind=None):
             md = "\n".join(out_lines)
     md = gen_guard.fmt_money(core.scrub_for(user["username"], request, md)) if md else core.FALLBACK_NOTE + gen_guard.fmt_money(_rules(kind, f, n))
     full =f"# {title}: {f['offer']}\n\n" + md
-    return kind, title, full, ev, bool(md and out)
+    return kind, title, grounded_copy(full, request+"\n"+thread+"\n"+str(mem)+"\n"+str(f.get("price") or "")), ev, bool(md and out)

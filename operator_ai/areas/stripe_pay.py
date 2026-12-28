@@ -277,7 +277,7 @@ def chat(X):
 
     def t_pay(turn, sid, c, user):
         a = hub.propose("stripe_pay", "payments", {}, user, turn.tid)
-        if a["status"] != "done": X.action_card(turn, a, user); turn.say((a.get("error") or {}).get("message") or "Couldn't read payments."); return {"tool": "stripe_payments", "final": True}
+        if a["status"] != "done": turn.say((a.get("error") or {}).get("message") or "Couldn't read payments."); return {"tool": "stripe_payments", "final": True}
         rows = a["result"]["rows"]
         X.table_card(turn, "stripe_pay", "Recent Stripe payments", [["when", "When"], ["amount", "Amount"], ["status", "Status"], ["who", "Customer"], ["what", "For"]], rows, X.mode_line("stripe_pay"))
         ok = [r for r in rows if r["status"] == "succeeded"]
@@ -288,6 +288,8 @@ def chat(X):
         go = lambda tool: ({"action": "tools", "say": "", "calls": [{"tool": tool}]}, "fast")
         if R_LINK.search(t) and AMT.search(t): return go("stripe_link")
         if R_INV.search(t) and EMAIL.search(t) and AMT.search(t): return go("stripe_invoice")
+        from .. import turn_honesty
+        if len(turn_honesty.live_sources(t)) > 1: return None
         if R_PAY.search(t) and re.search(r"\b(?:stripe|payments|charges)\b", t, re.I): return go("stripe_payments")
     X.add_area_chat({"stripe_link": t_link, "stripe_invoice": t_invoice, "stripe_payments": t_pay}, "Stripe", fast,
                     "- stripe_link: create a Stripe payment link for a product at a price. stripe_invoice: email a Stripe invoice to someone (one-tap). stripe_payments: recent payments. args: none")

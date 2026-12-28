@@ -162,7 +162,7 @@ def test_sales_line1_is_always_the_computed_target():
         big = sales.run({"name": "Big (DEMO)", "demo": 1, "answers": {"revenue": 120000, "capital": "yes", "timeline": "now", "decision": "yes", "bottleneck": "no-shows"}})
     finally:
         llm.chat = orig
-    l1 = "Let me help your programme grow through webinars, starting with the booked calls that never show up."
+    l1 = "Let me help your offer grow through webinars, starting with the booked calls that never show up."
     assert small["drafts"]["reply"].startswith(l1) and small["drafts"]["reply"].count("$") == 0
     assert big["drafts"]["reply"].startswith(l1 + "\nThe no-shows you mentioned") and "$7k" not in big["drafts"]["reply"] and "It comes from" not in big["drafts"]["reply"]
     assert all(f.startswith(l1) and "$90k" not in f for f in big["drafts"]["followups"])
@@ -459,7 +459,7 @@ def test_stored_demo_drafts_migrate_to_range_rule():
         demo_story.apply_money_rule()
         q = db.q("SELECT body, status FROM queue WHERE id=?", (qid,), one=True)
         out = json.loads(db.q("SELECT output FROM runs WHERE id=?", (rid,), one=True)["output"])
-        want = "Let me help your programme grow through webinars, starting with the booked calls that never show up."   # P6 item 3: every tier
+        want = "Let me help your offer grow through webinars, starting with the booked calls that never show up."   # P6 item 3: every tier
         assert q["body"].splitlines()[0] == want and out["drafts"]["reply"].splitlines()[0] == want and q["status"] == "pending", q
         assert not check(q["body"], prospect=True, opener=True)["blocked"] and "~$" not in json.dumps(out)
 

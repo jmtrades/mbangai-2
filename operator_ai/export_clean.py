@@ -62,11 +62,25 @@ def _no_names(s, own=""):
     return provider_scrub.scrub(s, {own} if own else ())
 
 
+def versioned(d, body):
+    import time
+    version = int((d.get("meta") or {}).get("version") or 1)
+    stamp = time.strftime("%Y-%m-%d %H:%M:%S UTC",time.gmtime(d["created"])) if d.get("created") else ""
+    if (d.get("meta") or {}).get("ai") is False:
+        from .mbang import template_footer
+        body = template_footer(body)
+    heading, sep, rest = body.partition("\n")
+    version_line = f"v{version} · {stamp}"
+    if heading.startswith("# "):
+        return f"{heading}\n\n{version_line}\n\n{rest.lstrip()}"
+    return f"{version_line}\n\n{body}"
+
+
 def clean(md, user=None, own=""):
     """The whole document, ready to hand over."""
     if not isinstance(md, str) or not md: return md
-    from . import attribution, claim_clean, member_face
-    s = claim_clean.strip(md)
+    from . import attribution, claim_clean, member_face, source_net
+    s = claim_clean.strip(member_face.scrub(source_net.clean(md, own, course=False)))
     s = member_face.no_method_sources(s)
     s = source_names(s)
     s = attribution._REF_MARK.sub("", s)

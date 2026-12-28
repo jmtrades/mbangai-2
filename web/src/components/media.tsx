@@ -58,7 +58,7 @@ export function Tour({ className }: { className?: string }) {
 
 const STEPS = [
   { loop: "onb-profile", title: "Tell us about the business", body: "Niche, offer, goal and the hours you have. The plan is built from this, nothing else." },
-  { loop: "onb-week", title: "Get your first week", body: "A 30/60/90-day plan, and the numbers to track each week." },
+  { loop: "onb-week", title: "Get your 30/60/90-day plan", body: "A 30/60/90-day plan, and the numbers to track each week." },
   { loop: "onb-review", title: "Send work for review", body: "Paste an ad, a page or a script. It's scored against your rules, with the fixes that matter most." },
 ];
 /** Three-step onboarding strip with quiet light loops. Dismissible (remembered on this device). */
@@ -98,8 +98,8 @@ export function AiCoachCall({
     <aside aria-label="AI coach" className={cn("flex flex-wrap items-center gap-3 rounded-[16px] border border-border bg-card px-4 py-3", className)}>
       <CoachMark size={40} />
       <div className="min-w-0 grow basis-40">
-        <p className="text-[13.5px] font-medium tracking-[-0.01em]">AI coach <span className="ml-1 rounded-md bg-muted px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">AI</span></p>
-        <p className="text-[12px] leading-[1.4] text-muted-foreground">Not a real person. It answers from your own material in about 10 seconds.</p>
+        <p className="text-[13.5px] font-medium tracking-[-0.01em]">Coach <span className="ml-1 rounded-md bg-muted px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">AI</span></p>
+        <p className="text-[12px] leading-[1.4] text-muted-foreground">Not a real person. It answers from your own material in about a minute.</p>
       </div>
       <div className="flex flex-wrap gap-2">
         {onAsk && <button type="button" onClick={onAsk} className="rounded-full bg-foreground px-3.5 py-1.5 text-[12.5px] font-medium text-background">Ask the AI coach</button>}

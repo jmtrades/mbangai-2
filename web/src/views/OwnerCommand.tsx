@@ -389,7 +389,7 @@ function AgentLog({ d }: { d: Cmd }) {
 
 function Drill({ tid, id, close }: { tid: string; id: number; close: () => void }) {
   const [it, setIt] = React.useState<LogItem>(); const [err, setErr] = React.useState<unknown>();
-  React.useEffect(() => { api<LogItem>(`/api/owner/command/log/${encodeURIComponent(tid)}/${id}`).then(setIt).catch(setErr); }, [tid, id]);
+  React.useEffect(() => { let alive = true; setIt(undefined); setErr(undefined); api<LogItem>(`/api/owner/command/log/${encodeURIComponent(tid)}/${id}`).then(x => { if (alive) setIt(x); }).catch(e => { if (alive) setErr(e); }); return () => { alive = false; }; }, [tid, id]);
   const box = React.useRef<HTMLDivElement>(null);
   useDialog(box, close);   // Escape closes, Tab stays inside, focus returns to the row that opened it
   return createPortal(

@@ -134,7 +134,8 @@ function useThread(id: number | null, onTurnDone: () => void) {
       window.clearTimeout(live.current.idle);
       live.current.idle = window.setTimeout(() => { if (live.current.es === es) poll(t, mid); }, ms);
     };
-    watch(4000);
+    watch(15000);
+    es.addEventListener("heartbeat", () => { if (!ended && live.current.es === es) watch(15000); });
     // Batch bursts of tokens into one state update and layout pass per frame.
     let queued: Ev[] = [];
     const flush = () => {
@@ -151,11 +152,18 @@ function useThread(id: number | null, onTurnDone: () => void) {
       queued.push(e);
       if (e.t !== "delta") flush();
       else if (queued.length === 1) window.requestAnimationFrame(flush);
-      if (e.t === "done") {
-        ended = true; es.close(); live.current = {}; onTurnDone(); if (!noteCreditEvent(e)) creditsChanged();   // P1-7: a charge refetches the shared balance
-        // t936u (A): read the saved row once at the end; if it is somehow still running, keep polling it instead of showing an empty reply
-        api<Msg>(`${A}/threads/${t}/messages/${mid}`).then((m) => { if (request !== generation.current || live.current.mid) return; if (m.meta.status === "running") poll(t, mid, true); else if (m.text) patch(mid, (x) => ({ ...x, text: m.text, meta: { ...x.meta, ...m.meta } })); }).catch(() => refreshFailed("The final reply could not be refreshed. Reopen the chat to check it."));
-      }
+      if (e.t !== "done") return;
+      // Give the server a chance to finish its last write before closing.
+      // A normal EOF during the grace period must not restart polling.
+      es.onerror = () => es.close();
+      window.setTimeout(() => {
+        if (live.current.es !== es || request !== generation.current) { es.close(); return; }
+        if (e.t === "done") {
+          ended = true; es.close(); live.current = {}; onTurnDone(); if (!noteCreditEvent(e)) creditsChanged();   // P1-7: a charge refetches the shared balance
+          // t936u (A): read the saved row once at the end; if it is somehow still running, keep polling it instead of showing an empty reply
+          api<Msg>(`${A}/threads/${t}/messages/${mid}`).then((m) => { if (request !== generation.current || live.current.mid) return; if (m.meta.status === "running") poll(t, mid, true); else if (m.text) patch(mid, (x) => ({ ...x, text: m.text, meta: { ...x.meta, ...m.meta } })); }).catch(() => refreshFailed("The final reply could not be refreshed. Reopen the chat to check it."));
+        }
+      }, 100);
     };
     es.onerror = () => { if (ended || live.current.es !== es) return; es.close(); poll(t, mid); };   // a buffering proxy or a dropped link: fall back to polling the saved state
 
@@ -165,9 +173,10 @@ function useThread(id: number | null, onTurnDone: () => void) {
     setErr(null);
     const request = ++generation.current;
     try {
-      const r = await api<{ id: number; messages: Msg[]; for_client?: string | null }>(`${A}/threads/${t}`);
+      const r = await api<{ id: number; messages: Msg[]; for_client?: string | null; client_removed?: boolean }>(`${A}/threads/${t}`);
       if (generation.current !== request) return;
       setScope({ thread: t, client: r.for_client || "" });
+      if (r.client_removed) setErr("Client removed. Past messages are still available. Start a new chat for other work.");
       setMsgs(r.messages);
       const run = r.messages.find((m) => m.role === "assistant" && m.meta.status === "running");
       if (run) attach(t, run.id);
@@ -241,9 +250,10 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const brand = brandFor(neutralWs);   // platform chrome: always the product name (addendum section 1)
   const qRef = React.useRef({ q: "", folder: "" }); qRef.current = { q, folder };
   const listVersion = React.useRef(0);
+  const selectedClient = React.useRef("");
   const refresh = React.useCallback(() => {
     const request = ++listVersion.current;
-    const p = new URLSearchParams(); if (qRef.current.q.trim()) p.set("q", qRef.current.q.trim()); if (qRef.current.folder) p.set("project", qRef.current.folder);
+    const p = new URLSearchParams(); if (selectedClient.current) p.set("client_id", selectedClient.current); if (qRef.current.q.trim()) p.set("q", qRef.current.q.trim()); if (qRef.current.folder) p.set("project", qRef.current.folder);
     api<{ items: ThreadRow[] }>(`${A}/threads${p.toString() ? `?${p}` : ""}`).then((r) => { if (request === listVersion.current) setThreads(r.items.map(t => ({...t, title:visibleLabel(t.title ?? "")}))); }).catch(() => { if (request === listVersion.current) setThreads(t => t ?? []); });
     api<{ items: { name: string; threads: number }[] }>(`${A}/projects`).then((r) => { if (request === listVersion.current) setFolders(r.items); }).catch(() => refreshFailed("Folders could not be loaded. Try reopening your chats."));
   }, []);
@@ -256,6 +266,13 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const th = useThread(cur, afterTurn);
   const loadingClient = !!cur && th.scope?.thread !== cur;
   const forClient = cur ? (th.scope?.thread === cur ? th.scope.client : "") : newClient;
+  React.useLayoutEffect(() => {
+    if (selectedClient.current !== forClient) {
+      selectedClient.current = forClient;
+      setThreads([]);
+      refresh();
+    }
+  }, [forClient, refresh]);
   const liveRow = React.useCallback((t: ThreadRow): ThreadRow => (t.id === cur && th.msgs ? { ...t, status: th.running ? "running" : "idle" } : t), [cur, th.msgs, th.running]);
   const otherRunning = !!threads?.some((t) => t.status === "running" && t.id !== cur);
   const pollUntil = React.useRef(0);
@@ -751,7 +768,7 @@ function AssistantMsg({ m, planReady, brand, onReply, busy, last, tid: thread, o
   const final = evs.some((e) => e.t === "final_text");
   const steps = new Map<string, Ev>();
   for (const e of evs) if (e.t === "step") steps.set(String(e.id), { ...(steps.get(String(e.id)) ?? {}), ...e });
-  const status = [...evs].reverse().find((e) => e.t === "status");
+  const status = running ? [...evs].reverse().find((e) => e.t === "status") : undefined;
   // anchors: the steps block (at the first step), then each card / deliverable / edit / question, at its text offset
   type Anchor = { at: number; key: string; node: React.ReactNode };
   const anchors: Anchor[] = [];
@@ -942,8 +959,8 @@ function EditCard({ e }: { e: Ev }) {
       <div className="mt-2.5 grid gap-2.5">
         {ch.slice(0, 4).map((c, i) => (
           <div key={i} className="grid gap-1 text-[13px] leading-[1.55]">
-            <p className="rounded-[8px] bg-bad/[0.06] px-3 py-1.5 text-muted-foreground line-through decoration-bad/40">{c.before}</p>
-            <p className="rounded-[8px] bg-ok/[0.08] px-3 py-1.5">{c.after}</p>
+            <p className="rounded-[8px] bg-bad/[0.06] px-3 py-1.5 text-muted-foreground line-through decoration-bad/40">{String(c.before || "").replace(/\*\*/g, "")}</p>
+            <p className="rounded-[8px] bg-ok/[0.08] px-3 py-1.5">{String(c.after || "").replace(/\*\*/g, "")}</p>
           </div>
         ))}
       </div>
@@ -962,16 +979,18 @@ type Job = { poster?: string; for_client?: string; preview?: boolean; id?: strin
   source?: string; reason?: string; spec?: string; layout?: string; variants?: Variant[]; copy?: AdCopy; queue_position?: number; wait_label?: string;
   choice?: { buy_url?: string | null; preview?: boolean } };
 const INHOUSE_WHY: Record<string, string> = { no_credits: "Professional renders are temporarily unavailable", cap: "Today's professional render limit is reached", needs_key: "Professional renders aren't switched on", failed: "The professional render didn't pass the check", timeout: "The professional render took too long" };
+import { terminal } from "@/lib/renderPoll";
 const LIVE_JOB = ["queued", "generating", "checking"];
 function useJob(initial: Job) {
   const [job, setJob] = React.useState<Job>(initial);
   React.useEffect(() => { if (initial?.status && (initial.status !== job.status || initial.url !== job.url) && !(job.status === "done")) setJob(initial); }, [initial?.status, initial?.url]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     if (!job?.id || !LIVE_JOB.includes(String(job.status))) return;
-    let fails = 0, stopped = false;
+    const started = Date.now(); let fails = 0, stopped = false;
     let timer: number;
     const tick = async () => {
       try {
+        if (Date.now()-started > 1800000) throw {status:410};
         const next = await api<Job>(`${ASK_API}/creatives/jobs/${job.id}`);
         if (stopped) return;
         fails = 0;
@@ -980,8 +999,9 @@ function useJob(initial: Job) {
           window.dispatchEvent(new Event("opai:ex-settled"));
           return;
         }
-      } catch {
+      } catch (error) {
         if (stopped) return;
+        if (terminal(error)) { setJob({...job,status:"failed",message:"Expired. This render is no longer available."}); return; }
         if (++fails >= 2) refreshFailed("Could not check your render. Retrying automatically. You don’t need to start again.");
       }
       timer = window.setTimeout(tick, Math.min(30000, 4000 * (1 + fails)));

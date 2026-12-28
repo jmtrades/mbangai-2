@@ -30,7 +30,15 @@ def _do(fn, *a, **kw):
     except Exception as e: _err(e)
 
 @router.get(P + "/capabilities")
-def caps(u=Depends(R(FEATURE))): return VA.capabilities()
+def caps(u=Depends(R(FEATURE))):
+    info = VA.capabilities()
+    if u.get("role") == "owner": return info
+    out = {k: info[k] for k in ("audio_controlled_test","audio_local_engine","audio_real_device","realtime_call")}
+    engine = info.get("engine_in_use")
+    out["engine_in_use"] = {"controlled": bool(engine.get("controlled"))} if engine else None
+    out["voice_embedding"] = info.get("grok_voice_embedding",False)
+    out["text"] = {k: "Available" if v else "Unavailable" for k,v in out.items()}
+    return out
 
 @router.post(P + "/consent")
 def consent(p: dict = Body(default={}), u=Depends(R(FEATURE))):

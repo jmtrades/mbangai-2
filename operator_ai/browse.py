@@ -34,6 +34,9 @@ def check(url):
         raise
 
 def enabled(): return settings.get("agent_browse_enabled", True) is not False
+import contextvars
+SHOT_OWNER = contextvars.ContextVar("shot_owner",default="")
+
 def shots_dir():
     from .agent_memory import scope_dir
     return scope_dir("agent_shots")
@@ -127,6 +130,8 @@ def read(url, shots=True, timeout_s=25, charge=True):
                     pg.screenshot(path=str(shots_dir() / f"{key}_desk.jpg"), type="jpeg", quality=70)
                     pg.set_viewport_size({"width": 390, "height": 844}); pg.wait_for_timeout(700)
                     pg.screenshot(path=str(shots_dir() / f"{key}_phone.jpg"), type="jpeg", quality=70)
+                    if SHOT_OWNER.get():
+                        (shots_dir() / (key+".owner")).write_text(hashlib.sha256(SHOT_OWNER.get().encode()).hexdigest())
                     out["shots"] = {"desk": f"/api/assistant/agent/shots/{key}_desk.jpg", "phone": f"/api/assistant/agent/shots/{key}_phone.jpg"}
             finally:
                 b.close()

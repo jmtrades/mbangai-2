@@ -155,13 +155,27 @@ def scoped(block, text):
     if not b.strip(): return b
     t = str(text or "")
     try:
-        if _ACCOUNT_Q.search(t) and len(t) < 300: return ""
+        protected = []
+        standing = False
+        for line in b.splitlines():
+            if line.startswith("MEMBER RULES"): standing = True
+            elif line and not line.startswith("- "): standing = False
+            if standing or "[goal]" in line or "[preference]" in line: protected.append(line)
+        rules = "\n".join(protected)
+        if _ACCOUNT_Q.search(t) and len(t) < 300: return rules
+        # A price or isolated funnel rate without an offer does not identify the subject of a title.
+        # Keep the full core in context_for and never drop standing constraints.
+        if (re.search(r"(?i)\b(?:titles?|headlines?|subject lines?|taglines?)\b", t)
+                and not re.search(r"(?i)\b(?:cost|pricing|price|charge|investment|conversion|rates?|opt[- ]?ins?|metrics?)\b|[£$€%]", t)):
+            entries = [line for line in b.splitlines() if line.startswith("- ") and line not in protected]
+            if entries and all(re.match(r"(?i)- \[fact\] (?:(?:our|my) )?(?:price|(?:close|show|opt[- ]?in) rate)\b", line) for line in entries):
+                return rules
         low = b.lower()
         for m in _OTHER_BIZ.finditer(t):
             quals = [w for w in re.findall(r"[a-z]{3,}", m.group(1).lower()) if w not in _BIZ_STOP]
             kind = m.group(2).lower()
             words = quals or ([] if kind in ("business", "company", "team", "brand") else [kind])   # "web design agency": the words that say which one
-            if words and not all(w in low for w in words): return ""   # "my barbershop" when the saved info is about an AI agency
+            if words and not any(re.search(r"\b"+re.escape(w)+r"\b",low) for w in words): return rules   # "my barbershop" when the saved info is about an AI agency
     except Exception: return b
     return b if SCOPE_NOTE in b else b + SCOPE_NOTE
 

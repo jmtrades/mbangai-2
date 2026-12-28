@@ -29,8 +29,9 @@ def fast(text, tid, user):
     try:
         from . import member_style as MS
         if MS.enabled() and len(t) <= 160 and RULE_FRAME.search(t) and not ASKS.search(t):
-            parts = [s for s in re.split(r"(?<=[.!])\s+|\s+and\s+(?=(?:no|never|don'?t|keep|always)\b)", t) if s.strip()]
-            if parts and all(MS.is_rule(s) for s in parts): return _call("style_ack", target=t)
+            parts = [s for s in re.split(r"(?i)(?<=[.!])\s+|,?\s+(?:and|but)\s+", t) if s.strip()]
+            from . import chat_capture
+            if parts and not set(chat_capture.facts(t)).intersection(chat_capture.CORE) and all(MS.is_rule(s) for s in parts): return _call("style_ack", target=t)
     except Exception: pass
     try:
         from . import member_momentum as MM

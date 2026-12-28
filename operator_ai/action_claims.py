@@ -180,7 +180,7 @@ HONEST = {
     "scheduled": "Nothing was scheduled on this turn. Tell me what to run and when (for example 'every Monday at 9am send me my numbers') and I'll set it up and show you the card.",
     "updated": "Nothing was changed on this turn.",
     "disconnected": "Nothing was disconnected: I can't change your connected accounts from chat. Open Connections, find the account and choose Disconnect there.",
-    "refunded": "Nothing was refunded: I can't issue refunds from chat. Use the \"I'm stuck\" button to send the request to support, with the payment date and amount.",
+    "refunded": "Nothing was refunded: I can't issue refunds from chat. Contact support, with the payment date and amount.",
 }
 
 def unbacked(sentence, turn, queue_before=None):

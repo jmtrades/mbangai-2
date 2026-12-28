@@ -53,7 +53,7 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onSch
     // t990u: the working row (not greyed): opens /video-call, which has a video and a voice-only mode
     ...(videoCall ? [{ key: "_call", label: VIDEO_CALL.menu, icon: PhoneCall, hint: VIDEO_CALL.menuHint, onClick: () => { setOpen(false); location.assign(VIDEO_CALL.href); } }] : []),
     { key: "insights", label: "Members and usage", icon: BarChart3, hint: "Sign-ups, activity, costs, revenue" },   // owner only (can() is false for members)
-    { key: "connections", label: "Connections", icon: PlugZap, hint: "Connect your apps in one click" },
+    { key: "connections", label: "Connections", icon: PlugZap, hint: "Connect your apps with a sign-in or private key" },
     { key: "settings", label: "Settings", icon: Settings2 },
     { key: "setup", label: "Finish setup", icon: Rocket },
     { key: "credits", label: "Credits and plan", icon: CreditCard },

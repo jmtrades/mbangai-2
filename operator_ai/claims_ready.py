@@ -28,7 +28,7 @@ def produced(events):
                     (job.get("status") == "done" and (job.get("url") or job.get("file")))):
                 have.add(k)
         elif e.get("t") == "card" and e.get("kind") == "creative_set": have |= {"image", "carousel"}   # upgrade round C: real pictures were drawn (never a video)
-        elif e.get("t") == "card" and e.get("kind") in ("site", "sites", "funnel", "page"): have.add("page")
+        elif e.get("t") == "card" and e.get("kind") in ("site", "sites", "funnel", "page", "vsl_funnel", "webinar_run"): have.add("page")
         elif e.get("t") == "card" and "video" in str(e.get("kind") or ""): have.add("video")
         elif e.get("t") == "deliverable":
             kind = str(e.get("kind") or e.get("type") or "").lower()

@@ -20,6 +20,8 @@ MAX_BYTES = 10 * 1024 * 1024
 OCR_PY = os.environ.get("OPERATOR_OCR_PY", "/srv/operator-ai/ocr-venv/bin/python")   # audit 596 item 29: the Shape A path (deploy/.env.template), not a dev box's home; a missing path = "OCR not available"
 ROOT = Path(__file__).resolve().parent.parent
 
+from .display_clip import clip
+
 def init():
     for s in SCHEMA.strip().split(";"):
         if s.strip(): db.x(s)
@@ -81,7 +83,7 @@ def create_project(username, name):
 # ---------- threads ----------
 def create(user, title="New chat", project="general", source="web"):
     t = time.time()
-    tid = db.x("INSERT INTO threads(username,project,title,source,created,updated) VALUES(?,?,?,?,?,?)", (user["username"], project or "general", scrub(title)[:120], source, t, t))
+    tid = db.x("INSERT INTO threads(username,project,title,source,created,updated) VALUES(?,?,?,?,?,?)", (user["username"], project or "general", clip(scrub(title),120), source, t, t))
     from . import sample_scope; sample_scope.own("thread", tid)   # shared sample workspace: private to this visitor, expires
     return tid
 
@@ -89,6 +91,22 @@ def get(tid, user):
     t = db.q("SELECT * FROM threads WHERE id=?", (tid,), one=True)
     if not t or (t["username"] != user["username"] and user["role"] not in ("owner", "coach")): raise PermissionError("not your thread")
     return t
+
+def scoped(rows, client_id=None):
+    """Any client history makes a title private to that client, even after removal."""
+    if not rows: return []
+    ids = [r["id"] for r in rows]
+    marks = ",".join("?" for _ in ids)
+    scopes = {}
+    for r in db.q(f"SELECT DISTINCT thread_id, coalesce(json_extract(meta,'$.chat_client'),json_extract(meta,'$.client_id'),json_extract(meta,'$.for_client')) AS cid FROM messages WHERE thread_id IN ({marks}) AND json_valid(meta) AND cid IS NOT NULL", ids):
+        if r["cid"]: scopes.setdefault(r["thread_id"], set()).add(str(r["cid"]))
+    from . import settings
+    settings._init()
+    for r in db.q(f"SELECT k,v FROM settings WHERE k IN ({marks})", ["agent_for_client:"+str(i) for i in ids]):
+        cid = json.loads(r["v"])
+        if cid: scopes.setdefault(int(r["k"].split(":")[-1]),set()).add(str(cid))
+    return [r for r in rows if scopes.get(r["id"],set()) == ({str(client_id)} if client_id else set())]
+
 
 def list_threads(user, project=None, q=""):
     sql, a = "SELECT * FROM threads WHERE username=? AND archived=0", [user["username"]]
@@ -98,7 +116,7 @@ def list_threads(user, project=None, q=""):
     sql += " AND (id IN (SELECT thread_id FROM messages) OR updated > ?)"; a.append(time.time() - 600)
     sql += " AND COALESCE(test,0)=0"   # QA audit D15: the same rule as the main chat list (agent.list_threads): test/sweep chats are never listed
     from . import workers as _wk
-    return [r for r in db.q(sql + " ORDER BY updated DESC LIMIT 200", a) if not _wk.is_test_row(r["title"])]
+    return [r for r in scoped(db.q(sql + " ORDER BY updated DESC LIMIT 200", a)) if not _wk.is_test_row(r["title"])]
 
 def add_message(tid, role, text, run_id=None, meta=None):
     mid = db.x("INSERT INTO messages(thread_id,role,text,run_id,meta,created) VALUES(?,?,?,?,?,?)", (tid, role, scrub(text or "")[:20000], run_id, json.dumps(meta or {}, default=str), time.time()))
@@ -136,7 +154,7 @@ def _title(t, n=60):
     cut = t[:n].rsplit(" ", 1)[0].rstrip(" ,.;:-") if " " in t[:n] else t[:n - 1]
     return cut + "\u2026"
 
-def rename(tid, user, title): get(tid, user); db.x("UPDATE threads SET title=? WHERE id=?", (scrub(title)[:120], tid))
+def rename(tid, user, title): get(tid, user); db.x("UPDATE threads SET title=? WHERE id=?", (clip(scrub(title),120), tid))
 def move(tid, user, project): get(tid, user); db.x("UPDATE threads SET project=? WHERE id=?", (project or "general", tid))
 def archive(tid, user): get(tid, user); db.x("UPDATE threads SET archived=1 WHERE id=?", (tid,))
 def share(tid, user):

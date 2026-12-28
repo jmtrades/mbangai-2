@@ -2,6 +2,7 @@
    (plans, packs, rates, margin, Stripe price -> plan mapping). Every save is validated and audited server-side. */
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
+import { dashboard } from "@/lib/dashboard";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, PageLoading, Skeleton, useAsync } from "@/components/ui";
 import { Field, Input, Select } from "@/components/form";
 import { TestTag, TestToggle, useShowTest, withoutTests } from "@/components/TestFilter";
@@ -13,11 +14,12 @@ import { day, fmt, money, type CreditsConfig, type OwnerCredits as O } from "@/l
 
 const th = "py-2 font-medium";
 export default function OwnerCredits(_: { me: Me; go: (k: string) => void }) {
-  const o = useAsync(() => api<O>("/api/owner/credits"), []);
+  const o = useAsync(() => dashboard<O & { partial?:boolean; truncated_note?:string }>("/api/owner/credits"), []);
   if (o.error) return <ErrorBox error={o.error} />;
   if (!o.data) return <PageLoading eyebrow="Control" title="Client credits" />;
   return (
     <div className="grid gap-6">
+      {o.data.partial && <p role="status">{o.data.truncated_note}</p>}
       <PageHeader eyebrow="Control" title="Client credits"
         subtitle="Every client plan includes a monthly credit allowance; clients buy packs when they run out, so usage costs are prepaid. Your own workspace is never charged."
         actions={<><Demo title="Example workspaces (practice data)" /><Badge tone={o.data.payments === "live" ? "ok" : "warn"}>Payments: {o.data.payments}</Badge></>} />

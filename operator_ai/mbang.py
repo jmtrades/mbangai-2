@@ -63,7 +63,7 @@ SKILLS = [
    queries=["outcome based offer creation", "unique mechanism name the method", "raise the value of the offer price"],
    sections=["The offer in one line", "Unique mechanism", "What they get", "Price and value logic", "Risk reversal (no promises)"],
    screen="diagnostic", gap="Offer only covered in chat answers; no offer document", kw=["offer", "mechanism", "name my method", "usp", "pricing", "price my", "guarantee", "value stack", "positioning"],
-   starters=["Build my offer and unique mechanism for a £3k coaching programme", "Name my method"], bp=["Sell the outcome and the vehicle, not the hours.", "Never promise an income or result; describe the process and the work."]),
+   starters=["Build my offer and unique mechanism for a £3k coaching offer", "Name my method"], bp=["Sell the outcome and the vehicle, not the hours.", "Never promise an income or result; describe the process and the work."]),
  S(key="outreach", stage="Client acquisition & outreach", group="Get clients", title="Client acquisition & outreach", makes="Lead list criteria, DM/email/video scripts, follow-up sequence (drafts to the approval queue)",
    sops=["cold_video_pitch", "cuban_link", "show_rate_sales_guide"], lessons=["Client acquisition", "strategic partnerships & warm outreach", "High-Intent Client Acquisition", "Client Acquisition Dashboard", "B2B acquisition"],
    queries=["cold outreach video pitch script", "warm outreach strategic partnerships", "follow up sequence booking calls volume"],
@@ -212,6 +212,8 @@ def route_rules(text):
     if not sc: return [], "none"
     # disambiguate the loosest keywords
     if "media_buying" in sc and "ads" in sc and not re.search(r"media|campaign|budget|scal|spend|structure|kill", t): sc.pop("media_buying")
+    if re.match(r"(?:my|our|we|i)\b",t) and not re.search(r"\b(?:build|plan|design|create|make|draft|test|launch|set up)\b",t):
+        sc.pop("media_buying",None)
     if "ads" in sc and "media_buying" in sc and sc["media_buying"] >= 2 and not re.search(r"\b(ad copy|creative|hook|angle|write|make me (?:an|some|\d+) ads?)\b", t): sc.pop("ads")
     if "hiring" in sc and "sales_call" in sc and not re.search(r"hire|hiring|recruit|team", t): sc.pop("hiring")
     if "copy" in sc and len(sc) > 1 and not re.search(r"copy|headline|sales page|email", t): sc.pop("copy")
@@ -786,7 +788,7 @@ def _ad_safe(t, allow_guarantee=False):
     from . import story_guard as _sg
     t = _sg.scrub_stories(t)   # gp7
     bad = lambda x: bool(_CLAIMS.search(x) or (not allow_guarantee and AD_GUAR.search(x)))
-    note = "[cut: a claim you can't back up. Write a line you can]"
+    note = "(add your real result)"
     out = []
     for line in (t or "").split("\n"):
         if not line.strip() or line.lstrip().startswith("#") or not bad(line): out.append(line); continue
@@ -860,7 +862,7 @@ def ad_guard(original, cleaned, allow_guarantee=False):
             return bool(keep) and (allow_guarantee or not all(promise(p) for p in keep))
         _GW = re.compile(r"money[- ]back|guarantee|risk[- ]free", re.I)
         def hold_claims(x):   # a restored sentence: each comma part that carries a claim the ad policy cuts becomes one fill-in note
-            note = "[cut: a claim you can't back up]"
+            note = "(add your real result)"
             parts = re.split(r"(,\s+)", x)
             for i in range(0, len(parts), 2):
                 bare = re.sub(r"\[[^\]\n]*\]", "", parts[i])
@@ -868,7 +870,10 @@ def ad_guard(original, cleaned, allow_guarantee=False):
                     lab = re.match(r"\s*(?:[-*]\s+|\d{1,2}[.)]\s+)?(?:\*\*[^*\n]{1,40}:\*\*\s*)?", parts[i]).group(0)   # '**Primary text:**' stays
                     parts[i] = lab + note + ("." if parts[i].rstrip().endswith(".") else "")
             out = "".join(parts)
-            return re.sub(r"(?:\[cut: a claim you can't back up\],\s+)+(?=\[cut)", "", out)
+            # Keep a surviving safety clause as a sentence, without a fill-in
+            # before it. A completely removed line still needs one plain prompt.
+            return re.sub(r"(?:\(add your real result\),\s+)+([a-z])",
+                          lambda m: m[1].upper(), out)
         out = _mg.preserve_final(original or "", cleaned or "", hold=True, rescrub=hold_claims, only=only)
         return honour(out)
     except Exception:
@@ -1051,6 +1056,10 @@ def member_plain(md):
     out = re.sub(r"(?m)^##\s*Sources\s*\n+(?=\s*(?:---|##\s|\Z))", "", out)   # the heading that note sat under, when nothing else is under it
     return re.sub(r"\n{3,}", "\n\n", out)
 
+def template_footer(md):
+    return md.replace("AI-generated draft by MBang AI.", "Template draft.")
+
+
 def render(skill, d, ev, ai, allow_guarantee=False):
     md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · {BYLINE if not tenancy.is_client() else 'built by MBang AI'}_", ""]
     script_first = skill["key"] == "vsl"   # a VSL opens on the spoken hook; the summary is a note after the script
@@ -1134,6 +1143,8 @@ def practice_build(d, request):
         return _practice_build(d, request)
 
 def _practice_build(d, request):
+    if re.search(r"\bgoogle ads?\b", request or "", re.I):
+        return {"note":"Google Ads draft only. Review search terms, negative keywords, conversion tracking and the budget before approval."}
     from .adapters.ads import MockAdsAdapter
     ad = MockAdsAdapter(account_id="act_PRACTICE_MBANGAI", seed=False)
     c = d.get("campaign") if isinstance(d.get("campaign"), dict) else {}
@@ -1177,6 +1188,20 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
         db.audit(owner or "", "deliverable_not_saved", skill, "template fallback text")
         raise _of.NoDraft(_of.NO_DRAFT)
     title, md = voice_style.tone_down(title or ""), voice_style.tone_down(md or "")   # the assistant never swears, even in a hook it borrowed from a lesson
+    from . import member_face
+    # Generated versions are cleaned before persistence. Imports without a run
+    # retain original webinar text for exact-match edits; their display and
+    # download paths still pass through the same presentation rules.
+    if skill in ("ads", "copywriter") or (skill == "webinar" and run_id is not None):
+        # Keep curated citations in the internal owner audit. The member
+        # presentation and export paths separately strip this source line.
+        audit = []
+        if (meta or {}).get("playbook") and not tenancy.is_client():
+            audit = re.findall(r"(?m)^_From: [^\n]+_$", md)
+        title, md = member_face.scrub(title), member_face.clean_draft(md,request)
+        for line in audit:
+            if line not in md:
+                md += "\n\n" + line
     if tenancy.is_client() and "%" in md:   # t980u: no invented result percentage in a member's copy
         from . import stat_guard as _sg; md = _sg.fix(md, request)
     if "**Subject:**" in md:   # t980u: every saved email has its subject on its own line
@@ -1262,6 +1287,10 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
             from . import sample_scope
             if sample_scope.visible("deliv", previous["id"]):
                 return previous["id"]
+    # Limit sentence deduplication to draft prose, never quotes or chat replies.
+    md = re.sub(r"(?<!\S)([A-Z][a-z]+(?: [a-z]+){0,8}\.)(?:[ \t]+\1)+(?=\s|$)", r"\1", md)
+    if meta.get("ai") is False:
+        md = template_footer(md)
     did = db.x("INSERT INTO deliverables(owner,skill,title,request,markdown,sources,meta,run_id,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",
                (owner, skill, title[:160], request[:2000], md, json.dumps(src)[:60000], _meta_json(meta), run_id, time.time(), int(demo)))
     from . import sample_scope; sample_scope.own("deliv", did)
@@ -1308,7 +1337,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
     for k in ks:
         sk = BY[k]; plan += [f"{sk['title']}: pull the playbook (SOPs + lessons)", f"{sk['title']}: write the deliverable"]
         if k in showwork.SKILLS: plan += [f"{sk['title']}: research the client and market", f"{sk['title']}: pick the angle"]
-        if k == "media_buying": plan.append("Media buying: build a PRACTICE campaign (paused, practice account)")
+        if k == "media_buying" and not re.search(r"\bgoogle ads?\b", text, re.I): plan.append("Media buying: build a PRACTICE campaign (paused, practice account)")
         if sk.get("outbound"): plan.append(f"{sk['title']}: queue outward messages for your approval")
     plan += ["Check citations, claims and voice", "Save to Deliverables"]
     r.trace["plan"] = [{"step": member_step(p), "status": "done" if i == 0 else "todo"} for i, p in enumerate(plan)]; r._save()
@@ -1359,7 +1388,13 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
             d, meta["voice"] = voice_gate.gate_doc(d, seed=len(text) + i)
             v = meta["voice"]
             if v.get("score") is not None: r.note(f"Voice check: {v['score']:g}/10" + (f", rewritten to {v['final']:g}/10" if v.get("rewritten") else "") + f" (bar {voice_gate.BAR:g}).")
-        if k == "media_buying":
+        if k == "media_buying" and re.search(r"\bgoogle ads?\b", text, re.I):
+            d = {"title":"Google Ads search plan", "sections":[
+                {"heading":"Search intent", "body":"Group closely related queries by intent. Separate brand searches from discovery and review negative keywords."},
+                {"heading":"Budget", "body":"Confirm the daily cap before launch. Run a small search test and check conversion tracking before increasing spend."},
+                {"heading":"Review", "body":"Compare cost per qualified enquiry by search term. No campaign was created."}]}
+            meta["ai"] = False
+        elif k == "media_buying":
             meta["practice_build"] = r.tool("mock_ads.build_practice_campaign", {"account": "act_PRACTICE_MBANGAI"}, lambda d=d: practice_build(d, text), plan_idx=i,
                                             summarize=lambda b: {"adsets": len(b["adsets"]), "status": "PAUSED"}); i += 1
         if k == "client_plan": d = _fix_plan(d, text)
@@ -1660,7 +1695,7 @@ def deliverables(owner=None, skill=None, limit=60, *, for_client=None):
     if owner: sql += " AND owner=?"; a.append(owner)
     if skill: sql += " AND skill=?"; a.append(skill)
     if for_client is not None:
-        sql += " AND COALESCE(CASE WHEN json_valid(meta) THEN json_extract(meta, '$.built_for_client') END, '')=?"
+        sql += " AND COALESCE(CASE WHEN json_valid(meta) THEN coalesce(json_extract(meta, '$.built_for_client'),json_extract(meta,'$.client_id'),json_extract(meta,'$.for_client'),json_extract(meta,'$.chat_client')) END, '')=?"
         a.append(for_client)
     rows = db.q(sql + " ORDER BY id DESC LIMIT ?", (*a, int(limit)))
     from . import sample_scope; _hid = sample_scope.hidden("deliv")
@@ -1818,7 +1853,7 @@ def revise(did, instruction, user, mode="edit", _started=None):
         prev = re.sub(r"\n## Sources.*", "", d.get("markdown") or "", flags=re.S)[:1400]
         base = clean_request(d.get("request") or sk["title"])[:500]
         how = ("Rewrite it as a completely fresh, fully custom version for my business" if mode == "rewrite" else
-               "Rebuild it step by step on the programme's method: follow the structure, order and frameworks in the SOURCES closely and cite every line you take from them")
+               "Use the proven approach")
         text = (f"{base}. {how}." + (f" My instructions: {instr}" if instr else "") +
                 f"\n\nEarlier in this chat (the previous version, for context only; change what my instructions ask): {prev}")[:2000]
         _tok = _dreq.ASKED.set(_dreq.display_request(d.get("request"), d["title"]))   # a new version keeps the original ask, not the rewrite rules

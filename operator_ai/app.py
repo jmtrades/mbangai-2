@@ -1270,18 +1270,16 @@ def me(request: Request):
     return out
 
 @app.get("/api/config")
-def cfg():
+def cfg(request: Request):
     out = {"brand": settings.get("brand"), "rubrics": {k: v["label"] for k, v in RUBRICS.items()}, "lead_questions": sales.QUESTIONS}
     from . import tenancy as _tn
-    if not _tn.is_client(): out.update(llm=llm.available(), ads_mode=ads_mod.MODE)   # L-07 / E-27: members get no model state
+    if not _tn.is_client() and (auth.current(request) or {}).get("role") == "owner": out.update(llm=llm.available(), ads_mode=ads_mod.MODE)   # L-07 / E-27: members get no model state
     return out
 @app.get("/api/corpus")
 def corpus_stats(request: Request):
     if _anon(request): raise HTTPException(401, "Sign in first.")   # launch FINAL A-5: no internal stats to logged-out visitors
-    st = corpus.stats()
-    if (auth.current(request) or {}).get("role") == "owner": return st
-    from . import source_names   # v5 G1.12: corpus ids and labels can carry a course-brand name; non-owners get neutral ones
-    return source_names.neutral(st)
+    if (auth.current(request) or {}).get("role") != "owner": raise HTTPException(403, "Owner only")
+    return corpus.stats()
 @app.get("/api/kb")
 def kb_status(u=Depends(R("settings"))):
     """Owner-only: extended KB per corpus, the third-party switch, and the real method sources (never shown to students)."""
@@ -1384,7 +1382,7 @@ def api_coach(p: dict = Body(...), u=Depends(R("coach"))):
     else: ai = "on" if _coach_ai_state()["on"] else "off (AI spending not approved)"
     return {"run_id": rid, "ai": ai}
 
-COACH_AI_OFF = "AI answers are paused right now, so answers come from the saved course notes and may be shorter."
+COACH_AI_OFF = "AI answers are paused right now, so answers come from the saved notes and may be shorter."
 def _coach_ai_state():
     """P6: on only when a real member call could actually go out now (budget set AND the spend ledger would let it through).
     The member never sees the ledger's reason (it names the provider); the owner reads it on the spend page."""
@@ -1668,6 +1666,8 @@ def member_run_view(r):
     out = r.get("output")
     if isinstance(out, dict):
         keep = {k: out[k] for k in MEMBER_ANSWER_KEYS if k in out}
+        if keep.get("fallback"):
+            keep["fallback_label"] = "Draft · no AI credits used"
         if isinstance(keep.get("answer"), str):
             from . import attribution as _atl; keep["answer"] = _atl.no_lessons_text(keep["answer"])   # live-fixes-4: no marker or provenance line in a member's coach answer
         if "stills" in keep:   # P8 #2: only our own sealed /api/coach/still/<token> URLs (brand re-checked on every fetch)
@@ -1768,6 +1768,11 @@ def queue(status: str = "", limit: int = 100, offset: int = 0, u=Depends(R("queu
     from . import recipients as _rcp
     for r in rows:
         r["meta"] = json.loads(r["meta"] or "{}"); r["to_label"] = _rcp.label(r)
+        if r["meta"].get("channel_message") and r["meta"].get("transport") == "mock":
+            from .channels import GO_LIVE, LABEL
+            channel = r["agent"]
+            r["meta"]["go_live"] = GO_LIVE.get(channel, "Connect the channel first.")
+            r["channel"] = LABEL.get(channel, "Channel") + " (practice)"
         if r.get("status") in db.OPEN and _rcp.problem(r):   # audit 596beae5 item 3: the card says so and Approve is disabled
             r["needs_recipient"] = True; r["approve_disabled"] = True; r["approve_disabled_reason"] = _rcp.NEEDS
     return rows
@@ -2292,6 +2297,10 @@ ASSIST_ROOT = "/api/assistant"
 @app.middleware("http")
 async def _assist_alias(request: Request, call_next):
     p = request.scope.get("path", "")
+    # An incomplete public mini URL has no directory or account information.
+    if p in ("/mini", "/mini/") and request.method in ("GET", "HEAD"):
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse("/", 302)
     if p == ASSIST_ROOT or p.startswith(ASSIST_ROOT + "/"):
         request.scope["workspace_ui"] = True
         np_ = "/api/mbang" + p[len(ASSIST_ROOT):]

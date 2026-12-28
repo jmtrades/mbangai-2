@@ -88,7 +88,7 @@ def connectors_from_audit(rows):
 
 def activated(s):
     """Activated = made something: a build/deliverable, a finished agent run or job, a finished goal or a call review."""
-    return bool(s.get("deliverables") or s.get("runs_done") or s.get("jobs_done") or s.get("goals_done") or s.get("call_reviews"))
+    return bool(s.get("chats") or s.get("first_chat")) and bool(s.get("deliverables") or s.get("runs_done") or s.get("jobs_done") or s.get("goals_done") or s.get("call_reviews"))
 
 
 # ---------------------------------------------------------------- per-workspace scan (read-only connection)
@@ -112,6 +112,8 @@ def scan(t, reg, now=None):
         base.update(users=[], name=base["workspace"], test_why=test_reason(t, [], base["email"]), empty=True)
         base["test"] = bool(base["test_why"]); return base
     with oc._ro(p) as c:
+        deadline = time.monotonic() + 3
+        c.set_progress_handler(lambda: int(time.monotonic() > deadline), 5000)
         users = _users(c)
         own = next((u for u in users if u.get("role") == "owner"), users[0] if users else {})
         email = base["email"] or (own.get("username") if "@" in (own.get("username") or "") else "")
@@ -119,7 +121,7 @@ def scan(t, reg, now=None):
         msgs_user = oc._n(c, "SELECT COUNT(*) FROM messages WHERE role='user'")
         msgs_asst = oc._n(c, "SELECT COUNT(*) FROM messages WHERE role='assistant'")
         first_chat = oc._n(c, "SELECT MIN(created) FROM messages WHERE role='user'") or None
-        last_msg = oc._n(c, "SELECT MAX(created) FROM messages") or 0
+        last_msg = oc._n(c, "SELECT MAX(created) FROM messages WHERE role='user'") or 0
         err_ts = [r["created"] for r in oc._q(c, "SELECT created FROM messages WHERE role='assistant' AND created>? AND (meta LIKE '%\"status\": \"error\"%' OR meta LIKE '%\"status\": \"failed\"%')", (since,))]
         rep_ts = [r["created"] for r in oc._q(c, "SELECT created FROM messages WHERE role='assistant' AND created>? ORDER BY id DESC LIMIT 20000", (since,))]
         tools = Counter()
@@ -129,8 +131,8 @@ def scan(t, reg, now=None):
             for e in ev:
                 if isinstance(e, dict) and e.get("t") == "step" and e.get("tool"): tools[str(e["tool"])[:60]] += 1
         threads = oc._n(c, "SELECT COUNT(*) FROM threads")
-        audit_act = [r["ts"] for r in oc._q(c, f"SELECT ts FROM audit WHERE ts>? AND action NOT IN ({','.join('?' * len(NOT_ACTIVITY))}) ORDER BY id DESC LIMIT 20000", (since, *NOT_ACTIVITY))]
-        last_audit = oc._n(c, f"SELECT MAX(ts) FROM audit WHERE action NOT IN ({','.join('?' * len(NOT_ACTIVITY))})", NOT_ACTIVITY) or 0
+        audit_act = [r["ts"] for r in oc._q(c,"SELECT ts FROM audit WHERE action='login' AND ts>?",(since,))]
+        last_audit = oc._n(c,"SELECT MAX(ts) FROM audit WHERE action='login'") or 0
         logins = oc._n(c, "SELECT COUNT(*) FROM audit WHERE action='login'")
         conns = connectors_from_audit(oc._q(c, f"SELECT ts, action, target FROM audit WHERE action IN ({','.join('?' * 4)}) ORDER BY id", (*CONNECT_ON, *CONNECT_OFF)))
         usage = {r["kind"]: {"events": r["n"], "qty": round(float(r["q"] or 0), 2)} for r in oc._q(c, "SELECT kind, COUNT(*) n, SUM(qty) q FROM usage_events WHERE ts>? GROUP BY kind", (now - WINDOW_DAYS * DAY,))}
@@ -139,14 +141,14 @@ def scan(t, reg, now=None):
         runs = {r["status"] or "unknown": r["n"] for r in oc._q(c, "SELECT status, COUNT(*) n FROM runs GROUP BY status")}
         run_agents = {r["agent"] or "agent": r["n"] for r in oc._q(c, "SELECT agent, COUNT(*) n FROM runs GROUP BY agent")}
         goals = {r["status"] or "unknown": r["n"] for r in oc._q(c, "SELECT status, COUNT(*) n FROM goal_runs GROUP BY status")}
-        dlv = {r["skill"] or "build": r["n"] for r in oc._q(c, "SELECT skill, COUNT(*) n FROM deliverables GROUP BY skill")}
+        dlv = {r["skill"] or "build": r["n"] for r in oc._q(c, "SELECT skill, COUNT(*) n FROM deliverables WHERE COALESCE(demo,0)=0 GROUP BY skill")}
         calls = oc._n(c, "SELECT COUNT(*) FROM calls WHERE COALESCE(demo,0)=0") if oc._has(c, "calls") else 0
-        first_made = oc._n(c, "SELECT MIN(created) FROM deliverables") or None   # upgrade round F: time from sign-up to the first build
+        first_made = oc._n(c, "SELECT MIN(created) FROM deliverables WHERE COALESCE(demo,0)=0") or None   # upgrade round F: time from sign-up to the first build
         queue = {r["status"] or "unknown": r["n"] for r in oc._q(c, "SELECT status, COUNT(*) n FROM queue WHERE COALESCE(demo,0)=0 GROUP BY status")}
         ex = {r["status"] or "unknown": r["n"] for r in oc._q(c, "SELECT status, COUNT(*) n FROM ex_actions GROUP BY status")} if oc._has(c, "ex_actions") else {}
         wallet = oc.wallet_view(c, t.get("kind"), now)
         orders = oc._q(c, "SELECT credits, price_minor, currency, mode, paid FROM credit_orders WHERE status='paid'") if oc._has(c, "credit_orders") else []
-    seen = [u.get("last_seen") or 0 for u in users] + [u.get("last_login") or 0 for u in users]
+    seen = [u.get("last_login") or 0 for u in users]
     last_active = max([x for x in (last_msg, last_audit, *seen) if x] or [0]) or None
     days = sorted({day_of(x) for x in msg_ts + audit_act + [x for x in seen if x and x > since]})
     s = {**base, "email": email, "name": own.get("display") or own.get("username") or base["workspace"], "username": own.get("username") or "",

@@ -49,7 +49,7 @@ export default function VoiceAgent({ me, go }: { me: Me; go: (k: string) => void
   const items: [string, string][] = [["talk", "Talk to it (browser)"], ["call", noSpeech ? "Call (voice or video) · in-screen calls off" : "Call (voice or video)"], ["audio", soon("Push-to-talk", noSpeech)], ["phone", soon("Phone line", noPhone)], ...(owner ? [["clone", "Owner voice (consent)"] as [string, string]] : [])];
   return (
     <>
-      <PageHeader title="AI voice agent" subtitle={<>Speak to the coach or the appointment setter. Speech is transcribed on this server and read back in a neutral stock voice. Bookings and follow-ups wait in the approval queue. <Demo className="ml-1 align-middle" /></>}
+      <PageHeader title="AI voice agent" subtitle={<>{h?.stt.installed ? "Speak to the coach or the appointment setter." : "Type to the coach or setter. Talking out loud isn’t switched on yet."} Bookings and follow-ups wait in the approval queue. <Demo className="ml-1 align-middle" /></>}
         actions={<Button size="sm" onClick={() => go("queue")}>Open the approval queue</Button>} />
       {(noSpeech || noPhone) && <p data-testid="voice-coming-soon" className="mb-4 rounded-[12px] border border-dashed border-rule px-4 py-3 text-[13px] text-muted-foreground">
         <span className="mr-1.5 rounded-full border border-border px-2 py-0.5 text-[10.5px] text-foreground">Coming soon</span>
@@ -66,8 +66,8 @@ export default function VoiceAgent({ me, go }: { me: Me; go: (k: string) => void
           {home.error !== undefined && <ErrorBox error={home.error} />}
           {h?.live_voice && <p data-testid="live-voice" className="mb-2 text-[13px]"><span className="font-medium">Live voice: </span>{h.live_voice.connected ? "connected" : "not connected"}. <span className="text-muted-foreground">{h.live_voice.message}{owner && h.live_voice.missing_env?.length ? ` Missing: ${h.live_voice.missing_env.join(", ")}.` : ""}</span></p>}
           {h && <ul className="grid gap-2 text-[13px]">
-            <li className="grid gap-0.5"><span className="font-medium">Speech to text</span><span className="text-muted-foreground">{h.stt.engine} · {h.stt.model} · {h.stt.installed ? (h.stt.warm ? "loaded" : "loads on first call") : "not installed: type instead"} · cost {h.stt.cost}</span></li>
-            <li className="grid gap-0.5"><span className="font-medium">Voice</span><span className="text-muted-foreground">{h.tts.engine}. {h.tts.voice}.</span>{!h.tts.live && <GoLive>Provider voice: {h.tts.gates.join("; ")}</GoLive>}</li>
+            <li className="grid gap-0.5"><span className="font-medium">Speech to text</span><span className="text-muted-foreground">{h.stt.installed ? (h.stt.warm ? "loaded" : "loads on first call") : "not installed: type instead"} · cost {h.stt.cost}</span></li>
+            <li className="grid gap-0.5"><span className="font-medium">Voice</span><span className="text-muted-foreground">{h.tts.live ? "Spoken replies are on." : "Spoken replies use your browser’s voice for now."}</span></li>
             <li className="grid gap-0.5"><span className="font-medium">Minutes this month</span><span className="text-muted-foreground">{h.quota.used_min} of {h.quota.quota_min}</span></li>
             <li className="grid grid-cols-3 gap-2 border-t border-border pt-2">
               <Stat label="Turns" value={h.metrics.turns} />

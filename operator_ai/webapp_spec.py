@@ -25,6 +25,8 @@ class SpecError(ValueError):
     pass
 
 
+from .display_clip import clip
+
 def ident(raw, what="name"):
     s = re.sub(r"[^a-z0-9]+", "_", str(raw or "").strip().lower()).strip("_")
     if s and s[0].isdigit(): s = "f_" + s
@@ -145,5 +147,5 @@ def draft_from_text(text):
     if not ents: ents = [{"name": "item", "fields": [{"name": "title", "type": "text", "required": True}, {"name": "notes", "type": "longtext"}]}]
     named = _named_fields(text)
     if named and len(ents) == 1: ents[0]["fields"] = named   # t984u live: "...track my gym leads: name, email, status, next follow-up date" gets those fields
-    title = re.sub(r"\s+", " ", str(text or "")).strip()[:60] or "My app"
+    title = clip(re.sub(r"\s+", " ", str(text or "")).strip(),60) or "My app"
     return validate({"name": title[0].upper() + title[1:], "auth": True, "entities": ents})

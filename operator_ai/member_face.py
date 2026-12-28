@@ -18,7 +18,14 @@ def _sop(m):
 
 
 # Order matters: longer names first. "cited" is dropped. A CRM the research found is "their CRM", not the product name.
+# Product critiques can quote the member's own missing terms verbatim.
+_PRODUCT = re.compile(r"\bprogramme(s?)\b(?!\s+(?:doesn['’]t|does not|lacks?)\b)", re.I)
 _RULES = (
+    (re.compile(r"(?i)\[(?:cut:|rewrite\b|claim removed)[^\]\n]*\]"), "(add your real result)"),
+    (re.compile(r"(?i)\[(?:SCORE|PROPOSED SLOTS|LEAD|TARGET|SOURCE|[EX]\d+)\]"), ""),
+    (re.compile(r"(?i)\b(?:per the SOP|the SOP rule)\b"), "the guidelines"),
+    (re.compile(r"(?i)(?:\b(?:re)?build it step by step on the programme|follow the structure, order and frameworks|cite every line you take from them|(?:MODE: .*?)?COURSE EVIDENCE)[^.\n]*\.?"), ""),
+    (re.compile(r"(?i)\(add (?:a )?booking link\)"), ""),
     (re.compile(r"\bGoHighLevel\b", re.I), "their CRM"),
     (re.compile(r"\bHighLevel\b", re.I), "their CRM"),
     (re.compile(r"\bGHL\b"), "their CRM"),
@@ -45,6 +52,8 @@ _RULES = (
     (re.compile(r"\bcited\b", re.I), ""),
     (re.compile(r"\bthe course['’]s own\b", re.I), "the"),   # A5: "the course's own figures" became "the approach own figures"
     (re.compile(r"\b(?:programme library|programme['’]s method|the course['’]s)\b", re.I), "the approach"),
+    (_PRODUCT, r"offer\1"),
+    (re.compile(r"(?i)\b(?:perfect )?cold video pitch(?: process)?\b"), "personal video introduction"),
 )
 
 def for_member(user=None):
@@ -88,7 +97,7 @@ def assistant_text(text, *, public_subjects=(), identity=False):
     return _CHAT_VENDOR.sub(replace, whitelabel.text(text))
 
 
-def scrub(text):
+def scrub(text, *, own_product=False):
     """Remove the member-facing banned words. URLs and [n] source markers are left as they are."""
     if not isinstance(text, str) or not text: return text
     kept = []
@@ -97,7 +106,15 @@ def scrub(text):
     s = no_source_line(_URL.sub(_k, text))   # v6 P1-13: every path that scrubs also drops "_From your programme: <lesson>, 03:10_"
     from . import source_net
     s = source_net.no_credit(s, course=False)   # "As Jeremy Haynes says, call fast" -> "Call fast": the whole credit, before a name is taken out of it
-    for rx, rep in _RULES: s = rx.sub(rep, s)
+    if not own_product and _PRODUCT.search(s):
+        # Resolve source attribution while the original nouns are still intact.
+        from . import brand_copy
+        s = brand_copy.repair(s)
+    for rx, rep in _RULES:
+        if own_product and rx is _PRODUCT: continue
+        s = rx.sub(rep, s)
+    s = re.sub(r"(?<=[.!?])(?=(?:Follow[- ]up|Email|Message|Step|Day)\s+\d+\b)", " ", s)
+    s = re.sub(r"(?<!\S)([A-Z][a-z]+\.)(?:[ \t]+\1)+(?=\s|$)", r"\1", s)
     s = re.sub(r"(?<=\S)[ \t]{2,}", " ", s)   # an indent at the start of a line (a nested list, a template) stays
     s = re.sub(r" +([.,;:!?])", r"\1", s)
     s = re.sub(r"\(\s*\)", "", s)
@@ -245,3 +262,19 @@ def displayed(value,key=""):
     if isinstance(value,str) and key in _DISPLAY_FIELDS and not value.startswith(("https://","http://","data:")):
         return presentation(value)
     return value
+
+
+def clean_draft(value, evidence="", *, video=False):
+    """Clean displayed copy, leaving structural keys and numeric metadata intact."""
+    if isinstance(value, dict):
+        return {k:clean_draft(v, evidence, video=video) for k,v in value.items()}
+    if isinstance(value,list):
+        return [clean_draft(v, evidence, video=video) for v in value]
+    if not isinstance(value,str): return value
+    text = scrub(value)
+    text = re.sub(r"(?i)\b(?:the )?course\b(?!/)","the material",text)
+    if video:
+        text = re.sub(r"(?i)\b\d+\s*(?:[-–]|to)\s*\d+\s*minutes?\b","5-15 minutes",text)
+    def unsupported(match):
+        return match[0] if match[1].casefold() in evidence.casefold() else ""
+    return re.sub(r"(?i)(?:^|(?<=[.!?\n]))[^.!?\n]*?(\b\d+%\s+of\s+[^.!?\n]+)[.!?]?",unsupported,text).strip()

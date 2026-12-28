@@ -204,7 +204,7 @@ export const SCREENS: Screen[] = [
   { key: "team", label: "Team", feature: "team", group: "Workspace", el: Team },
   { key: "billing", label: "Plan and billing", feature: "billing", group: "Workspace", el: Billing },
   { key: "credits", label: "Credits", feature: "usage", group: "Workspace", el: Credits },
-  { key: "usage", label: "Usage", feature: "office", group: "Workspace", el: UsageView },
+  { key: "usage", label: "Usage", feature: "usage", group: "Workspace", el: UsageView },
   { key: "board", label: "Board pack", feature: "office", group: "Workspace", el: BoardPackView },
   { key: "directory", label: "Team directory", feature: "office", group: "Workspace", el: DirectoryView },
   { key: "finance", label: "Finance", feature: "office_admin", group: "Workspace", el: FinanceView },

@@ -493,7 +493,7 @@ def lead_drafts(lead, profile, observation="", days=None, label=None):
         except Exception: why = "AI answers are paused right now"
         return template(why)
     try: credits.check("tokens", 1)
-    except usage.OutOfCredits: return template("you're out of credits, so the AI writer is paused until you top up")
+    except usage.OutOfCredits: return template("you're out of credits, so new drafts are paused until you top up")
     known = _known(facts, prof)
     res, broke = None, []
     with usage.one_charge("Outreach draft", label=(label or f"Outreach draft: {facts.get('name') or brand}")[:120]) as box:

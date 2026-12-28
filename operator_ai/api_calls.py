@@ -17,7 +17,12 @@ def _do(fn, *a, **kw):
 
 
 @router.get(P + "/capabilities")
-def caps(u=Depends(R(FEATURE))): return MC.capabilities()
+def caps(u=Depends(R(FEATURE))):
+    flags = MC.capabilities()
+    if u.get("role") != "owner":
+        media = flags["media"]
+        flags["media"] = {**media, "missing": [] if media.get("real_two_way") else ["Live calling is not connected."]}
+    return flags
 
 @router.get(P)
 def history(u=Depends(R(FEATURE))): return {"calls": _do(MC.history, u)}

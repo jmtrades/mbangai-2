@@ -2,6 +2,7 @@
    workspace), member sign-ups and usage, one-time password reset codes (no email is ever sent), suspend/resume. */
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
+import { dashboard } from "@/lib/dashboard";
 import { Badge, Button, Card, CardHeader, Empty, ErrorBox, LoadingBlock, PageHeader, useAsync } from "@/components/ui";
 import { TestTag, TestToggle, useShowTest, withoutTests } from "@/components/TestFilter";
 
@@ -14,7 +15,7 @@ const th = "py-2 pr-3 font-medium";
 export default function Members({ me }: { me: Me; go: (k: string) => void }) {
   // master P1-11: a read-only, audited, 30-minute look at a member workspace as its member sees it
   const viewAs = async (tid: string) => { try { await api(`/api/owner/view-as/${tid}`, {}); location.hash = "#/agent"; location.reload(); } catch (e) { alert((e as Error).message); } };
-  const o = useAsync(() => api<O>("/api/buyers/overview"), []);
+  const o = useAsync(() => dashboard<O & { partial?:boolean; truncated_note?:string }>("/api/buyers/overview"), []);
   const [err, setErr] = React.useState<unknown>(); const [shown, setShown] = React.useState<{ code: string; link: string } | null>(null);
   const [reset, setReset] = React.useState(""); const [resetOut, setResetOut] = React.useState("");
   const [showTest, setShowTest] = useShowTest();
@@ -66,6 +67,7 @@ export default function Members({ me }: { me: Me; go: (k: string) => void }) {
   const nTest = d.test_total ?? d.members.filter((r) => r.test).length;
   return (
     <div className="grid gap-6">
+      {o.data.partial && <p role="status">{o.data.truncated_note}</p>}
       <PageHeader eyebrow="Control" title="Members" subtitle="Find a member, check their plan and manage access to their private workspace."
         actions={<><Badge tone="ok">{showTest ? d.total : (d.real_total ?? d.total)} members</Badge><Badge>{showTest ? d.last_24h : (d.real_last_24h ?? d.last_24h)} in the last 24 h</Badge></>} />
       {err !== undefined && <ErrorBox error={err} />}

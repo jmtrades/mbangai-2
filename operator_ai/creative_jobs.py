@@ -1506,12 +1506,12 @@ def sweep_stale(now=None):
         data = _load()
         for jid, job in data.items():
             kind = job.get("kind")
-            if job.get("shots") or job.get("awaiting_card") or kind not in TIMEOUT:
+            if job.get("status") != "queued" and (job.get("shots") or job.get("awaiting_card") or kind not in TIMEOUT):
                 continue
             if job.get("status") not in ("queued", "generating", "checking"):
                 continue
             stamp = job.get("updated") or job.get("created")
-            if not stamp or now - stamp < TIMEOUT[kind]: continue
+            if not stamp or now - stamp < TIMEOUT.get(kind, 3600): continue
             job.update(status="failed", stage="Not charged", progress=100, updated=now,
                        charged=0, error="timeout", message="The render timed out. Nothing was charged.")
             expired.append((jid, job.copy()))

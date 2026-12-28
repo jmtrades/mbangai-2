@@ -397,7 +397,7 @@ export function MsgAttachments({ items }: { items?: { id: string; name: string; 
     <div className="mb-1.5 flex flex-wrap justify-end gap-2">
       {items.map((x) => { const I = kindIcon(x.kind); return x.video
         ? <span key={x.id} className="w-60 max-w-full rounded-xl border border-border bg-card p-2"><ClipPreview item={x} /></span>
-        : x.kind === "image"
+        : x.kind === "image" || /\.(?:png|jpe?g|webp|gif)$/i.test(x.name)
         ? <a key={x.id} aria-label={`Open photo ${x.name}`} href={`${A}/uploads/${x.id}`} target="_blank" rel="noreferrer"><PhotoPreview src={`${A}/uploads/${x.id}`} name={x.name} />{x.label && <span className="block text-xs text-muted-foreground">{x.label}</span>}</a>
         : <span key={x.id} className="inline-flex items-center gap-2 rounded-[10px] border border-border bg-card px-2.5 py-1.5 text-[12px]"><I size={14} className="text-muted-foreground" /><span className="max-w-[200px] truncate">{x.name}</span>{x.label || (x.words ? <span className="text-muted-foreground">· {x.words.toLocaleString()} words</span> : null)}</span>; })}
     </div>
@@ -475,7 +475,7 @@ export function MemoryManager({ startOpen = false, onChange }: { startOpen?: boo
   const [err, setErr] = React.useState("");
   const load = React.useCallback(async () => { try { const r = await api<{ items: MemItem[] }>(`${A}/memory/all`); setItems(r.items); setErr(""); } catch (e) { setErr(String((e as Error).message || e)); } }, []);
   React.useEffect(() => { if (open && items === null) void load(); }, [open, items, load]);
-  const act = async (fn: () => Promise<unknown>) => { try { await fn(); await load(); onChange?.(); } catch (e) { setErr(String((e as Error).message || e)); } };
+  const act = async (fn: () => Promise<unknown>) => { try { await fn(); await load(); await onChange?.(); } catch (e) { setErr(String((e as Error).message || e)); } };
   const groups = Object.keys(KIND_LABEL).map((k) => [k, (items ?? []).filter((x) => x.kind === k)] as const).filter(([, v]) => v.length);
   return (
     <details className="mt-2" data-testid="memory-manager" open={startOpen || undefined} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
@@ -487,7 +487,7 @@ export function MemoryManager({ startOpen = false, onChange }: { startOpen?: boo
             <p className="flex items-center justify-between text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">{KIND_LABEL[k]} ({v.length})
               <button className="normal-case tracking-normal hover:text-destructive" onClick={() => { if (confirm(`Delete all ${KIND_LABEL[k].toLowerCase()}?`)) void act(async () => { await send("DELETE", `${A}/memory/all/${k}`); setItems(prev => prev?.filter(i => i.kind !== k) ?? null); }); }}>Clear</button></p>
             <ul className="mt-1 grid gap-1">{v.map((x) => (
-              <li key={x.id} className="flex items-start gap-2">
+              <li key={x.id} className="flex min-w-0 flex-wrap items-start gap-2 overflow-x-hidden">
                 {edit?.id === x.id ? <>
                   <input aria-label="Edit memory" className="min-w-0 flex-1 rounded border border-border bg-background px-2 py-0.5" value={edit.text} onChange={(e) => setEdit({ id: x.id, text: e.target.value })} />
                   <button className="text-signal" onClick={() => void act(async () => { const { item } = await send<{ item: MemItem }>("PATCH", `${A}/memory/${x.id}`, { text: edit.text }); setItems(prev => prev?.map(i => i.id === x.id ? item : i) ?? null); setEdit(null); })}>Save</button>
@@ -495,7 +495,7 @@ export function MemoryManager({ startOpen = false, onChange }: { startOpen?: boo
                 : <>
                   <span className="min-w-0 flex-1 break-words"><MemoryText text={x.text} />{x.link && <> <a href={x.link} className="text-signal hover:underline">Open</a></>}</span>
                   <button className="text-[11.5px] text-muted-foreground hover:text-signal" onClick={() => setEdit({ id: x.id, text: x.text })}>Edit</button>
-                  <button aria-label="Delete memory" className="text-muted-foreground hover:text-destructive" onClick={() => void act(async () => { await send("DELETE", `${A}/memory/${x.id}`); setItems(prev => prev?.filter(i => i.id !== x.id) ?? null); })}><X size={12} /></button></>}
+                  <button aria-label="Delete memory" className="shrink-0 text-muted-foreground hover:text-destructive" onClick={() => void act(async () => { await send("DELETE", `${A}/memory/${x.id}`); setItems(prev => prev?.filter(i => i.id !== x.id) ?? null); })}><X size={12} /></button></>}
               </li>))}</ul>
           </div>))}
       {!!items?.length && <button className="mt-2 text-[11.5px] text-muted-foreground hover:text-destructive" onClick={() => { if (confirm("Delete everything I remember about you? This can't be undone.")) void act(async () => { await send("DELETE", `${A}/memory/all/everything`); setItems([]); }); }}>Delete everything</button>}

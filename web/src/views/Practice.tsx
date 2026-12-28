@@ -86,7 +86,7 @@ function Roleplay() {
   };
 
   if (d.error) return <ErrorBox error={d.error} />;
-  if (!d.data) return <Skeleton className="h-64" />;
+  if (!d.data) return <div role="status">Loading practice calls…<Skeleton className="h-64" /></div>;
   const o = d.data.objections[pick];
   return (
     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
@@ -98,7 +98,7 @@ function Roleplay() {
             <li key={i}>
               <button type="button" onClick={() => setPick(i)} aria-pressed={i === pick} disabled={busy}
                 className={cn("w-full rounded-[10px] px-3 py-2 text-left text-[13px] ring-1 ring-border", i === pick ? "bg-[var(--color-bg-secondary)] font-medium" : "bg-card")}>
-                "{x.text}"<span className="block text-[11.5px] font-normal text-muted-foreground">{x.source}</span>
+                "{x.text}"<span className="block text-[11.5px] font-normal text-muted-foreground">{x.source === "objection library (course)" ? "objection practice library" : x.source}</span>
               </button>
             </li>
           ))}
@@ -140,7 +140,7 @@ interface DCard { id: number; objection: string; prompt: string; answer_rules: s
 function Drills() {
   const d = useAsync(() => api<{ due: DCard[]; total: number; mastered: number; scoring: string; mastery_rule: string }>("/api/practice/drills"), []);
   const [ans, setAns] = React.useState(""); const [msg, setMsg] = React.useState(""); const [err, setErr] = React.useState<unknown>();
-  if (d.error) return <ErrorBox error={d.error} />; if (!d.data) return <Skeleton className="h-48" />;
+  if (d.error) return <ErrorBox error={d.error} />; if (!d.data) return <div role="status">Loading practice calls…<Skeleton className="h-48" /></div>;
   const c = d.data.due[0];
   const grade = async (gr: string) => {
     setErr(undefined);
@@ -155,7 +155,7 @@ function Drills() {
       <CardHeader title={`${n(d.data.due.length)} due · ${n(d.data.mastered)} of ${n(d.data.total)} mastered`} subtitle={d.data.scoring} />
       {!c ? <Empty title="Nothing due" hint="Come back tomorrow. Cards from your own reviewed calls join your deck automatically." /> : (
         <div className="grid gap-3">
-          <p className="text-[12px] text-muted-foreground">{c.source} · {c.objection}</p>
+          <p className="text-[12px] text-muted-foreground">{c.source === "objection library (course)" ? "objection practice library" : c.source} · {c.objection}</p>
           <p className="text-[15px] font-medium">{c.prompt}</p>
           <TextArea rows={3} value={ans} onChange={(e) => setAns(e.target.value)} aria-label="Your line (optional)" placeholder="Say it out loud, then type your line (optional)" />
           <ul className="grid gap-0.5 text-[12.5px] text-muted-foreground">{c.answer_rules.map((r) => <li key={r}>{r}</li>)}</ul>
@@ -231,12 +231,12 @@ function Rehearsal() {
 // ------------------------------------------------------------------------------------------------ openers
 function Openers() {
   const d = useAsync(() => api<{ openers: { id: number; line: string; status: string; flags: string[] }[]; rules: string[]; note: string }>("/api/practice/openers"), []);
-  if (d.error) return <ErrorBox error={d.error} />; if (!d.data) return <Skeleton className="h-48" />;
+  if (d.error) return <ErrorBox error={d.error} />; if (!d.data) return <div role="status">Loading practice calls…<Skeleton className="h-48" /></div>;
   return (
     <Card>
       <CardHeader title="Your openers, checked" subtitle={d.data.note} />
       <ul className="mb-3 grid list-disc gap-0.5 pl-5 text-[12.5px] text-muted-foreground">{d.data.rules.map((r) => <li key={r}>{r}</li>)}</ul>
-      {!d.data.openers.length ? <Empty title="No openers yet" hint="Draft openers on the Outreach screen; they show here with any rule they break." /> : (
+      {!d.data.openers.length ? <Empty title="No openers yet" hint="Ask the AI chat for cold DM openers. they show here with any rule they break." /> : (
         <ul className="grid gap-2">{d.data.openers.map((o) => (
           <li key={o.id} className="rounded-[10px] p-2.5 text-[13px] ring-1 ring-border">{o.line || "(empty)"}
             <span className="mt-1 flex flex-wrap gap-1">{o.flags.length ? o.flags.map((f) => <Badge key={f} tone="warn">{f}</Badge>) : <Badge tone="ok">No rule broken</Badge>}</span>

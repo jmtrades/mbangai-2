@@ -58,7 +58,7 @@ function Row({ x, reload }: { x: Item; reload: () => void }) {
         <Badge tone={TONE[x.sla]}>{left(x.sla_due)}</Badge><Badge>{x.label}</Badge>
         {x.demo && <Badge tone="warn">Demo</Badge>}{x.known_issue && <Badge tone="warn">Known issue</Badge>}
         <span className="text-[13px] font-medium">{x.member || "Member"}</span>
-        <span className="text-[12px] text-muted-foreground">· {x.workspace}</span>
+        {x.workspace && x.workspace.trim().toLowerCase() !== x.member?.trim().toLowerCase() && <span className="text-[12px] text-muted-foreground">· {x.workspace}</span>}
       </div>
       <p className="mt-2 text-[14px]">{x.summary}</p>
       {err !== undefined && <div className="mt-2"><ErrorBox error={err} /></div>}

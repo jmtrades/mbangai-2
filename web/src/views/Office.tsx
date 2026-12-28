@@ -158,7 +158,7 @@ export function Playbooks(_: P) {
             <li key={p.id} className="rounded-[14px] bg-card px-4 py-3 ring-1 ring-border">
               <div className="flex items-start gap-3"><BookMarked size={15} className="mt-0.5 shrink-0 text-signal" /><div className="min-w-0 flex-1"><p className="text-[14px] font-medium">{p.name}</p><p className="mt-0.5 line-clamp-2 text-[12.5px] text-muted-foreground">{p.prompt}</p>
                 {p.steps?.length ? <p className="mt-1 text-[11.5px] text-muted-foreground">{p.steps.length} step{p.steps.length === 1 ? "" : "s"} · used {p.uses ?? 0}×</p> : null}</div>
-                <Button size="sm" onClick={() => ask(p.prompt)}>Run playbook</Button><button aria-label={`Delete ${p.name}`} onClick={() => del(p.id)} className="mt-1.5 text-muted-foreground hover:text-bad"><Trash2 size={15} /></button></div>
+                <Button size="sm" onClick={() => ask(p.prompt)}>Run playbook</Button><button aria-label={`Delete ${p.name}`} onClick={() => window.confirm(`Delete ${p.name}?`) && del(p.id)} className="mt-1.5 text-muted-foreground hover:text-bad"><Trash2 size={15} /></button></div>
             </li>))}</ul>}
           <div className="mt-6 grid gap-2 sm:grid-cols-[1fr_2fr_auto]"><input className={input} placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} aria-label="Playbook name" /><input className={input} placeholder="What should I do? e.g. Audit my ads and list what to cut" value={prompt} onChange={(e) => setPrompt(e.target.value)} aria-label="Playbook instructions" /><Button onClick={add} disabled={!name.trim() || !prompt.trim()}><Plus size={14} /> Add</Button></div>
           {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
@@ -354,7 +354,7 @@ export function Pipeline(_: P) {
               <div key={st.id} className="min-w-0"><p className={cn(eyebrow, "mb-2 flex justify-between text-muted-foreground")}><span>{st.label}</span><span>{ds.length}</span></p>
                 <ul className="grid gap-2">{ds.map((x) => (
                   <li key={x.id} className="rounded-[12px] bg-card px-3 py-2.5 text-[13px] ring-1 ring-border">
-                    <div className="flex items-start gap-2"><p className="min-w-0 flex-1 truncate font-medium">{x.name}</p><button aria-label={`Delete ${x.name}`} onClick={() => del(x.id)} className="text-muted-foreground hover:text-bad"><Trash2 size={13} /></button></div>
+                    <div className="flex items-start gap-2"><p className="min-w-0 flex-1 truncate font-medium">{x.name}</p><button aria-label={`Delete ${x.name}`} onClick={() => window.confirm(`Delete ${x.name}?`) && del(x.id)} className="text-muted-foreground hover:text-bad"><Trash2 size={13} /></button></div>
                     {x.company ? <p className="truncate text-[12px] text-muted-foreground">{x.company}</p> : null}
                     <p className="font-display mt-1 text-[18px] leading-none tabular-nums">{money(x.value, x.currency)}</p>
                     {x.next_step ? <p className="mt-1 text-[12px] text-muted-foreground">Next: {x.next_step}{x.due ? ` · ${x.due}` : ""}</p> : null}

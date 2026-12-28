@@ -16,7 +16,7 @@ def _face(u, v, key=None):
     def go(x, k=None):
         if isinstance(x, dict): return {kk: go(vv, kk) for kk, vv in x.items()}
         if isinstance(x, list): return [go(i, k) for i in x]
-        if isinstance(x, str) and k not in _KEEP: return MF.scrub(PS.scrub(x))   # model names first, then the course words
+        if isinstance(x, str) and k not in _KEEP: return MF.scrub(PS.scrub(x), own_product=k == "user")   # model names first, then the course words
         return x
     return go(v, key)
 

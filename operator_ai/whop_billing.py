@@ -765,6 +765,16 @@ async def checkout_notify(request: Request):
     return {"ok": True, "message": "Saved. We'll email you when access opens."}
 
 
+def _send_claim_code(email, code):
+    from . import signup_mail as mail, config
+    status = mail.provider_status()
+    if mail.transport() != "provider" or not status.get("configured") or mail.suppressed(email):
+        return False
+    send = mail._send_sendgrid if status["provider"] == "sendgrid" else mail._send_smtp
+    return bool(send(email, {"subject":"Verify your payment email", "from_name":config.PRODUCT_BRAND,
+        "text":f"Use {code} to link your payment to your workspace within ten minutes. Never share this code. If you did not request this, ignore this message."}).get("accepted"))
+
+
 @router.post("/api/billing/whop/claim-email", include_in_schema=False)
 async def claim_email_route(request: Request):
     from . import auth, tenancy
@@ -777,11 +787,42 @@ async def claim_email_route(request: Request):
         body = await request.json()
     except Exception:
         body = {}
-    email = str((body or {}).get("email") or "")
-    if _limited("claim:" + str(u.get("username") or "") + ":" + email.strip().lower(), 6, 3600):
+    from . import abuse, buyer
+    name = u["username"]
+    tid = tenancy.current()["id"]
+    ip_limit = _limited("claim_ip:" + buyer.client_ip(request), 24, 3600)
+    if _limited("claim:" + name, 6, 3600) or ip_limit:
         raise HTTPException(429, "Too many tries. Wait a little and try again.")
+    email = str(body.get("email") or "").strip().lower() if isinstance(body, dict) else ""
+    if not re.fullmatch(r"[^@<>,;\s]+@[^@<>,;\s]+\.[^@<>,;\s]+", email) or len(email)>200:
+        raise HTTPException(400, "Enter a valid email.")
+    own = str(u.get("email") or name).strip().lower()
+    abuse._init()
+    with db.use(db.DB):
+        verified = email == own and db.q(
+            "SELECT 1 FROM abuse_verify v JOIN abuse_ids a ON a.tenant=v.tenant AND a.username=v.username "
+            "WHERE v.tenant=? AND v.username=? AND v.email_at>0 AND a.kind='seen_email' AND a.h=?",
+            (tid, name, abuse.H("email", email)), one=True)
+        if not verified:
+            code = str(body.get("code") or "").strip()
+            if not code and not body.get("request_code"):
+                raise HTTPException(403, "Verify the payment email first.")
+            scope = abuse.H("claim", json.dumps([tid, name, email]))
+            db.x("CREATE TABLE IF NOT EXISTS claim_challenges(scope TEXT PRIMARY KEY, proof TEXT, expires REAL)")
+            if not code:
+                code = f"{secrets.randbelow(1000000):06d}"
+                if not _send_claim_code(email, code):
+                    raise HTTPException(503, "Verification is unavailable. Try again later.")
+                db.x("INSERT OR REPLACE INTO claim_challenges VALUES(?,?,?)",
+                     (scope, abuse.H("claim_code", scope + code), time.time()+600))
+                return {"verification_required":True, "message":"Enter the six-digit code sent to the payment email."}
+            from contextlib import closing
+            with closing(db.conn()) as con, con:
+                if con.execute("DELETE FROM claim_challenges WHERE scope=? AND proof=? AND expires>?",
+                               (scope, abuse.H("claim_code", scope + code), time.time())).rowcount != 1:
+                    raise HTTPException(403, "Invalid or expired verification code.")
     try:
-        res = claim_by_email(tenancy.current()["id"], email)
+        res = claim_by_email(tid, email)
     except ValueError as e:
         raise HTTPException(400, str(e))
     if not (res["linked"] or res["packs"] or res["videos"]):
@@ -975,9 +1016,9 @@ setTimeout(late,60000);tick();
 var cb=document.getElementById('claim-go');
 if(cb)cb.addEventListener('click',function(){var em=(document.getElementById('claim-email')||{}).value||'';
 var m=document.cookie.match(/(?:^|; )opai_csrf=([^;]*)/);
-fetch('/api/billing/whop/claim-email',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':m?decodeURIComponent(m[1]):''},body:JSON.stringify({email:em})})
+fetch('/api/billing/whop/claim-email',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':m?decodeURIComponent(m[1]):''},body:JSON.stringify({email:em,request_code:true,code:document.getElementById("claim-code").value})})
 .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});}).then(function(x){var n=document.getElementById('claim-note');
-if(n)n.textContent=(x.j&& (x.j.message||x.j.detail))||(x.ok?'Linked.':'Check that email and try again.');if(x.ok)setTimeout(function(){location.reload();},700);}).catch(function(){});});
+if(n)n.textContent=(x.j&& (x.j.message||x.j.detail))||(x.ok?'Linked.':'Check that email and try again.');if(x.j&&x.j.verification_required){document.getElementById('claim-code').hidden=false;}else if(x.ok)setTimeout(function(){location.reload();},700);}).catch(function(){});});
 })();"""
 
 
@@ -990,7 +1031,7 @@ def _confirming_page(msg, pack, ps):
             "<meta name='robots' content='noindex'><title>MBang AI checkout</title><style>" + ps.REFUSAL_CSS + "</style></head><body>"
             "<div id='pay-state'>" + msg + "</div>"
             "<div id='claim-box'><h2>Paid with a different email?</h2><p>Enter the email you paid with. We'll link that unclaimed membership or Studio Video Ad to this account.</p>"
-            "<p><input id='claim-email' type='email' autocomplete='email'> <button type='button' id='claim-go'>Link it</button></p><p id='claim-note'></p></div>"
+            "<p><input id='claim-email' type='email' autocomplete='email'> <input hidden id='claim-code' inputmode='numeric' autocomplete='one-time-code' aria-label='Verification code'><button type='button' id='claim-go'>Link it</button></p><p id='claim-note'></p></div>"
             "<script nonce='" + nonce + "'>" + js + "</script></body></html>")
     return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex",
                                        "Content-Security-Policy": "default-src 'none'; script-src 'nonce-" + nonce + "'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'"})

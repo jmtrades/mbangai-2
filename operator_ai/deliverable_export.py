@@ -130,7 +130,7 @@ def export(user, d):
     full = mbang.deliverable(d["id"])
     own = str(full.get("request") or "")
     title = export_clean.title(full.get("title") or d.get("title") or "Document", user, own)[:120]
-    markdown = export_clean.clean(full.get("markdown") or "", user, own)
+    markdown = export_clean.versioned(full, export_clean.clean(full.get("markdown") or "", user, own))
     B = md_blocks(markdown, title)
     fn = SB._slug(title)
     files = {f"{fn}.docx": build_kit.docx_bytes(B, title), f"{fn}.html": SB.preview_html({"title": title}, B)}

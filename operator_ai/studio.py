@@ -24,7 +24,7 @@ COMMON = [F("business", "Business (the student's or client's)", "e.g. a physio s
           F("audience", "Who it's for", "e.g. amateur runners training for a first marathon"),
           F("outcome", "Outcome you can honestly promise (no guarantee)", "e.g. train without the knee pain that stops you at 20 km")]
 DOMAINS = {
- "outreach": dict(label="Outreach", lane="Sales", what="First DM and a value-first follow-up for one established high-ticket info/coaching prospect. Feeds the approval-gated outreach loop (Instagram mock transport).",
+ "outreach": dict(label="Outreach", lane="Sales", what="First DM and a value-first follow-up for one established high-ticket info/coaching prospect. Drafts go to your approval queue.",
                   fields=[F("prospect", "Prospect (anonymous id or handle)", "e.g. prospect-0142"), F("observation", "Something specific you saw on their page (picks the lever; not pasted into the DM)", "e.g. their reel on pacing long runs", True), *COMMON[1:], F("business", "Brand / business name", "e.g. Northside Physio Lab")],
                   rules=["Opener: one plain sentence about what you help them do, with no income figure or promise; no questions, no pleasantries, no links", "Follow-up: the same line plus one useful asset, statements only; never 'just checking in'; no price (show rate method)"]),
  "ads": dict(label="Ads", lane="Sales", what="Three ad-copy angles plus a paused test plan. The plan is a proposal in the queue; nothing touches an ad account.",
@@ -234,9 +234,9 @@ def catalogue():
     recent = [{"id": r["id"], "domain": r["domain"], "by": r["by"], "created": r["created"], "assets": len(json.loads(r["assets"] or "[]"))} for r in rows]
     try:
         from . import llm
-        ai = "on: free-form rewrite available" if not llm.budget_zero() else "off (AI answers paused): drafts come from rules and templates; free-form rewriting comes back when AI is on"
+        ai = "AI rewriting is on for free-form requests" if llm.available() else "AI rewriting is paused. While it’s off, drafts use templates"
     except Exception:
-        ai = "off (AI budget 0): drafts come from rules and templates; free-form rewriting needs AI budget"
+        ai = "AI rewriting is paused. While it’s off, drafts use templates"
     mem = _member()
     doms = [{"id": k, **{x: v[x] for x in ("label", "lane", "what", "fields", "rules")}, **(MEMBER_DOMAIN.get(k, {}) if mem else {})} for k, v in DOMAINS.items()]
     return {"domains": doms, "defaults": DEMO_BRIEF if demo else {}, "recent": recent, "ai": ai}

@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 
 LAYOUTS = ("mockup", "callout", "steps", "founder")
-LAYOUT_NAMES = {"mockup": "Hook + programme mockup", "callout": "Pain call-out · old way vs new way",
+LAYOUT_NAMES = {"mockup": "Hook + offer mockup", "callout": "Pain call-out · old way vs new way",
                 "steps": "3-step mechanism", "founder": "Founder note"}
 DEFAULT = {"ink": "#101218", "paper": "#f6f3ec", "accent": "#ff5a1f", "accent2": "#ffc94d", "source": "default"}
 E = lambda s: _h.escape(str(s or ""), quote=True)

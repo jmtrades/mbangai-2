@@ -1185,7 +1185,7 @@ def invalidate_overview():
 @router.get("/api/buyers/overview")
 def buyers_overview(u=Depends(OWNER), fresh: bool = False):
     """Members admin: every member workspace with sign-up time, how it joined, last sign-in, credits left and today's AI use (cached 20 s)."""
-    import concurrent.futures
+    from .workspace_scan import bounded
     from .api_credits import _wallet_stamp
     tenants = [t for t in tenancy.all_tenants() if t["kind"] == "client" and t["id"] != SAMPLE_TID]
     try:
@@ -1207,33 +1207,37 @@ def buyers_overview(u=Depends(OWNER), fresh: bool = False):
         try:
             with tenancy.use(t) if t["status"] == "active" else _null():
                 if t["status"] == "active":
-                    r["users"] = db.q("SELECT COUNT(*) n FROM users WHERE demo=0", one=True)["n"]
-                    try: _ll = (db.q("SELECT MAX(last_login) t FROM users WHERE demo=0", one=True) or {}).get("t")   # master P1-10
-                    except Exception: _ll = None
-                    r["last_login"] = max([x for x in (_ll, (db.q("SELECT MAX(created) t FROM sessions", one=True) or {}).get("t")) if x], default=None)
-                    try: r["tokens_24h"] = int((db.q("SELECT SUM(qty) n FROM usage_events WHERE kind='tokens' AND ts>?", (day,), one=True) or {}).get("n") or 0)
-                    except Exception: r["tokens_24h"] = None
-                    try:
-                        from . import credits
-                        b = credits.balance()
-                        r["credits_left"] = b.get("balance")
-                        r["plan"] = "Unlimited" if b.get("unlimited") else b.get("plan_label")
-                        r["plan_id"] = "unlimited" if b.get("unlimited") else b.get("plan")
-                    except Exception: r["credits_left"] = None
+                    # Read each tenant once. Older workspaces may predate login or usage tracking.
+                    with db.snapshot():
+                        users = db.q("SELECT COUNT(*) AS users, (SELECT MAX(last_login) t FROM users WHERE demo=0) AS last_login FROM users WHERE demo=0", one=True) if any(
+                            col["name"] == "last_login" for col in db.q("SELECT name FROM pragma_table_info('users')")
+                        ) else db.q("SELECT COUNT(*) AS users FROM users WHERE demo=0", one=True)
+                        r["users"] = users["users"]
+                        session = db.q("SELECT MAX(created) AS t FROM sessions", one=True)
+                        r["last_login"] = max((x for x in (users.get("last_login"), session["t"]) if x), default=None)
+                        try:
+                            r["tokens_24h"] = int(db.q("SELECT SUM(qty) n FROM usage_events WHERE kind='tokens' AND ts>?", (day,), one=True)["n"] or 0)
+                        except Exception:
+                            r["tokens_24h"] = None
+                    from .api_credits import _credits_row
+                    b = _credits_row(t)
+                    r["credits_left"] = b.get("balance")
+                    r["plan"] = "Unlimited" if b.get("unlimited") else b.get("plan_label")
+                    r["plan_id"] = "unlimited" if b.get("unlimited") else b.get("plan")
+                    if b.get("error"): r["error"] = b["error"]
         except Exception as e: r["error"] = type(e).__name__
         return r
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-        rows = list(pool.map(read, tenants))
+    rows, coverage = bounded(tenants,read)
     rows.sort(key=lambda r: -(r["created"] or 0))
     real = [r for r in rows if not r["test"]]
-    out = {"members": rows, "total": len(rows), "last_24h": sum(1 for r in rows if (r["created"] or 0) > day),
+    out = {**coverage, "members": rows, "total": len(rows), "last_24h": sum(1 for r in rows if (r["created"] or 0) > day),
            "real_total": len(real), "real_last_24h": sum(1 for r in real if (r["created"] or 0) > day), "test_total": len(rows) - len(real),
            "codes": tenancy.reg_exec("SELECT hint,note,created,expires,max_uses,uses,revoked FROM community_codes ORDER BY created DESC LIMIT 50"),
            "requests": _mark_test_requests(tenancy.reg_exec("SELECT id,name,email,business,created,status FROM access_requests ORDER BY created DESC LIMIT 100"))}
     # A slow pre-change read must not repopulate the cache after an edit.
     with _OV_LOCK:
-        if generation == _OV["generation"]:
+        if not coverage["partial"] and generation == _OV["generation"]:
             _OV.update(t=time.time(), v=out, stamps=stamps)
     return out
 

@@ -77,7 +77,7 @@ def ask(p: dict = Body(...), u=Depends(R("mbang"))):
         rk, _how = mbang.route_rules(text)
         if rk: skills = rk
     if mode == "scratch": text = (text + ". Write a fully custom version from scratch for my business, shaped by my instructions above; the sources are background only.")[:2000]
-    if mode == "method": text = (text + ". Build it step by step on the programme's method: follow the structure, order and frameworks in the sources closely and cite what you take from them.")[:2000]
+    if mode == "method": text = (text + ". Use the proven approach.")[:2000]
     return {"run_id": _launch_for_client(u, p.get("for_client"), *((_iq.run_rest, mbang.run) if extra else (mbang.run,)), text, {"username": u["username"], "role": u["role"]}, skills)}
 
 @router.post("/api/mbang/deliverables/{did}/revise")
@@ -106,7 +106,7 @@ def versions(did: int, u=Depends(R("mbang"))):
 @router.get("/api/mbang/deliverables")
 def lib(skill: str = "", show_test: int = 0, u=Depends(R("mbang")), for_client: str | None = None, collapse: int = 0, q: str = ""):
     from . import workers as _wk   # G34: QA/seed/test-marked deliverables are hidden from the list on read (still openable by id)
-    scope = {} if for_client is None else {"for_client": for_client}
+    scope = {} if for_client is None and not collapse else {"for_client": for_client or ""}
     items = [d for d in mbang.deliverables(_owner(u), skill or None, **scope, **({"limit": 400} if collapse or q else {})) if show_test or not _wk.is_test_row(d.get("title"), d.get("request"))]
     if collapse or q:   # v5 P2-1: the Deliverables page: no unfilled rows, versions and repeats under one row, text search over the lot
         from . import deliverable_list
@@ -134,7 +134,7 @@ def rm(did: int, u=Depends(R("mbang"))):
 def md(did: int, u=Depends(R("mbang"))):
     from . import export_clean
     d = _get(did, u); d["markdown"], d["title"] = export_clean.clean(d.get("markdown") or "", u, d.get("request") or ""), export_clean.title(d.get("title"), u, d.get("request") or "")
-    return PlainTextResponse(d["markdown"], media_type="text/markdown; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{_fname(d["title"])}.md"'})
+    return PlainTextResponse(export_clean.versioned(d,d["markdown"]), media_type="text/markdown; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{_fname(d["title"])}.md"'})
 
 @router.get("/api/mbang/deliverables/{did}/docx")
 def docx(did: int, u=Depends(R("mbang"))):
@@ -142,14 +142,20 @@ def docx(did: int, u=Depends(R("mbang"))):
     from fastapi.responses import Response
     from . import build_kit, export_clean, deliverable_export as dx
     d = _get(did, u); title = export_clean.title(d.get("title"), u, d.get("request") or "")[:120]
-    body = build_kit.docx_bytes(dx.md_blocks(export_clean.clean(d.get("markdown") or "", u, d.get("request") or ""), title), title)
+    body = build_kit.docx_bytes(dx.md_blocks(export_clean.versioned(d,export_clean.clean(d.get("markdown") or "", u, d.get("request") or "")), title), title)
     return Response(body, media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                     headers={"Content-Disposition": f'attachment; filename="{_fname(title)}.docx"'})
 
 @router.get("/api/mbang/deliverables/{did}/print")
 def pr(did: int, u=Depends(R("mbang"))):
     from . import export_clean
-    d = _get(did, u); return HTMLResponse(mbang.to_html(export_clean.clean(d.get("markdown") or "", u, d.get("request") or ""), export_clean.title(d.get("title"), u, d.get("request") or "")))
+    d = _get(did, u)
+    meta = d.get("meta") or {}
+    title = export_clean.title(d.get("title"), u, d.get("request") or "")
+    md = export_clean.clean(d.get("markdown") or "", u, d.get("request") or "")
+    if meta.get("ai") is False:
+        md = mbang.template_footer(md)
+    return HTMLResponse(mbang.to_html(export_clean.versioned(d,f"**{title}**\n\n{md}"), title))
 
 
 @router.get("/api/mbang/prospects")
@@ -158,6 +164,8 @@ def prospects(q: str = "", u=Depends(R("mbang"))):
     if tenancy.is_client(): raise HTTPException(404, "not found")
     from . import prospect_scan
     rows, gen = prospect_scan.match(q, 50)
+    from . import member_face
+    rows = member_face.clean_draft(rows)
     return {"label": prospect_scan.LABEL, "generated": gen, "prospects": rows}
 
 def _cta_pack(user):
@@ -205,12 +213,12 @@ def creatives_list(u=Depends(R("mbang")), for_client: str | None = None):
     done = [j for j in mine if j.get("status") == "done" and j.get("url")]
     if for_client is not None and u.get("role") in ("owner", "coach"):
         done = [{**j, "reusable": creative_jobs.can_reference(j.get("id"), u["username"], for_client)} for j in done]
-    queued = [j for j in mine if j.get("status") in ("queued", "generating", "checking", "paused")]
+    queued = [j for j in mine if j.get("status") in ("queued", "generating", "checking")]
     if for_client or tenancy.is_client() or u.get("role") not in ("owner", "coach"):
         done, queued = _jobs_with_cta(done, u), _jobs_with_cta(queued, u)
         return {"label": "Your ad creatives", "done": done, "queued": queued, "jobs": done, "render_credits": rc, "limits": _member_limits(), "cta": _cta_pack(u)}
     demo = u.get("role") == "owner"
-    more_done, more_queued = creatives.done(demo=demo), creatives.pending()
+    more_done, more_queued = creatives.done(demo=demo), []
     if not demo:   # v5 G1.12: a non-owner's JSON never carries the render provider's name, not even as a key (the app doesn't read it)
         _strip = lambda js: [{("render" if k == "higgsfield" else k): v for k, v in j.items()} if isinstance(j, dict) else j for j in js]
         more_done, more_queued = _strip(more_done), _strip(more_queued)
@@ -560,6 +568,10 @@ def video_project_plan(body: dict = Body(default={}), u=Depends(R("mbang"))):
 @router.get("/api/mbang/creatives/jobs/{jid}")
 def creatives_job(jid: str, u=Depends(R("mbang"))):
     from . import creative_jobs
+    if jid.startswith("cr") and _staff(u) and not tenancy.is_client() and not _other_workspace(jid, u):
+        from . import creatives
+        if any(row.get("id") == jid for row in creatives.pending()):
+            return {"id":jid, "status":"expired", "pollable":False, "message":"This older render is no longer available here."}
     j = None if _other_workspace(jid, u) else creative_jobs.get(jid)
     if not j: raise HTTPException(404, "not found")
     return _jobs_with_cta([j], u)[0]

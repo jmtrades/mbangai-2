@@ -92,22 +92,25 @@ def _stream_to(chunks, dest):
     return n
 
 def _download_http(url, dest_dir):
-    if FETCH:
-        final, chunks, ctype, name = FETCH(url)
-    else:
-        final, r = _http(direct_url(url))
-        ctype = (r.headers.get("content-type") or "").lower(); name = _name_from(final, r.headers.get("content-disposition"))
-        if "text/html" in ctype:
-            r.close()
-            raise ImportError_("That link opens a web page, not the video file. In Drive or Dropbox, set sharing to 'anyone with the link'"
-                               " (Drive files over about 100 MB need downloading and uploading here).")
-        chunks = r.iter_content(1024 * 1024)
-    if ctype and not (ctype.startswith("video/") or "octet-stream" in ctype or "binary" in ctype):
-        raise ImportError_("That link isn't a video file.")
-    tmp = Path(dest_dir) / f".import-{int(time.time() * 1000)}.part"
-    try: _stream_to(chunks, tmp)
-    except Exception: tmp.unlink(missing_ok=True); raise
-    return tmp, name
+    r = None
+    try:
+        if FETCH:
+            final, chunks, ctype, name = FETCH(url)
+        else:
+            final, r = _http(direct_url(url))
+            ctype = (r.headers.get("content-type") or "").lower(); name = _name_from(final, r.headers.get("content-disposition"))
+            if "text/html" in ctype:
+                raise ImportError_("That link opens a web page, not the video file. In Drive or Dropbox, set sharing to 'anyone with the link'"
+                                   " (Drive files over about 100 MB need downloading and uploading here).")
+            chunks = r.iter_content(1024 * 1024)
+        if ctype and not (ctype.startswith("video/") or "octet-stream" in ctype or "binary" in ctype):
+            raise ImportError_("That link isn't a video file.")
+        tmp = Path(dest_dir) / f".import-{int(time.time() * 1000)}.part"
+        try: _stream_to(chunks, tmp)
+        except Exception: tmp.unlink(missing_ok=True); raise
+        return tmp, name
+    finally:
+        if r is not None: r.close()
 
 def ytdlp():
     from . import video_links   # JI-07 (NJ-17): only when OPERATOR_YTDLP is set; PATH is never searched otherwise

@@ -5,7 +5,7 @@ import * as React from "react";
 import { Bot, CalendarClock, Check, Circle, X, Clapperboard, Copy, Loader2, Mic, Pause, Play, Sparkles, Trash2, Zap } from "lucide-react";
 import { api, ApiError, send } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { amount, sym } from "@/lib/currency";
+import { amount, sym, hasSymbol } from "@/lib/currency";
 
 type Any = Record<string, unknown>;
 const eyebrow = "text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase";
@@ -111,14 +111,15 @@ export function ScalingForm({ c, onReply, submittedBefore }: { c: Any; submitted
   );
 }
 
-interface Lever { key: string; label: string; from: number; to: number; unit: string; uplift: number }
+interface Lever { reason?: string; key: string; label: string; from: number; to: number; unit: string; uplift: number }
 interface Week { week: number; focus: string; kpi: string; unit: string; target: number; actual: number | null; note: string }
-interface Plan { tied_constraints?: string[]; sales_now: number; sales_needed: number; gap: number; calls_needed: number; funnel: Record<string, number>; levers: Lever[]; constraint: Lever; weeks: Week[]; mistake: string; assumed: string[] }
-const money = (n: number) => amount(n);   // P1-3: the member's currency
-const fmt = (n: number, u: string) => (u === "£" ? money(n) : `${n}${u}`);
+interface Plan { currency?: string; calls_needed_today?: number; calls_needed_target?: number; shortfall?: number; week12_revenue?: number; tied_constraints?: string[]; sales_now: number; sales_needed: number; gap: number; calls_needed: number; funnel: Record<string, number>; levers: Lever[]; constraint: Lever; weeks: Week[]; mistake: string; assumed: string[] }
+const unitMoney = (n: number, u?: string) => u && hasSymbol(u) ? u + n.toLocaleString("en-GB") : amount(n);
+const fmt = (n: number, u: string) => (hasSymbol(u) ? unitMoney(n, u) : `${n}${u}`);
 
 export function ScalingPlanCard({ c }: { c: Any }) {
   const [p, setP] = React.useState<Plan>(c.plan as Plan);
+  const money = (n: number) => unitMoney(n, p.currency);
   const [week, setWeek] = React.useState<number>(1);
   const [err, setErr] = React.useState("");
   React.useEffect(() => { api<{ plan: Plan | null; week: number | null }>(`${ASK_API}/agent/scaling-plan`).then((r) => { if (r.plan) { setP(r.plan); setWeek(r.week ?? 1); } }).catch(() => null); }, []);
@@ -131,7 +132,7 @@ export function ScalingPlanCard({ c }: { c: Any }) {
     <div className={shell}>
       <p className={eyebrow}>90-day scaling plan</p>
       <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        {([["Sales now / mo", String(p.sales_now), "from your numbers"], ["Sales needed / mo", String(p.sales_needed), "to hit the goal"], ["Gap / mo", p.gap > 0 ? money(p.gap) : "None", p.gap > 0 ? "to close" : "on track"], ["Calls needed / mo", String(p.calls_needed), "at today's rates"]] as const).map(([k, v, hint]) => (
+        {([["Sales now / mo", String(p.sales_now), "from your numbers"], ["Sales needed / mo", String(p.sales_needed), "to hit the goal"], ["Gap / mo", p.gap > 0 ? money(p.gap) : "None", p.gap > 0 ? "to close" : "on track"], ["Calls needed / mo", String(p.calls_needed_today ?? "Unknown"), "at today's rates"], ["Calls needed / mo", String(p.calls_needed_target ?? p.calls_needed), "at target rates"]] as const).map(([k, v, hint]) => (
           <div key={k} className="rounded-[14px] border border-border/70 bg-card px-3.5 py-3">
             <p className="text-[10.5px] font-medium tracking-[0.08em] text-muted-foreground uppercase">{k}</p>
             <p className="mt-1 font-display text-[24px] leading-none tabular-nums tracking-[-0.02em]">{v}</p>
@@ -147,13 +148,14 @@ export function ScalingPlanCard({ c }: { c: Any }) {
       <p className="mt-4 text-[12px] font-medium text-muted-foreground">Levers, ranked by what they're worth</p>
       <div className="mt-1.5 grid gap-1.5">{p.levers.map((l, i) => (
         <div key={l.key} className="grid grid-cols-[18px_minmax(0,1fr)_120px_70px] items-center gap-2 text-[12.5px]"><span className="text-muted-foreground tabular-nums">{i + 1}</span><span className="truncate">{l.label} <span className="text-muted-foreground">{fmt(l.from, l.unit)} → {fmt(l.to, l.unit)}</span></span>
-          <span className="h-1.5 overflow-hidden rounded-full bg-muted"><span className={cn("block h-full rounded-full", i === 0 ? "bg-signal" : "bg-foreground/40")} style={{ width: `${(100 * l.uplift) / max}%` }} /></span><span className="text-right tabular-nums">{l.uplift ? money(l.uplift) : "–"}</span></div>))}</div>
+          <span className="h-1.5 overflow-hidden rounded-full bg-muted"><span className={cn("block h-full rounded-full", i === 0 ? "bg-signal" : "bg-foreground/40")} style={{ width: `${(100 * l.uplift) / max}%` }} /></span><span className="text-right tabular-nums">{l.uplift ? money(l.uplift) : l.reason || "–"}</span></div>))}</div>
+      {!!p.shortfall && <p>Week 12 projection {money(p.week12_revenue!)} per month, {money(p.shortfall)} short of your goal.</p>}
       <p className="mt-4 text-[12px] font-medium text-muted-foreground">12 weeks · targets are editable · log each week's actual</p>
       <div className="mt-1.5 max-h-[360px] overflow-auto rounded-[12px] border border-border/70">
         <table className="w-full text-left text-[12.5px]"><thead className="sticky top-0 bg-card text-muted-foreground"><tr><th className="px-3 py-2 font-medium">Wk</th><th className="px-2 py-2 font-medium">Focus</th><th className="px-2 py-2 font-medium">Target</th><th className="px-2 py-2 font-medium">Actual</th></tr></thead>
           <tbody>{p.weeks.map((w) => (
             <tr key={w.week} className={cn("border-t border-border/60", w.week === week && "bg-primary-soft/40")}>
-              <td className="px-3 py-1.5 tabular-nums">{w.week}{w.week === week && <span className="ml-1 text-[10px] text-signal">now</span>}</td>
+              <td className="px-3 py-1.5 tabular-nums">{w.week} {w.week === week && <span className="ml-1 text-[10px] text-signal">now</span>}</td>
               <td className="px-2 py-1.5"><span className="block">{w.focus}</span><span className="text-[11px] text-muted-foreground">{w.kpi}</span></td>
               <td className="px-2 py-1.5"><NumIn v={w.target} unit={w.unit} label={`Week ${w.week} target`} onSave={(n) => save(w.week, { target: n })} /></td>
               <td className="px-2 py-1.5"><NumIn v={w.actual} unit={w.unit} label={`Week ${w.week} actual`} onSave={(n) => save(w.week, { actual: n ?? "" })} hit={w.actual != null ? w.actual >= w.target : undefined} /></td>
@@ -236,7 +238,7 @@ export function ScheduleCard({ c }: { c: Any }) {
           className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3.5 py-1.5 text-[12.5px] font-medium text-background disabled:opacity-60">{busy === "run" ? <Loader2 size={13} className="animate-spin" /> : <Zap size={13} />}Run now</button>
         <button type="button" disabled={!!busy} onClick={() => act("pause", () => send("PATCH", `${ASK_API}/agent/schedules/${s.id}`, { active: !s.active }))}
           className="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-[12.5px] disabled:opacity-60">{s.active ? <Pause size={13} /> : <Play size={13} />}{s.active ? "Pause" : "Resume"}</button>
-        <button type="button" disabled={!!busy} onClick={() => act("del", () => send("DELETE", `${ASK_API}/agent/schedules/${s.id}`))}
+        <button type="button" disabled={!!busy} onClick={() => window.confirm(`Delete schedule ${s.title}?`) && act("del", () => send("DELETE", `${ASK_API}/agent/schedules/${s.id}`))}
           className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12.5px] text-muted-foreground hover:text-foreground disabled:opacity-60"><Trash2 size={13} />Delete</button>
         {s.thread_id && <a href={`#/agent?t=${s.thread_id}`} className="ml-auto text-[12.5px] text-muted-foreground hover:text-foreground">Open its chat →</a>}
       </div>
@@ -317,7 +319,7 @@ export function ThreadItem({ t, active, ago, onOpen, onChanged, onDeleted, folde
           className="mx-1.5 my-1 min-w-0 flex-1 rounded-[6px] border border-white/20 bg-white/[0.06] px-2 py-1 text-[13px] text-sidebar-foreground outline-none focus:border-signal" />
       ) : (
         <button onClick={onOpen} onDoubleClick={() => setEdit(true)} className="min-w-0 flex-1 px-3 py-2 text-left">
-          <span className={cn("block truncate text-[13px]", active ? "text-sidebar-foreground" : "text-sidebar-foreground/80")}>{note || t.title || "New chat"}</span>
+          <span title={note || t.title || "New chat"} className={cn("block truncate text-[13px]", active ? "text-sidebar-foreground" : "text-sidebar-foreground/80")}>{note || t.title || "New chat"}</span>
         </button>
       )}
       {!edit && (t.status === "running" ? <Loader2 size={13} className="mr-3 animate-spin text-signal" /> : <span className={cn("mr-3 text-[11px] text-sidebar-muted group-hover:hidden", menu && "hidden")}>{t.shared ? "Shared · " : ""}{ago}</span>)}
@@ -506,7 +508,7 @@ export function AssistantCard({ c, onReply }: { c: Any; onReply?: (t: string) =>
     try { const r = (await send("PATCH", `${ASK_API}/agent/assistants/${a.id}`, { name: nm })) as Helper; setA(r); setEdit(false); }
     catch (e) { setNote(e instanceof ApiError ? e.message : "That didn't save. Try again in a moment."); }
   };
-  const del = async () => { try { await send("DELETE", `${ASK_API}/agent/assistants/${a.id}`); setA(null); } catch { setNote("That didn't go through. Try again in a moment."); } };
+  const del = async () => { if (!window.confirm(`Delete assistant ${a.name}?`)) return; try { await send("DELETE", `${ASK_API}/agent/assistants/${a.id}`); setA(null); } catch { setNote("That didn't go through. Try again in a moment."); } };
   return (
     <div className={shell}>
       <div className="flex items-start justify-between gap-3">

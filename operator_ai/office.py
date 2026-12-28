@@ -13,6 +13,8 @@ TZ = ZoneInfo("Europe/London")
 _L = threading.Lock()
 DAY = 86400
 
+from .display_clip import clip
+
 def _real_only(): return "" if db.is_demo_db() else " AND COALESCE(demo,0)=0"
 def _safe(fn, default=None):
     try: return fn()
@@ -78,7 +80,7 @@ def given_name(user):
     for w in str(user.get("display") or "").replace("(", " ").replace(")", " ").split():
         w = w.strip(".,:;!-'")
         # A22: the FIRST name token ("Test Dad" -> "Test", never the last word). Only an all-caps TEST/DEMO marker is skipped.
-        if w and w.isalpha() and (w.lower() not in _NOT_NAMES or (w.lower() in ("test", "demo") and not w.isupper())) and not (w.isupper() and len(w) > 1):
+        if w and w.isalpha() and w.lower() not in ("mbang", "ai") and (w.lower() not in _NOT_NAMES or (w.lower() in ("test", "demo") and not w.isupper())) and not (w.isupper() and len(w) > 1):
             return w[:1].upper() + w[1:]
     return "there"
 
@@ -101,7 +103,7 @@ def feed(user, limit=15):
     items = []
     for n in _safe(lambda: notifications.items(user["username"]), []) or []:
         items.append({"at": n.get("at"), "kind": n.get("kind") or "info", "title": n.get("title"), "body": n.get("body") or "", "href": n.get("href") or "", "unread": not n.get("read")})
-    for r in _safe(lambda: db.q("SELECT id,title,skill,created FROM deliverables WHERE owner=?" + _real_only() + " ORDER BY created DESC LIMIT 8", (user["username"],)), []) or []:
+    for r in _safe(lambda: db.q("SELECT id,title,skill,created FROM deliverables WHERE owner=? AND COALESCE(CASE WHEN json_valid(meta) THEN coalesce(json_extract(meta,'$.built_for_client'),json_extract(meta,'$.client_id'),json_extract(meta,'$.for_client'),json_extract(meta,'$.chat_client')) END,'')='' " + _real_only() + " ORDER BY created DESC LIMIT 8", (user["username"],)), []) or []:
         items.append({"at": r["created"], "kind": "built", "title": f"Built: {r['title']}", "body": "", "href": f"#/deliverables?id={r['id']}", "unread": False})
     for r in _safe(lambda: db.q("SELECT id,goal,status,updated FROM goal_runs WHERE username=? AND COALESCE(test,0)=0 ORDER BY updated DESC LIMIT 5", (user["username"],)), []) or []:
         items.append({"at": r["updated"], "kind": "goal", "title": f"Goal {r['status'].replace('_', ' ')}: {_short(r['goal'], 80)}", "body": "", "href": "#/goals", "unread": False})
@@ -159,8 +161,8 @@ def _ads_section():
 
 def _work_section(user):
     now = time.time(); u = user["username"]
-    built = _n_known("SELECT COUNT(*) n FROM deliverables WHERE owner=? AND created>=?" + _real_only(), (u, now - 7 * DAY))
-    built_prev = _n_known("SELECT COUNT(*) n FROM deliverables WHERE owner=? AND created>=? AND created<?" + _real_only(), (u, now - 14 * DAY, now - 7 * DAY))
+    from . import member_momentum as momentum
+    built, built_prev = momentum.weekly(u, momentum._date(momentum._day(now)))
     leads = _n_known("SELECT COUNT(*) n FROM leads WHERE created>=?" + _real_only(), (now - 7 * DAY,))
     leads_prev = _n_known("SELECT COUNT(*) n FROM leads WHERE created>=? AND created<?" + _real_only(), (now - 14 * DAY, now - 7 * DAY))
     moved = []
@@ -284,7 +286,7 @@ def suggestions(user, include_dismissed=False):
         from . import sites
         for s in sites.mine(user)[:5]:
             if not s.get("published") and s.get("kind") != "tool" and now - float(s.get("created") or now) > 2 * DAY and not s.get("submissions"):
-                out.append({"id": _sid("site", s["slug"]), "kind": "funnel", "title": f"Your page \"{s['title'][:60]}\" has no visitors yet", "why": "Built but not shared. Share the link or put ads behind it.",
+                out.append({"id": _sid("site", s["slug"]), "kind": "funnel", "title": f"Your page \"{clip(s['title'],60)}\" has no visitors yet", "why": "Built but not shared. Share the link or put ads behind it.",
                             "href": s["url"], "minutes": 5}); break
     except Exception: pass
     if not include_dismissed:
@@ -300,6 +302,16 @@ def dismiss(user, sid):
 # ======================================================================== usage: where credits went + forecast
 FEATURE = {"tokens": "AI thinking (chat, builds, analysis)", "llm_call": "AI requests", "tool_call": "Agent steps", "browser_page": "Web research (pages read)",
            "media_render": "Video and image renders", "send": "Sends (approved email/SMS)", "api_action": "Connected-app actions", "app_read": "Connected-app reads (free)"}
+
+def feature_label(key):
+    if key in FEATURE: return FEATURE[key]
+    if key == "action:browser_minute": return "Browser time"
+    if re.search("(?i)transcri",key): return "Transcription"
+    if re.search("(?i)kling|higgsfield",key): return "Media generation"
+    if re.search("(?i)grok|claude|openai|gpt|llm",key): return "AI requests"
+    if key.startswith("agent:"): return "Assistant work"
+    return key.replace("_"," ").replace(":"," ").strip().capitalize()
+
 
 def usage_breakdown(days=30):
     from . import credits, usage
@@ -344,7 +356,7 @@ def usage_breakdown(days=30):
         fc = {"daily_rate": round(sum(v for d, v in by_day.items() if d >= time.strftime("%Y-%m-%d", time.gmtime(time.time() - 7 * DAY))) / 7, 1), "days_left": None,
               "runs_out_before_renewal": False, "basis": "this workspace isn't charged; figures show what the same usage would cost a member"}
         extra = {"balance": None, "low": False, "policy": {"topups_expire": False, "allowance_rollover_months": int(credits.config().get("rollover_months") or 0), "text": "This workspace isn't charged credits."}}
-    feats = sorted(({"key": k, "label": FEATURE.get(k, k), "credits": round(v, 1)} for k, v in by_feature.items() if v), key=lambda x: -x["credits"])
+    feats = sorted(({"key": k, "label": feature_label(k), "credits": round(v, 1)} for k, v in by_feature.items() if v), key=lambda x: -x["credits"])
     tot = sum(f["credits"] for f in feats) or 0
     for f in feats: f["share"] = round(f["credits"] / tot * 100, 1) if tot else 0
     return {"charged": charged, "days": days, "total": round(tot, 1), "by_feature": feats,
@@ -1014,7 +1026,7 @@ def chat_turn(turn, text, user, tid=None, _depth=0):
                 ev = (_safe(lambda r=r: json.loads(r["meta"] or "{}"), {}) or {}).get("events") or []
                 steps = [e.get("label") for e in ev if e.get("t") == "step" and e.get("label")]
                 if steps: break
-        name = (m.group(1) or re.sub(r"\s+", " ", ask)[:48]).strip()
+        name = (m.group(1) or clip(re.sub(r"\s+", " ", ask),48)).strip()
         try: pb = add_playbook(user, name, ask, list(dict.fromkeys(steps)), "chat")
         except ValueError as e: turn.say(str(e)); return True
         turn.emit({"t": "card", "kind": "playbook", "playbook": pb})

@@ -95,7 +95,7 @@ def _person_only_q(t):
 # t946u (Junior: "when they ask a question they should be automatically using the web if needed"): facts about a NAMED business or place
 # that change over time are looked up on the live web without the member asking for a search.
 LIVE_FACT = re.compile(r"\b(?:opening\s+(?:hours|times)|open(?:s|ing)?\s+(?:on|at|until|till|today|tomorrow)|what\s+time\s+does|clos(?:e|es|ing)\s+(?:on|at|time|today)|"
-                       r"pricing|prices?|plans?|cost(?:s)?|fees?|phone\s+number|contact\s+details|address|reviews?|ratings?|in\s+stock|availability|"
+                       r"pricing|prices?|plans?|cost(?:s)?|fees?|phone\s+number|contact\s+details|address|reviews|ratings?|in\s+stock|availability|"
                        r"release\s+date|tickets?|delivery\s+times?|returns?\s+policy|refund\s+policy|free\s+trial)\b", re.I)
 
 
@@ -119,13 +119,20 @@ def _term(w):
 def _named(t):
     """A capitalised name after the first word (Calendly, British Museum, Tesco Express): the question is about a real business or place."""
     words = (t or "").split()
-    return any(re.match(r"^[A-Z][a-zA-Z&'.-]{1,}", w) and w.rstrip("?.,!'s").lower() not in _NOT_NAME for w in words[1:])
+    return any(not w.isupper() and re.match(r"^[A-Z][a-zA-Z&'.-]{1,}", w) and w.rstrip("?.,!'s").lower() not in _NOT_NAME for w in words[1:])
 
 
 BUILD_ASK = re.compile(r"^\s*(?:(?:hey|ok|okay|so)[,\s]+)?(?:please\s+)?(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?)?(?:create|make|build|write|draft|design|set\s*up|add|generate|prepare|put\s+together)\b", re.I)
 
 
+def private_review(t):
+    from . import untrusted
+    return bool(re.match(r"(?i)^\s*(?:please\s+)?review\s+(?:this|my|the|our)\b",t or "")
+                or untrusted.had_directives(t or "") or re.search(r"(?i)\bclient note:\s*\[",t or ""))
+
+
 def live_fact(t):
+    if private_review(t): return False
     """A changing fact (hours, prices, plans...) about a named business or place, with nothing personal in it."""
     t = t or ""
     if BUILD_ASK.match(t): return False   # t966u: "Create an assistant that answers patient FAQs about parking, prices and cancellations" is a build, not a lookup of a named business
@@ -165,10 +172,12 @@ def own_tool(t):
 
 
 def needs_web(text):
+    if private_review(text): return False
     """True when the answer depends on facts outside the training: the model's built-in web runs on its own."""
     t = EMAIL_RX.sub(" ", (text or "")).strip()
     if not t or len(t) > 1200 or "[Attached " in t or URLISH.search(t): return False
-    if own_tool(t): return False
+    from .chat_capture import PRIVATE
+    if PRIVATE.search(t) or own_tool(t): return False
     if LOOKUP.search(t): return True
     if APP_SELF.search(t) or APP_SELF2.search(t): return False
     if _VS_ONLY.search(t) and not _named(t) and not MARKET.search(_VS_ONLY.sub(" ", t)) and not RECENT.search(t): return False
@@ -188,6 +197,7 @@ def needs_web(text):
 
 
 def fast(text, tid, user):
+    if private_review(text): return None
     t = (text or "").strip()
     if wants_deep(t):
         return {"action": "tools", "say": "", "calls": [{"tool": "deep_research", "target": t}]}, "fast"

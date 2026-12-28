@@ -32,7 +32,7 @@ MILESTONES = [   # id, title, line: each is a plain fact about something the mem
     ("brand_kit", "Brand kit saved", "Your colours, fonts and voice are saved, so new designs start in your brand."),
     ("first_research", "First research run finished", "Your first step-by-step research run finished with its sources."),
     ("week_3", "Three days in one week", "You were here on three days in one week."),
-    ("weeks_4", "Four weeks running", "You have been here every week for four weeks."),
+    ("weeks_4", "4+ week streak", "You have been here every week for four weeks."),
 ]
 
 
@@ -70,8 +70,8 @@ def _day(ts):
 def _date(iso): return dt.date.fromisoformat(iso)
 
 def active_days(username, now=None):
-    """The days the member was here (the app already notes one 'active_day' per member per day). Today counts: they are looking at it."""
-    now = now or time.time(); out = {_day(now)}
+    """The days the member was here (the app already notes one 'active_day' per member per day). Use recorded activity only."""
+    now = now or time.time(); out = set()
     try:
         from . import db
         for r in db.q("SELECT ts FROM audit WHERE action='active_day' AND actor=? AND ts>?", (username, now - 120 * DAY)):
@@ -86,7 +86,12 @@ def made(username):
     out = []
     try:
         from . import member_memory
-        for x in member_memory.list_(username, kinds=("deliverable",), limit=300):
+        from . import threads
+        saved = member_memory.list_(username, kinds=("deliverable",), limit=300)
+        tids = {r["thread_id"] for r in saved if r.get("thread_id")}
+        allowed = {r["id"] for r in threads.scoped([{"id":tid} for tid in tids])}
+        for x in saved:
+            if x.get("thread_id") and x["thread_id"] not in allowed: continue
             key = str(x.get("key") or ""); kind = next((k for p, k in _KIND if key.startswith(p)), "review" if str(x.get("text") or "").startswith("Review of") else "build")
             title = re.sub(r"\s*\((?:deliverable #\d+[^)]*|colours, fonts, logo, voice)\)\s*$", "", str(x.get("text") or "")).strip()
             title = re.sub(r"\s+(?:https?://|/sites/)\S+$", "", title)
@@ -103,13 +108,17 @@ def _research(username):
 def _profile(username):
     try:
         from . import member_context
-        return member_context.profile(username, settings_fallback=True) or {}
+        from .chat_capture import current
+        profile = member_context.profile(username, settings_fallback=True) or {}
+        return {**current(username), **{k:v for k,v in profile.items() if v}}
     except Exception: return {}
 
 def _last_chat(username):
     try:
         from . import db, agent
-        r = db.q("SELECT id, title, updated FROM threads WHERE username=? AND source=? AND COALESCE(archived,0)=0 ORDER BY updated DESC LIMIT 1", (username, agent.SOURCE), one=True)
+        from . import threads
+        recent = db.q("SELECT id, title, updated FROM threads WHERE username=? AND source=? AND COALESCE(archived,0)=0 ORDER BY updated DESC LIMIT 100", (username, agent.SOURCE))
+        r = next(iter(threads.scoped(recent)), None)
         if r and (r["title"] or "").strip() and r["title"] != "New chat": return {"id": r["id"], "title": clip(r["title"], 90), "at": float(r["updated"] or 0)}
     except Exception: pass
     return None
@@ -122,6 +131,12 @@ def _has_kit(username):
 
 
 # ---------------------------------------------------------------- momentum (no pressure: only what happened)
+def weekly(username, today, things=None):
+    start = week_start(today)
+    dates = [_date(_day(t["at"])) for t in (made(username) if things is None else things) if t["at"]]
+    return (sum(start <= d <= today for d in dates), sum(start - dt.timedelta(days=7) <= d < start for d in dates))
+
+
 def week_start(d): return d - dt.timedelta(days=d.weekday())
 
 def momentum(days, today):
@@ -183,7 +198,7 @@ def next_actions(prof, things, research, has_kit, state, now, last_checkin=None)
     def add(i, title, why, prompt=None, href=None):
         if i not in gone and len(out) < 3 and not any(a["id"] == i for a in out): out.append({"id": i, "title": title, "why": why, **({"prompt": prompt} if prompt else {}), **({"href": href} if href else {})})
     offer = str(prof.get("offer") or "").strip(); niche = str(prof.get("niche") or "").strip(); goal = re.sub(r"\s+", " ", str(prof.get("goal_90d") or "")).strip()
-    if not (prof.get("business_name") and offer):
+    if not offer:
         add("profile", "Tell me what you sell", "Everything is written for your business once I know your offer.", href="#/settings")
     if last_checkin == "stuck":
         add("unstick", "Tell me where you're stuck", "You said last week felt stuck. One line is enough and we'll sort the first step.", prompt="Here is where I'm stuck: ")
@@ -236,7 +251,8 @@ def home(username, now=None):
     now = now or time.time(); today = _date(_day(now))
     state = _state(username); prof = _profile(username); things = made(username); research = _research(username)
     kit = _has_kit(username) or any(t["kind"] == "brand_kit" for t in things)
-    days = active_days(username, now)
+    # This member is on Home now. Never add this visit to aggregate scans.
+    days = active_days(username, now) | {_day(now)}
     if things and not state.get("first_win_at"):
         state["first_win_at"] = min(t["at"] for t in things if t["at"]) if any(t["at"] for t in things) else now
         try: _save(username, state)
@@ -251,7 +267,7 @@ def home(username, now=None):
                     "made": ({"title": things[0]["title"], "when": _ago(things[0]["at"], now), "href": things[0].get("href") or "#/deliverables"} if things else None)} if (chat or things) else None),
         "next": next_actions(prof, things, research, kit, state, now, ck.get("last") if ck.get("last") == "stuck" else None),
         "progress": {"goal": re.sub(r"\s+", " ", str(prof.get("goal_90d") or "")).strip()[:160], "made_total": len(things),
-                     "made_this_week": sum(1 for t in things if t["at"] and _date(_day(t["at"])) >= week_start(today)),
+                     "made_this_week": weekly(username, today, things)[0],
                      "by_kind": dict(by), "research_runs": len(research)},
         "momentum": momentum(days, today),
         "milestones": milestones(earned(things, research, days, today, kit), set(state["seen"])),

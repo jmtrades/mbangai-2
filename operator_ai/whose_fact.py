@@ -12,7 +12,7 @@ import time
 
 from . import db
 
-FIGURE = re.compile(r"(?<![\w.])(?:[£$€]\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|m|bn|million|thousand|grand)\b)?|\d[\d,]*(?:\.\d+)?\s?(?:k|m|bn|million|thousand|grand)\b|\d{1,3}(?:,\d{3})+|\d{4,}(?!\s*(?:-|/)\d))", re.I)
+FIGURE = re.compile(r"(?<![\w.])(?:\d[\d,]*(?:\.\d+)?\s?[£$€]|[£$€]\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|m|bn|million|thousand|grand)\b)?|\d[\d,]*(?:\.\d+)?\s?(?:k|m|bn|million|thousand|grand)\b|\d{1,3}(?:,\d{3})+|\d{4,}(?!\s*(?:-|/)\d))", re.I)
 _NAME = r"(?-i:[A-Z][\w&'’.-]*(?:\s+(?:[A-Z][\w&'’.-]*|&|and(?=\s+[A-Z])))*)"
 # words after "for" that are a time, a place or a channel, never a business
 _NOT_NAME = re.compile(r"^(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|Mon|Tue|Wed|Thu|Fri|Sat|Sun|Q[1-4]\b|Black Friday|Cyber|Christmas|Easter|Summer|Winter|Spring|Autumn|New Year|I\b|Me\b|My\b|Our\b|Us\b|The\b|This\b|That\b|A\b|"

@@ -153,7 +153,7 @@ def plain_title(text):
     from . import member_face
     text = re.sub(r"\s*\(\[open it\]\([^)]+\)\)", "", str(text or ""), flags=re.I)
     text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
-    text = re.sub(r"(?:https?://|/(?:sites|s|api)/)\S+|\[S\d*.*$|[*#\x60]", "", text)
+    text = re.sub(r"(?:https?://|/(?:sites|s|api)/)\S+|\[S\d*.*$|[*\x60]", "", re.sub(r"(?m)^#{1,6}\s+", "", text))
     text = re.sub(r"(?i)\bprogramme\b","plan",member_face.presentation(text))
     return text.strip()
 # Policy placeholders / template slots ("[rewrite without an outcome claim]", "[Proof: ...]", "[your niche]") are never member facts.
@@ -285,6 +285,8 @@ def save(user, kind, text, source="chat", tid=None, key=None, started=None):
     """Add or (when the same key already exists: 'my niche', one summary per chat) correct a memory: the new version wins, the old row is
     kept with a superseded marker. Returns the row id, or None when nothing was stored (template slot, or the key was deleted while this
     turn was running: `started` = when the turn began). Key/password-like text is refused (ValueError) with an audit line."""
+    from . import member_context
+    if member_context.PRIVATE_TURN.get(): return None
     if not user or kind not in KINDS: raise ValueError("Unknown memory type.")
     ensure(); _migrate(user)
     if source == "auto":
@@ -302,6 +304,14 @@ def save(user, kind, text, source="chat", tid=None, key=None, started=None):
         _audit(user, "refused_secret", kind, json.dumps({"source": source, "thread": tid, "key": key, "len": len(text)}))
         raise SecretRefused("I don't store passwords, keys, card numbers or codes. Keep those in your password manager.")
     now = time.time()
+    if kind == "fact" and key:
+        from .chat_capture import canonical, CORE
+        plain = canonical(key)
+        if plain in CORE:
+            # Reuse the existing lineage (including tombstones) across both modes.
+            other = plain if key != plain else "my " + plain
+            if not _head(user,kind,key) and (_head(user,kind,other) or tombstone(user,other,kind)):
+                key = other
     if key:
         if key == "goal":
             from .memory_facts import storage_key
@@ -468,13 +478,20 @@ def task_prompt(text):
 
 
 def extract(text, user=None):
+    from .chat_capture import NO_SAVE_MEMORY
+    if NO_SAVE_MEMORY.search(text or ""): return []
     """[(kind, text, key)] picked up from what the member said about themselves. Questions and requests are skipped."""
     out = []
-    if not text or len(text) > 4000 or scenario(text) or task_prompt(text): return out
+    if not text or len(text) > 4000 or scenario(text) or _TASK_LABEL.match(text): return out
     if re.search(r"(?i)\b(?:out of ideas|brainstorm(?:ing)?|(?:I am|I'm|we are|we're|team is) stuck)\b|(?:^|[,.!]\s*)help\b", text):
         return out
+    from .chat_capture import facts
+    structured = facts(text)
+    out.extend(("preference" if k.startswith("pref:") else "fact", v, k) for k,v in structured.items())
+    if task_prompt(text): return out
     style_only = None
     for s in _sentences(text):
+        if structured and facts(s): continue
         if s.endswith("?") or _Q.match(s) or _QMID.search(s) or _secret(s): continue
         from . import memory_facts as _mf
         goal = _mf.GOAL_SCOPE.match(s)
@@ -538,7 +555,10 @@ def _summary(turn):
     first = _clean(re.sub(r"\[Attached[^\]]*\][\s\S]*", "", us[0] if us else turn.user_text or ""), 140)
     last = _clean(re.sub(r"\[Attached[^\]]*\][\s\S]*", "", us[-1] if us else turn.user_text or ""), 140)   # v5 P2-1: the member's own latest words
     from . import member_face
-    reply = _clean(_their_figures(member_face.presentation(turn.text or ""), us), 480)
+    who = (getattr(turn, "user", None) or {}).get("username")
+    saved = [r["text"] for r in list_(who, MEMBER_SAID, 200)] if who else []
+    reply = _clean(_their_figures(member_face.presentation(turn.text or ""), us + saved), 480)
+    reply = re.sub(r"(?i)\b(?:Takeaways|General best practice|General advice)\s*:\s*[;:.]*\s*", "", reply).strip()
     d = time.strftime("%d %b %Y", time.localtime())
     s = f"Chat \"{_clean(title, 60)}\" ({d}, {len(us)} message{'s' if len(us) != 1 else ''} from you): you asked \"{first}\""
     if last and last != first: s += f"; latest: \"{last}\""
@@ -551,6 +571,8 @@ def after_turn(turn, status="done"):
     chat summary (which quotes the member) was refused by save() and nothing caught it here. Every automatic save below now goes
     through _auto(): a refused one is skipped (nothing secret-like is stored; save() has already written its audit line) and the
     turn logs ONE line naming the kinds skipped and the chat, never the text."""
+    from . import member_context
+    if member_context.PRIVATE_TURN.get(): return
     refused = []
     def _auto(user, kind, text, source="auto", tid=None, key=None):
         if kind == "deliverable" and scoped: source = PASTED_SOURCE
@@ -574,7 +596,16 @@ def after_turn(turn, status="done"):
             r"\b(?:draft|write|create|build|rewrite|critique|generate|brainstorm|make me|review this|design|"
             r"for (?:my |this |a )?(?:client|prospect)|give me \d+ (?:short )?(?:hooks?|headlines?))\b",txt,re.I))
         pasted = scoped or is_pasted(txt, tools)
-        for kind, t, key in ([] if pasted else extract(txt, u)): _auto(u, kind, t, "auto", turn.tid, key)
+        if not is_pasted(txt, tools):
+            for kind, t, key in extract(txt, u):
+                if key in getattr(turn, "captured_keys", set()): continue
+                if not scoped or key and (key.startswith("pref:") or key in ("price","offer","audience","tools","location","budget")):
+                    _auto(u, kind, t, "auto", turn.tid, key)
+        # A later answer can quote a one-turn private note. Keep extracting the
+        # new statements, but never summarise a thread containing private text.
+        from . import chat_capture
+        if any(chat_capture.NO_SAVE_MEMORY.search(line) for line in member_context.THREAD_SAID.get()):
+            return
         if "coach" in tools and turn.text and not scoped:
             from . import member_face, display_request as _dr
             gist = _dr.gist(member_face.presentation(turn.text))   # v5 P0-6: one whole sentence, or none
@@ -597,7 +628,11 @@ def after_turn(turn, status="done"):
                 _auto(u, "deliverable", "Brand kit saved" + (f" for {_clean(e.get('client'), 60)}" if e.get("client") else "") + " (colours, fonts, logo, voice)", "auto", turn.tid, key="brand_kit:" + str(e.get("client") or "me"))
             elif e.get("kind") == "review":
                 _auto(u, "deliverable", f"Review of your {e.get('type_label') or 'work'}: " + (f"score {e.get('score')}/100" if e.get("score") is not None else "no score (too little shown to check)") + f". {_clean(e.get('summary'), 160)}", "auto", turn.tid)
-        _auto(u, "conversation", _summary(turn), PASTED_SOURCE if pasted else "auto", turn.tid, key=f"thread:{turn.tid}")
+        # A memory read must not create a second copy of a fact that survives its deletion.
+        from . import agent
+        if agent.RECALL.search(txt) or any(e.get("kind") == "memory" and e.get("title") != "Saved to your memory" for e in evs):
+            return
+        _auto(u, "conversation", _summary(turn), PASTED_SOURCE if pasted and not getattr(turn,"att_kinds",None) else "auto", turn.tid, key=f"thread:{turn.tid}")
     except Exception:
         import traceback; traceback.print_exc()   # a real fault (not a refused secret) still shows itself
     finally:
@@ -683,11 +718,27 @@ def context_for(user, text, tid=None, limit=1600):
                     "ids": [i for i, _ in rules], "constraints": [r["text"] for r in rule_rows], "provenance": rule_rows}
         rule_ids = {i for i, _ in rules}
         about = [r for r in relevant(user, text, ABOUT, k=6) if r["id"] not in rule_ids]
-        goals = [r for r in list_(user, ["goal"], 2) if r not in about and r["id"] not in rule_ids]
-        prefs = [r for r in list_(user, ["preference"], 3) if r not in about and r["id"] not in rule_ids]   # preferences apply to everything
+        goals = [r for r in list_(user, ["goal"], 4) if r not in about and r["id"] not in rule_ids]
+        prefs = [r for r in list_(user, ["preference"], 6) if r not in about and r["id"] not in rule_ids]   # preferences apply to everything
         about, goals, prefs = [[r for r in rs if bears_on(r["text"], text)] for rs in (about, goals, prefs)]   # live 300: a saved problem never steers an unrelated answer
         past = relevant(user, text, ["conversation", "coaching", "deliverable"], k=3, exclude_tid=tid, min_hits=2)   # fix3: a 1-word overlap pulled unrelated old answers in
-        told = [(r["id"], f"- [{r['kind']}] {r['text']}") for r in about + goals + prefs]
+        from .chat_capture import CORE, canonical
+        core = [r for r in list_(user, ["fact"]) if canonical(r["key"]) in CORE and r["id"] not in rule_ids][:6]
+        about = core + [r for r in about if r not in core]
+        from . import member_context, chat_capture
+        overrides = chat_capture.thread_overrides(text)
+        if overrides:
+            def superseded(row):
+                if canonical(row["key"]) in overrides:
+                    return True
+                # Older explicit remembers can predate canonical schedule keys.
+                return "pref:schedule" in overrides and "pref:schedule" in chat_capture.facts(row["text"])
+            stale = {r["id"] for r in list_(user, ABOUT, 400) if superseded(r)}
+            rules = [(i, line) for i, line in rules if i not in stale]
+            rule_rows = [r for r in rule_rows if r["id"] not in stale]
+            about, prefs = [[r for r in rows if r["id"] not in stale] for rows in (about, prefs)]
+            past = []
+        told = [(0, "Current thread overrides older memory: " + v) for v in overrides.values()] + [(r["id"], f"- [{r['kind']}] {r['text']}") for r in about + goals + prefs]
         earlier = [(r["id"], f"- [past {r['kind']}, {time.strftime('%d %b', time.localtime(r['at']))}] {r['text']}") for r in past]
         if not told and not earlier and not rules: return empty
         def fit(ls, n0):

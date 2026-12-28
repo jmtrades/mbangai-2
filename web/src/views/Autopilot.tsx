@@ -75,7 +75,7 @@ export default function AutopilotView({ me, go }: { me: Me; go: (k: string) => v
   const recovery = list.find((j) => j.domain === "pipeline" && j.status !== "stopped" && j.name.endsWith(source === "leads" ? "Workspace leads" : "Connected CRM"));
   return (
     <>
-      <PageHeader title="Autopilot" subtitle="What I'm running for you, what I decided and why. Changes to your accounts wait for your OK in Approvals." />
+      <PageHeader title="Autopilot" subtitle="What I'm running for you, what I decided and why. Changes to your accounts wait for your OK in Approvals, except for enabled rules such as pausing a losing ad." />
       {err !== undefined && <div className="mb-3"><ErrorBox error={err} /></div>}
       {reply && <p role="status" className="mb-3 border-l-2 border-warn py-1 pl-4 text-[13.5px]">{reply}</p>}
       {r && (r.needs_you.length > 0 || r.did.length > 0) && (

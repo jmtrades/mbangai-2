@@ -3,7 +3,7 @@ import { draftText } from "@/lib/scrub";
 import * as React from "react";
 import { api, ApiError, runAgent, type RunDetail } from "@/lib/api";
 import { when } from "@/lib/format";
-import { neutral, neutralFor } from "@/lib/scrub";
+import { displayCopy, neutral, neutralFor } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
 import { Badge, Button, NeutralContext, useStaffSources } from "@/components/ui";
 import { SourceList, type Source } from "@/components/sources";
@@ -92,7 +92,7 @@ export function Md({ text, className }: { text: string; className?: string }) {
   const owner = !React.useContext(NeutralContext);   // owner instance keeps its own byline; buyer tenants scrub every name
   const sources = useStaffSources();
   let code: MdBlock | undefined;
-  for (const raw of neutralFor(draftText(text, "Built-in version (no AI used, no credits)"), owner, sources).split("\n")) {
+  for (const raw of displayCopy(neutralFor(draftText(text, "Draft · no AI credits used"), owner, sources)).split("\n")) {
     if (/^\s*```/.test(raw)) {
       if (code) code = undefined;
       else { code = { kind: "code", lines: [] }; blocks.push(code); }
@@ -212,6 +212,6 @@ export function Section({ title, children, className }: { title: string; childre
 }
 export function Pre({ text }: { text: string }) {
   const owner = !React.useContext(NeutralContext); const sources = useStaffSources();
-  return <div className="border-l-2 border-rule pl-4 py-3 text-[13px] leading-[1.6] whitespace-pre-wrap">{neutralFor(text, owner, sources)}</div>;
+  return <div className="border-l-2 border-rule pl-4 py-3 text-[13px] leading-[1.6] whitespace-pre-wrap">{displayCopy(neutralFor(text, owner, sources))}</div>;
 }
 export const plain = (name?: string | null) => (name ?? "").replace(/\s*\(DEMO\)$/, "");

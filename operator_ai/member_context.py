@@ -47,6 +47,7 @@ def current_message():
 THREAD_CURRENCY = contextvars.ContextVar("member_context_thread_currency", default="")   # v5 P1-2: the symbol the member last typed in this chat
 
 
+PRIVATE_TURN = contextvars.ContextVar("private_turn", default=False)
 THREAD_SAID = contextvars.ContextVar("member_context_thread_said", default=())   # v6 P2-9: the member's earlier messages in this chat, oldest first
 
 

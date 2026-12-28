@@ -13,11 +13,11 @@ import contextvars, hashlib, hmac, json, re, secrets, time
 from . import db, settings, guardrails
 from .runtime import scrub
 
-GO_LIVE = {"telegram": "needs a Telegram bot token", "voice": "needs a voice provider",
-           "slack": "needs a Slack app (bot token + signing secret) and approval", "email": "needs a mailbox (inbound route + sending domain) and approval",
+GO_LIVE = {"telegram": "needs a connected Telegram bot", "voice": "needs a voice provider",
+           "slack": "needs a connected Slack app and approval", "email": "needs a mailbox (inbound route + sending domain) and approval",
            "sms": "needs an SMS provider and a real number", "phone": "needs a voice provider and a real number",
-           "instagram": "needs a Meta/Instagram Graph API key + approval",
-           "whatsapp": "needs a WhatsApp Business number (Meta Cloud API keys in Connections), the owner's live switch and approval"}
+           "instagram": "needs a connected Instagram account and approval",
+           "whatsapp": "needs a connected WhatsApp Business number, live sending and approval"}
 LABEL = {"telegram": "Telegram", "slack": "Slack", "email": "Email", "sms": "SMS", "phone": "Phone", "instagram": "Instagram DM"}
 CH = contextvars.ContextVar("channel", default="telegram")   # which adapter is handling the current update
 # D7: True while the owner's in-app simulator drives a channel. A practice /checkin is then saved as DEMO, so its made-up numbers never
@@ -112,9 +112,12 @@ def _reply(chat, frm, user, text, run_id=None, kind="reply", coaching=False):
             try: db.audit(user["username"], f"{ch}_self_reply_held", "channel", f"kept as a draft: {type(e).__name__}")
             except Exception: pass
     mid = _log("out", chat, frm, user and user["username"], text, "pending_approval", run_id=run_id)
+    # The stored mock adapter audit records the concrete requirement. Member
+    # views use GO_LIVE so old and new rows show the same connection advice.
+    requirement = "needs a Telegram bot token" if ch == "telegram" else GO_LIVE[ch]
     qid = db.enqueue(run_id, ch, f"{ch} {kind}", f"{ch} (MOCK transport)", (user or {}).get("display") or f"{ch}:{frm.get('id')}",
                      f"{LABEL[ch]} reply to {(user or {}).get('display') or 'unlinked user'}", text,
-                     {"channel_message": mid, "chat_id": chat.get("id"), "transport": "mock", "go_live": GO_LIVE[ch], "prospect_facing": False, "coaching": coaching,
+                     {"channel_message": mid, "chat_id": chat.get("id"), "transport": "mock", "go_live": requirement, "prospect_facing": False, "coaching": coaching,
                       "conn_stamp": _conn_stamp(ch)}, True)
     db.x("UPDATE channel_messages SET queue_id=? WHERE id=?", (qid, mid))
     return {"message_id": mid, "queue_id": qid, "text": text, "status": "pending_approval"}

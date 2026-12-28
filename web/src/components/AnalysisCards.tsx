@@ -90,7 +90,7 @@ interface Client { id: string; name: string; website?: string | null; status: st
 
 const part = (v: unknown): { user?: string; web?: string } => {
   if (!v) return {}; if (typeof v === "string") return { user: v };
-  const o = v as Any; const s = (x: unknown) => x == null ? undefined : typeof x === "string" ? x : Array.isArray(x) ? x.join(", ") : typeof x === "object" ? Object.values(x as Any).filter(Boolean).map(String).join(" · ") : String(x);
+  const o = v as Any; const s = (x: unknown) => x == null ? undefined : typeof x === "string" ? x : Array.isArray(x) ? x.join(", ") : typeof x === "object" ? Object.values(x as Any).filter(Boolean).map(y => String(y).trim().replace(/^[·\s]+|[·\s]+$/g, "")).filter(Boolean).join(" · ") : String(x);
   return { user: s(o.user), web: s(o.web) };
 };
 

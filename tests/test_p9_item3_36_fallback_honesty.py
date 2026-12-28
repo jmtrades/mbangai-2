@@ -134,5 +134,5 @@ def test_member_view_and_ui_show_the_label():
     from operator_ai import app as A
     out = A.member_run_view({"agent": "coach", "output": {"answer": "x", "ai": False, "fallback": True, "fallback_label": fallback.LABEL, "cost_credits": 0}})["output"]
     assert out["fallback"] is True and out["cost_credits"] == 0
-    assert "Built-in version (no AI used, no credits)" in open("web/src/components/agent.tsx", encoding="utf-8").read()
-    assert "Built-in version (no AI used, no credits)" in open("web/src/views/Coach.tsx", encoding="utf-8").read()
+    assert "Draft · no AI credits used" in open("web/src/components/agent.tsx", encoding="utf-8").read()
+    assert "Draft · no AI credits used" in open("web/src/views/Coach.tsx", encoding="utf-8").read()

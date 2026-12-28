@@ -6,7 +6,7 @@ headlines     - headlines generated and scored, or the member's own headline gra
 market_stage  - awareness + sophistication stage and the message to lead with; mass desire; majority pain.
 persona       - two-step buyer persona (psyche analysis -> persona).
 convo_audit   - DM / setter / WhatsApp conversation audit with fixes and the next message.
-sop           - SOP from a walkthrough transcript or notes; or update an existing SOP.
+sop           - Checklist from a walkthrough transcript or notes; or update an existing SOP.
 copy_check / ad_script / angles / creative_plan / media_check - the ad playbook (ad_playbook.py).
 digest / grade / spar / capacity / offer_ladder / simplify / strategist - the parity pack (parity_pack.py).
 prompts       - the versioned prompt library and the 90-day 'what to ask' guide; export any prompt or playbook as a skill file.
@@ -100,6 +100,17 @@ def _is_render(t):
         return bool(chat_quote.renders_from_script(t) and agent.creative_intent(t))
     except Exception: return False
 
+def digest_request(text):
+    # A named transcript with no content opens the paste prompt. Never summarise the request itself.
+    return transcript(text) or bool(re.search(r"(?i)\b(?:group chat|group call|call transcript|meeting transcript|chat export)\b",text))
+
+
+def transcript(text):
+    return bool(re.search(r"(?im)^\[Attached [^\n]*(?:transcript|chat)", text)
+                or len(re.findall(r"(?m)^\s*(?:\[?\d\d?:\d\d|[\w .-]{1,32}:)", text)) >= 3
+                or (len(text)>200 and re.search(r"(?i)\b(?:group chat|call transcript)\b", text)))
+
+
 def fast(text, tid, user):
     try:
         t = (text or "")[:600]
@@ -107,6 +118,7 @@ def fast(text, tid, user):
         if a: return a
         if _is_render(text or ""): return None
         for k in ORDER:
+            if k == "digest" and not digest_request(text): continue
             if R[k].search(t):
                 if k == "insights" and user.get("role") not in ("owner", "coach"): continue
                 return {"action": "tools", "say": "", "calls": [{"tool": k}]}, "methodlab"
@@ -125,6 +137,7 @@ def strong_text(text, tid, user):
         t = (text or "")[:400]
         if "[Attached " in t or re.search(r"https?://", t) or _is_render(text or ""): return None
         for k in TEXT_TOOLS:
+            if k == "digest" and not digest_request(text): continue
             if STRONG[k].search(t): return {"action": "tools", "say": "", "calls": [{"tool": k}]}, "methodlab"
     except Exception: traceback.print_exc()
     return None
@@ -137,6 +150,7 @@ def strong(text, tid, user):
         if a: return a
         if _is_render(text or ""): return None
         for k in ("strategist", "digest", "grade"):
+            if k == "digest" and not digest_request(text): continue
             if STRONG[k].search(t): return {"action": "tools", "say": "", "calls": [{"tool": k}]}, "methodlab"
         if "[Attached " in t[:200] and not R["convo_audit"].search(t): return None
         for k in ("spar", "capacity", "simplify", "comment_dm", "offer_ladder", "convo_audit", "ad_check", "copy_check", "ad_script", "creative_plan", "media_check", "angles", "hooks", "persona"):
@@ -526,6 +540,11 @@ def _pp_text(turn, c, trigger):
     return body
 
 def t_digest(turn, sid, c, user):
+    if not transcript(turn.user_text) and not getattr(turn,"att_kinds",None):
+        if digest_request(turn.user_text):
+            return _ask(turn,sid,"digest","Paste the conversation or attach the transcript so I can summarise it.")
+        from . import agent
+        return agent.t_coach(turn,sid,{"question":turn.user_text},user)
     from . import parity_pack as PP
     turn.step(sid, label="Summarising the conversation", tool="digest", status="running")
     t = turn.user_text or ""; body = _body(turn, c)

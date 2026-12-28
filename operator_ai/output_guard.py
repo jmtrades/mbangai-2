@@ -13,7 +13,7 @@ import re
 
 from . import claim_check as _cc, guard_events
 
-OUTCOME = "what your programme helps them do, in your own words"
+OUTCOME = "what your offer helps them do, in your own words"
 _DANGLING = re.compile(r"\[[^\]\n]*$")
 _SLOT = re.compile(r"_\(add ([^)]*)\)_")
 _ADJ = re.compile(r"(_\(add [^)]*\)_)([\s.;,]*)(_\(add [^)]*\)_)")
