@@ -1270,18 +1270,16 @@ def me(request: Request):
     return out
 
 @app.get("/api/config")
-def cfg():
+def cfg(request: Request):
     out = {"brand": settings.get("brand"), "rubrics": {k: v["label"] for k, v in RUBRICS.items()}, "lead_questions": sales.QUESTIONS}
     from . import tenancy as _tn
-    if not _tn.is_client(): out.update(llm=llm.available(), ads_mode=ads_mod.MODE)   # L-07 / E-27: members get no model state
+    if not _tn.is_client() and (auth.current(request) or {}).get("role") == "owner": out.update(llm=llm.available(), ads_mode=ads_mod.MODE)   # L-07 / E-27: members get no model state
     return out
 @app.get("/api/corpus")
 def corpus_stats(request: Request):
     if _anon(request): raise HTTPException(401, "Sign in first.")   # launch FINAL A-5: no internal stats to logged-out visitors
-    st = corpus.stats()
-    if (auth.current(request) or {}).get("role") == "owner": return st
-    from . import source_names   # v5 G1.12: corpus ids and labels can carry a course-brand name; non-owners get neutral ones
-    return source_names.neutral(st)
+    if (auth.current(request) or {}).get("role") != "owner": raise HTTPException(403, "Owner only")
+    return corpus.stats()
 @app.get("/api/kb")
 def kb_status(u=Depends(R("settings"))):
     """Owner-only: extended KB per corpus, the third-party switch, and the real method sources (never shown to students)."""
@@ -1384,7 +1382,7 @@ def api_coach(p: dict = Body(...), u=Depends(R("coach"))):
     else: ai = "on" if _coach_ai_state()["on"] else "off (AI spending not approved)"
     return {"run_id": rid, "ai": ai}
 
-COACH_AI_OFF = "AI answers are paused right now, so answers come from the saved course notes and may be shorter."
+COACH_AI_OFF = "AI answers are paused right now, so answers come from the saved notes and may be shorter."
 def _coach_ai_state():
     """P6: on only when a real member call could actually go out now (budget set AND the spend ledger would let it through).
     The member never sees the ledger's reason (it names the provider); the owner reads it on the spend page."""

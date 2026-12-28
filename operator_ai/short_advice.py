@@ -3,7 +3,7 @@ import re
 
 REQUEST = re.compile(r"\b(?:write|draft|give|create|suggest)(?: me| us)?\s+([1-9])\s+((?:(?:short|cold|instagram|outreach|ad|dm|direct message|facebook)\s+){0,5})(openers|hooks|emails)\b", re.I)
 RATES = re.compile(r"\b\d+(?:\.\d+)?\s*%")
-UNSAFE = re.compile(r"(?i)[£$€%\[\]{}]|\d+\s*(?:x|days?|clients?)\b|helped|guarantee|results?|cold video pitch|real figure|personalize|brackets?|#|programme|lesson|SOP|https?://")
+UNSAFE = re.compile(r"(?i)[£$€%\[\]{}]|\d+\s*(?:x|days?|clients?)\b|helped|guarantee|results?|cold video pitch|real figure|personali\w*z\w*|setup|fees?|per[- ]lead|pric(?:e|ing)|revenue|earned|made them|we got|we grew|ROI|million|dollars?|pounds?|brackets?|#|programme|lesson|SOP|https?://")
 
 
 def pieces(prompt, context, count, defaults, prospect=False):
@@ -37,6 +37,17 @@ def answer(text, previous, core):
         evidence = next((p for p in reversed(previous) if RATES.search(p)), "")
         rates = RATES.findall(evidence)
     if rates and re.search("(?i)opt[- ]?in|show[- ]?(?:up|rate)",evidence) and (scale or re.search(r"(?i)improv|changes|fix|advice|diagnos|what should|what would",text)):
+        from . import llm, member_face
+        if llm.available():
+            try:
+                reply, _ = llm.chat("Coach the member directly. Current thread facts, price updates and scheduling constraints override older memory. "
+                    "Diagnose every supplied rate explicitly. Give exactly the requested number of concrete changes. "
+                    "Push back against scaling spend into a weak funnel. Do not offer to build a page or invent benchmarks.",
+                    "Saved facts:\n"+"\n".join(core.values())+"\nPrior member messages:\n"+"\n".join(previous)+"\nQuestion: "+text,
+                    max_tokens=1500)
+                if isinstance(reply,str) and reply.strip(): return member_face.assistant_text(reply)
+            except llm.LLMError:
+                pass
         if scale:
             next_steps = pieces(text, "Previous funnel figures: " + evidence + "\nExplain what to test before increasing spend. Do not recommend scaling yet.", 1, [
                 "Check tracking and compare cost per attended call before scaling. Fix the weakest step and retest at the current budget."])

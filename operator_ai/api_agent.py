@@ -163,6 +163,7 @@ async def _tail_saved(tid, mid, request, i, _nl, _nlt, net):
     """t936u (A): stream a turn running in ANOTHER worker process from its saved row: new step/card events, the reply text as it grows,
     then final_text and done (with the real status and credits) once the row stops running. Closing without done (cap reached, client
     gone) makes the page fall back to polling, never to an empty 'finished' reply."""
+    yield ": connected\n\n"
     sent, t0, idle = "", time.monotonic(), 0
     while True:
         m = next((m for m in await asyncio.to_thread(agent.thread_messages, tid) if m["id"] == mid), None)
@@ -187,7 +188,7 @@ async def _tail_saved(tid, mid, request, i, _nl, _nlt, net):
         if out: yield "".join(out); idle = 0
         else:
             idle += 1
-            if idle % 30 == 0: yield ": ping\n\n"
+            if idle % 20 == 0: yield "event: heartbeat\ndata: {}\n\n"
         if time.monotonic() - t0 > TAIL_MAX_S or await request.is_disconnected(): return
         await asyncio.sleep(0.5)
 
@@ -318,6 +319,11 @@ def upload_file(fid: str, u=Depends(R("mbang"))):
 @router.get("/api/mbang/agent/shots/{name}")
 def shot(name: str, u=Depends(R("mbang"))):
     p = browse.shot_path(name)
+    if p and u.get("role") not in ("owner", "coach"):
+        import hashlib
+        marker = p.with_name(name.split("_")[0] + ".owner")
+        if not marker.is_file() or marker.read_text() != hashlib.sha256(u["username"].encode()).hexdigest():
+            p = None
     if not p: raise HTTPException(404, "not found")
     return FileResponse(p, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
 

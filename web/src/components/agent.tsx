@@ -92,7 +92,7 @@ export function Md({ text, className }: { text: string; className?: string }) {
   const owner = !React.useContext(NeutralContext);   // owner instance keeps its own byline; buyer tenants scrub every name
   const sources = useStaffSources();
   let code: MdBlock | undefined;
-  for (const raw of neutralFor(draftText(text, "Built-in version (no AI used, no credits)"), owner, sources).split("\n")) {
+  for (const raw of neutralFor(draftText(text, "Draft · no AI credits used"), owner, sources).split("\n")) {
     if (/^\s*```/.test(raw)) {
       if (code) code = undefined;
       else { code = { kind: "code", lines: [] }; blocks.push(code); }

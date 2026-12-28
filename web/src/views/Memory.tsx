@@ -59,7 +59,7 @@ export default function Memory(_: { me: Me; go: (k: string) => void }) {
         {note && <p role="status" data-testid="memory-note" className="mt-2 text-[12.5px] text-ok">{note}</p>}
         {err && <p role="alert" className="mt-2 text-[12.5px] text-bad">{err}</p>}
       </Card>
-      <Card>
+      <Card className="min-w-0 overflow-x-hidden">
         <CardHeader title="Everything remembered" />
         <p className="text-[12.5px] leading-[1.5] text-muted-foreground">Grouped by kind. Deleting an item is permanent, and anything that relied on it stops using it straight away.</p>
         <div className="text-[13px]"><MemoryManager key={tick} startOpen onChange={load} /></div>

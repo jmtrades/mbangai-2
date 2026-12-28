@@ -489,12 +489,14 @@ def _sub_tail(a, pr):
         t = t.replace(old, new)
     return t
 
+from .display_clip import clip as _clip_title
+
 def rules_web(a, brand, pr=None):
     pr = pr or promises({"mode": a.get("mode"), "duration_min": a.get("duration_min"), "qa_staffed": a.get("qa_staffed")})
     who = a.get("who") or "people like you"; topic = _plain(a.get("topic") or f"how to {_res(a.get('result'))}", 140)
     t = re.sub(r"^(?:how to |how )", "", topic, flags=re.I)
-    title = _cap(f"Free live training: how {who} {t}" if not re.match(r"(?i)^how\b", topic) and not re.match(rf"(?i)^{re.escape(who)}\b", t) else f"Free training: {topic}")[:140]
-    if len(title) > 120: title = _cap(f"Free training for {who}: {topic}")[:140]
+    title = _clip_title(_cap(f"Free live training: how {who} {t}" if not re.match(r"(?i)^how\b", topic) and not re.match(rf"(?i)^{re.escape(who)}\b", t) else f"Free training: {topic}"),140)
+    if len(title) > 120: title = _clip_title(_cap(f"Free training for {who}: {topic}"),140)
     head = _cap(topic) if re.match(r"(?i)^how\b", topic) else _cap(f"How {who} {t}"); v = a.get("voice"); pain = a.get("pain") or ""
     if re.match(r"(?i)^how\b", topic) and v in ("direct", "warm", "playful"):
         title = {"direct": f"{_cap(t)}: a no-fluff training for {who}", "warm": f"A free, friendly session for {who}: how to {t}",
@@ -502,7 +504,7 @@ def rules_web(a, brand, pr=None):
         head = {"direct": f"Done with {pain}? Here's how to {t}." if pain else f"How to {t}, without the fluff",
                 "warm": f"Let's work out how to {t}, together", "playful": f"Ready to {t}?"}[v]
         if len(title) > 120: title = _cap(f"Free training for {who}: {topic}")
-        title = title[:140]; head = head[:120]
+        title = _clip_title(title,140); head = _clip_title(head,120)
     why = f"In this free training you'll see exactly how {who} {t}"
     if not re.match(r"(?i)^how\b", topic) and _res(topic).startswith("learn about "):
         head = _cap(topic)
@@ -1661,7 +1663,7 @@ def qa_score(m, owner=None):
     chk(8, True, "")
     chk(9, True, "")
     chk(10, 5 if (ev.get("show_video") or ev.get("show_file")) else 3, "Record the short 'how to get the most from the training' video for the confirmation page.")
-    chk(11, 8 if sms_ok() else 6, "Connect an SMS sender (Twilio number + the texts switch) so registrants who opt in get text reminders: texts are what get people to show up.")
+    chk(11, 8 if sms_ok() else 6, "Connect an SMS sender (SMS provider and text reminders) so registrants who opt in get text reminders: texts are what get people to show up.")
     chk(12, 0 < int(ev.get("replay_hours") or REPLAY_H) <= 96, "Set a replay window between 24 and 96 hours.")
     chk(13, 5 if (ev.get("recording_file") or ev.get("replay_url") or ev["mode"] == "slides") else 3, "Add the replay recording (or upload your recording) so the replay page has a video.")
     chk(14, True, "")
@@ -1673,6 +1675,11 @@ def qa_score(m, owner=None):
     elif score >= 85: grade, can = "ready", True
     elif score >= 70: grade, can = "fix", True
     else: grade, can = "blocked", False
+    missing = [label for label, value in (("business name", c.get("brand")), ("date",ev.get("starts")), ("offer",c.get("offer")), ("price",c.get("price")))
+               if not value or str(value).strip().lower() in ("your business", "the host", "not specified", "your offer")]
+    if missing:
+        score, grade, can = min(score,69), "blocked", False
+        fails.append({"n":6, "lost":0, "fix":"Add the missing " + ", ".join(missing) + "."})
     if not stream_ok: can = False; grade = "blocked" if grade != "blocked" else grade
     cite = (lambda n: next(s for i, _, _, s in QA if i == n)) if owner else (lambda n: "Built-in guide")
     return {"score": score, "grade": grade, "can_publish": can, "hard_fails": hard,
@@ -1691,7 +1698,7 @@ def todo(m):
     if not (ev.get("why_video") or ev.get("why_file")): t.append({"key": "why_video", "label": "Optional: a 2-4 minute 'why attend' video for the registration page."})
     if not (ev.get("show_video") or ev.get("show_file")): t.append({"key": "show_video", "label": "Optional: a 1-3 minute show-up video for the confirmation page."})
     if not c.get("offer") or not c.get("price"): t.append({"key": "offer", "label": "Add your offer and price for the offer segment."})
-    if not sms_ok(): t.append({"key": "sms", "label": "Text reminders are off: connect an SMS sender (Twilio) and turn texts on. Email reminders are drafted."})
+    if not sms_ok(): t.append({"key": "sms", "label": "Text reminders are off: connect an SMS provider and turn texts on. Email reminders are drafted."})
     return t
 
 def regs(m):

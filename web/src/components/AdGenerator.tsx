@@ -8,6 +8,7 @@ import { CtaLink } from "@/components/CtaLink";
 /** Scope both history and references to the selected client. Eligibility is checked again at submission. */
 interface Job { choice?: { buy_url?: string }; reusable?: boolean; source?: string; for_client?: string; id: string; kind: "image" | "video"; aspect: string; status: string; stage?: string; progress?: number; credit_estimate?: number; message?: string; url?: string; brief?: string; cta_url?: string; cta_label?: string }
 const FALLBACK = "Couldn't reach the generator just now. Nothing was charged for a failed request; try again in a minute.";
+import { pollRender } from "@/lib/renderPoll";
 const LIVE = ["queued", "generating", "checking"];
 
 export default function AdGenerator({ client, initialBrief }: { client: string; initialBrief: string }) {
@@ -40,7 +41,7 @@ export default function AdGenerator({ client, initialBrief }: { client: string; 
     const live = jobs.filter((j) => LIVE.includes(j.status));
     if (!live.length) return;
     const t = window.setTimeout(async () => {
-      const next = await Promise.all(live.map((j) => api<Job>(`${ASK_API}/creatives/jobs/${j.id}`).catch(() => j)));
+      const next = await Promise.all(live.map((j) => pollRender(j, () => api<Job>(`${ASK_API}/creatives/jobs/${j.id}`))));
       setJobs((cur) => cur.map((j) => next.find((n) => n.id === j.id) ?? j));
       if (next.some(n => n.status === "done")) reload();
     }, 3000);

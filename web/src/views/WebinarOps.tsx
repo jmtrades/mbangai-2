@@ -70,7 +70,7 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
             {label && <p className="mt-3 text-[12px] text-muted-foreground">{label}</p>}
             <label className="mt-3 grid gap-1 text-[12px] font-medium text-muted-foreground">After the webinar: attendee export (CSV)
               <input type="file" accept=".csv,text/csv" className="text-[12.5px] font-normal" onChange={async (e) => { const fl = e.target.files?.[0]; setCsv(fl ? await fl.text() : ""); }} />
-              <span className="font-normal">Columns: minutes, chat_msgs, clicked_offer, applied (name or email optional; replaced by anonymous ids).</span></label>
+              <span className="font-normal">Columns: minutes watched, chat messages, clicked the offer, applied (name or email optional; replaced by anonymous ids).</span></label>
           </>}
           <label className="mt-3 grid gap-1 text-[12px] font-medium text-muted-foreground">Your instructions for the AI (optional)
             <textarea aria-label="Instructions for the webinar pack" rows={2} maxLength={800} value={instr} onChange={(e) => setInstr(e.target.value)} placeholder="e.g. 45 minutes, more aggressive on the offer, aimed at dentists"
@@ -99,7 +99,7 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
               </Card>
               <Card>
                 <CardHeader title="Webinar pack" subtitle={`${n(o.queued.length)} messages drafted for approval`} actions={me.features.includes("queue") && o.queued.length ? <button className="text-[12.5px] underline underline-offset-2" onClick={() => go(`queue?item=${o.queued[0]}`)}>Open in queue</button> : undefined} />
-                {o.ai_note ? <p role="note" data-testid="fallback-notice" className="mb-3 rounded-[10px] border border-amber-300 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-900"><strong>{offlineStatus(o.fallback_label || "Built-in version (no AI used, no credits)")}.</strong> {o.ai_note}</p> : null}
+                {o.ai_note ? <p role="note" data-testid="fallback-notice" className="mb-3 rounded-[10px] border border-amber-300 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-900"><strong>{offlineStatus(o.fallback_label || "Draft · no AI credits used")}.</strong> {o.ai_note}</p> : null}
                 <div data-testid="customise-ai" className="mb-4 rounded-[12px] p-3 ring-1 ring-[color-mix(in_oklab,var(--signal)_30%,transparent)]">
                   <p className="mb-1 text-[13px] font-semibold">Customise with AI</p>
                   <textarea aria-label="What to change in this pack" rows={2} maxLength={800} value={rev} onChange={(e) => setRev(e.target.value)} placeholder="e.g. make the offer moment more direct, add a text reminder 10 minutes before"

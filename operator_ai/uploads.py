@@ -119,7 +119,9 @@ def save_video(user, name, src_path, *, original=False, review=False):
     _refuse_known_bad(path=src, drop=(src,))   # before the move, the probe and the transcript
     name = _safe_name(name); ext = name.rsplit(".", 1)[-1].lower() if "." in name else "mp4"
     fid = time.strftime("%Y%m%d") + secrets.token_hex(5)
-    path = _dir(user) / f"{fid}.{ext}"; os.replace(src, path) if src.parent == path.parent else (path.write_bytes(src.read_bytes()), src.unlink(missing_ok=True))
+    import shutil
+    path = _dir(user) / f"{fid}.{ext}"
+    shutil.move(str(src), str(path))
     note, text = "", ""
     # The minimum for an ad cut does not apply to reviewing a phone clip.
     try: info = VA.probe(path, for_placement=original or review)
@@ -259,7 +261,11 @@ def save(user, name, data: bytes, content_type="", *, original=False):
 def load(user, fid):
     if not re.fullmatch(r"\d{8}[a-f0-9]{10}", fid or ""): return None
     p = _dir(user) / f"{fid}.json"
-    return json.loads(p.read_text()) if p.exists() else None
+    if not p.exists(): return None
+    meta = json.loads(p.read_text())
+    if meta.get("ext") in IMG_EXT:
+        meta.update(kind="image", id=fid)
+    return meta
 
 def file_path(user, fid):
     m = load(user, fid)

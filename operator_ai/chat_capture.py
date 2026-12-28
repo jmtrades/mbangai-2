@@ -1,16 +1,28 @@
 """Extract first-person evidence separately from the work requested in a turn."""
 import re
 
-CORE = ("offer", "price", "audience", "location", "niche", "business", "funnel", "channel", "tools", "budget")
+CORE = ("offer", "price", "audience", "location", "niche", "business", "funnel", "channel", "tools", "budget", "show rate", "close rate", "opt-in rate")
 PRIVATE = re.compile(r"\b(?:my|our)\s+(?:[\w'-]+\s+){0,7}(?:offers?|price|ads?|business|funnel|budget|audience)\b", re.I)
 MONEY = re.compile(r"[£€$]\s*[\d,.]+(?:k\b)?(?:\s*(?:/|per\s+)(?:month|mo|year|week|day))?", re.I)
 TASK = re.compile(r"\b(?:write|draft|create|build|give me|rewrite|review|generate|make me|design|brainstorm|can you|please)\b", re.I)
 UPDATE = re.compile(r"\b(?:raised|lowered|changed|updated|switched|moved|started|stopped)\b", re.I)
-GOAL = re.compile(r"^(?:save|add)\s+(?:this |my |our )?(?:demo )?(goal|target) (?:to|in|into) (?:my |our )?memory\s*:\s*(.+)", re.I)
+GOAL = re.compile(r"^(?:save|add)\s+(?:this |my |our )?(?:demo )?(goal|target)(?: (?:to|in|into) (?:my |our )?memory)?\s*:\s*(.+)", re.I)
 MEMORY = re.compile(r"\b(?:memory|goals?|targets?|preferences?|facts?|notes?|rules?|reminders?|remember)\b|:\s*(?:reach|hit|grow|earn|[£$€]\d)", re.I)
 
 
+NO_SAVE_MEMORY = re.compile(r"(?i)\b(?:(?:do not|don['’]t|never)\s+(?:save|store|remember|memorise|retain)|not to (?:long.term )?memory|(?:this |current )?(?:chat|thread) only|ephemeral)\b")
+THREAD_PRIVATE = re.compile(r"(?i)\b(?:(?:chat|thread) only|(?:don['’]t|do not|never) (?:save|store|remember|retain).*?(?:this|the) (?:chat|thread))\b")
+
+
+def private(tid, text):
+    from . import db
+    if NO_SAVE_MEMORY.search(text or ""): return True
+    return bool(tid and any(THREAD_PRIVATE.search(r["text"] or "") for r in db.q(
+        "SELECT text FROM messages WHERE thread_id=? AND role='user' AND (text LIKE '%chat%' OR text LIKE '%thread%')", (tid,))))
+
+
 def eligible(text):
+    if NO_SAVE_MEMORY.search(text or ""): return False
     from . import member_memory as mm
     from .intent_guard import PERSONA
     return (not PERSONA.search(text) and not mm.is_pasted(text) and not mm.scenario(text) and not mm._secret(text)
@@ -22,7 +34,7 @@ def clauses(text):
     text = re.sub(r"(?i)\b(I|we)([^.!?;\n]*?)\s+and\s+(?=(?:use|sell|charge|advertise|market)\s)",
                   r"\1\2 and \1 ", text)
     for raw in re.split(r"(?i)(?<=[.!?])\s+|\s*[;—–]\s*|,?\s+(?:and|but)\s+(?=(?:I|we|our|my|write|create|draft|give|make|build)\b)", text):
-        part = re.sub(r"(?i)^actually,?\s+", "", raw.strip(" .,"))
+        part = re.sub(r"(?i)^(?:actually|quick update|by the way)[,:]?\s+", "", raw.strip(" .,"))
         if TASK.match(part):
             continue
         if not part.endswith("?") and not TASK.search(part) and re.match(r"(?i)^(?:I|we|our|my)\b", part):
@@ -38,11 +50,20 @@ def facts(text):
             topic = re.search(r"(?i)\b(?:scripts?|emails?|tone|emojis?|headlines?|hooks?)\b", part)
             result["pref:" + (topic[0] if topic else part).casefold()] = part
             continue
+        for metric, rate in re.findall(r"(?i)\b(close|show|opt[- ]?in) rate (?:is |of |to |: *)?(\d+(?:\.\d+)?%)", part):
+            key = ("opt-in" if metric.lower().startswith("opt") else metric.lower()) + " rate"
+            result[key] = key.capitalize()+": "+rate
+        if re.search(r"(?i)\b(?:never work|avoid|unavailable on|don['’]t work)\b", part):
+            result["pref:schedule"] = part
+        helped = re.match(r"(?i)^(?:I|we) help (.+?)(?: (?:to|with) .+|$)",part)
+        if helped: result["audience"] = "Audience: "+helped[1]
         launch = re.match(r"(?i)^(?:I['’]m|I am|we['’]re|we are) (?:launching|starting|selling) (?:a |an )?(?:new )?(.+)", part)
+        if not launch:
+            launch = re.match(r"(?i)^(?:(?:I|we) run (?:an? )?|I(?:['’]m| am) an? )(.+)", part)
         if not launch and re.search(r"(?i)\b(?:at|priced at|for)\s*[£€$]", part):
             launch = re.match(r"(?i)^(?:I|we) (?:sell|offer) (?:a |an )?(.+)", part)
         if launch:
-            name = re.split(r"(?i)\s+(?:at|targeting|for|priced at)\s+", launch[1])[0]
+            name = re.split(r"(?i)\s+(?:charging|at|targeting|for|priced at)\s+", launch[1])[0]
             name = MONEY.sub("", name).strip()
             if name: result["offer"] = "Offer: " + name
         if re.match(r"(?i)^(?:I|we) (?:market|advertise|promote) (?:on|through|via) ",part):
@@ -55,6 +76,9 @@ def facts(text):
         elif launch:
             audience = re.search(r"(?i)\b(?:for|to) (?![£€$])(.+?)(?:\s+(?:priced )?at [£€$]|$)", part)
             if audience: result["audience"] = "Audience: " + audience[1]
+        if "audience" in result:
+            place = re.search(r"(?i)\bin (?:the )?([\w -]{2,50})$",result["audience"])
+            if place: result["location"] = "Location: "+place[1]
         amounts = [a.rstrip(".,") for a in MONEY.findall(part)]
         if amounts and (launch or re.search(r"(?i)\b(?:price|budget|charge|priced)\b", part)) and "goal" not in part.lower():
             if "budget" in part.lower():
@@ -74,9 +98,7 @@ def additional(text, known):
     from . import llm
     parts = [p for p in clauses(text) if not TASK.search(p) and not re.search(
         r"(?i)\b(?:client|customer|prospect|goal|hate|prefer|example|help|stuck|brainstorm|out of|instructions|assistant|prompt|rule)\b", p)]
-    parts = [p for p in parts if re.search(r"(?i)\b(?:business|offer|audience|budget|tools|niche|funnel|channel|location|price)\b", p)]
-    parts = [p for p in parts if any(re.search(r"\b"+k+r"\b",p,re.I) for k in CORE if k not in known)
-             and not MONEY.search(p) and not re.search(r"(?i)\b(?:open|screen|why|trying to|like to|can|could|would|should|need|want)\b",p)]
+    parts = [p for p in parts if not facts(p) and not re.search(r"(?i)\b(?:delete|remove|forget|discard|open|screen|why|trying to|like to|can|could|would|should|need|want)\b",p)]
     if not parts or not llm.available(): return {}
     try:
         ops, _ = llm.chat("Return JSON {ops:[{op:upsert|supersede|skip,key,value}]}. Only durable, current business facts about the speaker. "
@@ -88,7 +110,7 @@ def additional(text, known):
     for op in (ops.get("ops") or []) if isinstance(ops, dict) else []:
         if not isinstance(op, dict) or op.get("op") not in ("upsert","supersede"): continue
         key, value = op.get("key"), op.get("value")
-        if key in CORE and key not in known and value in parts and not MONEY.search(value) and re.search(r"\b"+key+r"\b", value, re.I):
+        if key in CORE and key not in known and value in parts and (key not in ("budget","price") or MONEY.search(value)):
             out[key] = value
     return out
 
@@ -106,9 +128,9 @@ def current(username):
 
 def capture(turn, user, text, cid):
     from . import client_memory as cm, member_memory as mm
-    if not eligible(text): return {}
+    if not eligible(text) or private(turn.tid, text): return {}
     values = facts(text)
-    if not cid and not TASK.search(text) and re.match(r"(?i)^(?:my|our|we|I)\b", text) and not mm.task_prompt(text):
+    if not cid:
         values.update(additional(text, values))
     if not values: return {}
     if cid:

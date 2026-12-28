@@ -357,7 +357,7 @@ def drills_sync(member="owner", now=None):
     for key, obj in OBJECTIONS:
         for prompt in (f"Prospect: \"{obj}\". Your first line?", f"Prospect says '{obj}' after you've shown the plan. Isolate it."):
             n += db.x("INSERT OR IGNORE INTO drill_cards(tenant,member,objection,prompt,answer_rules,source,due) VALUES(?,?,?,?,?,?,?)",
-                      (t, m, obj, prompt, json.dumps(["Acknowledge without agreeing", "Ask one question that isolates it", "No price in writing; no guarantee", "End with a clear next step"]), "objection library (course)", now)) or 0
+                      (t, m, obj, prompt, json.dumps(["Acknowledge without agreeing", "Ask one question that isolates it", "No price in writing; no guarantee", "End with a clear next step"]), "objection practice library", now)) or 0
     from . import sales_line   # role-play drills graded on the sales-call method principles (sales_line.py)
     for key, prompt in sales_line.DRILLS:
         n += db.x("INSERT OR IGNORE INTO drill_cards(tenant,member,objection,prompt,answer_rules,source,due) VALUES(?,?,?,?,?,?,?)",

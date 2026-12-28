@@ -337,10 +337,10 @@ def run(text, kind="auto", student=None, _started=None, source=None):
     _ex = ThreadPoolExecutor(1); deep_f = _ex.submit(_ctx_runner(), deep_review.work, text, rub["label"], ev_all, ctx_line); _ex.shutdown(wait=False)
     try:
         sysmsg = tools.persona() + (
-            "\nYou are the Work Reviewer. Audit the student's asset ONLY against the rubric criteria, using the course EVIDENCE passages as the rules. "
+            "\nYou are the Work Reviewer. Audit the student's asset ONLY against the rubric criteria, using the review rules. For a full video pitch, use 5-15 minutes throughout. "
             "Judge it as the thing it is: never steer it towards a webinar, VSL or other funnel type the asset doesn't mention. "
-            "For each criterion: score 0-10, quote the weak part of the asset, give an EXACT fix (rewritten line(s) the student can paste), and cite evidence refs like [E3]. "
-            "If the evidence doesn't actually support a criterion, say 'course material thin here' and score conservatively. Never invent results, testimonials or prices; a fix must never imply proof the student didn't supply: leave that claim out (no [placeholders], no [First Name]). "
+            "For each criterion: score 0-10, quote the weak part of the asset, give an EXACT fix (rewritten line(s) the student can paste), and put references only in refs. "
+            "If the evidence doesn't actually support a criterion, say 'limited evidence here' and score conservatively. Never invent results, testimonials or prices; a fix must never imply proof the student didn't supply: leave that claim out (no [placeholders], no [First Name]). "
             "Never give the reader or the student's client a situation the asset doesn't state (a job, children, a partner, money trouble, health, a backstory): use only the asset's own words. Be strict: generic hooks ('business owner who wants growth') score 4 or below. "
             "no pricing or fee wording in fixes. Return JSON: {\"criteria\":[{\"key\":..,\"score\":0-10,\"issue\":..,\"quote\":..,\"fix\":..,\"refs\":[\"E1\"]}],"
             "\"summary\":\"2-3 sentences\",\"top_fixes\":[\"3 most important fixes, each with [E#]\"],\"rewrite\":\"improved version of the first 1-3 lines/hook\"}" + (_lo.RULES if opener else ""))
@@ -444,6 +444,9 @@ def run(text, kind="auto", student=None, _started=None, source=None):
         marker = grounded_marker(labs) if labs else ""
         # v6 P1-13: kept on the run record only (programme_refs below); the review the member reads never names a lesson
     except Exception: marker = ""
+    from .. import member_face
+    ans, deep, summary, top_fixes, rewrite, lf, crit_out = member_face.clean_draft(
+        [ans,deep,summary,top_fixes,rewrite,lf,crit_out], text, video=kind=="loom_transcript")
     return r.finish({"answer": ans, "deep": deep, "type": kind, "type_label": rub["label"], "score": total, "blocked": blocked, "formula":
                      "score = weighted average of the scores (0-10) of the criteria the work shows evidence for, x 10; criteria not shown are left "
                      "out; no score when under half can be checked; any blocked claim caps it at " + str(critique.BLOCK_CAP),

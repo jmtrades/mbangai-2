@@ -21,12 +21,12 @@ from .runtime import scrub
 
 FULL = {"webinar", "ads"}
 FILES = DATA_DIR / "deliverable_files"
-STYLE = ("STYLE (match the programme's coaching structure): direct and plain-spoken; make a claim, give the reason, give a concrete example, "
-         "check in with a short 'right?' now and then, then give the move. Short punchy lines. Use the programme's own frameworks only when they "
+STYLE = ("STYLE (match the coaching structure): direct and plain-spoken; make a claim, give the reason, give a concrete example, "
+         "check in with a short 'right?' now and then, then give the move. Short punchy lines. Use the existing frameworks only when they "
          "appear in the SOURCES, with [S#]. If THEIR BUSINESS gives a name, niche, offer, price or tone, write for exactly that business in that tone. ")
 RULES = ("RULES: never invent results, testimonials, client names, income claims, guarantees or statistics; use placeholders like [client result], "
          "[your proof], [price], [real deadline]. No fake scarcity or false urgency (never 'limited spots', 'spots filling', 'before spots fill', 'only N left'). "
-         "Describe the offer ONLY with what THEIR BUSINESS gives: never invent a programme length (weeks, months), a session cadence, templates, checklists, community or bonuses. "
+         "Describe the offer ONLY with what THEIR BUSINESS gives: never invent an offer length (weeks, months), a session cadence, templates, checklists, community or bonuses. "
          "Do not speak as MBang or any real person; the presenter is "
          "[your name]. British spelling. Cite [S#] only for lines that come from the SOURCES. ")
 
@@ -194,8 +194,23 @@ def _ad_md(a):
         "**Creative brief:** " + "; ".join(f"{k.replace('_', ' ')}: {v}" for k, v in cb.items() if k != "image_prompt" and v),
         (f"\n**Image prompt:** {cb.get('image_prompt')}" if cb.get("image_prompt") else ""), ""] if x is not None)
 
+def timeline(v):
+    shots = [s for s in v.get("shots") or [] if isinstance(s,dict)]
+    match = re.search(r"\d+",str(v.get("length_s") or 30))
+    length = int(match[0]) if match and int(match[0]) else 30
+    start = 0
+    for i,s in enumerate(shots,1):
+        times = re.findall(r"\d+(?:\.\d+)?",str(s.get("t","")))
+        end = float(times[-1]) if len(times)==2 else 0
+        if not start < end < length: end = start+(length-start)/(len(shots)-i+1)
+        if i==len(shots): end = length
+        s["t"] = f"{start:g}-{end:g}s"
+        start = end
+
+
 def _video_md(v):
     if not isinstance(v, dict): return ""
+    timeline(v)
     rows = ["| Time | Shot | On screen | Voiceover |", "|---|---|---|---|"] + [
         f"| {s.get('t', '')} | {s.get('shot', '')} | {s.get('on_screen', '')} | {s.get('vo', '')} |".replace("\n", " ") for s in (v.get("shots") or []) if isinstance(s, dict)]
     return f"### Video ad: {v.get('title') or 'Script'} ({v.get('length_s') or '30'}s)\n\n" + "\n".join(rows) + f"\n\n**Caption:** {v.get('caption') or ''}\n"

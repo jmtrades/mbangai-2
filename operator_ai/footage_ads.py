@@ -361,7 +361,7 @@ def filming_script(profile=None, angle="mistake"):
     p = profile or {}
     angle = angle if angle in ANGLES else "mistake"
     who = str(p.get("avatar") or "people you help")[:60]; result = str(p.get("result") or "get results")[:60]
-    topic = str(p.get("niche") or p.get("offer") or "this")[:50]; offer = str(p.get("offer") or "my programme")[:80]
+    topic = str(p.get("niche") or p.get("offer") or "this")[:50]; offer = str(p.get("offer") or "my offer")[:80]
     pain = str(p.get("pain") or "the same thing keeps going wrong")[:80]
     title, brief = ANGLES[angle]; title = title.format(who=who, result=result, topic=topic)
     # Shot directions need no invented testimony, claims or placeholders.

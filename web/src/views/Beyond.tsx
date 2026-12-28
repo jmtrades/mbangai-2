@@ -32,7 +32,7 @@ export default function Beyond(_: { me: Me; go: (k: string) => void }) {
   const cur = FEATURES.find((f) => f[0] === tab) ?? FEATURES[0];
   return (
     <>
-      <PageHeader title="Growth lab" subtitle="Thirteen tools beyond the original spec, on your own data: lead tracker, send log, Skool log, your calls and your knowledge base. Rules only; drafts wait in the approval queue." actions={<LiveBadge />} />
+      <PageHeader title="Growth lab" subtitle="Extra tools on your own data include a lead tracker, send log, community log, calls and saved material. Drafts wait in the approval queue." actions={<LiveBadge />} />
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
         <nav aria-label="Growth lab tools" className="flex gap-1 overflow-x-auto border-b border-rule pb-2 lg:border-b-0 lg:border-r lg:pr-3 lg:pb-0 lg:sticky lg:top-6 lg:grid lg:gap-0.5">
           {FEATURES.map(([k, l], i) => (

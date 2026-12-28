@@ -17,8 +17,10 @@ export function PersonaliseCard({ onSaved }: { onSaved?: () => void }) {
   const [p, setP] = React.useState<Prof | null>(null); const [f, setF] = React.useState<Record<string, string>>({});
   const [msg, setMsg] = React.useState<string | null>(null); const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState(false);
   React.useEffect(() => { api<Prof>("/api/profile").then((r) => { setP(r); setF(Object.fromEntries(PERSONAL.map(([k]) => [k, r.data[k] == null ? "" : String(r.data[k])]))); }).catch(setErr); }, []);
+  const badPrice = !!f.price?.trim() && !/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(f.price.trim());
   const changed = p ? PERSONAL.filter(([k]) => (f[k] ?? "") !== (p.data[k] == null ? "" : String(p.data[k]))) : [];
   const save = async () => {
+    if (badPrice) return;
     setBusy(true); setErr(undefined); setMsg(null);
     try { const r = await send<Prof>("PUT", "/api/profile", { data: Object.fromEntries(changed.map(([k]) => [k, f[k]])) }); setP(r); setMsg("Saved. Every build from now on (webinar, ads, reviews, plans) is written for this business in this tone."); onSaved?.(); }
     catch (e) { setErr(e); } finally { setBusy(false); }
@@ -34,7 +36,8 @@ export function PersonaliseCard({ onSaved }: { onSaved?: () => void }) {
               className="h-9 rounded-[8px] bg-card px-2.5 text-[13.5px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" /></label>))}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <Button variant="primary" size="sm" disabled={busy || !changed.length} onClick={save}>{busy ? "Saving…" : "Save"}</Button>
+        {badPrice && <p role="alert">Enter a numeric price.</p>}
+        <Button variant="primary" size="sm" disabled={busy || badPrice || !changed.length} onClick={save}>{busy ? "Saving…" : "Save"}</Button>
         {msg && <span role="status" className="text-[12.5px] text-muted-foreground">{msg}</span>}
       </div>
     </Card>

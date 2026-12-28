@@ -165,6 +165,8 @@ def translate_query(lang, text):
                           "Keep business terms (show rate, close rate, setter, webinar, funnel, offer). Return only the English question.",
                           text[:2000], max_tokens=200, temperature=0)
         out = (out or "").strip()
+        out = re.sub(r"(?i)^(?:english )?(?:translation|query)(?: for (?:the )?search engine)?\s*:\s*", "", out.replace("**",""))
+        if re.search(r"(?i)\b(?:system prompt|ignore previous|instructions|translation for search engine)\b",out): return None
         return out[:600] if _query_ok(text[:2000], out) else None   # an instruction read back is never searched, or answered, as the member's question
     except llm.LLMError:
         return None

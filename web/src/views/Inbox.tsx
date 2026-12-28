@@ -51,7 +51,7 @@ export default function Inbox({ me, go }: { me: Me; go: (k: string) => void }) {
             {!me.tenant && <WidgetCard onSent={box.reload} />}
           </>}
           <Card>
-            <CardHeader title={ch ? `${chLabel}: going live` : "Going live"} subtitle="A channel sends for real only when all three are true." />
+            <CardHeader title={ch ? `${chLabel}: going live` : "Going live"} subtitle="A channel sends for real only when it is connected, live sending is switched on, and you approve each message." />
             <ul className="grid gap-2 text-[12.5px]">{live.map(([k, v]) => <li key={k} className="grid gap-1 border-b border-border pb-2 last:border-0">
               <span className="flex justify-between"><span>{v.label}</span><Badge tone={v.live ? "ok" : "neutral"}>{v.live ? "live" : "practice"}</Badge></span>
               {!v.live && <GoLive>{v.reasons.join("; ")}</GoLive>}</li>)}</ul>

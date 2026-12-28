@@ -130,7 +130,10 @@ def member(request: Request, u=Depends(browser_user)):
 # ------------------------------------------------------------------ read
 @router.get(P + "/capabilities")
 def capabilities(u=Depends(R("member_browser"))):
-    return {"capabilities": bsn.capabilities(), "states": list(bsn.STATES), "transitions": {k: sorted(v) for k, v in bsn.TRANSITIONS.items()},
+    caps = bsn.capabilities()
+    if u.get("role") != "owner":
+        caps["native_desktop_apps"] = {"state":caps.get("native_desktop_apps",{}).get("state","unverified"), "why":"Desktop availability depends on your workspace."}
+    return {"capabilities": caps, "states": list(bsn.STATES), "transitions": {k: sorted(v) for k, v in bsn.TRANSITIONS.items()},
             "runtimes": ["browser", "desktop"], "viewer_token_ttl_s": va.VIEW_TTL_S, "lease_s": bsn.LEASE_S}
 
 

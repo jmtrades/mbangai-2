@@ -92,17 +92,16 @@ export const neutralFor = (s: string | undefined | null, owner: boolean, sources
 
 // Stored drafts may contain a legacy status as the first line of the answer.
 export function draftText(text: string, legacyLabel: string) {
-  const start = (text || "").trimStart();
+  const start = (text || "").trimStart().replace(/^(?:\*\*|_)?built[- ]in version(?: \(no AI (?:used, )?no credits\))?[._* ]*/i, "");
+  if (start !== (text || "").trimStart()) return start;
   for (const label of [legacyLabel, "_" + legacyLabel + "._", "**" + legacyLabel + "**"]) {
     if (start.startsWith(label)) return start.slice(label.length).replace(/^\.?\s*/, "");
   }
   return text;
 }
 
-export function offlineStatus(label: string) {
-  return typeof label === "string" && label.startsWith("Built-in version")
-    ? "Draft without AI · no credits used"
-    : "Draft · no credits used";
+export function offlineStatus(_label: string) {
+  return "Draft · no AI credits used";
 }
 
 /** v5 P0-10: working notes about retrieval, citations or models are never drawn, whatever an older saved chat holds. */

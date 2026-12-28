@@ -238,7 +238,7 @@ export function ScheduleCard({ c }: { c: Any }) {
           className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3.5 py-1.5 text-[12.5px] font-medium text-background disabled:opacity-60">{busy === "run" ? <Loader2 size={13} className="animate-spin" /> : <Zap size={13} />}Run now</button>
         <button type="button" disabled={!!busy} onClick={() => act("pause", () => send("PATCH", `${ASK_API}/agent/schedules/${s.id}`, { active: !s.active }))}
           className="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-[12.5px] disabled:opacity-60">{s.active ? <Pause size={13} /> : <Play size={13} />}{s.active ? "Pause" : "Resume"}</button>
-        <button type="button" disabled={!!busy} onClick={() => act("del", () => send("DELETE", `${ASK_API}/agent/schedules/${s.id}`))}
+        <button type="button" disabled={!!busy} onClick={() => window.confirm(`Delete schedule ${s.title}?`) && act("del", () => send("DELETE", `${ASK_API}/agent/schedules/${s.id}`))}
           className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12.5px] text-muted-foreground hover:text-foreground disabled:opacity-60"><Trash2 size={13} />Delete</button>
         {s.thread_id && <a href={`#/agent?t=${s.thread_id}`} className="ml-auto text-[12.5px] text-muted-foreground hover:text-foreground">Open its chat →</a>}
       </div>
@@ -508,7 +508,7 @@ export function AssistantCard({ c, onReply }: { c: Any; onReply?: (t: string) =>
     try { const r = (await send("PATCH", `${ASK_API}/agent/assistants/${a.id}`, { name: nm })) as Helper; setA(r); setEdit(false); }
     catch (e) { setNote(e instanceof ApiError ? e.message : "That didn't save. Try again in a moment."); }
   };
-  const del = async () => { try { await send("DELETE", `${ASK_API}/agent/assistants/${a.id}`); setA(null); } catch { setNote("That didn't go through. Try again in a moment."); } };
+  const del = async () => { if (!window.confirm(`Delete assistant ${a.name}?`)) return; try { await send("DELETE", `${ASK_API}/agent/assistants/${a.id}`); setA(null); } catch { setNote("That didn't go through. Try again in a moment."); } };
   return (
     <div className={shell}>
       <div className="flex items-start justify-between gap-3">

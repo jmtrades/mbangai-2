@@ -479,6 +479,11 @@ def _compose(data, stills, refs, names=(), asked=""):
             continue
         reading = stills[i]
         detail = _detail(row.get("detail"), i, stills)
+        if re.search(r"(?i)\b(?:exact|headline|price|duration|ctr|cpl|show rate|transcribe|extract)\b",asked):
+            visible = re.split(r"(?i)TEXT ON IMAGE\s*:?",reading)[-1].strip()
+            visible = re.split(r"(?m)^\s*(?:LAYOUT|VISUALS|DESIGN|OBJECTS|COLOURS)\s*:",visible)[0]
+            visible = untrusted.strip_directives(visible).strip()
+            if visible: detail = visible
         if not detail:
             continue
         changes = row.get("changes")

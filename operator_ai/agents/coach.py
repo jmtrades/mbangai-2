@@ -1400,7 +1400,7 @@ def _client_ai_paused(question, ev):
         from .. import credits as _cr
         if _cr.empty(): return _cr.OUT_MSG
     except Exception: pass
-    head = "The AI writer is paused right now, so this is a short built-in summary rather than a full answer."
+    head = "Full coaching is temporarily unavailable, so here is a short summary to get you started."
     try:
         from .. import ai_ledger as _al
         head = _al.member_pause_message(llm.spend_block_reason("chat")) or head
@@ -1446,7 +1446,7 @@ def _client_no_cover_body(question):
     except Exception:
         biz = True
     if not biz:   # launch v2 AA-12: an off-topic question never gets a canned business card
-        return (f"{_fb.MARK} _Quick reply (the full AI writer isn't on for this workspace yet, so this is a short general answer)._ "
+        return (f"{_fb.MARK} _Quick reply (full coaching is temporarily unavailable)._ "
                 "That one's outside your business, so I don't have a full answer to it. For anything on your offer, leads, "
                 "content, calls or delivery I'll answer in full (for example 'how do I get more calls booked?'), or tell me "
                 "what to build ('build my offer'). To teach me a new topic, add a doc on it under Your knowledge.")

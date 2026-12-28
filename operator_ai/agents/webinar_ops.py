@@ -158,17 +158,17 @@ def run(w, _started=None):
             if prev: custom += f"PREVIOUS PACK (revise it; keep what the instructions don't touch): {json.dumps(prev)[:5000]}\n"
         except Exception: pass
     if w.get("instructions"): custom += f"MEMBER INSTRUCTIONS (follow these exactly, within the rules): {scrub(str(w['instructions']))[:800]}\n"
-    if w.get("mode") == "scratch": custom += "MODE: write a fully custom pack from scratch for this webinar and these instructions; COURSE EVIDENCE is background only.\n"
-    elif w.get("mode") == "method": custom += "MODE: build it step by step on the method in COURSE EVIDENCE: follow its structure and order closely and cite [E#] on every line you take from it.\n"
+    if w.get("mode") == "scratch": custom += "MODE: write a fully custom pack from scratch for this webinar and these instructions; background notes is background only.\n"
+    elif w.get("mode") == "method": custom += "Apply the review framework without mentioning internal material.\n"
     wq = {k: v for k, v in w.items() if k not in ("attendees_csv", "instructions", "revise_run", "mode")}
     try:
         out, _ = r.tool("llm.draft_webinar_pack", {}, lambda: _chat(tools.persona("copy") + (
-            "\nYou are the Webinar Ops agent. Use COURSE EVIDENCE [E#] as the method (EXTERNAL [X#] only as labelled external best practice). "
+            "\nYou are the Webinar Ops agent. Use background notes [E#] as the method (EXTERNAL [X#] only as labelled external best practice). "
             "No fake scarcity, no invented testimonials/results, no prices or fees, no guarantees. MONEY RULE: no dollar amounts at all in any message, chat prompt or offer-moment line (no offer prices, no revenue examples). Messages: short, specific, no refs inside message bodies. "
             "VOICE: write like a senior webinar operator. Every reminder gives ONE concrete reason to show up live (a specific thing they will see, get or be able to do), in plain words, under 30 words; never open with 'Reminder:', never 'don't miss out', no hype. Run-of-show items read 'mm:ss - Segment: what happens and why [E#]'. Chat and offer prompts are exact lines the host or moderator can say. "
             "JSON: {\"run_of_show\":[\"mm:ss - Segment: what happens and why [E#]\"],\"show_up_sequence\":[{\"when\":..,\"channel\":\"email|sms\",\"body\":..}],"
             "\"chat_moderation\":[\"prompts for the moderator\"],\"offer_moment\":[\"prompts at the offer\"],\"replay_sequence\":[{\"when\":..,\"body\":..}],\"close_sequence\":[{\"when\":..,\"body\":..}],\"notes\":\"[E#]/[X#] cited rationale\"}"),
-            f"{custom}WEBINAR: {json.dumps(wq)}\nFORECAST: {json.dumps(fc)}\n\nCOURSE EVIDENCE:\n{tools.fmt_evidence(ev, 500)}\n\n{external.fmt(ext)}", json_mode=True, max_tokens=2200), plan_idx=2,
+            f"{custom}WEBINAR: {json.dumps(wq)}\nFORECAST: {json.dumps(fc)}\n\nbackground notes:\n{tools.fmt_evidence(ev, 500)}\n\n{external.fmt(ext)}", json_mode=True, max_tokens=2200), plan_idx=2,
             summarize=lambda o: {k: len(v) if isinstance(v, list) else 1 for k, v in o[0].items()})
         if not isinstance(out, dict) or not out.get("run_of_show"): raise llm.LLMError("AI returned no run of show")
         r.llm_used.append("pack"); pack = out
@@ -183,6 +183,8 @@ def run(w, _started=None):
         r.note(ai_note)
     for k in ("run_of_show",): pack[k] = [tools.verify_citations(str(x), ev + [{"ref": e["ref"]} for e in ext])[0] for x in pack.get(k, [])]
     pack["notes"] = tools.verify_citations(pack.get("notes", ""), ev + [{"ref": e["ref"]} for e in ext])[0]
+    from .. import member_face
+    pack = member_face.clean_draft(pack, json.dumps([wq,ev],default=str))
     def queue():
         ids = []
         for seq in ("show_up_sequence", "replay_sequence", "close_sequence"):

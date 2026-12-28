@@ -176,7 +176,7 @@ def test_quoted_copy_for_the_member_keeps_their_first_person():
     from operator_ai import voice_style as v
     out = v.depersonalise('Use something like: "I built a simple 6-week course that walks you through designing your garden in 6 weeks."')
     assert '"I built a simple 6-week course' in out and "the programme built" not in out
-    assert "the programme" in v.depersonalise("I built my agency to 40 clients in a year.")
+    assert "the approach" in v.depersonalise("I built my agency to 40 clients in a year.")
 
 
 def test_stale_sqlite_file_is_named_when_tests_fail(monkeypatch):

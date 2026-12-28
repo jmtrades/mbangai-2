@@ -98,14 +98,14 @@ def scoped(rows, client_id=None):
     ids = [r["id"] for r in rows]
     marks = ",".join("?" for _ in ids)
     scopes = {}
-    for r in db.q(f"SELECT DISTINCT thread_id, json_extract(meta, '$.chat_client') AS cid FROM messages WHERE thread_id IN ({marks}) AND json_valid(meta) AND json_extract(meta,'$.chat_client') IS NOT NULL", ids):
-        scopes.setdefault(r["thread_id"], set()).add(r["cid"])
+    for r in db.q(f"SELECT DISTINCT thread_id, coalesce(json_extract(meta,'$.chat_client'),json_extract(meta,'$.client_id'),json_extract(meta,'$.for_client')) AS cid FROM messages WHERE thread_id IN ({marks}) AND json_valid(meta) AND cid IS NOT NULL", ids):
+        if r["cid"]: scopes.setdefault(r["thread_id"], set()).add(str(r["cid"]))
     from . import settings
     settings._init()
     for r in db.q(f"SELECT k,v FROM settings WHERE k IN ({marks})", ["agent_for_client:"+str(i) for i in ids]):
         cid = json.loads(r["v"])
-        if cid: scopes.setdefault(int(r["k"].split(":")[-1]),set()).add(cid)
-    return [r for r in rows if scopes.get(r["id"],set()) == ({client_id} if client_id else set())]
+        if cid: scopes.setdefault(int(r["k"].split(":")[-1]),set()).add(str(cid))
+    return [r for r in rows if scopes.get(r["id"],set()) == ({str(client_id)} if client_id else set())]
 
 
 def list_threads(user, project=None, q=""):

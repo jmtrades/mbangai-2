@@ -78,7 +78,7 @@ export function SupportDock({ page }: { page?: string }) {
     <>
       {/* QA audit D27: on a phone the button is the icon alone (the words stay for screen readers), so it covers a 44px corner, not a strip of the page */}
       <button type="button" data-stuck-button onClick={() => setOpen((o) => !o)} aria-expanded={open}
-        aria-label={mine?.unseen ? `Help AI: ${mine.unseen} new replies` : "Help AI: ask the support assistant"} className="fixed right-3 bottom-3 z-40 flex items-center justify-center gap-2 rounded-full bg-foreground px-4 py-2 text-[13.5px] font-semibold text-background shadow-lg hover:opacity-90 sm:right-4 sm:bottom-4">
+        aria-label={mine?.unseen ? `Help AI: ${mine.unseen} new replies` : "Help AI: ask the support assistant"} className="fixed right-3 bottom-3 max-sm:bottom-[calc(9rem+env(safe-area-inset-bottom))] z-40 flex items-center justify-center gap-2 rounded-full bg-foreground px-4 py-2 text-[13.5px] font-semibold text-background shadow-lg hover:opacity-90 sm:right-4 sm:bottom-4">
         <Bot size={16} aria-hidden /> <span className="max-sm:sr-only">Help AI</span>{mine?.unseen ? <span data-support-unseen><Badge tone="ok">{mine.unseen} new</Badge></span> : null}
       </button>
       {open && (
@@ -115,7 +115,7 @@ export function OwnerHelpDock() {
   return (
     <>
       <button type="button" data-help-ai onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Help AI: ask the support assistant"
-        className="fixed right-3 bottom-3 z-40 flex items-center justify-center gap-2 rounded-full bg-foreground px-4 py-2 text-[13.5px] font-semibold text-background shadow-lg hover:opacity-90 sm:right-4 sm:bottom-4">
+        className="fixed right-3 bottom-3 max-sm:bottom-[calc(9rem+env(safe-area-inset-bottom))] z-40 flex items-center justify-center gap-2 rounded-full bg-foreground px-4 py-2 text-[13.5px] font-semibold text-background shadow-lg hover:opacity-90 sm:right-4 sm:bottom-4">
         <Bot size={16} aria-hidden /> <span className="max-sm:sr-only">Help AI</span>
       </button>
       {open && (

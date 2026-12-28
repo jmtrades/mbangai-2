@@ -5150,11 +5150,13 @@ def run_turn(tid, mid, user, text):
     from .agents import reviewer as _rvs
     try:
         # PR 61 B1: this chat's currency, words, prices and names end with the turn; the next one on this thread starts without them
-        with ctx_scope.scoped(member_context.THREAD_CURRENCY, member_context.THREAD_SAID, _sgs.MEMBER_TEXT, member_data_guard.KEEP, member_data_guard.QUOTED, _ogs.PROFILE, _cct.WORKED, _rvs.ASK, _fbs.KEEP_SLOTS, _csps.OTHERS, _cpf.OFFER):
+        from . import browse as _shot_capture
+        with ctx_scope.scoped(_shot_capture.SHOT_OWNER, member_context.PRIVATE_TURN, member_context.THREAD_CURRENCY, member_context.THREAD_SAID, _sgs.MEMBER_TEXT, member_data_guard.KEEP, member_data_guard.QUOTED, _ogs.PROFILE, _cct.WORKED, _rvs.ASK, _fbs.KEEP_SLOTS, _csps.OTHERS, _cpf.OFFER):
             member_context.THREAD_CURRENCY.set(""); member_context.THREAD_SAID.set(())
             from . import member_face
             proof.subjects = member_face.subjects(text)
             proof.member_input(text, current=True)
+            _shot_capture.SHOT_OWNER.set(user["username"])
             return _run_turn(tid, mid, user, text)
     finally:
         offer_scope.CURRENT.reset(brief_token)
@@ -5168,6 +5170,8 @@ def run_turn(tid, mid, user, text):
         _mgq.QUIET.reset(_quiet_tok)
 
 def _run_turn(tid, mid, user, text):
+    from . import chat_capture
+    member_context.PRIVATE_TURN.set(chat_capture.private(tid, text))
     turn = _live_for(tid, mid) or Turn(tid, mid, user); turn.user_text = text
     try:   # QA batch 1: the router reads the ask without the greeting / sign-off ("hey, ... cheers"); the member's words stay on the turn
         from . import question_gate as _qg0
@@ -5330,15 +5334,17 @@ def _run_turn(tid, mid, user, text):
             from . import chat_capture as facts
             cid = member_context.FOR_CLIENT.get()
             goal = facts.GOAL.match(text)
-            if goal and not cid:
+            if goal and not cid and not member_context.PRIVATE_TURN.get():
                 text = "Remember: my " + goal[1] + " is to " + goal[2]
                 turn.user_text = text
+                if re.search(r"(?i)\b90[ -]days?\b",goal[2]):
+                    turn.goal_90d = goal[2]
             if not scope and not getattr(turn, "discard_context", False):
-                reply = facts.recall(user, text, cid)
+                reply = None if member_context.PRIVATE_TURN.get() else facts.recall(user, text, cid)
                 if reply:
                     turn.say(reply, pace=False)
                     return turn.finish()
-                if re.match(r"(?i)^(?:actually,? )?(?:my|our|we|I)\b", text):
+                if not member_context.PRIVATE_TURN.get() and any(facts.clauses(text)):
                     saved = facts.capture(turn, user, text, cid)
                     if saved:
                         turn.captured_keys = set(saved)
@@ -5657,7 +5663,7 @@ def _run_turn(tid, mid, user, text):
         _ppa = None if (_answering or _pe_ask or _rv_ask or _cq or _launch) else _priced_page_action(text)   # C-12: 'build me a sales page' in a paying workspace = the priced build, quoted first
         if _ppa == "webinar_build" and webinarrun.chat_turn(turn, tid, user, text, force=True): return turn.finish()
         if _ppa == "funnel_build" and not _chal_ask and vslfunnel.chat_turn(turn, tid, user, text, force=True): return turn.finish()
-        if not scope and not member_context.FOR_CLIENT.get() and agent_lead.context_only(text):   # 'my niche is…, my goal is…': saved by member_memory.after_turn; just acknowledge
+        if not scope and not member_context.FOR_CLIENT.get() and not member_context.PRIVATE_TURN.get() and agent_lead.context_only(text):   # 'my niche is…, my goal is…': saved by member_memory.after_turn; just acknowledge
             from . import member_memory
             got = member_memory.extract(text)
             turn.emit({"t": "card", "kind": "memory", "title": "Saved to your memory", "items": [member_memory.echo(x[1]) for x in got]})
@@ -5734,10 +5740,20 @@ def _run_turn(tid, mid, user, text):
         if not do_here and REMEMBER.match(text) and not getattr(turn, "att_kinds", None):
             from . import memory_facts
             fact, follow = memory_facts.cut(text)
-            if re.match(r"(?i)^(?:also|then)\s+", follow) and REMEMBER.match(fact) and _memory_turn(turn, fact, user):
+            if follow and REMEMBER.match(fact) and _memory_turn(turn, fact, user):
                 turn.say("\n\n", pace=False)
                 text = re.sub(r"(?i)^(?:also|then)\s+", "", follow)
                 turn.raw_text = turn.user_text = text
+                from . import llm as _writer, intent_gate as _intent
+                if not _writer.available():
+                    if re.search(r"(?i)\bwhat should I focus on\b",text) and "monday" in text.lower():
+                        turn.say(_intent.respond(text,tid))
+                        return turn.finish()
+                    count = re.match(r"(?i)(?:write|draft|give)(?: me)? ([1-3]) follow[- ]?ups?\b",text)
+                    if count:
+                        from .short_advice import numbered
+                        turn.say(numbered(["Is this still a priority for you?", "Would a short example help you decide?", "Shall I close this out for now?"][:int(count[1])]))
+                        return turn.finish()
         mem = None if do_here else _memory_turn(turn, text, user)
         if mem: return turn.finish()
         if do_here or named_play:   # straight to the planner (it builds the closest skill); the office shortcuts misread these as status questions
@@ -6009,7 +6025,7 @@ def member_memory_secret(t):
 def _memory_turn(turn, text, user):
     """'remember …' / 'forget …' / 'what do you know about my business' are answered straight from the user's private memory."""
     from . import agent_memory
-    if len(text) > 700 or "[Attached " in text: return False
+    if member_context.PRIVATE_TURN.get() or len(text) > 700 or "[Attached " in text: return False
     from . import memory_facts as _mf, remember_ask
     whole = text; text, later = _mf.cut(text) if REMEMBER.match(text) else (text, "")   # item 7: "just confirm you saved it" is for the assistant, never part of the fact
     if len(text) > 320: return False
@@ -6048,6 +6064,11 @@ def _memory_turn(turn, text, user):
             _client_card(turn, user, got.client)
             turn.say(f"Got it. Saved for {got.client}: {got.lines[0]}. I'll use it whenever you mention them." + later); return True
         f = got.text
+        if getattr(turn,"goal_90d",None) and any(turn.goal_90d.rstrip(".") in row["text"] for row in _mm.list_(user["username"],["goal"])):
+            from . import workers
+            workers.put_profile(user["username"], {"goal_90d":turn.goal_90d}, user["username"], demo=bool(user.get("demo")))
+            turn.say("Saved your 90-day goal. Target: " + re.sub(r"(?i)\s+(?:in|within|over) 90 days?\b", "", turn.goal_90d), facts=f)
+            return True
         turn.emit({"t": "card", "kind": "memory", "items": [_mm.echo(x["fact"]) for x in _mf.own(agent_memory.items(user["username"]))][-12:], "added": _mm.echo(f)})
         if _mm.echo(f) == _mm.SAVED_ONLY: turn.say("Got it, that's saved. It goes into everything I build for you from now on, in every chat." + later); return True
         shown = re.sub(r"\b(?:my|our)\b", "your", re.sub(r"\bI(?:'m| am)\b", "you're", re.sub(r"\b(?:I|we)\b", "you", _mm.echo(f))), flags=re.I)   # echo it back in second person

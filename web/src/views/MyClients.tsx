@@ -89,7 +89,7 @@ export default function MyClients(_: { me: Me; go: (k: string) => void }) {
   const [research, setResearch] = React.useState(true);
   const [adding, setAdding] = React.useState(false);
   const add = async () => {
-    if (adding || !name.trim()) return;
+    if (adding || !name.trim() || !validSite(site)) return;
     setAdding(true); setErr(undefined); setNote("");
     try {
       const r = await api<{ created: boolean; client: Client }>(`${ASK_API}/clients`, { name: name.trim(), website: site.trim() || undefined, research });
@@ -115,7 +115,8 @@ export default function MyClients(_: { me: Me; go: (k: string) => void }) {
         <form onSubmit={(e) => { e.preventDefault(); add(); }} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <Field label="Client name or creator"><Input ref={nameRef} maxLength={80} disabled={adding} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Harbour Dental" /></Field>
           <Field label="Website or public profile (optional)"><Input disabled={adding} maxLength={300} value={site} onChange={(e) => setSite(e.target.value)} placeholder="https://" /></Field>
-          <Button type="submit" disabled={adding || !name.trim()}>{adding ? "Adding…" : "Add client"}</Button>
+          {!validSite(site) && <p role="alert">Enter a website such as https://demo.example.invalid.</p>}
+          <Button type="submit" disabled={adding || !name.trim() || !validSite(site)}>{adding ? "Adding…" : "Add client"}</Button>
           <label className="flex items-start gap-2 pr-8 text-sm text-muted-foreground sm:col-span-3 sm:pr-0">
             <input className="mt-1" type="checkbox" checked={research} onChange={(e) => setResearch(e.target.checked)} />
             Research public pages automatically. I’ll review matches before using them.
@@ -250,4 +251,8 @@ function ClientCard({ c, canMakeAds, onChange }: { c: Client; canMakeAds: boolea
       </div>
     </Card>
   );
+}
+
+function validSite(value:string) {
+  return !value.trim() || /^(?:https?:\/\/)?(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:[/?#][^\s]*)?$/i.test(value.trim());
 }

@@ -14,7 +14,7 @@ _PARTS = tuple(re.compile(p, re.S) for p in (
     r"\[(?:rewrite|cut|slot|add proof)\b[^\]]*(?:\]|\Z)"))
 _FROM_HERE = re.compile(
     r"\s*(?:Strict rules:|Earlier in this chat|Apply this ONLY to|Apply this to the ad the member|\\?\(Write this for my high-ticket business|SAVED BUSINESS INFO|\[Attached |"
-    r"Rewrite it as a completely fresh, fully custom version for my business|Rebuild it step by step on the programme['\u2019]s method|Label every rate['\u2019]s denominator|"
+    r"Use the proven approach|Rewrite it as a completely fresh, fully custom version for my business|(?:Rebuild|Build) it step by step on the programme['\u2019]s method|Label every rate['\u2019]s denominator|"
     r"Review the following measured figures|Method layer:|Enrichment layer:|Real in-app numbers for the last|This report is for the client ).*", re.S)
 _PRIVATE = re.compile(r"\boperator brain \S+ job \S+|\b(?:ads_library|ref_sales_line)\b|/api/[^\s)]+|(?:[A-Z][\w&' -]{2,40}\s*)?\u00b7\s*reference\s+\d+|\[?\bS\d{1,2}\]?\s*\u00b7")
 _OWNER_ASKED = re.compile(r"The owner asked:\s*")

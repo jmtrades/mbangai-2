@@ -46,7 +46,7 @@ export default function Actions({ go }: { me: Me; go: (k: string) => void }) {
       </div>
       <div className={cn("grid grid-cols-1 items-start gap-4", tab === "ads" && "xl:grid-cols-[minmax(0,1fr)_400px]")}>
         <Card className="overflow-hidden p-0">
-          <div className="px-5 pt-5"><CardHeader title={tab === "ads" ? "Ad changes" : "CRM updates"} subtitle={tab === "ads" ? "Builds start paused at zero budget; going live takes your tap" : "Contacts and tasks the Sales Agent wrote after scoring a lead"} /></div>
+          <div className="px-5 pt-5"><CardHeader title={tab === "ads" ? "Ad changes" : "CRM updates"} subtitle={tab === "ads" ? "Builds start paused at zero budget; going live takes your tap" : "Scoring updates practice contacts immediately. Live CRM changes wait for approval."} /></div>
           {acts.loading && !acts.data ? <div className="p-5"><Skeleton className="h-72" /></div> : list.length === 0 ? <div className="p-5"><Empty title="No changes yet" /></div> : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-left text-[13px]">

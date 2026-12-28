@@ -329,6 +329,11 @@ def v_end(sid: int, u=Depends(R("voice"))): return _e(channels.voice_end, sid, u
 # ---------- owner console ----------
 @router.get("/api/owner/personality")
 def get_pers(u=Depends(R("chat"))):
+    if u.get("role") != "owner":
+        from fastapi.responses import JSONResponse
+        from . import config
+        # Legacy callers still display the public brand on denial. No console settings are read.
+        return JSONResponse({"owner_display_name": config.PRODUCT_BRAND, "assistant_name": config.PRODUCT_BRAND}, status_code=403)
     from . import tenancy
     p = console.personality()
     # Final 3 Dec 1.2.4: the full voice instructions are the platform's own. A member workspace's owner gets the short view too:
@@ -536,6 +541,11 @@ def mini_lead(slug: str, request: Request, p: dict = Body(...)):
     try: return minis.capture(slug, p.get("visitor"), p.get("name"), p.get("email"), bool(p.get("consent")))
     except LookupError as e: raise HTTPException(404, str(e))
     except ValueError as e: raise HTTPException(400, str(e))
+@router.get("/mini")
+def missing_mini():
+    from fastapi.responses import HTMLResponse
+    return HTMLResponse("<p>No mini at this address.</p>")
+
 @router.get("/mini/{slug}", include_in_schema=False)
 def mini_page(slug: str, request: Request):
     _private_mini(slug, request)

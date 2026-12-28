@@ -9,7 +9,7 @@
 """
 import re
 
-_LABEL = {"meta_ads": "Meta Ads", "ghl": "CRM", "email_send": "Email", "sms_send": "SMS"}
+_LABEL = {"booking":"Calendar", "stripe_pay":"Stripe", "meta_ads": "Meta Ads", "ghl": "CRM", "email_send": "Email", "sms_send": "SMS"}
 _ADS_METRIC = re.compile(r"\b(?:roas|cpl|cpm|ctr|cpc|cpa|ad\s+spend|ad\s+performance|campaign\s+results?|ad\s+results?)\b", re.I)
 _ADS_WORD = re.compile(r"\b(?:meta\s+ads?|facebook\s+ads?|instagram\s+ads?|ad\s+account|ads?\s+manager|campaigns?)\b", re.I)
 _CRM_WORD = re.compile(r"\bcrm\b|\bpipeline\s+(?:numbers?|stats?|value|report|stages?)\b", re.I)
@@ -27,6 +27,10 @@ def live_sources(text):
     ads = _ADS_METRIC.search(t) or (_ADS_WORD.search(t) and re.search(r"\b(?:live|numbers?|results?|stats?|performance|perform\w*|spen[dt]|kill|doing)\b", t, re.I))
     if ads: need.append("meta_ads")
     if _CRM_WORD.search(t): need.append("ghl")
+    if re.search(r"(?i)\bstripe\b",t) and re.search(r"(?i)\b(?:payments?|revenue|charges?|sales)\b",t):
+        need.append("stripe_pay")
+        if re.search(r"(?i)\b(?:calendar|bookings?|booked|appointments?)\b",t): need.append("booking")
+        if len(need)==1: return []
     if not need: return []
     explicit = re.search(r"\b(?:live|real|actual|right\s+now|connected)\b", t, re.I) or len(need) > 1 \
         or re.search(r"\bwhich\b[^.?!\n]{0,30}\bcampaigns?\b[^.?!\n]{0,30}\b(?:kill|stop|pause|cut|scale|turn\s+off)\b", t, re.I)
@@ -154,6 +158,7 @@ def answer_live(turn, tid, user, text):
     parts = []
     if missing:
         what = "live ad results" if need == ["meta_ads"] else "live CRM numbers" if need == ["ghl"] else "live ad spend against pipeline results"
+        if "stripe_pay" in need: what = "those live figures"
         kill = " I can't tell you which campaign to stop without those figures." if re.search(r"\b(?:kill|stop|pause|cut|turn\s+off)\b", text or "", re.I) else ""
         it = "them" if len(missing) > 1 else "it"
         parts.append(" ".join(ok + missing) + f" So I can't pull {what}, and I won't estimate them." + kill

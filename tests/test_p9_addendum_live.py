@@ -81,7 +81,7 @@ def test_persona_no_longer_asks_for_story_placeholder():
 def test_ui_says_built_in_version_not_template_fallback():
     for f in ("web/src/components/Customise.tsx", "web/src/components/askbar.tsx", "web/src/components/BuildPanel.tsx", "web/src/views/WebinarOps.tsx"):
         s = (ROOT / f).read_text(encoding="utf-8")
-        assert "Template fallback" not in s and "Built-in version" in s, f
+        assert "Template fallback" not in s and "Draft · no AI credits used" in s, f
 
 
 # ------------------------------------------------------------------ L2: Get started > Your business updates the profile

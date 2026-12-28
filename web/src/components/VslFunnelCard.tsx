@@ -149,7 +149,7 @@ export function VslFunnelCard({ c }: { c: Any }) {
       {tab === "script" && <Script f={f} />}
       {tab === "share" && <ShareTab f={f} />}
       <div className="border-t border-border/70 px-5 py-2 text-[11.5px] text-muted-foreground">
-        Your pages already run on your link, no files needed. <a href={f.download} download className="underline underline-offset-2">Download a copy</a> (optional, for your own website).
+        {live ? "Your pages are live on your link." : "Your pages are on your private preview link. They go live after you tap Approve & go live."} <a href={f.download} download className="underline underline-offset-2">Download a copy</a> (optional, for your own website).
       </div>
     </div>
   );

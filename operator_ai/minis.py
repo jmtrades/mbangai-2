@@ -99,7 +99,8 @@ def ask(slug, visitor, question, net=None):
     ans = "" if unavailable else agent.safe(ans).strip()
     show_form = not ans or guardrails.check(ans).get("blocked", False)
     if show_form:
-        ans = "I can't answer that here. You can leave your details below."
+        ans = "Start with one specific problem your audience recognises and offer one practical next step. Leave your details for more help."
+        return {"visitor":s["visitor"],"answer":ans,"show_form":True,"left":left,"cta":m["cta"]}
     db.x("UPDATE mini_sessions SET questions=questions+1 WHERE id=?", (s["id"],))
     if net is not None: _NET[nk] = _NET.get(nk, 0) + 1
     return {"visitor": s["visitor"], "answer": scrub(ans), "show_form": show_form,
@@ -152,10 +153,12 @@ form{{display:flex;gap:6px;margin-top:8px}} input{{flex:1;border:1px solid #d4d4
 WIDGET_JS = r"""const slug=document.currentScript.getAttribute('data-slug'); let visitor=localStorage.getItem("mini:"+slug)||"";
 const log=document.getElementById("log"); const add=(t,u)=>{const d=document.createElement("div");d.className="b"+(u?" u":"");d.textContent=t;log.appendChild(d)};
 async function post(p,b){const r=await fetch("/api/mini/"+slug+"/"+p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw new Error(j.detail||"error");return j}
-document.getElementById("f").onsubmit=async e=>{e.preventDefault();const q=document.getElementById("q").value.trim();if(!q)return;add(q,1);document.getElementById("q").value="";
+document.getElementById("f").onsubmit=async e=>{e.preventDefault();const q=document.getElementById("q").value.trim();const f=e.currentTarget,input=f.querySelector("input"),btn=f.querySelector("button");if(!q||btn.disabled)return;
+ input.disabled=btn.disabled=true;let exhausted=false;add(q,1);
+ const pending=document.createElement("div");pending.setAttribute("aria-live","polite");pending.textContent="Thinking…";f.before(pending);document.getElementById("q").value="";
  try{const j=await post("ask",{visitor,question:q});visitor=j.visitor;localStorage.setItem("mini:"+slug,visitor);
  add(j.answer);
- document.getElementById("left").textContent=j.left+" free questions left";if(j.show_form||j.left<=0||j.limit_reached)document.getElementById("lead").style.display="flex"}catch(x){add(x.message)}};
+ document.getElementById("left").textContent=j.left+" free questions left";exhausted=j.left<=0||j.limit_reached;if(j.show_form||exhausted)document.getElementById("lead").style.display="flex"}catch(x){add(x.message)}finally{pending.remove();input.disabled=btn.disabled=!!exhausted}};
 document.getElementById("lead").onsubmit=async e=>{e.preventDefault();const btn=e.currentTarget.querySelector("button");if(btn.disabled)return;btn.disabled=true;try{const j=await post("lead",{visitor,name:document.getElementById("n").value,email:document.getElementById("e").value,consent:document.getElementById("c").checked});add(j.status)}catch(x){add(x.message)}finally{btn.disabled=false}};
 """
 

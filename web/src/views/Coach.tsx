@@ -77,7 +77,7 @@ function CoverageDot({ covered }: { covered: null | "partly" | "not" }) {
 
 function AnswerView({ question, a }: { question: string; a: Answer }) {
   const showSources = useStaffSources();
-  const body = draftText(a.answer || "", "Built-in version (no AI used, no credits)");
+  const body = draftText(a.answer || "", "Draft · no AI credits used");
   const sources = showSources ? (a.citations ?? []).map(toSource).sort((x, y) => x.index - y.index) : [];
   const known = new Set(sources.map((s) => s.id));
   const covered = a.covered === undefined || a.covered === "yes" ? null : a.covered === "no" ? "not" : "partly";   // members get no coverage field (F-022)
@@ -95,7 +95,7 @@ function AnswerView({ question, a }: { question: string; a: Answer }) {
       </div>
       {showSources && sources.length ? (
           <SourceCitationRail sources={sources} layout="rail" title="Sources">
-          {a.language && <p lang="und" className="border-l-2 border-rule pl-4 mb-3 py-2 text-[12.5px] leading-[1.5]"><span className="font-medium">{a.language.detected}</span> · {a.language.note} <span className="text-muted-foreground">(searched as “{a.language.searched_as}”)</span></p>}
+          {a.language && <p lang="und" className="border-l-2 border-rule pl-4 mb-3 py-2 text-[12.5px] leading-[1.5]"><span className="font-medium">{a.language.detected}</span> · {a.language.note} <span className="text-muted-foreground">(searched as “{a.language.searched_as?.replace(/\*\*/g,"").replace(/^(?:English )?translation for search engine:\s*/i,"")}”)</span></p>}
           <AnswerWithGap text={clean(body)} known={known} />
           {(a.citations ?? []).some((c) => c.group && c.label)
             ? <WhereFrom items={(a.citations ?? []).filter((c) => c.group && c.label) as Source[]} className="mt-5" />
@@ -122,7 +122,7 @@ function AnswerView({ question, a }: { question: string; a: Answer }) {
 /** The 14 most recent answered questions, with the open one kept in the list even if it is older. */
 function listed(all: RunRow[], open: RunDetail<Answer> | null) {
   const seen = new Set<string>(); const rows: RunRow[] = [];
-  for (const r of all) { const k = r.title.replace(/^Coach:\s*/, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); if (seen.has(k)) continue; seen.add(k); rows.push(r); }
+  for (const r of all) { const k = r.title.replace(/\*\*/g, "").replace(/^Coach:\s*/, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); if (seen.has(k)) continue; seen.add(k); rows.push(r); }
   const top = rows.slice(0, 14);
   if (!open || top.some((r) => r.id === open.id)) return top;
   return [{ id: open.id, agent: open.agent, title: open.title, status: open.status, started: open.started }, ...top.slice(0, 13)];
@@ -168,7 +168,7 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
             <ul className="-mx-1 grid max-h-[60vh] gap-0.5 overflow-y-auto">{listed(answered, run).map((r) => (
               <li key={r.id}><button onClick={() => setSel(r.id)} aria-current={r.id === sel ? "true" : undefined}
                 className={`w-full rounded-[10px] px-2 py-1.5 text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring ${r.id === sel ? "bg-[var(--color-bg-secondary)] ring-1 ring-border" : "hover:bg-[var(--color-bg-secondary)]"}`}>
-                <span className="line-clamp-2">{scrub(r.title.replace(/^Coach:\s*/, ""))}</span><span className="text-[11.5px] text-muted-foreground">{staff && r.asked_by ? `${scrub(r.asked_by).replace(/\s*\(DEMO\)$/, "").split(" ")[0]} · ` : ""}{ago(r.started)}</span></button></li>))}</ul>
+                <span className="line-clamp-2">{scrub(r.title.replace(/\*\*/g, "").replace(/^Coach:\s*/, ""))}</span><span className="text-[11.5px] text-muted-foreground">{staff && r.asked_by ? `${scrub(r.asked_by).replace(/\s*\(DEMO\)$/, "").split(" ")[0]} · ` : ""}{ago(r.started)}</span></button></li>))}</ul>
           ) : <Empty title="No questions yet" hint="Ask your first one on the right." />}
         </Card>
         <div className="order-1 grid min-w-0 content-start gap-4 xl:order-none">

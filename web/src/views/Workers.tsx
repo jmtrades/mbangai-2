@@ -86,7 +86,7 @@ function WorkerRun({ w, owner, onDeleted }: { w: Worker; owner: boolean; onDelet
     <div className="grid gap-4">
       <Card>
         <CardHeader title={w.name} subtitle={`${w.skill_name} · ${w.locked ? "Shared worker (locked)" : `Yours · runs ${w.trigger}`}${w.last_run ? ` · last run ${when(w.last_run)}` : ""}`}
-          actions={!w.locked ? <Button size="sm" variant="danger" onClick={async () => { await send("DELETE", `/api/workers/${w.id}`); onDeleted(); }}><Trash2 size={14} />Remove</Button> : undefined} />
+          actions={!w.locked ? <Button size="sm" variant="danger" onClick={async () => { if (!window.confirm(`Remove ${w.name}?`)) return; await send("DELETE", `/api/workers/${w.id}`); onDeleted(); }}><Trash2 size={14} />Remove</Button> : undefined} />
         {w.skill === "sales_call_review" ? <p className="text-[13px] text-muted-foreground">Call reviews need consent from everyone on the call first. Use the Call review screen.</p> : <>
           <Field label="Input (JSON)" hint="DEMO numbers are pre-filled. Your business profile fills in anything you leave out."><TextArea rows={5} className="font-mono text-[12.5px]" value={input} onChange={(e) => setInput(e.target.value)} /></Field>
           <div className="mt-3 flex flex-wrap gap-2">

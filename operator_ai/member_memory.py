@@ -282,6 +282,8 @@ def tombstone(user, key, kind=None):
 def _untomb(user, kind, key): db.x("DELETE FROM member_memory_tombstones WHERE username=? AND kind=? AND key=?", (user, kind, key))
 
 def save(user, kind, text, source="chat", tid=None, key=None, started=None):
+    from . import member_context
+    if member_context.PRIVATE_TURN.get(): return None
     """Add or (when the same key already exists: 'my niche', one summary per chat) correct a memory: the new version wins, the old row is
     kept with a superseded marker. Returns the row id, or None when nothing was stored (template slot, or the key was deleted while this
     turn was running: `started` = when the turn began). Key/password-like text is refused (ValueError) with an audit line."""
@@ -476,6 +478,8 @@ def task_prompt(text):
 
 
 def extract(text, user=None):
+    from .chat_capture import NO_SAVE_MEMORY
+    if NO_SAVE_MEMORY.search(text or ""): return []
     """[(kind, text, key)] picked up from what the member said about themselves. Questions and requests are skipped."""
     out = []
     if not text or len(text) > 4000 or scenario(text) or _TASK_LABEL.match(text): return out
@@ -562,6 +566,8 @@ def _summary(turn):
     return _own_words(s)
 
 def after_turn(turn, status="done"):
+    from . import member_context
+    if member_context.PRIVATE_TURN.get(): return
     """Called when a chat turn finishes (agent.Turn.finish). Never raises.
     Audit 596 item 35: a turn whose text reads like a password, key or card number used to end in a printed traceback, because the
     chat summary (which quotes the member) was refused by save() and nothing caught it here. Every automatic save below now goes
@@ -714,7 +720,14 @@ def context_for(user, text, tid=None, limit=1600):
         from .chat_capture import CORE, canonical
         core = [r for r in list_(user, ["fact"]) if canonical(r["key"]) in CORE and r["id"] not in rule_ids][:6]
         about = core + [r for r in about if r not in core]
-        told = [(r["id"], f"- [{r['kind']}] {r['text']}") for r in about + goals + prefs]
+        from . import member_context, chat_capture
+        overrides = {}
+        for line in (*member_context.THREAD_SAID.get(), text):
+            overrides.update(chat_capture.facts(chat_capture.NO_SAVE_MEMORY.sub("", line)))
+        if overrides:
+            about, prefs = [[r for r in rows if canonical(r["key"]) not in overrides] for rows in (about, prefs)]
+            past = []
+        told = [(0, "Current thread overrides older memory: " + v) for v in overrides.values()] + [(r["id"], f"- [{r['kind']}] {r['text']}") for r in about + goals + prefs]
         earlier = [(r["id"], f"- [past {r['kind']}, {time.strftime('%d %b', time.localtime(r['at']))}] {r['text']}") for r in past]
         if not told and not earlier and not rules: return empty
         def fit(ls, n0):

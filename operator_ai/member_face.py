@@ -21,6 +21,11 @@ def _sop(m):
 # Product critiques can quote the member's own missing terms verbatim.
 _PRODUCT = re.compile(r"\bprogramme(s?)\b(?!\s+(?:doesn['’]t|does not|lacks?)\b)", re.I)
 _RULES = (
+    (re.compile(r"(?i)\[(?:cut:|rewrite\b|claim removed)[^\]\n]*\]"), "(add your real result)"),
+    (re.compile(r"(?i)\[(?:SCORE|PROPOSED SLOTS|LEAD|TARGET|SOURCE|[EX]\d+)\]"), ""),
+    (re.compile(r"(?i)\b(?:per the SOP|the SOP rule|SOPs?)\b"), "the guidelines"),
+    (re.compile(r"(?i)(?:\b(?:re)?build it step by step on the programme|follow the structure, order and frameworks|cite every line you take from them|(?:MODE: .*?)?COURSE EVIDENCE)[^.\n]*\.?"), ""),
+    (re.compile(r"(?i)\(add (?:a )?booking link\)"), ""),
     (re.compile(r"\bGoHighLevel\b", re.I), "their CRM"),
     (re.compile(r"\bHighLevel\b", re.I), "their CRM"),
     (re.compile(r"\bGHL\b"), "their CRM"),
@@ -257,3 +262,19 @@ def displayed(value,key=""):
     if isinstance(value,str) and key in _DISPLAY_FIELDS and not value.startswith(("https://","http://","data:")):
         return presentation(value)
     return value
+
+
+def clean_draft(value, evidence="", *, video=False):
+    """Clean displayed copy, leaving structural keys and numeric metadata intact."""
+    if isinstance(value, dict):
+        return {k:clean_draft(v, evidence, video=video) for k,v in value.items()}
+    if isinstance(value,list):
+        return [clean_draft(v, evidence, video=video) for v in value]
+    if not isinstance(value,str): return value
+    text = scrub(value)
+    text = re.sub(r"(?i)\b(?:the )?course\b","the material",text)
+    if video:
+        text = re.sub(r"(?i)\b\d+\s*(?:[-–]|to)\s*\d+\s*minutes?\b","5-15 minutes",text)
+    def unsupported(match):
+        return match[0] if match[1].casefold() in evidence.casefold() else ""
+    return re.sub(r"(?i)(?:^|(?<=[.!?\n]))[^.!?\n]*?(\b\d+%\s+of\s+[^.!?\n]+)[.!?]?",unsupported,text).strip()

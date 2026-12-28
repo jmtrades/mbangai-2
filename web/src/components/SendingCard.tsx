@@ -83,7 +83,7 @@ export function SendingCard() {
             </div>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="primary" disabled={busy} onClick={() => run(() => api("/api/sending/domain/verify", {}), "Checked.")}>Verify</Button>
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(() => send("DELETE", "/api/sending/domain"), "Domain removed.")}>Remove domain</Button>
+              <Button size="sm" variant="ghost" disabled={busy} onClick={() => window.confirm(`Remove ${d.domain?.name}?`) && run(() => send("DELETE", "/api/sending/domain"), "Domain removed.")}>Remove domain</Button>
             </div>
           </>}
         </section>

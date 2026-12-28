@@ -100,8 +100,8 @@ export function WebinarRunCard({ c }: { c: Any }) {
   return (
     <div data-testid="webinar-run" className={card}>
       <div className="px-5 pt-4">
-        <p className={eyebrow}>Webinar{w.demo ? " · demo" : ""} · run for you · {PHASE[w.phase] ?? w.phase}</p>
-        <p className="mt-1 text-[15px] font-semibold">{w.title}</p>
+        <p className={eyebrow}>Webinar{w.demo ? " · demo" : ""} · run for you · {w.phase === "scheduled" ? (w.event.starts_label && w.event.starts_label !== "Not scheduled yet" ? "Scheduled for " + w.event.starts_label : "No date set") : PHASE[w.phase] ?? w.phase}</p>
+        <p title={w.title} className="mt-1 text-[15px] font-semibold">{w.title}</p>
         <p className="mt-0.5 flex items-center gap-1.5 text-[12.5px] text-muted-foreground"><CalendarClock size={13} /> {[w.event.starts_label === "Not scheduled yet" ? "No date set yet" : w.event.starts_label, w.event.duration_min ? `${w.event.duration_min} min` : "", w.event.mode_label].filter(Boolean).join(" · ")}</p>
         {!live && <PhotoPlacement key={w.slug} target={`site:${w.slug}`} initialPosition={slide} slides={w.slides.length} labels={w.slides.map(s=>s.title)} disabled={!!busy}
           onSaved={pos => {setSlide(pos);setPage(pos ? "plan" : "register");setRev(n=>n+1);}} />}

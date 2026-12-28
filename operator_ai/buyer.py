@@ -1185,7 +1185,7 @@ def invalidate_overview():
 @router.get("/api/buyers/overview")
 def buyers_overview(u=Depends(OWNER), fresh: bool = False):
     """Members admin: every member workspace with sign-up time, how it joined, last sign-in, credits left and today's AI use (cached 20 s)."""
-    import concurrent.futures
+    from .workspace_scan import bounded
     from .api_credits import _wallet_stamp
     tenants = [t for t in tenancy.all_tenants() if t["kind"] == "client" and t["id"] != SAMPLE_TID]
     try:
@@ -1223,17 +1223,16 @@ def buyers_overview(u=Depends(OWNER), fresh: bool = False):
         except Exception as e: r["error"] = type(e).__name__
         return r
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-        rows = list(pool.map(read, tenants))
+    rows, coverage = bounded(tenants,read)
     rows.sort(key=lambda r: -(r["created"] or 0))
     real = [r for r in rows if not r["test"]]
-    out = {"members": rows, "total": len(rows), "last_24h": sum(1 for r in rows if (r["created"] or 0) > day),
+    out = {**coverage, "members": rows, "total": len(rows), "last_24h": sum(1 for r in rows if (r["created"] or 0) > day),
            "real_total": len(real), "real_last_24h": sum(1 for r in real if (r["created"] or 0) > day), "test_total": len(rows) - len(real),
            "codes": tenancy.reg_exec("SELECT hint,note,created,expires,max_uses,uses,revoked FROM community_codes ORDER BY created DESC LIMIT 50"),
            "requests": _mark_test_requests(tenancy.reg_exec("SELECT id,name,email,business,created,status FROM access_requests ORDER BY created DESC LIMIT 100"))}
     # A slow pre-change read must not repopulate the cache after an edit.
     with _OV_LOCK:
-        if generation == _OV["generation"]:
+        if not coverage["partial"] and generation == _OV["generation"]:
             _OV.update(t=time.time(), v=out, stamps=stamps)
     return out
 

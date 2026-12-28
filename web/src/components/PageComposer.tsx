@@ -20,7 +20,7 @@ const sections: Choices = {offer:"What’s included", method:"How it works", aud
 const stories: Choices = {
   freeform:"Compose the opening, section styles and visitor journey independently.",
   atlas:"Lead with a full-height photograph and a scrolling story.",
-  agenda:"Open with a programme, then show each step and the time commitment.",
+  agenda:"Open with a offer, then show each step and the time commitment.",
   desk:"Put an interactive example ahead of the offer.",
   letter:"Write to one reader. Close with a single invitation.",
   selector:"Let visitors choose the situation that fits them."
@@ -233,7 +233,7 @@ function Studio({slug, onClose, onSave}: {slug:string; onClose:()=>void; onSave:
             </div>)}
             {model.faq.length<8 && <button type="button" className={button} onClick={()=>patch({faq:[...model.faq,{q:"",a:""}]})}>Add question</button>}
           </>}
-          {tab==="Sections" && (!custom?<p>Choose a photo essay, interactive demo, open letter, programme or guided path in Style to arrange individual sections.</p>:<>
+          {tab==="Sections" && (!custom?<p>Choose a photo essay, interactive demo, open letter, offer or guided path in Style to arrange individual sections.</p>:<>
             <p className={hint}>Move sections with the arrows. Removing a section hides it without deleting its text.</p>
             {model.layout==="selector" && <p className={hint}>The audience choices always open this page. Edit the paths and replies in Content.</p>}
             {model.order.filter(k=>k!=="audience" || model.layout!=="selector").map((k,i,order)=><div key={k} className="flex items-center rounded-xl border border-border py-1 pl-3">

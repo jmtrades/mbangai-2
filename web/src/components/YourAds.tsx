@@ -16,6 +16,7 @@ interface Limits { image_available?: boolean; video_available?: boolean; on?: bo
   presenter?: { consented: boolean; consent_text: string; looks: string[]; max_words: number; label: string };
   ad_styles?: { id: string; label: string; hint: string }[]; ad_aspects?: string[]; ad_seconds?: { min: number; max: number; default: number } }
 interface List { done: Job[]; queued: Job[]; render_credits?: number | null; limits?: Limits }
+import { pollRender } from "@/lib/renderPoll";
 const LIVE = ["queued", "generating", "checking"];
 const KINDS: [string, string, string[]][] = [["photo", "AI image ad", ["1:1", "4:5", "9:16", "16:9"]], ["image", "Designed graphic", ["1:1", "4:5", "9:16"]], ["video", "AI video", ["9:16", "16:9", "1:1"]], ["preview", "Motion preview", ["9:16", "1:1", "4:5", "16:9"]],
   ["carousel", "Carousel", ["1:1", "4:5"]], ["ugc", "UGC (person on camera)", []], ["presenter", "AI presenter (AI-generated person)", ["9:16"]]];
@@ -73,10 +74,10 @@ export default function YourAds({ client, initialBrief }: { client: string; init
     if (!run.length) return;
     let active = true;
     const t = window.setTimeout(async () => {
-      const next = await Promise.all(run.map((j) => api<Job>(`${ASK_API}/creatives/jobs/${j.id}`).catch(() => j)));
+      const next = await Promise.all(run.map((j) => pollRender(j, () => api<Job>(`${ASK_API}/creatives/jobs/${j.id}`))));
       if (!active) return;
       setLive((cur) => cur.map((j) => next.find((n) => n.id === j.id) ?? j));
-      if (next.some((n) => !LIVE.includes(n.status))) load();
+      if (next.some((n) => n.status === "done")) load();
     }, 3000);
     return () => { active = false; window.clearTimeout(t); };
   }, [live, load]);

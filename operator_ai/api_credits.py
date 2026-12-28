@@ -4,7 +4,7 @@ adjustments). These are owner workspace only, and /api/owner/credits is not on t
 from fastapi import APIRouter, Depends, HTTPException, Body, Request
 from . import auth, tenancy, credits, db
 from .api_usage import _owner_only
-import concurrent.futures
+from .workspace_scan import bounded
 
 router = APIRouter()
 R = auth.require
@@ -569,12 +569,8 @@ def all_credits(u=Depends(R("usage_admin"))):
     _owner_only()
     from .buyer import SAMPLE_TID
     tenants = [t for t in tenancy.all_tenants() if not t.get("legacy") and t.get("kind") == "client" and t["id"] != SAMPLE_TID]   # B10: the same rows as the Members list
-    if len(tenants) <= 1:
-        out = [_credits_row(t) for t in tenants]
-    else:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=min(8, len(tenants))) as pool:
-            out = list(pool.map(_credits_row, tenants))
-    return {"workspaces": out, "config": credits.public_config(), "payments": credits.stripe_mode(), "clock": "UTC"}
+    out, coverage = bounded(tenants,_credits_row)
+    return {**coverage,"workspaces": out, "config": credits.public_config(), "payments": credits.stripe_mode(), "clock": "UTC"}
 
 @router.get("/api/owner/credits/config")
 def get_config(u=Depends(R("usage_admin"))):

@@ -142,7 +142,7 @@ def lead_rescue(ps=None, profile=None, queue_dms=False, by="owner"):
     leads = []
     for p in ps:
         s = p["stages"]
-        if not s["sent"] or s["closed"] or p["outcome"] == "negative": continue
+        if p.get("opted_out") or p.get("do_not_contact") or not s["sent"] or s["closed"] or p["outcome"] == "negative": continue
         if s["booked"] and not s["showed"]: status = "no-show"
         elif s["replied"] and not s["link_sent"]: status = "thinking"
         elif not s["replied"] and p["touches"] < 3 and (p["days_quiet"] or 0) >= 3: status = "went quiet"

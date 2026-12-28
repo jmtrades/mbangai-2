@@ -52,7 +52,7 @@ export default function Sales({ me, go }: { me: Me; go: (k: string) => void }) {
           <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, business or message" aria-label="Search leads"
               className="h-8 w-full max-w-[260px] rounded-[10px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-            <span className="text-[12px] whitespace-nowrap text-muted-foreground">{n(leads.data?.total)} leads</span>
+            <span className="text-[12px] whitespace-nowrap text-muted-foreground">{n(leads.data?.total)} {leads.data?.total === 1 ? "lead" : "leads"}</span>
           </div>
           {leads.error !== undefined ? <div className="p-4"><ErrorBox error={leads.error} /></div> : leads.loading && !leads.data ? <div className="p-4"><Skeleton className="h-40" /></div> : !rows.length ? <div className="p-4">{!query && !leads.data?.total ? <Empty title="No leads yet" /> : <Empty title="No leads match" hint="Clear the search to see everyone." />}</div> : (
             <ul className="max-h-[640px] divide-y divide-border overflow-y-auto">
@@ -61,7 +61,7 @@ export default function Sales({ me, go }: { me: Me; go: (k: string) => void }) {
                 return (
                   <li key={l.id}>
                     <button type="button" onClick={() => setSel(l)} className={cn("grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-3 px-4 py-2.5 text-left text-[13px] hover:bg-[var(--color-bg-secondary)]", cur?.id === l.id && "bg-[var(--color-bg-secondary)]")}>
-                      <span className="min-w-0"><span className="block truncate font-medium">{plain(l.name)}</span><span className="block truncate text-[12px] text-muted-foreground">{neutral(String(a.brand || a.business || l.message || ""))}</span></span>
+                      <span className="min-w-0"><span title={plain(l.name)} className="block truncate font-medium">{/^(are you|do you|can you|would you|have you)\b|\?$/i.test(plain(l.name)) ? "No name given" : plain(l.name)}</span><span className="block truncate text-[12px] text-muted-foreground">{neutral(String(a.brand || a.business || l.message || ""))}</span></span>
                       <span className="text-right">{l.tier ? <span className="flex items-center justify-end gap-1.5"><span className="tabular-nums">{l.score}</span><Badge tone={TIER[l.tier] ?? "neutral"}>{l.tier}</Badge></span> : <span className="text-[12px] text-muted-foreground">Not scored</span>}
                         <span className="block text-[11.5px] text-muted-foreground">{ago(l.created)}</span></span>
                     </button>
@@ -112,7 +112,7 @@ function SalesView({ run, o: raw, me, go }: { run: RunDetail<SalesOut>; o: Sales
             <p className="text-[12px] text-muted-foreground">Lead score</p>
             <p className="mt-1 flex items-baseline gap-2"><span className="text-[34px] leading-none font-semibold tabular-nums">{o.score.score}</span><Badge tone={TIER[o.score.tier] ?? "neutral"}>{o.score.tier}</Badge></p>
           </div>
-          {o.routing.assigned_to ? <div className="text-right text-[13px]"><p className="text-[12px] text-muted-foreground">Routed to</p><p className="font-medium">{who(o.routing.assigned_to)}</p>{o.routing.crm_contact ? <p className="text-[12px] text-muted-foreground">CRM: {o.routing.crm_contact} (practice)</p> : null}</div> : null}
+          {o.routing.assigned_to ? <div className="text-right text-[13px]"><p className="text-[12px] text-muted-foreground">Routed to</p><p className="font-medium">{who(o.routing.assigned_to)}</p>{o.routing.crm_contact ? <p className="text-[12px] text-muted-foreground">Added to the practice CRM</p> : null}</div> : null}
         </div>
         <div className="mt-2"><RunLabel run={run} /></div>
         <ul className="mt-3 grid gap-0.5 text-[12.5px] text-muted-foreground">{o.score.breakdown.map((b, i) => <li key={i} className="tabular-nums">{neutral(b)}</li>)}</ul>

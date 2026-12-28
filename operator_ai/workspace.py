@@ -13,7 +13,7 @@ from . import demo_ai as demo_ai_mod
 FIX = Path(__file__).parent / "fixtures" / "workspace"
 DEMO_HOST = "demo.operator.local"   # resolves to a fixture, never the network
 MAX_FILE = 2_000_000; MAX_ROWS = 5000; MAX_STEPS = 8; MAX_WEB = 1_000_000
-TOOLS = {"kb_search": "Search the course knowledge base",
+TOOLS = {"kb_search": "Search your saved training material and business notes",
          "read_doc": "Read a document and pull out its structure and checklist items",
          "analyse_table": "Analyse a CSV / sheet: columns, totals, filters, top rows",
          "web_read": "Read one public web page (safety-checked; live reads must be switched on)",

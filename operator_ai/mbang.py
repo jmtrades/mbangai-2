@@ -63,7 +63,7 @@ SKILLS = [
    queries=["outcome based offer creation", "unique mechanism name the method", "raise the value of the offer price"],
    sections=["The offer in one line", "Unique mechanism", "What they get", "Price and value logic", "Risk reversal (no promises)"],
    screen="diagnostic", gap="Offer only covered in chat answers; no offer document", kw=["offer", "mechanism", "name my method", "usp", "pricing", "price my", "guarantee", "value stack", "positioning"],
-   starters=["Build my offer and unique mechanism for a £3k coaching programme", "Name my method"], bp=["Sell the outcome and the vehicle, not the hours.", "Never promise an income or result; describe the process and the work."]),
+   starters=["Build my offer and unique mechanism for a £3k coaching offer", "Name my method"], bp=["Sell the outcome and the vehicle, not the hours.", "Never promise an income or result; describe the process and the work."]),
  S(key="outreach", stage="Client acquisition & outreach", group="Get clients", title="Client acquisition & outreach", makes="Lead list criteria, DM/email/video scripts, follow-up sequence (drafts to the approval queue)",
    sops=["cold_video_pitch", "cuban_link", "show_rate_sales_guide"], lessons=["Client acquisition", "strategic partnerships & warm outreach", "High-Intent Client Acquisition", "Client Acquisition Dashboard", "B2B acquisition"],
    queries=["cold outreach video pitch script", "warm outreach strategic partnerships", "follow up sequence booking calls volume"],
@@ -788,7 +788,7 @@ def _ad_safe(t, allow_guarantee=False):
     from . import story_guard as _sg
     t = _sg.scrub_stories(t)   # gp7
     bad = lambda x: bool(_CLAIMS.search(x) or (not allow_guarantee and AD_GUAR.search(x)))
-    note = "[cut: a claim you can't back up. Write a line you can]"
+    note = "(add your real result)"
     out = []
     for line in (t or "").split("\n"):
         if not line.strip() or line.lstrip().startswith("#") or not bad(line): out.append(line); continue
@@ -862,7 +862,7 @@ def ad_guard(original, cleaned, allow_guarantee=False):
             return bool(keep) and (allow_guarantee or not all(promise(p) for p in keep))
         _GW = re.compile(r"money[- ]back|guarantee|risk[- ]free", re.I)
         def hold_claims(x):   # a restored sentence: each comma part that carries a claim the ad policy cuts becomes one fill-in note
-            note = "[cut: a claim you can't back up]"
+            note = "(add your real result)"
             parts = re.split(r"(,\s+)", x)
             for i in range(0, len(parts), 2):
                 bare = re.sub(r"\[[^\]\n]*\]", "", parts[i])
@@ -1185,6 +1185,9 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
         db.audit(owner or "", "deliverable_not_saved", skill, "template fallback text")
         raise _of.NoDraft(_of.NO_DRAFT)
     title, md = voice_style.tone_down(title or ""), voice_style.tone_down(md or "")   # the assistant never swears, even in a hook it borrowed from a lesson
+    from . import member_face
+    if skill in ("ads","webinar","copywriter"):
+        title, md = member_face.scrub(title), member_face.clean_draft(md,request)
     if tenancy.is_client() and "%" in md:   # t980u: no invented result percentage in a member's copy
         from . import stat_guard as _sg; md = _sg.fix(md, request)
     if "**Subject:**" in md:   # t980u: every saved email has its subject on its own line
@@ -1678,7 +1681,7 @@ def deliverables(owner=None, skill=None, limit=60, *, for_client=None):
     if owner: sql += " AND owner=?"; a.append(owner)
     if skill: sql += " AND skill=?"; a.append(skill)
     if for_client is not None:
-        sql += " AND COALESCE(CASE WHEN json_valid(meta) THEN json_extract(meta, '$.built_for_client') END, '')=?"
+        sql += " AND COALESCE(CASE WHEN json_valid(meta) THEN coalesce(json_extract(meta, '$.built_for_client'),json_extract(meta,'$.client_id'),json_extract(meta,'$.for_client'),json_extract(meta,'$.chat_client')) END, '')=?"
         a.append(for_client)
     rows = db.q(sql + " ORDER BY id DESC LIMIT ?", (*a, int(limit)))
     from . import sample_scope; _hid = sample_scope.hidden("deliv")
@@ -1836,7 +1839,7 @@ def revise(did, instruction, user, mode="edit", _started=None):
         prev = re.sub(r"\n## Sources.*", "", d.get("markdown") or "", flags=re.S)[:1400]
         base = clean_request(d.get("request") or sk["title"])[:500]
         how = ("Rewrite it as a completely fresh, fully custom version for my business" if mode == "rewrite" else
-               "Rebuild it step by step on the programme's method: follow the structure, order and frameworks in the SOURCES closely and cite every line you take from them")
+               "Use the proven approach")
         text = (f"{base}. {how}." + (f" My instructions: {instr}" if instr else "") +
                 f"\n\nEarlier in this chat (the previous version, for context only; change what my instructions ask): {prev}")[:2000]
         _tok = _dreq.ASKED.set(_dreq.display_request(d.get("request"), d["title"]))   # a new version keeps the original ask, not the rewrite rules

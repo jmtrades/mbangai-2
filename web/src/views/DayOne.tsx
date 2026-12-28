@@ -16,7 +16,7 @@ interface Handover {
   ads: { executed: number; awaiting: number; rolled_back: number };
   approvals: { pending: number; approved: number; blocked: number };
 }
-const pc = (m: Metric) => (m ? `${Math.round(m.v * 100)}%${m.provisional ? " (provisional)" : ""}` : "–");
+const pc = (m: Metric) => (m ? `${Math.round(m.v * 100)}%${m.provisional ? " (provisional)" : ""}` : "Not measured yet");
 
 function Lane({ who, title, what, stats, control, open, go }: { who: string; title: string; what: string; stats: [React.ReactNode, string][]; control: React.ReactNode; open?: string; go: (k: string) => void }) {
   return (
@@ -63,8 +63,8 @@ export default function DayOne({ me, go }: { me: Me; go: (k: string) => void }) 
           control="answers show their source where a passage backs them; coaches can check it in one click." />
         <Lane who="Sales Agent" title="Every enquiry answered, scored and routed" go={go} open={can("sales") ? "sales" : undefined}
           what="Scores each lead on your criteria, drafts a short reply in your voice, and routes it: hot to closers, warm to setters, the rest to nurture."
-          stats={[[n(d.sales.leads), `${dm}leads scored`], [n(d.sales.closer), "to closers"], [n(d.sales.setter), "to setters"], [n(d.sales.nurture), "to nurture"]]}
-          control={<>{n(d.sales.replies_waiting)} replies waiting for approval; {n(d.sales.held_by_rules)} held by your copy rules.</>} />
+          stats={[[n(d.sales.leads), `${dm}${d.sales.leads === 1 ? "lead" : "leads"} scored`], [n(d.sales.closer), "to closers"], [n(d.sales.setter), "to setters"], [n(d.sales.nurture), "to nurture"]]}
+          control={<>{n(d.sales.replies_waiting)} replies waiting for approval; {n(d.sales.held_by_rules)} sales replies held by copy rules.</>} />
         <Lane who="Onboarding" title="New students start with a plan on day one" go={go} open={can("onboarding") ? "onboarding" : undefined}
           what="Builds each new student's 30/60/90-day plan from your training, plus a welcome message."
           stats={[[n(d.onboarding.plans), `${dm}plans built`], [n(d.onboarding.waiting), "welcome messages waiting"]]}
@@ -88,7 +88,7 @@ export default function DayOne({ me, go }: { me: Me; go: (k: string) => void }) 
           <ol className="grid gap-4 sm:grid-cols-3">
             {[["Day one", `Your materials loaded and searchable. Logins for your team: setters, closers, coaches, students. Your brand name on it (${B}).`],
               ["First weeks", "The agents draft, you decide. Messages wait in the approval queue; ad changes wait in Actions with a one-tap roll back."],
-              ["Every week", "A weekly report, the risk list for each coach, and answer quality re-tested on 113 questions from your material (Evals)."]].map(([h, t], i) => (
+              ["Every week", "A weekly report, the risk list for each coach, and answer quality re-tested on 113 questions from your material."]].map(([h, t], i) => (
               <li key={h} className="text-[13px] leading-[1.55]"><p className="mb-1 flex items-center gap-2 font-medium"><span className="grid h-5 w-5 place-items-center rounded-full bg-foreground text-[11px] text-background">{i + 1}</span>{h}</p><p className="text-muted-foreground">{t}</p></li>
             ))}
           </ol>
@@ -96,7 +96,7 @@ export default function DayOne({ me, go }: { me: Me; go: (k: string) => void }) 
         <Card>
           <CardHeader title="Waiting for you now" />
           <dl className="grid grid-cols-3 gap-3">
-            {[[d.approvals.pending, "drafts to approve"], [d.approvals.blocked, "held by copy rules"], [d.ads.awaiting, "ad changes"]].map(([v, l]) => (
+            {[[d.approvals.pending, "drafts to approve"], [d.approvals.blocked, "all drafts held by copy rules"], [d.ads.awaiting, "ad changes"]].map(([v, l]) => (
               <div key={l as string}><dd className="text-[22px] leading-none font-semibold tabular-nums">{n(v as number)}</dd><dt className="mt-1 text-[11.5px] text-muted-foreground">{l}</dt></div>
             ))}
           </dl>
