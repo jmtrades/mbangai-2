@@ -17,8 +17,17 @@ export default function Memory(_: { me: Me; go: (k: string) => void }) {
   const [note, setNote] = React.useState("");
   const [err, setErr] = React.useState("");
   const [tick, setTick] = React.useState(0);
-  const load = React.useCallback(() => { return api<{ rules: Rule[] }>(`${A}/memory/style`).then((r) => setRules(r.rules)).catch(() => setRules([])); }, []);
-  React.useEffect(() => { load(); }, [load, tick]);
+  const revision = React.useRef(0);
+  const load = React.useCallback(async () => {
+    const request = ++revision.current;
+    try {
+      const result = await api<{ rules: Rule[] }>(`${A}/memory/style`);
+      if (request === revision.current) setRules(result.rules);
+    } catch {
+      if (request === revision.current) setErr("Could not refresh your writing rules. Please try again.");
+    }
+  }, []);
+  React.useEffect(() => { void load(); }, [load]);
   const add = async () => {
     const t = text.trim(); if (t.length < 3) return;
     setErr(""); setNote("");

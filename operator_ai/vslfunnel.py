@@ -226,11 +226,11 @@ def pick_price(text):
     return None
 
 def _business(value):
-    """Keep DEMO visible so a test brand cannot be mistaken for a real trading name."""
+    """Canonical trading name. Carry the demo marker separately for display."""
     from . import name_scrub
     from .member_memory import _secret
     if not isinstance(value, str) or not value.strip() or _secret(value): return ""
-    value = value.strip()
+    value = re.sub(r"^DEMO(?:\s*[-:–]\s*|\s+|$)", "", value.strip())
     if len(value) > 48 or re.search(r"[/<>@]|https?:|www\.", value, re.I): return ""
     if not value or name_scrub.scrub(value) != value or REAL_PERSON.search(value): return ""
     if sites.descriptor(value, strict=True): return ""   # v5 P1-6: "B2B" says who it is for; it is nobody's business name
@@ -249,6 +249,7 @@ def _named_offer(t):
     result = m["result"].strip().rstrip(",")
     result = re.split(r"(?i),?\s+(?:with (?:an? )?(?:offer )?price|(?:offer )?price is|priced at|and (?:make|give) (?:it|me))\b",result)[0]
     out = {"business_name": name, "who": m["who"].strip()}
+    if m["name"].startswith("DEMO "): out["demo_brand"] = True
     if re.search(r"\b(?:coaching|programme|program|workshop|masterclass|course|membership)$",name,re.I):
         out["offer"] = name
     if _MONEY_RX.search(result):
@@ -347,7 +348,10 @@ def merge_answers(text, pre):
         if k == "booking" and isinstance(v, str):
             mm = re.search(r"https?://\S+", v); a["booking"] = mm.group(0) if mm else ""; continue
         a[k] = v if not isinstance(v, str) else _plain(v, 300)
-    if "business_name" in a: a["business_name"] = _business(a["business_name"])
+    if "business_name" in a:
+        if str(a["business_name"]).startswith("DEMO "): a["demo_brand"] = True
+        elif got.get("business_name") and not got.get("demo_brand"): a.pop("demo_brand", None)
+        a["business_name"] = _business(a["business_name"])
     if a.get("price"): a["price"] = _norm_price(a["price"]) or ""
     return a
 
@@ -744,7 +748,7 @@ def _client_copy(base, a):
 def build(user, a, thread_id=None):
     from . import copy_gate; copy_gate.require_ai("VSL funnel")   # no template funnel when AI is off
     owner = _is_owner(user)
-    brand = _brand(user, a)
+    brand = _display_brand(_brand(user, a), a)
     if member_context.FOR_CLIENT.get():
         from . import workshop_slides
         brief = workshop_slides.confirmed(user)
@@ -2180,7 +2184,14 @@ def _latest_vslf(user, tid=None):
         best = best or m
     return best
 
+def _display_brand(name, answers):
+    if name and answers.get("demo_brand") and not name.startswith("DEMO "):
+        return "DEMO " + name
+    return name
+
+
 def intake_card(pre):
+    pre = {**pre, "business_name": _display_brand(pre.get("business_name"), pre)}
     miss = missing(pre)
     return {"t": "card", "kind": "vsl_intake", "title": "Your VSL funnel: a few quick answers",
             "intro": "I'll write, build and host the whole funnel on your own link. Offer, price, audience and result are required; I'll use sensible defaults for the rest.",

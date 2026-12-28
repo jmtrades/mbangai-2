@@ -30,7 +30,7 @@ export const HOWTO: HowTo[] = [
   { id: "schedules", cat: "Assistants and reports", title: "Schedules and recurring reports", lead: "Have it do the work on a timer.",
     steps: ["Say it plainly: “Every Monday at 8am send me my numbers summary”.", "Each run lands in its own chat here. Never emailed or texted.", "Say “Show my schedules” to see the next run, recent runs, pause or delete."], prompt: "Every Monday at 8am send me my numbers summary" },
   { id: "bell", cat: "Assistants and reports", title: "Find completed work", lead: "One place for anything that finished while you were away.",
-    steps: ["Open the original chat to see the completed work.", "Open Deliverables for saved drafts."] },
+    steps: ["Open the original chat to see the completed work.", "Open Deliverables for saved drafts. Only the Classic layout shows a notification bell."] },
   { id: "chats", cat: "Your chats", title: "Search, folders and renaming", lead: "Keep the chat list tidy.",
     steps: ["Search the list from the box at the top.", "Use ⋯ on a chat to rename it, share it, move it to a folder or archive it. Double-click a title to rename.", "Return to a chat to continue where you left off."] },
   { id: "share", cat: "Your chats", title: "Share a chat (read-only)", lead: "Show a teammate exactly what it made.",

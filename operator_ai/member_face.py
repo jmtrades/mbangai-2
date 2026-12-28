@@ -101,11 +101,15 @@ def scrub(text, *, own_product=False):
     s = no_source_line(_URL.sub(_k, text))   # v6 P1-13: every path that scrubs also drops "_From your programme: <lesson>, 03:10_"
     from . import source_net
     s = source_net.no_credit(s, course=False)   # "As Jeremy Haynes says, call fast" -> "Call fast": the whole credit, before a name is taken out of it
+    if not own_product and _PRODUCT.search(s):
+        # Resolve source attribution while the original nouns are still intact.
+        from . import brand_copy
+        s = brand_copy.repair(s)
     for rx, rep in _RULES:
         if own_product and rx is _PRODUCT: continue
         s = rx.sub(rep, s)
     s = re.sub(r"(?<=[.!?])(?=(?:Follow[- ]up|Email|Message|Step|Day)\s+\d+\b)", " ", s)
-    s = re.sub(r"(?<!\S)([A-Z][a-z]+(?: [a-z]+){0,8}\.)(?:[ \t]+\1)+(?=\s|$)", r"\1", s)
+    s = re.sub(r"(?<!\S)([A-Z][a-z]+\.)(?:[ \t]+\1)+(?=\s|$)", r"\1", s)
     s = re.sub(r"(?<=\S)[ \t]{2,}", " ", s)   # an indent at the start of a line (a nested list, a template) stays
     s = re.sub(r" +([.,;:!?])", r"\1", s)
     s = re.sub(r"\(\s*\)", "", s)

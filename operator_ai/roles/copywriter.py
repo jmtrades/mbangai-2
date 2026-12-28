@@ -41,7 +41,7 @@ SYS = SYS.replace("{HONEST}", HONEST)
 EMAIL_RULES = ("EMAIL LAYOUT: each email is '## Email N' then '**Subject:**', '**Preview:**', then the greeting on its own line, then the body: "
                "nothing sits between the preview and the greeting. Name the price in at most two emails (the offer email and the last one). "
                "Each email makes a different point in different words: never reuse a phrase or sentence from another email.")
-_DEFAULTS = {"offer": "your offer", "niche": "business owners", "promise": "a predictable result"}
+_DEFAULTS = {"offer": core.DEFAULT_OFFER, "niche": "business owners", "promise": "a predictable result"}
 
 
 def _given(f, k):

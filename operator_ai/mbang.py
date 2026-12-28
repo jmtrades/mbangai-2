@@ -1270,6 +1270,8 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
             from . import sample_scope
             if sample_scope.visible("deliv", previous["id"]):
                 return previous["id"]
+    # Limit sentence deduplication to draft prose, never quotes or chat replies.
+    md = re.sub(r"(?<!\S)([A-Z][a-z]+(?: [a-z]+){0,8}\.)(?:[ \t]+\1)+(?=\s|$)", r"\1", md)
     if meta.get("ai") is False:
         md = template_footer(md)
     did = db.x("INSERT INTO deliverables(owner,skill,title,request,markdown,sources,meta,run_id,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",

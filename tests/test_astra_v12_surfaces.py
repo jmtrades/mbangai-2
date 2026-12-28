@@ -34,7 +34,10 @@ def test_copy():
         assert "programme" not in fn("Our coaching programme. Our programmes.").lower()
     assert email_send._invented_contact("Following our discovery call from last week", "Write 3 emails")
     assert not email_send._invented_contact("We spoke yesterday", "We spoke yesterday")
-    assert "DEMO" in vslfunnel._business("DEMO Peak Studio")
+    answers = vslfunnel.merge_answers("VSL funnel answers\nBusiness name: DEMO Peak Studio", {})
+    assert vslfunnel._display_brand(answers["business_name"], answers) == "DEMO Peak Studio"
+    intake = vslfunnel.intake_card(answers)
+    assert next(f["value"] for f in intake["fields"] if f["key"] == "business_name") == "DEMO Peak Studio"
     for line in ["eight focused coaching sessions","dozens of UK business leaders","you pay nothing","weekly calls"]:
         assert vslfunnel.unsupported_copy(line,{})
         assert not vslfunnel.unsupported_copy(line,{"offer":line})
