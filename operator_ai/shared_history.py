@@ -229,3 +229,20 @@ def fix(sentence, texts, first=False):
     if m and _held(m["what"], said if m[0].lower().startswith("you") else text) is False: return ""
     if first and PAST.search(_NOT_PAST.sub(" ", s)) and not (len(texts) > 2 and texts[2]): return ""
     return s
+
+
+def matching_call_notes(user, question, client_id=None):
+    """A recent unrelated call is not evidence for the referenced list or outreach."""
+    count = re.search(r"(?i)\b(\d[\d,]*)\s+(?:cold )?(?:leads?|prospects?|contacts?)\b", question)
+    yesterday = re.search(r"(?i)\byesterday\b", question)
+    if yesterday:
+        from datetime import date, timedelta
+        wanted = date.today() - timedelta(days=1)
+    for stamp, transcript in calls(user, client_id):
+        if yesterday and date.fromtimestamp(stamp) != wanted:
+            continue
+        if count and count[1].replace(",", "") not in re.findall(r"\b\d+\b", transcript.replace(",", "")):
+            continue
+        if re.search(r"(?i)\b(?:leads?|prospects?|contacts?|outreach|emails?)\b", transcript):
+            return True
+    return False

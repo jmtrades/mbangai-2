@@ -111,7 +111,7 @@ export default function MyClients(_: { me: Me; go: (k: string) => void }) {
       {note && <p role="status" className="mb-3 text-[12.5px] text-ok">{note}</p>}
       {err !== undefined && <div className="mb-3"><ErrorBox error={err} /></div>}
       <Card className="mb-4">
-        <CardHeader title="New client" />
+        <CardHeader title="Add a client" />
         <form onSubmit={(e) => { e.preventDefault(); add(); }} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <Field label="Client name or creator"><Input ref={nameRef} maxLength={80} disabled={adding} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Harbour Dental" /></Field>
           <Field label="Website or public profile (optional)"><Input disabled={adding} maxLength={300} value={site} onChange={(e) => setSite(e.target.value)} placeholder="https://" /></Field>
@@ -129,7 +129,7 @@ export default function MyClients(_: { me: Me; go: (k: string) => void }) {
         </div>)}
       {!list.data ? (st.error === undefined && <LoadingOrSlow label="Loading your clients…" className="h-40" onRetry={() => load()} />) :
         list.data.clients.length === 0 ? <Empty title="No clients yet" hint="Add the first business you work with here, or say “add a new client” in chat. Your own business stays in Business profile."
-          action={<Button data-testid="clients-add-first" variant="primary" onClick={() => nameRef.current?.focus()}>Add a client</Button>} /> :
+          action={<Button data-testid="clients-add-first" variant="primary" onClick={() => nameRef.current?.focus()}>Add your first client</Button>} /> :
         <div data-testid="clients-list" className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">{list.data.clients.map((c) => <ClientCard key={c.id} c={c} canMakeAds={_.me.features.includes("ads") && ["owner", "coach"].includes(_.me.user.role)} onChange={list.reload} />)}</div>}
     </>
   );

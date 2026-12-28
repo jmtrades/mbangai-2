@@ -471,13 +471,13 @@ def t_scaling_plan(turn, sid, c, user):
     turn.step(sid, label=f"Constraint found: {pl['constraint']['label'].lower()}", status="running")
     cites = _cites(pl["constraint"]["query"])
     pl = SP.create(user["username"], nums, cites)
-    turn.step(sid, label="Your 90-day plan is ready", status="done", detail=f"{len(cites)} sources from the method")
+    turn.step(sid, label="Your 90-day plan is ready", status="done", detail="Checked the numbers")
     con = pl["constraint"]; gap = pl["gap"]
     turn.say(f"Here's the maths. You're at about {pl['sales_now']:g} sales a month; the goal needs about {pl['sales_needed']:g}"
              + (f", a gap of £{gap:,.0f} a month." if gap > 0 else ", so you're already there: the plan protects it.")
              + (f" Top tied constraints: {', '.join(pl['tied_constraints'])} at £{con['uplift']:,.0f}/mo."
                 if pl.get("tied_constraints") else f" The one constraint is **{con['label'].lower()}**. The potential uplift is £{con['uplift']:,.0f}/mo.")
-             + " You can edit each target and log the actual numbers on the card.")
+             + " You can edit each target and log the actual numbers on the card. These are estimates, not promises.")
     turn.emit({"t": "card", "kind": "scaling_plan", "plan": pl})
     if cites: turn.emit({"t": "card", "kind": "sources", "items": cites, "covered": True})
     turn.emit({"t": "suggest", "items": ["Build the fix for my " + con["label"].lower(), "Every Monday send me my numbers summary", "Make me ads"]})
@@ -495,7 +495,7 @@ def t_assistant_create(turn, sid, c, user):
     if p["persona_refused"]: extra.append("I left out the part about being a real person: it's an AI and always says so if asked.")
     if p["outward"]: extra.append("It drafts the messages; anything going out waits in your approval queue for you to send.")
     if p["integrations"]: extra.append(f"Connecting {', '.join(x.title() for x in p['integrations'])} needs a key set up in Settings first; until then it works right here in the app.")
-    turn.say(f"Done. Meet **{a['name']}**: it {AA.you(a['job'])}. Start any message with **@{a['name']}** and it takes the job, using your business profile and your programme material. "
+    turn.say(f"Done. Meet **{a['name']}**: it {AA.you(a['job'])}. Start any message with **@{a['name']}** and it takes the job, using your business profile and saved information. "
              "The chat stays with it after that. " + " ".join(extra))
     turn.emit({"t": "card", "kind": "assistant", "assistant": AA.public(a)})
     turn.emit({"t": "suggest", "items": [f"@{a['name']} {a['starters'][0]}".strip(), "Show my assistants", f"Every weekday at 8am @{a['name']} {a['starters'][0]}".strip()]})

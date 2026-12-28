@@ -5,7 +5,7 @@ import shutil
 import time
 from fastapi import HTTPException
 
-from . import auth, db, minis, tenancy, uploads, agent_memory
+from . import auth, db, minis, tenancy, uploads, agent_memory, scaling_plan
 
 NAME = re.compile(r"demo-eval-[a-z0-9]{6,20}@example\.invalid")
 TTL = 3600
@@ -90,6 +90,7 @@ def remove(u, name):
             c.execute("DELETE FROM eval_identities WHERE username=?", (name,))
             shutil.rmtree(uploads._dir(name))
             agent_memory._p(name).unlink(missing_ok=True)
+            scaling_plan._p(name).unlink(missing_ok=True)
     return {"removed": True}
 
 

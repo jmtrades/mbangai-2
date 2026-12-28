@@ -96,14 +96,27 @@ def own_key(fact):
     return re.sub(r"\s+", " ", f"my {extra} {field}{(m['of'] or '').lower()}").strip()
 
 
+GOAL_SCOPE = re.compile(
+    _LEAD + r"(?:my|our)\s+(?P<subject>" + GOAL_SUBJECT + r")"
+    r"(?:\s+for\s+(?P<scope>[^:;=.!?]{1,80}?))?\s*(?:is\b|:|=)", re.I)
+
+
 def storage_key(fact):
     """Separate the broad recall category from the scope of a correction."""
-    category = own_key(fact)
-    if category != "goal":
-        return category
-    m = re.match(_LEAD + r"(?:my|our)\s+(?P<subject>" + GOAL_SUBJECT + ")", fact, re.I)
-    qualifier = " ".join(m["subject"].casefold().split()[:-1]) if m else ""
-    return "goal" if qualifier in ("", "main") else "goal:" + qualifier
+    m = GOAL_SCOPE.match(fact)
+    if not m:
+        return own_key(fact)
+    qualifier = " ".join(m["subject"].casefold().split()[:-1])
+    if qualifier == "main":
+        qualifier = ""
+    scope = m["scope"]
+    if not scope:
+        brand = re.search(r"\bfor\s+([A-Z][\w-]*(?:\s+[A-Z][\w-]*){0,5})[.!]?\s*$", fact)
+        if brand:
+            scope = brand[1]
+    if scope:
+        qualifier = " ".join((qualifier + " " + scope).casefold().split())
+    return "goal:" + qualifier if qualifier else "goal"
 
 
 def _clauses(fact):

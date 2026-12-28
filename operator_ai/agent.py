@@ -2313,7 +2313,10 @@ def _dl(did, owner_filter):
             "version": m.get("version"), "ai": bool(m.get("ai")),
             "chars": len(d.get("markdown") or ""), "preview": (d.get("markdown") or "")[:1400]}
 
-def _ownf(user): return None if user.get("role") in ("owner", "coach") else user["username"]
+def _ownf(user):
+    if user.get("demo") and user["username"].startswith("demo-eval-"):
+        return user["username"]
+    return None if user.get("role") in ("owner", "coach") else user["username"]
 
 CLIENT_DELIVERY = ("onboarding", "fulfilment", "client_plan", "retention")
 LEAD_MSG = re.compile(r"\b(?:lead|prospect|enquiry|inquiry|dm(?:'d|ed)?|messaged me|replied|wants? to know|asked me)\b", re.I)
@@ -3380,7 +3383,7 @@ def _member_step_text(s):
     s = re.sub(r"(?i)\bSOPs?\b", "", s)
     s = re.sub(r"(?i)\b(?:lessons?|modules?|citations?)\b", "", s)
     s = re.sub(r"(?i)programme library", "", s)
-    s = s.replace("Answered from your programme material.", "Answered from your saved business info.")
+    if s == "Answered from your programme material.": return s  # legacy note translated at the _step_words display boundary
     s = re.sub(r"(?i)\b(?:programme(?:['’]s)?|course|higgsfield|kling|ffmpeg|cuban link|built-in version)\b|\[S\d+\]", "", s)
     s = re.sub(r"\(\s*\)", "", s)
     s = re.sub(r",\s*,", ",", s)
@@ -3449,7 +3452,7 @@ def t_coach(turn, sid, c, user):
                 turn.step(sid, status="done")
                 return {"tool": "coach", "final": True}
         except llm.LLMError:
-            pass
+            turn.step(sid, label="Checking the details", status="running")
     _mx = agent_memory.context_for(user["username"], q, tid=turn.tid); _mem = agent_memory.scoped(_mx["block"], q)
     _mi = getattr(turn, "memory_ids", None); turn.memory_ids = list(dict.fromkeys((_mi if isinstance(_mi, list) else []) + list(_mx.get("ids") or [])))
     from . import advice_math as _AM, tenancy as _tn0
@@ -3504,7 +3507,7 @@ def t_coach(turn, sid, c, user):
         for c, e in zip(cites, (out.get("citations") or [])[:8]):
             if _at._still_ok(e.get("still")): c["still"] = e["still"]
     except Exception: pass
-    turn.step(sid, label="Answered", status="done", run_id=rid, detail=None if _cl else f"{len(cites)} sources")   # live-fixes-4: a member's step never says how many lessons stood behind it
+    turn.step(sid, label="Answered", status="done", run_id=rid)   # live-fixes-4: a member's step never says how many lessons stood behind it
     # live-fixes-4 (Junior, 3 Dec: "They shouldn't be told what lesson advice comes from"): no "where this comes from" / "no lesson to cite" / "built-in method"
     # note for a member, whatever they asked; the answer is still grounded in the training, the sources are logged for the owner only.
     if question_gate.bad_advice(q, ans, _prev, getattr(turn, "corrected", False)):
@@ -4635,7 +4638,7 @@ def t_creative(turn, sid, c, user):
             try: prof = member_context.profile(user)   # P9 #13
             except Exception: prof = {}
             turn.step(sid, label="Planning the 10-15 s cut: hook, shots, captions, voice-over", status="running")
-            cp = creative_cut.plan(req, mbang._context(user["username"]), str(prof.get("offer") or "the programme"), str(__import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners")), aspect)
+            cp = creative_cut.plan(req, mbang._context(user["username"]), str(prof.get("offer") or "your offer"), str(__import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners")), aspect)
             cut = creative_cut.new_cut(cp, user["username"])
             turn.emit({"t": "card", "kind": "cut_plan", "cut": creative_cut.public(cut), "credits_per_shot": creative_jobs.C.HIGGSFIELD_QUALITY["video"]["credits"]})
         except Exception: traceback.print_exc()
@@ -5316,14 +5319,17 @@ def _run_turn(tid, mid, user, text):
             if (re.search(r"(?i)\b(?:did|have) you\b.*?\b(?:send|sent|emailed)\b", text)
                     and re.search(r"(?i)\bcall notes?\b", text)
                     and re.search(r"(?i)\b(?:reply|response) rate\b", text)
-                    and not shared_history.calls(user["username"], (member_context.FOR_CLIENT.get() or {}).get("id"))):
+                    and not shared_history.matching_call_notes(user["username"], text, (member_context.FOR_CLIENT.get() or {}).get("id"))):
                 turn.say("I have no record of emails sent from matching notes. I found no matching call notes, "
                          "no verified lead list and no reply rate on record.", pace=False)
                 return turn.finish()
             from . import section_edit
             if (section_edit.ITEM.search(text) and re.search(r"(?i)\b(?:shorten|shorter|half as long|halve|change its)\b", text)
                     and _latest_deliverable(tid)):
-                t_edit(turn, "edit", {"instruction": text}, user)
+                outcome = t_edit(turn, "edit", {"instruction": text}, user)
+                if outcome.get("changes"):
+                    preview = outcome["changes"][0]["after"]
+                    turn.say(outcome.get("inline") or f"{outcome['summary']}\n\n{preview}", pace=False)
                 return turn.finish()
             if shared_history.call_recall_only(text):
                 subject = (member_context.FOR_CLIENT.get() or {}).get("id")

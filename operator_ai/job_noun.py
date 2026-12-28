@@ -250,6 +250,8 @@ def audience_hint(text):
 def is_written_sequence(text):
     t = str(text or "")
     if _SUBJECTS.search(t) or multi_piece(t): return False   # live 300: "write 3 email subject lines" wrote a whole 3-email sequence
+    if re.search(r"\bbuild\b", t, re.I) and not re.search(r"\b(?:e-?mails?|messages?|copy|drafts?)\b", t, re.I):
+        return False  # a follow-up system without a requested writing channel
     return bool(len(t) < 400 and (_SEQ.search(t) or _SEQ_N.search(t)) and not _SYSTEMY.search(t) and not _ADDR.search(t) and not _Q.search(t))
 
 

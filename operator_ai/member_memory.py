@@ -476,6 +476,17 @@ def extract(text, user=None):
     style_only = None
     for s in _sentences(text):
         if s.endswith("?") or _Q.match(s) or _QMID.search(s) or _secret(s): continue
+        from . import memory_facts as _mf
+        goal = _mf.GOAL_SCOPE.match(s)
+        if goal and len(s[goal.end():].strip()) >= 3:
+            from . import whose_fact
+            # A named scope in "my goal for X is ..." belongs to this goal.
+            # Keep the client boundary for a known CRM subject or a client's own goal.
+            subject = whose_fact.owner(user, s)
+            if not subject or (goal["scope"] and subject[0].startswith("name:")
+                               and not re.search(r"(?i)\b(?:client|customer|prospect|student)\b", goal["scope"])):
+                out.append(("goal", _clean(s, 240), _mf.storage_key(s)))
+            continue
         for kind, rx in (("goal", R_GOAL), ("progress", R_PROG), ("preference", R_PREF), ("fact", R_MY), ("fact", R_IAM)):
             m = rx.search(s)
             if not m: continue

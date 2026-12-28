@@ -262,9 +262,9 @@ def fast(text, tid, user):
     if NOT_ASK.search(t): return None
     if R_GADS_PAUSE.search(t): return go("gads_pause")
     from .turn_evidence import advice
-    if advice(t): return None
-    if R_GADS_PERF.search(t): return go("gads_perf")
-    if R_GADS_RUN.search(t): return go("gads_run")
+    if not advice(t):
+        if R_GADS_PERF.search(t): return go("gads_perf")
+        if R_GADS_RUN.search(t): return go("gads_run")
     from . import agent_schedules as AS
     recurring = bool(AS.parse(t))        # "every monday update my sheet" is a schedule; area routers only take it if they handle repeats
     for f in EXTRA_FAST:

@@ -398,7 +398,7 @@ def status(cid=None, *, for_member=False):
         if cid and k != cid: continue
         if member and not cid and k in PLATFORM_ONLY: continue
         have = v.get(k, {}); tested = v.get("_tests", {}).get(k)
-        title = "LeadConnector / CRM" if k == "ghl" else TITLES.get(k, c["label"])
+        title = "CRM" if k == "ghl" and member else TITLES.get(k, c["label"])
         private = {"label": HELP[k][0], "help": HELP[k][1]} if k in HELP else None
         out.append({"id": k, "label": c["label"], "title": title, "private": private, "group": group_of(k), "platform": k in PLATFORM_ONLY,
                     "rows": c["rows"], "login": c["login"], "how": c["how"], "needs": needs(k),

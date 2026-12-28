@@ -2548,7 +2548,7 @@ def chat_deadline(text, today=None):
     return None
 
 def _outside_quotes(text):
-    return re.sub(r"""“[^”]*”|"[^"]*"|(?<!\w)'[^'\n]*'(?!\w)""", " ", text or "")
+    return re.sub(r"""“[^”]*”|‘[^’]*’|"[^"]*"|(?<!\w)'[^'\n]*'(?!\w)""", " ", text or "")
 
 
 def parse_chat_goal(text):

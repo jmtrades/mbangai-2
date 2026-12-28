@@ -460,9 +460,9 @@ def _grounded(reading):
     return "\n\n".join(out)
 
 
-def improvement_count(asked):
+def improvement_count(asked, default=3):
     m = re.search(r"\b(\d{1,2}|one|two|three|four|five)\s+(?:specific |concrete |actionable )?(?:improvements?|changes?|fixes?|suggestions?)\b", asked or "", re.I)
-    if not m: return 3
+    if not m: return default
     n = m[1].lower()
     return max(1, int(n)) if n.isdigit() else 1 + "one two three four five".split().index(n)
 
@@ -483,6 +483,8 @@ def _compose(data, stills, refs, names=(), asked=""):
             continue
         changes = row.get("changes")
         if changes is None:
+            if improvement_count(asked, default=1) > 1:
+                continue  # retry a legacy single suggestion on an explicit multi-part request
             changes = [row.get("change")]
         elif not isinstance(changes, list) or len(changes) < improvement_count(asked):
             continue
@@ -669,10 +671,15 @@ def handle(turn, user):
             if text.startswith("Visible text only.")
             else ""
         )
-        output[i] = notice + reviews.get(
-            i,
-            "I read the image but couldn’t finish the critique. Please ask again.",
+        review = reviews.get(i, "I read the image but couldn’t finish the critique. Please ask again.")
+        # A spelling correction can itself reintroduce a restricted promise.
+        # Keep the observed typo and give a useful edit without suggesting a guarantee.
+        review = re.sub(
+            r"""(?im)^(\d+[.)]\s+)?(?:correct|change|fix) ['"]?(\w+)['"]? to ['"]?guarantee[ds]?['"]?\.?$""",
+            r"\1Remove the misspelled promise “\2” and describe what the offer includes.",
+            review,
         )
+        output[i] = notice + review
     lines = [f"**Image {i}**\n\n{line}" for i, line in sorted(output.items())]
     if not lines:
         lines.append(

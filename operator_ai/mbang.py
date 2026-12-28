@@ -724,7 +724,16 @@ def _scrub_claims(t):
     for line in t.split("\n"):
         if line.lstrip().startswith("#") or not line.strip(): out.append(line); continue
         lead = _ITEM_LEAD.match(line).group(0); body = line[len(lead):]
-        keep = [x for x in _SENT.split(body) if not [f for f in guardrails.scan(x) if f["group"] == "claims"]]
+        keep = []
+        for sentence in _SENT.split(body):
+            # The first pass replaces ungrounded deadlines. A factual goal can
+            # still match the generic deadline rule on this second pass.
+            check = sentence
+            if re.search(r"(?i)\b(?:goal|target|aim|objective)s?\b", sentence) and not re.search(
+                    r"(?i)\b(?:promis\w*|guarantee\w*|will|achieved|delivered)\b", sentence):
+                check = guardrails.RESULT_DEADLINE.sub("the target", sentence)
+            if not any(f["group"] == "claims" for f in guardrails.scan(check)):
+                keep.append(sentence)
         if keep: out.append(lead + " ".join(keep))
     return "\n".join(out)
 PROMISE = re.compile(r"(?:guarantee[sd]?|you will (?:make|earn)|(?:make|earn|hit|reach|generate|add)\s+[£$€]\s?\d[\d,.]*k?(?:\s*(?:/|per|a)\s*(?:mo|month|year|week))?)", re.I)

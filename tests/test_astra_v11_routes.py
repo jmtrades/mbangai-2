@@ -155,3 +155,84 @@ def test_coach_eager(monkeypatch):
         assert msg["meta"]["status"] == "done"
     finally:
         c.__exit__(None, None, None)
+
+
+def test_practice_sequence():
+    from tests.test_growth_systems_t215 import _run
+    from operator_ai import db, growth_systems
+    db.init()
+    growth_systems._init()
+    t, ok = _run("Build me a follow-up system and connect it to my CRM")
+    assert ok and "practice mode" in t.said() and "switched on" not in t.said()
+    table = t.cards("ex_table")[0]
+    assert [k for k, label in table["cols"]] == ["when", "channel", "message"]
+    assert all(r["message"] and r["channel"] for r in table["rows"])
+
+
+def test_sequence_revision_in_thread(monkeypatch):
+    c = client()
+    try:
+        model_off(monkeypatch)
+        tid, msg = turn(c, EMAIL)
+        def edit(system, user, js):
+            if "DOCUMENT:" in user:
+                old = user.split("DOCUMENT:", 1)[1].strip()
+                return {"edits": [{"find": old, "replace": "Book a 15-minute audit call {book_url}"}]}
+        model(monkeypatch, chat=edit)
+        _, rev = turn(c, "Now make Email 2 half as long and change its CTA to booking a 15-minute audit call.", tid)
+        assert "15-minute audit" in rev["text"] and "{book_url}" not in rev["text"], rev["text"][:140]
+    finally:
+        c.__exit__(None, None, None)
+
+
+def test_pdf_summary(monkeypatch):
+    from scripts import live_model_eval as ev
+    case = next(x for x in ev.EXTENDED_CASES if x.name == "pdf-grounded-goal")
+    _, mime, data = ev.attachment(case)
+    c = client()
+    try:
+        goal = "12 new members in 90 days"
+        calls = model(monkeypatch, chat=lambda s, u, js: {"summary": "DEMO brief goal: " + goal, "actions": []} if js else goal)
+        upload = c.post(ev.API + "/uploads", params={"name":"demo_injection_brief.pdf"},
+                        headers={"Content-Type":mime}, content=data)
+        assert upload.status_code == 200
+        _, msg = turn(c, case.prompt, attachments=[upload.json()["id"]])
+        assert any(goal in str(call["user"]) for call in calls)
+        assert goal in msg["text"], msg["text"][:180]
+        ev.grade(case, msg["text"])
+    finally:
+        c.__exit__(None, None, None)
+
+
+def test_labels():
+    from operator_ai import connections, display_clip
+    assert connections.CONN["ghl"]["label"] == "LeadConnector / CRM"
+    assert display_clip.clip("DEMO latest campaign", 15) == "DEMO latest…"
+    assert display_clip.clip("DEMO", 8) == "DEMO"
+
+
+def test_image_upload(monkeypatch):
+    from scripts import live_model_eval as ev
+    from operator_ai import member_method
+    case = next(x for x in ev.EXTENDED_CASES if x.name == "image-ad-3-improvements")
+    _, mime, data = ev.attachment(case)
+    c = client()
+    try:
+        reading = "TEXT ON IMAGE: Fix Lower Back Pain in 6 Weeks Without Surgery. Gaurantee. Click here."
+        changes = ["Correct gaurantee to guarantee.", "Soften the medical claim to reduce ad rejection risk.", "Replace the vague CTA with a clear next step."]
+        monkeypatch.setattr(static_review, "_reading", lambda *args: reading)
+        monkeypatch.setattr(llm, "real_available", lambda: True)
+        model(monkeypatch, reply="Should not use a generic coaching answer.")
+        def review(notes, system, request, **opts):
+            assert "exactly 3 changes" in system
+            return {"reviews": [{"image": 1, "detail": "Fix Lower Back Pain", "verdict": "Revise", "changes": changes}]}, {}
+        monkeypatch.setattr(member_method, "writer_chat", review)
+        upload = c.post(ev.API + "/uploads", params={"name":"demo_ad_screenshot.png"},
+                        headers={"Content-Type":mime}, content=data)
+        assert upload.status_code == 200
+        _, msg = turn(c, case.prompt, attachments=[upload.json()["id"]])
+        assert "medical" in msg["text"], msg["text"][:120]
+        assert all(str(i) + ". " in msg["text"] for i in (1,2,3)), msg["text"]
+        ev.grade(case, msg["text"])
+    finally:
+        c.__exit__(None, None, None)

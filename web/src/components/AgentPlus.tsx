@@ -142,7 +142,7 @@ export function ScalingPlanCard({ c }: { c: Any }) {
       <div className="mt-4 rounded-[12px] border border-signal/30 bg-signal/[0.05] px-4 py-3">
         <p className="text-[11px] font-medium tracking-[0.12em] text-signal uppercase">{p.tied_constraints?.length ? `Top tied constraints (tie at ${money(p.constraint.uplift)}/mo): ${p.tied_constraints.join(", ")}` : "The one constraint"}</p>
         <p className="mt-0.5 text-[15px] font-medium">{p.constraint.label}: {fmt(p.constraint.from, p.constraint.unit)} → {fmt(p.constraint.to, p.constraint.unit)}</p>
-        <p className="text-[12.5px] text-muted-foreground">Worth about {money(p.constraint.uplift)} a month on today's numbers.</p>
+        {!p.tied_constraints?.length && <p className="text-[12.5px] text-muted-foreground">Worth about {money(p.constraint.uplift)} a month on today's numbers.</p>}
       </div>
       <p className="mt-4 text-[12px] font-medium text-muted-foreground">Levers, ranked by what they're worth</p>
       <div className="mt-1.5 grid gap-1.5">{p.levers.map((l, i) => (

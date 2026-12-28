@@ -529,7 +529,8 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     real = bool(answer) and answer not in (voice_style.NO_ANSWER, voice_style.NEUTRAL_NO_ANSWER) and not answer.startswith("I couldn't find this")
     if real:   # FINAL A3: suggested headlines/hooks in an answer go through the claims guard too ('5+ online clients in 12 weeks')
         from .. import story_guard
-        _a2 = guardrails.strip_result_promises(answer, grounded=_known + "\n" + story_guard.MEMBER_TEXT.get())
+        grounded = (_known + "\n" + story_guard.MEMBER_TEXT.get()).strip()
+        _a2 = guardrails.strip_result_promises(answer, grounded=grounded) if grounded else guardrails.strip_result_promises(answer)
         if _a2 != answer: r.note("Claims guard: a suggested line promised a result by a deadline; replaced with a placeholder."); answer = _a2
         answer = no_assumed_currency(answer, _known)
     figs = unsourced_figures(answer, [str(e.get("quote") or "") for e in ev] + list(getattr(r, "method_texts", []) or []), _known) if real else []

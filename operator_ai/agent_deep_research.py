@@ -39,7 +39,7 @@ WORLD_Q = re.compile(r"^\s*(?:who|what|when|where|which|how\s+(?:many|much|big|o
 MARKET = re.compile(r"\b(?:market\s+size|statistics|stats\s+on|industry\s+(?:trends|data|report)|trends?\s+in|reviews?\s+(?:of|for)|competitors?\s+(?:of|for|to)|"
                     r"alternatives\s+to|compare\s+\w+\s+(?:vs|versus|and|with)|\bvs\.?\b|versus)\b", re.I)
 OWN = re.compile(r"\b(?:my|our)\s+(?:offer|funnel|ads?|webinar|vsl|script|copy|emails?|leads?|clients?|business|course|programme|students?|launch|content|pipeline|numbers)\b|"
-                 r"\b(?:write|draft|build|make|create|rewrite|edit|schreib\w*|erstelle\w*|escribe\w*|crea\w+|écris\w*|crée\w*|skriv\w*|rédige\w*|anzeigen|titulares|rubriker|titres)\b", re.I)
+                 r"\b(?:write|draft|build|make|create|rewrite|edit|schreib\w*|erstelle\w*|escribe\w*|crea(?:r|me|nos)?|écris\w*|crée\w*|skriv\w*|rédige\w*|anzeigen|titulares|rubriker|titres)\b", re.I)
 URLISH = re.compile(r"https?://")
 
 

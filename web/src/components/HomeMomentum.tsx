@@ -88,7 +88,7 @@ export function HomeMomentum({ onPick }: { onPick: (t: string) => void }) {
           <p className={label}>{language.t("Progress")}</p>
           {d.progress.goal ? <p className="mt-1 break-words text-[13px] leading-[1.5]"><span className="text-muted-foreground">Your 90-day goal:</span> {d.progress.goal}</p> : null}
           {!d.progress.goal && d.progress.made_total === 0 ? <p className="mt-1 text-[13px] text-muted-foreground">{language.t("What you make will be counted here.")}</p> : null}
-          <p className={`mt-1 text-[13px] text-muted-foreground ${d.progress.made_total === 0 ? "hidden" : ""}`}><span className="text-foreground">{d.progress.made_total}</span> made so far{d.progress.made_this_week ? <>, <span className="text-foreground">{d.progress.made_this_week}</span> this week</> : null}.</p>
+          <p className={`mt-1 text-[13px] text-muted-foreground ${d.progress.made_total === 0 ? "hidden" : ""}`}><span className="text-foreground">{d.progress.made_total}</span> made so far{d.progress.made_this_week ? <>, <span className="text-foreground">{d.progress.made_this_week}</span> {d.progress.made_this_week === 1 ? "item" : "items"} made this week</> : null}.</p>
         </div>
         <div className="min-w-0">
           <p className={label}>{language.t("This week")}</p>

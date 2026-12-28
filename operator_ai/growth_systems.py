@@ -579,7 +579,7 @@ def h_followup(turn, text, user, tid):
     if NOSHOW.search(text or ""): return h_noshow(turn, text, user, tid)
     turn.step("fu", label="Building your follow-up system", status="running", tool="followup_system")
     s = build_followup(user, text, tid); cfg = s["crm"]
-    turn.step("fu", label=f"Built: trigger + {len(s['steps'])} timed steps + CRM connection", status="done", detail=s["trigger"][:160])
+    turn.step("fu", label=f"Drafted a trigger and {len(s['steps'])} timed steps", status="done", detail=s["trigger"][:160])
     rows = [dict(when=st["when"], channel=st["ch"].upper(), message=(st.get("subject") or st["body"])[:90]) for st in s["steps"]]
     turn.emit({"t": "card", "kind": "ex_table", "area": "followup", "title": "Follow-up sequence", "cols": [["when", "When"], ["channel", "Channel"], ["message", "Message"]], "rows": rows,
                "note": "Stops when " + ", ".join(STOP_ON) + ". Every message waits for your approval.", "mode": "approval"})

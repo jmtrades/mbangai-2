@@ -297,8 +297,9 @@ def run(text, kind="auto", student=None, _started=None, source=None):
         return _not_reviewed(r, msg, "link not opened")
     if _ri.words(text) < _ri.MIN_WORDS:   # G16/G18: under 15 real words there is nothing to score: ask for the work, charge nothing
         return _not_reviewed(r, SHORT_MSG, "too little to review")
+    # Older traces used "Load the course rubric". runtime.member_step still translates that label.
     r.plan(["Identify asset type", "Load the review criteria for that type", "Run rule checks (length, hook, CTA, AI words, compliance)",
-            "Retrieve the course passage behind each rule", "Score each criterion with exact fixes + citations", "Verify citations and compute the score"])
+            "Check the basis for each rule", "Score each criterion and suggest fixes", "Check the evidence and calculate the score"])
     if kind == "auto" or kind not in RUBRICS:
         kind = r.tool("detect_asset_type", {"chars": len(text)}, lambda: detect(text), plan_idx=0)
     else:

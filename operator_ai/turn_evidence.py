@@ -1123,7 +1123,8 @@ def advice(text, *, disconnected=False):
         return False
     creative = re.search(r"\b(?:diagnostics?|hooks?|angles?|scripts?|ideas?|tips?|advice|strategy|copywriting|ad copy|steps?|ways to|how to fix|what should i|talking points?|rebuttals?|objection[- ]handling)\b", t)
     figures = re.search(r"[£$€]\s*\d|\d\s*%|\b(?:ctr|cpa|roas|cpl|cpc|cpm)\s+(?:is |of )?\d|\d+\s+(?:leads|bookings|calls|deals)\b", t)
-    return bool(creative or figures and (disconnected or re.search(r"\b(?:give|diagnose|fix|plan|why|help|improve|dropped|fell|went|copy|coach|calculate|what can|what do)\b", t)))
+    metrics = re.search(r"\b(?:ctr|cpa|cpl|cpm|cpc|roas|conversion rate|ad performance)\b", t)
+    return bool(creative or figures and (metrics or disconnected or re.search(r"\b(?:give|diagnose|fix|plan|why|help|improve|dropped|fell|went|copy|coach|calculate|what can|what do)\b", t)))
 
 
 def bounded_advice(text):

@@ -771,7 +771,10 @@ function AssistantMsg({ m, planReady, brand, onReply, busy, last, tid: thread, o
     else if (e.t === "card" && e.kind === "plan") { const id = String(e.id ?? "p"); if (planFirst.get(id) === e) anchors.push({ at: Number(e.at ?? 0), key: `plan-${id}`, node: <InfoCard c={plans.get(id) as Ev} /> }); }
     else if (e.t === "card") anchors.push({ at: Number(e.at ?? 0), key: k, node: <InfoCard c={e} planReady={planReady} onReply={busy || running ? undefined : onReply} /> });
   });
-  const text = assistantProse(m.text);
+  // Plain-text clients need the caveat too. The plan card already renders it.
+  const prose = assistantProse(m.text);
+  const text = evs.some(e => e.t === "card" && e.kind === "scaling_plan")
+    ? prose.replace(/ These are estimates, not promises\.$/, "") : prose;
   // after the final safety pass the text can shrink a little: scale each offset, then snap it to the nearest paragraph break
   const fin = evs.find((e) => e.t === "final_text");
   const ratio = fin && Number(fin.orig) > 0 ? text.length / Number(fin.orig) : 1;
