@@ -94,3 +94,12 @@ def test_final_output():
     assert "programme" not in agent.safe("Join the DEMO coaching programme.").lower()
     for label in ("Higgsfield", "Kling", "Claude", "GPT", "Grok", "Anthropic", "OpenAI", "xAI", "ffmpeg", "Haynes"):
         assert label.casefold() not in agent.safe(f"Draft created by {label}.").casefold()
+
+
+def test_price_context_needs_a_subject_for_creative_titles():
+    from operator_ai.agent_memory import scoped
+    price = "MEMBER MEMORY\n- [fact] Price: £900"
+    assert "£900" not in scoped(price, "Suggest two subject lines")
+    assert "£900" in scoped(price, "Include the price in the subject line")
+    assert "£900" in scoped(price+"\n- [fact] Offer: DEMO coaching", "Write a title")
+    assert "No hype" in scoped(price+"\n- [preference] No hype", "Write a title")
