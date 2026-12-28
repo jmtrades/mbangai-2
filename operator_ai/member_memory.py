@@ -485,7 +485,8 @@ def extract(text, user=None):
             subject = whose_fact.owner(user, s)
             if not subject or (goal["scope"] and subject[0].startswith("name:")
                                and not re.search(r"(?i)\b(?:client|customer|prospect|student)\b", goal["scope"])):
-                out.append(("goal", _clean(s, 240), _mf.storage_key(s)))
+                frag = _clean(s.rstrip(" .,;:!"), 240)
+                out.append(("goal", frag[0].upper() + frag[1:], _mf.storage_key(frag)))
             continue
         for kind, rx in (("goal", R_GOAL), ("progress", R_PROG), ("preference", R_PREF), ("fact", R_MY), ("fact", R_IAM)):
             m = rx.search(s)
