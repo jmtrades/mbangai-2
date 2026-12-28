@@ -67,7 +67,10 @@ def test_controls():
     assert 'Print / Save PDF' in read("components/askbar") and 'Private link' in read("components/askbar")
     assert "template draft" in read("components/Customise") and " · current" in read("components/Customise")
     assert "live_web_read_enabled" not in read("views/KbImport")
-    assert "Built-in version" not in read("views/Coach")
+    # Legacy input is stripped by draftText. Only the neutral label may be rendered.
+    coach = read("views/Coach")
+    assert ">Offline draft (no AI used, no credits)</span>" in coach
+    assert all("draftText(" in line for line in coach.splitlines() if "Built-in version" in line)
     assert "{w.week} {" in read("components/AgentPlus")
     assert 'client_removed' in read("views/Agent")
 

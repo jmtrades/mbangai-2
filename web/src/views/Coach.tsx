@@ -77,7 +77,7 @@ function CoverageDot({ covered }: { covered: null | "partly" | "not" }) {
 
 function AnswerView({ question, a }: { question: string; a: Answer }) {
   const showSources = useStaffSources();
-  const body = draftText(a.answer || "", "Offline draft (no AI used, no credits)");
+  const body = draftText(a.answer || "", "Built-in version (no AI used, no credits)");
   const sources = showSources ? (a.citations ?? []).map(toSource).sort((x, y) => x.index - y.index) : [];
   const known = new Set(sources.map((s) => s.id));
   const covered = a.covered === undefined || a.covered === "yes" ? null : a.covered === "no" ? "not" : "partly";   // members get no coverage field (F-022)
@@ -90,7 +90,7 @@ function AnswerView({ question, a }: { question: string; a: Answer }) {
       <div className="mb-4 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
         <CoverageDot covered={covered} />
         <span>{showSources && sources.length ? `Answered from ${m.src}` : "Coaching answer"}{showSources && covered !== null ? ` · ${sources.length ? "saved material + general expertise" : "general expertise (not cited)"}` : ""}</span>
-        {a.fallback ? <><span aria-hidden>·</span><span>Draft without AI · no credits used</span></> : a.mode === "rules" ? <><span aria-hidden>·</span><span>Search-only answer</span></> : a.budget_note && !a.replayed ? <><span aria-hidden>·</span><span>AI answer</span></> : null}
+        {a.fallback ? <><span aria-hidden>·</span><span>Offline draft (no AI used, no credits)</span></> : a.mode === "rules" ? <><span aria-hidden>·</span><span>Search-only answer</span></> : a.budget_note && !a.replayed ? <><span aria-hidden>·</span><span>AI answer</span></> : null}
         {a.replayed ? <><span aria-hidden>·</span><span>Saved answer</span></> : null}
       </div>
       {showSources && sources.length ? (

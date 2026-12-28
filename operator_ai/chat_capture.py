@@ -18,6 +18,9 @@ def eligible(text):
 
 
 def clauses(text):
+    # Carry the speaker across coordinated first-person verb phrases only.
+    text = re.sub(r"(?i)\b(I|we)([^.!?;\n]*?)\s+and\s+(?=(?:use|sell|charge|advertise|market)\s)",
+                  r"\1\2 and \1 ", text)
     for raw in re.split(r"(?i)(?<=[.!?])\s+|\s*[;—–]\s*|,?\s+(?:and|but)\s+(?=(?:I|we|our|my|write|create|draft|give|make|build)\b)", text):
         part = re.sub(r"(?i)^actually,?\s+", "", raw.strip(" .,"))
         if TASK.match(part):
@@ -36,6 +39,8 @@ def facts(text):
             result["pref:" + (topic[0] if topic else part).casefold()] = part
             continue
         launch = re.match(r"(?i)^(?:I['’]m|I am|we['’]re|we are) (?:launching|starting|selling) (?:a |an )?(?:new )?(.+)", part)
+        if not launch and re.search(r"(?i)\b(?:at|priced at|for)\s*[£€$]", part):
+            launch = re.match(r"(?i)^(?:I|we) (?:sell|offer) (?:a |an )?(.+)", part)
         if launch:
             name = re.split(r"(?i)\s+(?:at|targeting|for|priced at)\s+", launch[1])[0]
             name = MONEY.sub("", name).strip()
@@ -47,8 +52,9 @@ def facts(text):
             key = ("location" if re.match("(?i)based|located|moved", match[0]) else
                    "audience" if match[0].lower().startswith("targeting") else "tools")
             result[key] = part if key == "tools" else key.title() + ": " + match[1]
-        elif launch and " for " in part:
-            result["audience"] = "Audience: " + part.split(" for ", 1)[1]
+        elif launch:
+            audience = re.search(r"(?i)\b(?:for|to) (?![£€$])(.+?)(?:\s+(?:priced )?at [£€$]|$)", part)
+            if audience: result["audience"] = "Audience: " + audience[1]
         amounts = [a.rstrip(".,") for a in MONEY.findall(part)]
         if amounts and (launch or re.search(r"(?i)\b(?:price|budget|charge|priced)\b", part)) and "goal" not in part.lower():
             if "budget" in part.lower():

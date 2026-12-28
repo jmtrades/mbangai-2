@@ -154,7 +154,7 @@ def pr(did: int, u=Depends(R("mbang"))):
     title = export_clean.title(d.get("title"), u, d.get("request") or "")
     md = export_clean.clean(d.get("markdown") or "", u, d.get("request") or "")
     if meta.get("ai") is False:
-        md = md.replace("AI-generated draft by MBang AI.", "Template draft.")
+        md = mbang.template_footer(md)
     return HTMLResponse(mbang.to_html(f"**v{int(meta.get('version') or 1)} · {title}**\n\n{md}", title))
 
 

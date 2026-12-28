@@ -246,7 +246,8 @@ def home(username, now=None):
     now = now or time.time(); today = _date(_day(now))
     state = _state(username); prof = _profile(username); things = made(username); research = _research(username)
     kit = _has_kit(username) or any(t["kind"] == "brand_kit" for t in things)
-    days = active_days(username, now)
+    # This member is on Home now. Never add this visit to aggregate scans.
+    days = active_days(username, now) | {_day(now)}
     if things and not state.get("first_win_at"):
         state["first_win_at"] = min(t["at"] for t in things if t["at"]) if any(t["at"] for t in things) else now
         try: _save(username, state)

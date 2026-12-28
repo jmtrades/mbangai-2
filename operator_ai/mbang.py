@@ -1053,6 +1053,10 @@ def member_plain(md):
     out = re.sub(r"(?m)^##\s*Sources\s*\n+(?=\s*(?:---|##\s|\Z))", "", out)   # the heading that note sat under, when nothing else is under it
     return re.sub(r"\n{3,}", "\n\n", out)
 
+def template_footer(md):
+    return md.replace("AI-generated draft by MBang AI.", "Template draft.")
+
+
 def render(skill, d, ev, ai, allow_guarantee=False):
     md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · {BYLINE if not tenancy.is_client() else 'built by MBang AI'}_", ""]
     script_first = skill["key"] == "vsl"   # a VSL opens on the spoken hook; the summary is a note after the script
@@ -1267,7 +1271,7 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
             if sample_scope.visible("deliv", previous["id"]):
                 return previous["id"]
     if meta.get("ai") is False:
-        md = md.replace("AI-generated draft by MBang AI.", "Template draft.")
+        md = template_footer(md)
     did = db.x("INSERT INTO deliverables(owner,skill,title,request,markdown,sources,meta,run_id,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",
                (owner, skill, title[:160], request[:2000], md, json.dumps(src)[:60000], _meta_json(meta), run_id, time.time(), int(demo)))
     from . import sample_scope; sample_scope.own("deliv", did)

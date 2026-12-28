@@ -92,7 +92,7 @@ def assistant_text(text, *, public_subjects=(), identity=False):
     return _CHAT_VENDOR.sub(replace, whitelabel.text(text))
 
 
-def scrub(text):
+def scrub(text, *, own_product=False):
     """Remove the member-facing banned words. URLs and [n] source markers are left as they are."""
     if not isinstance(text, str) or not text: return text
     kept = []
@@ -101,7 +101,11 @@ def scrub(text):
     s = no_source_line(_URL.sub(_k, text))   # v6 P1-13: every path that scrubs also drops "_From your programme: <lesson>, 03:10_"
     from . import source_net
     s = source_net.no_credit(s, course=False)   # "As Jeremy Haynes says, call fast" -> "Call fast": the whole credit, before a name is taken out of it
-    for rx, rep in _RULES: s = rx.sub(rep, s)
+    for rx, rep in _RULES:
+        if own_product and rx is _PRODUCT: continue
+        s = rx.sub(rep, s)
+    s = re.sub(r"(?<=[.!?])(?=(?:Follow[- ]up|Email|Message|Step|Day)\s+\d+\b)", " ", s)
+    s = re.sub(r"(?<!\S)([A-Z][a-z]+(?: [a-z]+){0,8}\.)(?:[ \t]+\1)+(?=\s|$)", r"\1", s)
     s = re.sub(r"(?<=\S)[ \t]{2,}", " ", s)   # an indent at the start of a line (a nested list, a template) stays
     s = re.sub(r" +([.,;:!?])", r"\1", s)
     s = re.sub(r"\(\s*\)", "", s)
