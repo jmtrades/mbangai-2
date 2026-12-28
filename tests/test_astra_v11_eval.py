@@ -49,6 +49,8 @@ def test_provision():
 def test_progress(label):
     with pytest.raises(ev.Check):
         ev.check_progress(ev.EXTENDED_CASES[0], [{"sub": [{"label": label}]}])
+    with pytest.raises(ev.Check):
+        ev.check_progress(ev.EXTENDED_CASES[0], [{"t": "status", "text": label}])
 
 
 def test_fixtures():

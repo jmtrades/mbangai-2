@@ -1130,7 +1130,7 @@ def advice(text, *, disconnected=False):
 def bounded_advice(text):
     return advice(text) and bool(re.search(
         r"(?i)\b(?:\d+|two|three|four|five)[- ]+(?:(?:sharp|concrete|fresh|diagnostic|specific|line|ad|objection-handling)\s+){0,4}"
-        r"(?:diagnostic steps?|hooks?|angles?|rebuttals?|objection[- ]handling|script)\b", text))
+        r"(?:diagnostic steps?|rebuttals?|objection[- ]handling|script)\b", text))
 
 
 def guard_reads(plan, text):

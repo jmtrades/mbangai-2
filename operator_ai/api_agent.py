@@ -310,8 +310,8 @@ def memory_get(response: Response, u=Depends(R("mbang"))):
     return {"items": agent_memory.items(u["username"])}
 
 @router.get("/api/mbang/agent/memory/style")
-def memory_style(response: Response, u=Depends(R("mbang"))):
-    response.headers["Cache-Control"] = "no-store"
+def memory_style(u=Depends(R("mbang")), response: Response = None):
+    if response is not None: response.headers["Cache-Control"] = "no-store"
     """Upgrade round D: the writing rules worked out from what this member has said, each with the saved memory it came from."""
     from . import member_style
     return member_style.view(u["username"])

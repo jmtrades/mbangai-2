@@ -475,6 +475,8 @@ class Turn:
 
     def _emit(self, ev, save=True):
         if getattr(self, "halt", False) and ev.get("t") not in ("done", "final_text", "stopped"): raise Stopped()
+        if ev.get("t") == "status" and isinstance(ev.get("text"), str):
+            ev = {**ev, "text": _step_words(ev["text"])}
         proof = self.__dict__.get("evidence")
         if proof:
             if ev.get("t") == "card" and ev.get("kind") == "ex_action":
@@ -539,7 +541,7 @@ class Turn:
             for x in kw["sub"]:
                 if isinstance(x, dict):
                     y = dict(x)
-                    for kk in ("step", "label"):
+                    for kk in ("step", "label", "detail"):
                         if isinstance(y.get(kk), str): y[kk] = _step_words(y[kk])
                     cleaned.append(y)
                 elif isinstance(x, str): cleaned.append(_step_words(x))
