@@ -49,14 +49,24 @@ def test_private_thread(monkeypatch):
 
 
 def test_live_coach(monkeypatch):
-    monkeypatch.setattr(llm,"available",lambda:True)
-    def writer(system, user, **kw):
-        assert "2%" in user and "15%" in user and "DEMO" in user and "exactly" in system
-        assert kw["max_tokens"]>600
-        return "Hold off on scaling. Check the 2% opt-in and 15% show rate.",{}
-    monkeypatch.setattr(llm,"chat",writer)
-    got = short_advice.answer("Should I scale ad spend to £5,000/day right now?",["2% opt-in, 15% show rate"],{"offer":"DEMO"})
-    assert got.startswith("Hold off")
+    from operator_ai.agents import coach
+    model_off(monkeypatch)
+    c=client()
+    seen=[]
+    try:
+        tid,_=turn(c,"Our opt-in rate is 2% and show rate is 15%. Give me 3 changes.")
+        def writer(question,history,*a,**kw):
+            context=str(history)
+            seen.append(context)
+            assert "Diagnose every rate" in coach._strategy(question,history)
+            return {"answer":"Hold off on scaling. Check the 2% opt-in and 15% show rate before adding spend.","covered":"yes"}
+        monkeypatch.setattr(coach,"run",writer)
+        monkeypatch.setattr(llm,"available",lambda:True)
+        monkeypatch.setattr(short_advice,"answer",lambda *a:pytest.fail("Unexpected shortcut"))
+        _,m=turn(c,"Should I scale ad spend to £5,000/day right now?",tid)
+        assert seen and "2%" in seen[0] and "15%" in seen[0]
+        assert "Hold off" in m["text"] and "build" not in m["text"].lower()
+    finally: c.__exit__(None,None,None)
 
 
 @pytest.mark.parametrize("bad",["Our setup fee is modest", "We charge per lead", "Our results speak for themselves", "Cold Video Pitch", "We helped DEMO"])
@@ -85,3 +95,22 @@ def test_routing(monkeypatch):
     model_off(monkeypatch)
     assert "B is more specific" in intent_gate.respond("Compare A) Grow faster B) 3 calls for coaches in 5 days",None)
     assert "pending" in intent_gate.respond("What stays pending before a contract?",None)
+
+
+def test_current_thread_precedence(monkeypatch):
+    from operator_ai import member_context
+    model_off(monkeypatch)
+    c = client()
+    try:
+        user = me(c)["username"]
+        member_memory.save(user,"fact","Price: $30k/mo",key="price")
+        member_memory.save(user,"preference","I never work Sundays",key="pref:schedule")
+        token = member_context.THREAD_SAID.set(("My price is £4,200/mo. Avoid Thursdays for discovery calls.",))
+        try:
+            ctx = member_memory.context_for(user,"Pitch my DEMO offer")["block"]
+            assert "£4,200/mo" in ctx and "Avoid Thursdays" in ctx
+            assert "30k" not in ctx and "Sundays" not in ctx
+        finally:
+            member_context.THREAD_SAID.reset(token)
+    finally:
+        c.__exit__(None,None,None)

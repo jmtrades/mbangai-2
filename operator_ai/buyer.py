@@ -1207,19 +1207,24 @@ def buyers_overview(u=Depends(OWNER), fresh: bool = False):
         try:
             with tenancy.use(t) if t["status"] == "active" else _null():
                 if t["status"] == "active":
-                    r["users"] = db.q("SELECT COUNT(*) n FROM users WHERE demo=0", one=True)["n"]
-                    try: _ll = (db.q("SELECT MAX(last_login) t FROM users WHERE demo=0", one=True) or {}).get("t")   # master P1-10
-                    except Exception: _ll = None
-                    r["last_login"] = max([x for x in (_ll, (db.q("SELECT MAX(created) t FROM sessions", one=True) or {}).get("t")) if x], default=None)
-                    try: r["tokens_24h"] = int((db.q("SELECT SUM(qty) n FROM usage_events WHERE kind='tokens' AND ts>?", (day,), one=True) or {}).get("n") or 0)
-                    except Exception: r["tokens_24h"] = None
-                    try:
-                        from . import credits
-                        b = credits.balance()
-                        r["credits_left"] = b.get("balance")
-                        r["plan"] = "Unlimited" if b.get("unlimited") else b.get("plan_label")
-                        r["plan_id"] = "unlimited" if b.get("unlimited") else b.get("plan")
-                    except Exception: r["credits_left"] = None
+                    # Read each tenant once. Older workspaces may predate login or usage tracking.
+                    with db.snapshot():
+                        users = db.q("SELECT COUNT(*) AS users, MAX(last_login) AS last_login FROM users WHERE demo=0", one=True) if any(
+                            col["name"] == "last_login" for col in db.q("SELECT name FROM pragma_table_info('users')")
+                        ) else db.q("SELECT COUNT(*) AS users FROM users WHERE demo=0", one=True)
+                        r["users"] = users["users"]
+                        session = db.q("SELECT MAX(created) AS t FROM sessions", one=True)
+                        r["last_login"] = max((x for x in (users.get("last_login"), session["t"]) if x), default=None)
+                        try:
+                            r["tokens_24h"] = int(db.q("SELECT SUM(qty) n FROM usage_events WHERE kind='tokens' AND ts>?", (day,), one=True)["n"] or 0)
+                        except Exception:
+                            r["tokens_24h"] = None
+                    from .api_credits import _credits_row
+                    b = _credits_row(t)
+                    r["credits_left"] = b.get("balance")
+                    r["plan"] = "Unlimited" if b.get("unlimited") else b.get("plan_label")
+                    r["plan_id"] = "unlimited" if b.get("unlimited") else b.get("plan")
+                    if b.get("error"): r["error"] = b["error"]
         except Exception as e: r["error"] = type(e).__name__
         return r
 

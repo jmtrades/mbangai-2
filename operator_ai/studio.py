@@ -234,9 +234,9 @@ def catalogue():
     recent = [{"id": r["id"], "domain": r["domain"], "by": r["by"], "created": r["created"], "assets": len(json.loads(r["assets"] or "[]"))} for r in rows]
     try:
         from . import llm
-        ai = "AI rewriting is on" if llm.available() else "AI rewriting is paused, so drafts use templates"
+        ai = "AI rewriting is on for free-form requests" if llm.available() else "AI rewriting is paused. While it’s off, drafts use templates"
     except Exception:
-        ai = "AI rewriting is paused, so drafts use templates"
+        ai = "AI rewriting is paused. While it’s off, drafts use templates"
     mem = _member()
     doms = [{"id": k, **{x: v[x] for x in ("label", "lane", "what", "fields", "rules")}, **(MEMBER_DOMAIN.get(k, {}) if mem else {})} for k, v in DOMAINS.items()]
     return {"domains": doms, "defaults": DEMO_BRIEF if demo else {}, "recent": recent, "ai": ai}

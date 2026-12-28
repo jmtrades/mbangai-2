@@ -86,7 +86,12 @@ def made(username):
     out = []
     try:
         from . import member_memory
-        for x in member_memory.list_(username, kinds=("deliverable",), limit=300):
+        from . import threads
+        saved = member_memory.list_(username, kinds=("deliverable",), limit=300)
+        tids = {r["thread_id"] for r in saved if r.get("thread_id")}
+        allowed = {r["id"] for r in threads.scoped([{"id":tid} for tid in tids])}
+        for x in saved:
+            if x.get("thread_id") and x["thread_id"] not in allowed: continue
             key = str(x.get("key") or ""); kind = next((k for p, k in _KIND if key.startswith(p)), "review" if str(x.get("text") or "").startswith("Review of") else "build")
             title = re.sub(r"\s*\((?:deliverable #\d+[^)]*|colours, fonts, logo, voice)\)\s*$", "", str(x.get("text") or "")).strip()
             title = re.sub(r"\s+(?:https?://|/sites/)\S+$", "", title)

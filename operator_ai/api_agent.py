@@ -27,7 +27,8 @@ def workspace_day(u=Depends(R("mbang"))):
 def hello(u=Depends(R("mbang"))):
     prof = member_context.profile(u["username"])
     keep = {k: prof.get(k) for k in ("business_name", "niche", "offer", "price", "tone") if prof.get(k) not in (None, "")}
-    return {"brand": agent.brand(), "disclosure": agent.disclosure_for(u), "client": agent.client(), "programme": agent.programme(), "user": u["username"], "role": u["role"],
+    brand_fields = {"programme":agent.programme()} if u.get("role") == "owner" else {}
+    return {**brand_fields, "brand": agent.brand(), "disclosure": agent.disclosure_for(u), "client": agent.client(), "user": u["username"], "role": u["role"],
             "profile": keep, "owner_tools": u["role"] == "owner" and not agent.client()}
 
 @router.get("/api/mbang/agent/threads")

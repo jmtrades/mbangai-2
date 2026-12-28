@@ -98,7 +98,7 @@ function Roleplay() {
             <li key={i}>
               <button type="button" onClick={() => setPick(i)} aria-pressed={i === pick} disabled={busy}
                 className={cn("w-full rounded-[10px] px-3 py-2 text-left text-[13px] ring-1 ring-border", i === pick ? "bg-[var(--color-bg-secondary)] font-medium" : "bg-card")}>
-                "{x.text}"<span className="block text-[11.5px] font-normal text-muted-foreground">{x.source}</span>
+                "{x.text}"<span className="block text-[11.5px] font-normal text-muted-foreground">{x.source === "objection library (course)" ? "objection practice library" : x.source}</span>
               </button>
             </li>
           ))}
@@ -155,7 +155,7 @@ function Drills() {
       <CardHeader title={`${n(d.data.due.length)} due · ${n(d.data.mastered)} of ${n(d.data.total)} mastered`} subtitle={d.data.scoring} />
       {!c ? <Empty title="Nothing due" hint="Come back tomorrow. Cards from your own reviewed calls join your deck automatically." /> : (
         <div className="grid gap-3">
-          <p className="text-[12px] text-muted-foreground">{c.source} · {c.objection}</p>
+          <p className="text-[12px] text-muted-foreground">{c.source === "objection library (course)" ? "objection practice library" : c.source} · {c.objection}</p>
           <p className="text-[15px] font-medium">{c.prompt}</p>
           <TextArea rows={3} value={ans} onChange={(e) => setAns(e.target.value)} aria-label="Your line (optional)" placeholder="Say it out loud, then type your line (optional)" />
           <ul className="grid gap-0.5 text-[12.5px] text-muted-foreground">{c.answer_rules.map((r) => <li key={r}>{r}</li>)}</ul>

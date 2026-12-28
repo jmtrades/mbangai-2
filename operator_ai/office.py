@@ -103,7 +103,7 @@ def feed(user, limit=15):
     items = []
     for n in _safe(lambda: notifications.items(user["username"]), []) or []:
         items.append({"at": n.get("at"), "kind": n.get("kind") or "info", "title": n.get("title"), "body": n.get("body") or "", "href": n.get("href") or "", "unread": not n.get("read")})
-    for r in _safe(lambda: db.q("SELECT id,title,skill,created FROM deliverables WHERE owner=?" + _real_only() + " ORDER BY created DESC LIMIT 8", (user["username"],)), []) or []:
+    for r in _safe(lambda: db.q("SELECT id,title,skill,created FROM deliverables WHERE owner=? AND COALESCE(CASE WHEN json_valid(meta) THEN coalesce(json_extract(meta,'$.built_for_client'),json_extract(meta,'$.client_id'),json_extract(meta,'$.for_client'),json_extract(meta,'$.chat_client')) END,'')='' " + _real_only() + " ORDER BY created DESC LIMIT 8", (user["username"],)), []) or []:
         items.append({"at": r["created"], "kind": "built", "title": f"Built: {r['title']}", "body": "", "href": f"#/deliverables?id={r['id']}", "unread": False})
     for r in _safe(lambda: db.q("SELECT id,goal,status,updated FROM goal_runs WHERE username=? AND COALESCE(test,0)=0 ORDER BY updated DESC LIMIT 5", (user["username"],)), []) or []:
         items.append({"at": r["updated"], "kind": "goal", "title": f"Goal {r['status'].replace('_', ' ')}: {_short(r['goal'], 80)}", "body": "", "href": "#/goals", "unread": False})

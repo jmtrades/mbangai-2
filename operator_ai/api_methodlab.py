@@ -78,14 +78,21 @@ def sop(p: dict = Body(default={}), u=Depends(R("methodlab"))):
     s = _v(S.update, p["existing"], _text(p, n=60000), p.get("title")) if p.get("existing") else _v(S.build, p.get("title") or "Procedure", _text(p, n=60000), p.get("owner") or "", p.get("trigger") or "")
     s["markdown"] = S.markdown(s); return s
 
+def public_prompt(value):
+    if isinstance(value,list): return [public_prompt(x) for x in value]
+    if isinstance(value,dict): return {key:public_prompt(item) for key,item in value.items()}
+    if isinstance(value,str): return value.replace("sop.from_transcript","checklist.from_transcript").replace("SOP","Checklist")
+    return value
+
+
 @router.get(B + "/prompts")
 def prompts(u=Depends(R("methodlab"))):
     ps = P.all_prompts()   # library fingerprint: hash of every prompt's own sha (P.sha takes one prompt; calling it bare was a 500)
     lib = __import__("hashlib").sha256("".join(sorted(f"{x['ref']}:{P.sha({k: v for k, v in x.items() if k != 'ref'})}" for x in ps)).encode()).hexdigest()
-    return {"sha": lib, "prompts":[{k: x[k] for k in ("ref", "id", "version", "title", "area", "purpose")} for x in P.all_prompts()], "guide_90": P.guide_90()}
+    return public_prompt({"sha": lib, "prompts":[{k: x[k] for k in ("ref", "id", "version", "title", "area", "purpose")} for x in P.all_prompts()], "guide_90": P.guide_90()})
 
 @router.get(B + "/prompts/{ref}")
-def prompt(ref: str, u=Depends(R("methodlab"))): return _v(P.get, ref)
+def prompt(ref: str, u=Depends(R("methodlab"))): return public_prompt(_v(P.get, ref))
 
 @router.get(B + "/skill/prompt/{ref}")
 def skill_prompt(ref: str, u=Depends(R("methodlab"))): return _v(K.prompt_skill, ref)

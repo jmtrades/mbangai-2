@@ -541,11 +541,6 @@ def mini_lead(slug: str, request: Request, p: dict = Body(...)):
     try: return minis.capture(slug, p.get("visitor"), p.get("name"), p.get("email"), bool(p.get("consent")))
     except LookupError as e: raise HTTPException(404, str(e))
     except ValueError as e: raise HTTPException(400, str(e))
-@router.get("/mini")
-def missing_mini():
-    from fastapi.responses import HTMLResponse
-    return HTMLResponse("<p>No mini at this address.</p>")
-
 @router.get("/mini/{slug}", include_in_schema=False)
 def mini_page(slug: str, request: Request):
     _private_mini(slug, request)

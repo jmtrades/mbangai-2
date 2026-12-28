@@ -256,7 +256,11 @@ def respond(text, tid):
         return f"Looking for a {topic[1].strip()} that fits your needs? Get in touch to discuss your options."
     if "bio" in t:
         target = re.search(r"(?i)\b(?:for|about|helping) (.+)",text)
-        if target: return "Helping "+target[1].strip(" .")+" take the next step with practical advice. Message me to get started."
+        if target:
+            audience = re.sub(r"(?i)^(?:instagram|linkedin|facebook|tiktok)(?:\s+(?:for|about|on))?\b", "", target[1]).strip(" .")
+            if audience:
+                return "Helping " + audience + " take the next step with practical advice.\nMessage me to get started."
+            return "Practical ideas you can use today.\nFollow for step-by-step tips or message me with your biggest question."
         return "Who do you help and what outcome do you offer? I need both for the bio."
     if "shorter" in t and ":" in text:
         copy = text.split(":", 1)[1].strip(" '\"")

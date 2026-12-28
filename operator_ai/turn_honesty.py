@@ -158,7 +158,7 @@ def answer_live(turn, tid, user, text):
     parts = []
     if missing:
         what = "live ad results" if need == ["meta_ads"] else "live CRM numbers" if need == ["ghl"] else "live ad spend against pipeline results"
-        if "stripe_pay" in need: what = "those live figures"
+        if "stripe_pay" in need: what = "the requested figures"
         kill = " I can't tell you which campaign to stop without those figures." if re.search(r"\b(?:kill|stop|pause|cut|turn\s+off)\b", text or "", re.I) else ""
         it = "them" if len(missing) > 1 else "it"
         parts.append(" ".join(ok + missing) + f" So I can't pull {what}, and I won't estimate them." + kill

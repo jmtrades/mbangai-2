@@ -3453,7 +3453,7 @@ def t_coach(turn, sid, c, user):
     from .agents import coach
     q = scrub(str(c.get("question") or turn.user_text))[:20000]
     from . import agent_memory
-    if turn_evidence.bounded_advice(q) and llm.available():
+    if not c.get("diagnostic") and turn_evidence.bounded_advice(q) and llm.available():
         turn.step(sid, label="Writing your answer", status="running")
         try:
             answer, _ = llm.chat("Answer the brief directly using only supplied figures. Do not claim account access. "
@@ -3528,7 +3528,7 @@ def t_coach(turn, sid, c, user):
         from . import credits
         credits.no_charge("Off-topic response held", user["username"])
         return {"tool": "coach", "answered": False, "final": True}
-    offer = _build_offer(q) if ans and not getattr(turn, "corrected", False) else None   # capmap: "how do I set up X?" coaches, then offers to build X now; "yes"/"do it" builds it
+    offer = _build_offer(q) if ans and not c.get("diagnostic") and not getattr(turn, "corrected", False) else None   # capmap: "how do I set up X?" coaches, then offers to build X now; "yes"/"do it" builds it
     if offer: ans = ans.rstrip() + "\n\n" + offer["text"]
     from . import coach_fix as _cfx; ans, cites = _cfx.before_say(turn, ans, cites, user)   # audit 596 item 18: course USD figures labelled; a sources card only with an inline [S#]
     turn.say(ans)
@@ -5334,7 +5334,7 @@ def _run_turn(tid, mid, user, text):
             from . import chat_capture as facts
             cid = member_context.FOR_CLIENT.get()
             goal = facts.GOAL.match(text)
-            if goal and not cid and not member_context.PRIVATE_TURN.get():
+            if goal and not cid and not member_context.PRIVATE_TURN.get() and facts.eligible(text):
                 text = "Remember: my " + goal[1] + " is to " + goal[2]
                 turn.user_text = text
                 if re.search(r"(?i)\b90[ -]days?\b",goal[2]):
@@ -5355,7 +5355,12 @@ def _run_turn(tid, mid, user, text):
                 from . import short_advice
                 if short_advice.REQUEST.search(text) or re.search(r"(?i)%|scale|increase|double|raise", text):
                     previous = [h["text"] for h in _hist(tid, 8)[:-1] if h["role"] == "user" and h["text"]]
-                    advice = short_advice.answer(text, previous, {} if cid else facts.current(user["username"]))
+                    if llm.available() and short_advice.diagnostic(text,previous):
+                        turn.step(1, tool="coach", label="Checking your figures", status="running")
+                        t_coach(turn,1,{"question":text,"diagnostic":True},user)
+                        return turn.finish()
+                    advice = short_advice.answer(text, previous, {} if cid else facts.current(user["username"])) if (
+                        not llm.available() or short_advice.REQUEST.search(text)) else None
                     if advice:
                         turn.say(advice, pace=False)
                         return turn.finish()
@@ -5744,6 +5749,8 @@ def _run_turn(tid, mid, user, text):
                 turn.say("\n\n", pace=False)
                 text = re.sub(r"(?i)^(?:also|then)\s+", "", follow)
                 turn.raw_text = turn.user_text = text
+                if re.match(r"(?i)^(?:write|draft|make|create)\b.{0,48}\bads?\b", text):
+                    turn.say("This is a draft request. I haven't started a campaign or spent anything.\n\n", pace=False)
                 from . import llm as _writer, intent_gate as _intent
                 if not _writer.available():
                     if re.search(r"(?i)\bwhat should I focus on\b",text) and "monday" in text.lower():
@@ -6994,8 +7001,9 @@ def library(user, limit=300, client_id=None):
                 (user["username"], SOURCE))
     out, seen = [], set()
     from . import workers as _wk
+    visible = {t["id"] for t in threads.scoped([{"id":i} for i in {x["thread_id"] for x in rows}], client_id)}
     for r in rows:
-        if json.loads(r["meta"] or "{}").get("chat_client") != client_id: continue
+        if r["thread_id"] not in visible: continue
         if _wk.is_test_row(r["thread_title"]): continue   # G34: nothing made in a QA/test chat shows in the member's library
         m = json.loads(r["meta"] or "{}")
         base = {"thread_id": r["thread_id"], "thread_title": r["thread_title"], "message_id": r["id"], "created": r["created"]}

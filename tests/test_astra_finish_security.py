@@ -85,6 +85,16 @@ def test_legacy_scope_and_image(monkeypatch):
         threads.add_message(tid,"user","DEMO",meta={"client_id":"demo-one"})
         assert not threads.scoped([{"id":tid}])
         assert threads.scoped([{"id":tid}],"demo-one")
+        from operator_ai import member_memory, member_momentum, office, mbang
+        u = me(c)
+        title = "DEMO isolated brief"
+        member_memory.save(u["username"], "deliverable", title, tid=tid, key="dl:401")
+        mbang.save(u["username"], "ads", title, title, title, [], {"for_client":"demo-one"}, None, False)
+        assert title in str(mbang.deliverables(u["username"], for_client="demo-one"))
+        assert title not in str(mbang.deliverables(u["username"], for_client=""))
+        assert title not in str(office.feed(u))
+        assert title not in str(member_momentum.made(u["username"]))
+        assert all(row["id"] != tid for row in threads.list_threads(u))
         buf=BytesIO()
         Image.new("RGB",(320,160)).save(buf,"PNG")
         r=c.post(A+"/uploads",params={"name":"DEMO.png"},headers={"Content-Type":"image/png"},content=buf.getvalue())
@@ -115,3 +125,56 @@ def test_bounded_scan():
     from operator_ai.workspace_scan import bounded
     data, info=bounded(list(range(50)),str,cap=5)
     assert len(data)==5 and info["partial"] and info["truncated_note"]
+
+
+@pytest.mark.parametrize("version", [1, 2])
+def test_private_export_parity(version,monkeypatch):
+    from io import BytesIO
+    import re
+    import zipfile
+    import zlib
+    from operator_ai import mbang, api_mbang, deliverable_export, system_builder
+    model_off(monkeypatch)
+    c = client("student")
+    try:
+        u = me(c)
+        raw = "The programme's messaging framework. (add booking link)\n\n_AI-generated draft by MBang AI._"
+        did = mbang.save(u["username"], "ads", "DEMO programme", "DEMO", raw, [],
+                         {"version":version, "ai":False}, None, True)
+        with pytest.raises(HTTPException) as denied:
+            api_mbang.md(did, {"role":"member","username":"demo-other@example.invalid"})
+        assert denied.value.status_code == 404
+        docs = {}
+        monkeypatch.setattr(system_builder,"save",lambda _,kind,title,files,meta: docs.update(files) or {"id":"demo"})
+        deliverable_export.export(u, {"id": did})
+        def docx(blob):
+            with zipfile.ZipFile(BytesIO(blob)) as archive:
+                return archive.read("word/document.xml").decode()
+        pdf = next(x for name,x in docs.items() if name.endswith(".pdf"))
+        assert pdf.startswith(b"%PDF")
+        payload = b" ".join(zlib.decompress(block) for block in re.findall(rb"\nstream\n(.*?)\nendstream",pdf,re.S))
+        for text in (payload.decode("latin1"),api_mbang.md(did,u).body.decode(),
+                     api_mbang.pr(did,u).body.decode(),docx(api_mbang.docx(did,u).body)):
+            assert f"v{version}" in text and "UTC" in text
+            assert not re.search(r"programme|AI-generated draft|add booking link",text,re.I)
+    finally:
+        c.__exit__(None,None,None)
+
+
+def test_mini_root_and_owner_gates(monkeypatch):
+    import re
+    from operator_ai import api_v5
+    model_off(monkeypatch)
+    c = client("owner")
+    try:
+        home = c.get("/mini", follow_redirects=False)
+        assert home.status_code == 302 and home.headers["location"] == "/"
+        assert c.get("/api/corpus").status_code == 200
+        assert "llm" in c.get("/api/config").json()
+        for role in ("owner","student"):
+            u = {**me(c),"role":role}
+            assert not re.search(r"(?i)\b(course|programme|SOP)\b",str(api_v5.ws_home(u)["tools"]))
+            crm = str(api_v5.ghl_home(u))
+            assert not re.search(r"(?i)live_ghl_enabled|vault|token|GHL Private Integration",crm)
+    finally:
+        c.__exit__(None,None,None)

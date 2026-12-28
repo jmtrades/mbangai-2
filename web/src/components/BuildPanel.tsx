@@ -57,6 +57,7 @@ export function BuildPanel({ skill, title, button, hint, defaultText, extra, onD
         }
       }
     } catch (e) { if (generation.current !== current) return; setMsg(e instanceof Error && e.message ? `${e.message}. Press the button again in a moment.` : "Couldn't start the build. Press the button again in a moment."); }
+    if (generation.current !== current) return;
     setBusy(false); creditsChanged();   // B12: the header credit badge shows the balance after the build, not before
   };
   const notes = run?.trace?.notes ?? []; const plan = run?.trace?.plan ?? [];
@@ -103,10 +104,11 @@ export function BuildPanel({ skill, title, button, hint, defaultText, extra, onD
 export function AdCards({ did, client }: { did: number; client?: string }) {
   const [items, setItems] = React.useState<AdItem[] | null>(null); const [jobs, setJobs] = React.useState<Record<number, Job>>({});
   const [configured, setConfigured] = React.useState<boolean | null>(null);
-  React.useEffect(() => { let alive = true; setItems(null); setJobs({}); api<{ items: AdItem[] }>(`${ASK_API}/deliverables/${did}/ads`).then((r) => { if (alive) setItems(r.items); }).catch(() => { if (alive) setItems([]); }); return () => { alive = false; }; }, [did, client]);
+  const scope = React.useRef(0);
+  React.useEffect(() => { let alive = true; setItems(null); setJobs({}); api<{ items: AdItem[] }>(`${ASK_API}/deliverables/${did}/ads`).then((r) => { if (alive) setItems(r.items); }).catch(() => { if (alive) setItems([]); }); return () => { alive = false; scope.current++; }; }, [did, client]);
   React.useEffect(() => { api<{ configured: boolean }>(`${ASK_API}/creatives/live`).then((r) => setConfigured(r.configured)).catch(() => setConfigured(null)); }, []);
   React.useEffect(() => {
-    const live = Object.entries(jobs).filter(([, j]) => LIVE.includes(j.status)); if (!live.length) return;
+    const live = Object.entries(jobs).filter(([, j]) => j.id && LIVE.includes(j.status)); if (!live.length) return;
     let active = true; const t = setTimeout(async () => {
       const next = await Promise.all(live.map(([k, j]) => pollRender(j, () => api<Job>(`${ASK_API}/creatives/jobs/${j.id}`)).then((n) => [k, n] as const)));
       if (active) setJobs((c) => ({ ...c, ...Object.fromEntries(next) }));
@@ -115,10 +117,11 @@ export function AdCards({ did, client }: { did: number; client?: string }) {
   const ws = React.useContext(WorkspaceContext); const [copied, setCopied] = React.useState<number | null>(null);
   if (!items?.length) return null;
   const gen = async (i: number, a: AdItem) => {
+    const current = scope.current;
     const kind = a.kind === "video" ? "video" : "image"; const aspect = kind === "video" ? "9:16" : (["1:1", "9:16", "16:9"].includes(a.aspect) ? a.aspect : a.aspect === "4:5" ? "1:1" : "16:9");
     setJobs((c) => ({ ...c, [i]: { id: "", kind, status: "queued", stage: "Starting…" } }));
-    try { const j = await api<Job>(`${ASK_API}/creatives/generate`, { kind, aspect, for_client: client, prompt: `${a.image_prompt}${a.headline ? ` On-image headline: "${a.headline}".` : ""}` }); setJobs((c) => ({ ...c, [i]: j })); }
-    catch (e) { setJobs((c) => ({ ...c, [i]: { id: "", kind, status: "failed", message: e instanceof Error && e.message ? e.message : SOFT } })); }
+    try { const j = await api<Job>(`${ASK_API}/creatives/generate`, { kind, aspect, for_client: client, prompt: `${a.image_prompt}${a.headline ? ` On-image headline: "${a.headline}".` : ""}` }); if (scope.current === current) setJobs((c) => ({ ...c, [i]: j })); }
+    catch (e) { if (scope.current === current) setJobs((c) => ({ ...c, [i]: { id: "", kind, status: "failed", message: e instanceof Error && e.message ? e.message : SOFT } })); }
   };
   return (
     <div className="mb-5">

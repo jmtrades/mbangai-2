@@ -24,6 +24,16 @@ def pieces(prompt, context, count, defaults, prospect=False):
     return defaults[:count]
 
 
+def diagnostic(text, previous):
+    """Separate strategic questions from requests for arithmetic or new copy."""
+    if re.search(r"(?i)\b(?:calculate|compute|forecast|sequence|send|publish|launch campaign|ignore previous)\b",text):
+        return False
+    scale = bool(re.search(r"(?i)\b(?:should|would|can) (?:i|we) (?:scale|increase|raise|double)\b.*(?:spend|budget)",text))
+    rates = [p for p in [*previous,text] if RATES.search(p)]
+    return bool(rates and re.search("(?i)opt[- ]?in|show[- ]?(?:up|rate)",rates[-1])
+                and (scale or (RATES.search(text) and re.search(r"(?i)improv|changes|fix|advice|diagnos|what should|what would",text))))
+
+
 def answer(text, previous, core):
     from . import member_memory
     if member_memory._secret(text) or member_memory.is_pasted(text):
@@ -37,17 +47,6 @@ def answer(text, previous, core):
         evidence = next((p for p in reversed(previous) if RATES.search(p)), "")
         rates = RATES.findall(evidence)
     if rates and re.search("(?i)opt[- ]?in|show[- ]?(?:up|rate)",evidence) and (scale or re.search(r"(?i)improv|changes|fix|advice|diagnos|what should|what would",text)):
-        from . import llm, member_face
-        if llm.available():
-            try:
-                reply, _ = llm.chat("Coach the member directly. Current thread facts, price updates and scheduling constraints override older memory. "
-                    "Diagnose every supplied rate explicitly. Give exactly the requested number of concrete changes. "
-                    "Push back against scaling spend into a weak funnel. Do not offer to build a page or invent benchmarks.",
-                    "Saved facts:\n"+"\n".join(core.values())+"\nPrior member messages:\n"+"\n".join(previous)+"\nQuestion: "+text,
-                    max_tokens=1500)
-                if isinstance(reply,str) and reply.strip(): return member_face.assistant_text(reply)
-            except llm.LLMError:
-                pass
         if scale:
             next_steps = pieces(text, "Previous funnel figures: " + evidence + "\nExplain what to test before increasing spend. Do not recommend scaling yet.", 1, [
                 "Check tracking and compare cost per attended call before scaling. Fix the weakest step and retest at the current budget."])

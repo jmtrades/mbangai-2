@@ -559,7 +559,7 @@ def _read_credits_row(t):
     try:
         with tenancy.use(t): b = credits.balance()
         return {"tenant": t["id"], "name": t.get("name") or t["id"], "status": "active",
-                **{k: b.get(k) for k in ("plan", "allowance", "allowance_left", "topup_left", "balance", "low", "out", "cycle_end")}}
+                **{k: b.get(k) for k in ("plan", "plan_label", "unlimited", "allowance", "allowance_left", "topup_left", "balance", "low", "out", "cycle_end")}}
     except Exception as e:
         return {"tenant": t["id"], "error": type(e).__name__}
 

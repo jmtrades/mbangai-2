@@ -209,7 +209,7 @@ def capability(ch):
     if ch not in SWITCH and ch not in channels.LABEL: return {"channel": ch, "available": False, "transport": "unavailable", "reasons": [f"unknown channel {ch!r}"]}
     st = live_state(ch)
     if st["live"]: return {"channel": ch, "available": True, "transport": "live", "reasons": []}
-    return {"channel": ch, "available": False, "transport": "stored_only", "reasons": st["reasons"] + ["Drafts are saved. Connect the channel before sending."]}
+    return {"channel": ch, "available": False, "transport": "stored_only", "reasons": st["reasons"] + ["stored-only: drafts are saved but cannot be sent"]}
 
 def deliver(queue_row):
     """Approved channel reply. Live only when every gate is open; otherwise the mock transport (no network)."""

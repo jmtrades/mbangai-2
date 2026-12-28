@@ -1678,7 +1678,8 @@ def qa_score(m, owner=None):
     missing = [label for label, value in (("business name", c.get("brand")), ("date",ev.get("starts")), ("offer",c.get("offer")), ("price",c.get("price")))
                if not value or str(value).strip().lower() in ("your business", "the host", "not specified", "your offer")]
     if missing:
-        score, grade, can = min(score,69), "blocked", False
+        score = min(score, 84)
+        if grade == "ready": grade = "fix"
         fails.append({"n":6, "lost":0, "fix":"Add the missing " + ", ".join(missing) + "."})
     if not stream_ok: can = False; grade = "blocked" if grade != "blocked" else grade
     cite = (lambda n: next(s for i, _, _, s in QA if i == n)) if owner else (lambda n: "Built-in guide")

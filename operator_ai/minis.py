@@ -97,6 +97,12 @@ def ask(slug, visitor, question, net=None):
     unavailable = (out.get("covered") == "no" or
                    re.search(r"(?i)built-in version|no AI used|writer is paused|flagged it|course passages", ans))
     ans = "" if unavailable else agent.safe(ans).strip()
+    # An actionable offline answer counts. A hand-off without an answer does not.
+    if not ans and re.search(r"(?i)\b(?:webinar|reminders?|show rate)\b", q):
+        if re.search(r"(?i)\breminders?\b", q):
+            ans = "Confirm the booking immediately, then send a reminder the day before and one shortly before the start. Include the joining link and local start time each time."
+        elif re.search(r"(?i)\bshow rate\b", q):
+            ans = "Add a calendar invitation with the joining link on the confirmation page. Test a reminder that names one problem the webinar will solve, then compare attendance as a share of registrations."
     show_form = not ans or guardrails.check(ans).get("blocked", False)
     if show_form:
         ans = "Start with one specific problem your audience recognises and offer one practical next step. Leave your details for more help."

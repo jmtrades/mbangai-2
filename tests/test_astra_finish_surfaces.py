@@ -59,7 +59,7 @@ def test_mini_offline(monkeypatch):
  ("components/WebinarRunCard","Scheduled for","Twilio"),
  ("views/Practice","Loading practice calls","Outreach screen"),
  ("views/DayOne","Not measured yet","(Evals)"),
- ("views/Autopilot","pausing a losing ad","except nothing"),
+ ("views/Autopilot","pausing a losing ad","OK in Approvals."),
  ("views/AdsOps","Checking ad account","live_ads_enabled"),
  ("views/Coach","Draft · no AI credits used","Built-in version"),
  ("components/VslFunnelCard","private preview link","Your pages already run"),
@@ -72,7 +72,7 @@ def test_mini_offline(monkeypatch):
  ("components/Customise","!!busy || !text.trim()","Built-in version"),
  ("views/Memory","min-w-0 overflow-x-hidden","overflow-x-scroll"),
  ("views/Agent","watch(15000)","watch(4000)"),
- ("views/OwnerCommand","alive = false","fake"),
+ ("views/OwnerCommand","alive = false",".then(setIt"),
  ("components/BuildPanel","generation.current","for (;;)"),
 ])
 def test_screen(page,required,forbidden):
@@ -86,3 +86,19 @@ def test_confirmations():
         text=Path("web/src/"+path+".tsx").read_text()
         for label in labels:
             assert any("window.confirm(" in line and label in line for line in text.splitlines())
+
+
+def test_studio_query_and_fallback(monkeypatch):
+    from operator_ai import llm, studio, translate, intent_gate
+    from types import SimpleNamespace
+    monkeypatch.setattr(llm,"budget_zero",lambda: False)
+    monkeypatch.setattr(llm,"available",lambda: True)
+    monkeypatch.setattr(llm,"chat",lambda *a,**k: ("**English translation for search engine:** How do I raise attendance?",{}))
+    assert translate.translate_query("sv","Hur ökar jag närvaron?") == "How do I raise attendance?"
+    assert "programme" not in str(provenance.for_chunk(SimpleNamespace(title="DEMO"))).lower()
+    monkeypatch.setattr(llm,"available",lambda: False)
+    studio.init()
+    catalog = str(studio.catalogue())
+    assert "AI rewriting is paused" in catalog and "mock transport" not in catalog
+    assert "common mistake" in intent_gate.respond("How should I write hooks?",None)
+    assert "DEMO coaches" in intent_gate.respond("Draft a bio for DEMO coaches",None)

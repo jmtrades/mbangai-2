@@ -23,7 +23,7 @@ _PRODUCT = re.compile(r"\bprogramme(s?)\b(?!\s+(?:doesn['’]t|does not|lacks?)\
 _RULES = (
     (re.compile(r"(?i)\[(?:cut:|rewrite\b|claim removed)[^\]\n]*\]"), "(add your real result)"),
     (re.compile(r"(?i)\[(?:SCORE|PROPOSED SLOTS|LEAD|TARGET|SOURCE|[EX]\d+)\]"), ""),
-    (re.compile(r"(?i)\b(?:per the SOP|the SOP rule|SOPs?)\b"), "the guidelines"),
+    (re.compile(r"(?i)\b(?:per the SOP|the SOP rule)\b"), "the guidelines"),
     (re.compile(r"(?i)(?:\b(?:re)?build it step by step on the programme|follow the structure, order and frameworks|cite every line you take from them|(?:MODE: .*?)?COURSE EVIDENCE)[^.\n]*\.?"), ""),
     (re.compile(r"(?i)\(add (?:a )?booking link\)"), ""),
     (re.compile(r"\bGoHighLevel\b", re.I), "their CRM"),
@@ -272,7 +272,7 @@ def clean_draft(value, evidence="", *, video=False):
         return [clean_draft(v, evidence, video=video) for v in value]
     if not isinstance(value,str): return value
     text = scrub(value)
-    text = re.sub(r"(?i)\b(?:the )?course\b","the material",text)
+    text = re.sub(r"(?i)\b(?:the )?course\b(?!/)","the material",text)
     if video:
         text = re.sub(r"(?i)\b\d+\s*(?:[-–]|to)\s*\d+\s*minutes?\b","5-15 minutes",text)
     def unsupported(match):

@@ -1666,6 +1666,8 @@ def member_run_view(r):
     out = r.get("output")
     if isinstance(out, dict):
         keep = {k: out[k] for k in MEMBER_ANSWER_KEYS if k in out}
+        if keep.get("fallback"):
+            keep["fallback_label"] = "Draft · no AI credits used"
         if isinstance(keep.get("answer"), str):
             from . import attribution as _atl; keep["answer"] = _atl.no_lessons_text(keep["answer"])   # live-fixes-4: no marker or provenance line in a member's coach answer
         if "stills" in keep:   # P8 #2: only our own sealed /api/coach/still/<token> URLs (brand re-checked on every fetch)
@@ -2290,6 +2292,10 @@ ASSIST_ROOT = "/api/assistant"
 @app.middleware("http")
 async def _assist_alias(request: Request, call_next):
     p = request.scope.get("path", "")
+    # An incomplete public mini URL has no directory or account information.
+    if p in ("/mini", "/mini/") and request.method in ("GET", "HEAD"):
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse("/", 302)
     if p == ASSIST_ROOT or p.startswith(ASSIST_ROOT + "/"):
         request.scope["workspace_ui"] = True
         np_ = "/api/mbang" + p[len(ASSIST_ROOT):]

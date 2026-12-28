@@ -87,7 +87,7 @@ export const neutralFor = (s: string | undefined | null, owner: boolean, sources
   if (!owner) return neutral(s);
   let t = s ?? "";
   for (const [rx, tok] of KEEP) t = t.replace(rx, tok);
-  return scrubAs(plainWords(t), sources ? "the programme" : "the team").replace(/\u0001A\u0001/g, "MBang AI").replace(/\u0001M\u0001/g, "MBang's method");
+  return scrubAs(plainWords(t), sources ? "the approach" : "the team").replace(/\u0001A\u0001/g, "MBang AI").replace(/\u0001M\u0001/g, "MBang's method");
 };
 
 // Stored drafts may contain a legacy status as the first line of the answer.

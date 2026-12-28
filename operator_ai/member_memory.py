@@ -282,11 +282,11 @@ def tombstone(user, key, kind=None):
 def _untomb(user, kind, key): db.x("DELETE FROM member_memory_tombstones WHERE username=? AND kind=? AND key=?", (user, kind, key))
 
 def save(user, kind, text, source="chat", tid=None, key=None, started=None):
-    from . import member_context
-    if member_context.PRIVATE_TURN.get(): return None
     """Add or (when the same key already exists: 'my niche', one summary per chat) correct a memory: the new version wins, the old row is
     kept with a superseded marker. Returns the row id, or None when nothing was stored (template slot, or the key was deleted while this
     turn was running: `started` = when the turn began). Key/password-like text is refused (ValueError) with an audit line."""
+    from . import member_context
+    if member_context.PRIVATE_TURN.get(): return None
     if not user or kind not in KINDS: raise ValueError("Unknown memory type.")
     ensure(); _migrate(user)
     if source == "auto":
@@ -566,13 +566,13 @@ def _summary(turn):
     return _own_words(s)
 
 def after_turn(turn, status="done"):
-    from . import member_context
-    if member_context.PRIVATE_TURN.get(): return
     """Called when a chat turn finishes (agent.Turn.finish). Never raises.
     Audit 596 item 35: a turn whose text reads like a password, key or card number used to end in a printed traceback, because the
     chat summary (which quotes the member) was refused by save() and nothing caught it here. Every automatic save below now goes
     through _auto(): a refused one is skipped (nothing secret-like is stored; save() has already written its audit line) and the
     turn logs ONE line naming the kinds skipped and the chat, never the text."""
+    from . import member_context
+    if member_context.PRIVATE_TURN.get(): return
     refused = []
     def _auto(user, kind, text, source="auto", tid=None, key=None):
         if kind == "deliverable" and scoped: source = PASTED_SOURCE
@@ -601,6 +601,11 @@ def after_turn(turn, status="done"):
                 if key in getattr(turn, "captured_keys", set()): continue
                 if not scoped or key and (key.startswith("pref:") or key in ("price","offer","audience","tools","location","budget")):
                     _auto(u, kind, t, "auto", turn.tid, key)
+        # A later answer can quote a one-turn private note. Keep extracting the
+        # new statements, but never summarise a thread containing private text.
+        from . import chat_capture
+        if any(chat_capture.NO_SAVE_MEMORY.search(line) for line in member_context.THREAD_SAID.get()):
+            return
         if "coach" in tools and turn.text and not scoped:
             from . import member_face, display_request as _dr
             gist = _dr.gist(member_face.presentation(turn.text))   # v5 P0-6: one whole sentence, or none
@@ -721,11 +726,17 @@ def context_for(user, text, tid=None, limit=1600):
         core = [r for r in list_(user, ["fact"]) if canonical(r["key"]) in CORE and r["id"] not in rule_ids][:6]
         about = core + [r for r in about if r not in core]
         from . import member_context, chat_capture
-        overrides = {}
-        for line in (*member_context.THREAD_SAID.get(), text):
-            overrides.update(chat_capture.facts(chat_capture.NO_SAVE_MEMORY.sub("", line)))
+        overrides = chat_capture.thread_overrides(text)
         if overrides:
-            about, prefs = [[r for r in rows if canonical(r["key"]) not in overrides] for rows in (about, prefs)]
+            def superseded(row):
+                if canonical(row["key"]) in overrides:
+                    return True
+                # Older explicit remembers can predate canonical schedule keys.
+                return "pref:schedule" in overrides and "pref:schedule" in chat_capture.facts(row["text"])
+            stale = {r["id"] for r in list_(user, ABOUT, 400) if superseded(r)}
+            rules = [(i, line) for i, line in rules if i not in stale]
+            rule_rows = [r for r in rule_rows if r["id"] not in stale]
+            about, prefs = [[r for r in rows if r["id"] not in stale] for rows in (about, prefs)]
             past = []
         told = [(0, "Current thread overrides older memory: " + v) for v in overrides.values()] + [(r["id"], f"- [{r['kind']}] {r['text']}") for r in about + goals + prefs]
         earlier = [(r["id"], f"- [past {r['kind']}, {time.strftime('%d %b', time.localtime(r['at']))}] {r['text']}") for r in past]

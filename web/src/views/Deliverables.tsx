@@ -25,7 +25,7 @@ export default function Deliverables({ go }: { me: Me; go: (k: string) => void }
   const [lib, setLib] = React.useState<Lib | null>(null);
   const [err, setErr] = React.useState<unknown>();
   const latest = React.useRef("");
-  const load = React.useCallback(() => { const key = `${skill}|${q}`; latest.current = key; setErr(undefined); api<Lib>(`${ASK_API}/deliverables?collapse=1${skill ? `&skill=${skill}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`).then((r) => { if (latest.current === key) setLib(r); }, setErr); }, [skill, q]);
+  const load = React.useCallback(() => { const key = `${skill}|${q}`; latest.current = key; setErr(undefined); api<Lib>(`${ASK_API}/deliverables?collapse=1&for_client=${skill ? `&skill=${skill}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`).then((r) => { if (latest.current === key) setLib(r); }, setErr); }, [skill, q]);
   React.useEffect(() => { load(); }, [load]);
   const [doc, setDoc] = React.useState<Deliverable | null>(null);
   const [docErr, setDocErr] = React.useState<unknown>();   // QA audit D12: one piece that fails to open never breaks the list behind it

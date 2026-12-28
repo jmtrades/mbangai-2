@@ -145,7 +145,8 @@ def ghl_home(u=Depends(R("crm_ghl"))):
     a = ghl.adapter()
     try:
         pipes = a.pipelines(); pid = (pipes[0] if pipes else {}).get("id")
-        return {"mode": a.mode, "gates": ["Your CRM isn’t connected yet. Practice mode is on, so nothing in your real CRM changes."] if ghl.gates()["reasons"] else [], "verify": a.verify(), "pipelines": pipes, "opportunities": a.opportunities(pid),
+        gates = ["Your CRM isn’t connected yet. Practice mode is on, so nothing in your real CRM changes."] if ghl.gates()["reasons"] else []
+        return {"mode": a.mode, "gates": gates, "verify": {**a.verify(),"gates":gates}, "pipelines": pipes, "opportunities": a.opportunities(pid),
                 "calendars": a.calendars(), "slots": a.free_slots(n=4), "contacts": a.contacts(limit=25),
                 "appointments": a.appointments() if hasattr(a, "appointments") else []}
     except Exception as e:

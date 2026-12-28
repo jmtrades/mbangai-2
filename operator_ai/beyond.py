@@ -373,7 +373,9 @@ def drills_due(limit=10, member="owner", now=None):
     drills_sync(m, now)
     t = _drill_tenant()
     rows = db.q("SELECT * FROM drill_cards WHERE tenant=? AND member=? AND due<=? ORDER BY due LIMIT ?", (t, m, now, limit))
-    for r in rows: r["answer_rules"] = json.loads(r["answer_rules"] or "[]")
+    for r in rows:
+        r["answer_rules"] = json.loads(r["answer_rules"] or "[]")
+        if r.get("source") == "objection library (course)": r["source"] = "objection practice library"
     tot = db.q("SELECT COUNT(*) n, SUM(mastered_at IS NOT NULL) mastered FROM drill_cards WHERE tenant=? AND member=?", (t, m), one=True)
     ms = _model_state()
     return {"due": rows, "total": tot["n"], "mastered": tot["mastered"] or 0, "member": m,

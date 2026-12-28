@@ -138,7 +138,7 @@ export function WebinarRunCard({ c }: { c: Any }) {
             <div data-testid="webinar-qa" className={cn("grid h-14 w-14 place-items-center rounded-full text-[18px] font-semibold", qa.grade === "pending" ? "bg-muted text-muted-foreground" : qa.grade === "ready" ? "bg-ok/10 text-ok" : qa.grade === "fix" ? "bg-amber-100 text-amber-900" : "bg-red-100 text-red-800")}>{qa.grade === "pending" ? "–" : qa.score}</div>
             {/* addendum c87a9f85 E-10: a record that has not been through the quality check yet never shows a made-up 0/100 */}
             <div><p className="font-semibold">{qa.grade === "pending" ? "Quality check: not run yet" : `Quality check: ${qa.score}/100`}</p>
-              <p className="text-[12px] text-muted-foreground">{qa.grade === "pending" ? "It runs when the full webinar is built. Going live waits for it." : qa.can_publish ? (qa.grade === "ready" ? "Ready to go live." : "Good to go live; a few things would make it better.") : "Not ready yet: fix the items below."}</p></div>
+              <p className="text-[12px] text-muted-foreground">{qa.grade === "pending" ? "It runs when the full webinar is built. Going live waits for it." : qa.can_publish ? (qa.grade === "ready" ? "Ready to go live." : "Review the missing details below before approving.") : "Not ready yet: fix the items below."}</p></div>
           </div>
           {!!qa.hard_fails.length && <ul className="mt-2 grid gap-1 text-red-800">{qa.hard_fails.map((h, i) => <li key={i}>Fix: {h.label}{h.match ? `: “${h.match}”` : ""}</li>)}</ul>}
           {!!qa.fixes.length && <details className="mt-2"><summary className="cursor-pointer text-muted-foreground">{qa.fixes.length} way{qa.fixes.length === 1 ? "" : "s"} to score higher</summary>

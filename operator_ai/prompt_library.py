@@ -22,6 +22,7 @@ def all_prompts(): return [dict(p, ref=f"{p['id']}@{p['version']}") for p in _lo
 
 def get(pid, version=None):
     if "@" in pid: pid, version = pid.split("@", 1)
+    if pid == "checklist.from_transcript": pid = "sop.from_transcript"
     c = [p for p in _load() if p["id"] == pid and (version is None or str(p["version"]) == str(version))]
     if not c: raise KeyError(f"no prompt {pid}@{version or 'latest'}")
     return max(c, key=lambda p: int(p["version"]))
@@ -75,8 +76,8 @@ GUIDE_90 = [
     ("Days 8-30: first campaign", ["Give me 50 hooks across 10 angles for my offer.", "Write 5 headlines that confirm my ad's promise.", "Check this ad for policy problems before I launch.",
                                   "Plan my first creative test: 10 creatives, 5 headlines, 5 primary texts.", "Audit my setter's DMs from this week."]),
     ("Days 31-60: find the bottleneck", ["Here are my numbers. Which step is the bottleneck and what do I fix first?", "Review my landing page: what should I change?",
-                                        "Turn my sales-call walkthrough into an SOP for my team.", "Which objections keep coming up and how should we answer them?"]),
+                                        "Turn my sales-call walkthrough into a checklist for my team.", "Which objections keep coming up and how should we answer them?"]),
     ("Days 61-90: scale what works", ["Which ads are winning and how do I scale them safely?", "What's my daily-budget plan for the next 30 days?",
-                                     "What questions do my leads keep asking? Turn them into content.", "Write the SOP for my weekly reporting."]),
+                                     "What questions do my leads keep asking? Turn them into content.", "Write the checklist for my weekly reporting."]),
 ]
 def guide_90(): return [{"phase": ph, "ask": qs} for ph, qs in GUIDE_90]

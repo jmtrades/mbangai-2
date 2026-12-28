@@ -37,6 +37,7 @@ def clauses(text):
         part = re.sub(r"(?i)^(?:actually|quick update|by the way)[,:]?\s+", "", raw.strip(" .,"))
         if TASK.match(part):
             continue
+        if re.search(r"(?i)\b(?:forget|delete|remove|discard|erase)\b",part): continue
         if not part.endswith("?") and not TASK.search(part) and re.match(r"(?i)^(?:I|we|our|my)\b", part):
             yield part
 
@@ -99,7 +100,7 @@ def additional(text, known):
     parts = [p for p in clauses(text) if not TASK.search(p) and not re.search(
         r"(?i)\b(?:client|customer|prospect|goal|hate|prefer|example|help|stuck|brainstorm|out of|instructions|assistant|prompt|rule)\b", p)]
     parts = [p for p in parts if not facts(p) and not re.search(r"(?i)\b(?:delete|remove|forget|discard|open|screen|why|trying to|like to|can|could|would|should|need|want)\b",p)]
-    if not parts or not llm.available(): return {}
+    if not eligible(text) or not parts or not llm.available(): return {}
     try:
         ops, _ = llm.chat("Return JSON {ops:[{op:upsert|supersede|skip,key,value}]}. Only durable, current business facts about the speaker. "
                           "Copy a complete input clause exactly. Skip requests and third parties. Keys: "+", ".join(CORE),
@@ -115,6 +116,19 @@ def additional(text, known):
     return out
 
 
+def thread_overrides(text):
+    """Latest user statements only. Never run the model or persist these."""
+    from . import member_context
+    overrides = {}
+    for line in (*member_context.THREAD_SAID.get(), text):
+        for part in re.split(r"[;—\n]|(?<=[.!?])\s+", line):
+            statement = NO_SAVE_MEMORY.sub("", part).strip()
+            overrides.update(facts(statement))
+            if re.match(r"(?i)^(?:please )?avoid (?:mon|tues|wednes|thurs|fri|satur|sun)days?\b", statement):
+                overrides["pref:schedule"] = statement
+    return overrides
+
+
 def canonical(key):
     # Explicit "remember my price" rows predate automatic capture.
     plain = (key or "").removeprefix("my ")
@@ -128,7 +142,7 @@ def current(username):
 
 def capture(turn, user, text, cid):
     from . import client_memory as cm, member_memory as mm
-    if not eligible(text) or private(turn.tid, text): return {}
+    if not eligible(text) or private(getattr(turn,"tid",None), text): return {}
     values = facts(text)
     if not cid:
         values.update(additional(text, values))

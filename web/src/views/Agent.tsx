@@ -152,11 +152,18 @@ function useThread(id: number | null, onTurnDone: () => void) {
       queued.push(e);
       if (e.t !== "delta") flush();
       else if (queued.length === 1) window.requestAnimationFrame(flush);
-      if (e.t === "done") {
-        ended = true; window.setTimeout(() => es.close(), 100); live.current = {}; onTurnDone(); if (!noteCreditEvent(e)) creditsChanged();   // P1-7: a charge refetches the shared balance
-        // t936u (A): read the saved row once at the end; if it is somehow still running, keep polling it instead of showing an empty reply
-        api<Msg>(`${A}/threads/${t}/messages/${mid}`).then((m) => { if (request !== generation.current || live.current.mid) return; if (m.meta.status === "running") poll(t, mid, true); else if (m.text) patch(mid, (x) => ({ ...x, text: m.text, meta: { ...x.meta, ...m.meta } })); }).catch(() => refreshFailed("The final reply could not be refreshed. Reopen the chat to check it."));
-      }
+      if (e.t !== "done") return;
+      // Give the server a chance to finish its last write before closing.
+      // A normal EOF during the grace period must not restart polling.
+      es.onerror = () => es.close();
+      window.setTimeout(() => {
+        if (live.current.es !== es || request !== generation.current) { es.close(); return; }
+        if (e.t === "done") {
+          ended = true; es.close(); live.current = {}; onTurnDone(); if (!noteCreditEvent(e)) creditsChanged();   // P1-7: a charge refetches the shared balance
+          // t936u (A): read the saved row once at the end; if it is somehow still running, keep polling it instead of showing an empty reply
+          api<Msg>(`${A}/threads/${t}/messages/${mid}`).then((m) => { if (request !== generation.current || live.current.mid) return; if (m.meta.status === "running") poll(t, mid, true); else if (m.text) patch(mid, (x) => ({ ...x, text: m.text, meta: { ...x.meta, ...m.meta } })); }).catch(() => refreshFailed("The final reply could not be refreshed. Reopen the chat to check it."));
+        }
+      }, 100);
     };
     es.onerror = () => { if (ended || live.current.es !== es) return; es.close(); poll(t, mid); };   // a buffering proxy or a dropped link: fall back to polling the saved state
 

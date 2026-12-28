@@ -95,7 +95,7 @@ def _person_only_q(t):
 # t946u (Junior: "when they ask a question they should be automatically using the web if needed"): facts about a NAMED business or place
 # that change over time are looked up on the live web without the member asking for a search.
 LIVE_FACT = re.compile(r"\b(?:opening\s+(?:hours|times)|open(?:s|ing)?\s+(?:on|at|until|till|today|tomorrow)|what\s+time\s+does|clos(?:e|es|ing)\s+(?:on|at|time|today)|"
-                       r"pricing|prices?|plans?|cost(?:s)?|fees?|phone\s+number|contact\s+details|address|reviews?|ratings?|in\s+stock|availability|"
+                       r"pricing|prices?|plans?|cost(?:s)?|fees?|phone\s+number|contact\s+details|address|reviews|ratings?|in\s+stock|availability|"
                        r"release\s+date|tickets?|delivery\s+times?|returns?\s+policy|refund\s+policy|free\s+trial)\b", re.I)
 
 

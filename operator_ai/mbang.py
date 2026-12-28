@@ -870,7 +870,10 @@ def ad_guard(original, cleaned, allow_guarantee=False):
                     lab = re.match(r"\s*(?:[-*]\s+|\d{1,2}[.)]\s+)?(?:\*\*[^*\n]{1,40}:\*\*\s*)?", parts[i]).group(0)   # '**Primary text:**' stays
                     parts[i] = lab + note + ("." if parts[i].rstrip().endswith(".") else "")
             out = "".join(parts)
-            return re.sub(r"(?:\[cut: a claim you can't back up\],\s+)+(?=\[cut)", "", out)
+            # Keep a surviving safety clause as a sentence, without a fill-in
+            # before it. A completely removed line still needs one plain prompt.
+            return re.sub(r"(?:\(add your real result\),\s+)+([a-z])",
+                          lambda m: m[1].upper(), out)
         out = _mg.preserve_final(original or "", cleaned or "", hold=True, rescrub=hold_claims, only=only)
         return honour(out)
     except Exception:
@@ -1186,8 +1189,19 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
         raise _of.NoDraft(_of.NO_DRAFT)
     title, md = voice_style.tone_down(title or ""), voice_style.tone_down(md or "")   # the assistant never swears, even in a hook it borrowed from a lesson
     from . import member_face
-    if skill in ("ads","webinar","copywriter"):
+    # Generated versions are cleaned before persistence. Imports without a run
+    # retain original webinar text for exact-match edits; their display and
+    # download paths still pass through the same presentation rules.
+    if skill in ("ads", "copywriter") or (skill == "webinar" and run_id is not None):
+        # Keep curated citations in the internal owner audit. The member
+        # presentation and export paths separately strip this source line.
+        audit = []
+        if (meta or {}).get("playbook") and not tenancy.is_client():
+            audit = re.findall(r"(?m)^_From: [^\n]+_$", md)
         title, md = member_face.scrub(title), member_face.clean_draft(md,request)
+        for line in audit:
+            if line not in md:
+                md += "\n\n" + line
     if tenancy.is_client() and "%" in md:   # t980u: no invented result percentage in a member's copy
         from . import stat_guard as _sg; md = _sg.fix(md, request)
     if "**Subject:**" in md:   # t980u: every saved email has its subject on its own line

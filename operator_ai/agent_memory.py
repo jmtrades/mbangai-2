@@ -163,12 +163,12 @@ def scoped(block, text):
             if standing or "[goal]" in line or "[preference]" in line: protected.append(line)
         rules = "\n".join(protected)
         if _ACCOUNT_Q.search(t) and len(t) < 300: return rules
-        # A price without an offer does not identify the subject of a title.
+        # A price or isolated funnel rate without an offer does not identify the subject of a title.
         # Keep the full core in context_for and never drop standing constraints.
         if (re.search(r"(?i)\b(?:titles?|headlines?|subject lines?|taglines?)\b", t)
-                and not re.search(r"(?i)\b(?:cost|pricing|price|charge|investment)\b|[£$€]", t)):
+                and not re.search(r"(?i)\b(?:cost|pricing|price|charge|investment|conversion|rates?|opt[- ]?ins?|metrics?)\b|[£$€%]", t)):
             entries = [line for line in b.splitlines() if line.startswith("- ") and line not in protected]
-            if entries and all(re.match(r"(?i)- \[fact\] (?:(?:our|my) )?price\b", line) for line in entries):
+            if entries and all(re.match(r"(?i)- \[fact\] (?:(?:our|my) )?(?:price|(?:close|show|opt[- ]?in) rate)\b", line) for line in entries):
                 return rules
         low = b.lower()
         for m in _OTHER_BIZ.finditer(t):
