@@ -91,13 +91,22 @@ def _rename(k):
 def _clean(obj, prot, key):
     if isinstance(obj, str):
         if key in USER_KEYS: return obj
-        return _VALUE.get(obj) or text(obj, prot)
+        if obj in _VALUE: return _VALUE[obj]
+        if key in ("id", "key", "channel", "connector", "url", "href", "link", "path") or (
+                key and key.endswith(("_id", "_url", "_path", "_key"))):
+            return obj
+        if obj.startswith(("https://", "http://", "data:", "/", "#/")) and not re.search(r"\s", obj):
+            return obj
+        return text(obj, prot)
     if isinstance(obj, list): return [_clean(x, prot, key) for x in obj]
     if isinstance(obj, dict):
         out = {}
         for k, v in obj.items():
             if isinstance(k, str) and DROP_KEY.match(k): continue
             if isinstance(v, str) and _SWITCH.match(v): continue
+            if obj.get("role") == "user" and k == "text":
+                out[k] = v
+                continue
             out[_rename(k) if isinstance(k, str) else k] = _clean(v, prot, k)
         return out
     return obj
@@ -214,9 +223,14 @@ async def middleware(request, call_next):
                               and re.fullmatch(r"/api/mbang/agent/threads/\d+/messages/\d+",path)
                               and isinstance(parsed,dict) and parsed.get("role")=="assistant"
                               and str(parsed.get("text","")).startswith(PROGRAMME_DISCLOSURE))
-                if re.match(r"^/api/(?:runs|queue|inbox|studio/runs|workspace/runs|(?:assistant|mbang)/(?:creatives|deliverables|agent/threads))(?:/|$)", path):
+                if member or re.match(r"^/api/(?:runs|queue|inbox|studio/runs|workspace/runs|(?:assistant|mbang)/(?:creatives|deliverables|agent/threads))(?:/|$)", path):
                     from .member_face import scrub_run_output
+                    # Profile values are editable inputs. Keep them separate from
+                    # the field labels and other generated prose in the response.
+                    profile = parsed.pop("data", None) if path == "/api/profile" and isinstance(parsed, dict) else None
                     parsed = scrub_run_output(parsed)
+                    if profile is not None:
+                        parsed["data"] = profile
                 else:
                     original = parsed
                     parsed = displayed(parsed)

@@ -41,7 +41,7 @@ DOMAINS = {
                   rules=["Honest opening deal, show not tell, engagement every 5-10 minutes (webinar method)", "Permission-based transition, Q&A as the second pitch"]),
  "training": dict(label="Student training", lane="Students", what="A one-week training plan for a student or cohort: lesson, assignment, check-in questions and the number to track.",
                   fields=[F("student", "Student or cohort (anonymous id)", "e.g. cohort-oct"), F("stage", "Where they're stuck", "e.g. replies but no booked calls"), F("hours", "Hours they have this week", "e.g. 6")],
-                  rules=["Fix only the weakest stage, one at a time (bottleneck lesson)", "Every step carries a number to report at the weekly check-in"]),
+                  rules=["Fix only the weakest stage, one at a time", "Every step carries a number to report at the weekly check-in"]),
  "delivery": dict(label="Client delivery", lane="Delivery", what="A weekly client report with this week's numbers, what changed and the next three actions, plus the delivery checklist.",
                   fields=[F("client", "Client (anonymous id)", "e.g. client-07"), F("numbers", "This week's numbers (as recorded)", "e.g. 41 leads, 9 booked, 6 showed, 2 closed", True), F("changed", "What changed this week", "e.g. new hook on the main ad", True)],
                   rules=["Numbers exactly as recorded; nothing projected or invented (report guardrail)", "Next actions tied to the weakest stage"]),
@@ -170,7 +170,7 @@ def _assets(domain, b):
     elif domain == "training":
         st, stage, hrs = _v(b, "student", "student"), _v(b, "stage", "the weakest stage"), _v(b, "hours", "5")
         add("training plan", "generic", "One-week training plan",
-            f"For: {st} · Stuck at: {stage} · Time this week: {hrs} hours\n\nLesson: the bottleneck lesson - fix one stage at a time.\n"
+            f"For: {st} · Stuck at: {stage} · Time this week: {hrs} hours\n\nFocus on the weakest stage first.\n"
             f"Day 1 (1 h): re-read your last 20 conversations and mark where they stop.\nDay 2 (1 h): rewrite the message at that point using the small-yes rule (one question, earn the next step).\n"
             f"Days 3-5 (3 h): send to warm contacts first; log every reply in the tracker.\nDay 6 (1 h): bring 3 conversations to the review tool and fix what it flags.\n\n"
             f"Number to report at check-in: replies that reached a booked call, out of conversations started.\nCheck-in questions: What did you send? What happened? What will you change?", recipient=st, channel="student_portal")

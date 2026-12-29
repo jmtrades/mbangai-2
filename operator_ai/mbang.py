@@ -185,7 +185,20 @@ def capabilities():
     return [{k: s.get(k) for k in ("key", "stage", "group", "title", "makes", "starters", "screen")} | {"outbound": bool(s.get("outbound"))} for s in (BY[k] for k in CYCLE)]
 
 # ---------------- router ----------------
+_REPORT_TERM = re.compile(r"\b(?:reports?|recaps?|client updates?|results? e-?mails?)\b", re.I)
+_REPORT_SCOPE = re.compile(r"\b(?:weeks?|months?|weekly|monthly|daily|clients?['’]? results?|numbers?|kpis?|metrics?|performance)\b", re.I)
+_COPY_BRIEF = re.compile(
+    r"\b(?:pitch(?:es)?|paragraphs?|bullets?|benefits?|vsls?|hooks?|e-?mails?|scripts?|templates?|examples?)\b", re.I)
+
+
+def report_copy(text):
+    """A recap inside a writing brief does not request an account report."""
+    text = text or ""
+    return bool(_REPORT_TERM.search(text) and _COPY_BRIEF.search(text) and not _REPORT_SCOPE.search(text))
+
+
 def route_rules(text):
+    if report_copy(text): return ["copy"], "rules"
     t = " " + re.sub(r"\s+", " ", (text or "").lower()) + " "
     em = EVERYTHING.search(t)
     if em and em.group(1).lower() == "from scratch":   # fix3: "write a sales script from scratch" (or the scratch-mode suffix) asks for THAT asset, not the whole cycle

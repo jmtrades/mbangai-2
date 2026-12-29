@@ -47,6 +47,7 @@ _RULES = (
     # "your SOP" is their own document, so it becomes "your process"; "the SOP" never reads "the the method" (v6 P1-14)
     (re.compile(r"(?:\b(\w[\w'\u2019-]*)([ \t]+))?(?:[Tt]he[ \t]+)?(?<![\w/-])SOP(s?)\b(?!\s*=)"), lambda m: _sop(m)),
     # A course citation ("lesson 4", "module 2", "course lesson"), not the ordinary words in "the lesson I learned".
+    (re.compile(r"\s*\([^()\n]{1,60}\s+(?:lesson|module)(?:\s+#?\d+)?\)", re.I), ""),
     (re.compile(r"\b(?:course\s+)?(?:modules?|lessons?)\s+#?\d+\b", re.I), "the material"),
     (re.compile(r"\b(?:course|programme)\s+(?:modules?|lessons?)\b", re.I), "the material"),
     (re.compile(r"\s*\((?:as\s+)?cited[^)\n]{0,60}\)|\s*,?\s*\bas\s+cited\s+(?:above|below|in\s+[^.,;\n]{1,60})", re.I), ""),
@@ -292,8 +293,8 @@ def clean_draft(value, evidence="", *, video=False):
 
 # Machine fields are used in callbacks, file requests, or user input. Scrub
 # historical free-form fields as well as today's named presentation fields.
-_MACHINE = frozenset("id key slug url href link path type kind mode status code provider channel platform username email phone token nonce hash role tool action agent model source_id ref mime data base64".split())
-_VISIBLE = re.compile(r"(?i)\b(?:programmes?|sops?|internal note|per rules|kept all other exact phrasing)\b|\[(?:[esx]\d+|score|method|cut:|rewrite|claim removed|framework|personali[sz]ed outreach framework)")
+_MACHINE = frozenset("id key connector slug url href link path type kind mode status code provider channel platform username email phone token nonce hash role tool action agent model source_id ref mime data base64".split())
+_VISIBLE = re.compile(r"(?i)\b(?:programmes?|sops?|lessons?|modules?|internal note|per rules|kept all other exact phrasing)\b|\[(?:[esx]\d+|score|method|cut:|rewrite|claim removed|framework|personali[sz]ed outreach framework)")
 
 
 def scrub_run_output(value, key=""):
@@ -302,7 +303,8 @@ def scrub_run_output(value, key=""):
 
 
 def _legacy_field(value, key):
-    if (not isinstance(value,str) or key in _MACHINE or key.endswith(("_id","_url","_path"))
+    from .member_surface import USER_KEYS
+    if (not isinstance(value,str) or key in USER_KEYS or key in _MACHINE or key.endswith(("_id","_url","_path","_key"))
             or value.startswith(("https://","http://","data:","/","#/"))):
         return value
     if _VISIBLE.search(value) or _CHAT_VENDOR.search(value):

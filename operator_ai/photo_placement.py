@@ -459,6 +459,16 @@ def handle(turn, user):
     turn.discard_context = True
     turn.emit({"t": "plan", "how": "attachment", "tools": []})
     try:
+        is_slide = bool(re.search(r"\b(?:slides?|deck|pptx|powerpoint)\b", text, re.I))
+        slot = 0
+        if is_slide:
+            from .photo_destination import single_slide
+
+            slot = single_slide(text)
+            if slot is None:
+                raise PlacementError(
+                    "Which single slide should use the photo? For example, say “Add the attached photo to slide 2”."
+                )
         if re.search(
             r"\b(?:testimonial|proof|logo|background|banner|before and after|footer|checkout|thank.?you|confirmation|replay page|booking page|publish|go live)\b",
             text,
@@ -475,16 +485,6 @@ def handle(turn, user):
             raise PlacementError(
                 "Build the draft first. Then use Add photo on its card to choose the page or slide. I haven't changed another draft."
             )
-        is_slide = bool(re.search(r"\b(?:slides?|deck|pptx|powerpoint)\b", text, re.I))
-        slot = 0
-        if is_slide:
-            from .photo_destination import single_slide
-
-            slot = single_slide(text)
-            if slot is None:
-                raise PlacementError(
-                    "Which single slide should use the photo? For example, say “Add the attached photo to slide 2”."
-                )
         targets = _targets(turn, is_slide, text)
         if not targets:
             raise PlacementError(

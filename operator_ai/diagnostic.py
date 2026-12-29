@@ -71,7 +71,7 @@ STAGES = [
  ("webinar_close_rate", "Attended → sale", "sales", "attendees", "webinar",
   dict(min=.05, good=.07, cite=[C["webinar_close"]], context="at least 5-7% of attendees"), None),
  ("ctr", "Impressions → link clicks (CTR)", "clicks", "impressions", "ads",
-  dict(min=.02, cite=[C["ctr"]], context="good CTR is above 2%; if the ads are profitable below 2%, don't change them (same SOP, line 49)"), None),
+  dict(min=.02, cite=[C["ctr"]], context="good CTR is above 2%; if the ads are profitable below 2%, don't change them (same rule as above)"), None),
 ]
 
 def _pct(x): return None if x is None else round(100 * x, 1)

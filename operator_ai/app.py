@@ -1510,7 +1510,8 @@ def api_diag(p: dict = Body(...), u=Depends(R("diagnostic"))):
     if any(row.get("invalid") and row["key"] in ("close_rate","show_rate","ctr","optin_rate","webinar_show_rate","webinar_close_rate") for row in out["unknowns"]["stages"]):
         raise HTTPException(400, "A later count exceeds its starting count. Use the same group and dates for each step.")
     db.audit(u["username"], "diagnostic", "demo" if out["demo"] else "input", f"bottleneck={(out['bottleneck'] or {}).get('key')}")
-    if u.get("role") != "owner":
+    from . import agent
+    if agent._member_facing(u) or u.get("role") != "owner":
         from . import member_face, brand_rule
         public = member_face.diagnostic_view(out)
         return member_face.displayed(brand_rule.member_obj(public))

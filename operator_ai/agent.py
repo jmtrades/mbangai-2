@@ -1912,7 +1912,7 @@ def plan(text, tid, user):
     if proof:
         return proof
     from . import write_ask
-    if write_ask.short_ask(text) and not URL.search(text) and "[Attached " not in text:
+    if (write_ask.short_ask(text) or mbang.report_copy(text)) and not URL.search(text) and "[Attached " not in text:
         return {"action": "tools", "calls": [{"tool": "coach", "question": text}]}, "inline"
     from . import turn_honesty, question_gate
     sources = turn_honesty.live_sources(text)

@@ -7,6 +7,8 @@
   * thank-you page: progress framing, countdown, calendar steps (Google, Apple/ICS, Outlook), optional video, survey;
   * Lead/CompleteRegistration fire only after the server accepts the registration, never on visiting the thank-you page."""
 import json, re
+from functools import partial
+from inspect import signature
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 from . import sections as S
@@ -240,7 +242,7 @@ def _clean(copy, fb, allowed, member, guarantee_ok, aiw):
     return out
 
 
-def _llm_page(role, secs, f, bp, voice="", evidence=None):
+def _llm_page(role, secs, f, bp, voice="", *, evidence=None):
     """One structured JSON call for the page. Returns {index: fields} or {} (LLM off, error or bad JSON)."""
     try:
         from .. import llm
@@ -381,15 +383,25 @@ def build(bp, intake, member=None, use_llm=True):
             ctx["agenda"] = [heading for heading, _, _ in plan.beats]
     allowed = numbers(intake, member, ev, structural=("3",))
     evidence = (intake, member, ctx.get("proof_items"), allowed)
+    # Bind once for the first pass and retries. Older page writers accept only
+    # the five page arguments. Never retry a model call to diagnose its signature.
+    write_page = _llm_page
+    if use_llm:
+        try:
+            signature(write_page).bind_partial(evidence=evidence)
+        except TypeError:
+            pass
+        else:
+            write_page = partial(write_page, evidence=evidence)
     aiw = _ai_words()
     pages, copies, todos = {}, {}, list(bp.get("todos") or [])
     for pg in bp["pages"]:
         role = pg["role"]
         secs = [s for s in pg["sections"] if not s.get("omitted")]
-        llm_copy = _llm_page(role, secs, f, bp, intake.get("voice_samples") or "", evidence) if use_llm else {}
+        llm_copy = write_page(role, secs, f, bp, intake.get("voice_samples") or "") if use_llm else {}
         bad = [i for i, s in enumerate(secs) if i in llm_copy and not _valid(s, llm_copy[i])]
         if bad and use_llm:
-            retry = _llm_page(role, [secs[i] for i in bad], f, bp, intake.get("voice_samples") or "", evidence)
+            retry = write_page(role, [secs[i] for i in bad], f, bp, intake.get("voice_samples") or "")
             for j, i in enumerate(bad): llm_copy[i] = retry.get(j) or {}
         html, cp = [], []
         for i, s in enumerate(secs):
