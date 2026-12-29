@@ -24,7 +24,7 @@ def test_AG17_low_balance_is_a_notice_not_an_approval_draft(ws, monkeypatch):
     seen = []
     monkeypatch.setattr(notifications, "add", lambda u, title, href, level="info", body="": seen.append(title))
     monkeypatch.setattr(credits, "cost", lambda kind, qty=1: float(qty))
-    credits._v2_debit("t", 360)   # 500 -> 140 crosses the Free 150 mark
+    credits._v2_debit("t", 22_501)   # 30,000 -> 7,499 crosses the Free 25% mark
     assert "Credits running low" in seen
     rows = db.q("SELECT id FROM queue WHERE agent='billing' AND subject LIKE '%running low%'") or []
     assert not rows, rows

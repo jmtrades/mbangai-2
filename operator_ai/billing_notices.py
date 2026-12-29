@@ -71,14 +71,14 @@ def notice(category, once_key, title, body, href="/credits"):
 
 # ---------------------------------------------------------------- triggers
 def after_debit(before, after, w):
-    """Low balance at 25% and 10% of the allowance (Free: 150 and 50), once per cycle each; out of credits once per cycle."""
+    """Low balance at 25% and 10% of the allowance, once per cycle each; out of credits once per cycle."""
     try:
         from . import price_book
         pcts = price_book.current().get("low_balance_pcts") or [25, 10]
     except Exception:
         pcts = [25, 10]
     cyc = int(float(w.get("cycle_start") or 0)); allow = float(w.get("allowance") or 0)
-    marks = [(150.0, 25), (50.0, 10)] if (w.get("plan") == "free") else [(allow * p / 100.0, p) for p in pcts]
+    marks = [(allow * p / 100.0, p) for p in pcts]
     for level, p in marks:
         if level > 0 and before >= level > after and after > 0:
             notice("low_balance", f"{cyc}|{p}", "Credits running low",

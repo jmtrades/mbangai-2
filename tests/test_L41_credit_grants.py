@@ -42,6 +42,9 @@ def test_L41_grant_owner_only(app, boss):
 
 def test_L41_no_grant_by_default_and_honest_message(app, boss):
     c, ten = owner(app)
+    with tenancy.use(ten):
+        credits.grant(-29_500, by="test", why="DEMO leave 500 credits for the insufficient-balance case")
+        assert credits.balance()["balance"] == 500
     j = c.get("/api/credits").json()
     assert not j.get("launch_grant")
     need = j.get("build_needs") or {}

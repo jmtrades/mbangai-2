@@ -30,7 +30,7 @@ def _grant(source, amount, expires_at, now=None):
 
 def test_new_wallet_is_free_plan_with_an_allowance_lot(ws):
     w = credits._wallet()
-    assert w["plan"] == "free" and w["allowance_left"] == 500 and w["topup_left"] == 0
+    assert w["plan"] == "free" and w["allowance_left"] == 30_000 and w["topup_left"] == 0
     lot = list(_lots().values()); assert len(lot) == 1 and lot[0]["source"] == "allowance" and lot[0]["expires_at"] == w["cycle_end"]
     assert L.verify_ledger()["ok"]
 
@@ -40,7 +40,7 @@ def test_spend_order_rollover_then_allowance_then_oldest_topup(ws):
     roll = _grant("rollover", 100, w["cycle_end"]); late = _grant("topup", 300, now + 300 * DAY); early = _grant("topup", 200, now + 30 * DAY)
     credits.debit("media_render", 1)                  # warm-up: legacy kind outside an action = fallback price, from the rollover lot
     first = credits.cost("media_render", 1); assert _lots()[roll]["remaining"] == 100 - first
-    with L.txn() as c: r = L.consume(c, 100 - first + 500 + 150, "spend-1")
+    with L.txn() as c: r = L.consume(c, 100 - first + 30_000 + 150, "spend-1")
     lots = _lots()
     assert lots[roll]["remaining"] == 0 and lots[early]["remaining"] == 50 and lots[late]["remaining"] == 300
     assert [x[0] for x in r["parts"]][0] == roll and r["parts"][-1][0] == early
@@ -71,7 +71,7 @@ def test_rollover_capped_at_50_pct_and_only_once(ws):
 
 def test_free_plan_never_rolls_over(ws):
     w = credits._wallet(); w2 = credits._wallet(w["cycle_end"] + 5)
-    assert not [x for x in _lots().values() if x["source"] == "rollover"] and w2["allowance_left"] == 500
+    assert not [x for x in _lots().values() if x["source"] == "rollover"] and w2["allowance_left"] == 30_000
 
 
 def test_annual_plan_accumulates_monthly_then_caps_at_renewal(ws):

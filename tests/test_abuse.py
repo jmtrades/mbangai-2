@@ -104,11 +104,11 @@ def test_welcome_expires_after_30_days():
     with tenancy.use(tenancy.get(tid)): assert L.verify_ledger()["ok"]
 
 
-def test_open_signup_gets_200_a_month_and_no_welcome():
+def test_open_signup_gets_30000_a_month_and_no_welcome():
     tid, u = member(_net() + ".1", via="email", phone="+1555015" + str(random.randint(1000, 9999)))
     credits._OPEN.pop(tid, None)
     with tenancy.use(tenancy.get(tid)):
-        assert credits._plan_allow("free") == 200 and credits._wallet()["allowance_left"] == 200
+        assert credits._plan_allow("free") == 30_000 and credits._wallet()["allowance_left"] == 30_000
     r = abuse.claim_welcome(tid, u, u, "dev-" + uuid.uuid4().hex)
     assert r["decision"] == "deny" and "programme invite" in " ".join(r["reasons"])
 

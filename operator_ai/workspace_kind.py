@@ -50,3 +50,19 @@ def why(t):
 
 
 def is_test(t): return bool(why(t))
+
+
+def owner_clients(include_test=False):
+    """Filter before scheduling wallet work, even when the scan times out."""
+    from .buyer import SAMPLE_TID
+    selected = []
+    tests = 0
+    for t in tenancy.all_tenants():
+        if t.get("legacy") or t.get("kind") != "client" or t["id"] == SAMPLE_TID:
+            continue
+        test = is_test(t)
+        tests += int(test)
+        if include_test or not test:
+            selected.append({**t, "test": test})
+    selected.sort(key=lambda t: (t["test"], t.get("status") != "active", -(t.get("created") or 0), t["id"]))
+    return selected, tests

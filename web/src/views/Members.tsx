@@ -4,7 +4,7 @@ import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { dashboard } from "@/lib/dashboard";
 import { Badge, Button, Card, CardHeader, Empty, ErrorBox, LoadingBlock, PageHeader, useAsync } from "@/components/ui";
-import { TestTag, TestToggle, useShowTest, withoutTests } from "@/components/TestFilter";
+import { TestTag, TestToggle, usePageTestFilter as useShowTest, withoutTests } from "@/components/TestFilter";
 
 type Row = { id: string; name: string; status: string; created: number; via: string; owner: string; users?: number; last_login?: number | null; tokens_24h?: number | null; credits_left?: number | null; plan?: string; plan_id?: string; error?: string; test?: boolean };
 type Code = { hint: string; note: string; created: number; expires: number | null; max_uses: number; uses: number; revoked: number };
@@ -15,10 +15,10 @@ const th = "py-2 pr-3 font-medium";
 export default function Members({ me }: { me: Me; go: (k: string) => void }) {
   // master P1-11: a read-only, audited, 30-minute look at a member workspace as its member sees it
   const viewAs = async (tid: string) => { try { await api(`/api/owner/view-as/${tid}`, {}); location.hash = "#/agent"; location.reload(); } catch (e) { alert((e as Error).message); } };
-  const o = useAsync(() => dashboard<O & { partial?:boolean; truncated_note?:string }>("/api/buyers/overview"), []);
+  const [showTest, setShowTest] = useShowTest();
+  const o = useAsync(() => dashboard<O & { partial?:boolean; truncated_note?:string }>("/api/buyers/overview?include_test=" + (showTest ? 1 : 0)), [showTest]);
   const [err, setErr] = React.useState<unknown>(); const [shown, setShown] = React.useState<{ code: string; link: string } | null>(null);
   const [reset, setReset] = React.useState(""); const [resetOut, setResetOut] = React.useState("");
-  const [showTest, setShowTest] = useShowTest();
   const [mx, setMx] = React.useState("500"); const [note, setNote] = React.useState("Community launch");
   const make = async () => { setErr(undefined); try { const r = await api<{ code: string; link_path: string; link_url?: string }>("/api/buyers/community", { max_uses: Number(mx), days: 30, note }); setShown({ code: r.code, link: r.link_url || (location.origin + r.link_path) }); o.reload(); } catch (e) { setErr(e); } };
   const revoke = async (hint: string) => { setErr(undefined); try { await api("/api/buyers/community/revoke", { hint }); o.reload(); } catch (e) { setErr(e); } };

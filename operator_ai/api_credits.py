@@ -2,7 +2,7 @@
 owner role). /api/owner/credits*: the platform owner's controls (plan allowances, pack prices, rates, per-workspace plan and
 adjustments). These are owner workspace only, and /api/owner/credits is not on the client allowlist."""
 from fastapi import APIRouter, Depends, HTTPException, Body, Request
-from . import auth, tenancy, credits, db
+from . import auth, tenancy, credits, db, price_book, workspace_kind
 from .api_usage import _owner_only
 from .workspace_scan import bounded
 
@@ -358,11 +358,11 @@ def billing_summary(u=Depends(R("usage"))):
 
 @router.get("/api/credits/auto-refill/consent")
 def auto_refill_consent(pack: str = "pack_1k", u=Depends(R("usage_admin"))):
-    """The exact consent wording for these settings (defaults: 15% of the allowance or 1,000 on Free, 3 a month)."""
+    """The exact consent wording for these settings (defaults: 15% of the allowance, 3 a month)."""
     _client()
     from . import auto_refill, price_book
     b = price_book.current().get("auto_refill") or {}; w = credits._wallet()
-    thr = float(b.get("free_threshold", 1000)) if w.get("plan") == "free" else max(1.0, float(w.get("allowance") or 0) * float(b.get("threshold_pct", 15)) / 100)
+    thr = max(1.0, float(w.get("allowance") or 0) * float(b.get("threshold_pct", 15)) / 100)
     cap = int(b.get("monthly_cap", 3))
     try: return {"text": auto_refill.consent_text(pack, int(thr), cap), "threshold": int(thr), "cap": cap, "pack": pack}
     except KeyError: raise HTTPException(400, "no such pack")
@@ -537,7 +537,7 @@ def _wallet_stamp(t):
 
 def _credits_row(t):
     import time
-    key = (t["id"], str(tenancy.db_path(t)), t.get("name"), t.get("status"))
+    key = (t["id"], str(tenancy.db_path(t)), t.get("name"), t.get("status"), price_book.view()["version"])
     try:
         before = _wallet_stamp(t)
     except OSError:
@@ -557,7 +557,7 @@ def _read_credits_row(t):
     if t.get("status") != "active":
         return {"tenant": t["id"], "name": t.get("name") or t["id"], "status": t.get("status")}
     try:
-        with tenancy.use(t): b = credits.balance()
+        with tenancy.use(t): b = credits.balance(summary=True)
         return {"tenant": t["id"], "name": t.get("name") or t["id"], "status": "active",
                 **{k: b.get(k) for k in ("plan", "plan_label", "unlimited", "allowance", "allowance_left", "topup_left", "balance", "low", "out", "cycle_end")}}
     except Exception as e:
@@ -565,12 +565,29 @@ def _read_credits_row(t):
 
 
 @router.get("/api/owner/credits")
-def all_credits(u=Depends(R("usage_admin"))):
+def all_credits(u=Depends(R("usage_admin")), include_test: bool = False):
     _owner_only()
-    from .buyer import SAMPLE_TID
-    tenants = [t for t in tenancy.all_tenants() if not t.get("legacy") and t.get("kind") == "client" and t["id"] != SAMPLE_TID]   # B10: the same rows as the Members list
-    out, coverage = bounded(tenants,_credits_row)
-    return {**coverage,"workspaces": out, "config": credits.public_config(), "payments": credits.stripe_mode(), "clock": "UTC"}
+    tenants, test_total = workspace_kind.owner_clients(include_test)
+    out, coverage = bounded(tenants, lambda t: {**_credits_row(t), "test": t["test"]})
+    return {**coverage, "workspaces": out, "test_total": test_total, "config": credits.public_config(),
+            "payments": credits.stripe_mode(), "clock": "UTC"}
+
+
+@router.post("/api/owner/credits/price-book/publish")
+def publish_allowances(p: dict = Body(...), u=Depends(R("usage_admin"))):
+    _owner_only()
+    if u["role"] != "owner" or u.get("demo"):
+        raise HTTPException(403, "Owner account only")
+    if not price_book.v2_enabled():
+        raise HTTPException(409, "This workspace uses legacy credit settings")
+    try:
+        result = price_book.publish_allowances(p, u["username"])
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    from . import buyer
+    buyer.invalidate_overview()
+    return result
+
 
 @router.get("/api/owner/credits/config")
 def get_config(u=Depends(R("usage_admin"))):
@@ -619,8 +636,11 @@ def set_plan(tid: str, p: dict = Body(...), u=Depends(R("usage_admin"))):
 def grant(tid: str, p: dict = Body(...), u=Depends(R("usage_admin"))):
     _owner_only(); t = _in_client(tid)
     with tenancy.use(t):
-        try: return credits.grant(p.get("amount"), u["username"], str(p.get("why") or "")[:120])
+        try: result = credits.grant(p.get("amount"), u["username"], str(p.get("why") or "")[:120])
         except (ValueError, TypeError) as e: raise HTTPException(400, str(e) or "amount must be a number")
+    from . import buyer
+    buyer.invalidate_overview()
+    return result
 
 
 @router.get("/api/owner/launch/readiness")

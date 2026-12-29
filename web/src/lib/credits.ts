@@ -19,12 +19,14 @@ export interface Credits {
 }
 export interface Rate { cost_usd?: number; per?: number; credits?: number }
 export interface CreditsConfig {
+  billing_v2?: boolean; price_book_version?: string; open_signup_monthly?: number;
   credit_usd: number; margin: number; low_pct: number; default_plan: string; rates: Record<string, Rate>;
   plans: Record<string, { label: string; monthly_credits: number }>; packs: Record<string, Pack>; plan_prices: Record<string, string | null>;
   rate_credits: Record<string, number>;
 }
 export interface OwnerCredits {
-  workspaces: { tenant: string; name?: string; status?: string; plan?: string; allowance?: number; allowance_left?: number; topup_left?: number; balance?: number; low?: boolean; out?: boolean; cycle_end?: number; error?: string }[];
+  test_total?: number;
+  workspaces: { test?: boolean; tenant: string; name?: string; status?: string; plan?: string; allowance?: number; allowance_left?: number; topup_left?: number; balance?: number; low?: boolean; out?: boolean; cycle_end?: number; error?: string }[];
   config: CreditsConfig; payments: string; clock: string;
 }
 

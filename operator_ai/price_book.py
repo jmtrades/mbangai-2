@@ -12,6 +12,8 @@ the cheapest credit price). The prices are list prices checked 11 Nov 2026 (sour
 invoices.
 """
 import copy, json, math, time
+import threading
+import uuid
 from pathlib import Path
 from . import db
 
@@ -25,7 +27,7 @@ _PLAN = lambda label, credits, usd, gbp, fusd, fgbp, ausd, agbp: {
     "prices": {"usd": {"m": usd, "y": ausd, "founding_m": fusd, "founding_y": fusd * 10},
                "gbp": {"m": gbp, "y": agbp, "founding_m": fgbp, "founding_y": fgbp * 10}}}
 
-DEFAULT_BOOK = {
+_BOOK_20261111 = {
     "version": "pb-2026-11-11c",   # 11 Nov 2026: every action AND metered fallback >= 4.5x worst-case cost at the cheapest credit price (Junior)
     "currency_books": {"usd": {"symbol": "$"}, "gbp": {"symbol": "£"}},
     "default_currency": "usd",
@@ -191,6 +193,8 @@ def membership_saving_text(m=None):
 
 def membership_included_credits(m=None):
     m = m or MEMBERSHIP
+    if m is MEMBERSHIP and v2_enabled():
+        return int(view().get("membership_monthly_credits", m["included_credits"]))
     try: return int(m.get("included_credits") or 0)
     except (TypeError, ValueError): return 0
 
@@ -205,10 +209,10 @@ def membership_credits_line(m=None):
 # MASTER_FINAL PART 4 (Junior, 23 Nov 2026): the next price-book version, shipped as a DRAFT. Junior or the verifier publishes it from the
 # owner screen (price_book.publish); code never publishes it and DEFAULT_BOOK stays as it is, so old ledger rows keep their version.
 _PAID_INCLUDED = {"coach_answer": 300, "chat_quick": 600}
-PRICE_BOOK_DRAFT_20261123 = copy.deepcopy(DEFAULT_BOOK)
+PRICE_BOOK_DRAFT_20261123 = copy.deepcopy(_BOOK_20261111)
 PRICE_BOOK_DRAFT_20261123.update({
     "version": "pb-2026-11-23a",
-    "free": {**DEFAULT_BOOK["free"], "open_signup_monthly": 1500},          # 4.2: open sign-ups 200 -> 1,500 a month
+    "free": {**_BOOK_20261111["free"], "open_signup_monthly": 1500},          # 4.2: open sign-ups 200 -> 1,500 a month
     "low_balance_pcts": [30, 10],                                            # 4.3: warnings at 70% and 90% used
     # 4.2: included coaching per plan per month (0 credits under the cap, fair use); the normal price over it
     "included_actions": {"free": {"coach_answer": 150, "chat_quick": 300}, "free_open": {"coach_answer": 30, "chat_quick": 60},
@@ -218,9 +222,29 @@ PRICE_BOOK_DRAFT_20261123.update({
                            "note": "worst case: every credit spent on the costliest action (cost_basis), full included coaching and Autopilot; "
                                    "Stripe at the US card rate; MBang revenue share on all revenue; annual spread over 12 months"},
 })
-PRICE_BOOK_DRAFT_20261123["plan_features"] = copy.deepcopy(DEFAULT_BOOK["plan_features"])
+PRICE_BOOK_DRAFT_20261123["plan_features"] = copy.deepcopy(_BOOK_20261111["plan_features"])
 PRICE_BOOK_DRAFT_20261123["plan_features"]["free"]["live_funnels"] = 2       # 4.2: both included funnel builds can go live
 _DEFAULT_MARGIN = PRICE_BOOK_DRAFT_20261123["margin_assumptions"]
+
+
+FREE_MONTHLY = 30_000
+_FREE_REVISION = "free30-"
+
+
+def _new_allowances(source):
+    """Derive a new version without editing any book already referenced by the ledger."""
+    book = copy.deepcopy(source)
+    book["version"] = _FREE_REVISION + source["version"]
+    book["allowance_revision"] = 1
+    free = book.setdefault("free", {})
+    plan = book["plans"]["free"]
+    monthly = max(FREE_MONTHLY, plan.get("monthly_credits", 0))
+    plan.update(label="Free", monthly_credits=monthly)
+    free.update(monthly_credits=monthly, open_signup_monthly=max(FREE_MONTHLY, free.get("open_signup_monthly", 0)))
+    return book
+
+
+DEFAULT_BOOK = _new_allowances(_BOOK_20261111)
 
 
 def worst_credit_usd(book=None):
@@ -315,6 +339,8 @@ def current():
     if _cache["m"] == m and _cache["v"] is not None: return copy.deepcopy(_cache["v"])
     try: b = json.loads(_path().read_text())
     except (OSError, ValueError): b = copy.deepcopy(DEFAULT_BOOK)
+    if not b.get("allowance_revision") and "free" in b.get("plans", {}):
+        b = _new_allowances(b)
     for k, v in DEFAULT_BOOK["free_tools"].items(): b.setdefault("free_tools", {}).setdefault(k, dict(v))   # older published books
     _cache.update(m=m, v=b); return copy.deepcopy(b)
 
@@ -338,7 +364,9 @@ def history():
 
 def get(version):
     if version == current()["version"]: return current()
-    if version == DEFAULT_BOOK["version"]: return copy.deepcopy(DEFAULT_BOOK)
+    if version == _BOOK_20261111["version"]: return copy.deepcopy(_BOOK_20261111)
+    if version.startswith(_FREE_REVISION):
+        return _new_allowances(get(version[len(_FREE_REVISION):]))
     _hist_init()
     with db.use(db.DB): r = db.q("SELECT book FROM price_book_history WHERE version=?", (version,), one=True)
     if not r: raise KeyError(version)
@@ -374,14 +402,45 @@ def publish(draft, by, note=""):
     """Publish a new immutable version (owner only; the API checks the role). Unknown top-level keys are kept; the version id must be new."""
     validate(draft); _hist_init(); ver = str(draft["version"])
     with db.use(db.DB):
-        if db.q("SELECT 1 FROM price_book_history WHERE version=?", (ver,), one=True) or ver == DEFAULT_BOOK["version"]:
+        if db.q("SELECT 1 FROM price_book_history WHERE version=?", (ver,), one=True) or ver == _BOOK_20261111["version"] or ver.startswith(_FREE_REVISION):
             raise ValueError(f"version {ver} already exists; published versions can't be changed (use a new version id)")
         db.x("INSERT INTO price_book_history(version, published, by, book, note) VALUES(?,?,?,?,?)",
              (ver, time.time(), str(by), json.dumps(draft, sort_keys=True), str(note)[:300]))
         db.audit(str(by), "price_book_published", ver, str(note)[:200])
-    tmp = _path().with_suffix(".tmp"); tmp.write_text(json.dumps(draft, indent=1, sort_keys=True)); tmp.replace(_path())
+    tmp = _path().with_suffix(f".{uuid.uuid4().hex}.tmp"); tmp.write_text(json.dumps(draft, indent=1, sort_keys=True)); tmp.replace(_path())
     _cache["m"] = None
     return current()
+
+_publish_lock = threading.Lock()
+
+
+def publish_allowances(patch, by):
+    """Publish whole-credit limits only. No price, pack or payment changes."""
+    if not isinstance(patch, dict):
+        raise ValueError("Expected monthly allowances")
+    with _publish_lock:
+        book = current()
+        if patch.get("expected_version", book["version"]) != book["version"]:
+            raise ValueError("The allowances changed. Refresh before saving.")
+        amounts = {k: v for k, v in patch.items() if k != "expected_version"}
+        plans = {name + "_monthly_credits": name for name in book["plans"]}
+        if not amounts or amounts.keys() - plans.keys() - {"membership_monthly_credits", "open_signup_monthly"}:
+            raise ValueError("Choose a valid plan allowance")
+        for field, value in amounts.items():
+            if type(value) is not int or not 1 <= value <= 10_000_000:
+                raise ValueError("Allowances must be whole credits from 1 to 10,000,000")
+            if field == "membership_monthly_credits":
+                book[field] = value
+            elif field == "open_signup_monthly":
+                book["free"][field] = value
+            else:
+                book["plans"][plans[field]]["monthly_credits"] = value
+                if plans[field] == "free":
+                    book["free"]["monthly_credits"] = value
+        book["version"] = time.strftime("pb-%Y%m%d-%H%M%S-", time.gmtime()) + uuid.uuid4().hex[:12]
+        book["allowance_revision"] = 1
+        return publish(book, by, "Monthly allowances: " + ", ".join(sorted(amounts)))
+
 
 def draft_from_current(new_version, **changes):
     """A copy of the current book with a new version id and top-level changes applied (helper for the owner page and scripts)."""

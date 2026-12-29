@@ -53,7 +53,7 @@ def test_test_workspaces_hidden_and_excluded_from_metrics_support_and_sla(app, b
     assert m[tst]["test"] is True and m[real]["test"] is False
     assert d["totals"]["test_members"] >= 1
     # members admin list: flagged, and a real-only total next to the full one
-    ov = boss.get("/api/buyers/overview").json()
+    ov = boss.get("/api/buyers/overview?include_test=1").json()
     row = {r["id"]: r for r in ov["members"]}
     assert row[tst]["test"] is True and row[real]["test"] is False
     assert ov["real_total"] == ov["total"] - ov["test_total"] and ov["test_total"] >= 1
