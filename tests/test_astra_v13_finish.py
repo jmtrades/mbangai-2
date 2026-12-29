@@ -55,6 +55,9 @@ def test_buyer_profile_preserves_typed_values(workspace):
     values = {"offer": "DEMO Claude workshops", "niche": "DEMO SOP audits"}
     result = workspace.put("/api/profile", json={"data": values})
     assert result.status_code == 200
+    onboard = workspace.get("/api/tenant/onboard")
+    assert onboard.status_code == 200
+    assert onboard.json()["answers"]["offer"] == values["offer"]
     for response in (result, workspace.get("/api/profile")):
         assert response.status_code == 200
         assert all(response.json()["data"][key] == value for key, value in values.items())
@@ -87,6 +90,7 @@ def test_member_json(path, monkeypatch):
             "photo_url": "https://demo.invalid/Claude", "asset_path": "/demo/SOP",
             "name": "DEMO Claude", "business_name": "DEMO Programme",
             "turn": {"role": "user", "text": BAD + " Grok"}}
+    keep["profile"] = {"offer": {"user": "DEMO coaching programme"}}
     payload = {"context": BAD, "rules": [BAD, "Check replies (bottleneck lesson)"],
                "reading": BAD, "text": BAD, "future_field": [{"description_of_work": BAD}], "keep": keep}
 
@@ -98,6 +102,13 @@ def test_member_json(path, monkeypatch):
     assert body.pop("keep") == keep
     assert not LEAK.search(str(body))
     assert "Check replies" in body["rules"][1]
+
+
+def test_buyer_autopilot_hides_internal_rule_identifiers(workspace):
+    rules = workspace.get("/api/autopilot/rules")
+    assert rules.status_code == 200
+    assert "ap.j." not in rules.text
+    assert "wording" in rules.text
 
 
 @pytest.mark.parametrize("q", [

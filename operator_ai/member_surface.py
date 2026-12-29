@@ -53,7 +53,10 @@ _RULES = [
 # C-06 / R-1: the member's OWN data is never rewritten. Values under these keys are what the member typed (or imported), and any of the
 # member's stored values that the rules would touch are masked inside server text, so "Sam Haynes" stays "Sam Haynes" everywhere.
 USER_KEYS = frozenset(("display", "name", "business", "business_name", "username", "email", "first_name", "last_name", "full_name",
-                       "company", "phone", "website"))   # identity fields only; other stored values are protected via own_values()
+                       "company", "phone", "website", "user"))   # client profile sections split user notes from web results
+# Editable form answers must round-trip verbatim. Field descriptions and other
+# generated prose in the same response still go through both presentation passes.
+_FORM_INPUT = {"/api/profile": "data", "/api/tenant/onboard": "answers"}
 TRIGGER = re.compile(r"Grok|xAI|Haynes|Kajabi|MOCK|Jeremy|High ?Level|GHL", re.I)
 
 
@@ -92,6 +95,8 @@ def _clean(obj, prot, key):
     if isinstance(obj, str):
         if key in USER_KEYS: return obj
         if obj in _VALUE: return _VALUE[obj]
+        # Internal judgement IDs are hidden in the member Autopilot view.
+        if obj.startswith("ap.j."): return text(obj, prot)
         if key in ("id", "key", "channel", "connector", "url", "href", "link", "path") or (
                 key and key.endswith(("_id", "_url", "_path", "_key"))):
             return obj
@@ -213,6 +218,8 @@ async def middleware(request, call_next):
     if ct.startswith("application/json"):
         try:
             parsed = json.loads(body or b"null")
+            input_key = _FORM_INPUT.get(path) if member and isinstance(parsed, dict) else None
+            inputs = {input_key: parsed.pop(input_key)} if input_key and input_key in parsed else {}
             if display:
                 from .member_face import displayed
                 # Old clients consume the fixed identity disclosure verbatim. A member reads the clean line on every route (B9).
@@ -225,12 +232,7 @@ async def middleware(request, call_next):
                               and str(parsed.get("text","")).startswith(PROGRAMME_DISCLOSURE))
                 if member or re.match(r"^/api/(?:runs|queue|inbox|studio/runs|workspace/runs|(?:assistant|mbang)/(?:creatives|deliverables|agent/threads))(?:/|$)", path):
                     from .member_face import scrub_run_output
-                    # Profile values are editable inputs. Keep them separate from
-                    # the field labels and other generated prose in the response.
-                    profile = parsed.pop("data", None) if path == "/api/profile" and isinstance(parsed, dict) else None
                     parsed = scrub_run_output(parsed)
-                    if profile is not None:
-                        parsed["data"] = profile
                 else:
                     original = parsed
                     parsed = displayed(parsed)
@@ -243,7 +245,9 @@ async def middleware(request, call_next):
                 if disclosure:
                     public = displayed(PROGRAMME_DISCLOSURE,"text")
                     parsed["text"] = PROGRAMME_DISCLOSURE + parsed["text"][len(public):]
-            out = json.dumps(clean(parsed, protect=prot) if member else parsed).encode()
+            if member: parsed = clean(parsed, protect=prot)
+            if inputs: parsed.update(inputs)
+            out = json.dumps(parsed).encode()
         except ValueError: out = text(raw, sorted(prot, key=len, reverse=True)).encode()
     else:
         from .member_face import assistant_text
