@@ -1,8 +1,6 @@
 """LAUNCH_TODAY L-41 (sweep E-11 / NEW-35), option B: owner-set launch credit grants.
 
-The free plan gives 500 credits a month while a funnel build costs 1,100 and a webinar build 1,650, and paid plans aren't open, so
-no member could build either at launch. Whether to open Stripe live (option A) is Junior's decision; this is option B, built so he
-can choose it with no env flip:
+Launch grants supplement the monthly plan. The health check compares the current allowance plus active grants with the two build prices.
 
 - A grant is data in the platform registry (credit_grants), created only by the platform owner. Default: no grant exists.
 - Each member gets a grant at most once: credit_grant_applications has PRIMARY KEY(grant_id, tenant_id) and the insert is the
@@ -216,7 +214,7 @@ def health(now=None):
           if g["applies_to"] in ("new_members", "all_members") and now >= (g["starts_at"] or 0) and not (g["expires_at"] and now >= g["expires_at"])]
     have = plan + sum(float(g["amount"] or 0) for g in gs)
     ok = have >= need
-    if not gs: line = (f"No active grant reaches new members: a new member has {have:,.0f} credits, a funnel and a webinar build need {need:,.0f}. "
+    if not gs and not ok: line = (f"No active grant reaches new members: a new member has {have:,.0f} credits, a funnel and a webinar build need {need:,.0f}. "
                        "Create one on Credits > Launch credits (docs/launch/RUNBOOK.md).")
     elif ok: line = f"New members get {have:,.0f} credits: covers one funnel and one webinar build ({need:,.0f})."
     else: line = f"New members get {have:,.0f} credits: {need - have:,.0f} short of one funnel and one webinar build ({need:,.0f})."

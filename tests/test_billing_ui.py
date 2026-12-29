@@ -57,7 +57,7 @@ def test_summary_contract(member):
 
 def test_auto_refill_needs_the_exact_consent_and_turns_off_at_once(member):
     c = member.get("/api/credits/auto-refill/consent?pack=pack_1k").json()
-    assert c["text"].startswith("Top up automatically: when my balance drops below 1,000 credits") and c["cap"] == 3
+    assert c["text"].startswith("Top up automatically: when my balance drops below 4,500 credits") and c["cap"] == 3
     assert member.post("/api/credits/auto-refill", json={"enabled": True, "pack": "pack_1k", "consent_text": "yes"}).status_code == 409
     r = member.post("/api/credits/auto-refill", json={"enabled": True, "pack": "pack_1k", "consent_text": c["text"]})
     assert r.status_code == 200 and r.json()["enabled"] == 1

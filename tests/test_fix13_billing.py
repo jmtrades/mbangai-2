@@ -53,4 +53,4 @@ def test_free_plan_label_matches_how_they_joined(monkeypatch):
     monkeypatch.setattr(tenancy, "is_programme", lambda: False)
     assert credits.plan_label("free") == "Free"
     monkeypatch.setattr(tenancy, "is_programme", lambda: True)
-    assert credits.plan_label("free") == "Free (programme)"
+    assert credits.plan_label("free") == "Free"

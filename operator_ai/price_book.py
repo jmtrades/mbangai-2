@@ -365,12 +365,17 @@ def history():
 def get(version):
     if version == current()["version"]: return current()
     if version == _BOOK_20261111["version"]: return copy.deepcopy(_BOOK_20261111)
-    if version.startswith(_FREE_REVISION):
-        return _new_allowances(get(version[len(_FREE_REVISION):]))
+    if version == DEFAULT_BOOK["version"]: return copy.deepcopy(DEFAULT_BOOK)
     _hist_init()
     with db.use(db.DB): r = db.q("SELECT book FROM price_book_history WHERE version=?", (version,), one=True)
-    if not r: raise KeyError(version)
-    return json.loads(r["book"])
+    if r: return json.loads(r["book"])
+    # A derived version is reserved only if its legacy base exists.
+    # Published descendants (e.g. payment price mappings) have their own rows.
+    if version.startswith(_FREE_REVISION):
+        base = get(version[len(_FREE_REVISION):])
+        if not base.get("allowance_revision"):
+            return _new_allowances(base)
+    raise KeyError(version)
 
 def _num(v, name, lo=0.0):
     try: f = float(v)
@@ -401,9 +406,13 @@ def validate(book):
 def publish(draft, by, note=""):
     """Publish a new immutable version (owner only; the API checks the role). Unknown top-level keys are kept; the version id must be new."""
     validate(draft); _hist_init(); ver = str(draft["version"])
+    try:
+        get(ver)
+    except KeyError:
+        pass
+    else:
+        raise ValueError(f"version {ver} already exists; published versions can't be changed (use a new version id)")
     with db.use(db.DB):
-        if db.q("SELECT 1 FROM price_book_history WHERE version=?", (ver,), one=True) or ver == _BOOK_20261111["version"] or ver.startswith(_FREE_REVISION):
-            raise ValueError(f"version {ver} already exists; published versions can't be changed (use a new version id)")
         db.x("INSERT INTO price_book_history(version, published, by, book, note) VALUES(?,?,?,?,?)",
              (ver, time.time(), str(by), json.dumps(draft, sort_keys=True), str(note)[:300]))
         db.audit(str(by), "price_book_published", ver, str(note)[:200])

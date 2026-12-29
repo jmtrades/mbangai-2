@@ -135,3 +135,20 @@ def test_existing_lots_upgrade_on_dashboard_and_renewal(app, monkeypatch):
             assert (b["allowance_left"], b["topup_left"], b["balance"]) == (29873, 700, 30573)
         assert credits._wallet(w["cycle_end"] + 60)["allowance_left"] == 30000
         assert credit_lots.verify_ledger()["ok"]
+
+
+def test_free_without_grants_covers_both_builds(boss):
+    h = boss.get("/api/owner/credit-grants/health").json()
+    assert h["plan_credits"] == 30_000 and h["new_member_covered"]
+    assert "covers" in h["line"] and "Create one" not in h["line"]
+
+
+def test_published_descendant_keeps_its_own_history(boss):
+    book = price_book.current()
+    book["version"] += "-stripe-demo"
+    book["plan_prices"] = {"demo": "membership"}
+    price_book.publish(book, "DEMO")
+    price_book.publish_allowances({"open_signup_monthly": 31_000}, "DEMO")
+    assert price_book.get(book["version"]) == book
+    with pytest.raises(ValueError):
+        price_book.publish(book, "DEMO")
