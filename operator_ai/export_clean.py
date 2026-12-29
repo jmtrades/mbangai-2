@@ -50,7 +50,14 @@ def source_names(text):
     return re.sub(r"\n{3,}", "\n\n", s)
 
 
-_UNCITED = re.compile(r"[ \t]*[_*]{0,2}\bNo sources(?: are| were)? cited\b[^.\n]*(?:\.|$)(?:[ \t]*This draft (?:does not|doesn['’]t) rest on a cited passage[^\n]*?(?:general practice\.|\.(?=\s|$)|$))?[_*]{0,2}", re.I | re.M)
+# Match a standalone footer, including older copies already rewritten by
+# member_face. Do not trim an ordinary sentence about sources in a campaign.
+_UNCITED = re.compile(
+    r"^[ \t]*[_*]{0,2}No sources(?: (?:are |were )?(?:cited|used))?(?: for this answer)?"
+    r"(?::[ \t]*treat this as best practice[^.\r\n]*)?\.?"
+    r"(?:[ \t]+This draft (?:does not|doesn['’]t) rest on a (?:cited )?passage\b[^.\r\n]*\.?)?"
+    r"[_*]{0,2}[ \t]*\r?$", re.I | re.M,
+)
 
 
 def _no_names(s, own=""):
@@ -80,6 +87,7 @@ def clean(md, user=None, own=""):
     """The whole document, ready to hand over."""
     if not isinstance(md, str) or not md: return md
     from . import attribution, claim_clean, member_face, source_net
+    md = _UNCITED.sub("", md)
     s = claim_clean.strip(member_face.scrub(source_net.clean(md, own, course=False)))
     s = member_face.no_method_sources(s)
     s = source_names(s)

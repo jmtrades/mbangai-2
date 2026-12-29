@@ -6,38 +6,63 @@ _WORD = "|".join(_ORDINAL)
 _SLIDE = re.compile(
     rf"\b(?:slide\s*(?:number\s*)?#?\s*(\d{{1,3}})|({_WORD})\s+slide)\b", re.I
 )
-# A single "slide" may introduce or follow a list, e.g. "slide 2 and #4"
-# or "first and third slide". Never pick just the first parseable position.
-_CARDINAL = (r"one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|"
-             r"fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty")
-_ORDINAL_WORDS = rf"{_WORD}|sixth|seventh|eighth|ninth|tenth|last|final"
-_POSITION = rf"(?:#?\s*\d+(?:st|nd|rd|th)?|{_ORDINAL_WORDS}|{_CARDINAL})\b"
-_JOIN = r"(?:[,;+&(/–—-]|\b(?:and|or|to|through|plus|then|also|(?:together |along )?with|including)\b)"
-_STEP = r"(?:checkout|upsell|downsell|order[- ]bump|confirmation|thank[- ]you|registration|opt[- ]?in|sales page|booking page)\b"
-# Look on either side of the slide. A coordinated target can be a number,
-# a relative position or another step even when 'slide' isn't repeated.
-_LIST = re.compile(
-    rf"(?:\b(?:{_POSITION}|{_STEP})\s*{_JOIN}\s*(?:the\s+)?$|"
-    rf"{_JOIN}\s*(?:\(\s*)?(?:(?:and|also|then|from|to|on|in|into|the|my|our|slide|number|no)\b\.?\s*)*"
-    rf"(?:{_POSITION}|{_STEP}))", re.I)
-_COLLECTIVE = re.compile(
-    rf"\b(?:all|every|each|both|rest|remaining|others?|multiple|several|as\s+well\s+as|closing|ending|"
-    rf"(?:next|previous)\s+one|neighbou?r(?:ing|s)?|one (?:after|before)|following|onwards?|upwards?|"
-    rf"and up|beyond|{_ORDINAL_WORDS})\b|#\s*\d+", re.I)
+
+# Consume only phrases which describe the edit or that same slide. An unknown
+# noun, number or connector on either side leaves the destination ambiguous.
+_PHOTO = r"(?:photo|image|picture|headshot|pic)s?"
+_EDIT = (
+    r"(?:(?:i(?:['’]ve| have)?|we(?:['’]ve| have)?|(?:can|could|would) you(?: please)?) )?"
+    r"(?:add(?:ed)?|put|place[ds]?|insert(?:ed)?|includ(?:e|ed)|use|swap(?:ped)?|"
+    r"change[ds]?|replace[ds]?|upload(?:ed)?|attach(?:ed)?|remove[ds]?|delete[ds]?|"
+    r"set|move[ds]?|appl(?:y|ied)|save[ds]?|embedded|updated)"
+)
+# A quantity must bind to the thing being counted. Bare "one" is never consumed.
+_DETAIL = (
+    r"(?:a |an |the |one )?(?:(?:short|small|simple|single|thin) )?"
+    r"(?:caption|line(?: of text)?|arrow|square|border|word|photo|picture|headshot|"
+    r"image|logo|change|label|subtitle|frame|icon|overlay|text box|text)"
+    r"(?: (?:below|above|beside) it)?"
+)
+_PLACEMENT = (
+    r"(?:in|on|at) (?:the )?(?:(?:top|bottom)(?: (?:left|right))?|left|right|cent(?:re|er)|middle)(?: corner)?"
+    r"|(?:alongside|beside|above|below|next to) (?:the )?(?:headline|heading|text|caption)"
+)
+_MODIFIER = (
+    rf"(?:and |then |with |& )?(?:(?:add |keep |include )?{_DETAIL}"
+    rf"|(?:crop|resize)(?: it)?(?: to {_DETAIL})?|make it (?:bigger|smaller|larger|square)|{_PLACEMENT})"
+)
+_CONTEXT = re.compile(
+    rf"(?:{_MODIFIER}|{_EDIT}|{_PHOTO}|it|this|that|attached|uploaded|my|our|your|the|a|an|"
+    r"just|only|please|thanks|thank you|today|when you can|if possible|of me|"
+    r"(?:of|for|in|on) (?:my |our |the |this )?(?:webinar(?: deck)?|slide deck|deck|presentation|powerpoint|pptx)|"
+    r"(?:is )?now (?:has|contains|shows|displays|includes|features))\b", re.I
+)
+_SEPARATOR = re.compile(r"[\s,.!?:;]+")
+_TO_SLIDE = re.compile(r"\b(?:to|onto|on|in|into|from|of|for|at|off|is on|is now on) (?:just |only )?(?:the )?$", re.I)
+
+
+def _clear(text):
+    """Read complete phrases, never skipping over an unrecognised token."""
+    pos = 0
+    while pos < len(text):
+        match = _SEPARATOR.match(text, pos) or _CONTEXT.match(text, pos)
+        if not match:
+            return False
+        pos = match.end()
+    return True
 
 
 def single_slide(text):
     """Return a positive slide number, or None for an ambiguous or missing destination."""
-    if re.search(r"\b(?:slides|funnel|pages?|hero)\b", text, re.I):
-        return None
-    if len(re.findall(r"\bslide\b(?!\s+deck\b)", text, re.I)) != 1:
-        return None
+    text = " ".join(text.split())
     target = _SLIDE.search(text)
     if not target:
         return None
-    before = text[:target.start()]
-    after = re.sub(r"^\s+of\s+\d{1,3}\b", "", text[target.end():], flags=re.I)
-    if _LIST.search(before) or _LIST.search(after) or _COLLECTIVE.search(before + " " + after):
+    # Only the preposition introducing this slide and its own deck total
+    # are structural. A trailing "to" or a number elsewhere might be a range.
+    before = _TO_SLIDE.sub("", text[:target.start()])
+    after = re.sub(r"^ of \d{1,3}\b", "", text[target.end():], flags=re.I)
+    if not (_clear(before) and _clear(after)):
         return None
     number, ordinal = target.groups()
     return (int(number) or None) if number else _ORDINAL[ordinal.lower()]
