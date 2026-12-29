@@ -84,7 +84,7 @@ def test_red_sentence_through_voice_coach_brain(monkeypatch):
     assert RED_CLAUSE in out["answer"] and "[S" not in out["answer"] and "as explained in your SOP" not in out["answer"]
     assert [c["ref"] for c in out["citations"]] == ["S1"]
     out2 = voice_agent.coach_brain("Which part of the training does that come from?", "en", form="text")
-    assert "[S1]" in out2["answer"]   # asked for the source: the ref is shown
+    assert RED_CLAUSE in out2["answer"] and "[S1]" not in out2["answer"]   # source requests keep the clause without internal refs
 
 # ---------------------------------------------------------------- unseen adversarial grammar
 @pytest.mark.parametrize("orig,cut,keep", [

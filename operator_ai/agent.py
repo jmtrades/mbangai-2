@@ -5191,7 +5191,7 @@ def _run_turn(tid, mid, user, text):
     member_context.PRIVATE_TURN.set(chat_capture.private(tid, text))
     turn = _live_for(tid, mid) or Turn(tid, mid, user); turn.user_text = text
     from . import reply_lang
-    turn.reply_preferences = reply_lang.preferences(tid,text)
+    turn.reply_preferences = reply_lang.preferences(tid, text, before=mid)
     try:   # QA batch 1: the router reads the ask without the greeting / sign-off ("hey, ... cheers"); the member's words stay on the turn
         from . import question_gate as _qg0
         if not getattr(turn, "att_kinds", None): text = _qg0.strip_fill(text)

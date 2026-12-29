@@ -113,13 +113,15 @@ def transcript(text):
 
 def fast(text, tid, user):
     from . import question_gate as advice_gate
-    if advice_gate.conceptual(text): return None
+    # Library and owner analytics lookups read existing records. No build.
+    conceptual = advice_gate.conceptual(text)
     try:
         t = (text or "")[:600]
         a = _strat_active(t, user, tid)
         if a: return a
         if _is_render(text or ""): return None
         for k in ORDER:
+            if conceptual and k not in ("prompts", "insights"): continue
             if k == "digest" and not digest_request(text): continue
             if R[k].search(t):
                 if k == "insights" and user.get("role") not in ("owner", "coach"): continue
@@ -146,6 +148,8 @@ def strong_text(text, tid, user):
 
 def strong(text, tid, user):
     """Named method requests that should reach the method tool even when a broader role route would also match."""
+    from . import question_gate
+    if question_gate.conceptual(text): return None
     try:
         t = (text or "")[:600]
         a = _strat_active(t, user, tid)

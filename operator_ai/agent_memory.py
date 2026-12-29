@@ -9,7 +9,7 @@ _L = threading.Lock()
 MAX = 40
 SECRETY = re.compile(
     r"\b(?:(?:xai|sk|hf|pk|rk|ghp|gho)[-_][\w-]{8,}|AKIA[A-Z0-9]{12,}|Bearer\s+\S{6,})"
-    r"|\b(?:password|passcode|api[ _-]?key|secret|token|card number|cvv|pin)\b"
+    r"|\b(?:password|passcode|api[ _-]?key|secret|token|(?:payment |credit |debit )?card number|payment card|credit card|debit card|cvv|pin)\b"
     r"(?:\s*[:=]\s*\S+|\s+is\s+(?!a\b|an\b|the\b|to\b|not\b)\S+|\s+(?=\S*(?:\d|[!@#$%_-]))\S{3,})", re.I)
 
 
@@ -42,7 +42,8 @@ def save(user, fact):
     fact = re.sub(r"^(?:this|the following|these)\s*(?:about\s+|:\s*)(?=\S)", "", fact, flags=re.I)   # "remember this about my client X: ..."
     if len(fact) < 3: raise ValueError("Nothing to remember.")
     from . import member_memory, memory_facts
-    if SECRETY.search(fact) or member_memory._secret(fact):
+    # Personal credential-management requests also stay out of explicit memory.
+    if member_memory._secret(fact) or re.search(r"\b(?:change|reset|rotate|store|save)\s+(?:my|our)\s+(?:password|passcode|pin|api[_ -]?key)\b", fact, re.I):
         member_memory._audit(user, "refused_secret", "fact", '{"source": "remembered"}')
         raise ValueError("I don't store passwords, keys, card numbers or codes. Keep those in your password manager.")
     return memory_facts.save(user, fact)

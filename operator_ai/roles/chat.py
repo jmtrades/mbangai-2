@@ -13,7 +13,7 @@ R = {
     "ds": re.compile(r"\bad designer\b|\b(?:design|make|create)\s+(?:me\s+)?(?:an?\s+)?(?:ad )?(?:variation set|creative set|set of ad creatives)\b|\bstoryboard\b|\bvideo (?:ad )?concept\b", re.I),
     "id": re.compile(r"^\s*ideation\b|\b(?:campaign|offer|angle|hook|ad) ideas\b|\bbrainstorm\b|\bideas? for (?:my|a|an) (?:campaign|offer|launch|ads?)\b", re.I),
     "ed": re.compile(r"^\s*editor\b|\bscorecard\b|\b(?:edit|review) and improve\b|\bimprove (?:this|my) (?:copy|ad|email|page|funnel|script)\b", re.I),
-    "gap": re.compile(r"^\s*(?:growth|gap)\b|^\s*(?:(?:please|can you|could you)\s+)?(?:build|make|write|run|do|create|give)\s+(?:me\s+)?(?:an?\s+|my\s+)?", re.I),
+    "gap": re.compile(r"^\s*(?:growth|gap)\b|\bwhere (?:do|can|should) (?:I|we) (?:hire|find|recruit)\b|^\s*(?:(?:please|can you|could you)\s+)?(?:build|make|write|run|do|create|give)\s+(?:me\s+)?(?:an?\s+|my\s+)?", re.I),
 }
 
 RECALL_Q = re.compile(r"\b(?:remind me|recap\b|what (?:did|have) (?:we|i) (?:agree|decide|say|settle)|what (?:was|were|is|are) (?:my|our) (?:offer|price|ideal client|goal|niche|plan)|do you remember)", re.I)

@@ -200,6 +200,17 @@ def test_p119_funnel(monkeypatch):
     f = owner_analytics.summary(rows,[],[],now)["funnel"]
     assert f["activated"]==f["first_chat"]==1 and f["signed_up"]==2
     assert not any(row["test"] for row in owner_analytics._rows(False))
+    monkeypatch.setattr(owner_analytics,"stripe_mode",lambda:"setup")
+    c = client()
+    try:
+        url = "/api/owner/insights"
+        summary = c.get(url+"?include_test=0")
+        assert summary.status_code == 200 and summary.json()["funnel"] == f
+        data = c.get(url+"/members?include_test=0").json()
+        assert len(data["rows"]) == 2 and not any(r["test"] for r in data["rows"])
+        assert len(c.get(url+"/members.csv?include_test=0").text.splitlines()) == 3
+    finally:
+        c.__exit__(None,None,None)
     assert workspace_kind.USER_RX.search("DEMO Seed workspace")
     assert "useShowTest()" not in web("views/OwnerInsights.tsx")
 
@@ -252,3 +263,69 @@ def test_p23_p24_inbox_console(monkeypatch):
     monkeypatch.setattr(console.db,"q",lambda *a,**kw:[row])
     assert console.recent_queries()["queries"][0]["question"]==translate.query_text(raw)=="DEMO enquiry"
     assert '=== 1 ? "source" : "sources"' in web("views/Console.tsx")
+
+
+@pytest.mark.parametrize("role", ["owner","student"])
+def test_p19_saved_run_round_trip(monkeypatch,role):
+    from operator_ai import db, runtime
+    from tests.audit596_kit import me
+    model_off(monkeypatch)
+    c = client(role)
+    try:
+        with db.use(db.DEMO_DB):
+            run = runtime.Run("sales", "DEMO " + BAD, {}, subject=me(c)["username"])
+            run.finish({"target_internal":{"internal_math":"P6 item 3"},"setter_script":BAD,
+                        "pre_call_brief":BAD, "drafts":[{"legacy_copy":BAD}]})
+            item = c.get(f"/api/runs/{run.id}")
+            assert item.status_code == 200
+            assert not BANNED.search(item.text) and "target_internal" not in item.text
+            row = next(r for r in c.get("/api/runs").json() if r["id"] == run.id)
+            assert not BANNED.search(row["title"])
+            assert "P6 item 3" in db.q("SELECT output FROM runs WHERE id=?", (run.id,),one=True)["output"]
+    finally:
+        c.__exit__(None,None,None)
+
+
+def test_p19_legacy_records_across_views(monkeypatch,tmp_path):
+    """Insert pre-cleanup records, read the actual routes and keep originals."""
+    from operator_ai import channels as inbox, creative_jobs, db, mbang, studio, threads, workspace
+    from tests.audit596_kit import me
+    model_off(monkeypatch)
+    monkeypatch.setattr(creative_jobs,"JOBS",tmp_path / "demo-jobs.json")
+    c = client()
+    label = "DEMO historical copy " + BAD
+    try:
+        u = me(c)
+        now = time.time()
+        with db.use(db.DEMO_DB):
+            mbang.init()
+            studio.init()
+            workspace.init()
+            inbox.init()
+            tid = threads.create(u,"DEMO historical chat",source=agent.SOURCE)
+            threads.add_message(tid,"assistant",label,meta={"status":"done"})
+            did = db.x("INSERT INTO deliverables(owner,skill,title,request,markdown,sources,meta,created,demo) VALUES(?,?,?,?,?,?,?,?,1)",
+                       (u["username"],"ads",label,"DEMO",label,"[]","{}",now))
+            wid = db.x("INSERT INTO ws_runs(owner,goal,planner,plan,steps,answer,status,created) VALUES(?,?,?,?,?,?,?,?)",
+                       (u["username"],"DEMO","rules","[]","[]",label,"done",now))
+            db.x("INSERT INTO channel_messages(channel,direction,chat_id,text,status,created) VALUES(?,?,?,?,?,?)",
+                 ("email","out","DEMO-legacy",label,"draft",now))
+            qid = db.enqueue(None,"sales","email","email","demo@example.invalid","DEMO",label,demo=True)
+            sid = db.x("INSERT INTO studio_runs(domain,brief,assets,by,created,demo) VALUES(?,?,?,?,?,?)",
+                       ("ads","{}",json.dumps([{"body":label,"queue_id":qid,"review":{"passed":True}}]),u["username"],now,int(not studio._real())))
+            creative_jobs._save({"DEMO-v13":{"id":"DEMO-v13","status":"queued","label":label,"created":now}})
+            invalid = []
+            for path in ("queue", "mbang/deliverables?show_test=1", f"mbang/deliverables/{did}",
+                         f"mbang/agent/threads/{tid}", "inbox", "inbox/email/DEMO-legacy",
+                         f"workspace/runs/{wid}", f"studio/runs/{sid}", "mbang/creatives"):
+                r = c.get("/api/"+path)
+                if r.status_code != 200 or "historical copy" not in r.text or BAD in r.text or BANNED.search(r.text):
+                    invalid.append((path, r.status_code, "historical copy" in r.text, bool(BANNED.search(r.text))))
+            assert not invalid
+            assert db.q("SELECT markdown FROM deliverables WHERE id=?",(did,),one=True)["markdown"] == label
+    finally:
+        c.__exit__(None,None,None)
+
+
+def test_p010_form_labels_are_not_signatures():
+    assert member_face.displayed({"title":"Your business","label":"Our team"}) == {"title":"Your business","label":"Our team"}

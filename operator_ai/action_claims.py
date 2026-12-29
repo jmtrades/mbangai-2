@@ -317,7 +317,7 @@ def scrub(text, turn, queue_before=None):
         lines.append("Approvals are still on. " + automation.LOCK_MSG)
     for k in missing:
         if k == "approvals": continue
-        if k == "booked" and not re.search(r"(?i)\b(?:book\w*|reschedul\w*|calendar|appointment\w*|meetings?|call|slot)\b", _asked_text(turn)):
+        if k == "booked" and not re.search(r"(?i)\b(?:book\w*|reschedul\w*|calendar|appointment\w*|meetings?|call|slot|(?:make it|move (?:it )?to|change (?:it )?to)\s+\d{1,2}(?::\d\d)?\s*(?:am|pm)?)\b", _asked_text(turn)):
             lines.append("No calendar changes were made.")
             continue
         line = HONEST.get(k)

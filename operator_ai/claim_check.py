@@ -165,8 +165,13 @@ _WORD_RESULT = re.compile(
 
 def _claim(n, ctx):
     """The slot a claim sentence becomes, or None. n has its existing slots removed."""
+    # Topic overlap alone (four shared words) cannot establish an outcome.
+    if _WORD_RESULT.search(n):
+        supplied = _norm(ctx["told"]).casefold()
+        if n.strip(" .!?:").casefold() in supplied: return None
+        if not re.match(r"(?i)^\s*(?:avoid|never|do not|don't)\s+(?:claim|promise|say|write|invent)\b",n):
+            return RESULT
     if _told(n, ctx["told"]): return None
-    if _WORD_RESULT.search(n) and not _ADVICE.search(n): return RESULT
     if re.search(r"\b(?:only (?:a few|\d+) (?:spots|seats|places) left|closing tonight)\b", n, re.I) and not ctx["deadline"]:
         return DEADLINE
     if not re.search(r"[\d$£€%]", n): n = _HABIT.sub(" ", n)
@@ -241,6 +246,10 @@ def check(text, profile=None, member_text="", money=True, mode=None):
         if not line.strip() or re.fullmatch(r"\s*(?:[-*]\s*)?(?:Q:|A:)?\s*", line): continue
         if line.lstrip().startswith("#"):
             h = re.match(r"^(\s*#+\s*)(.*)$", line)
+            if h and _WORD_RESULT.search(h.group(2)) and _claim(_norm(h.group(2)), ctx) == RESULT:
+                found.append(RESULT)
+                out.append(slot(RESULT))
+                continue
             if h and _HEAD_BACK.search(_norm(h.group(2))) and not _told(h.group(2), ctx["told"]):
                 found.append(ORIGIN); out.append(h.group(1) + "Your story " + slot(ORIGIN)); continue
             if h and not _told(h.group(2), ctx["told"]):   # v5 P1-7: a hook written as a heading carries no invented head-count either

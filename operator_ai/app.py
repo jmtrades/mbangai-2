@@ -212,7 +212,8 @@ import re as _re
 _NAME_NET = [(_re.compile(r"(?<=/api/)mbang(?=[/?#\"]|$)"), "assistant"),   # links inside JSON keep working via the neutral /api/assistant alias
              (_re.compile(r'(?<=")mbang(?=")'), "assistant"),               # the AI-chat feature key in /api/me (web maps it back to ASK_FEATURE)
              (_re.compile(r"\bm[\s-]?bang(?=_)", _re.I), "workspace"),   # internal ids like mbang_ai (no word break before "_")
-             (_re.compile(r"\bM[\s-]?Bang(?:'s)?\b(?!\s+AI\b)", _re.I), "MBang AI"), (_re.compile(r"\b(?:Haynes|Fladlien|Devin)\b", _re.I), "the author"),   # addendum s.1: the product name "MBang AI" passes
+             (_re.compile(r"\bM[\s-]?Bang(?:['’]s)?\b(?!\s+AI\b)(\s+(?:course|programme)\b)?", _re.I),
+              lambda m: "the training" if m[1] else "the team"), (_re.compile(r"\b(?:Haynes|Fladlien|Devin)\b", _re.I), "the author"),   # addendum s.1: the product name "MBang AI" passes
              (_re.compile(r"\b(?:course/transcripts|sops)/[\w.-]+\.(?:txt|md)\b"), "built-in guide"),
              (_re.compile(r"\bJunior's\b"), "the workspace owner's"), (_re.compile(r"\bJunior\b"), "the workspace owner")]
 _NET_HINTS = ("bang", "haynes", "fladlien", "devin", "transcripts/", "sops/", "junior")

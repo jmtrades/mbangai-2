@@ -353,7 +353,7 @@ def make_planner(decide=None, meter=None):
             if skip is None: skip = s.skip_fields = []
             skip.append(r.get("label") or "")
             r = to_step(decide(SYS, _prompt(s, obs, ctl) + "\nDON'T TYPE INTO (the member gave no value for these; leave them empty, or ask if one is required): "
-                               + "; ".join(skip[-6:])), ctl, here, s)
+                               + untrusted.fence("; ".join(skip[-6:]), "field labels")), ctl, here, s)
         if isinstance(r, dict) and r.get("do") == "click" and SIGN_OUT.search(r.get("label") or "") and not SIGN_OUT_ASK.search(s.goal or ""):
             # t945u: live, right after the member signed in the planner pressed 'Logout' and threw their sign-in away. Never, unless asked.
             r = to_step(decide(SYS, _prompt(s, obs, ctl) + "\nNEVER press log out / sign out: the member just signed in and wants to stay signed in. "
@@ -523,7 +523,7 @@ def wrap_up(s, decide, why) -> str:
         pages = "\n\n".join(f"PAGE {i + 1}: {v['title']} | {u}\n{v['text']}" for i, (u, v) in enumerate(list(notes.items())[:5]))
         steps = "; ".join(BS._step_label(st) for st in s.plan[-12:])
         try:
-            j = decide(SUM_SYS, f"TASK: {s.goal}\nSTEPS: {steps}\n\n{untrusted.fence(pages)}")
+            j = decide(SUM_SYS, f"TASK: {s.goal}\nSTEPS: {untrusted.fence(steps, 'browser steps')}\n\n{untrusted.fence(pages)}")
             if isinstance(j, dict) and str(j.get("summary") or "").strip(): text = str(j["summary"]).strip()
         except Exception: text = ""
     if not text:

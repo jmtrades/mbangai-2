@@ -231,16 +231,16 @@ def presentation(value, *, public_subjects=(), revision_history=False, reply=Fal
 
 _DISPLAY_FIELDS = frozenset("setter_script pre_call_brief followups rewrite issues criteria issue after before top_fixes diagnosis bottleneck launch_plan hook headline primary_text run_of_show notes script video_script line filename draft drafts reason recommendations feedback text message status_text label title summary hint fallback_label subtitle error detail note reason description markdown body preview feedback member_text member_message display_name title_text answer reply what needs instructions content tooltip explanation subject gist caption request instruction stage feature source confirmation delivery fix live_note".split())
 
-def displayed(value,key=""):
+def displayed(value,key="", *, historical=False):
     """Redact generated prose only. Never translate the keys used for connectors and callbacks."""
     if isinstance(value, list):
-        return [displayed(x,key) for x in value if not (isinstance(x,dict) and x.get("kind")=="sources")]
+        return [displayed(x,key,historical=historical) for x in value if not (isinstance(x,dict) and x.get("kind")=="sources")]
     if isinstance(value,dict):
         if value.get("role")=="user" and "text" in value: return value
         if isinstance(value.get("video_script"),dict) and value["video_script"].get("beats"):
             from .creative_brief import checked_script
             value = {**value, "video_script": checked_script(value["video_script"])}
-        out = {k:displayed(v,k) for k,v in value.items() if k not in ("target_internal","method_cites","related_lessons","sources_note")}
+        out = {k:displayed(v,k,historical=historical) for k,v in value.items() if k not in ("target_internal","method_cites","related_lessons","sources_note")}
         if key == "versions" and {"instruction", "at", "by", "body"} <= value.keys():
             out["body"] = presentation(value["body"], revision_history=True)
         if isinstance(value.get("estimate"),dict) and isinstance(value.get("plan"),dict) and "shots" in value["plan"] and "jobs" in value:
@@ -267,8 +267,11 @@ def displayed(value,key=""):
             out["title"] = presentation(title, public_subjects=subjects(title))
         return out
     if isinstance(value,str) and key in _DISPLAY_FIELDS and not value.startswith(("https://","http://","data:")):
+        # Standalone headings and form labels aren't email signatures.
+        if key in ("title", "label", "subtitle", "display_name") and re.fullmatch(r"(?i)(?:your business|our team)",value.strip()):
+            return value
         return presentation(value)
-    return value
+    return _legacy_field(value, key) if historical else value
 
 
 def clean_draft(value, evidence="", *, video=False):
@@ -294,11 +297,11 @@ _VISIBLE = re.compile(r"(?i)\b(?:programmes?|sops?|internal note|per rules|kept 
 
 
 def scrub_run_output(value, key=""):
-    if isinstance(value, list):
-        return [scrub_run_output(v, key) for v in value]
-    if isinstance(value, dict):
-        if value.get("role") == "user" and "text" in value: return value
-        return {k:scrub_run_output(v,k) for k,v in value.items() if k != "target_internal"}
+    """One traversal, including legacy prose without losing verified public subjects."""
+    return displayed(value, key, historical=True)
+
+
+def _legacy_field(value, key):
     if (not isinstance(value,str) or key in _MACHINE or key.endswith(("_id","_url","_path"))
             or value.startswith(("https://","http://","data:","/","#/"))):
         return value

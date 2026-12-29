@@ -111,10 +111,16 @@ def test_p09_offline_and_live(demo,monkeypatch):
     def coach(t,sid,c,u):
         seen.append(c["question"])
         t.say("1. Show the exercise.\n2. Explain the next step.\n3. Share a coaching tip.")
+    from operator_ai import member_method
+    def writer(notes,system,query,**kw):
+        seen.append(query)
+        return "1. Start with a warm-up.\n2. Find your pace.\n3. Plan your recovery.", {}
+    monkeypatch.setattr(member_method,"writer_chat",writer)
     monkeypatch.setattr(agent,"t_coach",coach)
     for prompt in (q,"Write 3 cold emails for coaches","Give me 3 hooks for coaches"):
         turn(demo,prompt)
     assert len(seen)==3
+    assert "3 hooks for coaches" in seen[-1]
 
 
 def test_p11_diagnostic(demo):
@@ -182,3 +188,20 @@ def test_p17_browser(monkeypatch):
 def test_p18_claims(claim):
     assert claim_check.check(claim)[1]
     assert claim_check.check("My offer is £4,200.",member_text="My offer is £4,200.")[0]=="My offer is £4,200."
+
+
+def test_p18_no_partial_evidence_or_markdown_bypass():
+    supplied = "Client one went from six to eighteen k a month"
+    invented = supplied.replace("eighteen", "sixty")
+    for prefix in ("", "## "):
+        assert claim_check.check(prefix + invented, member_text=supplied)[1]
+        assert not claim_check.check(prefix + supplied, member_text=supplied)[1]
+
+
+def test_p02_recall_does_not_hide_other_requests(demo):
+    user = me(demo)
+    turn(demo,FIRST)
+    for text in ("What is my current Google Ads spend and Kajabi student count?",
+                 "What is my schedule rule and everything else you know?",
+                 "What is the best approach for YouTube ads?"):
+        assert chat_capture.recall(user,text,None) is None

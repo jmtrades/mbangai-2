@@ -250,7 +250,7 @@ def explanation(text):
     t = (text or "").strip()
     if re.search(r"(?i)\b(?:search (?:the )?web|look up|latest|current (?:uk )?pric\w*|live docs|today['’]s|research online)\b",t):
         return False
-    return bool(re.match(r"(?i)^(?:please )?(?:tell me how|walk me through|(?:what['’]s the )?best way to|explain how|how should I|what should I include|what (?:hooks?|angles?|ads?|creatives?) (?:are (?:working|performing)|work|perform))\b",t)
+    return bool(re.match(r"(?i)^(?:please )?(?:tell me how|walk me through(?! (?:my|the|an?) (?:offer|webinar|ad campaign)\s*[.?!]?$)|(?:what['’]s the )?best way to|explain how|how should I|what should I include|what (?:hooks?|angles?|ads?|creatives?) (?:are (?:working|performing)|work|perform))\b",t)
                 or (re.match(r"(?i)^(?:what (?:is|are|should)|explain|how (?:do|does)|why|when should|should I)\b",t)
                     and re.search(r"(?i)\b(?:structure|awareness stage|working best|good (?:way|strategy)|payment links? work|ad library)\b",t))
                 or re.search(r"(?i)\bmy goal is\b.+\b(?:what should|how (?:do|should)|advice|tips)\b",t))

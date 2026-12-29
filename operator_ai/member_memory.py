@@ -364,8 +364,10 @@ def list_(user, kinds=None, limit=500):
             if x["kind"] == "coaching":
                 from . import display_request as _dr
                 t = _dr.coaching_note(clean_summary(t))
-                if t.startswith("Coaching (") and len(t.partition(" Gist: ")[2]) < 20: continue
                 thread = x.get("thread_id")
+                # Keep the clean question from pre-thread history. Newer chats
+                # already have a conversation row to carry the question.
+                if thread and t.startswith("Coaching (") and len(t.partition(" Gist: ")[2]) < 20: continue
                 if thread and thread in seen_coaching: continue
                 seen_coaching.add(thread)   # v5 P0-6: notes saved earlier lose source labels and cut-off fragments when read
             if x["kind"] in ("conversation", "coaching"): t = _own_words(clean_summary(t))

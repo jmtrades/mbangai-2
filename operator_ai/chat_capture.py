@@ -177,14 +177,17 @@ def recall(user, text, cid):
     sells = re.search(r"(?i)what (?:do|does) (?:we|I|they) sell",text)
     extra = {"pref:schedule": r"schedule|availability|(?:mon|tues|wednes|thurs|fri|satur|sun)days?",
              "team": "team|setters?|closers?", "retention": "retention|stay", "channel": "channels?|ads"}
-    if re.search(r"(?i)\b(?:goals?|everything|all|else|anything|preferences?|rules?(?! I told))\b", text) and not re.search("(?i)schedule rule",text): return
+    # Never turn a metric lookup, advice request or broad recap into partial recall.
+    remainder = re.sub(r"(?i)\bschedule (?:rules?|preferences?)\b", "", text)
+    if re.search(r"(?i)\b(?:goals?|everything|all|else|anything|preferences?|rules?|ROAS|CPL|CTR|spend|revenue|profit|performance|count|rates?|strategy|tips?|best|good)\b", remainder): return
     more = [k for k, pat in extra.items() if re.search(r"\b(?:" + pat + r")\b", text, re.I)]
-    if not (more or PRIVATE.search(text) or cid or sells): return
+    if not (PRIVATE.search(text) or cid or sells or
+            (more and re.search(r"(?i)\b(?:my|our|I|we|me|saved|remember)\b",text))): return
     if re.search(r"(?i)\b(?:should|would|improve|change|recommend|compare|why|fix|better)\b",text): return
     keys = [k for k in ("budget","price","audience","offer") if re.search(r"\b"+k+r"\b",text,re.I)]
     if "budget" in keys and "channel" in more and not re.search(r"(?i)channels?",text): more.remove("channel")
-    if sells: keys.append("offer")
-    if "price" in keys and " and " not in text.lower(): keys = ["price"]
+    if sells and "offer" not in keys: keys.append("offer")
+    if keys == ["price","offer"] and re.search(r"(?i)price of",text): keys = ["price"]
     keys.extend(more)
     if not keys: return
     if cid:
@@ -209,7 +212,7 @@ def honest(text, turn):
     from . import member_memory
     if getattr(turn, "captured_keys", None) or member_memory.SAVED.get():
         return text
-    pattern = r"(?i)\b(?:saved (?:it |that |this )?(?:to|in) (?:your |my )?(?:long.term )?memory|(?:price|budget|offer|audience) (?:is )?(?:now )?saved|updated (?:your |my )?memory|(?:I['’]ve|I have|I) saved (?:your|the) (?:price|budget|offer|audience))\b"
+    pattern = r"(?i)\b(?:saved (?:it |that |this )?(?:to|in) (?:your |my )?(?:long.term )?memory(?! settings)|(?:price|budget|offer|audience) (?:is )?(?:now )?saved|updated (?:your |my )?memory|(?:I['’]ve|I have|I) saved (?:your|the) (?:price|budget|offer|audience))\b"
     if not re.search(pattern, text or ""): return text
     parts = re.split(r"(?<=[.!?])\s+|\n",text)
     return "I couldn't verify a memory update.\n" + "\n".join(p for p in parts if not re.search(pattern,p))

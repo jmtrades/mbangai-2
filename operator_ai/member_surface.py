@@ -214,10 +214,11 @@ async def middleware(request, call_next):
                               and re.fullmatch(r"/api/mbang/agent/threads/\d+/messages/\d+",path)
                               and isinstance(parsed,dict) and parsed.get("role")=="assistant"
                               and str(parsed.get("text","")).startswith(PROGRAMME_DISCLOSURE))
-                parsed = displayed(parsed)
                 if re.match(r"^/api/(?:runs|queue|inbox|studio/runs|workspace/runs|(?:assistant|mbang)/(?:creatives|deliverables|agent/threads))(?:/|$)", path):
                     from .member_face import scrub_run_output
                     parsed = scrub_run_output(parsed)
+                else:
+                    parsed = displayed(parsed)
                 if disclosure:
                     public = displayed(PROGRAMME_DISCLOSURE,"text")
                     parsed["text"] = PROGRAMME_DISCLOSURE + parsed["text"][len(public):]

@@ -14,7 +14,10 @@ NOT_ASK = re.compile(r"\b(?:don'?t|do not|never|without)\s+(?:research|make|run|
 
 def fast(text, tid, user):
     from . import question_gate as advice_gate
-    if advice_gate.conceptual(text): return None
+    # Requests to identify actual ads running in a market name the asset
+    # itself. Questions about using the library or writing hooks are advice.
+    lookup = re.match(r"(?i)^\s*(?:what|which) ads are (?:running|working|performing) (?:for|in)\s+\S+", text or "")
+    if not lookup and advice_gate.conceptual(text): return None
     try:
         from . import ad_replicate as _rp
         hit = _rp.route(text)

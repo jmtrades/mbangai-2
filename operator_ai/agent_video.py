@@ -45,7 +45,10 @@ def wants_cut(turn):
 
 def fast(text, tid, user):
     from . import question_gate as advice_gate
-    if advice_gate.conceptual(text): return None
+    # Asking what footage to shoot requests the shot list itself. A question
+    # about the contents of a script still goes to coaching.
+    shot_list = re.match(r"(?i)^\s*what (?:should|do) (?:I|we) (?:film|shoot|record)\b", text or "")
+    if advice_gate.conceptual(text) and not shot_list: return None
     """Text-only route: 'launch the A/B hook test' once a video package exists in this chat."""
     t = text or ""
     if "[Attached " in t or len(t) > 400: return None

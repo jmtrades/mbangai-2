@@ -207,6 +207,7 @@ def clean_rewrite(text, asset, profile=None):
     if not text or not isinstance(text, str): return text
     from . import claim_check
     known = known_text(asset,profile)
+    text = keep_currency(text, asset)  # restore supplied amounts before checking word-number claims
     parts = re.split(r"(?<=[.!?])\s+|\n", text)
     text = "\n".join(p for p in parts if p.casefold() in known.casefold() or not re.search(
         r"(?i)\b(?:I (?:installed|added|went from|started|grew|scaled)|now book(?:ing)?)\b.*\b(?:calls?|bookings?|leads?|sales|clients?|revenue)\b", p))
