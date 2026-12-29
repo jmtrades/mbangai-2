@@ -11,6 +11,7 @@ from operator_ai import price_book as pb
 
 
 def test_pb_20261123a_validates():
+    historical = pb.get("pb-2026-11-11c")
     d = pb.PRICE_BOOK_DRAFT_20261123
     assert d["version"] == "pb-2026-11-23a"
     assert pb.validate(copy.deepcopy(d)) is True
@@ -22,10 +23,10 @@ def test_pb_20261123a_validates():
     assert d["low_balance_pcts"] == [30, 10]
     assert d["included_actions"]["free"] == {"coach_answer": 150, "chat_quick": 300}
     for p in ("starter", "growth", "scale", "agency"): assert d["included_actions"][p] == {"coach_answer": 300, "chat_quick": 600}
-    assert d["actions"] == pb.DEFAULT_BOOK["actions"] and d["plans"] == pb.DEFAULT_BOOK["plans"] and d["packs"] == pb.DEFAULT_BOOK["packs"]
+    assert d["actions"] == historical["actions"] and d["plans"] == historical["plans"] and d["packs"] == historical["packs"]
     # the default book is untouched (old ledger rows keep resolving to their version)
-    assert pb.DEFAULT_BOOK["version"] == "pb-2026-11-11c" and pb.DEFAULT_BOOK["low_balance_pcts"] == [25, 10]
-    assert "included_actions" not in pb.DEFAULT_BOOK
+    assert historical["version"] == "pb-2026-11-11c" and historical["low_balance_pcts"] == [25, 10]
+    assert "included_actions" not in historical
 
 
 def test_draft_is_not_published_by_code():

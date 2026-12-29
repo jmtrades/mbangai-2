@@ -40,7 +40,7 @@ def test_pack_revenue_and_the_80_percent_alert():
     tid = _ws(); now = time.time()
     with tenancy.use(tenancy.get(tid)):
         o = credits.checkout("pack_1k", "boss", "https://x.test")["order"]; credits.simulate_paid(o, "boss")
-        _spend(500, "free_stuff", 0.0)                                     # the Free allowance: no revenue
+        _spend(30_000, "free_stuff", 0.0)                                     # the Free allowance: no revenue
         _spend(1000, "video_4k", 10.0)                                     # from the pack: 1000 x $0.019 = $19.00
     acts = M.actions(now - DAY, now + DAY, [tid])
     assert acts["free_stuff"]["revenue"] == 0 and acts["video_4k"]["revenue"] == pytest.approx(19.0)

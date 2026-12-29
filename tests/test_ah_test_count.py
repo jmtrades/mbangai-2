@@ -9,7 +9,7 @@ from tests.test_owner_analytics import app, boss, member  # noqa: F401
 
 def counts(boss):
     oc.refresh(budget=None, force=True); oc._MEMO["ver"] = -1; oc._BG["last"] = 0; buyer.invalidate_overview()
-    ov = boss.get("/api/buyers/overview", params={"fresh": 1}).json(); cc = boss.get("/api/owner/command").json()
+    ov = boss.get("/api/buyers/overview", params={"fresh": 1, "include_test": 1}).json(); cc = boss.get("/api/owner/command").json()
     ins = boss.get("/api/owner/insights").json(); ws = boss.get("/api/owner/workspaces").json()["workspaces"]
     return {"members": {r["id"] for r in ov["members"] if r["test"]}, "command": {r["id"] for r in cc["members"] if r["test"]},
             "workspaces": {w["id"] for w in ws if w["test"]}}, ov["test_total"], ins["test_total"]

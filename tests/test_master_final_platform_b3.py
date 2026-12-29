@@ -338,7 +338,7 @@ def test_estimates_and_first_week_come_from_the_price_book(monkeypatch, tmp_path
     try:
         assert P.estimate("webinar_script")["credits"] == 80 and AC.estimates()["webinar_script"]["credits"] == 80
         fw = P.first_week()
-        assert fw["total"] == sum(r["credits"] for r in fw["rows"]) and fw["free_monthly"] == 500 and fw["welcome"] == 2000
+        assert fw["total"] == sum(r["credits"] for r in fw["rows"]) and fw["free_monthly"] == 30_000 and fw["welcome"] == 2000
         assert "assumption, not your data" in fw["label"]
         coach = next(r for r in fw["rows"] if r["action"] == "coach_answer"); assert coach["credits"] == 15 * 45
         with db.use(db.DB):

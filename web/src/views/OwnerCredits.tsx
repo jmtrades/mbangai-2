@@ -5,7 +5,7 @@ import { api, type Me } from "@/lib/api";
 import { dashboard } from "@/lib/dashboard";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, PageLoading, Skeleton, useAsync } from "@/components/ui";
 import { Field, Input, Select } from "@/components/form";
-import { TestTag, TestToggle, useShowTest, withoutTests } from "@/components/TestFilter";
+import { TestTag, TestToggle, usePageTestFilter as useShowTest, withoutTests } from "@/components/TestFilter";
 import { FirstWeek } from "@/components/FirstWeek";
 import { LegalDetails } from "@/components/LegalDetails";
 import { LaunchGrants } from "@/components/LaunchGrants";
@@ -14,7 +14,8 @@ import { day, fmt, money, type CreditsConfig, type OwnerCredits as O } from "@/l
 
 const th = "py-2 font-medium";
 export default function OwnerCredits(_: { me: Me; go: (k: string) => void }) {
-  const o = useAsync(() => dashboard<O & { partial?:boolean; truncated_note?:string }>("/api/owner/credits"), []);
+  const [showTest, setShowTest] = useShowTest();
+  const o = useAsync(() => dashboard<O & { partial?:boolean; truncated_note?:string }>("/api/owner/credits?include_test=" + (showTest ? 1 : 0)), [showTest]);
   if (o.error) return <ErrorBox error={o.error} />;
   if (!o.data) return <PageLoading eyebrow="Control" title="Client credits" />;
   return (
@@ -23,32 +24,34 @@ export default function OwnerCredits(_: { me: Me; go: (k: string) => void }) {
       <PageHeader eyebrow="Control" title="Client credits"
         subtitle="Every client plan includes a monthly credit allowance; clients buy packs when they run out, so usage costs are prepaid. Your own workspace is never charged."
         actions={<><Demo title="Example workspaces (practice data)" /><Badge tone={o.data.payments === "live" ? "ok" : "warn"}>Payments: {o.data.payments}</Badge></>} />
-      <Workspaces data={o.data} reload={o.reload} />
+      <Workspaces data={o.data} reload={o.reload} showTest={showTest} setShowTest={setShowTest} />
       <LaunchGrants />
       <Metrics />
       <RevShare />
       <FirstWeek />
       <SiteVisits />
       <LegalDetails />
+      {o.data.config.billing_v2 && <Allowances cfg={o.data.config} reload={o.reload} />}
       <Config cfg={o.data.config} reload={o.reload} />
     </div>
   );
 }
 
-function Workspaces({ data, reload }: { data: O; reload: () => void }) {
+function validAdjustment(value: string) {
+  const amount = Number(value);
+  return Number.isFinite(amount) && amount !== 0 && Math.abs(amount) < 10_000_000;
+}
+
+function Workspaces({ data, reload, showTest, setShowTest }: { data: O; reload: () => void; showTest: boolean; setShowTest: (v: boolean) => void }) {
   const [err, setErr] = React.useState<unknown>(); const [note, setNote] = React.useState("");
   const [grant, setGrant] = React.useState<Record<string, { amount: string; why: string }>>({});
   const plans = Object.entries(data.config.plans);
-  // D3: which workspaces are test workspaces (same rule as the totals: tenancy.is_test); hidden here unless the owner shows them
-  const ws = useAsync(() => api<{ workspaces: { id: string; test: boolean }[] }>("/api/owner/workspaces").catch(() => ({ workspaces: [] })), []);
-  const testIds = new Set((ws.data?.workspaces ?? []).filter((w) => w.test).map((w) => w.id));
-  const [showTest, setShowTest] = useShowTest();
-  const rows = withoutTests(data.workspaces, (w) => testIds.has(w.tenant), showTest);
-  const nTest = data.workspaces.filter((w) => testIds.has(w.tenant)).length;
+  const rows = withoutTests(data.workspaces, (w) => !!w.test, showTest);
+  const nTest = data.test_total ?? 0;
   const [busy, setBusy] = React.useState("");   // sweep t981u: a second tap on Apply used to adjust the balance twice
   const setPlan = async (tid: string, plan: string) => { if (busy) return; setErr(undefined); setBusy(tid); try { await api(`/api/owner/credits/${tid}/plan`, { plan }); setNote(`Plan changed for ${tid}. This cycle's usage carries over.`); reload(); } catch (e) { setErr(e); } finally { setBusy(""); } };
   const doGrant = async (tid: string) => {
-    const g = grant[tid]; if (busy) return; setErr(undefined); setBusy(tid);
+    const g = grant[tid]; if (busy || !g || !validAdjustment(g.amount)) return; setErr(undefined); setBusy(tid);
     try { await api(`/api/owner/credits/${tid}/grant`, { amount: Number(g?.amount), why: g?.why || "owner adjustment" }); setNote(`Adjusted ${tid} by ${g?.amount} credits.`); setGrant((x) => ({ ...x, [tid]: { amount: "", why: "" } })); reload(); }
     catch (e) { setErr(e); } finally { setBusy(""); }
   };
@@ -57,11 +60,11 @@ function Workspaces({ data, reload }: { data: O; reload: () => void }) {
       <CardHeader title="Client workspaces" subtitle="Balances right now. Cycle dates are UTC. A negative adjustment removes credits (for example after a chargeback). Test workspaces are hidden unless you choose to show them." actions={<TestToggle count={nTest} show={showTest} onChange={setShowTest} />} />
       {note && <p role="status" className="mb-4 border-l-2 border-ok py-1 pl-4 text-[13.5px]">{note}</p>}
       {err !== undefined && <div className="mb-4"><ErrorBox error={err} /></div>}
-      {!rows.length ? <Empty title={data.workspaces.length ? "Only test workspaces so far (hidden)" : "No client workspaces yet"} /> :
+      {!rows.length ? <Empty title={nTest && !showTest ? "Only test workspaces so far (hidden)" : "No client workspaces yet"} /> :
         <table className="w-full text-left text-[13px] [&_td]:px-2 [&_th]:px-2"><thead className="text-muted-foreground"><tr><th className={th}>Workspace</th><th className={th}>Plan</th><th className={`${th} text-right`}>Allowance left</th><th className={`${th} text-right`}>Top-ups</th><th className={`${th} text-right`}>Balance</th><th className={th}>Cycle ends</th><th className={th}>Adjust</th></tr></thead>
           <tbody>{rows.map((w) => (
             <tr key={w.tenant} className="border-t border-rule align-middle">
-              <td className="py-2.5"><p className="font-medium">{w.name ?? w.tenant}{testIds.has(w.tenant) && <> <TestTag /></>}</p><p className="text-[11.5px] text-muted-foreground">{w.tenant}{w.status !== "active" && ` · ${w.status ?? w.error}`}</p></td>
+              <td className="py-2.5"><p className="font-medium">{w.name ?? w.tenant}{w.test && <> <TestTag /></>}</p><p className="text-[11.5px] text-muted-foreground">{w.tenant}{w.status !== "active" && ` · ${w.status ?? w.error}`}</p></td>
               <td>{w.status === "active" && <Select aria-label={`Plan for ${w.tenant}`} className="h-8 w-[130px]" value={w.plan} onChange={(e) => setPlan(w.tenant, e.target.value)}>{plans.map(([id, p]) => <option key={id} value={id}>{p.label}</option>)}</Select>}</td>
               <td className="text-right tabular-nums">{fmt(w.allowance_left)} of {fmt(w.allowance)} left</td>
               <td className="text-right tabular-nums">{fmt(w.topup_left)}</td>
@@ -70,10 +73,47 @@ function Workspaces({ data, reload }: { data: O; reload: () => void }) {
               <td>{w.status === "active" && <div className="flex gap-1.5">
                 <Input aria-label="Credits (+/-)" className="h-8 w-[84px]" inputMode="decimal" placeholder="+/-" value={grant[w.tenant]?.amount ?? ""} onChange={(e) => setGrant((x) => ({ ...x, [w.tenant]: { ...x[w.tenant], amount: e.target.value } }))} />
                 <Input aria-label="Reason" className="h-8 w-[130px]" placeholder="Reason" value={grant[w.tenant]?.why ?? ""} onChange={(e) => setGrant((x) => ({ ...x, [w.tenant]: { ...x[w.tenant], why: e.target.value } }))} />
-                <Button size="sm" disabled={!!busy || !grant[w.tenant]?.amount || isNaN(Number(grant[w.tenant]?.amount))} onClick={() => doGrant(w.tenant)}>{busy === w.tenant ? "Applying…" : "Apply"}</Button></div>}</td>
+                <Button size="sm" disabled={!!busy || !grant[w.tenant]?.amount?.trim() || !validAdjustment(grant[w.tenant].amount)} onClick={() => doGrant(w.tenant)}>{busy === w.tenant ? "Applying…" : "Apply"}</Button></div>}</td>
             </tr>))}</tbody></table>}
     </Card>
   );
+}
+
+function Allowances({ cfg, reload }: { cfg: CreditsConfig; reload: () => void }) {
+  const [changes, setChanges] = React.useState<Record<string, string>>({});
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<unknown>();
+  const [saved, setSaved] = React.useState(false);
+  React.useEffect(() => { setChanges({}); }, [cfg.price_book_version]);
+  const fields = Object.entries(cfg.plans).map(([id, p]) => ({
+    key: id + "_monthly_credits", label: id === "free" ? "Free with invitation" : p.label, value: p.monthly_credits,
+  }));
+  fields.push({ key: "open_signup_monthly", label: "Free with open sign-up", value: cfg.open_signup_monthly ?? cfg.plans.free.monthly_credits });
+  const patch = Object.fromEntries(fields.filter(f => changes[f.key] !== undefined && Number(changes[f.key]) !== f.value)
+    .map(f => [f.key, Number(changes[f.key])]));
+  const invalid = Object.values(patch).some(v => !Number.isSafeInteger(v) || v < 1 || v > 10_000_000);
+  const publish = async () => {
+    if (busy || invalid || !Object.keys(patch).length) return;
+    setBusy(true); setError(undefined);
+    try {
+      await api("/api/owner/credits/price-book/publish", { ...patch, expected_version: cfg.price_book_version });
+      setSaved(true); reload();
+    } catch (e) { setError(e); } finally { setBusy(false); }
+  };
+  return <Card>
+    <CardHeader title="Monthly allowances" subtitle="Free increases apply when the wallet next loads. Other changes take effect at renewal. Purchased credits stay intact."
+      actions={<Button variant="primary" disabled={busy || invalid || saved || !Object.keys(patch).length} onClick={publish}>
+        {busy ? "Publishing…" : "Publish allowances"}</Button>} />
+    <div className="grid gap-4 sm:grid-cols-3">
+      {fields.map(f => <Field key={f.key} label={f.label}>
+        <Input type="number" min={1} max={10000000} step={1} disabled={busy} aria-label={f.label + " monthly credits"}
+          value={changes[f.key] ?? f.value} onChange={e => { setSaved(false); setChanges({ ...changes, [f.key]: e.target.value }); }} />
+      </Field>)}
+    </div>
+    {invalid && <p role="alert">Enter whole credits from 1 to 10,000,000.</p>}
+    {error !== undefined && <ErrorBox error={error} />}
+    {saved && <p role="status">Monthly allowances published.</p>}
+  </Card>;
 }
 
 type Draft = Omit<CreditsConfig, "rate_credits" | "plan_prices"> & { plan_prices: [string, string][] };
@@ -92,7 +132,7 @@ function Config({ cfg, reload }: { cfg: CreditsConfig; reload: () => void }) {
       rates: Object.fromEntries(Object.entries(d.rates).map(([k, r]) => [k, "credits" in r ? { credits: r.credits } : { cost_usd: r.cost_usd, per: r.per }])),
       plan_prices: { ...Object.fromEntries(removed.map((k) => [k, null])), ...Object.fromEntries(d.plan_prices.filter(([p, v]) => p && v)) },
     };
-    try { await api("/api/owner/credits/config", patch); setOk(true); reload(); } catch (e) { setErr(e); } finally { setBusy(false); }
+    try { await api("/api/owner/credits/config", cfg.billing_v2 ? { low_pct: patch.low_pct, plan_prices: patch.plan_prices } : patch); setOk(true); reload(); } catch (e) { setErr(e); } finally { setBusy(false); }
   };
   const n = (v: number | undefined, f: (x: Draft, n: number) => void, label: string, step = "any") =>
     <Input aria-label={label} type="number" step={step} min={0} className="h-9" value={Number.isFinite(v as number) ? String(v) : ""} onChange={(e) => up((x) => f(x, num(e.target.value)))} />;
@@ -103,12 +143,12 @@ function Config({ cfg, reload }: { cfg: CreditsConfig; reload: () => void }) {
       {ok && <p role="status" className="mb-4 border-l-2 border-ok py-1 pl-4 text-[13.5px]">Saved and audited.</p>}
       {err !== undefined && <div className="mb-4"><ErrorBox error={err} /></div>}
       <div className="grid gap-4 sm:grid-cols-4">
-        <Field label="Margin over provider cost" hint={`${Math.round(d.margin * 100)}%`}>{n(d.margin, (x, v) => { x.margin = v; }, "Margin")}</Field>
-        <Field label="1 credit = USD of cost" hint="after margin">{n(d.credit_usd, (x, v) => { x.credit_usd = v; }, "Credit value")}</Field>
+        {!cfg.billing_v2 && <><Field label="Margin over provider cost" hint={`${Math.round(d.margin * 100)}%`}>{n(d.margin, (x, v) => { x.margin = v; }, "Margin")}</Field>
+        <Field label="1 credit = USD of cost" hint="after margin">{n(d.credit_usd, (x, v) => { x.credit_usd = v; }, "Credit value")}</Field></>}
         <Field label="Low-balance warning" hint={`below ${Math.round(d.low_pct * 100)}% of the allowance`}>{n(d.low_pct, (x, v) => { x.low_pct = v; }, "Low balance share")}</Field>
-        <Field label="Default plan"><Select aria-label="Default plan" className="h-9" value={d.default_plan} onChange={(e) => up((x) => { x.default_plan = e.target.value; })}>{Object.entries(d.plans).map(([id, p]) => <option key={id} value={id}>{p.label}</option>)}</Select></Field>
+        {!cfg.billing_v2 && <Field label="Default plan"><Select aria-label="Default plan" className="h-9" value={d.default_plan} onChange={(e) => up((x) => { x.default_plan = e.target.value; })}>{Object.entries(d.plans).map(([id, p]) => <option key={id} value={id}>{p.label}</option>)}</Select></Field>}
       </div>
-      <Sub title="Plans (monthly allowance)">
+      {!cfg.billing_v2 && <><Sub title="Plans (monthly allowance)">
         {Object.entries(d.plans).map(([id, p]) => (
           <div key={id} className="grid grid-cols-[120px_1fr_1fr] items-center gap-3"><code className="text-[12px] text-muted-foreground">{id}</code>
             <Input aria-label={`${id} label`} className="h-9" value={p.label} onChange={(e) => up((x) => { x.plans[id].label = e.target.value; })} />
@@ -128,7 +168,7 @@ function Config({ cfg, reload }: { cfg: CreditsConfig; reload: () => void }) {
             {"credits" in r ? <>{n(r.credits, (x, v) => { x.rates[k] = { credits: v }; }, `${k} flat credits`)}<span className="text-[12.5px] text-muted-foreground">flat credits</span></>
               : <>{n(r.cost_usd, (x, v) => { x.rates[k].cost_usd = v; }, `${k} cost USD`)}{n(r.per, (x, v) => { x.rates[k].per = v; }, `${k} per units`, "1")}</>}
             <span className="text-right text-[12.5px] tabular-nums text-muted-foreground">now {k === "tokens" ? `${fmt((cfg.rate_credits[k] ?? 0) * 1000)} cr per 1,000` : `${fmt(cfg.rate_credits[k])} cr each`}</span></div>))}
-      </Sub>
+      </Sub></>}
       <Sub title="Stripe subscription prices → plan" hint="When a client's subscription renews or changes tier, the price id (or lookup key) decides their plan. Leave empty until the Stripe products exist.">
         {d.plan_prices.map(([price, plan], i) => (
           <div key={i} className="grid grid-cols-[1fr_180px_90px] items-center gap-3">

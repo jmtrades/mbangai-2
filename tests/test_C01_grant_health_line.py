@@ -11,6 +11,12 @@ from tests.test_edge_cases import boss  # noqa: F401
 
 @pytest.fixture(autouse=True)
 def _fresh(monkeypatch):
+    # Exercise the shortfall with an explicitly small plan now that the Free
+    # default itself covers both builds. Keep all three grant scenarios.
+    book = price_book.current()
+    book["plans"]["free"]["monthly_credits"] = 500
+    book["free"].update(monthly_credits=500, open_signup_monthly=500)
+    monkeypatch.setattr(price_book, "view", lambda: book)
     monkeypatch.setattr(credits, "_STATE_TTL", 0)
     G.init(); G._reg("UPDATE credit_grants SET active=0", write=True)
     yield

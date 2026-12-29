@@ -6,6 +6,11 @@ import * as React from "react";
 const KEY = "opai-show-test-workspaces";
 const EVT = "opai-show-test-workspaces";
 
+/** Server-filtered lists start with real members on each visit. */
+export function usePageTestFilter(): [boolean, (v: boolean) => void] {
+  return React.useState(false);
+}
+
 export function useShowTest(): [boolean, (v: boolean) => void] {
   const read = () => { try { return localStorage.getItem(KEY) === "1"; } catch { return false; } };
   const [on, setOn] = React.useState(read);

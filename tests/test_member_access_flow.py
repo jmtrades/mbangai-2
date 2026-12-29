@@ -33,7 +33,7 @@ def test_membership_by_login(monkeypatch):
             assert "Join monthly" not in recovery.text
 
         def members():
-            return {row["owner"]: row for row in owner.get("/api/buyers/overview").json()["members"]}
+            return {row["owner"]: row for row in owner.get("/api/buyers/overview?include_test=1").json()["members"]}
 
         rows = members()
         assert rows[a]["plan_id"] == rows[b]["plan_id"] == "free"

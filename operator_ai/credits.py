@@ -77,14 +77,15 @@ def _v2_overlay(c):
                       "price_minor": int(round(float(p["prices"][cur]) * 100)), "free_ok": bool(p.get("free_ok", True))}
                   for k, p in b["packs"].items() if cur in (p.get("prices") or {})}
     c["default_plan"] = "free"; c["plan_prices"] = {**c.get("plan_prices", {}), **(b.get("plan_prices") or {})}
+    c["open_signup_monthly"] = b["free"]["open_signup_monthly"]
     c["price_book_version"] = b["version"]; c["actions"] = {k: a["credits"] for k, a in b["actions"].items()}
     return c
 def _with_membership(c):
-    """launch-push (Junior t890s5547): the public membership always grants 50,000 credits a month (yearly too), from price_book.MEMBERSHIP."""
+    """launch-push (Junior t890s5547): the public membership defaults to 50,000 credits a month (yearly too), from price_book.MEMBERSHIP."""
     try:
         from . import price_book
         m = price_book.MEMBERSHIP
-        n = int(m.get("included_credits") or 0)
+        n = price_book.membership_included_credits(m)
         try:
             # A workspace on a Commas free trial has the trial allowance until its first payment.
             from . import commas_billing, tenancy
@@ -376,36 +377,65 @@ def _wallet(now=None):
     return w
 
 def plan_label(plan, c=None):
-    """Fix 13 Nov (billing P1 item 4): the label matches how the workspace joined. "Free (programme)" only for a programme
-    member; a self-serve member on the free plan sees "Free"."""
-    c = c or config(); lab = c["plans"].get(plan, {}).get("label", plan)
     if plan == "free":
-        try:
-            from . import tenancy
-            if not tenancy.is_programme(): return "Free"
-        except Exception as e:
-            from . import ops_alerts; ops_alerts.report("credits.plan_label", e)
-    return lab
+        return "Free"
+    return (c or config())["plans"].get(plan, {}).get("label", plan)
 
-def balance():
+
+_HELD = "SELECT amount, from_allow, from_topup, cycle_start FROM credit_holds WHERE status='held'"
+
+
+def _current_summary():
+    """Read an up-to-date lot-backed wallet and its reservations together.
+    Old or expired wallets must go through regular settlement first.
+    """
+    import sqlite3
+    now = time.time()
+    try:
+        with db.snapshot():
+            w = db.q("""SELECT * FROM credit_wallet WHERE id=1 AND cycle_end>?
+                        AND EXISTS (SELECT 1 FROM credit_lots)
+                        AND NOT EXISTS (SELECT 1 FROM credit_lots WHERE remaining>0 AND expires_at<=?)
+                        AND NOT EXISTS (SELECT 1 FROM credit_holds WHERE status='held' AND ts<?)""",
+                     (now, now, now - HOLD_TTL), one=True)
+            if w and (w["plan"] != "free" or w["allowance"] >= _plan_allow("free")):
+                return w, db.q(_HELD)
+    except sqlite3.OperationalError as exc:
+        if "no such table" not in str(exc):
+            raise
+    return None
+
+
+def balance(*, summary=False):
     if not _charged(): return {"charged": False, "message": "This workspace isn't charged credits."}
-    with _lock: w = _wallet()
+    current = _current_summary() if summary and _v2() else None
+    if current:
+        w, held = current
+    else:
+        with _lock: w = _wallet()
+        held = db.q(_HELD) or []
     c = config(); tot = round(w["allowance_left"] + w["topup_left"], 2)   # spendable now (holds already set aside)
     # MASTER_f630 LB-07 part 2 (F-08): a hold is RESERVED, not spent. The wallet takes it out up front (so two actions can't both pass on the
     # same last credits), but the member-facing figures add it back and show it as "reserved" until the work is charged or the hold is
     # released. `available` is what a new action can still take; internal gates read that, never `balance`.
-    held = db.q("SELECT amount, from_allow, from_topup, cycle_start FROM credit_holds WHERE status='held'") or []
     v2 = _v2()
     h_a = sum(float(h["from_allow"] or 0) for h in held if v2 or h["cycle_start"] == w["cycle_start"])   # v1: an earlier cycle's allowance expired
     h_t = sum(float(h["from_topup"] or 0) for h in held)
     reserved = round(sum(float(h["amount"] or 0) for h in held), 2)
     low = tot < float(c["low_pct"]) * max(1.0, w["allowance"]); out = tot <= 0
-    per = answer_cost(); left = max(0, int(tot // per))
-    msg = (f"{OUT_MSG} Your allowance refreshes on {time.strftime('%d %b %Y', time.gmtime(w['cycle_end']))}.") if out else           (f"You've used most of this month's credits: about {left:,} answer{'' if left == 1 else 's'} left." if low else "")
     out_ = {"charged": True, "plan": w["plan"], "plan_label": plan_label(w["plan"], c),
             "allowance": w["allowance"], "allowance_left": round(w["allowance_left"] + h_a, 2), "topup_left": round(w["topup_left"] + h_t, 2),
-            "balance": round(tot + h_a + h_t, 2), "available": tot, "low": low, "out": out, "message": msg, "answer_cost": per, "answers_left": left,
-            "out_message": OUT_MSG, "button": out_button(), "cycle_start": w["cycle_start"], "cycle_end": w["cycle_end"],
+            "balance": round(tot + h_a + h_t, 2), "available": tot, "low": low, "out": out, "cycle_end": w["cycle_end"]}
+    if summary:
+        # The owner lists need the current wallet and holds, not a ledger
+        # breakdown, checkout packs or individual usage statistics.
+        if is_vip():
+            out_.update(unlimited=True, low=False, out=False)
+        return out_
+    per = answer_cost(); left = max(0, int(tot // per))
+    msg = (f"{OUT_MSG} Your allowance refreshes on {time.strftime('%d %b %Y', time.gmtime(w['cycle_end']))}.") if out else           (f"You've used most of this month's credits: about {left:,} answer{'' if left == 1 else 's'} left." if low else "")
+    out_ = {**out_, "message": msg, "answer_cost": per, "answers_left": left,
+            "out_message": OUT_MSG, "button": out_button(), "cycle_start": w["cycle_start"],
             "clock": "UTC", "topup": {"action": "POST /api/credits/topup", "packs": member_packs()},
             "reserved": reserved,
             "reserved_note": (f"{reserved:,.0f} credits are reserved for work in progress. They're only spent if the work runs, and "
@@ -1307,14 +1337,14 @@ _OPEN = {}
 
 def _plan_allow(plan):
     try:
-        if plan == "free":   # B10: an open sign-up (no MBang programme invite) gets the smaller open_signup_monthly allowance
+        if plan == "free":   # B10: an open sign-up (no MBang programme invite) uses the open_signup_monthly allowance
             tid = _tid()
             if tid not in _OPEN:
                 from . import abuse
                 _OPEN[tid] = abuse.open_signup(tid)
             if _OPEN[tid]:
                 from . import price_book
-                return float((price_book.current().get("free") or {}).get("open_signup_monthly", 200))
+                return float(price_book.view()["free"].get("open_signup_monthly", price_book.FREE_MONTHLY))
         return float(config()["plans"].get(plan, {}).get("monthly_credits", 0))
     except Exception: return 0.0
 
@@ -1364,6 +1394,8 @@ def _v2_wallet(now=None):
     with L.txn() as c:   # B14: a billing-v1 wallet is converted into lots first (balance-preserving, idempotent)
         if L.migrate_plan(c, now): L.migrate_wallet(c, _tid(), now)
     _v2_sweep_holds(now)
+    # Resolve tenancy and plan configuration outside the wallet transaction.
+    free_limit = _plan_allow("free") if w["plan"] == "free" and not is_vip() else 0
     with L.txn() as c:
         # cycle close first (it rolls part of the unused allowance over), then expire whatever is past its date
         w = dict(c.execute("SELECT * FROM credit_wallet WHERE id=1").fetchone())
@@ -1380,6 +1412,14 @@ def _v2_wallet(now=None):
                     _v2_close_and_grant(c, w, now, start, end, w["plan"], f"{_tid()}|{start}")
                 c.execute("UPDATE credit_wallet SET cycle_start=?, cycle_end=?, allowance=?, updated=? WHERE id=1", (start, end, _plan_allow(w["plan"]), now))
                 w = dict(c.execute("SELECT * FROM credit_wallet WHERE id=1").fetchone())
+        # Recheck the wallet inside BEGIN IMMEDIATE. The ledger lot and
+        # high-water mark commit together, even on concurrent dashboard reads.
+        if w["plan"] == "free" and now < w["cycle_end"] and free_limit > float(w["allowance"] or 0):
+            delta = free_limit - float(w["allowance"] or 0)
+            eid = L.entry_id(_tid(), "free-increase", w["cycle_start"], free_limit)
+            L.grant(c, "allowance", delta, w["cycle_end"], eid, now=now, actor="system",
+                    cycle_start=w["cycle_start"], reason="Free monthly allowance increase")
+            c.execute("UPDATE credit_wallet SET allowance=?, updated=? WHERE id=1", (free_limit, now))
         L.expire_lots(c, now); L.refresh_cache(c, now)
     return db.q("SELECT * FROM credit_wallet WHERE id=1", one=True)
 

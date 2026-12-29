@@ -28,11 +28,11 @@ def _drafts(): return db.q("SELECT kind, channel, status, meta FROM queue WHERE 
 
 def test_low_balance_25_and_10_then_out_of_credits_once_per_cycle(ws, monkeypatch):
     monkeypatch.setattr(credits, "cost", lambda kind, qty=1: float(qty))
-    assert credits._wallet()["allowance_left"] == 500                         # Free: marks at 150 and 50
-    credits._v2_debit("t", 360); assert _n("low_balance") == 1                 # 500 -> 140
-    credits._v2_debit("t", 5); assert _n("low_balance") == 1                   # still under 150: not again
-    credits._v2_debit("t", 100); assert _n("low_balance") == 2                 # 135 -> 35 crosses 50
-    credits._v2_debit("t", 35); assert _n("out_of_credits") == 1
+    assert credits._wallet()["allowance_left"] == 30_000                      # Free: marks at 7,500 and 3,000
+    credits._v2_debit("t", 22_501); assert _n("low_balance") == 1                 # 30,000 -> 7,499
+    credits._v2_debit("t", 5); assert _n("low_balance") == 1                   # still under 7,500: not again
+    credits._v2_debit("t", 4_495); assert _n("low_balance") == 2                 # 7,494 -> 2,999 crosses 3,000
+    credits._v2_debit("t", 2_999); assert _n("out_of_credits") == 1
     for d in _drafts():
         assert d["kind"] == "email (draft)" and d["channel"] == "email" and d["status"] in ("pending", "blocked_guardrail")
         assert "guardrail" in json.loads(d["meta"])

@@ -1183,13 +1183,15 @@ def invalidate_overview():
         _OV.update(t=0, v=None, generation=_OV["generation"] + 1)
 
 @router.get("/api/buyers/overview")
-def buyers_overview(u=Depends(OWNER), fresh: bool = False):
+def buyers_overview(u=Depends(OWNER), fresh: bool = False, include_test: bool = False):
     """Members admin: every member workspace with sign-up time, how it joined, last sign-in, credits left and today's AI use (cached 20 s)."""
     from .workspace_scan import bounded
     from .api_credits import _wallet_stamp
-    tenants = [t for t in tenancy.all_tenants() if t["kind"] == "client" and t["id"] != SAMPLE_TID]
+    from . import workspace_kind, price_book
+    tenants, test_total = workspace_kind.owner_clients(include_test)
     try:
-        stamps = [(t["id"], t["status"], t["name"], _wallet_stamp(t)) for t in tenants]
+        stamps = (include_test, test_total, price_book.view()["version"],
+                  [(t["id"], t["status"], t["name"], t["test"], _wallet_stamp(t)) for t in tenants])
     except OSError:
         stamps = None
     with _OV_LOCK:
@@ -1200,10 +1202,9 @@ def buyers_overview(u=Depends(OWNER), fresh: bool = False):
     sig = {r["tid"]: r for r in tenancy.reg_exec("SELECT * FROM signups")}
     day = time.time() - 86400
 
-    from . import workspace_kind
     def read(t):
         r = {"id": t["id"], "name": t["name"], "status": t["status"], "created": t["created"], "via": (sig.get(t["id"]) or {}).get("via", "cli"),
-             "owner": (sig.get(t["id"]) or {}).get("username", ""), "test": workspace_kind.is_test(t)}   # D3: the owner's list hides these by default
+             "owner": (sig.get(t["id"]) or {}).get("username", ""), "test": t["test"]}   # D3: the owner's list hides these by default
         try:
             with tenancy.use(t) if t["status"] == "active" else _null():
                 if t["status"] == "active":
@@ -1229,10 +1230,9 @@ def buyers_overview(u=Depends(OWNER), fresh: bool = False):
         return r
 
     rows, coverage = bounded(tenants,read)
-    rows.sort(key=lambda r: -(r["created"] or 0))
     real = [r for r in rows if not r["test"]]
     out = {**coverage, "members": rows, "total": len(rows), "last_24h": sum(1 for r in rows if (r["created"] or 0) > day),
-           "real_total": len(real), "real_last_24h": sum(1 for r in real if (r["created"] or 0) > day), "test_total": len(rows) - len(real),
+           "real_total": len(real), "real_last_24h": sum(1 for r in real if (r["created"] or 0) > day), "test_total": test_total,
            "codes": tenancy.reg_exec("SELECT hint,note,created,expires,max_uses,uses,revoked FROM community_codes ORDER BY created DESC LIMIT 50"),
            "requests": _mark_test_requests(tenancy.reg_exec("SELECT id,name,email,business,created,status FROM access_requests ORDER BY created DESC LIMIT 100"))}
     # A slow pre-change read must not repopulate the cache after an edit.
