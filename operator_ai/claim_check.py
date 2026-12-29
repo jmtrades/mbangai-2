@@ -169,8 +169,13 @@ def _claim(n, ctx):
     if _WORD_RESULT.search(n):
         supplied = _norm(ctx["told"]).casefold()
         if n.strip(" .!?:").casefold() in supplied: return None
-        if not re.match(r"(?i)^\s*(?:avoid|never|do not|don't)\s+(?:claim|promise|say|write|invent)\b",n):
-            return RESULT
+        # A denial quotes a metric without asserting it. Scope the exemption
+        # to that match so a later, unsupported result is still blocked.
+        for result in _WORD_RESULT.finditer(n):
+            if re.search(r"(?i)\b(?:no (?:record|evidence|proof) of|cannot verify|can't confirm)\s+(?:an? |the )?$", n[:result.start()]):
+                continue
+            if not re.match(r"(?i)^\s*(?:avoid|never|do not|don't)\s+(?:claim|promise|say|write|invent)\b",n):
+                return RESULT
     if _told(n, ctx["told"]): return None
     if re.search(r"\b(?:only (?:a few|\d+) (?:spots|seats|places) left|closing tonight)\b", n, re.I) and not ctx["deadline"]:
         return DEADLINE

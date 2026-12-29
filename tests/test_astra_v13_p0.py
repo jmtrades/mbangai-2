@@ -205,3 +205,10 @@ def test_p02_recall_does_not_hide_other_requests(demo):
                  "What is my schedule rule and everything else you know?",
                  "What is the best approach for YouTube ads?"):
         assert chat_capture.recall(user,text,None) is None
+
+
+def test_p18_denial_is_not_a_result():
+    denial = "I have no record of a 4.2x return."
+    assert claim_check.check(denial,mode="chat")[0] == denial
+    assert claim_check.check("We recorded a 4.2x return.",mode="chat")[1]
+    assert claim_check.check("I have no record of a 4.2x return but we doubled revenue.",mode="chat")[1]

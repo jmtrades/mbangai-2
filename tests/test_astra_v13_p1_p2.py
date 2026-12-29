@@ -329,3 +329,15 @@ def test_p19_legacy_records_across_views(monkeypatch,tmp_path):
 
 def test_p010_form_labels_are_not_signatures():
     assert member_face.displayed({"title":"Your business","label":"Our team"}) == {"title":"Your business","label":"Our team"}
+
+
+def test_p010_operator_connector_inventory(monkeypatch):
+    payload = {"logins":[{"feature":"GoHighLevel (pipeline)", "note":BAD}], "title":BAD}
+    async def replay(req):
+        return StreamingResponse(iter([json.dumps(payload).encode()]),media_type="application/json")
+    req = Request({"type":"http","method":"GET","path":"/api/live/summary","headers":[]})
+    for member in (False, True):
+        monkeypatch.setattr(member_surface, "_member", lambda m=member: m)
+        result = json.loads(asyncio.run(member_surface.middleware(req,replay)).body)
+        assert not BANNED.search(str(result))
+        assert ("GoHighLevel" in result["logins"][0]["feature"]) == (not member)

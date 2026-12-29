@@ -218,7 +218,14 @@ async def middleware(request, call_next):
                     from .member_face import scrub_run_output
                     parsed = scrub_run_output(parsed)
                 else:
+                    original = parsed
                     parsed = displayed(parsed)
+                    # Keep exact connector names in the protected operator login
+                    # inventory. All other fields still go through presentation.
+                    if not member and path == "/api/live/summary" and request.method == "GET" and r.status_code == 200:
+                        for row, source in zip(parsed.get("logins", []), original.get("logins", [])):
+                            if "feature" in source:
+                                row["feature"] = source["feature"]
                 if disclosure:
                     public = displayed(PROGRAMME_DISCLOSURE,"text")
                     parsed["text"] = PROGRAMME_DISCLOSURE + parsed["text"][len(public):]
