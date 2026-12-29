@@ -240,6 +240,8 @@ def _connect_negated(text):
 
 
 def fast(text, tid, user):
+    from . import question_gate as advice_gate
+    if advice_gate.explanation(text): return None
     t = (text or "").strip()
     if not t or "[Attached " in t or len(t) > 600 or user.get("role") not in ("owner", "coach"): return None
     def go(tool, **kw): return {"action": "tools", "say": "", "calls": [{"tool": tool, **kw}]}, "fast"

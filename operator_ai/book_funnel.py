@@ -84,6 +84,8 @@ def headlines(member: dict) -> list[str]:
 def _texts(member: dict) -> list[dict]:
     a, b = member.get("audience") or {}, member.get("book") or {}
     who, pain, outcome, title = a.get("who") or "", (a.get("pain") or "").rstrip("."), (a.get("outcome") or "").rstrip("."), b.get("title") or "the book"
+    from .sentence_copy import phrase
+    who, outcome = phrase(who), phrase(outcome)
     belief = (a.get("belief_error") or "").rstrip(".")
     deliver = _delivery_line(b)
     proof = _proof_lines(member)
@@ -93,20 +95,20 @@ def _texts(member: dict) -> list[dict]:
                   [f"If {pain}, start here.", f"{title} lays out the plan for {outcome}.", cta],
                   [f"{outcome[:1].upper() + outcome[1:]} is a plan, not luck.", f"{title} is that plan.", cta],
                   [f"Written for {who}.", f"{title}: the plan for {outcome}.", deliver or "", cta]],
-        "mid": [[f"If you are one of the {who} who {pain}, this is for you.", f"The mistake: {belief or 'guessing instead of following a plan'}.",
+        "mid": [[f"This is for {who} who {pain}.", f"The mistake: {belief or 'guessing instead of following a plan'}.",
                  f"{title} corrects it.", f"It is a working plan for {outcome}, not theory.", deliver or "It explains the steps in order.", cta],
                 [f"Most {who} work hard and still {pain}.", "Effort is not the problem.", f"{belief[:1].upper() + belief[1:] if belief else 'The missing piece is the plan'}.",
                  f"{title} gives you the plan for {outcome}.", deliver or "Read it in a weekend.", cta],
                 [f"Here is what {who} get wrong.", f"{belief[:1].upper() + belief[1:] if belief else 'They guess instead of planning'}.", f"That is why they {pain}.",
                  f"{title} shows the order to do things in.", *(proof[:1] or ["It is the plan we use with our own clients."]), cta]],
-        "long": [[f"Being one of the {who} is hard.", f"Most {who} {pain}.", f"The reason: {belief or 'they build without a blueprint'}.",
+        "long": [[f"Life can be hard for {who}.", f"Most {who} {pain}.", f"The reason: {belief or 'they build without a blueprint'}.",
                   f"{title} is the correction.", f"It lays out the plan for {outcome}, step by step.", *proof[:2],
                   deliver or "It is written to be used, not just read.", "Taking the right step is judgment, not extra hours.",
                   "See the plan.", cta],
                  [f"The market tells {who} to do more.", "More is rarely the answer.", f"Most {who} stall because {pain}.",
                   f"{title} explains why, and what to do instead.", f"It is built around one outcome: {outcome}.", *proof[:1],
                   deliver or "Everything is in order, start to finish.", "Read it, then act on one chapter at a time.", cta],
-                 [f"If you are one of the {who}, read this.", f"You have probably tried to fix it by working harder.", f"But {belief or 'the problem is the plan, not the effort'}.",
+                 [f"A note for {who}.", f"You have probably tried to fix it by working harder.", f"But {belief or 'the problem is the plan, not the effort'}.",
                   f"{title} gives you that plan.", f"The goal is {outcome}.", *proof[:1], deliver or "It is short enough to finish this week.",
                   "Smart action beats more action.", "Start with the first chapter.", cta]],
     }

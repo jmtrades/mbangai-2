@@ -92,15 +92,14 @@ def archive_pasted():
     return n_f, n_c
 
 def _secret(t):
-    """Key / password / card-like text (agent_memory.SECRETY plus the agent's SECRETISH key-shape rule when importable)."""
     from .agent_memory import SECRETY
-    t = t or ""
-    if SECRETY.search(t): return True
-    try:
-        from .agent import SECRETISH
-        return bool(SECRETISH.search(t))
-    except Exception:
-        return bool(re.search(r"\b(?:xai|sk|hf|pk|rk|ghp|gho|AKIA)[-_][A-Za-z0-9_\-]{12,}\b|\b[A-Za-z0-9]{32,}\b", t))
+    if SECRETY.search(t or ""): return True
+    for raw in re.findall(r"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)", t or ""):
+        digits = list(map(int, re.sub(r"\D", "", raw)[::-1]))
+        total = sum(d if i % 2 == 0 else d*2 - (9 if d > 4 else 0) for i,d in enumerate(digits))
+        if total % 10 == 0: return True
+    return False
+
 
 def _audit(user, action, target="", detail=""):
     """Audit line in the member's own workspace database. Never carries memory text (a refused secret must not land in the log)."""
@@ -281,7 +280,17 @@ def tombstone(user, key, kind=None):
 
 def _untomb(user, kind, key): db.x("DELETE FROM member_memory_tombstones WHERE username=? AND kind=? AND key=?", (user, kind, key))
 
+from contextvars import ContextVar
+SAVED = ContextVar("memory_saved", default=False)
+
+
 def save(user, kind, text, source="chat", tid=None, key=None, started=None):
+    row = _save(user, kind, text, source, tid, key, started)
+    if row and kind in MEMBER_SAID: SAVED.set(True)
+    return row
+
+
+def _save(user, kind, text, source="chat", tid=None, key=None, started=None):
     """Add or (when the same key already exists: 'my niche', one summary per chat) correct a memory: the new version wins, the old row is
     kept with a superseded marker. Returns the row id, or None when nothing was stored (template slot, or the key was deleted while this
     turn was running: `started` = when the turn began). Key/password-like text is refused (ValueError) with an audit line."""
@@ -341,6 +350,7 @@ def list_(user, kinds=None, limit=500):
     kinds = [k for k in (kinds or KINDS) if k in KINDS]
     rows = db.q(f"SELECT * FROM member_memory WHERE username=? AND kind IN ({','.join('?' * len(kinds))}) AND {LIVE} ORDER BY updated DESC, id DESC LIMIT ?", (user, *kinds, limit))
     out = []
+    seen_coaching = set()
     for r in rows:   # never surface a template slot (rows saved before the save-time filter)
         if r["source"] == "auto" and r["kind"] in ABOUT and (scenario(r["text"]) or task_prompt(r["text"])): continue
         x = _row(r); t = scrub(x["text"])
@@ -353,8 +363,14 @@ def list_(user, kinds=None, limit=500):
                 x["link"] = "#/deliverables?id=" + x["key"][3:]
             if x["kind"] == "coaching":
                 from . import display_request as _dr
-                t = _dr.coaching_note(t)   # v5 P0-6: notes saved earlier lose source labels and cut-off fragments when read
-            if x["kind"] in ("conversation", "coaching"): t = _own_words(t)
+                t = _dr.coaching_note(clean_summary(t))
+                thread = x.get("thread_id")
+                # Keep the clean question from pre-thread history. Newer chats
+                # already have a conversation row to carry the question.
+                if thread and t.startswith("Coaching (") and len(t.partition(" Gist: ")[2]) < 20: continue
+                if thread and thread in seen_coaching: continue
+                seen_coaching.add(thread)   # v5 P0-6: notes saved earlier lose source labels and cut-off fragments when read
+            if x["kind"] in ("conversation", "coaching"): t = _own_words(clean_summary(t))
             if not t.strip(): continue
         x["text"] = x["fact"] = t; out.append(x)
     return out
@@ -542,6 +558,11 @@ def _their_figures(reply, said):
                     and not example_numbers._made_up(s, lambda n: magnitude(n) in typed))
 
 
+def clean_summary(text):
+    text = re.sub(r"(?i)\b(?:then tell the most similar\s+)?(?:Takeaways|General best practice|General advice)\s*:\s*[;:.]*\s*", "", text)
+    return text.strip(" ;:")
+
+
 def _summary(turn):
     msgs = db.q("SELECT role, text, meta FROM messages WHERE thread_id=? ORDER BY id", (turn.tid,))
     from . import member_context
@@ -558,7 +579,7 @@ def _summary(turn):
     who = (getattr(turn, "user", None) or {}).get("username")
     saved = [r["text"] for r in list_(who, MEMBER_SAID, 200)] if who else []
     reply = _clean(_their_figures(member_face.presentation(turn.text or ""), us + saved), 480)
-    reply = re.sub(r"(?i)\b(?:Takeaways|General best practice|General advice)\s*:\s*[;:.]*\s*", "", reply).strip()
+    reply = clean_summary(reply)
     d = time.strftime("%d %b %Y", time.localtime())
     s = f"Chat \"{_clean(title, 60)}\" ({d}, {len(us)} message{'s' if len(us) != 1 else ''} from you): you asked \"{first}\""
     if last and last != first: s += f"; latest: \"{last}\""
@@ -608,9 +629,10 @@ def after_turn(turn, status="done"):
             return
         if "coach" in tools and turn.text and not scoped:
             from . import member_face, display_request as _dr
-            gist = _dr.gist(member_face.presentation(turn.text))   # v5 P0-6: one whole sentence, or none
-            _auto(u, "coaching", f"Coaching ({time.strftime('%d %b %Y')}): you asked \"{_clean(txt, 140)}\"." + (f" Gist: {gist}" if gist else ""),
-                 "auto", turn.tid)
+            gist = _dr.gist(clean_summary(member_face.presentation(turn.text)))
+            if len(gist) >= 20:
+                _auto(u, "coaching", f"Coaching ({time.strftime('%d %b %Y')}): you asked \"{_clean(txt, 140)}\". Gist: {gist}",
+                      "auto", turn.tid, key=f"coach:{turn.tid}")
         for e in evs:
             if e.get("t") == "deliverable" and e.get("id"):
                 _auto(u, "deliverable", f"{_clean(e.get('title') or (str(e.get('skill') or 'deliverable').replace('_', ' ').title()), 90)}",

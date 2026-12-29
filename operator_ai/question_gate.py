@@ -244,3 +244,26 @@ def protect_answer(plan, text, previous, corrected=False):
     if len(calls) == 1 and calls[0].get("tool") == "coach":
         calls[0]["question"] = text
     return plan
+
+def staffing_decision(text):
+    """A request for the closer capacity calculator, without a hiring action."""
+    return bool(re.fullmatch(
+        r"(?i)\s*should (?:I|we) (?:hire|add) (?:another|a new|more|a second|a third) closers?\s*[?.!]?", text or ""))
+
+
+def explanation(text):
+    """Requests to learn how something works don't authorise connector work."""
+    t = (text or "").strip()
+    if re.search(r"(?i)\b(?:search (?:the )?web|look up|latest|current (?:uk )?pric\w*|live docs|today['’]s|research online)\b",t):
+        return False
+    return bool(re.match(r"(?i)^(?:please )?(?:tell me how|walk me through(?! (?:my|our|the|an?) (?:offer|webinar|ads? campaign|ad launch)(?: step[- ]by[- ]step)?\s*[.?!]?$)|(?:what['’]s the )?best way to|explain how|how should I|what should I include|what (?:hooks?|angles?|ads?|creatives?) (?:are (?:working|performing)|work|perform))\b",t)
+                or (re.match(r"(?i)^(?:what (?:is|are|should)|explain|how (?:do|does)|why|when should|should I)\b",t)
+                    and re.search(r"(?i)\b(?:structure|awareness stage|working best|good (?:way|strategy)|payment links? work|ad library)\b",t))
+                or re.search(r"(?i)\bmy goal is\b.+\b(?:what should|how (?:do|should)|advice|tips)\b",t))
+
+
+def conceptual(text):
+    t = (text or "").strip()
+    return explanation(t) or bool(
+        re.match(r"(?i)^(?:what (?:is|are|should)|explain|how (?:do|does|should)|why|when should|should I)\b",t)
+        and not re.search(r"(?i)\b(?:search|look up|latest|current|live|pricing|today|write|create|draft|generate|audit|review|my (?:budget|price|revenue))\b", t))

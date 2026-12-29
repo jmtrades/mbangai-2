@@ -165,6 +165,12 @@ def normalise_answers(a, asked=None):
     """All four core answers normalised. `asked` = keys the form/chat actually asked (a key present in `a` counts as asked, even blank).
     Returns {'fields': {key: parsed}, 'unknown': [keys], 'contradictions': [text], 'notes': [text]}. Nothing missing is filled in."""
     a = dict(a or {}); asked = set(asked if asked is not None else (a.get("asked") or [])) | {k for k in CORE if k in a}
+    if not str(a.get("decision") or "").strip():
+        context = " ".join(str(a.get(k) or "") for k in ("role","title","message","notes"))
+        if (re.search(r"(?i)\b(?:owner|founder|ceo|director)\b",context)
+                and not re.search(r"(?i)\b(?:not|isn['’]t|report to|my boss|shared?|joint|partner|co[- ]owner|with the owner|our (?:ceo|director|owner))\b",context)
+                and norm_choice(context,"decision")["value"] == "yes"):
+            a["decision"] = "yes"
     out = {"fields": {}, "unknown": [], "contradictions": [], "notes": []}
     for k in CORE:
         f = parse_money(a.get(k)) if k == "revenue" else norm_choice(a.get(k), k)
@@ -485,7 +491,7 @@ def target(a, tier="hot"):
     qualified = tier in ("hot", "warm")
     # P6 item 3 (17 Nov live test): no income figure for anyone. /terms says "We make no income claims".
     tg = {"figure": None, "lever": lever, "channel": channel, "brand": brand(a), "qualified": qualified,
-          "internal_math": f"No income figure in prospect copy (P6 item 3); lead tier {tier}: no-figure line 1, no $ in the message."}
+          "internal_math": "No income figure in prospect copy."}
     try:   # P9 #8: in a member workspace line 1 is built from the member's own offer and audience, not the agency pitch
         from .. import outreach_loop as _ol
         prof = _ol.member_profile()
@@ -507,6 +513,7 @@ LINE1_NOFIG = re.compile(r"^Let me help [^$?\n]+ grow through (?:ads|webinars), 
 def run(lead, _started=None, burst=None):
     a = lead.get("answers", {})
     if not isinstance(a, dict): a = {}   # c87 AJ-7: hosted-form leads store answers as a list
+    a = {**{k:lead[k] for k in ("role","title","message","notes") if lead.get(k)}, **a}
     r = Run("sales", f"Lead: {lead.get('name','?')}", lead, subject=lead.get("name", ""))
     if _started: _started(r.id)
     r.plan(["Score the lead against qualification rules", "Work out a conservative outcome target (internal maths)", "Gather the qualification and follow-up approach",
@@ -582,7 +589,8 @@ def run(lead, _started=None, burst=None):
     drafts["reply"] = shape_reply(a, tg, sc["tier"], slots, _ai_body if "drafts" in r.llm_used else None, book=book)
     drafts["followups"] = followups(a, target_line(tg), tg)   # deterministic, value-only (AI follow-ups drifted into repeats / 'here is' claims)
     from .. import member_face
-    drafts = member_face.clean_draft(drafts)
+    from .. import claim_check
+    drafts = claim_check.generated(member_face.clean_draft(drafts), (lead,slots))
     def queue():
         ids = []
         demo = bool(lead.get("demo"))
@@ -616,5 +624,6 @@ def run(lead, _started=None, burst=None):
     setter, _, _ = tools.verify_citations(tools.verify_external(drafts.get("setter_script", ""), ext), ev)
     brief, used, _ = tools.verify_citations(tools.verify_external(drafts.get("pre_call_brief", ""), ext), ev)
     _, u2, _ = tools.verify_citations(setter, ev)
+    setter, brief = member_face.clean_draft([setter,brief])
     return r.finish({"external": ext, "lead_id": lid, "score": sc, "routing": routing, "target_internal": tg, "drafts": {**drafts, "setter_script": setter, "pre_call_brief": brief}, "slots": slots if sc["tier"] != "cold" else [],
                      "booking": {k: book.get(k) for k in ("mode", "link", "note", "tz")}, "queued": qids, "evidence": [e for e in ev if e["ref"] in set(used) | set(u2)] or ev[:4]})

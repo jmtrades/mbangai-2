@@ -148,7 +148,7 @@ def test_json_middleware_text_keeps_executor_card_payloads_and_typed_messages():
                            {"role": "assistant", "text": "Your Whop products: AI Mbang. Mbang's course is separate.", "meta": {"events": [
                                {"t": "card", "kind": "ex_table", "rows": [{"title": "AI Mbang"}]}]}}]}
     out = A.member_json_text(json.dumps(thread), False)
-    assert "Whop products: AI Mbang." in out and "the programme" in out      # the product keeps its name; "Mbang's course" (model prose) is still netted
+    assert "Whop products: AI Mbang." in out and "the training is separate." in out      # the product keeps its name; "Mbang's course" (model prose) is still netted
 
 def test_typed_name_in_quotes_survives_the_json_middleware():
     from operator_ai import app as A

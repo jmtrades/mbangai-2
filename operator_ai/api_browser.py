@@ -374,10 +374,11 @@ def progress_stream(request: Request, after: int = 0, max_s: float = 25.0, u=Dep
         last, ping = start_after, 0.0
         yield "retry: 2000\n\n"
         while time.time() < end:
+            from . import member_face
             evs = ctx.copy().run(te.events, t, name, last, None, 100)
             for e in evs:
                 last = e["seq"]
-                yield f"id: {e['seq']}\nevent: progress\ndata: {json.dumps(e, default=str)}\n\n"
+                yield f"id: {e['seq']}\nevent: progress\ndata: {json.dumps(member_face.displayed(e), default=str)}\n\n"
             if time.time() - ping > 5: ping = time.time(); yield ": keep-alive\n\n"
             time.sleep(0.4)
     return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})

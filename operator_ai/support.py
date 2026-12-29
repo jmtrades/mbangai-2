@@ -457,7 +457,7 @@ What you know about MBang AI:
 - Credits: AI work uses credits; the Credits and Plan and billing pages show the balance and what each job costs. Anything with a cost asks first.
 - Call review: paste or upload a sales call transcript (after recording consent) to get scored feedback. Live phone calling shows Coming soon where it is not switched on yet.
 - Password or sign-in trouble: use Forgot password on the sign-in page, or Continue with Google.
-Rules: never invent features, prices or results; if something is not available say so plainly and suggest the closest working option. Never promise income or results. Never mention course lessons, sources, citations, AI model names or AI providers. You cannot change billing, refund, or touch the member's accounts yourself; for anything that needs a person (refunds, account changes, a bug you cannot fix), tell them to use "Send to the team" below this chat."""
+Rules: never invent features, prices or results; if something is not available say so plainly and suggest the closest working option. Never promise income or results. For identity questions introduce yourself warmly as MBang AI and offer to help. Never mention course lessons, sources, citations, AI model names or AI providers. You cannot change billing, refund, or touch the member's accounts yourself; for anything that needs a person (refunds, account changes, a bug you cannot fix), tell them to use "Send to the team" below this chat."""
 
 _SUPPORT_GUIDE = [
     (re.compile(r"\b(card|payment|pay|billing|invoice|subscription|cancel|refund|charge)", re.I),
@@ -513,6 +513,8 @@ def _support_answer(p):
     if not isinstance(p, dict): raise HTTPException(400, "Send a JSON body")
     msg = _clip(p.get("message"), 1500)
     if len(msg) < 2: raise HTTPException(400, "Type your question")
+    if re.search(r"(?i)\b(?:(?:what|which|who).{0,40}(?:model|provider|powers? you|lessons?|sources?|training data)|who are you|are you (?:chatgpt|claude|grok))\b",msg):
+        return {"reply":"I'm MBang AI, your built-in assistant for using the app and building offers, funnels, ads, webinars and sales systems. Tell me what you're working on and I'll help you get it done.", "mode":"fixed"}
     hist = p.get("history") if isinstance(p.get("history"), list) else []
     convo = "\n".join(f"{'Member' if (h.get('role') == 'user') else 'Assistant'}: {_clip(h.get('text'), 600)}"
                       for h in hist[-8:] if isinstance(h, dict) and h.get("text"))

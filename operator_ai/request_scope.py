@@ -234,6 +234,8 @@ For products use product-specific details and a shopping action, never a coachin
 messages without subjects or signatures. Provide a usable answer with no blanks, placeholders, internal notes or source names.
 Never claim an action was taken. Do not invent claims, exclusivity, urgency, results, guarantees, discounts or names.
 Use computed totals exactly and flag missing or partial data. Ask one clear question if an essential fact is absent."""
+    if purpose == "hooks":
+        system += "\nReturn only the requested number of hooks, one per line, numbered from 1."
     if wanted:
         system += "\nREQUESTED PAGES holds the slides or pages the member named, from their file. Say what is on each one, one line per number, starting with its number. Never skip one."
     if purpose == "attachment":
@@ -269,6 +271,12 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
         if not isinstance(reply, str) or not reply.strip():
             raise ValueError()
         reply = guardrails.redact_deceptive(reply)[0]
+        if purpose == "hooks":
+            from . import claim_check, write_ask
+            reply = claim_check.generated(reply, [raw, context["earlier"]])
+            count = write_ask.asked_count(raw)
+            if count:
+                reply = write_ask.only_pieces(reply, raw, order=count)
         if purpose == "direct messages" and re.search(r"(?im)^\W*subject\s*:", reply):
             raise ValueError()
         if purpose == "attachment":

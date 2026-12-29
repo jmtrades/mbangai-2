@@ -64,7 +64,7 @@ export function AdsAnalysisCard({ c }: { c: Any }) {
         ))}
       </div>
       <div className="mt-4 grid gap-2">
-        {r.findings.length === 0 && <p className="text-[13px] text-muted-foreground">No bottlenecks found in this range.</p>}
+        {r.findings.length === 0 && <p className="text-[13px] text-muted-foreground">{r.platforms.some(p => p.mode === "live" && p.status === "ok") ? "No bottlenecks found in this range." : "No live results to assess. Check the connection and date range."}</p>}
         {r.findings.map((f) => (
           <div key={f.id} className="rounded-[12px] border border-border px-4 py-3">
             <button className="flex w-full items-start gap-2 text-left" onClick={() => setOpen((o) => ({ ...o, [f.id]: !o[f.id] }))}>

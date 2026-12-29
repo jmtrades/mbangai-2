@@ -9,7 +9,7 @@ import re
 
 from . import tenancy
 
-USER_RX = re.compile(r"(^|[^a-z])(e2e|qa|test|tester|smoke|livetest)([^a-z]|$)", re.I)
+USER_RX = re.compile(r"(^|[^a-z])(e2e|qa|test|tester|smoke|livetest|seed|seeded)([^a-z]|$)", re.I)
 EMAIL_DOMAINS = ("example.com", "example.org", "mail.grokbot.com", "test.com")
 _PEOPLE = {}   # tid -> (database signature, users, sign-up email)
 
@@ -20,6 +20,7 @@ def reason(t, users=(), email=""):
     if owner_command.is_demo(t): return "demo or sample workspace"
     if tenancy.is_test(t): return "marked as a test workspace"
     if tenancy.test_mark(t.get("id")) is False: return ""   # the owner said it is real
+    if USER_RX.search(t.get("name") or ""): return "test workspace name"
     for u in users or []:
         for v in (u.get("display") or "", u.get("username") or ""):
             if USER_RX.search(v): return f"test-style name: {v[:40]}"

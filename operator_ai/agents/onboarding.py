@@ -116,7 +116,7 @@ def run(intake, _started=None):
     ev = r.tool("review_gaps", {"gaps": gap}, ev_fn, plan_idx=2, summarize=lambda e: {"matches": len(e)})
     try:
         plan, _ = r.tool("llm.plan_30_60_90", {}, lambda: llm.chat(tools.persona() + (
-            "\nYou are the Onboarding Agent. Build a realistic 30/60/90-day plan for this student, using the course EVIDENCE as the method, citing [E#]. "
+            "\nYou are the Onboarding Agent. Build a realistic 30/60/90-day plan for this student, using the supplied guidance without citation labels. "
             "No income promises; targets are activity/learning targets. No pricing/fee wording. Return JSON: {\"summary\":..,\"days_30\":[..],\"days_60\":[..],\"days_90\":[..],"
             "\"weekly_kpis\":[..],\"welcome_message\":\"2-3 sentence warm welcome, no refs, no prices\"}. "
             "The welcome_message must use their first name, mention their actual niche/offer from the intake, and name ONE concrete first step from days_30. "
@@ -126,6 +126,8 @@ def run(intake, _started=None):
         r.llm_used.append("plan")
     except llm.LLMError:
         plan = _fallback_plan(intake, gap)
+    from .. import claim_check
+    plan = claim_check.generated(plan,intake)
     plan["roadmap"] = _roadmap(intake)
     for k in ("days_30", "days_60", "days_90", "weekly_kpis"):
         plan[k] = [tools.verify_citations(str(x), ev)[0] for x in plan.get(k, [])]

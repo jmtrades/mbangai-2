@@ -57,7 +57,7 @@ def disclosure_for(user):
     the old line there (pinned by tests/test_persona_t217.py); the app's own screens already show it the clean one (member_face.displayed)."""
     return voice_style.MEMBER_IDENTITY if (user or {}).get("role") == "student" else disclosure()
 
-SECRETISH = re.compile(r"\b(?:xai|sk|hf|pk|rk|ghp|gho|AKIA)[-_][A-Za-z0-9_\-]{12,}\b|\b[A-Za-z0-9]{32,}\b")
+SECRETISH = re.compile(r"\b(?:xai|sk|hf|pk|rk|ghp|gho)[-_][A-Za-z0-9_\-]{8,}\b|\bAKIA[A-Z0-9]{12,}\b", re.I)
 # addendum s.1: the product name "MBang AI" is platform branding and passes the buyer nets; the person ("MBang", "MBang's") is still removed
 NAMES_CLIENT = re.compile(r"\bM[\s-]?Bang(?:'s)?\b(?!\s+AI\b)|\bHaynes\b|\bFladlien\b|\bDevin\b", re.I)
 # t980u live: "how many dms do i need to send a day to get 40 members a month" got "Nothing was sent. I can't send or post from a chat message"
@@ -792,6 +792,8 @@ class Turn:
             if u and status == "done" and u not in (self.text or ""): self.say(f"Live link: {u}", pace=False)
         start = self.text
         if status == "done": Turn._release(self)
+        from . import chat_capture
+        self.text = chat_capture.honest(self.text,self)
         lead = getattr(self, "lead", "")
         if lead and status == "done" and not (self.text or "").startswith(lead[:60]): self.text = lead + "\n\n" + (self.text or "").strip()   # a step replaced the reply
         _ge = guard_events
@@ -953,9 +955,9 @@ class Turn:
             run("whole_reply", _whole, reason="cut_or_missing")
         if status == "done" and self.text and getattr(self, "user_text", None):   # t980u: answer in the language the member wrote in. A3: last, on the checked English draft; it keeps every figure and link or keeps the English
             def _lang(t):
-                from . import reply_lang as _rl; return _rl.apply(t, getattr(self, "raw_text", None) or self.user_text, self.user.get("_reply_language"), _said_before(getattr(self, "tid", None), getattr(self, "mid", None)))[0]
+                from . import reply_lang as _rl; return _rl.apply(t, getattr(self, "raw_text", None) or self.user_text, getattr(self,"reply_preferences",{}).get("language") or self.user.get("_reply_language"), _said_before(getattr(self, "tid", None), getattr(self, "mid", None)))[0]
             from . import write_ask
-            if not write_ask.short_ask(self.user_text): run("reply_language", _lang)
+            if getattr(self,"reply_preferences",{}).get("language") or not write_ask.short_ask(self.user_text): run("reply_language", _lang)
             def _acted_in(t):   # item 9e: the same check for a reply that is in the member's language now
                 from . import claims_lang as _clg; return _clg.scrub(t, self, self.__dict__.get("queue_before"))
             run("action_claims", _acted_in, reason="action_not_done")
@@ -1910,8 +1912,16 @@ def plan(text, tid, user):
     if proof:
         return proof
     from . import write_ask
-    if write_ask.short_ask(text) and not URL.search(text) and "[Attached " not in text:
+    if (write_ask.short_ask(text) or mbang.report_copy(text)) and not URL.search(text) and "[Attached " not in text:
         return {"action": "tools", "calls": [{"tool": "coach", "question": text}]}, "inline"
+    from . import turn_honesty, question_gate
+    sources = turn_honesty.live_sources(text)
+    if len(sources) > 1 and set(sources) - {"meta_ads","ghl"}:
+        ok, missing = turn_honesty.connection_lines(sources)
+        if missing:
+            return {"action":"reply","reply":" ".join(ok + missing)}, "connections"
+    if question_gate.explanation(text):
+        return {"action":"tools","calls":[{"tool":"coach","question":text}]}, "coach"
     if turn_evidence.bounded_advice(text):
         return {"action": "tools", "calls": [{"tool": "coach", "question": text}]}, "coach"
     inline_only = intent_gate.inline(text)
@@ -2114,7 +2124,7 @@ def plan(text, tid, user):
             return {"action": "tools", "say": f"Building every piece for {cb['client']} now. Each one is tracked on the client's board; nothing is sent.", "calls": [cb]}, "fast"
     except Exception: traceback.print_exc()
     _tq = route_norm(t0)   # t988u: "how do i write a good hook" is a question for the coach, never 10 hooks built (method tools and roles come after this)
-    if BIZ_HOWTO.search(_tq) and not ASK_DO.search(_tq) and not BUILD_IMP.search(_tq) and not APP_HELP.search(_tq) and len(_tq) < 400 and "[Attached " not in t0:
+    if BIZ_HOWTO.search(_tq) and not question_gate.staffing_decision(t0) and not ASK_DO.search(_tq) and not BUILD_IMP.search(_tq) and not APP_HELP.search(_tq) and len(_tq) < 400 and "[Attached " not in t0:
         return {"action": "tools", "calls": [{"tool": "coach", "question": t0}]}, "rules"
     from . import agent_plus, agent_web, goals as _goals
     try:   # methodgap-v1: pure-text method tools named in the opening request (summarise this chat, pressure-test this pitch) never go to the computer lane
@@ -3453,7 +3463,11 @@ def t_coach(turn, sid, c, user):
     from .agents import coach
     q = scrub(str(c.get("question") or turn.user_text))[:20000]
     from . import agent_memory
-    if not c.get("diagnostic") and turn_evidence.bounded_advice(q) and llm.available():
+    from . import write_ask, translate
+    preference = getattr(turn,"reply_preferences",{}).get("language")
+    if preference and preference in translate.LANG_FULL:
+        q += "\nReply in " + translate.LANG_FULL[preference] + " only."
+    if not write_ask.short_ask(q) and not c.get("diagnostic") and turn_evidence.bounded_advice(q) and llm.available():
         turn.step(sid, label="Writing your answer", status="running")
         try:
             answer, _ = llm.chat("Answer the brief directly using only supplied figures. Do not claim account access. "
@@ -3528,7 +3542,7 @@ def t_coach(turn, sid, c, user):
         from . import credits
         credits.no_charge("Off-topic response held", user["username"])
         return {"tool": "coach", "answered": False, "final": True}
-    offer = _build_offer(q) if ans and not c.get("diagnostic") and not getattr(turn, "corrected", False) else None   # capmap: "how do I set up X?" coaches, then offers to build X now; "yes"/"do it" builds it
+    offer = _build_offer(q) if not getattr(turn,"reply_preferences",{}).get("inline") and not write_ask.short_ask(q) and ans and not c.get("diagnostic") and not getattr(turn, "corrected", False) else None   # capmap: "how do I set up X?" coaches, then offers to build X now; "yes"/"do it" builds it
     if offer: ans = ans.rstrip() + "\n\n" + offer["text"]
     from . import coach_fix as _cfx; ans, cites = _cfx.before_say(turn, ans, cites, user)   # audit 596 item 18: course USD figures labelled; a sources card only with an inline [S#]
     turn.say(ans)
@@ -5138,6 +5152,8 @@ def advice_route(p, text):
 def run_turn(tid, mid, user, text):
     """Chat answers leave a ruled-out step out quietly. The flag is this turn only: a later plan, log or test still gets the note."""
     from . import meaning_guard as _mgq, task_events as _te_th
+    from . import member_memory as _writes
+    write_token = _writes.SAVED.set(False)
     _quiet_tok = _mgq.QUIET.set(True)
     _th_tok = _te_th.CHAT_THREAD.set(tid)
     brief_token = offer_scope.CURRENT.set(None)
@@ -5167,12 +5183,15 @@ def run_turn(tid, mid, user, text):
         finally: seen.__exit__(None, None, None)
         member_context.FOR_CLIENT.reset(client_token)
         _te_th.CHAT_THREAD.reset(_th_tok)
+        _writes.SAVED.reset(write_token)
         _mgq.QUIET.reset(_quiet_tok)
 
 def _run_turn(tid, mid, user, text):
     from . import chat_capture
     member_context.PRIVATE_TURN.set(chat_capture.private(tid, text))
     turn = _live_for(tid, mid) or Turn(tid, mid, user); turn.user_text = text
+    from . import reply_lang
+    turn.reply_preferences = reply_lang.preferences(tid, text, before=mid)
     try:   # QA batch 1: the router reads the ask without the greeting / sign-off ("hey, ... cheers"); the member's words stay on the turn
         from . import question_gate as _qg0
         if not getattr(turn, "att_kinds", None): text = _qg0.strip_fill(text)
@@ -5333,6 +5352,11 @@ def _run_turn(tid, mid, user, text):
         if not getattr(turn, "att_kinds", None):
             from . import chat_capture as facts
             cid = member_context.FOR_CLIENT.get()
+            from . import chat_guards
+            proof_route = chat_guards.testimonial_router(text,tid,user)
+            if proof_route:
+                chat_guards.t_no_fake_testimonial(turn,1,proof_route[0]["calls"][0],user)
+                return turn.finish()
             goal = facts.GOAL.match(text)
             if goal and not cid and not member_context.PRIVATE_TURN.get() and facts.eligible(text):
                 text = "Remember: my " + goal[1] + " is to " + goal[2]
@@ -5351,6 +5375,9 @@ def _run_turn(tid, mid, user, text):
                         if not facts.TASK.search(text) and "?" not in text and set(saved).intersection(facts.CORE):
                             turn.say(("Saved to this client. " if cid else "Saved to your memory. ") + " · ".join(saved.values()), pace=False)
                             return turn.finish()
+                if facts.statement(text):
+                    turn.say("I can use this update here, but I couldn't confirm it was saved.", pace=False)
+                    return turn.finish()
             if not scope and not getattr(turn, "discard_context", False):
                 from . import short_advice
                 if short_advice.REQUEST.search(text) or re.search(r"(?i)%|scale|increase|double|raise", text):
@@ -5360,7 +5387,7 @@ def _run_turn(tid, mid, user, text):
                         t_coach(turn,1,{"question":text,"diagnostic":True},user)
                         return turn.finish()
                     advice = short_advice.answer(text, previous, {} if cid else facts.current(user["username"])) if (
-                        not llm.available() or short_advice.REQUEST.search(text)) else None
+                        not llm.available()) else None
                     if advice:
                         turn.say(advice, pace=False)
                         return turn.finish()
@@ -5393,6 +5420,20 @@ def _run_turn(tid, mid, user, text):
             note = re.fullmatch(r"(?is)\s*add (?:a )?(?:note|fact|preference)(?: that|:)?\s+(.+)", text)
             if note and _memory_turn(turn, "Remember: " + note[1], user):
                 return turn.finish()
+            from . import write_ask
+            inline = turn.reply_preferences.get("inline")
+            pieces = write_ask.short_ask(text)
+            if (pieces or inline) and not REMEMBER.match(text) and not intent_guard.route(text) and not URL.search(text):
+                if _th.answer_live(turn,tid,user,raw) or _th.answer_actions(turn,user,raw): return turn.finish()
+                if pieces:
+                    response, how = plan(text,tid,user)
+                    call = next((item for item in response.get("calls",[]) if item["tool"]=="coach"), None)
+                else:
+                    call, how = {"tool":"coach","question":text}, "inline"
+                if call:
+                    turn.emit({"t":"plan","how":how,"tools":["coach"]})
+                    t_coach(turn,1,call,user)
+                    return turn.finish()
             if intent_gate.inline(text, user) and not REMEMBER.match(text) and not intent_guard.route(text):
                 call = intent_gate.plan(text)["calls"][0]
                 turn.emit({"t": "plan", "how": "inline", "tools": [call["tool"]]})

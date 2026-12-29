@@ -329,6 +329,8 @@ def chat(X):
         if res["platforms"] and all(p["status"] == "disconnected" for p in res["platforms"]) and turn_evidence.advice(text, disconnected=True):
             turn.say("No ad account is connected. This advice uses your brief.\n\n")
             return agent.t_coach(turn, sid, {"question": text}, user)
+        if not res["findings"] and res["platforms"] and all(p["status"] == "disconnected" for p in res["platforms"]):
+            res["headline"] = "No ad account is connected. There are no live results to assess."
         turn.emit({"t": "card", "kind": "ads_analysis", "run": _card(res)})
         for r in res["platforms"]:
             if r["status"] in ("reconnect", "disconnected") or (r["mode"] == "practice" and not r["connected"]):

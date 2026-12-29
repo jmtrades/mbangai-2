@@ -72,6 +72,9 @@ _QUOTED = re.compile(r"[\"“”«„]([^\"“”«»„\n]{4,160})[\"”“»]"
 def short_ask(text):
     """asked_count() when the pieces are one line each (hooks, headlines, captions), else None: the reply is those lines and nothing else."""
     from .short_advice import REQUEST
+    if not text: return None
+    pieces = re.search(r"(?i)\b(?:écris|ecris|donne|propose|rédige|escríbeme|escribe|dame|schreibe?|gib)(?:[- ]moi| mir)?\s+(10|[1-9])\s+(?:\w+ ){0,2}(accroches?|ganchos?|hooks?)\b",text)
+    if pieces: return int(pieces[1]), pieces[2], "hook"
     cold = REQUEST.search(text)
     if cold and "cold" in cold[2].casefold() and not re.search(r"(?i)playbook|sequence", text):
         return int(cold[1]), cold[3], "opener" if cold[3].lower()=="openers" else cold[3][:-1]
@@ -95,9 +98,9 @@ def _runs(text):
     return runs
 
 
-def only_pieces(text, asked):
+def only_pieces(text, asked, *, order=None):
     """`text` cut down to the one-line pieces they asked for, numbered, one per line. Unchanged when it does not hold that many."""
-    want = short_ask(asked)
+    want = order or short_ask(asked)
     if not want or not isinstance(text, str): return text
     n = want[0]; runs = [r for r in _runs(text) if len(r) >= n and sum(len(x) for x in r) / len(r) <= 160]
     if not runs: return text

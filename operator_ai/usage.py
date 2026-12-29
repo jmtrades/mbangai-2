@@ -359,7 +359,10 @@ def _settle_one(box, what):
     if full > cap > 0:
         qty = max(1, int(tok * cap / full))
         # fix-all P0-9: the over-cap diagnostics go to the owner's audit record only, never into the member's ledger row
-        try: db.audit("system", "answer_over_cap", str(box.get("ref") or ""),
+        try:
+            if not box.get("over_cap_logged") and round(full - cap, 2) > 0:
+                box["over_cap_logged"] = True
+                db.audit("system", "answer_over_cap", str(box.get("ref") or ""),
                       f"over_cap: {what} run={box.get('ref') or '-'} tokens={tok} calls={box.get('calls')} full={round(full, 2)} cap={cap} absorbed={round(full - cap, 2):g}")
         except Exception: _sw.note("usage._settle_one")
     if box.get("cut_short"):   # retest 29b01706 (A15): output cut short -> half price, said on the ledger row

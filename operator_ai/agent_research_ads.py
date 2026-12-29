@@ -13,6 +13,11 @@ MAKE = re.compile(r"\b(?:make|create|build|generate|write|produce|design|run|lau
 NOT_ASK = re.compile(r"\b(?:don'?t|do not|never|without)\s+(?:research|make|run|launch)\b", re.I)
 
 def fast(text, tid, user):
+    from . import question_gate as advice_gate
+    # Requests to identify actual ads running in a market name the asset
+    # itself. Questions about using the library or writing hooks are advice.
+    lookup = re.match(r"(?i)^\s*(?:what|which) ads are (?:running|working|performing) (?:for|in)\s+\S+", text or "")
+    if not lookup and advice_gate.conceptual(text): return None
     try:
         from . import ad_replicate as _rp
         hit = _rp.route(text)
@@ -34,7 +39,7 @@ def _niche_offer(user, text):
     if m and not re.search(r"^(?:my|me|this|it|ads?|meta|facebook|tiktok|what)\b", m.group(1), re.I): niche = m.group(1).strip()
     offer = str(prof.get("offer") or prof.get("offer_name") or "").strip()
     country = "US" if re.search(r"\b(?:us|usa|united states|america)\b", text or "", re.I) else "GB"
-    return niche or "business coach", offer or "the programme", country, prof
+    return niche or "business coach", offer or "your offer", country, prof
 
 def _pub(w):
     st = w.get("structure") or {}
@@ -124,7 +129,7 @@ def t_research_ads(turn, sid, c, user):
     if member_context.FOR_CLIENT.get() and not (saved["offer"] and (saved["avatar"] or saved["niche"])):
         turn.say("Confirm the offer and audience in My clients before rendering this ad. The research remains available.")
         return {"tool": "research_ads", "status": "needs_brief", "final": True}
-    if offer == "the programme" or (not cp.get("ai") and not any(saved[x] for x in ("mechanism", "messaging", "pain", "deliverables"))):
+    if offer == "your offer" or (not cp.get("ai") and not any(saved[x] for x in ("mechanism", "messaging", "pain", "deliverables"))):
         turn.say("The research is ready. Before rendering, save the offer and one detail we can show, such as the method or what buyers receive.")
         return {"tool": "research_ads", "status": "needs_brief", "final": True}
     from . import usage

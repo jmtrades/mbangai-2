@@ -7,4 +7,4 @@ def test_own_tenant_name_survives_scrub():
     t = f"k{uuid.uuid4().hex[:8]}"; tenancy.provision(t, "MBANG-TEST Clinic", "client", owner_username=f"{t}@example.invalid", owner_password="correct-horse-battery-1")
     with tenancy.use(t):
         out = A.client_scrub_text('{"display": "MBANG-TEST Clinic", "x": "MBang said hi"}', prog=False)
-    assert '"MBANG-TEST Clinic"' in out and "the programme said hi" in out
+    assert '"MBANG-TEST Clinic"' in out and "the team said hi" in out

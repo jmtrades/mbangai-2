@@ -205,6 +205,13 @@ def clean_rewrite(text, asset, profile=None):
     """A reviewer fix / rewrite: no tics, no [placeholders], no invented stories, scenarios, results, guarantees or scarcity
     (the member's own draft counts as their words, so lines they wrote are kept)."""
     if not text or not isinstance(text, str): return text
+    from . import claim_check
+    known = known_text(asset,profile)
+    text = keep_currency(text, asset)  # restore supplied amounts before checking word-number claims
+    parts = re.split(r"(?<=[.!?])\s+|\n", text)
+    text = "\n".join(p for p in parts if p.casefold() in known.casefold() or not re.search(
+        r"(?i)\b(?:I (?:installed|added|went from|started|grew|scaled)|now book(?:ing)?)\b.*\b(?:calls?|bookings?|leads?|sales|clients?|revenue)\b", p))
+    text = claim_check.generated(text,known,profile)
     t = keep_currency(scenarios(placeholders(TIC.sub(" ", text), profile), asset), asset)
     try:
         from . import output_guard
@@ -231,7 +238,16 @@ def clean_copy(text, asset, profile=None):
         t = gen_guard.drop_new_numbers(t, (asset or "") + " " + _flat(profile or {}))
     except Exception:
         pass
-    return re.sub(r"[ \t]{2,}", " ", t).strip()
+    t = re.sub(r"(?i)(?<!^)[ \t]+(?=(?:Hook|Primary text|Burned-in captions|Headline|CTA):)", "\n", t)
+    lines = []
+    for line in t.splitlines():
+        line = line.strip()
+        for left,right in (("“","”"),("‘","’"),('"','"'),("'","'")):
+            if line.count(left) != line.count(right) or (left == right and line.count(left)%2):
+                line = re.sub(r"(?<!\w)" + re.escape(left) + "|" + re.escape(right) + r"(?!\w)", "",line)
+        if line.strip() and not re.fullmatch(r"(?i)(?:Hook|Primary text|Burned-in captions|Headline|CTA):", line.strip()):
+            lines.append(line.strip())
+    return "\n".join(lines)
 
 
 # addendum c87a9f85 E-09: a review quoted "I'm the workspace owner from E2E Test Coaching Co", a line that was in neither the Loom nor the

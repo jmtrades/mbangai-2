@@ -26,6 +26,7 @@ def _call(tool, **kw): return {"action": "tools", "say": "", "calls": [{"tool": 
 def fast(text, tid, user):
     t = (text or "").strip(); un = _uname(user)
     if not t or not un or len(t) > 240 or "[Attached " in t: return None
+    if _client(tid,user): return None
     try:
         from . import member_style as MS
         if MS.enabled() and len(t) <= 160 and RULE_FRAME.search(t) and not ASKS.search(t):
@@ -45,8 +46,22 @@ def fast(text, tid, user):
     return None
 
 
+def _client(tid, user):
+    from . import member_context
+    return member_context.FOR_CLIENT.get() or (tid and _agent().for_client(tid, user))
+
+
+def _client_note(turn,user,cid,note,tool):
+    from . import client_memory
+    client_memory.add_note(user,cid,note)
+    turn.say("Saved in this client's notes.")
+    return {"tool":tool,"final":True}
+
+
 def t_style_ack(turn, sid, c, user):
     from . import member_style as MS
+    cid = _client(getattr(turn,"tid",None),user)
+    if cid: return _client_note(turn,user,cid,c.get("target"),"style_ack")
     said = MS.describe(MS.read([(0, str(c.get("target") or ""))]))
     what = "; ".join(d["text"][0].lower() + d["text"][1:] if not d["text"].startswith(("Tone", "British", "American")) else d["text"] for d in said) or "that"
     turn.say(f"Got it: {what}. I'll follow that in everything I write and design for you from now on. You can see it, change it or remove it on the Memory page.")
@@ -55,6 +70,8 @@ def t_style_ack(turn, sid, c, user):
 
 def t_goal_set(turn, sid, c, user):
     un = _uname(user); goal = re.sub(r"\s+", " ", str(c.get("goal") or "")).strip()[:160]
+    cid = _client(getattr(turn,"tid",None),user)
+    if cid: return _client_note(turn,user,cid,"90-day goal: "+goal,"goal_set")
     from . import whose_fact
     if not whose_fact.typed(un, getattr(turn, "tid", None), goal, getattr(turn, "raw_text", None) or getattr(turn, "user_text", "")):   # A6.1: only figures the member typed, about their own business
         turn.say("I haven't saved that as your goal, because the figure didn't come from you or belongs to a client. What's your own 90-day goal, in clients or revenue?"); return {"tool": "goal_set", "final": True}

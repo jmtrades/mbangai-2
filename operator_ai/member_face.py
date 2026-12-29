@@ -21,6 +21,10 @@ def _sop(m):
 # Product critiques can quote the member's own missing terms verbatim.
 _PRODUCT = re.compile(r"\bprogramme(s?)\b(?!\s+(?:doesn['’]t|does not|lacks?)\b)", re.I)
 _RULES = (
+    (re.compile(r"(?i)\[(?:[ESX]\d+|method|framework[^\]\n]*|personali[sz]ed outreach framework)\]"), ""),
+    (re.compile(r"(?i)\(the (?:course['’]s|approach) figure,? in US dollars\)|\bthe approach figure\b"), "an illustrative example"),
+    (re.compile(r"(?im)\b(?:internal note(?: \(not in the message\))?:|retention measured at peak sustained|permission-based transition used verbatim|kept all other exact phrasing)[^\n]*"), ""),
+    (re.compile(r"(?i),?\s*\b(?:per rules|as instructed by rules)\b"), ""),
     (re.compile(r"(?i)\[(?:cut:|rewrite\b|claim removed)[^\]\n]*\]"), "(add your real result)"),
     (re.compile(r"(?i)\[(?:SCORE|PROPOSED SLOTS|LEAD|TARGET|SOURCE|[EX]\d+)\]"), ""),
     (re.compile(r"(?i)\b(?:per the SOP|the SOP rule)\b"), "the guidelines"),
@@ -43,6 +47,7 @@ _RULES = (
     # "your SOP" is their own document, so it becomes "your process"; "the SOP" never reads "the the method" (v6 P1-14)
     (re.compile(r"(?:\b(\w[\w'\u2019-]*)([ \t]+))?(?:[Tt]he[ \t]+)?(?<![\w/-])SOP(s?)\b(?!\s*=)"), lambda m: _sop(m)),
     # A course citation ("lesson 4", "module 2", "course lesson"), not the ordinary words in "the lesson I learned".
+    (re.compile(r"\s*\([^()\n]{1,60}\s+(?:lesson|module)(?:\s+#?\d+)?\)", re.I), ""),
     (re.compile(r"\b(?:course\s+)?(?:modules?|lessons?)\s+#?\d+\b", re.I), "the material"),
     (re.compile(r"\b(?:course|programme)\s+(?:modules?|lessons?)\b", re.I), "the material"),
     (re.compile(r"\s*\((?:as\s+)?cited[^)\n]{0,60}\)|\s*,?\s*\bas\s+cited\s+(?:above|below|in\s+[^.,;\n]{1,60})", re.I), ""),
@@ -70,7 +75,7 @@ def for_member(user=None):
     return True
 
 _CHAT_VENDOR = re.compile(
-    r"\b(?:higgsfield|kling|claude|(?:chat)?gpt|grok|anthropic|openai|xai)(?:[- ]?\d+(?:\.\d+)*)?\b", re.I)
+    r"\b(?:higgsfield|kling|claude|(?:chat)?gpt|grok|anthropic|openai|xai|ffmpeg)(?:[- ]?\d+(?:\.\d+)*)?\b", re.I)
 
 
 def subjects(text):
@@ -225,15 +230,18 @@ def presentation(value, *, public_subjects=(), revision_history=False, reply=Fal
     return assistant_text(attribution.no_lessons_text(s), public_subjects=public_subjects)
 
 
-_DISPLAY_FIELDS = frozenset("text message status_text label title summary hint fallback_label subtitle error detail note reason description markdown body preview feedback member_text member_message display_name title_text answer reply what needs instructions content tooltip explanation subject gist caption request instruction stage feature source confirmation delivery fix live_note".split())
+_DISPLAY_FIELDS = frozenset("setter_script pre_call_brief followups rewrite issues criteria issue after before top_fixes diagnosis bottleneck launch_plan hook headline primary_text run_of_show notes script video_script line filename draft drafts reason recommendations feedback text message status_text label title summary hint fallback_label subtitle error detail note reason description markdown body preview feedback member_text member_message display_name title_text answer reply what needs instructions content tooltip explanation subject gist caption request instruction stage feature source confirmation delivery fix live_note".split())
 
-def displayed(value,key=""):
+def displayed(value,key="", *, historical=False):
     """Redact generated prose only. Never translate the keys used for connectors and callbacks."""
     if isinstance(value, list):
-        return [displayed(x,key) for x in value if not (isinstance(x,dict) and x.get("kind")=="sources")]
+        return [displayed(x,key,historical=historical) for x in value if not (isinstance(x,dict) and x.get("kind")=="sources")]
     if isinstance(value,dict):
-        if value.get("role")=="user": return value
-        out = {k:displayed(v,k) for k,v in value.items() if k not in ("method_cites","related_lessons","sources_note")}
+        if value.get("role")=="user" and "text" in value: return value
+        if isinstance(value.get("video_script"),dict) and value["video_script"].get("beats"):
+            from .creative_brief import checked_script
+            value = {**value, "video_script": checked_script(value["video_script"])}
+        out = {k:displayed(v,k,historical=historical) for k,v in value.items() if k not in ("target_internal","method_cites","related_lessons","sources_note")}
         if key == "versions" and {"instruction", "at", "by", "body"} <= value.keys():
             out["body"] = presentation(value["body"], revision_history=True)
         if isinstance(value.get("estimate"),dict) and isinstance(value.get("plan"),dict) and "shots" in value["plan"] and "jobs" in value:
@@ -260,8 +268,11 @@ def displayed(value,key=""):
             out["title"] = presentation(title, public_subjects=subjects(title))
         return out
     if isinstance(value,str) and key in _DISPLAY_FIELDS and not value.startswith(("https://","http://","data:")):
+        # Standalone headings and form labels aren't email signatures.
+        if key in ("title", "label", "subtitle", "display_name") and re.fullmatch(r"(?i)(?:your business|our team)",value.strip()):
+            return value
         return presentation(value)
-    return value
+    return _legacy_field(value, key) if historical else value
 
 
 def clean_draft(value, evidence="", *, video=False):
@@ -278,3 +289,44 @@ def clean_draft(value, evidence="", *, video=False):
     def unsupported(match):
         return match[0] if match[1].casefold() in evidence.casefold() else ""
     return re.sub(r"(?i)(?:^|(?<=[.!?\n]))[^.!?\n]*?(\b\d+%\s+of\s+[^.!?\n]+)[.!?]?",unsupported,text).strip()
+
+
+# Machine fields are used in callbacks, file requests, or user input. Scrub
+# historical free-form fields as well as today's named presentation fields.
+_MACHINE = frozenset("id key connector slug url href link path type kind mode status code provider channel platform username email phone token nonce hash role tool action agent model source_id ref mime data base64".split())
+_VISIBLE = re.compile(r"(?i)\b(?:programmes?|sops?|lessons?|modules?|internal note|per rules|kept all other exact phrasing)\b|\[(?:[esx]\d+|score|method|cut:|rewrite|claim removed|framework|personali[sz]ed outreach framework)")
+
+
+def scrub_run_output(value, key=""):
+    """One traversal, including legacy prose without losing verified public subjects."""
+    return displayed(value, key, historical=True)
+
+
+def _legacy_field(value, key):
+    from .member_surface import USER_KEYS
+    if (not isinstance(value,str) or key in USER_KEYS or key in _MACHINE or key.endswith(("_id","_url","_path","_key"))
+            or value.startswith(("https://","http://","data:","/","#/"))):
+        return value
+    if _VISIBLE.search(value) or _CHAT_VENDOR.search(value):
+        from . import attribution
+        return assistant_text(attribution.no_ref_marks(value))
+    return value
+
+
+def public_html(doc):
+    """Clean text nodes only, preserving markup, link targets, CSS and scripts."""
+    import html
+    def clean(match):
+        node = match["text"]
+        if not node: return match[0]
+        plain = html.unescape(node)
+        clean = assistant_text(plain)
+        return node if clean == plain else html.escape(clean, quote=False)
+    return re.sub(r"(?is)<!--.*?-->|<(script|style)\b[^>]*>.*?</\1\s*>|<(?:[^>\"']|\"[^\"]*\"|'[^']*')*>|(?P<text>[^<]+)",clean,doc)
+
+
+def diagnostic_view(value):
+    if isinstance(value,list): return [diagnostic_view(v) for v in value]
+    if not isinstance(value,dict): return value
+    private = {"file","line","quote","doc_id","authorship","evidence","sources","source","citations","refs","rel","path","lesson","title_source"}
+    return {k:diagnostic_view(v) for k,v in value.items() if k not in private and not k.endswith("cite")}

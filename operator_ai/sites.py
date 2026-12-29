@@ -618,6 +618,8 @@ def _pay_href(c, act):
     return cta_dest.clean(nxt) or cta_dest.html_href(checkout=c.get("pay_url"), fallback="#cta-form")
 
 def render(kind, page, c, act):
+    from . import member_face
+    c = member_face.scrub_run_output(c)
     """act(page) -> URL of another page / the form post target (differs between the hosted preview and the zip)."""
     c = page_copy(kind, c)
     if page == "optin":   # build1: the funnel's first step, a short opt-in (name + email) that opens the VSL / sales page
@@ -1530,6 +1532,10 @@ def site_page(slug: str, page: str, request: Request, e: str = ""):
         if page == "watch": return RedirectResponse(f"/s/{slug}/landing" + (f"?{request.url.query}" if request.url.query else ""), status_code=308)
         if page == "landing": page = "watch"
     resp = _site_page(slug, page, request, e)
+    if isinstance(resp, HTMLResponse) and resp.status_code == 200:
+        from . import member_face
+        resp.body = member_face.public_html(resp.body.decode("utf-8")).encode()
+        resp.headers["content-length"] = str(len(resp.body))
     try:
         if isinstance(resp, HTMLResponse) and resp.status_code == 200:
             from . import copy_gate

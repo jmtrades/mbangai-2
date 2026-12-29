@@ -131,7 +131,7 @@ def pack(user, client_id=None, action="book_call"):
     else:
         hooks = _hooks(p, member)
     top = next((a for a in ads if a["pack_checks"]["ok"] and a["ok"]), ads[0])
-    script = CB.script_for(top, seconds=60)
+    script = CB.script_for(top, seconds=60, evidence=member)
     static = {"sizes": ["1080x1080", "1080x1350", "1080x1920"], "headline": top["hook"], "sub": top["cta"],
               "palette": {k: kit.get(k) for k in ("accent", "accent2", "ink")}, "name": kit.get("name") or "",
               "images": "Use your own photos of the work (upload them in Brand kit); none are made up."}

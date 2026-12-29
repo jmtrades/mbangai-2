@@ -7,7 +7,7 @@ import { api, type Me } from "@/lib/api";
 import { Card, CardHeader, Demo, ErrorBox, LoadingOrSlow, PageHeader, Stat, useAsync } from "@/components/ui";
 import { ReplyChecks } from "@/components/OwnerReplyChecks";
 import { ReplyReports } from "@/components/OwnerReplyReports";
-import { TestTag, useShowTest } from "@/components/TestFilter";
+import { TestTag } from "@/components/TestFilter";
 import { cn } from "@/lib/utils";
 
 type Money = Record<string, number>;
@@ -234,7 +234,7 @@ function MemberDetail({ tid }: { tid: string }) {
 
 export default function OwnerInsights(_: { me: Me; go: (k: string) => void }) {
   const tid = useParam("m");
-  const [showTest, setShowTest] = useShowTest(); const inc = showTest ? 1 : 0;
+  const [showTest, setShowTest] = React.useState(false); const inc = showTest ? 1 : 0;
   const s = useAsync(() => api<Summary>(`/api/owner/insights?include_test=${inc}`), [inc]);
   if (tid) return <MemberDetail tid={tid} />;
   const toggle = (
@@ -300,7 +300,7 @@ function Overview({ d }: { d: Summary }) {
           <CardHeader title="Do they come back" subtitle={`${n(d.retention.cohort)} members signed up in the last 60 days.`} />
           <div className="grid grid-cols-2 gap-6 sm:grid-cols-4" data-testid="insights-retention">
             {d.retention.returns.map((r) => <Stat key={r.day} label={`${r.label} return (${n(r.returned)} of ${n(r.eligible)})`} value={r.eligible ? `${r.pct}%` : "no one yet"} />)}
-            <Stat label={`Made a first build (${n(d.retention.first_build.members)} of ${n(d.retention.first_build.of)})`} value={`${d.retention.first_build.pct}%`} />
+            <Stat label={`First build among sign-ups in the last 60 days (${n(d.retention.first_build.members)} of ${n(d.retention.first_build.of)})`} value={`${d.retention.first_build.pct}%`} />
           </div>
           <p className="mt-4 text-[13px] text-muted-foreground" data-testid="insights-first-build">
             {d.retention.first_build.median_hours === null ? "No first builds in this group yet." : `Typical time from sign-up to the first build: ${d.retention.first_build.median_hours} hours. ${n(d.retention.first_build.within_first_hour)} did it within their first hour.`}

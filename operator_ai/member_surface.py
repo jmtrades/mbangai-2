@@ -53,7 +53,10 @@ _RULES = [
 # C-06 / R-1: the member's OWN data is never rewritten. Values under these keys are what the member typed (or imported), and any of the
 # member's stored values that the rules would touch are masked inside server text, so "Sam Haynes" stays "Sam Haynes" everywhere.
 USER_KEYS = frozenset(("display", "name", "business", "business_name", "username", "email", "first_name", "last_name", "full_name",
-                       "company", "phone", "website"))   # identity fields only; other stored values are protected via own_values()
+                       "company", "phone", "website", "user"))   # client profile sections split user notes from web results
+# Editable form answers must round-trip verbatim. Field descriptions and other
+# generated prose in the same response still go through both presentation passes.
+_FORM_INPUT = {"/api/profile": "data", "/api/tenant/onboard": "answers"}
 TRIGGER = re.compile(r"Grok|xAI|Haynes|Kajabi|MOCK|Jeremy|High ?Level|GHL", re.I)
 
 
@@ -91,13 +94,24 @@ def _rename(k):
 def _clean(obj, prot, key):
     if isinstance(obj, str):
         if key in USER_KEYS: return obj
-        return _VALUE.get(obj) or text(obj, prot)
+        if obj in _VALUE: return _VALUE[obj]
+        # Internal judgement IDs are hidden in the member Autopilot view.
+        if obj.startswith("ap.j."): return text(obj, prot)
+        if key in ("id", "key", "channel", "connector", "url", "href", "link", "path") or (
+                key and key.endswith(("_id", "_url", "_path", "_key"))):
+            return obj
+        if obj.startswith(("https://", "http://", "data:", "/", "#/")) and not re.search(r"\s", obj):
+            return obj
+        return text(obj, prot)
     if isinstance(obj, list): return [_clean(x, prot, key) for x in obj]
     if isinstance(obj, dict):
         out = {}
         for k, v in obj.items():
             if isinstance(k, str) and DROP_KEY.match(k): continue
             if isinstance(v, str) and _SWITCH.match(v): continue
+            if obj.get("role") == "user" and k == "text":
+                out[k] = v
+                continue
             out[_rename(k) if isinstance(k, str) else k] = _clean(v, prot, k)
         return out
     return obj
@@ -188,7 +202,7 @@ async def middleware(request, call_next):
     path = request.url.path
     if not path.startswith("/api/"): return r
     member = _member()
-    display = re.match(r"^/api/(?:(?:assistant|mbang)/agent/(?:threads|shared|memory)|mbang/(?:exec|deliverables|agent/library|creatives/jobs|agent/cuts)|connectors|connections|autodial|office/rules|home|momentum|growth|calendar|weekly|live/weekly|reports|tenant/billing|support/chat|owner/support/chat|approvals|queue|settings|credits/summary|billing|creative-cuts)(?:/|$)",path)
+    display = member or not re.match(r"^/api/(?:owner/(?!support/chat)|ops/|evals(?:/|$)|corpus(?:/|$))",path)
     # Raw, owner-only diagnostic reads retain connector evidence on the legacy API.
     # The UI uses /api/assistant in every workspace. Streams and shared views are always filtered.
     if (not member and request.scope.get("staff_message") and not request.scope.get("workspace_ui") and request.method=="GET"
@@ -204,6 +218,8 @@ async def middleware(request, call_next):
     if ct.startswith("application/json"):
         try:
             parsed = json.loads(body or b"null")
+            input_key = _FORM_INPUT.get(path) if member and isinstance(parsed, dict) else None
+            inputs = {input_key: parsed.pop(input_key)} if input_key and input_key in parsed else {}
             if display:
                 from .member_face import displayed
                 # Old clients consume the fixed identity disclosure verbatim. A member reads the clean line on every route (B9).
@@ -214,12 +230,26 @@ async def middleware(request, call_next):
                               and re.fullmatch(r"/api/mbang/agent/threads/\d+/messages/\d+",path)
                               and isinstance(parsed,dict) and parsed.get("role")=="assistant"
                               and str(parsed.get("text","")).startswith(PROGRAMME_DISCLOSURE))
-                parsed = displayed(parsed)
+                if member or re.match(r"^/api/(?:runs|queue|inbox|studio/runs|workspace/runs|(?:assistant|mbang)/(?:creatives|deliverables|agent/threads))(?:/|$)", path):
+                    from .member_face import scrub_run_output
+                    parsed = scrub_run_output(parsed)
+                else:
+                    original = parsed
+                    parsed = displayed(parsed)
+                    # Keep exact connector names in the protected operator login
+                    # inventory. All other fields still go through presentation.
+                    if not member and path == "/api/live/summary" and request.method == "GET" and r.status_code == 200:
+                        for row, source in zip(parsed.get("logins", []), original.get("logins", [])):
+                            if "feature" in source:
+                                row["feature"] = source["feature"]
                 if disclosure:
                     public = displayed(PROGRAMME_DISCLOSURE,"text")
                     parsed["text"] = PROGRAMME_DISCLOSURE + parsed["text"][len(public):]
-            out = json.dumps(clean(parsed, protect=prot) if member else parsed).encode()
+            if member: parsed = clean(parsed, protect=prot)
+            if inputs: parsed.update(inputs)
+            out = json.dumps(parsed).encode()
         except ValueError: out = text(raw, sorted(prot, key=len, reverse=True)).encode()
     else:
-        out = text(raw, sorted(prot, key=len, reverse=True)).encode()
+        from .member_face import assistant_text
+        out = assistant_text(text(raw, sorted(prot, key=len, reverse=True))).encode()
     return rebuilt(r, out)

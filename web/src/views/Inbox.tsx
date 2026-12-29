@@ -54,7 +54,7 @@ export default function Inbox({ me, go }: { me: Me; go: (k: string) => void }) {
             <CardHeader title={ch ? `${chLabel}: going live` : "Going live"} subtitle="A channel sends for real only when it is connected, live sending is switched on, and you approve each message." />
             <ul className="grid gap-2 text-[12.5px]">{live.map(([k, v]) => <li key={k} className="grid gap-1 border-b border-border pb-2 last:border-0">
               <span className="flex justify-between"><span>{v.label}</span><Badge tone={v.live ? "ok" : "neutral"}>{v.live ? "live" : "practice"}</Badge></span>
-              {!v.live && <GoLive>{v.reasons.join("; ")}</GoLive>}</li>)}</ul>
+              {!v.live && <GoLive>{v.reasons.map(reason => reason.trim().replace(/\.$/, "")).join(". ")}</GoLive>}</li>)}</ul>
           </Card>
         </div>
       </div>
@@ -125,7 +125,7 @@ function WhatsAppSim({ onSent, canMembers }: { onSent: () => void; canMembers: b
   const link = async () => { setErr(undefined); try { const c = (await api<{ code: string }>("/api/channels/whatsapp/link", { username: who || undefined })).code; await send(`START ${c}`); setOk(`Linked with START ${c}. Now send a question.`); } catch (e) { setErr(e); } };
   return (
     <Card>
-      <CardHeader title="WhatsApp simulator" subtitle="Builds a signed WhatsApp Cloud API webhook and runs the real handler. Members link with START CODE from Channels." />
+      <CardHeader title="WhatsApp simulator" subtitle="Preview how replies and approvals work with a test WhatsApp message." />
       <div className="grid gap-2">
         <Field label="From (fictional ranges only)"><Input value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
         <div className="flex flex-wrap items-center gap-2"><Select aria-label="Member to link" value={who} onChange={(e) => setWho(e.target.value)} className="h-8 w-auto max-w-[200px]"><option value="">Me</option>{(members.data ?? []).slice(0, 50).map((m) => <option key={m.username} value={m.username}>{m.display}</option>)}</Select>

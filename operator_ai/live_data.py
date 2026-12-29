@@ -131,7 +131,7 @@ def diagnostic(ps=None):
     from . import diagnostic as dg
     f = funnel(ps)
     a = dg.analyse({"outbound": {k: f[k] for k in ("sent", "opened", "quality_conversation", "link_sent", "booked", "showed", "closed")} | {"channel": "cold"}})
-    a["funnel"] = f; a["source"] = "lead tracker + send log (real); benchmarks and citations from the programme's own material"
+    a["funnel"] = f; a["source"] = "lead tracker + send log (real); built-in benchmarks"
     return a
 
 def lead_rescue(ps=None, profile=None, queue_dms=False, by="owner"):
@@ -184,7 +184,7 @@ def setter_audit(ps=None):
     out["sends_per_day"] = [{"date": k, "sends": v, "cap": 5, "over_cap": v > 5} for k, v in sorted(daily.items()) if k]
     out["sends_by_account"] = sends_by_account()
     out["warnings_logged"] = sum(1 for r in _rows(SEND_LOG()) if _is_warning(r))
-    out["cap_note"] = "5 sends a day is the operator's own account-safety cap (outreach playbook), not a programme benchmark."
+    out["cap_note"] = "5 sends a day is the operator's own account-safety cap (outreach playbook), not a standard benchmark."
     return out
 
 SKOOL_NUM = ("members", "visitors_30d", "signups_30d", "conversion_pct", "engagement_pct", "src_direct", "src_skool", "src_facebook", "src_instagram")

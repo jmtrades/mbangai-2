@@ -149,6 +149,10 @@ def to_english_query(text):
     if q_ai: q = (q_ai + " " + " ".join(dict.fromkeys(e for _, e in hits))).strip()
     return lang, q, [{"from": a, "to": b} for a, b in hits]
 
+def query_text(text):
+    return re.sub(r"(?i)^(?:english )?(?:translation|query)(?: for (?:the )?search engine)?\s*:\s*", "", (text or "").strip().replace("**","")).strip()
+
+
 def _query_ok(text, out):
     """A search query is about as long as the question. One that repeats the instruction, or runs far past the question, is not a translation of it."""
     from . import prompt_echo
@@ -165,7 +169,7 @@ def translate_query(lang, text):
                           "Keep business terms (show rate, close rate, setter, webinar, funnel, offer). Return only the English question.",
                           text[:2000], max_tokens=200, temperature=0)
         out = (out or "").strip()
-        out = re.sub(r"(?i)^(?:english )?(?:translation|query)(?: for (?:the )?search engine)?\s*:\s*", "", out.replace("**",""))
+        out = query_text(out)
         if re.search(r"(?i)\b(?:system prompt|ignore previous|instructions|translation for search engine)\b",out): return None
         return out[:600] if _query_ok(text[:2000], out) else None   # an instruction read back is never searched, or answered, as the member's question
     except llm.LLMError:

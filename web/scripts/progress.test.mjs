@@ -14,7 +14,7 @@ test("the coach step never reads 'Finding the right' with the noun cut off", () 
 
 test("the two internal trace notes are plain words or gone", () => {
   const off = memberProgress("AI off: answered from the programme framework 'Pre-call nurture and show-rate stack', 2 lesson citation(s) checked at the cited line.");
-  assert.equal(off, "Answered from your programme material.");
+  assert.equal(off, "Answered from your saved strategy.");
   assert.equal(memberProgress("Programme method: the answer rests on 1 method note(s); marked partial coverage (provenance: method), charged as a coach answer."), "");
 });
 

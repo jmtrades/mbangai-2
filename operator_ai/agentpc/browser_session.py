@@ -1077,6 +1077,11 @@ class Manager:
                        key=f"inflight{inf['step']}", action_id=inf["action_id"], effect="unknown", source_seq=n)
 
     def _close(self, s):
+        from .. import notifications, swallowed
+        try:
+            _in_ctx(s, lambda: notifications.resolve_handoff(s.username,s.id))
+        except Exception as exc:
+            swallowed.note("browser_session.resolve_handoff",exc)
         d, s.driver = s.driver, None
         if d is not None:
             try: d.close()

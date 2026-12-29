@@ -89,6 +89,8 @@ def kind(text):
     """'booking' | 'website' | 'landing' | 'optin' | 'sales' | None for a chat message."""
     from . import intent_gate
     if intent_gate.inline(text): return None
+    if re.search(r"(?i)\b(?:put on|for|add to|use on)\s+(?:my|our|the)\s+(?:(?:sales|landing)\s+page|website)\b",text or "") and not re.search(r"(?i)\b(?:build|design|create)\s+(?:me\s+)?(?:a |my |our )?(?:sales page|landing page|website)\b",text or ""):
+        return None
     pk = page_kind(text)
     if pk: return pk
     from . import ask_shape

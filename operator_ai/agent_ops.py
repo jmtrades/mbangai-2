@@ -20,7 +20,8 @@ CRM = re.compile(r"\b(?:add|put|move|log|update|mark|stick|drop|enter|pop)\b[^.?
                  r"\b(?:move|mark)\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\s+(?:to|as)\s+(?:won|lost|booked|showed|qualified|nurture|closed)\b|"
                  r"\b(?:add|create)\s+(?:a\s+)?(?:new\s+)?(?:lead|contact|opportunity)\b(?!\s*[- ]?(?:magnets?|gen(?:eration)?|funnels?|forms?|ads?|pages?|capture|lists?|sequences?|nurture|campaigns?|scripts?|emails?))[^.?!\n]{0,40}\b(?:called|named|for)\b", re.I)   # fix3 #3: "create a lead magnet funnel for X" is a build, not a contact
 CADENCE = re.compile(r"\b(?:every|each|weekdays|schedule|recurring|set up|automate)\b|\bon (?:mon|tue|wed|thu|fri|sat|sun)\w*s\b|\bat \d{1,2}(?::\d{2})?\s*(?:am|pm)?\b", re.I)
-REPORT = re.compile(r"\b(?:report|recap|review of (?:my|the) (?:week|month))\b", re.I)
+REPORT = re.compile(r"\b(?:(?:(?:this|last) (?:week|month)['’]?s?|weekly|monthly|daily|performance|kpi|numbers|metrics|client)(?: client)? (?:report|recap)|(?:report|recap|review) of (?:my|our|the) (?:week|month|numbers|results|performance))\b", re.I)
+COPY = re.compile(r"\b(?:pitch|paragraph|bullets?|vsl|hooks?|emails?|scripts?|template|example|structure|how to|what makes)\b",re.I)
 REPORT_VERB = re.compile(r"^\s*(?:please\s+|can you\s+|could you\s+)?(?:give|send|show|write|make|build|pull|do|run|create|draft|get)\b|^\s*(?:my|the|this week'?s)\b", re.I)
 VIDEO_URL = re.compile(r"https?://(?:www\.)?(?:loom\.com/(?:share|embed)/\S+|(?:youtube\.com/(?:watch\?\S+|shorts/\S+)|youtu\.be/\S+)|vimeo\.com/\S+|\S+\.(?:mp4|mov|webm|m4a|mp3)(?:\?\S*)?)", re.I)
 REVIEWISH = re.compile(r"\b(?:review|score|critique|feedback|rate|tear|grade|break ?down|what'?s wrong|improve|check)\b", re.I)
@@ -36,7 +37,7 @@ def fast(text, tid, user):
     t = text or ""
     if "[Attached " in t or len(t) > 600: return None
     owner = user.get("role") in ("owner", "coach", "setter", "closer")
-    if GOAL.search(t) and len(t.split()) <= 40:
+    if GOAL.search(t) and "?" not in t and not re.search(r"(?i)\b(?:what should|how should|how do i|advice|tips|habits)\b",t) and len(t.split()) <= 40:
         return {"action": "tools", "say": "", "calls": [{"tool": "plan_goal"}]}, "fast"
     if owner and CRM.search(t) and not REPORT.search(t):
         return {"action": "tools", "say": "", "calls": [{"tool": "crm"}]}, "fast"
@@ -46,9 +47,9 @@ def fast(text, tid, user):
     embed = re.search(r"\b(?:add|embed|swap|replace|put|use|change)\b[^.?!\n]{0,30}\b(?:my |the |this |that )?(?:new )?(?:video|loom|vsl|link)\b", t, re.I) and not REVIEWISH.search(t)
     if um and not embed and (REVIEWISH.search(t) or len(re.sub(agent.URL, "", t).split()) < 6):   # fix5: 'add my video <link>' is a funnel embed, not a review
         return {"action": "tools", "say": "", "calls": [{"tool": "video_review", "url": um.group(0)}]}, "fast"
-    if CLIENT_REPORT.search(t) and not CADENCE.search(t) and len(t.split()) <= 60:   # A3: a report about one named client is answered from that client's own records, never by a free-writing planner
+    if not COPY.search(t) and CLIENT_REPORT.search(t) and not CADENCE.search(t) and len(t.split()) <= 60:   # A3: a report about one named client is answered from that client's own records, never by a free-writing planner
         return {"action": "tools", "say": "", "calls": [{"tool": "report_now"}]}, "fast"
-    if REPORT.search(t) and REPORT_VERB.search(t) and not CADENCE.search(t) and len(t.split()) <= 25 and not re.search(r"\bad(?:s| account)\b.*\breport\b|\bcall\b", t, re.I):
+    if not COPY.search(t) and REPORT.search(t) and REPORT_VERB.search(t) and not CADENCE.search(t) and len(t.split()) <= 25 and not re.search(r"\bad(?:s| account)\b.*\breport\b|\bcall\b", t, re.I):
         return {"action": "tools", "say": "", "calls": [{"tool": "report_now"}]}, "fast"
     return None
 

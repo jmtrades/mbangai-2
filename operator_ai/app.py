@@ -211,8 +211,9 @@ def client_tenant_for(tok):
 import re as _re
 _NAME_NET = [(_re.compile(r"(?<=/api/)mbang(?=[/?#\"]|$)"), "assistant"),   # links inside JSON keep working via the neutral /api/assistant alias
              (_re.compile(r'(?<=")mbang(?=")'), "assistant"),               # the AI-chat feature key in /api/me (web maps it back to ASK_FEATURE)
-             (_re.compile(r"\bm[\s-]?bang(?=_)", _re.I), "programme"),   # internal ids like mbang_ai (no word break before "_")
-             (_re.compile(r"\bM[\s-]?Bang(?:'s)?\b(?!\s+AI\b)", _re.I), "the programme"), (_re.compile(r"\b(?:Haynes|Fladlien|Devin)\b", _re.I), "the author"),   # addendum s.1: the product name "MBang AI" passes
+             (_re.compile(r"\bm[\s-]?bang(?=_)", _re.I), "workspace"),   # internal ids like mbang_ai (no word break before "_")
+             (_re.compile(r"\bM[\s-]?Bang(?:['’]s)?\b(?!\s+AI\b)(\s+(?:course|programme)\b)?", _re.I),
+              lambda m: "the training" if m[1] else "the team"), (_re.compile(r"\b(?:Haynes|Fladlien|Devin)\b", _re.I), "the author"),   # addendum s.1: the product name "MBang AI" passes
              (_re.compile(r"\b(?:course/transcripts|sops)/[\w.-]+\.(?:txt|md)\b"), "built-in guide"),
              (_re.compile(r"\bJunior's\b"), "the workspace owner's"), (_re.compile(r"\bJunior\b"), "the workspace owner")]
 _NET_HINTS = ("bang", "haynes", "fladlien", "devin", "transcripts/", "sops/", "junior")
@@ -441,6 +442,9 @@ from starlette.exceptions import HTTPException as _StarletteHTTP
 async def _http_error(request, exc):
     """Launch D6: a browser asking for a page that doesn't exist gets the branded 404; API and every other client keep FastAPI's JSON."""
     from . import public_site as _ps
+    if isinstance(exc.detail,str):
+        from . import member_face
+        exc.detail = member_face.assistant_text(exc.detail)
     if exc.status_code in (401, 403) and _ps.wants_browser_error(request) and request.url.path.startswith(("/api/owner/", "/owner")):
         return _ps.owner_area_page(exc.status_code)
     if exc.status_code in (401, 403) and _ps.wants_html(request):
@@ -1506,6 +1510,11 @@ def api_diag(p: dict = Body(...), u=Depends(R("diagnostic"))):
     if any(row.get("invalid") and row["key"] in ("close_rate","show_rate","ctr","optin_rate","webinar_show_rate","webinar_close_rate") for row in out["unknowns"]["stages"]):
         raise HTTPException(400, "A later count exceeds its starting count. Use the same group and dates for each step.")
     db.audit(u["username"], "diagnostic", "demo" if out["demo"] else "input", f"bottleneck={(out['bottleneck'] or {}).get('key')}")
+    from . import agent
+    if agent._member_facing(u) or u.get("role") != "owner":
+        from . import member_face, brand_rule
+        public = member_face.diagnostic_view(out)
+        return member_face.displayed(brand_rule.member_obj(public))
     return _with_sources(out)
 @app.post("/api/critique")
 def api_critique(p: dict = Body(...), u=Depends(R("critique"))):

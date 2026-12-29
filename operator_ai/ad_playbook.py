@@ -98,7 +98,8 @@ KINDS = {"cold_30": "Cold traffic, 30 seconds", "cold_60": "Cold traffic, 60 sec
 
 def script(d, kind="cold_60"):
     b = HL.brief_from(d); kind = kind if kind in KINDS else "cold_60"
-    top, aud, out, prob, mech, adv = b["topic"], b["audience"], b["outcome"], b["problem"], b["mechanism"], b["common_advice"]
+    from .sentence_copy import phrase
+    top, aud, out, prob, mech, adv = b["topic"], phrase(b["audience"]), phrase(b["outcome"]), b["problem"], b["mechanism"], b["common_advice"]
     cta = HL._clean(d.get("cta")) or "Tap the button below to book a call"
     proof = b["proof"]
     from . import creative_brief as CB

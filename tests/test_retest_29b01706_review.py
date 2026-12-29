@@ -36,7 +36,7 @@ def test_first_name_and_insert_placeholders_never_show():
     rw = "Hi [First Name], here's the plan. [Insert a real, verifiable result here]. Book here: [Booking Link]. Train 20 minutes [E2]."
     out = RG.clean_rewrite(rw, VSL, {})
     assert out.startswith("Hi there,") and "[First Name]" not in out and "Insert" not in out and "_(add" not in out
-    assert "your booking link" in out and "[E2]" in out
+    assert "your booking link" in out and "Train 20 minutes" in out and "[E2]" not in out
     assert "https://cal.example/dad" in RG.clean_rewrite("Book: [Booking Link]", VSL, {"booking_link": "https://cal.example/dad"})
 
 
@@ -51,7 +51,7 @@ def test_clean_review_covers_findings_verdict_and_deep_fixes():
     for bad in ("full-time", "kids", "_(add", "[First Name]", "real situation"):
         assert bad not in blob, bad
     assert out["criteria"][0]["issue"] == "Hook is weak." and [f["title"] for f in out["deep"]["fixes"]] == ["CTA"]
-    assert out["deep"]["next_moves"] == ["Film it this week."] and "[E1]" in out["top_fixes"][0]
+    assert out["deep"]["next_moves"] == ["Film it this week."] and "Name the 20 minutes" in out["top_fixes"][0] and "[E1]" not in out["top_fixes"][0]
 
 
 # ---- item 4/5: links are fetched, unfetchable links are never scored or charged --------------------------------------------

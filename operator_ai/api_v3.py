@@ -125,7 +125,19 @@ def profile(subject: str = "", u=Depends(R("profile"))):
     report = workers.get_profile(s)
     if s == u["username"]:
         from .chat_capture import current
-        remembered = {"avatar" if k=="audience" else k for k in current(s)}
+        import re
+        remembered = set()
+        for key, value in current(s).items():
+            field = {"audience":"avatar", "business":"business_name"}.get(key, key)
+            if field not in report["missing"]: continue
+            value = value.split(": ",1)[-1]
+            if field == "price":
+                amount = re.search(r"\d[\d,]*(?:\.\d+)?k?",value,re.I)
+                if not amount: continue
+                number = amount[0].replace(",","").lower()
+                value = str(float(number[:-1])*1000) if number.endswith("k") else number
+            report["data"][field] = value
+            remembered.add(field)
         report["missing"] = [k for k in report["missing"] if k not in remembered]
         report["filled"] = report["total"] - len(report["missing"])
     return {**report, "sections": [{"id": a, "title": b, "fields": [{"id": k, "label": l} for k, l in fs]} for a, b, fs in workers.PROFILE]}
@@ -250,7 +262,12 @@ def slack_simulate(p: dict = Body(...), u=Depends(R("channels"))):
 async def slack_events(request: Request):
     raw = await request.body()
     if not channels.slack_verify(request.headers.get("x-slack-request-timestamp"), raw, request.headers.get("x-slack-signature")): raise HTTPException(401)
-    return channels.slack_event(json.loads(raw or b"{}"))
+    try:
+        event = json.loads(raw)
+    except ValueError:
+        raise HTTPException(400) from None
+    if not isinstance(event, dict): raise HTTPException(400)
+    return channels.slack_event(event)
 @router.post("/api/mail/events/sendgrid")
 async def sendgrid_events(request: Request):
     from . import signup_mail

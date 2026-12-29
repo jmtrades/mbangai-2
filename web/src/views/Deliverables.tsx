@@ -28,6 +28,8 @@ export default function Deliverables({ go }: { me: Me; go: (k: string) => void }
   const load = React.useCallback(() => { const key = `${skill}|${q}`; latest.current = key; setErr(undefined); api<Lib>(`${ASK_API}/deliverables?collapse=1&for_client=${skill ? `&skill=${skill}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`).then((r) => { if (latest.current === key) setLib(r); }, setErr); }, [skill, q]);
   React.useEffect(() => { load(); }, [load]);
   const [doc, setDoc] = React.useState<Deliverable | null>(null);
+  const family = lib?.items.find(item => item.id === id || item.versions?.some(v => v.id === id));
+  const history = family?.versions?.length ? [family, ...family.versions] : [];
   const [docErr, setDocErr] = React.useState<unknown>();   // QA audit D12: one piece that fails to open never breaks the list behind it
   const loadDoc = React.useCallback(() => { setDoc(null); setDocErr(undefined); if (id) api<Deliverable>(`${ASK_API}/deliverables/${id}`).then(setDoc, setDocErr); }, [id]);
   React.useEffect(() => { loadDoc(); }, [loadDoc]);
@@ -39,7 +41,7 @@ export default function Deliverables({ go }: { me: Me; go: (k: string) => void }
       <button type="button" onClick={() => { location.hash = "/deliverables"; }} className="mb-8 inline-flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground"><ArrowLeft size={14} aria-hidden />All deliverables</button>
       {gone ? <Empty title="We can't find that piece of work" hint="It may have been deleted, or the link is wrong. Everything you still have is in your list."
           action={<Button variant="primary" onClick={() => { location.hash = "/deliverables"; }}>See all deliverables</Button>} />
-        : docErr !== undefined ? <ErrorBox error={docErr} onRetry={loadDoc} /> : !doc ? <div className="grid gap-3" aria-busy><p role="status" className="text-[14px] text-muted-foreground">Loading your work…</p><Skeleton className="h-10 w-2/3" /><Skeleton className="h-64" /></div> : <DeliverableDoc d={doc} go={go} onDelete={() => del(doc)} onNew={(nd) => { setDoc(nd); location.hash = `/deliverables?id=${nd.id}`; load(); }} />}
+        : docErr !== undefined ? <ErrorBox error={docErr} onRetry={loadDoc} /> : !doc ? <div className="grid gap-3" aria-busy><p role="status" className="text-[14px] text-muted-foreground">Loading your work…</p><Skeleton className="h-10 w-2/3" /><Skeleton className="h-64" /></div> : <DeliverableDoc d={doc} history={history} go={go} onDelete={() => del(doc)} onNew={(nd) => { setDoc(nd); location.hash = `/deliverables?id=${nd.id}`; load(); }} />}
     </div>
   );
   const used = new Set(lib?.items.map((i) => i.skill));

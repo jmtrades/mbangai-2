@@ -206,12 +206,14 @@ def _photo_claim(text, receipts):
         return False
     removed = bool(re.search(r"\b(?:removed|deleted)\b", text, re.I))
     if re.search(r"\bslides?\b", text, re.I):
-        from .photo_destination import single_slide
+        from .photo_destination import slide_references
 
-        if re.search(r"\b(?:page|funnel)s?\b", text, re.I):
+        # Claims are checked against recorded operations, independently of
+        # how the member had to request an edit. A page receipt is slot zero.
+        slots = slide_references(text)
+        if removed and re.search(r"\b(?:added|inserted|placed|replaced|swapped|embedded)\b", text, re.I):
             return True
-        slot = single_slide(text)
-        return slot is None or (slot, removed) not in receipts
+        return not slots or any(slot <= 0 or (slot, removed) not in receipts for slot in slots)
     if re.search(r"\b(?:page|funnel)s?\b", text, re.I):
         return (0, removed) not in receipts
     if re.search(r"\b(?:deck|powerpoint|pptx)s?\b", text, re.I):

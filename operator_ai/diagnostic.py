@@ -15,12 +15,12 @@ from pathlib import Path
 import math
 from . import config
 
-PROFITABLE_NOTE = ("CTR is under 2% but the ads are profitable: the SOP says don't change them (duplicate and test instead). "
+PROFITABLE_NOTE = ("CTR is under 2% but the ads are profitable: the rule is don't change them (duplicate and test instead). "
                    "Never turn off something profitable.")
 BASIS = "rules"   # every field this module produces is rule arithmetic from cited lines; no model runs here
 UNKNOWN = "unknown"
 MIN_SAMPLE = 20   # house rule (not MBang's): a rate on fewer than 20 events is "too few to judge" and can't be the bottleneck
-NO_BENCH = "no programme benchmark"   # P6 item 6: the scrub turned "no MBang benchmark" into "no the programme benchmark"
+NO_BENCH = "no benchmark set"   # P6 item 6: the scrub turned "no MBang benchmark" into "no the programme benchmark"
 
 def _src(rel):
     root, _, rest = rel.partition("/")
@@ -71,7 +71,7 @@ STAGES = [
  ("webinar_close_rate", "Attended → sale", "sales", "attendees", "webinar",
   dict(min=.05, good=.07, cite=[C["webinar_close"]], context="at least 5-7% of attendees"), None),
  ("ctr", "Impressions → link clicks (CTR)", "clicks", "impressions", "ads",
-  dict(min=.02, cite=[C["ctr"]], context="good CTR is above 2%; if the ads are profitable below 2%, don't change them (same SOP, line 49)"), None),
+  dict(min=.02, cite=[C["ctr"]], context="good CTR is above 2%; if the ads are profitable below 2%, don't change them (same rule as above)"), None),
 ]
 
 def _pct(x): return None if x is None else round(100 * x, 1)

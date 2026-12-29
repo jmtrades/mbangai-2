@@ -39,7 +39,7 @@ def ideas(request, user, n=None):
     base = [
         ("Offer", f"Done-with-you 30-day sprint: {f['promise']}", 5, 4, 3, "Short commitment lowers risk; maps to a clear promise"),
         ("Lead magnet", f"'{f['niche'].title()} scorecard' quiz -> personalised plan", 4, 5, 4, "Quizzes segment leads and feed the setter's qualifying questions"),
-        ("Campaign", "Webinar -> call funnel with 3 reminder emails", 5, 3, 3, "Teaches before selling; course playbook favours education-first"),
+        ("Campaign", "Webinar -> call funnel with 3 reminder emails", 5, 3, 3, "Teaches before selling; lead with useful advice"),
         ("Angle", f"Contrarian: 'more leads won't fix it, follow-up will'", 4, 5, 5, "Cheap to test as hooks; challenges a belief the avatar holds"),
         ("Hook set", "5 pain hooks from member's own words (DMs/calls)", 4, 5, 5, "Voice-of-customer copy usually beats invented phrasing"),
         ("Campaign", "Retarget video viewers with a 3-step process ad", 3, 5, 4, "Warm traffic, low CPM; needs pixel + video views"),

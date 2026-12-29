@@ -17,7 +17,7 @@ from . import untrusted
 
 MAX_ROUNDS = 2
 MAX_STEPS = 10
-CAP_SHARE = 0.8          # no new planner round once the turn has used this share of its credit cap
+CAP_SHARE = 1.0          # no new planner round once the turn has used this share of its credit cap
 # when no model is available to re-plan: the fallback for a tool that errored (same job, another way)
 # addendum c87a9f85 P0-5: a lead search never falls back to web research (that opened a metered browser session for nothing)
 FALLBACK = {"research": "coach", "ad_research": "research", "research_ads": "research", "quick_answer": "coach", "answer": "coach", "short_list": "coach",
@@ -42,7 +42,9 @@ def _over_cap(turn):
     if not box: return False
     try:
         from . import credits, usage
-        return credits.cost("tokens", int(box.get("tokens") or 0)) >= usage.chat_cap() * CAP_SHARE
+        cap = usage.web_cap() if box.get("web") else min(usage.chat_cap(), box.get("cap") or usage.chat_cap())
+        # Only gate new planner rounds. An individual answer can finish within the quoted charge.
+        return cap > 0 and credits.cost("tokens", int(box.get("tokens") or 0)) >= cap * CAP_SHARE
     except Exception: return False
 
 def _stop_label(results):

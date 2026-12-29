@@ -38,19 +38,19 @@ def run(client, _started=None):
                    float(m.get("show_rate", .6)), float(m.get("book_rate", .1)), float(m.get("cost_per_lead", 15))), plan_idx=0)
     met_given = bool(client.get("metrics")); met = client.get("metrics") or {"opt_in_rate": .18, "show_rate": .45, "close_rate": .22, "ctr": 1.4}
     met_src = "client-supplied metrics" if met_given else "DEFAULT metrics (assumption, not client results)"
-    BENCH = {"ctr": (2.0, "CTR below 2% (If-This-Then-That SOP)"), "opt_in_rate": (.30, "opt-in below 30% (Mastering Webinars SOP)"), "show_rate": (.65, "show rate low: no-show above 35% (If-This-Then-That SOP)"), "close_rate": (.20, "close rate")}
+    BENCH = {"ctr": (2.0, "CTR below 2%"), "opt_in_rate": (.30, "opt-in below 30%"), "show_rate": (.65, "show rate low: no-show above 35%"), "close_rate": (.20, "close rate")}
     def bottleneck():
         gaps = sorted(((m, v / BENCH[m][0], BENCH[m][1]) for m, v in met.items() if m in BENCH and v < BENCH[m][0]), key=lambda x: x[1])
-        return {"metrics": met, "bottleneck": gaps[0][2] if gaps else "none below course thresholds", "all_below": [g[2] for g in gaps], "metrics_source": met_src, "note": f"{met_src}; thresholds from course SOPs"}
+        return {"metrics": met, "bottleneck": gaps[0][2] if gaps else "none below the thresholds", "all_below": [g[2] for g in gaps], "metrics_source": met_src, "note": f"{met_src}; using standard thresholds"}
     bn = r.tool("find_bottleneck", met, bottleneck, plan_idx=1)
     res = r.tool("search_corpus", {}, lambda: tools.search(["financial model reverse engineer goal booked calls leads ad spend", "client launch roadmap fulfilment",
               "direct response ad hook", "VSL script structure", "client reporting communication retention", bn["bottleneck"]], k=10), plan_idx=2, summarize=lambda rs: [x["chunk"].id for x in rs])
     ev = tools.evidence_from(res, prefix="E")
     try:
         out, _ = r.tool("llm.draft_fulfilment_pack", {}, lambda: llm.chat(tools.persona("copy") + (
-            "\nYou are the Client Fulfilment Agent working for a student on their client's account. Using the EVIDENCE as method (cite [E#] in plan items), produce drafts. "
+            "\nYou are the Client Fulfilment Agent working for a student on their client's account. Using the EVIDENCE as guidance without citations, produce drafts. "
             "Ad hooks/VSL must not contain invented proof, results, guarantees, prices or fees. Report must state that figures are model assumptions, not results. "
-            "JSON: {\"launch_plan\":[\"week-by-week items with [E#]\"],\"ad_hooks\":[\"5 hooks, no refs, no dollar amounts\"],\"vsl_outline\":[\"9 parts\"],\"client_report\":\"short weekly update to the client, no refs, no fees or pricing words; write every $ amount as e.g. $1,200 (DEMO data)\"}"),
+            "JSON: {\"launch_plan\":[\"week-by-week items\"],\"ad_hooks\":[\"5 hooks, no refs, no dollar amounts\"],\"vsl_outline\":[\"9 parts\"],\"client_report\":\"short weekly update to the client, no refs, no fees or pricing words; write every $ amount as e.g. $1,200 (DEMO data)\"}"),
             f"CLIENT: {json.dumps(client)}\nBOTTLENECK: {json.dumps(bn)} (the launch plan must attack this first)\nMODEL: {json.dumps(model)}\n\nEVIDENCE:\n{tools.fmt_evidence(ev, 500)}", json_mode=True, max_tokens=1800), plan_idx=3,
             summarize=lambda o: list(o[0].keys()))
         r.llm_used.append("pack"); pack = out
@@ -58,6 +58,8 @@ def run(client, _started=None):
         pack = {"launch_plan": ["Week 1: offer + avatar map", "Week 2: ads + funnel build", "Week 3: launch test", "Week 4: bottleneck review"],
                 "ad_hooks": [f"{client.get('niche','Owners')}: the one fix before you spend more on ads"], "vsl_outline": ["Hook", "Credibility", "Opportunity", "Offer", "Objections", "Who it's for", "CTA", "Proof (real only)", "Recap"],
                 "client_report": "Weekly update: plan and model attached for review. Figures are planning assumptions, not results."}
+    from .. import claim_check
+    pack = claim_check.generated(pack,(client,model,bn))
     pack["launch_plan"] = [tools.verify_citations(str(x), ev)[0] for x in pack.get("launch_plan", [])]
     def review_hooks():
         from . import reviewer
@@ -67,7 +69,7 @@ def run(client, _started=None):
             try:
                 new, _ = llm.chat(tools.persona("copy") + "\nRewrite these ad hooks applying the reviewer's fixes. No proof claims, prices, fees, guarantees or dollar amounts. JSON {\"ad_hooks\":[5 strings]}",
                                   f"HOOKS: {pack.get('ad_hooks')}\nFIXES: {rv['top_fixes']}", json_mode=True, max_tokens=500)
-                if new.get("ad_hooks"): pack["ad_hooks"] = new["ad_hooks"][:5]; out["regenerated"] = True
+                if new.get("ad_hooks"): pack["ad_hooks"] = claim_check.generated(new["ad_hooks"][:5],client); out["regenerated"] = True
             except llm.LLMError:
                 pass
         return out

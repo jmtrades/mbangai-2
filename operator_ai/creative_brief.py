@@ -327,17 +327,37 @@ def recheck(v, member, reasons, competitors=None):
     return v
 
 # ------------------------------------------------------------------ VSL / video beat sheet
-def script_for(v, seconds=60):
+def checked_script(script, evidence=""):
+    """Rebuild the beat boundaries after cleaning, including legacy scripts."""
+    from . import claim_check, output_guard, case_proof
+    beats = script.get("beats") or []
+    if not isinstance(beats,list) or not beats or not all(isinstance(b,dict) for b in beats): return script
+    seconds = script.get("seconds") or beats[-1].get("to") or 60
+    if not isinstance(seconds,(int,float)) or seconds < len(beats): return script
+    start, lines = 0, []
+    for i,beat in enumerate(beats):
+        raw = re.sub(r"(?i)\[(?:cut:|claim removed|rewrite)[^\]]*\]", "", str(beat.get("line") or ""))
+        line = claim_check.generated(case_proof.drop(raw, str(evidence)),evidence)
+        line = output_guard.guard(line,member_text=str(evidence),fragment=True)[0] if line else ""
+        end = beat.get("to")
+        if not isinstance(end,(float,int)): end = round((i+1)*seconds/len(beats))
+        end = seconds if i+1 == len(beats) else min(max(start+1,end),seconds-len(beats)+i+1)
+        lines.append({**beat,"from":start,"to":end,"line":line,"compliance": AC.check(line)["score"] if line.strip() else 100})
+        start = end
+    return {**script,"beats":lines,"seconds":seconds}
+
+
+def script_for(v, seconds=60, evidence=""):
     """A timed beat sheet from one variant: the same single reason from hook to CTA. Lines are editable; checks travel with it."""
     sents = [s for s in re.split(r"(?<=[.!?\"])\s+", v["body"]) if s.strip()]
     mid = max(1, len(sents) // 2)
     beats = [(0, 5, "Hook", v["hook"]), (5, int(seconds * 0.35), "Why this reason", " ".join(sents[:mid])),
-             (int(seconds * 0.35), int(seconds * 0.8), "What it means for you", " ".join(sents[mid:]) or sents[-1]),
+             (int(seconds * 0.35), int(seconds * 0.8), "What it means for you", " ".join(sents[mid:]) or (sents[-1] if sents else "")),
              (int(seconds * 0.8), seconds, "One action", v["cta"])]
     lines = [{"from": a, "to": b, "beat": n, "line": l, "compliance": AC.check(l)["score"] if l.strip() else 100} for a, b, n, l in beats]
-    return {"version": VERSION, "variant_id": v["id"], "reason_id": v["reason_id"], "awareness": v["awareness"], "intended_action": v["intended_action"],
+    return checked_script({"version": VERSION, "variant_id": v["id"], "reason_id": v["reason_id"], "awareness": v["awareness"], "intended_action": v["intended_action"],
             "seconds": seconds, "beats": lines, "editable": True, "one_action": one_action_check(lines[-1]["line"]),
-            "format": "Vertical 9:16 main cut; film the whole ad as one unit around this one reason; do not splice this hook onto another body."}
+            "format": "Vertical 9:16 main cut; film the whole ad as one unit around this one reason; do not splice this hook onto another body."},evidence)
 
 # ------------------------------------------------------------------ diversity
 def _sig(v): return re.sub(r"[^a-z0-9 ]", "", (v.get("body", "") + " " + v.get("cta", "")).lower()).strip()

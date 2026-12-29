@@ -47,7 +47,11 @@ def run(question, history=None, student=None, _started=None, no_budget=False, de
                     out["answer"] = sa = _cite_template(sa, out)
                 elif _t.is_client() or student:   # A2: one claim/story/hygiene pass on whatever path produced the answer
                     _og.guard_answer(out, _fb.member_profile(student) if student else None, _sgc.MEMBER_TEXT.get())
-                if sa or out.get("claims_removed"):
+                from types import SimpleNamespace
+                from .. import action_claims
+                answer = out.get("answer") or ""
+                out["answer"] = action_claims.scrub(answer, SimpleNamespace(user_text=question,events=[]))
+                if sa or out.get("claims_removed") or answer != out["answer"]:
                     try: db.x("UPDATE runs SET output=json_set(output,'$.answer',?) WHERE id=? AND json_valid(output)", (out.get("answer"), out.get("_run_id")))
                     except Exception: pass
         except Exception: traceback.print_exc()
@@ -165,19 +169,34 @@ def _run_gated(question, history=None, student=None, _started=None, no_budget=Fa
     from .. import translate   # row 34: FR/ES/PT -> English retrieval terms; with AI budget the answer is translated back
     from .. import write_ask, prompt_echo
     want = write_ask.short_ask(question)
-    direct = copy_language(question) if want else None
+    from .. import reply_lang, short_advice
+    cold = want and short_advice.REQUEST.search(question) and re.search(r"(?i)\bcold\b",question)
+    direct = (reply_lang.asked(question) or copy_language(question) or ("en" if short_advice.REQUEST.search(question) else None)) if want else None
     if direct and not no_budget and llm.available():
         r = Run("coach", "Coach: " + clip(question, 80), {"question": question}, subject=student or "")
         if _started: _started(r.id)
         r.plan(["Writing your answer"])
-        raw, _ = llm.chat(f"Write exactly {want[0]} {want[2]} lines in {translate.LANG_FULL[direct]}. "
+        context = "\n".join(h.get("text","") for h in (history or []) if h.get("role") in ("student","user"))
+        if context:
+            from .. import untrusted
+            prompt = untrusted.fence(context[-5000:], "previous member details") + "\nRequest: " + question
+        else:
+            prompt = question
+        raw, _ = llm.chat(f"Write exactly {want[0]} {want[2]} lines in {translate.LANG_FULL.get(direct, 'English')}. "
                           "Number each line. No commentary or translation labels. Use only supplied facts. "
-                          "No invented results, prices, guarantees or testimonials.", question, max_tokens=120 * want[0])
-        answer = write_ask.only_pieces(raw.get("answer", "") if isinstance(raw, dict) else raw, question)
+                          "No invented results, prices, guarantees or testimonials. Preserve supplied currencies exactly."
+                          + (" Direct statements only. No questions, greetings, pleasantries, prices or income claims." if cold else ""),
+                          prompt, max_tokens=120 * want[0])
+        answer = write_ask.only_pieces(raw.get("answer", "") if isinstance(raw, dict) else raw, question, order=want)
+        from .. import claim_check
+        answer = claim_check.generated(answer,prompt)
+        if direct == "fr":
+            answer = re.sub(r"(?<=\w)([?!;])",r" \1",answer)
         lines = answer.strip().splitlines()
         if (len(lines) != want[0] or not all(re.match(rf"^{i}\. \S", line) for i, line in enumerate(lines, 1))
-                or prompt_echo.echoes(answer) or prompt_echo.translation_echo(answer, question, check_count=False) or not in_language(answer, direct)
-                or any(x not in question for x in re.findall(r"[£€$]\s*\d[\d, .]*[kK]?", answer))
+                or prompt_echo.echoes(answer) or prompt_echo.translation_echo(answer, question, check_count=False) or (direct != "en" and not in_language(answer, direct))
+                or (cold and short_advice.UNSAFE.search(answer))
+                or any(x.rstrip(" .,") not in prompt for x in re.findall(r"[£€$]\s*\d[\d, .]*[kK]?", answer))
                 or re.search(r"(?m)^\d+\.\d+$", answer)):
             raise llm.LLMError("Incomplete short copy")
         return r.finish({"answer": answer, "ai": True, "mode": "ai", "covered": "yes", "citations": [],
@@ -863,7 +882,7 @@ def bare(text):
 def copy_language(question):
     from .. import translate
     for lang, pattern in (("de", "schreib|erstelle"), ("sv", "skriv.*(?:rubriker|krokar|för)"),
-                          ("fr", "écri|rédige|crée"), ("es", "escrib|escríb|redacta")):
+                          ("fr", "écri|rédige|crée|donne-moi|propose-moi"), ("es", "escrib|escríb|redacta")):
         if re.search(r"(?i)\b(?:" + pattern + ")", question): return lang
     lang = translate.detect(question)
     return lang if lang != "en" else None

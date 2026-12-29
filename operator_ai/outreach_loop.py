@@ -825,7 +825,7 @@ def queue_rescue_dms(leads, by="owner"):
         if status == "no-show":
             body = f"Missed you on the call. I put together a 2-minute walkthrough of the first fix for {brand}. Reply 'video' and it's yours."
         elif status == "thinking":
-            body = f"One thing programmes like {brand} usually weigh up here is timing. I have a one-page first-two-weeks plan. Reply 'plan' and I'll send it."
+            body = f"One thing businesses like {brand} usually weigh up here is timing. I have a one-page first-two-weeks plan. Reply 'plan' and I'll send it."
         else:
             body = f"Came across one idea that fits what you told me about {brand}. Reply 'idea' and I'll send it. No call needed."
         # Strip any accidental $ / price

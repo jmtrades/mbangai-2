@@ -162,7 +162,7 @@ def test_review_rewrite_never_adds_a_figure_or_invented_peers():
     assert "5-10" not in blob and "trickle" not in blob and "exact spot" not in blob and "Guys" not in blob
     assert "There is a simpler way to bring enquiries in each week." in out["rewrite"] and "Reply to this email" in out["deep"]["rewrite"]
     assert [f["title"] for f in out["deep"]["fixes"]] == ["CTA"]                      # the fix that was only an invented figure is gone
-    assert out["top_fixes"] == ["Cut the opening to 2 lines [E1]."]                   # advice may count lines; copy may not gain figures
+    assert out["top_fixes"] == ["Cut the opening to 2 lines."]                   # advice may count lines; copy may not gain figures
 
 
 def test_numbers_the_member_wrote_or_saved_stay():

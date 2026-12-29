@@ -54,6 +54,8 @@ def _memory_history(username, question):
 
 def ask_coach(question, username=None, private=True):
     """Coach answer for a channel (no UI). Budget 0 -> replay/rules-only, labelled."""
+    from . import untrusted
+    question = untrusted.strip_directives(question)
     from .agents import coach
     from . import demo_ai, translate
     if db.is_demo_db() and _budget_off() and demo_ai.on():

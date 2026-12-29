@@ -184,7 +184,8 @@ def run(w, _started=None):
     for k in ("run_of_show",): pack[k] = [tools.verify_citations(str(x), ev + [{"ref": e["ref"]} for e in ext])[0] for x in pack.get(k, [])]
     pack["notes"] = tools.verify_citations(pack.get("notes", ""), ev + [{"ref": e["ref"]} for e in ext])[0]
     from .. import member_face
-    pack = member_face.clean_draft(pack, json.dumps([wq,ev],default=str))
+    from .. import claim_check
+    pack = claim_check.generated(member_face.clean_draft(pack, json.dumps([wq,ev],default=str)),wq)
     def queue():
         ids = []
         for seq in ("show_up_sequence", "replay_sequence", "close_sequence"):

@@ -13,7 +13,7 @@ def test_coach_and_followup(monkeypatch):
         _, msg = turn(c,"Okay, should I scale ad spend to £5,000/day right now?",tid)
         assert "wouldn't" in msg["text"] and "15%" in msg["text"], msg["text"]
         _, msg = turn(c,"Write 3 cold Instagram DM openers to pitch established coaching business owners.")
-        assert msg["text"].count("?")==3 and not short_advice.UNSAFE.search(msg["text"])
+        assert msg["text"].count("?")==0 and len([line for line in msg["text"].splitlines() if line.strip()])==3 and not short_advice.UNSAFE.search(msg["text"])
         assert not msg["meta"].get("deliverables")
     finally:
         c.__exit__(None,None,None)

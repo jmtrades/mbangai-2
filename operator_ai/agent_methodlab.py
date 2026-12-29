@@ -112,12 +112,19 @@ def transcript(text):
 
 
 def fast(text, tid, user):
+    from . import question_gate as advice_gate
+    # Library and owner analytics lookups read existing records. No build.
+    conceptual = advice_gate.conceptual(text)
     try:
         t = (text or "")[:600]
         a = _strat_active(t, user, tid)
         if a: return a
         if _is_render(text or ""): return None
         for k in ORDER:
+            if conceptual and k not in ("prompts", "insights"):
+                # A staffing decision is an advisory capacity calculation.
+                if k != "capacity" or not advice_gate.staffing_decision(t):
+                    continue
             if k == "digest" and not digest_request(text): continue
             if R[k].search(t):
                 if k == "insights" and user.get("role") not in ("owner", "coach"): continue
@@ -144,6 +151,8 @@ def strong_text(text, tid, user):
 
 def strong(text, tid, user):
     """Named method requests that should reach the method tool even when a broader role route would also match."""
+    from . import question_gate
+    if question_gate.conceptual(text): return None
     try:
         t = (text or "")[:600]
         a = _strat_active(t, user, tid)
@@ -258,7 +267,7 @@ def t_hooks(turn, sid, c, user):
     have = {h["hook"].lower() for h in r["hooks"]}; added = 0
     for h in extra[:60]:
         line = (h.get("hook") if isinstance(h, dict) else str(h) or "").strip()
-        ok, _ = H.qc(line, r["brief"]["topic"], H._anchors(H.brief_from(b))) if line else (False, [])
+        ok, _ = H.qc(line, r["brief"]["topic"], H._anchors(H.brief_from(b)), b) if line else (False, [])
         if ok and line.lower() not in have and sum(1 for x in r["hooks"] if x["angle"] == (h.get("angle") if isinstance(h, dict) else "")) < 5 and isinstance(h, dict) and h.get("angle") in dict(H.ANGLES):
             r["hooks"].append({"angle": h["angle"], "angle_label": dict(H.ANGLES)[h["angle"]], "framework": "ai", "structure": "AI variant (checked)", "hook": line}); have.add(line.lower()); added += 1
     want = H.requested_count(turn.user_text or "")   # C-08: "Write me 3 hooks" gets 3, the best graded, never ~20

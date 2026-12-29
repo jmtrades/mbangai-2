@@ -219,7 +219,7 @@ export default function YourAds({ client, initialBrief }: { client: string; init
             <div className="mb-1 flex flex-wrap items-center gap-1.5"><Badge tone="ok">{j.kind} · {j.aspect}</Badge>{j.renderer === "basic" && <Badge tone="warn">simple layout</Badge>}{j.ai_generated && <Badge tone="warn">{j.label ?? "AI-generated presenter"}</Badge>}</div>
             {j.url && <AdPreview url={j.url} video={VIDEO.includes(j.kind)} label={`Your ${j.kind} ad`} />}
             {!VIDEO.includes(j.kind) ? <CtaLink label={j.cta_label || j.copy?.cta || "Open destination"} url={j.cta_url} compact /> : null}
-            {j.variants?.length ? <p className="mt-1 text-muted-foreground">{j.variants.length} more {j.kind === "carousel" ? "slides" : "files"}: {j.variants.slice(0, 6).map((v, i) => <a key={i} className="mr-2 underline" href={v.url} target="_blank" rel="noreferrer">{v.label}</a>)}</p> : null}
+            {j.variants?.length ? <p className="mt-1 text-muted-foreground">{j.variants.length} more {j.kind === "carousel" ? (j.variants.length === 1 ? "slide" : "slides") : (j.variants.length === 1 ? "file" : "files")}: {j.variants.slice(0, 6).map((v, i) => <a key={i} className="mr-2 inline-block rounded bg-muted px-1 underline" href={v.url} target="_blank" rel="noreferrer">{v.label}</a>)}</p> : null}
             <div className="mt-2 flex flex-wrap gap-3"><a className="underline" href={j.url} download>Download</a>
               {VIDEO.includes(j.kind) && <button type="button" className="underline" onClick={() => setEditing(j.id)}>Edit Video</button>}
               {j.kind !== "presenter" && <button type="button" className="underline" disabled={pending} onClick={() => {

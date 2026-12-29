@@ -57,8 +57,13 @@ export const visibleLabel = (s: string) => s
   .replace(/\b(?:gohighlevel|highlevel|ghl)\b/gi, "CRM")
   .replace(/\b(?:claude|gpt|grok|anthropic|openai|xai|higgsfield|kling|elevenlabs|ffmpeg|whop)\b/gi, "the service");
 
+const cleanMarkers = (text: string) => text
+  .replace(/\[(?:[ESX]\d+|SCORE|method|framework[^\]]*|personali[sz]ed outreach framework)\]/gi, "")
+  .replace(/\bInternal note(?: \(not in the message\))?:[^\n]*/gi, "")
+  .replace(/\bSOPs?\b/gi, "process");
+
 export const assistantProse = (s: string) =>
-  dropInternal(s).replace(/\s+built on the programme['’]s method\b/gi, "")
+  cleanMarkers(dropInternal(s)).replace(/\s+built on the programme['’]s method\b/gi, "")
    .replace(/\b(?:the )?programme['’]s method\b/gi, "the approach")
    .split(/(\]\(https:\/\/[^)\s]+\))/).map((part, i) => i % 2 ? part : visibleLabel(part)).join("");
 
@@ -69,15 +74,15 @@ export const memberProgress = (s?: string | null) => (s ?? "")
   .replace(/Writing the answer from the(?: lessons| takeaways)?(?=$|[.,:])/gi, "Writing your answer")
   .replace(/ from the lessons/gi, "")
   .replace(/Finding the right lessons/gi, "Finding what applies")
-  .replace(/^AI off: answered from the programme framework[^\n]*$/gim, "Answered from your programme material.")
+  .replace(/^AI off: answered from the programme framework[^\n]*$/gim, "Answered from your saved strategy.")
   .replace(/^Programme method: the answer rests on[^\n]*$/gim, "")
   .replace(/\bcited\b/gi, "referenced")
   .replace(/Pulling the playbook from the SOPs and lessons/gi, "Gathering what this needs")
   .replace(/:\s*pull the playbook \(SOPs \+ lessons\)/gi, ": gathering what this needs")
   .replace(/^Check citations,\s*claims and voice$/gim, "Checking claims and voice")
-  .replace(/AI spend blocked:[^.]*\.?/gi, "AI writing is paused for this workspace.")
+  .replace(/AI spend blocked:[^.]*\.?/gi, "Temporarily unavailable — please try again shortly.")
   .replace(new RegExp(String.raw`\b(?:claude|gpt|grok|anthropic|openai|xai|gohighlevel|highlevel|ghl|${rv("senyah")})\b`, "gi"), "")
-  .replace(/\bSOPs?\b/g, "")
+  .replace(/[^\n]+/g, cleanMarkers)
   .replace(/\b(?:lessons?|modules?|citations?)\b/gi, "")
   .replace(/programme library/gi, "")
   .replace(/\b(?:programme(?:['’]s)?(?! material\.)|course|higgsfield|kling|ffmpeg|cuban link|built-in version)\b|\[S\d+\]/gi, "")
@@ -87,7 +92,7 @@ export const memberProgress = (s?: string | null) => (s ?? "")
   .trim();
 
 /** The line as it is drawn. The old trace note names a source; what is shown says what it means for the member. */
-export const progressLine = (s?: string | null) => memberProgress(s).replace("Answered from your programme material.", "Answered from your saved business info.");
+export const progressLine = (s?: string | null) => memberProgress(s).replace("Answered from your saved strategy.", "Answered from your saved business info.");
 
 export const neutralFor = (s: string | undefined | null, owner: boolean, sources = owner) => {
   if (!owner) return neutral(s);

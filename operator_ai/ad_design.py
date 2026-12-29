@@ -331,7 +331,7 @@ def tpl(layout, c, k, w, h):
     a, ink = k["accent"], k["ink"]; tall, square = h / w > 1.6, abs(h - w) < 10
     off = E(brand_name(k, c) or c.get('eyebrow') or '')
     sm = E(c.get('eyebrow') if brand_name(k, c) else _short(c.get('sub'), 60))   # no repeated line when the eyebrow stands in for the name   # CTA bar names the real business/offer, never a placeholder like 'the programme'
-    disc = "<div class='disc'>Illustrative mockup of the programme</div>"
+    disc = "<div class='disc'>Illustrative mockup of the offer</div>"
     href = _cta_href(c)
     cta = (f"<a class='cta' href='{E(href)}' style='background:rgba(255,255,255,.08);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.14);text-decoration:none'>"
            f"<div class='o' style='color:#fff'>{off}<small>{sm}</small></div><div class='btn' style='background:{a};color:{on(a)}'>{E(c.get('cta'))}</div></a>")

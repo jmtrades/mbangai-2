@@ -197,6 +197,11 @@ def needs_web(text):
 
 
 def fast(text, tid, user):
+    from . import question_gate as advice_gate
+    if advice_gate.conceptual(text):
+        # A bare named-entity lookup is distinct from advice about using it.
+        name = re.fullmatch(r"(?i:what is)\s+([A-Z][\w&.-]*(?: [A-Z][\w&.-]*){0,3})[?!.]*", (text or "").strip())
+        if not name or not _named(text) or _term(name[1]): return None
     if private_review(text): return None
     t = (text or "").strip()
     if wants_deep(t):

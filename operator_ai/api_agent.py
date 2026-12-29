@@ -160,7 +160,7 @@ def message_get(tid: int, mid: int, request: Request, u=Depends(R("mbang"))):
     return m
 
 TAIL_MAX_S = float(__import__("os").environ.get("OPERATOR_STREAM_TAIL_MAX_S", "1500"))   # t936u (A): longest a cross-worker stream tails a turn
-async def _tail_saved(tid, mid, request, i, _nl, _nlt, net):
+async def _tail_saved(tid, mid, request, i, _nl, _nlt, net, member=True):
     """t936u (A): stream a turn running in ANOTHER worker process from its saved row: new step/card events, the reply text as it grows,
     then final_text and done (with the real status and credits) once the row stops running. Closing without done (cap reached, client
     gone) makes the page fall back to polling, never to an empty 'finished' reply."""
@@ -181,8 +181,9 @@ async def _tail_saved(tid, mid, request, i, _nl, _nlt, net):
             out.append(f"data: {net(json.dumps({'t': 'final_text', 'text': txt}))}\n\n")
             done = {"t": "done", "status": meta.get("status") or "done"}
             for k in ("ms", "first_ms", "sources", "credits"):
+                if member and k == "sources": continue
                 if meta.get(k) is not None: done[k] = meta.get(k)
-            out.append(f"data: {json.dumps(done, default=str)}\n\n")
+            out.append(f"data: {net(json.dumps(done, default=str))}\n\n")
             yield "".join(out); return
         if txt.startswith(sent) and len(txt) > len(sent):
             out.append(f"data: {net(json.dumps({'t': 'delta', 'text': txt[len(sent):]}))}\n\n"); sent = txt
@@ -201,6 +202,7 @@ async def message_stream(tid: int, mid: int, request: Request, after: int = 0, u
     _mf = agent._member_facing(u)
     from . import member_face
     def _nl(event):
+        if _mf and event.get("t")=="done": event = {k:v for k,v in event.items() if k!="sources"}
         return member_face.displayed(_at.no_lessons_event(event))
     _nlt = member_face.presentation
     from . import member_data_guard as _mdg
@@ -230,7 +232,7 @@ async def message_stream(tid: int, mid: int, request: Request, after: int = 0, u
                         # opened right after a send landed on the worker NOT running the turn: it saw "no live turn", replayed the empty
                         # saved row and said done, and the reply only showed after a reload. A row still marked running is now tailed from
                         # the saved copy (the turn saves its text and steps every ~1.5s) until it finishes; done goes out only at the real end.
-                        async for chunk in _tail_saved(tid, mid, request, i, _nl, _nlt, net): yield chunk
+                        async for chunk in _tail_saved(tid, mid, request, i, _nl, _nlt, net, _mf): yield chunk
                         return
                     if m:
                         for e in (m["meta"].get("events") or [])[i:]:
