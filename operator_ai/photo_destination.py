@@ -1,68 +1,69 @@
-"""Resolve the same single slide for a chat edit and its confirmation."""
+"""Extract slide destinations independently of request or confirmation wording."""
 import re
 
 _ORDINAL = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "cover": 1, "title": 1}
 _WORD = "|".join(_ORDINAL)
 _SLIDE = re.compile(
-    rf"\b(?:slide\s*(?:number\s*)?#?\s*(\d{{1,3}})|({_WORD})\s+slide)\b", re.I
+    rf"\b(?:slide\s*(?:number\s*)?#?\s*(\d{{1,3}})|({_WORD})\s+slide)\b"
+    r"(?: of \d{1,3}\b)?", re.I,
 )
 
-# Consume only phrases which describe the edit or that same slide. An unknown
-# noun, number or connector on either side leaves the destination ambiguous.
-_PHOTO = r"(?:photo|image|picture|headshot|pic)s?"
-_EDIT = (
-    r"(?:(?:i(?:['’]ve| have)?|we(?:['’]ve| have)?|(?:can|could|would) you(?: please)?) )?"
-    r"(?:add(?:ed)?|put|place[ds]?|insert(?:ed)?|includ(?:e|ed)|use|swap(?:ped)?|"
-    r"change[ds]?|replace[ds]?|upload(?:ed)?|attach(?:ed)?|remove[ds]?|delete[ds]?|"
-    r"set|move[ds]?|appl(?:y|ied)|save[ds]?|embedded|updated)"
+# A bare position can be a second destination without repeating 'slide'.
+# Ignore a count only when it belongs to something on the slide.
+_COUNT = (
+    r"\d+(?:st|nd|rd|th)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
+    r"thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|"
+    r"fifty|sixty|seventy|eighty|ninety|hundred|first|second|third|fourth|fifth|sixth|"
+    r"seventh|eighth|ninth|tenth|eleventh|twelfth|\w+teenth|\w+tieth"
 )
-# A quantity must bind to the thing being counted. Bare "one" is never consumed.
-_DETAIL = (
-    r"(?:a |an |the |one )?(?:(?:short|small|simple|single|thin) )?"
-    r"(?:caption|line(?: of text)?|arrow|square|border|word|photo|picture|headshot|"
-    r"image|logo|change|label|subtitle|frame|icon|overlay|text box|text)"
-    r"(?: (?:below|above|beside) it)?"
+_ELEMENT = (
+    r"(?:caption|word|line|arrow|square|border|photo|image|picture|headshot|logo|change|"
+    r"label|subtitle|frame|icon|overlay|heading|headline|bullet|paragraph|sentence|"
+    r"column|row|pixel|inch|minute|second|day|week|month|year)s?|text(?: boxes)?|px|pt"
 )
-_PLACEMENT = (
-    r"(?:in|on|at) (?:the )?(?:(?:top|bottom)(?: (?:left|right))?|left|right|cent(?:re|er)|middle)(?: corner)?"
-    r"|(?:alongside|beside|above|below|next to) (?:the )?(?:headline|heading|text|caption)"
+_ELEMENT_DESCRIPTION = re.compile(
+    rf"\b(?:{_COUNT}|previous|last|next|final|another|other|both|all|each|every|several|multiple)"
+    rf"\s+(?:(?:short|small|simple|single|thin|new|current|bold|extra|attached) )*(?:{_ELEMENT})\b"
+    r"|\b(?:under|above|below|beside|beneath|alongside|next to) (?:the )?title\b", re.I,
 )
-_MODIFIER = (
-    rf"(?:and |then |with |& )?(?:(?:add |keep |include )?{_DETAIL}"
-    rf"|(?:crop|resize)(?: it)?(?: to {_DETAIL})?|make it (?:bigger|smaller|larger|square)|{_PLACEMENT})"
+# Roman numerals are separate tokens, never the suffix of a contraction.
+_POSITION = re.compile(
+    rf"\b(?:{_COUNT})\b|(?<!['’])\b(?:[ivx]{{2,}}|(?-i:[VXLCMD]))\b"
+    r"|\b(?:and|or|plus) i(?=\s*[.,!?]?$)", re.I,
 )
-_CONTEXT = re.compile(
-    rf"(?:{_MODIFIER}|{_EDIT}|{_PHOTO}|it|this|that|attached|uploaded|my|our|your|the|a|an|"
-    r"just|only|please|thanks|thank you|today|when you can|if possible|of me|"
-    r"(?:of|for|in|on) (?:my |our |the |this )?(?:webinar(?: deck)?|slide deck|deck|presentation|powerpoint|pptx)|"
-    r"(?:is )?now (?:has|contains|shows|displays|includes|features))\b", re.I
+_NUMBER_LABEL = re.compile(rf"(?:#|\bnumber|\bno\.)\s*(?:{_COUNT}|[ivxlcdm]+)\b", re.I)
+_OTHER_TARGET = re.compile(
+    r"\b(?:slides?(?! deck\b)|pages?|funnels?|hero|banners?|covers?|thumbnails?|emails?|"
+    r"intro|opening|closing|ending|title|agenda|appendix|offer|pricing|order[ -](?:form|bump)|"
+    r"replay|checkout|upsell|downsell|confirmation|thank[- ]you|registration|opt[- ]?in)\b", re.I,
 )
-_SEPARATOR = re.compile(r"[\s,.!?:;]+")
-_TO_SLIDE = re.compile(r"\b(?:to|onto|on|in|into|from|of|for|at|off|is on|is now on) (?:just |only )?(?:the )?$", re.I)
+_RELATIVE = re.compile(
+    r"\b(?:all|both|each|every|others?|remaining|multiple|several|rest|remainder|"
+    r"another|successor|predecessor|twin|adjacent|neighbou?r(?:s|ing)?|next(?! to\b)|"
+    r"previous|following|last|final|onwards?|upwards?|beyond|and up|"
+    r"(?:and|or|plus) (?:everything |a (?:couple|few) )?(?:after|before|more)|"
+    r"(?:and|or|plus) (?:a )?(?:couple|few)|thru|through|until|followed by)\b", re.I,
+)
 
 
-def _clear(text):
-    """Read complete phrases, never skipping over an unrecognised token."""
-    pos = 0
-    while pos < len(text):
-        match = _SEPARATOR.match(text, pos) or _CONTEXT.match(text, pos)
-        if not match:
-            return False
-        pos = match.end()
-    return True
+def slide_references(text):
+    """Return explicit slide slots, or no slots when the target list isn't fully resolved."""
+    text = " ".join(text.split())
+    matches = list(_SLIDE.finditer(text))
+    if not matches:
+        return ()
+    rest = _SLIDE.sub(" ", text)
+    # Check for explicit references before masking quantities such as "two
+    # captions". Attachments and their descriptive prose are not destinations.
+    if _NUMBER_LABEL.search(rest):
+        return ()
+    rest = _ELEMENT_DESCRIPTION.sub(" ", rest)
+    if _OTHER_TARGET.search(rest) or _POSITION.search(rest) or _RELATIVE.search(rest):
+        return ()
+    return tuple(int(m[1]) if m[1] else _ORDINAL[m[2].lower()] for m in matches)
 
 
 def single_slide(text):
-    """Return a positive slide number, or None for an ambiguous or missing destination."""
-    text = " ".join(text.split())
-    target = _SLIDE.search(text)
-    if not target:
-        return None
-    # Only the preposition introducing this slide and its own deck total
-    # are structural. A trailing "to" or a number elsewhere might be a range.
-    before = _TO_SLIDE.sub("", text[:target.start()])
-    after = re.sub(r"^ of \d{1,3}\b", "", text[target.end():], flags=re.I)
-    if not (_clear(before) and _clear(after)):
-        return None
-    number, ordinal = target.groups()
-    return (int(number) or None) if number else _ORDINAL[ordinal.lower()]
+    """An edit may affect exactly one positive slide position."""
+    slots = slide_references(text)
+    return slots[0] if len(slots) == 1 and slots[0] else None
