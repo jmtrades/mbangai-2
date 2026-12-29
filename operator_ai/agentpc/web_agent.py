@@ -16,6 +16,7 @@ from __future__ import annotations
 import collections, contextvars, json, os, re, threading, time, urllib.parse
 
 from . import browser_session as BS
+from .. import untrusted
 
 LABEL = "Web tasks (Beta)"
 MAX_PLANNED = int(os.environ.get("OPERATOR_WEB_TASK_MAX_STEPS", "25"))
@@ -202,10 +203,22 @@ def _prompt(s, obs, ctl):
         + (" SENSITIVE" if c.get("sensitive") else "") + (" submit" if c.get("submit") else "") + (f" -> {c['href'][:80]}" if c.get("href") else "")
         + ((f" = \"{c['value']}\"" if c.get("value") else (" (filled)" if c.get("filled") else " (empty)")) if c.get("kind") == "field" else "")
         for c in ctl[:100]))
-    return "\n\n".join(lines)
+    # Everything except the member's task can originate in a page, including
+    # control values, previous step labels, search snippets and vision notes.
+    return lines[0] + "\n\n" + untrusted.fence("\n\n".join(lines[1:]), obs.get("url"))
 
 
-def to_step(j: dict, ctl: list, page_url: str = ""):
+def _navigation_host(url):
+    try:
+        parsed = urllib.parse.urlsplit(url)
+        if parsed.scheme in ("http", "https") and not parsed.username and "\\" not in url:
+            return parsed.hostname
+    except ValueError:
+        pass
+    return None
+
+
+def to_step(j: dict, ctl: list, page_url: str = "", session=None):
     """The planner's JSON -> one browser step (or ('done', text) / ('ask', text)). Consequential clicks always become confirm steps."""
     if not isinstance(j,dict):
         raise BS.BrowserError("planner_bad_step", "The planner returned no usable step.", 400)
@@ -220,7 +233,18 @@ def to_step(j: dict, ctl: list, page_url: str = ""):
             raise BS.BrowserError("planner_bad_step", "The browser needs a destination.", 400)
         url = urllib.parse.urljoin(page_url or "", j["url"])
         url = _rewrite_search_url(url)
-        return {"do": "goto", "url": url, "label": f"Open {BS._safe_url_for_log(url)}"[:120]}
+        host = _navigation_host(url)
+        if not host:
+            raise BS.BrowserError("planner_bad_step", "Choose a valid web address.", 400)
+        sources = [page_url, "https://bing.com", "https://www.bing.com"]
+        sources.extend(h.get("url") for h in getattr(session, "search_hits", []) or [] if isinstance(h, dict))
+        sources.extend(c.get("href") for c in ctl if c.get("href"))
+        for address in re.findall(r"(?i)(?<![\w@./-])(?:https?://)?(?:[\w-]+\.)+[a-z]{2,}\b", getattr(session, "goal", "") or ""):
+            sources.append(address if "://" in address else "https://" + address)
+        step = {"do": "goto", "url": url, "label": f"Open {BS._safe_url_for_log(url)}"[:120]}
+        if host not in {_navigation_host(src) for src in sources if src}:
+            step["confirm"] = True
+        return step
     if type(j.get("ref")) not in (int,str) or not re.fullmatch(r"[0-9]{1,7}",str(j.get("ref"))):
         raise BS.BrowserError("planner_bad_step", "Select a visible control.", 400)
     try: ref = int(j.get("ref"))
@@ -257,10 +281,15 @@ def llm_decide(system, prompt):
         out = llm.chat(system, prompt, json_mode=True, max_tokens=350, temperature=0.1)
     out = out[0] if isinstance(out, tuple) else out
     if isinstance(out, dict): return out
-    try: return json.loads(out)
-    except Exception:
-        m = re.search(r"\{.*\}", out or "", re.S)
-        return json.loads(m.group(0)) if m else {"do": "done", "summary": "I couldn't work out the next step on this page."}
+    if isinstance(out, str):
+        match = re.search(r"\{.*\}", out, re.S)
+        if match:
+            try:
+                step = json.loads(match.group())
+                if isinstance(step, dict): return step
+            except ValueError:
+                pass
+    return {"do": "done", "summary": "I couldn't work out the next step on this page."}
 
 
 def _proof(evidence, page_text):
@@ -296,7 +325,7 @@ def make_planner(decide=None, meter=None):
             if nxt.rstrip("/") not in (here or ""):
                 return {"do": "goto", "url": nxt, "label": f"Open {BS._safe_url_for_log(nxt)}"[:120]}
         try:
-            r = to_step(decide(SYS, _prompt(s, obs, ctl)), ctl, here)
+            r = to_step(decide(SYS, _prompt(s, obs, ctl)), ctl, here, s)
         except BS.BrowserError as err:
             if err.code != "planner_bad_step":
                 raise
@@ -306,7 +335,7 @@ def make_planner(decide=None, meter=None):
             note_page(s,here,obs)
             try:
                 retry = _prompt(s,obs,ctl) + "\nThe previous choice was unavailable. Use the current controls or ask for help."
-                r = to_step(decide(SYS,retry),ctl,here)
+                r = to_step(decide(SYS,retry),ctl,here,s)
             except BS.BrowserError as retry_error:
                 if retry_error.code != "planner_bad_step":
                     raise
@@ -324,11 +353,11 @@ def make_planner(decide=None, meter=None):
             if skip is None: skip = s.skip_fields = []
             skip.append(r.get("label") or "")
             r = to_step(decide(SYS, _prompt(s, obs, ctl) + "\nDON'T TYPE INTO (the member gave no value for these; leave them empty, or ask if one is required): "
-                               + "; ".join(skip[-6:])), ctl, here)
+                               + "; ".join(skip[-6:])), ctl, here, s)
         if isinstance(r, dict) and r.get("do") == "click" and SIGN_OUT.search(r.get("label") or "") and not SIGN_OUT_ASK.search(s.goal or ""):
             # t945u: live, right after the member signed in the planner pressed 'Logout' and threw their sign-in away. Never, unless asked.
             r = to_step(decide(SYS, _prompt(s, obs, ctl) + "\nNEVER press log out / sign out: the member just signed in and wants to stay signed in. "
-                               "If the page already shows what the task needs, stop with done."), ctl, here)
+                               "If the page already shows what the task needs, stop with done."), ctl, here, s)
             if isinstance(r, dict) and r.get("do") == "click" and SIGN_OUT.search(r.get("label") or ""):
                 s.summary = wrap_up(s, decide, "the only thing left to press was Log out, which I won't do unless you ask"); return None
         if isinstance(r, dict) and r.get("do") == "fill" and not grounded(r.get("value"), s, r.get("label")):
@@ -367,7 +396,7 @@ def make_planner(decide=None, meter=None):
         if (repeated or reopen) and not any(e.get("state") == "submitted" for e in s.effects):
             # 14 Dec (live): "Open example.org and tell me the heading" re-opened the page it was already reading until the loop check
             # stopped it with "I was going round in circles", although the answer was on the page. The page in front of it is read first.
-            r2 = to_step(decide(SYS, _prompt(s, obs, ctl) + ALREADY_HERE), ctl, here)
+            r2 = to_step(decide(SYS, _prompt(s, obs, ctl) + ALREADY_HERE), ctl, here, s)
             if isinstance(r2, tuple) and r2[0] == "done" and str(r2[1] or "").strip():
                 s.summary = _with_sources(s, r2[1]); return None                      # the answer was there: finished, nothing more to do
             if not repeated and isinstance(r2, dict) and not _reopens(r2, here) and not looping(s, r2) and not (r2.get("do") == "fill" and not grounded(r2.get("value"), s, r2.get("label"))):
@@ -494,7 +523,7 @@ def wrap_up(s, decide, why) -> str:
         pages = "\n\n".join(f"PAGE {i + 1}: {v['title']} | {u}\n{v['text']}" for i, (u, v) in enumerate(list(notes.items())[:5]))
         steps = "; ".join(BS._step_label(st) for st in s.plan[-12:])
         try:
-            j = decide(SUM_SYS, f"TASK: {s.goal}\nSTEPS: {steps}\n\n{pages}")
+            j = decide(SUM_SYS, f"TASK: {s.goal}\nSTEPS: {steps}\n\n{untrusted.fence(pages)}")
             if isinstance(j, dict) and str(j.get("summary") or "").strip(): text = str(j["summary"]).strip()
         except Exception: text = ""
     if not text:

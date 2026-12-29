@@ -153,7 +153,7 @@ def truncated(line, topic):
 
 def grade(line, b):
     """C-08: one score per hook (0-100): the ad compliance score, 0 when a quality control fails or the topic is cut short."""
-    ok, _why = qc(line, b.get("topic"), _anchors(b))
+    ok, _why = qc(line, b.get("topic"), _anchors(b), b)
     if not ok or truncated(line, b.get("topic")): return 0
     return int(AC.check(line)["score"])
 
@@ -164,7 +164,10 @@ _NUMW = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven"
 def requested_count(text):
     """C-08: "Write me 3 Meta ad hooks" -> 3; None when no count was asked for."""
     m = re.search(r"\b(\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|a dozen|twenty|fifty)\s+(?:[\w-]+\s+){0,4}?hooks?\b", text or "", re.I)
-    if not m: return None
+    if not m:
+        from .write_ask import short_ask
+        want = short_ask(text)
+        return want[0] if want and want[2] == "hook" else None
     v = m.group(1).lower(); n = int(v) if v.isdigit() else _NUMW.get(v)
     return n if n and 1 <= n <= 100 else None
 
@@ -189,9 +192,14 @@ def short_brief(b):
     s["common_advice"] = b["common_advice"]; s["objection"] = _cut(b["objection"], 4); s["action"] = s["topic"]
     return s
 
-def qc(line, topic, anchors=None):
+def qc(line, topic, anchors=None, evidence=""):
     """The quality controls every hook must pass. -> (ok, [reasons])"""
     why = []
+    from . import claim_check
+    _, unsupported = claim_check.check(line, member_text=str(evidence or topic or ""))
+    if unsupported or any(m[0].lower() not in str(evidence or topic).lower() for m in
+                          re.finditer(r"(?i)[£$€]\s*[\d,.]+k?|\b\d+(?:\.\d+)?k\b|\b(?:banked|lost)\s+\d+|\d+\s+(?:new )?(?:clients|bookings|calls)\b",line)):
+        why.append("unsupported result")
     w = len(re.findall(r"[A-Za-z0-9'’£$%-]+", line))
     if not 8 <= w <= 14: why.append(f"{w} words (needs 8-14)")
     tw = anchors if anchors is not None else [x for x in re.findall(r"[a-z0-9]{3,}", (topic or "").lower()) if x not in _STOP]

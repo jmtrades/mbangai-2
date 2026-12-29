@@ -13,7 +13,7 @@ R = {
     "ds": re.compile(r"\bad designer\b|\b(?:design|make|create)\s+(?:me\s+)?(?:an?\s+)?(?:ad )?(?:variation set|creative set|set of ad creatives)\b|\bstoryboard\b|\bvideo (?:ad )?concept\b", re.I),
     "id": re.compile(r"^\s*ideation\b|\b(?:campaign|offer|angle|hook|ad) ideas\b|\bbrainstorm\b|\bideas? for (?:my|a|an) (?:campaign|offer|launch|ads?)\b", re.I),
     "ed": re.compile(r"^\s*editor\b|\bscorecard\b|\b(?:edit|review) and improve\b|\bimprove (?:this|my) (?:copy|ad|email|page|funnel|script)\b", re.I),
-    "gap": re.compile(r"^\s*(?:growth|gap)\b|\b(?:build|make|write|run|do|create|give)\s+(?:me\s+)?(?:an?\s+|my\s+)?", re.I),
+    "gap": re.compile(r"^\s*(?:growth|gap)\b|^\s*(?:(?:please|can you|could you)\s+)?(?:build|make|write|run|do|create|give)\s+(?:me\s+)?(?:an?\s+|my\s+)?", re.I),
 }
 
 RECALL_Q = re.compile(r"\b(?:remind me|recap\b|what (?:did|have) (?:we|i) (?:agree|decide|say|settle)|what (?:was|were|is|are) (?:my|our) (?:offer|price|ideal client|goal|niche|plan)|do you remember)", re.I)
@@ -24,6 +24,8 @@ def route(text, tid, user):
     from .. import nav_intent
     if nav_intent.is_do_instead(t): return None
     from .. import agent as _ag   # t988u: "how do i hire my first setter" is a question for the coach, not a growth-team task ("do i" is not "do")
+    from .. import chat_capture
+    if chat_capture.statement(t): return None
     _tn = _ag.route_norm(t)
     if (_ag.BIZ_HOWTO.search(_tn) or _ag.HOWTO_Q.search(_tn)) and not _ag.BUILD_IMP.search(_tn) and not _ag.ASK_DO.search(_tn): return None   # t210u: a screen that doesn't exist -> the planner builds it grounded, not a canned template
     def go(tool, **kw): return {"action": "tools", "say": "", "calls": [{"tool": tool, "request": t, **kw}]}, "fast"

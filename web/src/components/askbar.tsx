@@ -113,7 +113,7 @@ function Inl({ text, onRef }: { text: string; onRef?: (r: string) => void }) {
 }
 const BP = "Extra plays";   // un-cited section; provenance shown to staff only
 
-export function DeliverableDoc({ d, onDelete, go, onNew }: { d: Deliverable; onDelete?: () => void; go?: (k: string) => void; onNew?: (nd: Deliverable) => void }) {
+export function DeliverableDoc({ d, history = [], onDelete, go, onNew }: { d: Deliverable; history?: { id: number; created: number; version?: number }[]; onDelete?: () => void; go?: (k: string) => void; onNew?: (nd: Deliverable) => void }) {
   const brand = useBrand();
   const showSources = useStaffSources();
   const [linkCopied, setLinkCopied] = React.useState(false);
@@ -134,6 +134,13 @@ export function DeliverableDoc({ d, onDelete, go, onNew }: { d: Deliverable; onD
         <div className="min-w-0 max-w-[60ch]">
           <p className="eyebrow flex items-center gap-2"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-signal" />{d.stage || d.skill_title}</p>
           <h2 className="mt-3 font-display text-[26px] leading-[1.1] text-balance sm:text-[30px]">v{d.meta.version ?? 1} · {scrub(doc.title || d.title)}</h2>
+          {history.length > 1 && <nav aria-label="Version history" className="mt-3 flex flex-wrap gap-2 text-sm">
+            {history.map((item, index) => <a key={item.id} href={"#/deliverables?id=" + item.id}
+              aria-current={item.id === d.id ? "page" : undefined}
+              className={item.id === d.id ? "font-bold underline" : "text-signal"}>
+              {index === 0 ? "Current version" : "v" + (item.version ?? history.length - index)} · {new Date(item.created * 1000).toLocaleString("en-GB")}
+            </a>)}
+          </nav>}
           <p className="mt-2 flex flex-wrap items-center gap-2 text-[12.5px] text-muted-foreground">
             <span>Built by {brand} · {new Date(d.created * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
             <Badge tone={d.meta.ai ? "neutral" : "warn"}>{d.meta.ai ? "Written with AI" : offlineStatus(d.meta?.fallback_label || "Draft · no AI credits used")}</Badge>

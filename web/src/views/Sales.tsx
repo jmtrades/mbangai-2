@@ -126,7 +126,6 @@ function SalesView({ run, o: raw, me, go }: { run: RunDetail<SalesOut>; o: Sales
             {o.drafts.setter_script ? <Section title="Setter call script"><Pre text={o.drafts.setter_script} /></Section> : null}
             {o.drafts.pre_call_brief ? <Section title="Pre-call brief for the closer"><Pre text={o.drafts.pre_call_brief} /></Section> : null}
           </div> : null}
-          {o.target_internal?.internal_math ? <p className="text-[12px] text-muted-foreground">Internal note (not in the message): {neutral(o.target_internal.internal_math)}</p> : null}
         </div>
       </Card>
       {o.evidence.length || o.external?.length ? <Card>

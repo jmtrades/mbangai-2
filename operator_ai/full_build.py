@@ -275,8 +275,9 @@ def deck_files(slides, title, key, footer=None):
     href = cta_dest.html_href()
     cta = (f"<p style='text-align:center'><a href='{H.escape(href)}' style='display:inline-block;padding:10px 16px;background:#16181d;color:#fff;text-decoration:none;border-radius:8px'>Book a call</a></p>"
            if href and href != "#cta-form" else cta_dest.lead_form("Book a call", heading="Next step"))
-    (d / "deck.html").write_text(f"<!doctype html><html lang=en><meta charset=utf-8><title>{H.escape(title)} · slides</title><style>{css}</style>"
-                                  f"<body><p style='text-align:center;font-size:13px;color:#666'>{H.escape(title)} · {len(slides)} slides · {H.escape(footer)}, check before you present · Print to save as PDF</p>{cards}{cta}</body></html>")
+    from . import member_face
+    (d / "deck.html").write_text(member_face.public_html(f"<!doctype html><html lang=en><meta charset=utf-8><title>{H.escape(title)} · slides</title><style>{css}</style>"
+                                  f"<body><p style='text-align:center;font-size:13px;color:#666'>{H.escape(title)} · {len(slides)} slides · {H.escape(footer)}, check before you present · Print to save as PDF</p>{cards}{cta}</body></html>"))
     out["html"] = "deck.html"; out["dir"] = d.name
     try:   # the same slides, one page each, as a PDF
         from . import pdfout

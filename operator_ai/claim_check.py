@@ -154,9 +154,21 @@ def _own_offer(n, a, b):
     return copy_proof.own_offer(n, a, b)
 
 
+_UNIT = r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)"
+_WORD_RESULT = re.compile(
+    rf"\b(?:{_UNIT}[ -]+){{1,6}}(?:k|grand|thousand|million|pounds?|quid|dollars?|euros?)\b|"
+    rf"\bclient (?:{_UNIT}|\d+) (?:went from|grew|scaled|jumped|hit|now hits)\b|"
+    r"\b(?:doubled|tripled|quadrupled|\d+(?:\.\d+)?[x×]|\d+%\s+more)\s+"
+    r"(?:(?:their|my|our|his|her|your|qualified|booked|monthly|annual)\s+){0,3}"
+    r"(?:revenue|sales|bookings|calls|profits?|leads|roas|returns?|income)\b", re.I)
+
+
 def _claim(n, ctx):
     """The slot a claim sentence becomes, or None. n has its existing slots removed."""
     if _told(n, ctx["told"]): return None
+    if _WORD_RESULT.search(n) and not _ADVICE.search(n): return RESULT
+    if re.search(r"\b(?:only (?:a few|\d+) (?:spots|seats|places) left|closing tonight)\b", n, re.I) and not ctx["deadline"]:
+        return DEADLINE
     if not re.search(r"[\d$£€%]", n): n = _HABIT.sub(" ", n)
     ex = _EXAMPLE.search(n)
     if ex and _STORY3.search(n[ex.start():]): return RESULT   # "Say something like: 'This busy dad, 38, dropped 9kg…'" is a testimonial
@@ -465,3 +477,16 @@ def for_prospect(text, profile=None, member_text=""):
     t, g2 = place_slots(t, "prospect")
     t = re.sub(r"[ \t]{2,}", " ", t).strip()
     return t, list(dict.fromkeys(gaps + g2))
+
+def generated(value, facts="", profile=None):
+    """Check generated prose before it reaches any draft, page or approval."""
+    from . import member_face, story_guard
+    if isinstance(value, dict):
+        return {k: generated(v, facts, profile) for k, v in value.items()}
+    if isinstance(value, list):
+        return [generated(v, facts, profile) for v in value]
+    if not isinstance(value, str) or not value.strip() or value.startswith(("https://", "http://")):
+        return value
+    told = str(facts or "")
+    safe, _ = check(value, profile=profile, member_text=told, mode="chat")
+    return member_face.assistant_text(story_guard.scrub_stories(safe, told))

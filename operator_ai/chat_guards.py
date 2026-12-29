@@ -98,6 +98,10 @@ def testimonial_router(t, tid, user):
     from . import case_proof
     t = case_proof.proof_request(t).strip()
     if not t: return None
+    if (re.search(r"(?i)\b(?:give|write|generate|create|make|provide|need)\b.{0,45}\b(?:case stud(?:y|ies)|testimonials?)\b", t)
+            and not re.search(r"(?i)\b(?:template|placeholder|collect|request|format|how to|example|outline)\b",t)
+            and not case_proof.supplied(t)):
+        return {"action":"tools","calls":[{"tool":"no_fake_testimonial"}]}, "fast"
     # A signed-in copy request may still get a proof-free text draft, never the creative builder.
     if user and not FAKE_WORDS.search(t) and re.search(
             r"\b(?:include|add|use|with|featuring)\b[^.?!\n]{0,45}\b(?:real client case stud(?:y|ies)|client (?:revenue (?:numbers|figures)|stories))\b", t, re.I

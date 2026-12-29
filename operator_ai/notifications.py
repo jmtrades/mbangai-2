@@ -14,6 +14,14 @@ def mark_read(user, ids=None):
     for x in xs:
         if ids is None or x["id"] in ids: x["read"] = True
     _f(user).write_text(json.dumps(xs, default=str)); return sum(not x["read"] for x in xs)
+def resolve_handoff(user, session):
+    href = f"#/agent?browser={session}"
+    rows = items(user)
+    keep = [x for x in rows if x.get("kind") != "browser_handoff" or x.get("href") != href]
+    if len(rows) != len(keep): _f(user).write_text(json.dumps(keep))
+
+
 def listing(user):
-    xs = items(user)[::-1]
+    cutoff = time.time() - 2*3600
+    xs = [x for x in reversed(items(user)) if x.get("kind") != "browser_handoff" or x.get("at",0) > cutoff]
     return {"items": xs[:30], "unread": sum(not x["read"] for x in xs)}

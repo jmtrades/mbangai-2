@@ -188,7 +188,7 @@ async def middleware(request, call_next):
     path = request.url.path
     if not path.startswith("/api/"): return r
     member = _member()
-    display = re.match(r"^/api/(?:(?:assistant|mbang)/agent/(?:threads|shared|memory)|mbang/(?:exec|deliverables|agent/library|creatives/jobs|agent/cuts)|connectors|connections|autodial|office/rules|home|momentum|growth|calendar|weekly|live/weekly|reports|tenant/billing|support/chat|owner/support/chat|approvals|queue|settings|credits/summary|billing|creative-cuts)(?:/|$)",path)
+    display = member or not re.match(r"^/api/(?:owner/(?!support/chat)|ops/|evals(?:/|$)|corpus(?:/|$))",path)
     # Raw, owner-only diagnostic reads retain connector evidence on the legacy API.
     # The UI uses /api/assistant in every workspace. Streams and shared views are always filtered.
     if (not member and request.scope.get("staff_message") and not request.scope.get("workspace_ui") and request.method=="GET"
@@ -215,11 +215,15 @@ async def middleware(request, call_next):
                               and isinstance(parsed,dict) and parsed.get("role")=="assistant"
                               and str(parsed.get("text","")).startswith(PROGRAMME_DISCLOSURE))
                 parsed = displayed(parsed)
+                if re.match(r"^/api/(?:runs|queue|inbox|studio/runs|workspace/runs|(?:assistant|mbang)/(?:creatives|deliverables|agent/threads))(?:/|$)", path):
+                    from .member_face import scrub_run_output
+                    parsed = scrub_run_output(parsed)
                 if disclosure:
                     public = displayed(PROGRAMME_DISCLOSURE,"text")
                     parsed["text"] = PROGRAMME_DISCLOSURE + parsed["text"][len(public):]
             out = json.dumps(clean(parsed, protect=prot) if member else parsed).encode()
         except ValueError: out = text(raw, sorted(prot, key=len, reverse=True)).encode()
     else:
-        out = text(raw, sorted(prot, key=len, reverse=True)).encode()
+        from .member_face import assistant_text
+        out = assistant_text(text(raw, sorted(prot, key=len, reverse=True))).encode()
     return rebuilt(r, out)

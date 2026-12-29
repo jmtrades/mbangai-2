@@ -182,3 +182,27 @@ def apply(text, user_text, preference=None, earlier=()):
         return (res, lang, True) if _same_facts(text, res) else (text, lang, False)
     except Exception:
         return text, "en", False
+
+
+_INLINE = re.compile(r"(?i)\b(?:answer|reply|write|respond)(?: directly)? (?:here )?in (?:the |this )?chat\b|\b(?:in chat only|no deliverables?)\b")
+_CARD = re.compile(r"(?i)\b(?:create|save|build|make|export)\b.{0,45}\b(?:deliverable|file|pdf|document|deck|website|funnel|page)\b")
+
+
+def preferences(tid, text):
+    """Keep explicit overrides with the user message, scoped to this thread."""
+    from . import db
+    if not tid: return {}
+    previous = db.q("""SELECT json_extract(meta,'$.reply_preferences') AS prefs FROM messages
+        WHERE thread_id=? AND role='user' AND json_valid(meta) AND json_type(meta,'$.reply_preferences')='object'
+        ORDER BY id DESC LIMIT 1""",(tid,),one=True)
+    import json
+    prefs = json.loads(previous["prefs"]) if previous else {}
+    lang = asked(text) if _ASK_USE.search(text) else None
+    if lang: prefs["language"] = lang
+    if _INLINE.search(text): prefs["inline"] = True
+    elif _CARD.search(text) and prefs.get("inline"): prefs["inline"] = False
+    if prefs and (lang or _INLINE.search(text) or _CARD.search(text)):
+        db.x("""UPDATE messages SET meta=json_set(CASE WHEN json_valid(meta) THEN meta ELSE '{}' END,
+            '$.reply_preferences',json(?)) WHERE id=(SELECT max(id) FROM messages WHERE thread_id=? AND role='user')""",
+            (json.dumps(prefs),tid))
+    return prefs

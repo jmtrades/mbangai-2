@@ -26,7 +26,7 @@ COMMON = [F("business", "Business (the student's or client's)", "e.g. a physio s
 DOMAINS = {
  "outreach": dict(label="Outreach", lane="Sales", what="First DM and a value-first follow-up for one established high-ticket info/coaching prospect. Drafts go to your approval queue.",
                   fields=[F("prospect", "Prospect (anonymous id or handle)", "e.g. prospect-0142"), F("observation", "Something specific you saw on their page (picks the lever; not pasted into the DM)", "e.g. their reel on pacing long runs", True), *COMMON[1:], F("business", "Brand / business name", "e.g. Northside Physio Lab")],
-                  rules=["Opener: one plain sentence about what you help them do, with no income figure or promise; no questions, no pleasantries, no links", "Follow-up: the same line plus one useful asset, statements only; never 'just checking in'; no price (show rate method)"]),
+                  rules=["Opener: one plain sentence about what you help them do, with no income figure or promise; no questions, no pleasantries, no links", "Follow-up: the same line plus one useful asset, statements only; never 'just checking in'; no price"]),
  "ads": dict(label="Ads", lane="Sales", what="Three ad-copy angles plus a paused test plan. The plan is a proposal in the queue; nothing touches an ad account.",
              fields=[*COMMON, F("mechanism", "Name of the method", "e.g. the Stride Reset"), F("cta", "What the ad asks for", "e.g. watch the free 20-minute class")],
              rules=["Hook names the audience and the outcome, no income claim or guarantee", "Test plan stays paused; any spend or activation is the owner's tap (ads approval rule)"]),
@@ -38,7 +38,7 @@ DOMAINS = {
                    rules=["No invented results: proof only if it's real and verifiable", "Text on the creative mirrors the ad hook; one message per creative"]),
  "webinars": dict(label="Webinars", lane="Delivery", what="Webinar outline with slide-by-slide beats, the transition to the offer and the replay follow-up.",
                   fields=[*COMMON, F("mechanism", "Name of the method", "e.g. the Stride Reset"), F("event", "Webinar title", "e.g. Run 30 km without knee pain"), F("offer", "Offer made at the end (client asset: price allowed)", "e.g. 12-week coaching, £600")],
-                  rules=["Honest opening deal, show not tell, engagement every 5-10 minutes (webinar method)", "Permission-based transition, Q&A as the second pitch (programme lessons)"]),
+                  rules=["Honest opening deal, show not tell, engagement every 5-10 minutes (webinar method)", "Permission-based transition, Q&A as the second pitch"]),
  "training": dict(label="Student training", lane="Students", what="A one-week training plan for a student or cohort: lesson, assignment, check-in questions and the number to track.",
                   fields=[F("student", "Student or cohort (anonymous id)", "e.g. cohort-oct"), F("stage", "Where they're stuck", "e.g. replies but no booked calls"), F("hours", "Hours they have this week", "e.g. 6")],
                   rules=["Fix only the weakest stage, one at a time (bottleneck lesson)", "Every step carries a number to report at the weekly check-in"]),
@@ -50,7 +50,7 @@ DEMO_BRIEF = {"business": "Northside Physio (fictional demo business)", "audienc
               "outcome": "train through the long runs without the knee pain that stops you at 20 km", "prospect": "prospect-demo-0142",
               "observation": "your reel on why slowing your easy runs down made the long run feel shorter", "mechanism": "the Stride Reset",
               "cta": "watch the free 20-minute class", "event": "Run 30 km without knee pain", "when": "Thursday 7pm UK", "format": "4:5 static and a 9:16 short",
-              "proof": "", "offer": "12-week coaching programme, $750", "student": "student-demo-03", "stage": "gets replies but no booked calls", "hours": "6",
+              "proof": "", "offer": "12-week coaching offer, $750", "student": "student-demo-03", "stage": "gets replies but no booked calls", "hours": "6",
               "client": "client-demo-07", "numbers": "41 leads, 9 booked calls, 6 showed, 2 closed", "changed": "new hook on the main ad; reminder at 2 hours added"}
 
 # P9 #13: in a member's workspace the studio is about THEIR business (never the agency's own high-ticket outreach brief or money rule)
@@ -154,7 +154,7 @@ def _assets(domain, b):
         add("shot list", "generic", "Shot list (9:16, 30-40 s)",
             f"1. 0-3 s: the problem in one line, on screen and spoken.\n2. 3-12 s: what most {aud} do instead.\n3. 12-28 s: the first step of {mech}, shown not told.\n4. 28-35 s: CTA: {cta}.\nSubtitles on, keyword on screen, no music over speech.", channel="internal")
     elif domain == "webinars":
-        off = _v(b, "offer", "the programme")
+        off = _v(b, "offer", "your offer")
         add("webinar script", "webinar_script", "Webinar outline (60-75 min)",
             f"Title: {ev}\nWho it's for: {aud}. Who it's not for: anyone after a quick fix.\n\n"
             f"1. Opening (5 min): honest deal - by the end you'll leave with the first step of {mech}, even if you never buy; there's an offer at the end.\n"

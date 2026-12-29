@@ -34,7 +34,7 @@ CLAIM = re.compile(
     rf"\b(?:is|are|was|were|'s|'re|been|now|all|both|just|already|successfully)\s+(?:now\s+|all\s+|both\s+|been\s+|just\s+|already\s+|successfully\s+)*(?P<a>{_ALL_PP})\b"
     rf"|\b(?:I|we)(?:'ve| have| just|'ve just| have just| have now|'ve now)?\s+(?:also\s+|already\s+|now\s+|gone ahead and\s+)*(?P<b>{_ALL_PP})\b"
     rf"|(?:^|[.!?…:\n]\s*)(?:done|all done|sorted|all set|consider it done|ok(?:ay)?|got it|no problem|sure|absolutely|on it)\b[^.!?\n]{{0,60}}?\b(?P<c>{_ALL_PP})\b"
-    rf"|(?:^|[.!?…\n]\s*)(?:(?:I'?m|I am|we'?re|now)\s+)?(?P<d>{_ALL_ING})\b", re.I)
+    rf"|(?:^|[.!?…\n]\s*)(?:(?:I'?m|I am|we'?re|we are|now)\s+|(?=\w+\s+(?:your|the)\s+(?:booking|campaign|email|appointment|message|post)\b))(?P<d>{_ALL_ING})\b", re.I)
 # words just before the state word that make it not a claim of something done
 _NEG_BEFORE = re.compile(r"(?:\bnothing\b|\bnot\b|n't\b|\bnever\b|\bno\b|\bwill\b|\bwon't\b|\bwould\b|\bcan\b|\bcould\b|\bshould\b|\bmay\b|\bmight\b|\bto\b|\bbe\b|\buntil\b|\bunless\b"
                          r"|\bbefore\b|\bonce\b|\bif\b|\bwhen\b|\bwhether\b|\bgets?\b|\bstays?\b|\bisn't\b|\baren't\b|\bwasn't\b|\bhasn't\b|\bhaven't\b|\bwant\b|\blike\b|\bready to be\b"
@@ -85,6 +85,7 @@ def claims(sentence):
     for m in CLAIM.finditer(s):
         name = next(n for n in ("a", "b", "c", "d") if m.group(n))
         word, start = m.group(name), m.start(name)
+        if name == "c" and re.match(r"booked (?:calls|appointments)\b", s[start:], re.I) and not re.search(r"(?i)\b(?:for|with|at|on|calendar)\b",s[start:]): continue
         if _NEG_BEFORE.search(s[:start]) or _COND_AFTER.search(s[start + len(word):]): continue
         for k, (pp, ing) in VERBS.items():
             if re.fullmatch(pp, word, re.I) or re.fullmatch(ing, word, re.I): out.add(k)
@@ -316,6 +317,9 @@ def scrub(text, turn, queue_before=None):
         lines.append("Approvals are still on. " + automation.LOCK_MSG)
     for k in missing:
         if k == "approvals": continue
+        if k == "booked" and not re.search(r"(?i)\b(?:book\w*|reschedul\w*|calendar|appointment\w*|meetings?|call|slot)\b", _asked_text(turn)):
+            lines.append("No calendar changes were made.")
+            continue
         line = HONEST.get(k)
         if k == "sent":
             request = getattr(turn, "raw_text", None) or getattr(turn, "user_text", "") or ""

@@ -1,7 +1,7 @@
 """Extract first-person evidence separately from the work requested in a turn."""
 import re
 
-CORE = ("offer", "price", "audience", "location", "niche", "business", "funnel", "channel", "tools", "budget", "show rate", "close rate", "opt-in rate")
+CORE = ("team", "retention", "pref:schedule", "business_name", "tone", "offer", "price", "audience", "location", "niche", "business", "funnel", "channel", "tools", "budget", "show rate", "close rate", "opt-in rate")
 PRIVATE = re.compile(r"\b(?:my|our)\s+(?:[\w'-]+\s+){0,7}(?:offers?|price|ads?|business|funnel|budget|audience)\b", re.I)
 MONEY = re.compile(r"[£€$]\s*[\d,.]+(?:k\b)?(?:\s*(?:/|per\s+)(?:month|mo|year|week|day))?", re.I)
 TASK = re.compile(r"\b(?:write|draft|create|build|give me|rewrite|review|generate|make me|design|brainstorm|can you|please)\b", re.I)
@@ -33,12 +33,13 @@ def clauses(text):
     # Carry the speaker across coordinated first-person verb phrases only.
     text = re.sub(r"(?i)\b(I|we)([^.!?;\n]*?)\s+and\s+(?=(?:use|sell|charge|advertise|market)\s)",
                   r"\1\2 and \1 ", text)
-    for raw in re.split(r"(?i)(?<=[.!?])\s+|\s*[;—–]\s*|,?\s+(?:and|but)\s+(?=(?:I|we|our|my|write|create|draft|give|make|build)\b)", text):
-        part = re.sub(r"(?i)^(?:actually|quick update|by the way)[,:]?\s+", "", raw.strip(" .,"))
+    for raw in re.split(r"(?i)(?<=[.!?])\s+|\s*[;—–]\s*|,\s+(?=(?:my|our|we|I)\b)|,?\s+(?:and|but)\s+(?=(?:I|we|our|my|write|create|draft|give|make|build)\b)", text):
+        part = re.sub(r"(?i)^(?:actually|quick update|by the way|update|correction|note|fyi|change|heads up|just to update|for the record|for my (?:demo )?business)[,:]?\s+", "", raw.strip(" .,"))
+        part = re.sub(r"(?i)^(?:new|updated|current)\s+(price|budget|offer|audience)\s*(?:is\b|:)\s*", r"My \1 is ", part)
         if TASK.match(part):
             continue
         if re.search(r"(?i)\b(?:forget|delete|remove|discard|erase)\b",part): continue
-        if not part.endswith("?") and not TASK.search(part) and re.match(r"(?i)^(?:I|we|our|my)\b", part):
+        if not part.endswith("?") and not TASK.search(part) and re.match(r"(?i)^(?:I|we|our|my|no (?:\w+ )?calls on|only take calls|avoid|never .+ ads|retention is)\b", part):
             yield part
 
 
@@ -54,8 +55,18 @@ def facts(text):
         for metric, rate in re.findall(r"(?i)\b(close|show|opt[- ]?in) rate (?:is |of |to |: *)?(\d+(?:\.\d+)?%)", part):
             key = ("opt-in" if metric.lower().startswith("opt") else metric.lower()) + " rate"
             result[key] = key.capitalize()+": "+rate
-        if re.search(r"(?i)\b(?:never work|avoid|unavailable on|don['’]t work)\b", part):
+        if re.search(r"(?i)\b(?:(?:never|don['’]t|do not|only) (?:work|(?:take|book|schedule) (?:\w+ )?calls)|no (?:\w+ )?calls on|avoid|(?:off|blocked|unavailable|closed) on)\b", part):
             result["pref:schedule"] = part
+        team = re.search(r"(?i)\b(?:team has|(?:now )?have)\s+(\d+\s+(?:setters?|closers?))\b", part)
+        if team: result["team"] = "Team: " + team[1]
+        retention = re.search(r"(?i)\b(?:average client stays|retention is)\s+(\d+(?:\.\d+)? (?:days?|weeks?|months?|years?))", part)
+        if retention: result["retention"] = "Retention: " + retention[1]
+        channel = re.search(r"(?i)\b(?:paused .+? ads to (?:test|run)|(?:only )?run|switched to) (.+? ads)\b", part)
+        if channel:
+            result["channel"] = "Channel: " + channel[1] + part[channel.end():]
+            continue
+        if re.search(r"(?i)\bnever .+? ads\b", part):
+            result["pref:ads"] = part
         helped = re.match(r"(?i)^(?:I|we) help (.+?)(?: (?:to|with) .+|$)",part)
         if helped: result["audience"] = "Audience: "+helped[1]
         launch = re.match(r"(?i)^(?:I['’]m|I am|we['’]re|we are) (?:launching|starting|selling) (?:a |an )?(?:new )?(.+)", part)
@@ -86,9 +97,9 @@ def facts(text):
                 result["budget"] = re.split(r"(?i)\s+(?:and|for)\s+", part)[0] if len(amounts)==1 else "Budget: "+amounts[-1]
             else:
                 result["price"] = "Price: " + amounts[-1].rstrip(".,")
-        field = re.match(r"(?i)^(?:my|our) (offer|business|niche|audience|channel|tools|funnel|location) (?:is|are|:) (.+)", part)
+        field = re.match(r"(?i)^(?:my|our) (offer|business name|business|tone|niche|audience|channel|tools|funnel|location) (?:is|are|:) (.+)", part)
         if field:
-            result[field[1].lower()] = field[1].title() + ": " + MONEY.sub("", field[2]).strip()
+            result[field[1].lower().replace(" ","_")] = field[1].title() + ": " + MONEY.sub("", field[2]).strip()
         elif UPDATE.search(part) and not amounts and not match and re.search(r"(?i)\b(?:running|using|ads|marketing|campaign|channel|platform|tool|software)\b",part):
             result["channel" if re.search("(?i)ads|marketing|campaign",part) else "tools"] = part
     return result
@@ -137,7 +148,7 @@ def canonical(key):
 
 def current(username):
     from . import member_memory as mm
-    return {canonical(r["key"]): r["text"] for r in reversed(mm.list_(username, ["fact"])) if canonical(r["key"]) in CORE}
+    return {canonical(r["key"]): r["text"] for r in reversed(mm.list_(username, ["fact", "preference"])) if canonical(r["key"]) in CORE}
 
 
 def capture(turn, user, text, cid):
@@ -164,11 +175,17 @@ def capture(turn, user, text, cid):
 def recall(user, text, cid):
     if not re.match(r"(?i)^(?:what|how much|remind me|tell me|do you remember)",text): return
     sells = re.search(r"(?i)what (?:do|does) (?:we|I|they) sell",text)
-    if not (PRIVATE.search(text) or cid or sells): return
+    extra = {"pref:schedule": r"schedule|availability|(?:mon|tues|wednes|thurs|fri|satur|sun)days?",
+             "team": "team|setters?|closers?", "retention": "retention|stay", "channel": "channels?|ads"}
+    if re.search(r"(?i)\b(?:goals?|everything|all|else|anything|preferences?|rules?(?! I told))\b", text) and not re.search("(?i)schedule rule",text): return
+    more = [k for k, pat in extra.items() if re.search(r"\b(?:" + pat + r")\b", text, re.I)]
+    if not (more or PRIVATE.search(text) or cid or sells): return
     if re.search(r"(?i)\b(?:should|would|improve|change|recommend|compare|why|fix|better)\b",text): return
     keys = [k for k in ("budget","price","audience","offer") if re.search(r"\b"+k+r"\b",text,re.I)]
+    if "budget" in keys and "channel" in more and not re.search(r"(?i)channels?",text): more.remove("channel")
     if sells: keys.append("offer")
     if "price" in keys and " and " not in text.lower(): keys = ["price"]
+    keys.extend(more)
     if not keys: return
     if cid:
         from . import client_memory as cm
@@ -177,5 +194,22 @@ def recall(user, text, cid):
     else:
         known = current(user["username"])
     lines = [known[k] for k in keys if known.get(k)]
+    if lines and len(lines) != len(keys): return
     if lines: return "\n".join(lines)
     if cid or sells or "price" in keys: return "I don't have that " + keys[0] + " saved. What should I use?"
+
+def statement(text):
+    """A business update alone is never an instruction to start work."""
+    return ("?" not in text and not TASK.search(text)
+            and not re.search(r"(?i)\b(?:edit|revise|change (?:this|the)|update (?:this|the)|send|publish|plan|launch|remind me)\b", text)
+            and bool(re.search(r"(?i)\b(?:my team has|(?:I|we) (?:hired|paused|only run|now have)|average client stays|retention is)\b", text)))
+
+
+def honest(text, turn):
+    from . import member_memory
+    if getattr(turn, "captured_keys", None) or member_memory.SAVED.get():
+        return text
+    pattern = r"(?i)\b(?:saved (?:it |that |this )?(?:to|in) (?:your |my )?(?:long.term )?memory|(?:price|budget|offer|audience) (?:is )?(?:now )?saved|updated (?:your |my )?memory|(?:I['’]ve|I have|I) saved (?:your|the) (?:price|budget|offer|audience))\b"
+    if not re.search(pattern, text or ""): return text
+    parts = re.split(r"(?<=[.!?])\s+|\n",text)
+    return "I couldn't verify a memory update.\n" + "\n".join(p for p in parts if not re.search(pattern,p))

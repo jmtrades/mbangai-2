@@ -88,7 +88,7 @@ def connectors_from_audit(rows):
 
 def activated(s):
     """Activated = made something: a build/deliverable, a finished agent run or job, a finished goal or a call review."""
-    return bool(s.get("chats") or s.get("first_chat")) and bool(s.get("deliverables") or s.get("runs_done") or s.get("jobs_done") or s.get("goals_done") or s.get("call_reviews"))
+    return (s.get("chats") or 0) > 0 and bool(s.get("deliverables") or s.get("runs_done") or s.get("jobs_done") or s.get("goals_done") or s.get("call_reviews"))
 
 
 # ---------------------------------------------------------------- per-workspace scan (read-only connection)
@@ -416,7 +416,7 @@ def summary(all_scans, ai, rev, now=None, include_test=False, mode="setup"):
                      "signups_month": sum(1 for x in signed if x >= m0), "active_1d": act(1), "active_7d": act(7), "active_30d": act(30)},
         "funnel": {"signed_up": len(keep), "first_chat": len(chatted), "activated": act_n,
                    "first_chat_pct": pct(len(chatted), len(keep)), "activated_pct": pct(act_n, len(keep)),
-                   "activated_means": "made something: a build, a finished agent run or job, a finished goal or a call review"},
+                   "activated_means": "started a chat and completed work such as a build, a finished agent run or job, a finished goal or a call review"},
         "days": days, "signups_daily": [su_daily.get(d, 0) for d in days], "active_daily": [dau.get(d, 0) for d in days],
         "messages_daily": [msgs.get(d, 0) for d in days], "errors_daily": [errs.get(d, 0) for d in days],
         "ai_cost_daily_usd": [round(ai_day.get(d, 0.0), 4) for d in days],

@@ -118,6 +118,8 @@ def _facts(intake, ev):
 
 
 def fallback(sec, f, bp):
+    from ..sentence_copy import phrase, goal
+    f = {**f,"audience":phrase(f.get("audience")), "outcome":goal(f.get("outcome"))}
     t = sec["type"]; mech = f["mechanism"]; chap = "chapter_label" in (sec.get("elements") or [])
     roman = {"learn": "I. ", "host": "II. ", "proof_dashboard": "III. "}.get(t, "") if chap else ""
     from ..teaching_example import lesson
@@ -168,7 +170,7 @@ def fallback(sec, f, bp):
                 "cta": "Save my seat", "micro": "Free. No card needed."}
     if t == "final_cta": return {"label": "Live", "h2": f["event_line"] or "Join the free training", "cta": "Save my seat", "micro": f["replay"]}
     if t == "faq": return {"h2": "Questions", "items": [("Is it really free?", "Yes. No card needed."), ("Will there be a replay?", f["replay"] or "Check your email after you register.")]}
-    if t == "who_for": return {"h2": "Who this is for", "for": [f"You're one of the {f['audience']} ready to act"], "not_for": ["You want a shortcut with no work"]}
+    if t == "who_for": return {"h2": "Who this is for", "for": [f"For {f['audience']} ready to act"], "not_for": ["You want a shortcut with no work"]}
     if t == "mechanism": return {"h2": f"How {mech or 'it'} works", "steps": [("Where you are", f"Why {f['audience']} get stuck before they {f['outcome']}."), ("What changes", f"How {mech} works, in order." if mech else "The steps, in order."),
                                                                      ("Your first week", f"The first step towards {f['outcome']}.")]}
     if t == "progress": return {"h1_pre": "You're registered.", "h1_em": "One more step", "sub": "Finish these quick steps so you don't miss it."}
@@ -238,7 +240,7 @@ def _clean(copy, fb, allowed, member, guarantee_ok, aiw):
     return out
 
 
-def _llm_page(role, secs, f, bp, voice=""):
+def _llm_page(role, secs, f, bp, voice="", evidence=None):
     """One structured JSON call for the page. Returns {index: fields} or {} (LLM off, error or bad JSON)."""
     try:
         from .. import llm
@@ -249,9 +251,15 @@ def _llm_page(role, secs, f, bp, voice=""):
                   "no invented numbers, results, testimonials, guarantees, scarcity or names. British English. Return JSON {\"sections\":[{\"i\":0,\"fields\":{...}}]}.")
         user = json.dumps({"page": role, "facts": f, "voice_samples": voice[:1200], "sections": spec, "headline_formulas": bp.get("headline_formulas"),
                            "microcopy_style": bp.get("microcopy_style")})
-        j = json.loads(llm.chat(system, user, json_mode=True, temperature=0.5, max_tokens=2400))
-        return {int(x["i"]): x.get("fields") or {} for x in j.get("sections") or [] if isinstance(x, dict) and "i" in x}
-    except Exception:
+        from .. import claim_check
+        result = llm.chat(system, user, json_mode=True, temperature=0.5, max_tokens=2400)
+        out = result[0] if isinstance(result, tuple) else result
+        j = out if isinstance(out, dict) else json.loads(out)
+        return {int(x["i"]): claim_check.generated(x["fields"], evidence or f, f)
+                for x in j.get("sections") or [] if isinstance(x, dict) and "i" in x and isinstance(x.get("fields"), dict)}
+    except Exception as exc:
+        from .. import swallowed
+        swallowed.note("funnel_engine.llm_page", exc)
         return {}
 
 
@@ -372,15 +380,16 @@ def build(bp, intake, member=None, use_llm=True):
         if plan:
             ctx["agenda"] = [heading for heading, _, _ in plan.beats]
     allowed = numbers(intake, member, ev, structural=("3",))
+    evidence = (intake, member, ctx.get("proof_items"), allowed)
     aiw = _ai_words()
     pages, copies, todos = {}, {}, list(bp.get("todos") or [])
     for pg in bp["pages"]:
         role = pg["role"]
         secs = [s for s in pg["sections"] if not s.get("omitted")]
-        llm_copy = _llm_page(role, secs, f, bp, intake.get("voice_samples") or "") if use_llm else {}
+        llm_copy = _llm_page(role, secs, f, bp, intake.get("voice_samples") or "", evidence) if use_llm else {}
         bad = [i for i, s in enumerate(secs) if i in llm_copy and not _valid(s, llm_copy[i])]
         if bad and use_llm:
-            retry = _llm_page(role, [secs[i] for i in bad], f, bp, intake.get("voice_samples") or "")
+            retry = _llm_page(role, [secs[i] for i in bad], f, bp, intake.get("voice_samples") or "", evidence)
             for j, i in enumerate(bad): llm_copy[i] = retry.get(j) or {}
         html, cp = [], []
         for i, s in enumerate(secs):

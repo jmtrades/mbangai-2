@@ -10,6 +10,7 @@
 import re
 
 _LABEL = {"booking":"Calendar", "stripe_pay":"Stripe", "meta_ads": "Meta Ads", "ghl": "CRM", "email_send": "Email", "sms_send": "SMS"}
+_LABEL.update({"google_ads":"Google Ads", "tiktok_ads":"TikTok Ads", "kajabi":"Kajabi", "skool":"Skool"})
 _ADS_METRIC = re.compile(r"\b(?:roas|cpl|cpm|ctr|cpc|cpa|ad\s+spend|ad\s+performance|campaign\s+results?|ad\s+results?)\b", re.I)
 _ADS_WORD = re.compile(r"\b(?:meta\s+ads?|facebook\s+ads?|instagram\s+ads?|ad\s+account|ads?\s+manager|campaigns?)\b", re.I)
 _CRM_WORD = re.compile(r"\bcrm\b|\bpipeline\s+(?:numbers?|stats?|value|report|stages?)\b", re.I)
@@ -25,13 +26,20 @@ def live_sources(text):
     if not t or len(t) > 500 or not _MINE.search(t) or not _READ.search(t) or _NOT_LIVE.search(t): return []
     need = []
     ads = _ADS_METRIC.search(t) or (_ADS_WORD.search(t) and re.search(r"\b(?:live|numbers?|results?|stats?|performance|perform\w*|spen[dt]|kill|doing)\b", t, re.I))
-    if ads: need.append("meta_ads")
+    for cid, rx in (("google_ads", "google ads?"), ("tiktok_ads", "tiktok(?: ads?)?"), ("skool", "skool"),
+                    ("kajabi","kajabi"), ("email_send", "email (?:opens?|replies|stats|clicks|results|open rate)")):
+        if re.search(r"\b" + rx + r"\b", t, re.I): need.append(cid)
+    if ads and (not {"google_ads","tiktok_ads"}.intersection(need) or re.search(r"(?i)\b(?:facebook|meta|instagram)\b",t)):
+        need.append("meta_ads")
     if _CRM_WORD.search(t): need.append("ghl")
+    if re.search(r"(?i)\b(?:calendar|bookings?|appointments?)\b",t): need.append("booking")
     if re.search(r"(?i)\bstripe\b",t) and re.search(r"(?i)\b(?:payments?|revenue|charges?|sales)\b",t):
         need.append("stripe_pay")
-        if re.search(r"(?i)\b(?:calendar|bookings?|booked|appointments?)\b",t): need.append("booking")
+        if "booking" not in need and re.search(r"(?i)\b(?:calendar|bookings?|booked|appointments?)\b",t): need.append("booking")
         if len(need)==1: return []
-    if not need: return []
+    if "stripe_pay" in need and "booking" in need:
+        need.sort(key=lambda key: key == "booking")
+    if not need or (len(need)==1 and need[0] not in ("meta_ads","ghl")): return []
     explicit = re.search(r"\b(?:live|real|actual|right\s+now|connected)\b", t, re.I) or len(need) > 1 \
         or re.search(r"\bwhich\b[^.?!\n]{0,30}\bcampaigns?\b[^.?!\n]{0,30}\b(?:kill|stop|pause|cut|scale|turn\s+off)\b", t, re.I)
     return need if explicit else []   # a plain "how did my ads do" keeps its normal read (and its practice label)
@@ -53,7 +61,9 @@ def connection_lines(need):
     ok, missing = [], []
     for cid in need:
         st = _state(cid); label = _LABEL.get(cid, cid)
-        if st == "connected": ok.append(f"Your {label} account is connected.")
+        if cid in ("kajabi", "skool"):
+            missing.append(f"I can't read live student counts from {label} here.")
+        elif st == "connected": ok.append(f"Your {label} account is connected.")
         elif st == "unknown": missing.append(f"I couldn't verify your {label} connection.")
         else: missing.append(f"Your {label} account isn't connected.")
     return ok, missing
@@ -158,11 +168,14 @@ def answer_live(turn, tid, user, text):
     parts = []
     if missing:
         what = "live ad results" if need == ["meta_ads"] else "live CRM numbers" if need == ["ghl"] else "live ad spend against pipeline results"
-        if "stripe_pay" in need: what = "the requested figures"
+        if set(need) - {"meta_ads","ghl"}:
+            what = "the requested figures"
+            if "meta_ads" in need:
+                what += " including " + " and ".join(dict.fromkeys(_ADS_METRIC.findall(text))) if _ADS_METRIC.search(text) else ""
         kill = " I can't tell you which campaign to stop without those figures." if re.search(r"\b(?:kill|stop|pause|cut|turn\s+off)\b", text or "", re.I) else ""
         it = "them" if len(missing) > 1 else "it"
         parts.append(" ".join(ok + missing) + f" So I can't pull {what}, and I won't estimate them." + kill
-                     + f" Connect {it} in Connections and I'll read the real numbers straight away.")
+                     + (" Share the figures here for a comparison." if set(need) & {"kajabi","skool"} else f" Connect {it} in Connections and I'll read the real numbers straight away."))
     parts += lines
     if not parts: return False
     if need and not missing:   # everything it needs is connected: say what the chat does and doesn't back, then the real read runs

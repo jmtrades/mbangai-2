@@ -165,18 +165,27 @@ def _run_gated(question, history=None, student=None, _started=None, no_budget=Fa
     from .. import translate   # row 34: FR/ES/PT -> English retrieval terms; with AI budget the answer is translated back
     from .. import write_ask, prompt_echo
     want = write_ask.short_ask(question)
-    direct = copy_language(question) if want else None
+    from .. import reply_lang, short_advice
+    cold = want and short_advice.REQUEST.search(question) and re.search(r"(?i)\bcold\b",question)
+    direct = (reply_lang.asked(question) or copy_language(question) or ("en" if short_advice.REQUEST.search(question) else None)) if want else None
     if direct and not no_budget and llm.available():
         r = Run("coach", "Coach: " + clip(question, 80), {"question": question}, subject=student or "")
         if _started: _started(r.id)
         r.plan(["Writing your answer"])
-        raw, _ = llm.chat(f"Write exactly {want[0]} {want[2]} lines in {translate.LANG_FULL[direct]}. "
+        raw, _ = llm.chat(f"Write exactly {want[0]} {want[2]} lines in {translate.LANG_FULL.get(direct, 'English')}. "
                           "Number each line. No commentary or translation labels. Use only supplied facts. "
-                          "No invented results, prices, guarantees or testimonials.", question, max_tokens=120 * want[0])
+                          "No invented results, prices, guarantees or testimonials. Preserve supplied currencies exactly."
+                          + (" Direct statements only. No questions, greetings, pleasantries, prices or income claims." if cold else ""),
+                          question, max_tokens=120 * want[0])
         answer = write_ask.only_pieces(raw.get("answer", "") if isinstance(raw, dict) else raw, question)
+        from .. import claim_check
+        answer = claim_check.generated(answer,question)
+        if direct == "fr":
+            answer = re.sub(r"(?<=\w)([?!;])",r" \1",answer)
         lines = answer.strip().splitlines()
         if (len(lines) != want[0] or not all(re.match(rf"^{i}\. \S", line) for i, line in enumerate(lines, 1))
-                or prompt_echo.echoes(answer) or prompt_echo.translation_echo(answer, question, check_count=False) or not in_language(answer, direct)
+                or prompt_echo.echoes(answer) or prompt_echo.translation_echo(answer, question, check_count=False) or (direct != "en" and not in_language(answer, direct))
+                or (cold and short_advice.UNSAFE.search(answer))
                 or any(x not in question for x in re.findall(r"[£€$]\s*\d[\d, .]*[kK]?", answer))
                 or re.search(r"(?m)^\d+\.\d+$", answer)):
             raise llm.LLMError("Incomplete short copy")
@@ -578,6 +587,9 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             proof.remember([question, _known, mem["block"], _client_business(sq)])
         answer = proof.check(answer)
         if proof.gate == "blocked": honest = True
+    from types import SimpleNamespace
+    from .. import action_claims
+    answer = action_claims.scrub(answer,SimpleNamespace(user_text=question,events=[]))
     return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites,
                      **({"memory": {"ids": mem["ids"][:40], "rules": len(mem["rules"]), "honoured": len(honoured)}} if (mem["ids"] or mem["rules"]) else {}),
                      "provenance": prov, **bp_flags, "general_advice": bool(general), **({"label": GENERAL_LABEL} if general else {}),
@@ -863,7 +875,7 @@ def bare(text):
 def copy_language(question):
     from .. import translate
     for lang, pattern in (("de", "schreib|erstelle"), ("sv", "skriv.*(?:rubriker|krokar|för)"),
-                          ("fr", "écri|rédige|crée"), ("es", "escrib|escríb|redacta")):
+                          ("fr", "écri|rédige|crée|donne-moi|propose-moi"), ("es", "escrib|escríb|redacta")):
         if re.search(r"(?i)\b(?:" + pattern + ")", question): return lang
     lang = translate.detect(question)
     return lang if lang != "en" else None

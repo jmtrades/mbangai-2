@@ -612,7 +612,8 @@ def deck_html(did: int, u=Depends(R("mbang"))):
     d = _get(did, u)
     try: p = full_build.file_path(_fkey(d, "deck"), "deck.html")
     except KeyError: raise HTTPException(404, "deck not built")
-    return HTMLResponse(p.read_text())
+    from . import member_face
+    return HTMLResponse(member_face.public_html(p.read_text()))
 
 # Upgrade round B: "Customise design" for a deck (operator_ai/deck_design.py). The words stay; the look changes; every version is kept.
 def _deck_dir(did, u):

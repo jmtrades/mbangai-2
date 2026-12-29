@@ -3,7 +3,7 @@ import re
 
 REQUEST = re.compile(r"\b(?:write|draft|give|create|suggest)(?: me| us)?\s+([1-9])\s+((?:(?:short|cold|instagram|outreach|ad|dm|direct message|facebook)\s+){0,5})(openers|hooks|emails)\b", re.I)
 RATES = re.compile(r"\b\d+(?:\.\d+)?\s*%")
-UNSAFE = re.compile(r"(?i)[£$€%\[\]{}]|\d+\s*(?:x|days?|clients?)\b|helped|guarantee|results?|cold video pitch|real figure|personali\w*z\w*|setup|fees?|per[- ]lead|pric(?:e|ing)|revenue|earned|made them|we got|we grew|ROI|million|dollars?|pounds?|brackets?|#|programme|lesson|SOP|https?://")
+UNSAFE = re.compile(r"(?i)\?|\b(?:hello|hey|hi)\b|[£$€%\[\]{}]|\d+\s*(?:x|days?|clients?)\b|helped|guarantee|results?|cold video pitch|real figure|personali\w*z\w*|setup|fees?|per[- ]lead|pric(?:e|ing)|revenue|earned|made them|we got|we grew|ROI|million|dollars?|pounds?|brackets?|#|programme|lesson|SOP|https?://")
 
 
 def pieces(prompt, context, count, defaults, prospect=False):
@@ -12,7 +12,7 @@ def pieces(prompt, context, count, defaults, prospect=False):
         try:
             data, _ = llm.chat("Reply as JSON {items:[strings]}, exactly %d short pieces in British English, no numbering. "
                                "Use only supplied facts. No placeholders, prior contact, claims, internal names or made-up details. "
-                               "For cold outreach open with a genuine question about their content, no pitch, prices or results." % count,
+                               "For cold outreach use one direct statement, no question, greeting, price or results." % count,
                                context + "\nRequest: " + prompt, json_mode=True, max_tokens=120*count)
             items = data.get("items") if isinstance(data,dict) else None
             if isinstance(items,list) and len(items)==count and all(isinstance(x,str) and 6<len(x)<560 for x in items):
@@ -65,17 +65,19 @@ def answer(text, previous, core):
     if not m: return
     n = int(m[1])
     if "cold" in m[2].lower() and m[3].lower() in ("openers","emails","hooks"):
-        starts = ["Which of your posts starts the best conversations with potential clients?",
-                  "What question keeps coming up in replies to your content?",
-                  "Which coaching topic would you like to cover more often?",
-                  "What do people ask after watching your videos?",
-                  "How do you decide which audience questions deserve a post?",
-                  "Which part of your work is hardest to explain in a caption?",
-                  "What would you like new followers to understand first?",
-                  "Which topics bring your regular readers back?",
-                  "What would you change about your last series of posts?"]
+        starts = [
+            "Turn the strongest point in your next post into a reason to book a call.",
+            "A pinned example can show prospects exactly what a first session covers.",
+            "A single booking link gives your readers a clear next step.",
+            "Your next video could address the objection that stalls a buying decision.",
+            "A short walkthrough can connect your content to the service behind it.",
+            "Show what happens after an enquiry so prospects know what to expect.",
+            "A sample exercise can give readers a taste of your coaching.",
+            "A before-the-call checklist gives serious prospects a reason to reply.",
+            "Lead with the problem you solve and put the booking step beside it.",
+        ]
         if m[3].lower()=="emails":
-            starts = ["Subject: A question about your content\n\nHi,\n\n"+s for s in starts]
+            starts = ["Subject: From content to calls\n\n" + s for s in starts]
         return numbered(pieces(text, "", n, starts, True))
     if m[3].lower()=="hooks" and all(core.get(k) for k in ("offer","price","audience")) and not text[m.end():].strip(" .?!"):
         context = "\n".join(core[k] for k in ("offer","price","audience"))

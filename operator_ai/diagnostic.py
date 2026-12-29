@@ -15,12 +15,12 @@ from pathlib import Path
 import math
 from . import config
 
-PROFITABLE_NOTE = ("CTR is under 2% but the ads are profitable: the SOP says don't change them (duplicate and test instead). "
+PROFITABLE_NOTE = ("CTR is under 2% but the ads are profitable: the rule is don't change them (duplicate and test instead). "
                    "Never turn off something profitable.")
 BASIS = "rules"   # every field this module produces is rule arithmetic from cited lines; no model runs here
 UNKNOWN = "unknown"
 MIN_SAMPLE = 20   # house rule (not MBang's): a rate on fewer than 20 events is "too few to judge" and can't be the bottleneck
-NO_BENCH = "no programme benchmark"   # P6 item 6: the scrub turned "no MBang benchmark" into "no the programme benchmark"
+NO_BENCH = "no benchmark set"   # P6 item 6: the scrub turned "no MBang benchmark" into "no the programme benchmark"
 
 def _src(rel):
     root, _, rest = rel.partition("/")

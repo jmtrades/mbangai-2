@@ -197,6 +197,8 @@ def needs_web(text):
 
 
 def fast(text, tid, user):
+    from . import question_gate as advice_gate
+    if advice_gate.conceptual(text): return None
     if private_review(text): return None
     t = (text or "").strip()
     if wants_deep(t):

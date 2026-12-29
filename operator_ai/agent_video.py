@@ -44,6 +44,8 @@ def wants_cut(turn):
     return bool(img) and bool(re.search(r"\bcut\b.{0,30}\b(?:ads?|reels?|variants?|hooks?|clips?)\b", turn.raw_text or "", re.I))
 
 def fast(text, tid, user):
+    from . import question_gate as advice_gate
+    if advice_gate.conceptual(text): return None
     """Text-only route: 'launch the A/B hook test' once a video package exists in this chat."""
     t = text or ""
     if "[Attached " in t or len(t) > 400: return None

@@ -189,11 +189,12 @@ def add_owner_doc(title, text, by):
 
 # ---------------- Recent queries ----------------
 def recent_queries(limit=100):
+    from .translate import query_text
     rows = db.q("SELECT id, input, output, started, status, subject FROM runs WHERE agent='coach' ORDER BY id DESC LIMIT ?", (limit,))
     out = []
     for r in rows:
         i = json.loads(r["input"] or "{}"); o = json.loads(r["output"] or "{}") if r["output"] else {}
-        out.append({"run_id": r["id"], "question": scrub(i.get("question") or "")[:300], "covered": o.get("covered"), "at": r["started"],
+        out.append({"run_id": r["id"], "question": query_text(scrub(i.get("question") or ""))[:300], "covered": o.get("covered"), "at": r["started"],
                     "channel": i.get("channel") or "web", "replayed": bool(o.get("replayed")), "citations": len(o.get("citations") or [])})
     unanswered = [q for q in out if q["covered"] in ("no", "weak")]
     return {"queries": out, "unanswered": unanswered, "kb_gaps_note": "Unanswered questions are the to-do list for new KB material (add it under Knowledge base)."}

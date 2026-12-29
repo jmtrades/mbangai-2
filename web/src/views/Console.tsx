@@ -137,7 +137,7 @@ function Queries() {
       <div className="grid grid-cols-3 gap-4 pb-4"><Stat label="Questions" value={q.data.queries.length} /><Stat label="Not or weakly covered" value={q.data.unanswered.length} tone={q.data.unanswered.length ? "warn" : undefined} /><Stat label="Saved answers replayed" value={q.data.queries.filter((x) => x.replayed).length} /></div>
       {!rows.length ? <Empty title="Nothing here yet" /> : <ul className="grid gap-1.5">{rows.map((r) => (
         <li key={r.run_id} className="flex flex-wrap items-start justify-between gap-2 border-t border-border pt-1.5 text-[13px]"><span className="max-w-[80ch]">{r.question}</span>
-          <span className="flex shrink-0 items-center gap-1.5 text-[11.5px] text-muted-foreground"><Badge tone={r.covered === "yes" ? "ok" : r.covered === "no" ? "bad" : "warn"}>{r.covered ?? "pending"}</Badge>{r.citations} sources · {when(r.at)}</span></li>))}</ul>}
+          <span className="flex shrink-0 items-center gap-1.5 text-[11.5px] text-muted-foreground"><Badge tone={r.covered === "yes" ? "ok" : r.covered === "no" ? "bad" : "warn"}>{r.covered ?? "pending"}</Badge>{r.citations} {r.citations === 1 ? "source" : "sources"} · {when(r.at)}</span></li>))}</ul>}
     </Card>
   );
 }

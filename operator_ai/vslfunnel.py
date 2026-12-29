@@ -399,7 +399,8 @@ VERBS.update({"identify", "choose", "recognise", "recognize", "understand", "spo
 
 def _res(result):
     """Keep an explicit infinitive even for a specialised verb outside VERBS."""
-    r = (result or "").strip().rstrip(".")
+    from .sentence_copy import goal
+    r = goal(result).rstrip(".")
     if re.match(r"^to\s+(?=\w)", r, re.I):
         return r.split(None, 1)[1]
     words = r.split()
@@ -501,6 +502,8 @@ def rules_copy(a, brand):
     if demo and a.get("pain"):
         return _lesson_copy(a, brand, demo)
     offer, who, result = a.get("offer") or "my offer", a.get("who") or "people like you", a.get("result") or "the result you want"
+    from .sentence_copy import phrase
+    who = phrase(who)
     price, mech, tf = a.get("price") or "", a.get("mechanism") or "", a.get("timeframe") or ""
     not_for = a.get("not_for") or f"people looking for a quick fix or someone to do it all for them"
     r = _res(result)
@@ -515,7 +518,7 @@ def rules_copy(a, brand):
     for L in ("short", "long"):
         more = L == "long"
         say = [
-            f"If you're one of the {who} who wants to {r}, this video is for you. In the next few minutes I'll show you how it works, who it's for, and how to get started.",
+            f"This video shows {who} how to {r}. In the next few minutes I'll show you how it works, who it's for, and how to get started.",
             f"I'm the person behind {brand}. I work with {who} on exactly this. [Add one real, specific credibility point here: years doing it, who you've worked with, what you've done yourself.]",
             discussion + (" Think about what you've tried so far and the part you still need help with." if more else ""),
             f"Here's the offer: {offer}." + (f" It's {price}." if price else " [Say your price here: the page states it too.]") + " I'll walk you through exactly what you get and how it works, step by step.",
@@ -532,7 +535,7 @@ def rules_copy(a, brand):
         "bullets": [f"A clear plan to {r}", "What to stop doing straight away", "How the offer works week by week", "Exactly what happens on the call"],
         "for": [f"{_cap(who)} who want to {r}", "You can make time each week to do the work", "You want a plan, not more information"],
         "not_for": [_cap(not_for)] + (["Anyone after a quick fix"] if "quick fix" not in not_for.lower() else []) + ["Anyone not ready to start in the next 90 days"],
-        "letter": [{"h": "Is this for you?", "p": f"If you're one of the {who} who wants to {r}, this page is for you. It shows how it works, who it's for, and how to get started."},
+        "letter": [{"h": "Is this for you?", "p": f"This page shows {who} how to {r}. It shows how it works, who it's for, and how to get started."},
                    {"h": "What to bring to the call", "p": discussion},
                    {"h": "What we do", "p": f"{_cap(offer)}." + (f" The investment is {price}." if price else "") + " On a short call we walk you through exactly what you get, how it works week by week, and whether it's the right fit."},
                    {"h": "Will it work for me?", "p": f"That's what the call is for. We'll look at where you are now and tell you straight if it isn't the right fit, and point you somewhere better."}],
@@ -554,7 +557,7 @@ def rules_copy(a, brand):
                     "survey": ["What's the #1 thing you want answered on the call?", "What have you already tried?", "Anything else I should know before we speak?"]},
         "received": {"headline": "Thanks, we've got your application", "line": "Someone from our team will contact you within 24 hours to talk through the best next step for you.",
                      "resource": {"title": f"While you wait: 3 things {who} can do this week", "points": [f"Write down exactly where you are now and where you want to be.", "Pick one thing to stop doing this week, and stick to it.", "List the questions you'd want answered before you start anything new."]}},
-        "questions": {"q2": f"Are you one of the {who}?", "q3": "What's your biggest challenge with this right now?", "q6": "Can you commit a few hours a week to this?"},
+        "questions": {"q2": f"Does this describe you? {who}", "q3": "What's your biggest challenge with this right now?", "q6": "Can you commit a few hours a week to this?"},
         "emails": [{"subject": f"How {_short(offer, 40)} works", "body": f"Here's exactly how {offer} works and how {who} use it to {r}. [2–3 short paragraphs: the steps, in plain words.]"},
                    {"subject": "Is this for someone like you?", "body": f"Here's who this works best for, and who it doesn't. [One real client story like theirs, with permission, or the 'who it's for' list.]"},
                    {"subject": "The question most people ask before the call", "body": "Most people ask about the price, the time it takes, and the risk. Here are straight answers. [Answer each in 2 lines.]"},
@@ -1162,7 +1165,7 @@ def _questions(c):
     price = c.get("price") or "[your price]"
     return [
         {"n": 1, "key": "contact", "label": "First, where can we reach you?"},
-        {"n": 2, "key": "q2", "label": q.get("q2") or f"Are you one of the {c.get('who')}?", "opts": Q2_OPTS},
+        {"n": 2, "key": "q2", "label": q.get("q2") or f"Does this describe you? {c.get('who')}", "opts": Q2_OPTS},
         {"n": 3, "key": "q3", "label": q.get("q3") or "What's your biggest challenge right now?", "text": True},
         {"n": 4, "key": "q4", "label": "When are you looking to get started?", "opts": Q4_OPTS},
         {"n": 5, "key": "q5", "label": f"{_cap(c.get('offer') or 'The offer')} is {price}. If it's the right fit, are you able to invest at that level now?", "opts": Q5_OPTS},

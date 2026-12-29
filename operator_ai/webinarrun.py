@@ -198,12 +198,13 @@ def apply_persona(a, pub):
 def ads_for(a, c, pr=None):
     """Three registration ad drafts (never launched: no ad account is touched; the member copies or approves them in Ads). Built only from the
     member's own words, in their voice. The Q&A promise follows promises(event): no 'live Q&A' for a recorded or unstaffed showing."""
-    who = a.get("who") or "people like you"; r = _res(a.get("result")); pain = a.get("pain") or ""; mech = a.get("mechanism") or ""; v = a.get("voice") or "plain"
+    from .sentence_copy import phrase
+    who = phrase(a.get("who") or "people like you"); r = _res(a.get("result")); pain = a.get("pain") or ""; mech = a.get("mechanism") or ""; v = a.get("voice") or "plain"
     niche = a.get("niche") or ""; pr = pr or promises({"mode": a.get("mode"), "duration_min": a.get("duration_min"), "qa_staffed": a.get("qa_staffed")})
     ask = "ask your own questions live" if pr["live_qa"] else "send your questions in the chat"; qa_tail = " Live Q&A at the end." if pr["live_qa"] else " Your questions answered by " + ("the team." if pr["chat_qa"] else "email afterwards.")
     hooks = {"plain": (f"For {who}: a free training on how to {r}.", f"Tired of {pain}?" if pain else f"Still trying to {r}?", f"How {mech} works, explained step by step." if mech else "The steps, in order."),
              "direct": (f"For {who} who want to {r}.", f"{_cap(pain)} isn't a willpower problem." if pain else f"You don't need more information to {r}.", f"{_cap(mech)}. No fluff. One hour." if mech else "One hour. The method. Your questions."),
-             "warm": (f"If you're one of the {who} who wants to {r}, this is for you.", f"If {pain} has been weighing on you, you're not alone." if pain else "You don't have to work this out alone.", f"Come and see how {mech} could fit your week." if mech else "A gentle, step-by-step session."),
+             "warm": (f"This session shows {who} how to {r}.", f"If {pain} has been weighing on you, you're not alone." if pain else "You don't have to work this out alone.", f"Come and see how {mech} could fit your week." if mech else "A gentle, step-by-step session."),
              "playful": (f"Calling all {who}! Want to {r}?", f"Bye bye, {pain}." if pain else "Less faff, more progress.", f"Meet {mech}: your new favourite plan." if mech else "Three parts. Zero boring bits.")}[v if v in VOICES else "plain"]
     angles = ("outcome", "pain", "method")
     body = {"outcome": f"A free online training for {who} on how to {r}. You'll see the steps in order and can {ask}.",
@@ -224,7 +225,8 @@ def similarity(t1, t2):
     return len(a & b) / max(1, len(a | b))
 
 def default_pillars(a):
-    who = a.get("who") or "people like you"; r = _res(a.get("result")); pain = a.get("pain") or ""; mech = a.get("mechanism") or ""; tf = _tf(a)
+    from .sentence_copy import phrase
+    who = phrase(a.get("who") or "people like you"); r = _res(a.get("result")); pain = a.get("pain") or ""; mech = a.get("mechanism") or ""; tf = _tf(a)
     v = a.get("voice") if a.get("voice") in PILLARS else "plain"; t1, b1, t2, b2, b3 = PILLARS[v]
     f = lambda x: _cap(x.format(who=who, pain=pain, pain_=f" with {pain}" if pain else "", mech=mech, Mech=_cap(mech), mech_works=_works(mech), r=r))
     p1 = {"t": f(t1) if pain else "Where you are now, and why the usual approach stalls", "b": [f(x) for x in b1]}
@@ -243,7 +245,8 @@ def default_pillars(a):
 def slides_for(a, c, priv=None, pr=None):
     """The deck the room shows, timed to the SOP run of show. 'say' is public-safe (the spoken notes in the slides mode); 'tip' is for the host only.
     pr: promises(event): the spoken Q&A promise follows the real mode/staffing, the length follows duration_min."""
-    who = a.get("who") or "people like you"; r = _res(a.get("result")); offer = a.get("offer") or ""; price = a.get("price") or ""
+    from .sentence_copy import phrase
+    who = phrase(a.get("who") or "people like you"); r = _res(a.get("result")); offer = a.get("offer") or ""; price = a.get("price") or ""
     if r.casefold().startswith(("get "+who+" ").casefold()): r=r[len(who)+5:]
     brand = a.get("business_name") or c.get("brand") or "the host"; title = c["web"]["title"]; P = c["web"].get("pillars") or default_pillars(a)
     vo = V_(a); pain = a.get("pain") or ""; dl = _deliv(a); priv = priv or {}; pr = pr or promises({"mode": a.get("mode"), "duration_min": a.get("duration_min"), "qa_staffed": a.get("qa_staffed")})
@@ -1180,6 +1183,8 @@ def _reg_form(m, ctx):
             f'<p class="fine">Free. We\'ll email your link and reminders. Unsubscribe any time.</p></form>')
 
 def render(m, page, ctx):
+    from . import member_face
+    m = member_face.scrub_run_output(m)
     c = m["copy"]; w = c["web"]; s = m["slug"]; ev = m["event"]; r = ctx.get("reg"); tok = (r or {}).get("token", "")
     reg_cta = ("Reserve your free spot", "#register")
     if page == "register" and m.get("cancelled"):
