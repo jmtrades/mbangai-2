@@ -2124,7 +2124,7 @@ def plan(text, tid, user):
             return {"action": "tools", "say": f"Building every piece for {cb['client']} now. Each one is tracked on the client's board; nothing is sent.", "calls": [cb]}, "fast"
     except Exception: traceback.print_exc()
     _tq = route_norm(t0)   # t988u: "how do i write a good hook" is a question for the coach, never 10 hooks built (method tools and roles come after this)
-    if BIZ_HOWTO.search(_tq) and not ASK_DO.search(_tq) and not BUILD_IMP.search(_tq) and not APP_HELP.search(_tq) and len(_tq) < 400 and "[Attached " not in t0:
+    if BIZ_HOWTO.search(_tq) and not question_gate.staffing_decision(t0) and not ASK_DO.search(_tq) and not BUILD_IMP.search(_tq) and not APP_HELP.search(_tq) and len(_tq) < 400 and "[Attached " not in t0:
         return {"action": "tools", "calls": [{"tool": "coach", "question": t0}]}, "rules"
     from . import agent_plus, agent_web, goals as _goals
     try:   # methodgap-v1: pure-text method tools named in the opening request (summarise this chat, pressure-test this pitch) never go to the computer lane

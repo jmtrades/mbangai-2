@@ -121,7 +121,10 @@ def fast(text, tid, user):
         if a: return a
         if _is_render(text or ""): return None
         for k in ORDER:
-            if conceptual and k not in ("prompts", "insights"): continue
+            if conceptual and k not in ("prompts", "insights"):
+                # A staffing decision is an advisory capacity calculation.
+                if k != "capacity" or not advice_gate.staffing_decision(t):
+                    continue
             if k == "digest" and not digest_request(text): continue
             if R[k].search(t):
                 if k == "insights" and user.get("role") not in ("owner", "coach"): continue

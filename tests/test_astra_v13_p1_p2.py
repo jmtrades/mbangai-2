@@ -341,3 +341,14 @@ def test_p010_operator_connector_inventory(monkeypatch):
         result = json.loads(asyncio.run(member_surface.middleware(req,replay)).body)
         assert not BANNED.search(str(result))
         assert ("GoHighLevel" in result["logins"][0]["feature"]) == (not member)
+
+
+def test_p17_advisory_tools_stay_available(monkeypatch):
+    model_off(monkeypatch)
+    monkeypatch.setattr(agent_methodlab, "_strat_active", lambda *a: None)
+    for question, tool in [("Should I hire a second closer?", "capacity"),
+                           ("Walk me through our webinar step-by-step", "strategist")]:
+        assert agent_methodlab.fast(question, None, U)[0]["calls"][0]["tool"] == tool
+        assert agent.plan(question, None, U)[0]["calls"][0]["tool"] == tool
+    for question in ("Walk me through how to publish my offer", "What is closer capacity?"):
+        assert not agent_methodlab.fast(question, None, U)
