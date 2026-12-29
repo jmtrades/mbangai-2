@@ -32,13 +32,13 @@ DOMAINS = {
              rules=["Hook names the audience and the outcome, no income claim or guarantee", "Test plan stays paused; any spend or activation is the owner's tap (ads approval rule)"]),
  "funnels": dict(label="Funnels", lane="Delivery", what="Registration page, thank-you page and a show-up reminder sequence for the student's own funnel.",
                  fields=[*COMMON, F("event", "Event or lead magnet", "e.g. free class: run 30 km without knee pain"), F("when", "When it happens", "e.g. Thursday 7pm UK")],
-                 rules=["Registration page: who it's for and not for, one promise, one CTA (Registration page rubric)", "Thank-you page and reminders build show rate before the event (confirmation page method)"]),
+                 rules=["Registration page: who it's for and not for, one promise, one CTA (Registration page rubric)", "Thank-you page and reminders build show rate before the event"]),
  "creatives": dict(label="Creatives", lane="Delivery", what="A creative brief, a static-design brief for Canva and a shot list, ready for a designer or editor.",
                    fields=[*COMMON, F("format", "Format", "e.g. 4:5 static + 9:16 short video"), F("proof", "Real proof you're allowed to show (leave blank if none)", "")],
                    rules=["No invented results: proof only if it's real and verifiable", "Text on the creative mirrors the ad hook; one message per creative"]),
  "webinars": dict(label="Webinars", lane="Delivery", what="Webinar outline with slide-by-slide beats, the transition to the offer and the replay follow-up.",
                   fields=[*COMMON, F("mechanism", "Name of the method", "e.g. the Stride Reset"), F("event", "Webinar title", "e.g. Run 30 km without knee pain"), F("offer", "Offer made at the end (client asset: price allowed)", "e.g. 12-week coaching, £600")],
-                  rules=["Honest opening deal, show not tell, engagement every 5-10 minutes (webinar method)", "Permission-based transition, Q&A as the second pitch"]),
+                  rules=["Honest opening deal, show not tell, engagement every 5-10 minutes", "Permission-based transition, Q&A as the second pitch"]),
  "training": dict(label="Student training", lane="Students", what="A one-week training plan for a student or cohort: lesson, assignment, check-in questions and the number to track.",
                   fields=[F("student", "Student or cohort (anonymous id)", "e.g. cohort-oct"), F("stage", "Where they're stuck", "e.g. replies but no booked calls"), F("hours", "Hours they have this week", "e.g. 6")],
                   rules=["Fix only the weakest stage, one at a time", "Every step carries a number to report at the weekly check-in"]),
@@ -259,7 +259,7 @@ def get(rid):
     return {"id": r["id"], "domain": r["domain"], "brief": json.loads(r["brief"] or "{}"), "assets": out, "steps": _steps(out), "created": r["created"]}
 
 # ---------------------------------------------------------------- beyond: next best action + launch kit
-# Bottleneck stage (diagnostic engine) -> the Studio line that fixes it. One stage at a time (bottleneck lesson).
+# Bottleneck stage (diagnostic engine) -> the Studio line that fixes it. One stage at a time.
 FIX = {"open_rate": ("outreach", "Few messages get opened: rewrite the first line around something real on their page."),
        "reply_rate": ("outreach", "Opened but no conversation: one question, about them, no link."),
        "link_rate": ("outreach", "Conversations stall before the link: earn a small yes first, then offer the next step."),

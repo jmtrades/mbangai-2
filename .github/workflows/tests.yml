@@ -70,8 +70,9 @@ jobs:
           REPEAT_FILES: ${{ inputs.repeat_files }}
         run: |
           python - <<'EOF' > shard.txt
-          import os, pathlib
-          files = sorted(str(p) for p in pathlib.Path("tests").glob("test_*.py")); n = ${{ matrix.shard }}
+          import os
+          from scripts.pytest_discovery import test_files
+          files = test_files("."); n = ${{ matrix.shard }}
           if os.environ["ORDER"] == "separate": files = files[n::8]
           elif os.environ["ORDER"] == "whole": files = files if n == 0 else []
           elif os.environ["ORDER"] == "repeat": files = dict(enumerate(g.split() for g in os.environ["REPEAT_FILES"].split("|"))).get(n, [])

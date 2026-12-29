@@ -90,3 +90,37 @@ def complete(text, question):
 def ask_again(question):
     n = asked(question)
     return f"\nTHEY ASKED FOR {n[0]} {n[1].upper()}. Answer every part of the question, and give exactly {n[0]} different ones as a numbered list, one or two sentences each. Same rules otherwise." if n else ""
+
+
+_BULLET_REQUEST = re.compile(
+    rf"\b(\d{{1,2}}|one|{'|'.join(_N)})[ ‑-]+bullet"
+    r"(?:[ ‑-]+point)?[ ‑-]+(?:summary|recap|list)\b", re.I,
+)
+_BULLET_HEADING = re.compile(r"^(?:#{1,6}\s*)?(?:\*\*)?(?:\d+[ -]bullet[ -])?(?:recap|summary|list)\b.{0,55}?(?::|\*\*|$)", re.I)
+_PREFIX = re.compile(r"^(?:[-*•–]|\(?\d{1,2}[.)])\s+")
+
+
+def requested_bullets(text, question):
+    """Format the requested recap without converting its pitch or inventing missing points."""
+    request = _BULLET_REQUEST.search(question or "")
+    if not request or "```" in text:
+        return text
+    word = request[1].lower()
+    count = int(word) if word.isdigit() else _N.get(word, 1)
+    lines = text.split("\n")
+    heading = next((i for i, line in enumerate(lines) if _BULLET_HEADING.match(line.strip())), None)
+    start = heading + 1 if heading is not None else 0
+    indices = [i for i in range(start, len(lines)) if lines[i].strip() and not lines[i].startswith("_")]
+    if not count or not indices:
+        return text
+    if heading is None:
+        if len(indices) == count and re.search(r"\bpitch\b", question, re.I) and not _PREFIX.match(lines[indices[0]]):
+            return text
+        indices = indices[-count:]
+    else:
+        indices = indices[:count]
+    if len(indices) < count:
+        return text
+    for i in indices:
+        lines[i] = "- " + _PREFIX.sub("", lines[i].strip())
+    return "\n".join(lines)

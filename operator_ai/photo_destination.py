@@ -46,18 +46,73 @@ _RELATIVE = re.compile(
 )
 
 
+# Once a destination is named, another coordinated noun phrase is a second
+# target unless it describes content, presentation or timing on this slide.
+_JOIN = re.compile(
+    r"[,;&+]|\b(?:and|or|plus|also|then|as well as|the same for|followed by|including)\b", re.I,
+)
+_KEEP_REST = re.compile(r"\b(?:do not|don['’]t) (?:change|alter|touch|edit) (?:anything else|the rest)\b", re.I)
+_OLD_PHOTO = re.compile(r"\b(?:removed?|deleted?) the old (?:one|photo|image|picture)\b", re.I)
+# Consume local units only. Leave any further connector or location visible.
+_LOCAL = re.compile(
+    r"\b(?:through (?:the |my )?editor|for (?:my |the |our )offer|"
+    r"(?:before|after|for) (?:your |our |my |the )?(?:next|following) (?:call|meeting|webinar|session)|"
+    r"(?:with|add|added|keep|kept|make|made|resize|resized|enlarge|enlarged) (?:a |the |my |your )?title|"
+    r"\d+(?:\.\d+)?%|\d+\s*:\s*\d+)(?!\w)", re.I,
+)
+_EDIT = re.compile(
+    rf"(?:(?:please|just) )?(?:(?:add|added|include|included|keep|kept|make|made|resize|resized|"
+    rf"move|moved|crop|cropped|centred?|center|centered|align|aligned|enlarge|enlarged|"
+    rf"position|positioned) (?:it|this|that|(?:the |my |your |a |an )?(?:{_ELEMENT})|detail)\b"
+    rf"|(?:with )?(?:a |an |the |ready )?(?:{_ELEMENT}|detail)\b"
+    r"|(?:under|above|beneath|below|beside|next to|in|on|at) (?:the )?(?:top|bottom|left|right|centre|center|middle|headline|it)\b"
+    r"|(?:please|thanks|as requested|as asked|as promised|when you can|if possible|for me|now|today)[.!? ]*$)", re.I,
+)
+
+
+def edit_wording(text):
+    """A request to leave everything else alone doesn't negate the edit."""
+    return _KEEP_REST.sub("", text)
+
+
+def removal(text, *, confirmation=False):
+    """Replacing an old photo is an addition, not a second removal claim."""
+    if re.search(r"\b(?:add|added|replace|replaced|insert|inserted|put|place|placed|swap|swapped)\b", text, re.I):
+        text = _OLD_PHOTO.sub("", text)
+    verb = r"\b(?:removed|deleted)\b" if confirmation else r"\b(?:remove|delete)\b"
+    return bool(re.search(verb, text, re.I))
+
+
+def _extra_destination(tail):
+    for part in _JOIN.split(tail)[1:]:
+        part = part.strip(" .!?()")
+        if not part or part.startswith("\x00"):
+            continue
+        if not _EDIT.match(part):
+            return True
+        # An editing verb may itself introduce another placement.
+        if re.search(r"\b(?:on|onto|into|to|across|throughout|over) "
+                     r"(?!(?:(?:the|my|our|your) )?"
+                     r"(?:top|bottom|left|right|centre|center|middle|headline|title|text|photo|image|detail|it)\b)", part, re.I):
+            return True
+    return False
+
+
 def slide_references(text):
     """Return explicit slide slots, or no slots when the target list isn't fully resolved."""
-    text = " ".join(text.split())
+    text = " ".join(edit_wording(text).split()).replace("\x00", " ")
     matches = list(_SLIDE.finditer(text))
     if not matches:
         return ()
-    rest = _SLIDE.sub(" ", text)
-    # Check for explicit references before masking quantities such as "two
-    # captions". Attachments and their descriptive prose are not destinations.
+    rest = _SLIDE.sub("\x00", text)
     if _NUMBER_LABEL.search(rest):
         return ()
-    rest = _ELEMENT_DESCRIPTION.sub(" ", rest)
+    rest = _ELEMENT_DESCRIPTION.sub("detail", rest)
+    rest = _LOCAL.sub("detail", rest)
+    rest = _OLD_PHOTO.sub("detail", rest)
+    if _extra_destination(rest.split("\x00", 1)[1]):
+        return ()
+    rest = rest.replace("\x00", " ")
     if _OTHER_TARGET.search(rest) or _POSITION.search(rest) or _RELATIVE.search(rest):
         return ()
     return tuple(int(m[1]) if m[1] else _ORDINAL[m[2].lower()] for m in matches)

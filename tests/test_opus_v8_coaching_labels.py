@@ -24,7 +24,7 @@ def test_the_live_question(who, monkeypatch):
     assert "always.For" not in t and "always.For" not in t.replace("\n", ""), (role, t)
     two = re.findall(r"(?m)^(?:\d\.|[-*]) (.+)$", t)
     assert len(two) == 2 and len(set(two)) == 2, (role, t)
-    assert "_The figures here (5%) are general rules of thumb. Check them against your own numbers._" in t, (role, t)   # a whole note, both marks
+    assert "5%" not in t and "The figures here" not in t, (role, t)   # the draft only mentions 5% in the old note
 
 
 def test_a_single_question_keeps_its_answer(signed_up, monkeypatch):

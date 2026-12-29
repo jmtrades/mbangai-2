@@ -25,7 +25,7 @@ _RULES = (
     (re.compile(r"(?i)\(the (?:course['’]s|approach) figure,? in US dollars\)|\bthe approach figure\b"), "an illustrative example"),
     (re.compile(r"(?im)\b(?:internal note(?: \(not in the message\))?:|retention measured at peak sustained|permission-based transition used verbatim|kept all other exact phrasing)[^\n]*"), ""),
     (re.compile(r"(?i),?\s*\b(?:per rules|as instructed by rules)\b"), ""),
-    (re.compile(r"(?i)\[(?:cut:|rewrite\b|claim removed)[^\]\n]*\]"), "(add your real result)"),
+    (re.compile(r"(?i)\[(?:cut:|rewrite\b|claim removed)[^\]\n]*\]"), ""),
     (re.compile(r"(?i)\[(?:SCORE|PROPOSED SLOTS|LEAD|TARGET|SOURCE|[EX]\d+)\]"), ""),
     (re.compile(r"(?i)\b(?:per the SOP|the SOP rule)\b"), "the guidelines"),
     (re.compile(r"(?i)(?:\b(?:re)?build it step by step on the programme|follow the structure, order and frameworks|cite every line you take from them|(?:MODE: .*?)?COURSE EVIDENCE)[^.\n]*\.?"), ""),
@@ -121,6 +121,9 @@ def scrub(text, *, own_product=False):
     s = re.sub(r"(?<=[.!?])(?=(?:Follow[- ]up|Email|Message|Step|Day)\s+\d+\b)", " ", s)
     s = re.sub(r"(?<!\S)([A-Z][a-z]+\.)(?:[ \t]+\1)+(?=\s|$)", r"\1", s)
     s = re.sub(r"(?<=\S)[ \t]{2,}", " ", s)   # an indent at the start of a line (a nested list, a template) stays
+    s = re.sub(r"([.!?])(?:[ \t]*;)+[ \t]*", r"\1 ", s)
+    s = re.sub(r"(?:,[ \t]*;|;[ \t]*[,;])(?:[ \t]*[,;])*", ";", s)
+    s = re.sub(r"(?m)^[ \t]*;[ \t]*", "", s)
     s = re.sub(r" +([.,;:!?])", r"\1", s)
     s = re.sub(r"\(\s*\)", "", s)
     if s != text: s = re.sub(r"(?m)(^[ \t>*#-]*|(?<=[.!?] ))[,;:][ \t]*(\w)", lambda m: m[1] + m[2].upper(), s)   # "By Haynes, start small" never opens on its comma
@@ -307,7 +310,7 @@ def _legacy_field(value, key):
     if (not isinstance(value,str) or key in USER_KEYS or key in _MACHINE or key.endswith(("_id","_url","_path","_key"))
             or value.startswith(("https://","http://","data:","/","#/"))):
         return value
-    if _VISIBLE.search(value) or _CHAT_VENDOR.search(value):
+    if _VISIBLE.search(value) or _CHAT_VENDOR.search(value) or re.search(r"[.!?,;][ \t]*;", value):
         from . import attribution
         return assistant_text(attribution.no_ref_marks(value))
     return value

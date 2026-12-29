@@ -223,7 +223,10 @@ def t_research(turn, sid, c, user):
     if chat_capture.PRIVATE.search(message) and re.search(r"(?i)\b(?:price|budget|cost|charge|sell)\b",message) and not re.search(r"(?i)\b(?:competitors?|public|benchmark|compare|industry)\b",message):
         line = chat_capture.recall(user, message, member_context.FOR_CLIENT.get())
         turn.step(sid, label="Checking saved details", status="done")
-        turn.say(line or "I don't have that detail saved. What should I use?")
+        if not line:
+            from . import agent_general
+            return agent_general.t_answer(turn, sid, {}, user)
+        turn.say(line)
         return {"tool":"research","sources":[],"final":True}
     q = re.sub(r"^\s*(?:please\s+|can you\s+)?(?:deep\s+)?(?:research|look up|search(?: the web)?(?: for)?|google|find out|investigate)\s*", "", str(c.get("query") or turn.user_text), flags=re.I).strip() or turn.user_text
     from . import agent_deep_research as _adr

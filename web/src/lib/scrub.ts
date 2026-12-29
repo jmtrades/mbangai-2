@@ -29,9 +29,14 @@ export const shortLabel = (s?: string | null) => sourceOnly(s).replace(PROGRAMME
 export const hasBanned = (s: string) => { NAME.lastIndex = 0; SOURCE.lastIndex = 0; return NAME.test(s) || SOURCE.test(s); };
 /** The diagnostic engine's wording is written for internal docs; screens speak about "your material" and name no one. */
 /** v6 P1-13: programme references and edit marks are never drawn, for a member or the owner, whatever an older saved chat holds. */
-export const dropInternal = (s: string) => s
+const tidySeparators = (s: string) => s
+  .replace(/([.!?])(?:[ \t]*;)+[ \t]*/g, "$1 ")
+  .replace(/(?:,[ \t]*;|;[ \t]*[,;])(?:[ \t]*[,;])*/g, ";")
+  .replace(/^[ \t]*;[ \t]*/gm, "")
+  .replace(/[ \t]+;/g, ";");
+export const dropInternal = (s: string) => tidySeparators(s
   .replace(/[ \t]*_(?:From|Related)[^_\n]*programme[^_\n]*_/gi, "")
-  .replace(/[ \t]*\[(?:claim removed|cut|rewrite)\s*:[^\]\n]*\]/gi, "");
+  .replace(/[ \t]*\[(?:claim removed|cut|rewrite)\s*:[^\]\n]*\]/gi, ""));
 const plainWords = (s?: string | null) => dropInternal(s ?? "")
   .replace(/no MBang benchmark/gi, "no benchmark in your material")
   .replace(/\bHis material\b/g, "Your material").replace(/\bhis material\b/g, "your material")
@@ -57,17 +62,17 @@ export const visibleLabel = (s: string) => s
   .replace(/\b(?:gohighlevel|highlevel|ghl)\b/gi, "CRM")
   .replace(/\b(?:claude|gpt|grok|anthropic|openai|xai|higgsfield|kling|elevenlabs|ffmpeg|whop)\b/gi, "the service");
 
-const cleanMarkers = (text: string) => text
+const cleanMarkers = (text: string) => tidySeparators(text
   .replace(/\[(?:[ESX]\d+|SCORE|method|framework[^\]]*|personali[sz]ed outreach framework)\]/gi, "")
   .replace(/\bInternal note(?: \(not in the message\))?:[^\n]*/gi, "")
-  .replace(/\bSOPs?\b/gi, "process");
+  .replace(/\bSOPs?\b/gi, "process"));
 
 export const assistantProse = (s: string) =>
   cleanMarkers(dropInternal(s)).replace(/\s+built on the programme['’]s method\b/gi, "")
    .replace(/\b(?:the )?programme['’]s method\b/gi, "the approach")
    .split(/(\]\(https:\/\/[^)\s]+\))/).map((part, i) => i % 2 ? part : visibleLabel(part)).join("");
 
-export const memberProgress = (s?: string | null) => (s ?? "")
+export const memberProgress = (s?: string | null) => dropInternal(s ?? "")
   /* 14 Dec real-user round: taking the word out left "Finding the right", and two trace notes read as internal jargon
      ("AI off: ... (s) checked at the cited line.", "Programme method: ... (provenance: method), charged as a coach answer."). */
   .replace(/Checking the programme['’]s (?:lessons|takeaways)(?: more deeply)?/gi, "Thinking it through")
