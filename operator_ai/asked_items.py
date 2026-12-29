@@ -114,7 +114,12 @@ def requested_bullets(text, question):
     indices = [i for i in range(start, len(lines)) if lines[i].strip() and not lines[i].startswith("_")]
     if not count or not indices:
         return text
-    if heading is None:
+    # Prefer a complete, already marked list over the last N lines. Status
+    # messages and other prose can follow a structured tool response.
+    marked = [i for i in indices if _PREFIX.match(lines[i].strip())]
+    if len(marked) == count and indices.index(marked[-1]) - indices.index(marked[0]) == count - 1:
+        indices = marked
+    elif heading is None:
         if len(indices) == count and re.search(r"\bpitch\b", question, re.I) and not _PREFIX.match(lines[indices[0]]):
             return text
         indices = indices[-count:]

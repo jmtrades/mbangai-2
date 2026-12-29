@@ -91,3 +91,11 @@ def test_conversational_prefix():
     from operator_ai.photo_destination import single_slide
     assert single_slide("I want to add this photo to my homepage and slide 2") is None
     assert single_slide("I want to add this photo to slide 2 of my deck") == 2
+
+
+@pytest.mark.parametrize("prefixes", [("- ", "- ", "- "), ("1. ", "2. ", "3. ")])
+def test_complete_list_preserves_following_prose(prefixes):
+    lead = "This week in the DEMO workspace\n\n"
+    footer = "\n\nNothing was changed."
+    reply = lead + "\n".join(prefix + item for prefix, item in zip(prefixes, "ABC")) + footer
+    assert asked_items.requested_bullets(reply, "Summarise this in three bullets") == lead + "- A\n- B\n- C" + footer
