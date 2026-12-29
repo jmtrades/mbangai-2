@@ -83,6 +83,20 @@ def removal(text, *, confirmation=False):
     return bool(re.search(verb, text, re.I))
 
 
+def _earlier_destination(prefix):
+    # Before the first slide, a coordinated placement complement belongs
+    # to the same action. Never silently discard it, even for a new surface.
+    parts = _JOIN.split(prefix)
+    for part in parts[:-1]:
+        if not part.strip():
+            continue
+        target = re.match(r".*\b(?:on|to|onto|into|from|across|throughout|over|in)\s+(.+)$", part.strip(), re.I)
+        if target and not _EDIT.match(target[1]) and not re.match(
+                r"(?i)(?:add|put|insert|place|replace|remove|delete|use|attach)\b", target[1]):
+            return True
+    return False
+
+
 def _extra_destination(tail):
     for part in _JOIN.split(tail)[1:]:
         part = part.strip(" .!?()")
@@ -110,7 +124,8 @@ def slide_references(text):
     rest = _ELEMENT_DESCRIPTION.sub("detail", rest)
     rest = _LOCAL.sub("detail", rest)
     rest = _OLD_PHOTO.sub("detail", rest)
-    if _extra_destination(rest.split("\x00", 1)[1]):
+    prefix, tail = rest.split("\x00", 1)
+    if _earlier_destination(prefix) or _extra_destination(tail):
         return ()
     rest = rest.replace("\x00", " ")
     if _OTHER_TARGET.search(rest) or _POSITION.search(rest) or _RELATIVE.search(rest):

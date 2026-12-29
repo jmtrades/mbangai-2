@@ -5387,6 +5387,10 @@ def _run_turn(tid, mid, user, text):
                 if reply:
                     turn.say(reply, pace=False)
                     return turn.finish()
+                if not cid and not member_context.PRIVATE_TURN.get() and facts.compound_recall(text):
+                    from . import agent_general
+                    agent_general.t_answer(turn, 1, {}, user)
+                    return turn.finish()
                 if not member_context.PRIVATE_TURN.get() and any(facts.clauses(text)):
                     saved = facts.capture(turn, user, text, cid)
                     if saved:

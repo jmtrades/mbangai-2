@@ -31,6 +31,10 @@ def _cap(s, like): return s[:1].upper() + s[1:] if like[:1].isupper() else s
 
 def _hole(s, before, gone, after):
     """The sentence put right when a removed claim was its verb, "" when it can't be, None when nothing is missing."""
+    if (gone == "\x01" and re.search(r"\b(?:is|are|was|were|costs?|starts? at|priced at|pay|charge[sd]?|from|for|with|of|at|to)\s*$", before, re.I)
+            and re.match(r"\s*(?:per\b|/|a (?:day|week|month|year)\b|(?:each|every|in|for|within|over|by|billed)\b)", after, re.I)):
+        # A missing amount can't be inferred from the billing frequency.
+        return ""
     if not _ACT.match(gone) or not re.search(r"\w", after): return None
     joined = re.match(r"\s*,?\s*(?:and|or|but)\s+(?P<rest>.*)", after, re.S | re.I)
     if joined:

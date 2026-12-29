@@ -182,7 +182,20 @@ _RECALL_FIELDS = {
 }
 
 
+_PART = re.compile(r"[,?;&]|\b(?:and|plus|also|as well as)\b", re.I)
+_OTHER_PLATFORM = re.compile(
+    r"\b(?:websites?|sites?|web hosts?|host(?:ed|ing)?|funnels?|crm|checkouts?|payments?|"
+    r"emails?|calendars?|courses?|tools?|stores?|shops?|cms|software|apps?|blogs?)\b", re.I)
+_DURATION = re.compile(
+    r"\b(?:(?:how many|\d+|number of)[ -]+days?|days?\s+(?:(?:do |does )?(?:my )?(?:clients?|customers?)|long|of|until|since|ago))\b", re.I)
+
+
 def _asked_fields(part):
+    # An unqualified platform can mean the saved channel. A named host,
+    # tool or service needs the full answer, even when other fields match.
+    if re.search(r"(?i)\b(?:platforms?|channels?)\b", part) and _OTHER_PLATFORM.search(part):
+        return []
+    part = _DURATION.sub(" ", part)
     # Qualifiers describe the requested field, not a second question.
     part = re.sub(r"(?i)\b(?:ads?|advertising)\s+budget\b", "budget", part)
     hits = [(m.start(), key) for key, pattern in _RECALL_FIELDS.items()
@@ -204,7 +217,7 @@ def recall(user, text, cid):
     if not (PRIVATE.search(text) or cid or sells or re.search(r"(?i)\b(?:my|our|I|we|me|saved|remember)\b", text)):
         return
     keys = []
-    for part in re.split(r"(?i)[,?;]|\band\b", text):
+    for part in _PART.split(text):
         if not part.strip():
             continue
         fields = _asked_fields(part)
@@ -222,6 +235,15 @@ def recall(user, text, cid):
     if len(keys) > 1 and len(lines) != len(keys): return
     if lines: return "\n".join(lines)
     if cid or sells or "price" in keys: return "I don't have that " + keys[0] + " saved. What should I use?"
+
+def compound_recall(text):
+    """A private fact lookup with uncovered parts should use the full context."""
+    parts = [p for p in _PART.split(text) if p.strip()]
+    return (len(parts) > 1 and re.match(r"(?i)^(?:what|which|where|how (?:many|much|long)|remind me|my)\b", text)
+            and PRIVATE.search(text) and not TASK.search(text)
+            and not re.search(r"(?i)\b(?:should|recommend|search|compare|improve|change|yesterday|today|spend|roas|revenue|stripe|calendar)\b", text)
+            and any(_asked_fields(p) for p in parts) and any(not _asked_fields(p) for p in parts))
+
 
 def statement(text):
     """A business update alone is never an instruction to start work."""

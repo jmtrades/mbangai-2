@@ -104,8 +104,9 @@ IMAGE_LINES = contextvars.ContextVar("image_lines", default=frozenset())
 
 
 def image_key(line):
-    plain = line.strip(" \t*“”‘’\"'")
-    return re.sub(r"(?i)^headline\s*:\s*", "", plain).strip(" \t*“”‘’\"'")
+    line = re.sub(r"^\s*(?:>\s*|(?:[-+*]|\d+[.)])\s+)*", "", line)
+    plain = line.rstrip().removesuffix(".").strip(" \t*“”‘’\"'")
+    return re.sub(r"(?i)^headline\s*:\s*", "", plain).strip(" \t*“”‘’\"'").removesuffix(".")
 
 
 def guarded_image_lines(fn, text):

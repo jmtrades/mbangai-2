@@ -94,7 +94,8 @@ def ask_again(question):
 
 _BULLET_REQUEST = re.compile(
     rf"\b(\d{{1,2}}|one|{'|'.join(_N)})[ ‑-]+bullet"
-    r"(?:[ ‑-]+point)?[ ‑-]+(?:summary|recap|list)\b", re.I,
+    r"(?:[ ‑-]+point)?[ ‑-]+(?:summary|recap|list)\b"
+    rf"|\bin\s+(\d{{1,2}}|one|{'|'.join(_N)})\s+bullet(?:[ -]point)?s?\b", re.I,
 )
 _BULLET_HEADING = re.compile(r"^(?:#{1,6}\s*)?(?:\*\*)?(?:\d+[ -]bullet[ -])?(?:recap|summary|list)\b.{0,55}?(?::|\*\*|$)", re.I)
 _PREFIX = re.compile(r"^(?:[-*•–]|\(?\d{1,2}[.)])\s+")
@@ -105,7 +106,7 @@ def requested_bullets(text, question):
     request = _BULLET_REQUEST.search(question or "")
     if not request or "```" in text:
         return text
-    word = request[1].lower()
+    word = (request[1] or request[2]).lower()
     count = int(word) if word.isdigit() else _N.get(word, 1)
     lines = text.split("\n")
     heading = next((i for i, line in enumerate(lines) if _BULLET_HEADING.match(line.strip())), None)
