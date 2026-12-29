@@ -255,3 +255,10 @@ def test_retained_figure_note_in_final_reply(demo, monkeypatch):
         t.text = "Try reserving 5% of your time for reflection.\n\n" + note
         t.finish()
         assert "5% of your time" in t.text and note in t.text
+
+
+@pytest.mark.parametrize("marker", ["[cut: unsupported]", "[rewrite: unsupported]", "[claim removed: unsupported]"])
+def test_export_repairs_embedded_markers(marker):
+    body = f"Add a dedicated section with {marker}. Keep it above the final CTA."
+    assert export_clean.clean(body, {"role": "owner"}).strip() == "Add a dedicated section. Keep it above the final CTA."
+    assert member_face.scrub(BAD.replace("[cut: a claim you can't back up]", marker)) == GOOD

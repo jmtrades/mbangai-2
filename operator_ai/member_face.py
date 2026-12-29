@@ -115,6 +115,12 @@ def scrub(text, *, own_product=False):
         # Resolve source attribution while the original nouns are still intact.
         from . import brand_copy
         s = brand_copy.repair(s)
+    if "[" in s:
+        from . import claim_clean
+        # A standalone marker can separate two intact clauses. Inside a
+        # sentence, also remove any words that only introduced the claim.
+        s = re.sub(r"(?im)(^|[.!?,;])[ \t]*\[(?:cut:|rewrite\b|claim removed)[^\]\n]*\](?=[ \t]*;)", r"\1", s)
+        s = claim_clean.strip(s)
     for rx, rep in _RULES:
         if own_product and rx is _PRODUCT: continue
         s = rx.sub(rep, s)
