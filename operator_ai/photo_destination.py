@@ -38,7 +38,7 @@ _OTHER_TARGET = re.compile(
     r"replay|checkout|upsell|downsell|confirmation|thank[- ]you|registration|opt[- ]?in)\b", re.I,
 )
 _RELATIVE = re.compile(
-    r"\b(?:all|both|each|every|others?|remaining|multiple|several|rest|remainder|"
+    r"\b(?:everywhere|globally|all|both|each|every|others?|remaining|multiple|several|rest|remainder|"
     r"another|successor|predecessor|twin|adjacent|neighbou?r(?:s|ing)?|next(?! to\b)|"
     r"previous|following|last|final|onwards?|upwards?|beyond|and up|"
     r"(?:and|or|plus) (?:everything |a (?:couple|few) )?(?:after|before|more)|"
@@ -83,16 +83,24 @@ def removal(text, *, confirmation=False):
     return bool(re.search(verb, text, re.I))
 
 
+# Requests and confirmations can both start with an introductory clause.
+_PLACEMENT = re.compile(
+    r"\b(?:add(?:ed)?|put|place[ds]?|insert(?:ed)?|include[ds]?|use[ds]?|swap(?:ped)?|"
+    r"change[ds]?|replace[ds]?|upload(?:ed)?|attach(?:ed)?|remove[ds]?|delete[ds]?|"
+    r"set|move[ds]?|apply|applied|saved|embedded|updated)\b", re.I,
+)
+
+
 def _earlier_destination(prefix):
-    # Before the first slide, a coordinated placement complement belongs
-    # to the same action. Never silently discard it, even for a new surface.
-    parts = _JOIN.split(prefix)
+    # The first action governs its placement complements. Keep everything
+    # after it, including any destination before a second action.
+    action = _PLACEMENT.search(prefix)
+    parts = _JOIN.split(prefix[action.end():] if action else prefix)
     for part in parts[:-1]:
         if not part.strip():
             continue
         target = re.match(r".*\b(?:on|to|onto|into|from|across|throughout|over|in)\s+(.+)$", part.strip(), re.I)
-        if target and not _EDIT.match(target[1]) and not re.match(
-                r"(?i)(?:add|put|insert|place|replace|remove|delete|use|attach)\b", target[1]):
+        if target and not _EDIT.match(target[1]):
             return True
     return False
 

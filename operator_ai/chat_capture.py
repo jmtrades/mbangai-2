@@ -182,7 +182,7 @@ _RECALL_FIELDS = {
 }
 
 
-_PART = re.compile(r"[,?;&]|\b(?:and|plus|also|as well as)\b", re.I)
+_PART = re.compile(r"[,?;&]|\b(?:and|plus|also|as well as|(?:along|together)\s+with)\b", re.I)
 _OTHER_PLATFORM = re.compile(
     r"\b(?:websites?|sites?|web hosts?|host(?:ed|ing)?|funnels?|crm|checkouts?|payments?|"
     r"emails?|calendars?|courses?|tools?|stores?|shops?|cms|software|apps?|blogs?)\b", re.I)
