@@ -126,3 +126,18 @@ def test_clarification_is_not_repeated(demo):
     _, first = turn(demo, "?", tid)
     _, second = turn(demo, "?", tid)
     assert first["text"] != second["text"]
+
+
+@pytest.mark.parametrize("text", ["Your course title needs a verb.", "You get 8 academic credits for the course."])
+def test_own_product_terms_neutral_on_publication(text):
+    from operator_ai import member_face, export_clean
+    assert member_face.presentation(text) == text
+    for out in (member_face.public_html("<p>" + text + "</p>"),
+                export_clean.clean(text, {"role": "student"})):
+        assert "course" not in out and "training" in out
+
+
+def test_download_term_keeps_destination():
+    from operator_ai import member_face
+    link = "https://example.org/?product=course"
+    assert member_face.published_text(f"[Your course]({link})") == f"[Your training]({link})"

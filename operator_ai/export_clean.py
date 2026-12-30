@@ -97,6 +97,7 @@ def clean(md, user=None, own="", *, verbatim_spans=None):
     s = attribution._REF_MARK.sub("", s)
     s = _DISCLOSED.sub("from your profile", s)
     s = member_face.ready_copy(member_face.scrub(_no_names(s, own)))
+    if user is not None: s = member_face.published_text(s)
     s = re.sub(r"(?m)^#{1,6}[ \t]*(?:Sources|References)[ \t]*\n(?=\s*(?:#|---|\Z))", "", s)
     return re.sub(r"\n{3,}", "\n\n", s).strip() + "\n"
 
@@ -104,4 +105,4 @@ def clean(md, user=None, own="", *, verbatim_spans=None):
 def title(t, user=None, own=""):
     from . import member_face
     t = re.sub(r"\s+", " ", member_face.scrub(_no_names(source_names(str(t or "")), own))).strip(" -:,")
-    return t or "Document"
+    return member_face.published_text(t) or "Document"

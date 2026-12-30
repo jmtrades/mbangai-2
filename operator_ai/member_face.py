@@ -117,8 +117,28 @@ def ready_copy(s):
 # Preserve ordinary English ("in due course", "course of action") and
 # technical paths while neutralising references to the training product.
 _COURSE_REF = re.compile(
-    r"(?i)(?<!/)(?<!\bdue )(?<!\bof )(?<!\bon )(?<!\boff )(?<!\bgolf )(?<!\bmain )(?<!\bcrash )"
-    r"\bcourse\b(?!/|\s+(?:of|correction)\b)(?:\s+(?:materials?|content|curriculum))?")
+    r"(?<!/)(?<!\bdue )(?<!\bof )(?<!\bon )(?<!\boff )(?<!\bgolf )(?<!\bmain )(?<!\bcrash )"
+    r"\bcourse\b(?!/|\s+(?:of|correction)\b)", re.I)
+
+
+def _training_term(match):
+    # Evidence checks and editable critiques must retain the member's own
+    # product terms. Neutralise these too when rendering a public or downloaded copy.
+    before = match.string[max(0, match.start() - 100):match.start()]
+    if re.search(r"(?i)(?:\bcredits?\s+(?:for|from)\s+(?:the|this|a)|[£€$]\d[\d,.]*"
+                 r"|\b(?:our|my|your|their|client['’]s)(?:\s+[\w-]+){0,3})\s+$", before):
+        return match[0]
+    return "training"
+
+
+def published_text(text):
+    """Apply final display terminology without renaming link destinations."""
+    return _PUBLISHED_TERM.sub(lambda m: m[0] if m["url"] else "training", text)
+
+
+_PUBLISHED_TERM = re.compile(rf"(?P<url>{_URL.pattern})|(?:{_COURSE_REF.pattern})", re.I)
+
+
 _LESSON_TITLE = re.compile(r"(?im)\b(?:course\s+)?(?:lesson|module)(?:\s+#?\d+)?\s*[:–—]\s*[^|\n.!?]{1,120}")
 
 
@@ -155,7 +175,7 @@ def scrub(text, *, own_product=False):
     for rx, rep in _RULES:
         if own_product and rx is _PRODUCT: continue
         s = rx.sub(rep, s)
-    if not own_product: s = _COURSE_REF.sub("training", s)
+    if not own_product: s = _COURSE_REF.sub(_training_term, s)
     s = re.sub(r"(?<=[.!?])(?=(?:Follow[- ]up|Email|Message|Step|Day)\s+\d+\b)", " ", s)
     s = re.sub(r"(?<!\S)([A-Z][a-z]+\.)(?:[ \t]+\1)+(?=\s|$)", r"\1", s)
     s = re.sub(r"(?<=\S)[ \t]{2,}", " ", s)   # an indent at the start of a line (a nested list, a template) stays
@@ -379,7 +399,7 @@ def public_html(doc):
         node = match["text"]
         if not node: return match[0]
         plain = html.unescape(node)
-        clean = ready_copy(assistant_text(plain))
+        clean = published_text(ready_copy(assistant_text(plain)))
         return node if clean == plain else html.escape(clean, quote=False)
     return re.sub(r"(?is)<!--.*?-->|<(script|style)\b[^>]*>.*?</\1\s*>|<(?:[^>\"']|\"[^\"]*\"|'[^']*')*>|(?P<text>[^<]+)",clean,doc)
 
