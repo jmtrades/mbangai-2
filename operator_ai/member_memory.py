@@ -688,6 +688,12 @@ def constraints(user, limit=8):
     database (list_ filters by username; db.path() is the tenant's). These go into every generation prompt and are protected clauses for
     the meaning guard (meaning_guard.honour), so a generated answer never recommends what the member ruled out."""
     if not user: return []
+    from .client_memory import active_facts
+    scoped = active_facts(user)
+    if scoped is not None:
+        from . import meaning_guard
+        return [{"id": k, "text": v, "kind": "fact", "provenance": "client"} for k, v in scoped.items()
+                if meaning_guard.is_constraint(v)][:limit]
     try:
         from . import meaning_guard as _mg
         rows = [r for r in list_(user, ABOUT, 400) if _mg.is_constraint(r["text"])]
@@ -815,6 +821,10 @@ def recall_answer(user, tid=None, text=""):
     """`text`: the question. One about a named subject is answered with what is saved about that subject and nothing else (item 7)."""
     from . import memory_facts
     from .agent_memory import _toks, items
+    from .client_memory import active_facts
+    scoped = active_facts(user)
+    if scoped is not None:
+        return "\n".join(scoped.values()) or "No facts saved for this client yet."
     want = subject(text); q = set(_toks(want)) if want else set()
     fits = lambda r: not q or len(q & set(_toks(_recap(r["text"])))) >= max(1, (len(q) + 1) // 2)
     n = lambda k: 200 if q else k

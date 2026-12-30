@@ -98,8 +98,7 @@ def current():
     return set(KEEP.get() or ()) | set(QUOTED.get() or ())
 
 
-# Image text may itself be a claim. Protect only complete transcribed lines,
-# never matching fragments of a new recommendation or generated ad.
+# Only complete lines read from an upload can establish quote provenance.
 IMAGE_LINES = contextvars.ContextVar("image_lines", default=frozenset())
 
 
@@ -109,22 +108,48 @@ def image_key(line):
     return re.sub(r"(?i)^headline\s*:\s*", "", plain).strip(" \t*“”‘’\"'").removesuffix(".")
 
 
-def guarded_image_lines(fn, text):
-    lines = IMAGE_LINES.get()
-    if not lines:
-        return fn(text)
-    from . import member_face
+def image_spans(text, lines=None):
+    """Offsets refer to the actual reply, only matched against server-side OCR."""
+    lines = IMAGE_LINES.get() if lines is None else lines
+    if not lines or not text:
+        return []
+    patterns = []
+    for line in sorted(lines, key=len, reverse=True):
+        key = image_key(line).rstrip(".!?")
+        if not key or not re.search(r"\w", key):
+            continue
+        pattern = r"\s+".join(re.escape(word) for word in key.split())
+        for chars in ('"“”', "'‘’"):
+            pattern = re.sub("[" + chars + "]", "[" + chars + "]", pattern)
+        patterns.append(pattern)
+    if not patterns:
+        return []
+    rx = re.compile(r"(?<!\w)(?:" + "|".join(patterns) + r")(?!\w)")
+    return [dict(start=m.start(), end=m.end(), text=m[0]) for m in rx.finditer(text)]
+
+
+def mask_image(text, spans=None):
+    """Temporarily take verified quotes out of generated prose for a guard pass."""
+    if spans is None:
+        spans = image_spans(text)
     kept = {}
-    def protect(match):
-        line = match[0]
-        if image_key(line) not in lines:
-            return line
-        key = f"opaistill{len(kept)}x"
-        if key in text:
-            return line
-        kept[key] = member_face.scrub(line)
-        return key
-    checked = fn(re.sub(r"[^\n]+", protect, text))
-    for key, line in kept.items():
-        checked = checked.replace(key, line)
-    return checked
+    prefix = "opaistill"
+    while spans and prefix in text.lower():
+        prefix += "x"
+    for i, span in enumerate(reversed(spans)):
+        a, b = span["start"], span["end"]
+        if not (0 <= a < b <= len(text) and text[a:b] == span["text"]):
+            continue
+        key = f"{prefix}{i}x"
+        kept[key] = text[a:b]
+        text = text[:a] + key + text[b:]
+    def restore(value):
+        if not kept or not value:
+            return value
+        return re.sub(prefix + r"\d+x", lambda m: kept.get(m[0].lower(), m[0]), value, flags=re.I)
+    return text, restore
+
+
+def guarded_image_lines(fn, text, spans=None):
+    masked, restore = mask_image(text, spans)
+    return restore(fn(masked))

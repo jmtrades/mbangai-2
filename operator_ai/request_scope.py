@@ -270,7 +270,11 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
         )
         if not isinstance(reply, str) or not reply.strip():
             raise ValueError()
-        reply = guardrails.redact_deceptive(reply)[0]
+        if purpose == "attachment" and getattr(turn, "_image_lines", None):
+            from . import member_data_guard
+            reply = member_data_guard.guarded_image_lines(lambda s: guardrails.redact_deceptive(s)[0], reply)
+        else:
+            reply = guardrails.redact_deceptive(reply)[0]
         if purpose == "hooks":
             from . import claim_check, write_ask
             reply = claim_check.generated(reply, [raw, context["earlier"]])
@@ -300,7 +304,8 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
                 from . import guard_events
 
                 guard_events.record("csv_ranking", "rewritten", "computed_ranking")
-        ranks = bool(sheets and (wrong or csv_rank.RANK_ASK.search(raw)))
+        ranks = bool(sheets and (wrong or csv_rank.RANK_ASK.search(raw) or re.search(
+            r"(?i)\b(?:compare|breakdown|break down|versus|vs|(?:per|each|by)[ -](?:angle|campaign|ad|row)|CPL|ROAS)\b", raw)))
         shown = facts if ranks or not sheets else facts.split("\n**")[0].strip()
         if facts and (ranks or _TOTAL_ASK.search(raw) or csv_rank.RATE_ASK.search(raw)):
             # Preserve verified figures even when the writer omits or changes them.

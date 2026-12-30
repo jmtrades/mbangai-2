@@ -106,12 +106,19 @@ def versions(did: int, u=Depends(R("mbang"))):
 @router.get("/api/mbang/deliverables")
 def lib(skill: str = "", show_test: int = 0, u=Depends(R("mbang")), for_client: str | None = None, collapse: int = 0, q: str = ""):
     from . import workers as _wk   # G34: QA/seed/test-marked deliverables are hidden from the list on read (still openable by id)
+    client_name = ""
+    if for_client:
+        from . import client_memory
+        client = client_memory.get(u, for_client)
+        if not client or client["id"] != for_client:
+            raise HTTPException(404, "Client not found.")
+        client_name = client.get("name") or for_client
     scope = {} if for_client is None and not collapse else {"for_client": for_client or ""}
     items = [d for d in mbang.deliverables(_owner(u), skill or None, **scope, **({"limit": 400} if collapse or q else {})) if show_test or not _wk.is_test_row(d.get("title"), d.get("request"))]
     if collapse or q:   # v5 P2-1: the Deliverables page: no unfilled rows, versions and repeats under one row, text search over the lot
         from . import deliverable_list
         items = deliverable_list.view(items, q=q, show_all=bool(show_test))
-    return {"items": items, "stages": [{"key": s["key"], "stage": s["stage"], "title": s["title"]} for s in mbang.capabilities()]}
+    return {"items": items, **({"client_name":client_name} if client_name else {}), "stages": [{"key": s["key"], "stage": s["stage"], "title": s["title"]} for s in mbang.capabilities()]}
 
 @router.get("/api/mbang/deliverables/{did}")
 def one(did: int, u=Depends(R("mbang")), request: Request = None):

@@ -1,6 +1,7 @@
 /* Automation flows (operator_ai/api_flows.py): list flows and versions, edit a draft with plain forms (no drag and drop), validate,
    dry-run with a sample person, review / publish / switch on (both wait for the workspace owner's approval when the flow touches an
    outside account), pause / resume / cancel / roll back, and read each enrolment's history. Unsupported nodes are highlighted. */
+import { useRead } from "@/lib/useRead";
 import * as React from "react";
 import { api, ApiError, when, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton } from "@/components/ui";
@@ -183,17 +184,16 @@ function DryRun({ flow }: { flow: Flow }) {
 }
 
 function Enrolments({ flow }: { flow: Flow }) {
-  const [rows, setRows] = React.useState<Enr[] | null>(null);
+  const {data: rows, error, reload: load} = useRead(async signal => (await api<{enrollments: Enr[]}>(P + "/" + flow.id + "/enrollments", undefined, undefined, signal)).enrollments, [flow.id]);
   const [open, setOpen] = React.useState<{ id: string; history: Rec[] } | null>(null);
   const [err, setErr] = React.useState<unknown>(null);
-  const load = React.useCallback(() => { api<{ enrollments: Enr[] }>(P + `/${flow.id}/enrollments`).then((r) => setRows(r.enrollments), setErr); }, [flow.id]);
-  React.useEffect(load, [load]);
+
   const act = async (id: string, a: string) => { try { await api(P + `/enrollments/${id}/${a}`, {}); load(); } catch (e) { setErr(e); } };
   return (
     <Card aria-labelledby="fl-enr">
       <CardHeader title={<span id="fl-enr">People in this flow</span>} subtitle="Each person stays on the version they started on." actions={<Button size="sm" onClick={load}>Refresh</Button>} />
       {err ? <ErrorBox error={err} /> : null}
-      {!rows ? <Skeleton className="h-16" /> : rows.length === 0 ? <Empty title="Nobody yet" hint="People join when the trigger fires while the flow is switched on." /> : (
+      {error !== undefined ? <ErrorBox error={error} onRetry={load} /> : !rows ? <Skeleton className="h-16" /> : rows.length === 0 ? <Empty title="Nobody yet" hint="People join when the trigger fires while the flow is switched on." /> : (
         <ul className="grid gap-2">
           {rows.map((r) => (
             <li key={r.id} className="grid min-w-0 gap-2 rounded-[8px] px-3 py-2 text-[13px] ring-1 ring-rule">
@@ -214,16 +214,16 @@ function Enrolments({ flow }: { flow: Flow }) {
 }
 
 export default function Flows({ me }: { me: Me; go: (k: string) => void }) {
-  const [flows, setFlows] = React.useState<Flow[] | null>(null);
+  const {data: flows, error, reload: loadList} = useRead(async signal => (await api<{flows: Flow[]}>(P, undefined, undefined, signal)).flows, []);
   const [sel, setSel] = React.useState<Flow | null>(null);
   const [ver, setVer] = React.useState<number | null>(null);
   const [name, setName] = React.useState("");
   const [err, setErr] = React.useState<unknown>(null);
   const [note, setNote] = React.useState("");
   const owner = me.user.role === "owner";
-  const loadList = React.useCallback(() => { api<{ flows: Flow[] }>(P).then((r) => setFlows(r.flows), setErr); }, []);
+
   const loadFlow = React.useCallback((id: string) => api<Flow>(P + `/${id}`).then((f) => { setSel(f); setVer((v) => (v && f.versions?.some((x) => x.version === v) ? v : f.versions?.[f.versions.length - 1]?.version ?? null)); }, setErr), []);
-  React.useEffect(loadList, [loadList]);
+
   const act = async (path: string, body: unknown = {}) => {
     if (!sel) return; setErr(null); setNote("");
     try { const f = await api<Flow & { note?: string }>(P + `/${sel.id}/${path}`, body); if (f?.note) setNote(f.note); await loadFlow(sel.id); loadList(); }
@@ -242,7 +242,7 @@ export default function Flows({ me }: { me: Me; go: (k: string) => void }) {
             <Lbl id="fl-new" label="New flow name"><Input id="fl-new" value={name} onChange={(e) => setName(e.target.value)} /></Lbl>
             <Button size="sm" variant="primary" type="submit">Create</Button>
           </form>} />
-        {!flows ? <Skeleton className="h-16" /> : flows.length === 0 ? <Empty title="No flows yet" hint="Create one: it starts switched off until you review and publish it." /> : (
+        {error !== undefined ? <ErrorBox error={error} onRetry={loadList} /> : !flows ? <Skeleton className="h-16" /> : flows.length === 0 ? <Empty title="No flows yet" hint="Create one: it starts switched off until you review and publish it." /> : (
           <ul className="grid gap-2">
             {flows.map((f) => (
               <li key={f.id}>

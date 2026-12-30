@@ -83,17 +83,21 @@ def versioned(d, body):
     return f"{version_line}\n\n{body}"
 
 
-def clean(md, user=None, own=""):
+def clean(md, user=None, own="", *, verbatim_spans=None):
     """The whole document, ready to hand over."""
     if not isinstance(md, str) or not md: return md
     from . import attribution, claim_clean, member_face, source_net
+    if verbatim_spans:
+        from .member_data_guard import guarded_image_lines
+        return guarded_image_lines(lambda s: clean(s, user, own), md, verbatim_spans)
     md = _UNCITED.sub("", md)
     s = claim_clean.strip(member_face.scrub(source_net.clean(md, own, course=False)))
     s = member_face.no_method_sources(s)
     s = source_names(s)
     s = attribution._REF_MARK.sub("", s)
     s = _DISCLOSED.sub("from your profile", s)
-    s = member_face.scrub(_no_names(s, own))
+    s = member_face.ready_copy(member_face.scrub(_no_names(s, own)))
+    if user is not None: s = member_face.published_text(s)
     s = re.sub(r"(?m)^#{1,6}[ \t]*(?:Sources|References)[ \t]*\n(?=\s*(?:#|---|\Z))", "", s)
     return re.sub(r"\n{3,}", "\n\n", s).strip() + "\n"
 
@@ -101,4 +105,4 @@ def clean(md, user=None, own=""):
 def title(t, user=None, own=""):
     from . import member_face
     t = re.sub(r"\s+", " ", member_face.scrub(_no_names(source_names(str(t or "")), own))).strip(" -:,")
-    return t or "Document"
+    return member_face.published_text(t) or "Document"

@@ -36,10 +36,25 @@ def new_client(ask, earlier):
     return bool(now and was and now != was)
 
 
+_SPOKEN = re.compile(r"\b(one|two|three|four|five|six|seven|eight|nine) (twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?: (one|two|three|four|five|six|seven|eight|nine))?\b", re.I)
+
+
+def spoken_prices(text, evidence):
+    units = "zero one two three four five six seven eight nine".split()
+    tens = "zero ten twenty thirty forty fifty sixty seventy eighty ninety".split()
+    def price(m):
+        amount = (100 * units.index(m[1].lower()) + 10 * tens.index(m[2].lower())
+                  + units.index((m[3] or "zero").lower()))
+        return m[0] if str(amount) in _numbers(evidence) or m[0].lower() in evidence.lower() else "the listed price"
+    return _SPOKEN.sub(price, text)
+
+
 def fix(text, ask="", earlier=(), known="", quoting=False):
     """text with the member's own symbol on their own prices, no made-up saving and no other client's result.
     known: other facts the member gave us (profile). quoting: the reply reads a page or a file, so its figures are that source's."""
-    if not isinstance(text, str) or not text or not re.search(r"\d", text): return text
+    if not isinstance(text, str) or not text: return text
+    if not quoting: text = spoken_prices(text, str(ask) + " " + str(known) + " " + str(earlier))
+    if not re.search(r"\d", text): return text
     said = [str(ask or "")] + [str(t) for t in reversed(list(earlier or []))]
     sym = {}
     for t in said:   # newest first: the last symbol they typed for an amount wins

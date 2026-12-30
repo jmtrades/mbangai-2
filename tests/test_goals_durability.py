@@ -200,8 +200,12 @@ def test_two_workers_on_the_same_run_produce_one_artifact_per_side_effecting_ste
         ctx_t = tenancy.current(); errors = []
         def worker():
             with tenancy.use(ctx_t):
+                until = time.monotonic() + 30
                 for _ in range(12):
-                    try: goals.step_run(rid)
+                    try:
+                        goals.step_run(rid)
+                        if not goals.wait_idle(rid, until):
+                            raise TimeoutError("Concurrent goal step did not settle")
                     except Exception as e: errors.append(e)
                     if goals.get(rid)["status"] == "waiting_approval": break
         ths = [threading.Thread(target=worker) for _ in range(2)]

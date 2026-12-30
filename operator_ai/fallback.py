@@ -146,6 +146,9 @@ def fill_placeholders(text, prof=None, place=True):
         if _REF.match(inner.strip()) or re.fullmatch(r"\d{1,3}\s*[-–]\s*\d{1,3}s", inner.strip()): return m.group(0)
         if inner.lower().startswith("http"): return m.group(0)
         if inner.strip() in _SOURCE_TAGS and re.match(r"\s*[-*] [^:\n]{2,90}: \S", text[text.rfind("\n", 0, m.start()) + 1:m.start()]): return m.group(0)
+        if re.fullmatch("placeholders?", inner.strip(), re.I) and re.search(
+                r"(?i)\b(?:fill|replace|edit|update|remove|complete|each|every|the|a|all|these|those|any|your)\s+$", text[:m.start()]):
+            return inner.strip().lower()
         if _NOISE.match(inner): return ""
         if STAGE.match(inner): return f"_{inner.strip()}_"
         v = placeholder_value(inner, prof or {})
@@ -154,7 +157,7 @@ def fill_placeholders(text, prof=None, place=True):
             if asked_for_proof: return ""
             asked_for_proof = True
         return note
-    out = _PH.sub(rep, text)
+    out = re.sub(r"(?<=\S) {2,}", " ", _PH.sub(rep, text))
     return _place(out) if place and "_(add " in out else out
 
 

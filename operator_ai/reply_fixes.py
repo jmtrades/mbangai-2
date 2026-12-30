@@ -74,10 +74,11 @@ def whole(text, n):
     if len(t) <= n: return t
     cut = t[:n]
     ends = [m.end() for m in re.finditer(r"[.!?][\"'”’)]?(?=\s)|\n", cut)]
-    ends = [e for e in ends if e >= n * 0.4]
+    from .quoted_text import opening, balanced
+    ends = [e for e in ends if e >= n * 0.4 and opening(cut[:e]) is None]
     if ends: return cut[:ends[-1]].rstrip()
     sp = cut.rfind(" ")
-    return (cut[:sp] if sp > n * 0.4 else cut).rstrip(" ,;:-")
+    return balanced((cut[:sp] if sp > n * 0.4 else cut).rstrip(" ,;:-"))
 
 
 _CUT_OPEN = re.compile(r"[ \t]*_(This was cut short:[^_\n]*?I'll finish it\.)_?")

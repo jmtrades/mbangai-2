@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { api, ApiError, newClientId, sendOnce, type Me } from "@/lib/api";
 import { BrandMark, ErrorBox, NeutralContext, WorkspaceContext } from "@/components/ui";
-import { assistantProse, progressLine, PRIVATE_NOTE, visibleLabel } from "@/lib/scrub";
+import { type Verbatim, assistantProse, renderedWords, progressLine, PRIVATE_NOTE, visibleLabel } from "@/lib/scrub";
 import { Md } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
 import { MetaActionCard, MetaConnectCard, MetaPerfCard } from "@/components/MetaCards";
@@ -55,7 +55,7 @@ import { amount, example, hasSymbol } from "@/lib/currency";
 
 const A = `${ASK_API}/agent`;
 type Ev = { t: string; ts?: number; at?: number; i?: number; [k: string]: unknown };
-interface Msg { id: number; role: "user" | "assistant"; text: string; created: number; meta: { status?: string; events?: Ev[]; ms?: number; first_ms?: number | null; sources?: number; attachments?: { id: string; name: string; kind: string; words?: number; video?: boolean; secs?: number }[]; superseded?: boolean; feedback?: { rating: number } | null; assistant?: string; credits?: number } }
+interface Msg { id: number; role: "user" | "assistant"; text: string; created: number; meta: { verbatim_spans?: Verbatim[]; status?: string; events?: Ev[]; ms?: number; first_ms?: number | null; sources?: number; attachments?: { id: string; name: string; kind: string; words?: number; video?: boolean; secs?: number }[]; superseded?: boolean; feedback?: { rating: number } | null; assistant?: string; credits?: number } }
 interface ThreadRow { id: number; title: string; updated: number; status?: string; project?: string; shared?: number | boolean }
 interface Hello { brand: string; disclosure: string; client: boolean; user: string; role: string; profile: Record<string, string | number>; owner_tools: boolean }
 
@@ -89,7 +89,7 @@ const setTid = (id: number | null) => { const h = id ? `#/agent?t=${id}` : "#/ag
 /* ---------- live message state: events + text, fed by SSE (or polling when a proxy buffers) ---------- */
 function apply(m: Msg, e: Ev): Msg {
   if (e.t === "delta") return { ...m, text: m.text + String(e.text ?? "") };
-  if (e.t === "final_text") return { ...m, text: String(e.text ?? m.text), meta: { ...m.meta, events: [...(m.meta.events ?? []), e] } };
+  if (e.t === "final_text") return { ...m, text: String(e.text ?? m.text), meta: { ...m.meta, verbatim_spans: e.verbatim_spans as Verbatim[] | undefined, events: [...(m.meta.events ?? []), e] } };
   if (e.t === "done") return { ...m, meta: { ...m.meta, status: String(e.status ?? "done"), ms: Number(e.ms ?? m.meta.ms ?? 0) || m.meta.ms, first_ms: (e.first_ms as number | null | undefined) ?? m.meta.first_ms, sources: Number(e.sources ?? m.meta.sources ?? 0), credits: e.credits !== undefined ? Number(e.credits) : m.meta.credits } };
   return { ...m, meta: { ...m.meta, events: [...(m.meta.events ?? []), e] } };
 }
@@ -298,7 +298,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   React.useEffect(() => { const el = scroller.current; if (!el) return; if (!cur || !th.msgs?.length) el.scrollTo({ top: 0 }); else if (pinned.current) el.scrollTo({ top: el.scrollHeight }); }, [th.msgs, cur]);
 
   React.useLayoutEffect(() => { att.clear(); setEdit(null); }, [cur, newClient, att.clear]);
-  const open = (id: number | null) => { att.clear(); setEdit(null); setCur(id); setNewClient(""); setTid(id); setDrawer(false); setNote(null); setShowLib(false); setPanel(""); setShare(null); pinned.current = true; };
+  const open = (id: number | null) => { att.clear(); setEdit(null); setCur(id); if (!id) setNewClient(forClient); setTid(id); setDrawer(false); setNote(null); setShowLib(false); setPanel(""); setShare(null); pinned.current = true; };
   React.useEffect(() => { if (mic.msg && !mic.listening && !mic.busy) setHandsFree(false); }, [mic.msg,mic.listening,mic.busy]);
   const stopRun = () => { const r = th.msgs?.find((m) => m.role === "assistant" && m.meta.status === "running"); if (r && cur) api(`${A}/threads/${cur}/messages/${r.id}/stop`, {}).catch(() => setNote("Couldn’t confirm that the task stopped. Try Stop again.")); };
   const regen = async (mid: number) => {
@@ -337,7 +337,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
     setSending(true); setNote(null); pinned.current = true; stopSpeaking(); setShowLib(false);
     const now = Date.now() / 1000;
     const shown = t || (files.some((f) => f.video) ? "Review this video." : files.some((f) => f.kind === "recording" || f.kind === "transcript") ? "Review this call." : "Review this.");
-    const umeta = files.length ? { attachments: files.map((f) => ({ id: f.id, name: f.name, kind: f.kind, words: f.words, video: f.video, secs: f.secs })) } : {};
+    const umeta = files.length ? { attachments: files.map((f) => ({ id: f.id, name: f.name, kind: f.kind, words: f.words, label: f.label, ext: f.ext, video: f.video, secs: f.secs })) } : {};
     // hardening3: one id per send. If the server restarts mid-send, the same send goes again with the same id and the server returns
     // the first one, so a message is never posted twice and the member doesn't have to resend it.
     const attachments = files.map((f) => f.id);
@@ -753,7 +753,7 @@ function UserMsg({ m }: { m: Msg }) {
       <MsgAttachments items={m.meta.attachments} />
       <div className="max-w-[85%] [overflow-wrap:anywhere] rounded-[18px] rounded-br-[6px] bg-primary-soft px-4 py-2.5 text-[14.5px] leading-[1.6] whitespace-pre-wrap">
         {long && !all ? m.text.slice(0, 600) + "…" : m.text}
-        {long && <button onClick={() => setAll(!all)} className="mt-1 block text-[12px] text-muted-foreground underline">{all ? "Show less" : `Show all (${m.text.split(/\s+/).length} words)`}</button>}
+        {long && <button onClick={() => setAll(!all)} className="mt-1 block text-[12px] text-muted-foreground underline">{all ? "Show less" : `Show all (${renderedWords(m.text)} words)`}</button>}
       </div>
     </div>
   );
@@ -789,7 +789,8 @@ function AssistantMsg({ m, planReady, brand, onReply, busy, last, tid: thread, o
     else if (e.t === "card") anchors.push({ at: Number(e.at ?? 0), key: k, node: <InfoCard c={e} planReady={planReady} onReply={busy || running ? undefined : onReply} /> });
   });
   // Plain-text clients need the caveat too. The plan card already renders it.
-  const prose = assistantProse(m.text);
+  const spans = m.meta.verbatim_spans;
+  const prose = assistantProse(m.text, spans);
   const text = evs.some(e => e.t === "card" && e.kind === "scaling_plan")
     ? prose.replace(/ These are estimates, not promises\.$/, "") : prose;
   // after the final safety pass the text can shrink a little: scale each offset, then snap it to the nearest paragraph break
@@ -801,14 +802,25 @@ function AssistantMsg({ m, planReady, brand, onReply, busy, last, tid: thread, o
     for (let i = text.indexOf("\n\n"); i !== -1; i = text.indexOf("\n\n", i + 2)) { const dd = Math.abs(i + 2 - x); if (dd < d) { d = dd; best = i + 2; } }
     return Math.abs(text.length - x) < d ? text.length : best;
   };
+  const localQuotes = (start: number, end: number) => {
+    if (!spans?.length) return;
+    const part = text.slice(start, end);
+    let cursor = 0;
+    return spans.flatMap(s => {
+      const i = part.indexOf(s.text, cursor);
+      if (i < 0) return [];
+      cursor = i + s.text.length;
+      return [{ text: s.text, start: Array.from(part.slice(0, i)).length, end: Array.from(part.slice(0, cursor)).length }];
+    });
+  };
   const parts: React.ReactNode[] = [];
   let pos = 0;
   for (const a of anchors) {
     const at = Math.min(Math.max(final ? snap(a.at) : a.at, pos), text.length);
-    if (at > pos) { parts.push(<Prose key={`p${pos}`} text={text.slice(pos, at)} />); pos = at; }
+    if (at > pos) { parts.push(<Prose key={`p${pos}`} text={text.slice(pos, at)} spans={localQuotes(pos, at)} />); pos = at; }
     parts.push(<div key={a.key} className="my-4">{a.node}</div>);
   }
-  if (pos < text.length) parts.push(<Prose key={`p${pos}`} text={text.slice(pos)} caret={running} />);
+  if (pos < text.length) parts.push(<Prose key={`p${pos}`} text={text.slice(pos)} spans={localQuotes(pos, text.length)} caret={running} />);
   const nothing = !text && anchors.length === 0;
   // Leave any real results, approvals and cost information visible.
   const plainError = failed && !m.meta.credits && anchors.every(a => a.key === "steps");
@@ -843,7 +855,7 @@ function AssistantMsg({ m, planReady, brand, onReply, busy, last, tid: thread, o
 }
 
 const Shimmer = ({ text }: { text: string }) => <span className="inline-flex items-center gap-2"><span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-signal/60" /><span className="relative inline-flex size-2 rounded-full bg-signal" /></span><span className="animate-pulse">{text}…</span></span>;
-const Prose = ({ text, caret }: { text: string; caret?: boolean }) => text.trim() ? <div className="agent-prose text-[15px] leading-[1.7]"><Md text={text.trim()} />{caret && <span className="ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[3px] animate-pulse bg-signal" />}</div> : null;
+const Prose = ({ text, caret, spans }: { text: string; caret?: boolean; spans?: Verbatim[] }) => text.trim() ? <div className="agent-prose text-[15px] leading-[1.7]"><Md text={spans?.length ? text : text.trim()} spans={spans} />{caret && <span className="ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[3px] animate-pulse bg-signal" />}</div> : null;
 function AnswerChip({ ms, first, sources }: { ms: number; first?: number | null; sources: number }) {
   const showSources = false;
   return <span title={first ? `First words in ${secs(first)}` : undefined} className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-card px-2.5 py-[3px] text-[11px] text-muted-foreground tabular-nums">

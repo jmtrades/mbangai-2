@@ -53,6 +53,9 @@ def from_request(request):
     else:
         for m in _AUD_RX.finditer(t):
             if not offer or m.group(1).lower() not in offer.lower(): a = m.group(1).strip(); break
+    if not a:
+        target = re.search(r"(?i)\b(?:for|targeting|aimed at|to)\s+(?:a |an |the )?((?:[a-z0-9-]+ ){0,4}(?:dentists?|dental clinics?|clinics?|owners?|founders?|coaches?|teams?|studios?|agencies|b2b|b2c))\b", t)
+        if target: a = target[1]
     pr = next((m for m in _PRICE_RX.finditer(t)   # a '£30/day' ad budget is not the offer price
                if not re.match(r"\s*(?:/\s*d(?:ay)?|per\s+day|a\s+day|daily)\b", t[m.end():], re.I) and not re.search(r"budget\D{0,12}$", t[:m.start()], re.I)), None); pm = _PROMISE_RX.search(t)
     promise = next((g for g in (pm.groups() if pm else ()) if g), None)
@@ -72,22 +75,44 @@ def count(request, noun, default, lo=1, hi=30):
     return default
 
 DEFAULT_OFFER = "your offer"
+DEFAULT_PROMISE = "the outcome you want to work towards"
+
+
+def explicit_brief(request):
+    """A separate product brief is self contained. Never blend two clients' offers."""
+    t = str(request or "")
+    r = from_request(t)
+    if not r["audience"]:
+        # A brief may use an industry as an adjective, without an "Audience:" field.
+        topic = re.search(r"(?i)\b(?:for|targeting|aimed at)\s+(?:(?:a|an|the|my|our)\s+)?"
+                          r"((?:[\w&-]+\s+){0,4}[\w&-]+?)(?=\s+(?:at|priced|selling|who|offering)\b|[.,:;!\n]|$)", t)
+        if topic and not re.match(r"(?i)^(?:me|us|it|this|them|my client|the client|client|my business|business|brand)\b",topic[1]):
+            r["audience"] = topic[1]
+        elif (segment := re.search(r"\bB2[BC]\b", t, re.I)):
+            r["audience"] = segment[0]
+    if r["offer"] or r["audience"] or (r["price"] and re.search(r"(?i)\b(?:script|copy|ad|offer|review|rewrite)\b", t)):
+        return {k:v for k,v in r.items() if v}
+    return {}
 
 
 def facts(username, request=""):
     """Profile facts, with what the member states in THIS request winning (they asked for that offer/audience this time)."""
     p = profile(username); r = from_request(request)
     try:   # fix3/t210u: fall back to the member's Get started answers (current tenant) before generic defaults
-        from .. import settings as _st; b = _st.get("business", {}) or {}
+        from .. import settings as _st, member_context; b = {} if member_context.FOR_CLIENT.get() else _st.get("business", {}) or {}
         p = {**{k: v for k, v in {"offer": b.get("offer"), "niche": b.get("icp"), "avatar": b.get("icp"), "price": b.get("price"), "outcome": b.get("goal")}.items() if v}, **{k: v for k, v in p.items() if v}}
     except Exception: pass
     try:   # t214 round 4: what the member told us in chat ("I sell X for £349", "my ideal client is Y") is in member memory; use it before generic defaults
         mf = memory_facts(username); p = {**{k: v for k, v in mf.items() if v}, **{k: v for k, v in p.items() if v}}
     except Exception: pass
+    from .. import member_context
+    if member_context.FOR_CLIENT.get() and (brief := explicit_brief(request)):
+        p = {}
+        r.update(brief)
     niche = r["audience"] or __import__("operator_ai.business_fit", fromlist=["x"]).audience(p, default="business owners")
     return {"offer": str(r["offer"] or p.get("offer") or p.get("offer_name") or DEFAULT_OFFER), "niche": str(niche),
             "avatar": str(r["audience"] or p.get("avatar") or p.get("niche") or "your ideal client"), "price": str(r["price"] or p.get("price") or ""),
-            "promise": str(r["promise"] or p.get("promise") or p.get("outcome") or "a predictable result"),
+            "promise": str(r["promise"] or p.get("promise") or p.get("outcome") or DEFAULT_PROMISE),
             "website": str(p.get("website") or ""), "business": str(p.get("business_name") or p.get("business") or _biz_name())}
 
 _MF_BIZ = re.compile(r"\b(?:my|our) (?:business|company|brand) is (?:called )?(.{3,80}?)(?:\s+(?:in|based in|from) [A-Z][\w ]{2,30})?\s*$", re.I)
@@ -98,6 +123,10 @@ _MF_PRICE = re.compile(r"(?:£|\$|€)\s?\d[\d,.]*k?")
 def memory_facts(username):
     """Offer / price / ICP / business name parsed from the member's saved chat facts (member_memory). Newest first, so a correction wins."""
     from .. import member_memory
+    from ..client_memory import active_facts
+    scoped = active_facts(username)
+    if scoped is not None:
+        return scoped
     out = {}
     for x in member_memory.list_(username, kinds=["fact"], limit=60):
         t = str(x.get("text") or "").strip().rstrip(".")
@@ -110,12 +139,18 @@ def memory_facts(username):
     return out
 
 def _biz_name():
+    from .. import member_context
+    if member_context.FOR_CLIENT.get(): return ""
     try:
         from .. import settings as _st; return str((_st.get("business", {}) or {}).get("name") or "")
     except Exception: return ""
 
 def memory_lines(username, n=6):
     """Per-member memory (agent_memory) when it exists, so ideas and copy use what the member told us before."""
+    from ..client_memory import active_facts
+    scoped = active_facts(username)
+    if scoped is not None:
+        return list(scoped.values())[:n]
     try:
         from .. import agent_memory
         for fn in ("recall", "facts", "items", "list_facts"):

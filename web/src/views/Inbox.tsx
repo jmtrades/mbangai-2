@@ -1,3 +1,4 @@
+import { useRead } from "@/lib/useRead";
 import * as React from "react";
 import { Check, ExternalLink, Send, X } from "lucide-react";
 import { api, when, type Me } from "@/lib/api";
@@ -12,7 +13,7 @@ interface Msg { id: number; direction: string; text: string; status: string; que
 
 export default function Inbox({ me, go }: { me: Me; go: (k: string) => void }) {
   const [ch, setCh] = React.useState("");
-  const box = useAsync(() => api<InboxRes>(`/api/inbox${ch ? `?channel=${ch}` : ""}`), [ch]);
+  const box = useRead(signal => api<InboxRes>("/api/inbox" + (ch ? "?channel=" + encodeURIComponent(ch) : ""), undefined, undefined, signal), [ch]);
   const [open, setOpen] = React.useState<Conv>();
   const chans = box.data?.channels ?? {};
   // D6: every tab used to look the same. The list is now filtered on the screen too (only rows of the chosen channel, and never a reply
@@ -29,11 +30,11 @@ export default function Inbox({ me, go }: { me: Me; go: (k: string) => void }) {
       <Tabs className="mb-4" value={ch} onChange={(v) => { setCh(v); setOpen(undefined); }} items={tabs} />
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="grid gap-4">
-          {box.error !== undefined && <ErrorBox error={box.error} />}
+
           {open ? <Thread conv={open} owner={me.user.role === "owner"} onBack={() => { setOpen(undefined); box.reload(); }} /> : (
             <Card>
               <CardHeader title={ch ? `${chLabel} conversations` : "Conversations"} subtitle={ch ? `Only ${chLabel}. Newest first. Pending = replies waiting for approval.` : "Every channel. Newest first. Pending = replies waiting for approval."} />
-              {!fresh ? <p className="text-[13px] text-muted-foreground">Loading…</p> : !convs.length ? <Empty title={ch ? `No ${chLabel} conversations yet` : "No conversations yet"} hint={ch ? (chans[ch]?.live ? `New ${chLabel} messages show up here.` : `${chLabel} isn't connected, so no messages arrive here yet.`) : me.tenant ? "Messages from your connected channels and website chat show up here." : "Send a test message to preview replies and approvals."} /> :
+              {box.error !== undefined ? <ErrorBox error={box.error} onRetry={box.reload} /> : !fresh ? <p className="text-[13px] text-muted-foreground">Loading…</p> : !convs.length ? <Empty title={ch ? `No ${chLabel} conversations yet` : "No conversations yet"} hint={ch ? (chans[ch]?.live ? `New ${chLabel} messages show up here.` : `${chLabel} isn't connected, so no messages arrive here yet.`) : me.tenant ? "Messages from your connected channels and website chat show up here." : "Send a test message to preview replies and approvals."} /> :
                 <ul className="grid">{convs.map((c) => (
                   <li key={c.channel + c.chat_id}><button onClick={() => setOpen(c)} className="grid w-full gap-0.5 border-b border-border py-2.5 text-left last:border-0 hover:bg-[var(--color-bg-secondary)]">
                     <span className="flex flex-wrap items-center gap-1.5 text-[13px]"><Badge>{c.label}</Badge><span className="font-medium">{c.who}</span>{c.lang !== "en" && <Badge>{c.language}</Badge>}

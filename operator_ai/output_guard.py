@@ -114,6 +114,18 @@ def use_profile(username):
         return PROFILE.set({})
 
 
+_DOMAIN = re.compile(r"(?<![\w@.-])(?:https?://)?(?:[\w-]+\.)+(?:com|co\.uk|io|net|org|ai)\b(?:/[^\s)\]]*)?", re.I)
+
+
+def grounded_domains(text, evidence):
+    def replace(m):
+        host = re.sub(r"^https?://(?:www\.)?|^www\.", "", m[0], flags=re.I).split("/")[0]
+        if re.search(r"(?<![\w-])" + re.escape(host) + r"(?![\w.-]?\w)", evidence, re.I):
+            return m[0]
+        return "your website"
+    return _DOMAIN.sub(replace, text)
+
+
 def guard(text, profile=None, member_text="", *, fragment=False):
     """-> (text, slots, removed). The one pass every member/prospect-visible text goes through. With no profile known (None and none
     set for this context) prices are left alone (we can't tell the member's own from an invented one); every other claim is checked."""
@@ -126,6 +138,10 @@ def guard(text, profile=None, member_text="", *, fragment=False):
         t = _sg.scrub_stories(t, member_text or None)
     except Exception:
         guard_events.crashed("story_guard")
+    if _DOMAIN.search(t):
+        from . import turn_evidence
+        sources = getattr(turn_evidence.CURRENT.get(), "sources", ())
+        t = grounded_domains(t, "\n".join([str(profile or {}), member_text or "", *sources]))
     t, slots = _cc.check(t, profile or {}, member_text or "", money=profile is not None)
     removed = len(_SLOT.findall(t)) - len(_SLOT.findall(text))
     try:   # item 6: "consistently gets them 20lbs lighter" is a result nobody gave us, taken out whole; each DM on its own line

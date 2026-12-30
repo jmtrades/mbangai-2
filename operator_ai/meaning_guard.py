@@ -242,6 +242,10 @@ def _hold(s, mode=True):
     """mode=True: each banned fragment becomes its placeholder ("[rewrite: no income claim]"); mode="soften": the fragment is removed
     cleanly with no bracket (chat replies never show a fill-in). Returns (text, held)."""
     merged = _spans(s)
+    if merged:
+        from .member_data_guard import image_spans
+        quotes = image_spans(s)
+        merged = [(a,b,p) for a,b,p in merged if not any(q["start"] <= a and b <= q["end"] for q in quotes)]
     if not merged: return s, False
     if mode == "soften":   # v6 P0-4: the words that only introduced the claim go with it ("a section with a guarantee." -> "a section.")
         from . import claim_clean
@@ -497,6 +501,8 @@ def _next_cut(buf, fence=False):
         if head.endswith("..") and not head.endswith("..."): continue
         if head[-1] == "." and _ABBR.search(head[:-1]): continue
         if not _SENT_NEXT.match(buf[b]): continue
+        from .quoted_text import opening
+        if opening(prev) is not None: continue
         return b
     return None
 

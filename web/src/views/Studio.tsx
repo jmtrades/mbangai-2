@@ -1,3 +1,4 @@
+import { checkLabels } from "@/lib/scrub";
 import { ov } from "@/lib/brand";
 /* Studio (22 Oct): seven lines of work end to end. Brief → draft (member outreach: AI when on, else the labelled template, B13) → review (rubric + guardrails) → approval queue.
    Nothing is sent, posted or written to an ad or client account. */
@@ -115,7 +116,7 @@ function AssetCard({ a, owner }: { a: Asset; owner: boolean }) {
         {a.review.flags.map((f, i) => <li key={`f${i}`} className="text-[12.5px] text-bad">Guardrail: {f.rule} (“{f.match}”)</li>)}
         {a.review.failing.map((f, i) => <li key={`r${i}`} className={cn("text-[12.5px]", f.blocking ? "text-bad" : "text-warn")}>{f.label}{f.fix ? ` · ${f.fix}` : ""}</li>)}
       </ul>}
-      {a.review.sources.length > 0 && <p className="mt-3 text-[11.5px] text-muted-foreground">Checked against: {a.review.sources.join(" · ")}</p>}
+      {a.review.sources.length > 0 && <p className="mt-3 text-[11.5px] text-muted-foreground">Checked against: {checkLabels(a.review.sources).join(" · ")}</p>}
     </Card>
   );
 }

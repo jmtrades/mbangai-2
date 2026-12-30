@@ -3,6 +3,7 @@ import { api, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useStaffSources } from "@/components/ui";
 import { Funnel } from "@/components/ui/funnel";
 import { n } from "@/lib/format";
+import { DiagnosticRate, percent, rateOf } from "@/lib/viewFormat";
 import { neutral } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
 
@@ -62,7 +63,7 @@ export default function Diagnostic(_: { me: Me; go: (k: string) => void }) {
   return (
     <>
       <PageHeader title="Funnel diagnostic"
-        subtitle={showSources ? "Plain maths against the benchmarks in your own SOPs and lessons. It names one bottleneck at a time, the fix your material gives for it, and the line every number comes from. No AI involved." : "Plain maths against your numbers. It names one bottleneck at a time and the next move. No AI involved."}
+        subtitle={showSources ? "Plain maths against the benchmarks in your own SOPs and lessons. It names one bottleneck at a time, the suggested fix, and the line every number comes from. No AI involved." : "Plain maths against your numbers. It names one bottleneck at a time and the next move. No AI involved."}
         actions={<Button size="sm" onClick={() => setEditing((v) => !v)} aria-expanded={editing}>{editing ? "Hide numbers" : "Enter your numbers"}</Button>} />
 
       {input?.demo && (
@@ -93,10 +94,6 @@ export default function Diagnostic(_: { me: Me; go: (k: string) => void }) {
   );
 }
 
-function rateOf(s:Stage) {
-  return s.display_pct ?? s.rate_pct;
-}
-
 function BottleneckCard({ r }: { r: Result }) {
   const b = r.bottleneck;
   if (!b || typeof b.benchmark === "string") return (
@@ -110,12 +107,12 @@ function BottleneckCard({ r }: { r: Result }) {
       <CardHeader title={b.tentative ? "Check with more data" : "Check this first"} subtitle={`${FUNNEL[b.funnel]}${b.channel ? ` · ${b.channel}` : ""}`} actions={r.demo ? <Demo /> : undefined} />
       <p className="text-[18px] font-semibold tracking-[-0.015em]">{b.label}</p>
       <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="text-[34px] leading-none font-semibold tabular-nums tracking-[-0.02em] text-bad">{rateOf(b)}%</span>
+        <span className="text-[34px] leading-none font-semibold tabular-nums tracking-[-0.02em] text-bad"><DiagnosticRate stage={b} /></span>
         <span className="text-[13px] text-muted-foreground">vs a {b.benchmark.min_pct}% minimum{b.benchmark.good_pct ? `, ${b.benchmark.good_pct}% good` : ""} · {n(b.numerator)} of {n(b.denominator)}</span>
       </div>
       <Meter className="mt-4" rate={rateOf(b) ?? 0} bench={b.benchmark} status={b.status} big />
       {b.range_pct && <p className="mt-3 text-[13px] text-muted-foreground">
-        The approximate 95% confidence interval runs from {b.range_pct[0]}% to {b.range_pct[1]}%.
+        The approximate 95% confidence interval runs from {percent(b.range_pct[0])}% to {percent(b.range_pct[1])}%.
         {b.tentative && " This includes the reference rate."}
       </p>}
       <p className="mt-3 text-[13px] text-muted-foreground">{b.key==="ctr"
@@ -164,7 +161,7 @@ function StagesCard({ r }: { r: Result }) {
   const funnels = (["outbound", "webinar", "ads"] as const).filter((f) => r.stages.some((s) => s.funnel === f));
   return (
     <Card className="p-0">
-      <div className="px-5 pt-5"><CardHeader title="Every stage" subtitle="Rate at each step, against the minimum in your material where there is one" actions={r.demo ? <Demo /> : undefined} /></div>
+      <div className="px-5 pt-5"><CardHeader title="Every stage" subtitle="Rate at each step, against the minimum where there is one" actions={r.demo ? <Demo /> : undefined} /></div>
       <OutboundFunnel r={r} />
       {funnels.map((f) => (
         <section key={f} className="border-t border-border">
@@ -184,8 +181,8 @@ function StagesCard({ r }: { r: Result }) {
                   </div>
                   <div className="grid content-start gap-1.5">
                     <div className="flex items-baseline justify-between gap-3 text-[13px]">
-                      <span className="font-semibold tabular-nums">{rateOf(s) ?? "–"}%</span>
-                      <span className="text-[12px] text-muted-foreground">{bench ? `min ${bench.min_pct}%${bench.good_pct ? ` · good ${bench.good_pct}%` : ""}` : "No benchmark in your material"}</span>
+                      <span className="font-semibold tabular-nums"><DiagnosticRate stage={s} /></span>
+                      <span className="text-[12px] text-muted-foreground">{bench ? `min ${bench.min_pct}%${bench.good_pct ? ` · good ${bench.good_pct}%` : ""}` : "No fixed benchmark"}</span>
                     </div>
                     <Meter rate={rateOf(s) ?? 0} bench={bench} status={s.status} />
                   </div>
@@ -203,7 +200,7 @@ function StagesCard({ r }: { r: Result }) {
 function AdsCard({ ads }: { ads: Record<string, AdCost> }) {
   return (
     <Card>
-      <CardHeader title="Ad costs" subtitle="Your material sets no fixed cost targets: compare each with your own history" />
+      <CardHeader title="Ad costs" subtitle="No fixed cost targets. Compare each with your own history" />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {Object.entries(ads).map(([k, a]) => (
           <div key={k} className="border-t border-rule py-3">

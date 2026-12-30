@@ -5,7 +5,8 @@
    queue; BLOCKED / refused reasons are shown word for word; 400/403/404/409 become plain messages. No product name is spelled here. */
 import * as React from "react";
 import { api, send, ApiError, when, type Me } from "@/lib/api";
-import { Badge, Button, Empty, Skeleton } from "@/components/ui";
+import { useRead } from "@/lib/useRead";
+import { Badge, Button, Empty, Skeleton, ErrorBox } from "@/components/ui";
 import { Input, Select, TextArea, Tabs } from "@/components/form";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +17,7 @@ export interface OpsField {
   label: string;
   t?: FieldT;
   req?: boolean;
+  clientPicker?: boolean;
   opts?: string[];           // select options
   hint?: string;
   dflt?: string | boolean;
@@ -87,9 +89,9 @@ export function buildRequest(path: string, fields: OpsField[] = [], raw: Record<
   const qs = query.toString();
   return { url: qs ? `${url}?${qs}` : url, body };
 }
-export async function runAction<T = unknown>(a: Pick<OpsAction, "method" | "path" | "fields">, raw: Record<string, string | boolean>, picked?: string): Promise<T> {
+export async function runAction<T = unknown>(a: Pick<OpsAction, "method" | "path" | "fields">, raw: Record<string, string | boolean>, picked?: string, signal?: AbortSignal): Promise<T> {
   const { url, body } = buildRequest(a.path, a.fields, raw, picked);
-  if (a.method === "GET") return api<T>(url);
+  if (a.method === "GET") return api<T>(url, undefined, undefined, signal);
   if (a.method === "PUT") return send<T>("PUT", url, body);
   return api<T>(url, body);
 }
@@ -225,6 +227,15 @@ export function Result({ r }: { r: unknown }) {
 }
 
 /* ------------------------------------------------------------------ forms */
+function ClientPicker({id, value, change}: {id: string; value: string; change: (v: string) => void}) {
+  const {data, error, reload} = useRead(signal => api<{clients: {id: string; name: string}[]}>("/api/assistant/clients", undefined, undefined, signal), []);
+  if (error !== undefined) return <ErrorBox error={error} onRetry={reload} />;
+  return <Select id={id} required value={value} onChange={e => change(e.target.value)} disabled={!data}>
+    <option value="">{!data ? "Loading clients…" : data.clients.length ? "Choose a client" : "Add a client first"}</option>
+    {data?.clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+  </Select>;
+}
+
 function FieldInput({ f, value, onChange, idp }: { f: OpsField; value: string | boolean | undefined; onChange: (v: string | boolean) => void; idp: string }) {
   const id = `${idp}-${f.k.replace(/\W/g, "_")}`; const t = f.t ?? "text";
   const hintId = f.hint ? `${id}-hint` : undefined;
@@ -236,7 +247,7 @@ function FieldInput({ f, value, onChange, idp }: { f: OpsField; value: string | 
   return (
     <div className={cn("grid min-w-0 gap-1.5 text-[12px] font-medium text-muted-foreground", (t === "long" || t === "json" || t === "list") && "sm:col-span-2")}>
       <label htmlFor={id}>{f.label}{f.req && <span aria-hidden> *</span>}</label>
-      {t === "select" ? (
+      {f.clientPicker ? <ClientPicker id={id} value={String(value ?? "")} change={onChange} /> : t === "select" ? (
         <Select id={id} aria-describedby={hintId} value={typeof value === "string" ? value : (f.dflt as string) ?? ""} onChange={(e) => onChange(e.target.value)}>
           {!f.req && <option value="">(not set)</option>}
           {(f.opts ?? []).map((o) => <option key={o} value={o}>{o.replace(/_/g, " ")}</option>)}
@@ -284,16 +295,13 @@ function ActionBox({ a, picked, onDone }: { a: OpsAction; picked?: string; onDon
 /* ------------------------------------------------------------------ reads */
 function ViewBox({ v, picked, tick }: { v: OpsView; picked?: string; tick: number }) {
   const [vals, setVals] = React.useState<Record<string, string | boolean>>({});
-  const [state, set] = React.useState<{ loading: boolean; data?: unknown; error?: unknown; asked: boolean }>({ loading: false, asked: false });
   const idp = React.useId();
   const needs = (v.fields ?? []).length > 0 || (v.needsPick && !picked);
-  const load = React.useCallback(async () => {
-    set((s) => ({ ...s, loading: true, error: undefined, asked: true }));
-    const fields = (v.fields ?? []).map((f) => (v.path.includes(`{${f.k}}`) ? f : { ...f, q: true }));   // a GET has no body: filters ride the query string
-    try { set({ loading: false, data: await runAction({ method: "GET", path: v.path, fields }, vals, picked), asked: true }); }
-    catch (e) { set({ loading: false, error: e, asked: true }); }
-  }, [v, vals, picked]);
-  React.useEffect(() => { if (!(v.fields ?? []).length && (!v.needsPick || picked)) load(); }, [picked, tick]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const state = useRead(signal => {
+    const fields = (v.fields ?? []).map(f => v.path.includes("{" + f.k + "}") ? f : {...f, q: true});
+    return runAction({method: "GET", path: v.path, fields}, vals, picked, signal);
+  }, [v, vals, picked, tick], !needs);
+  const load = state.reload;
   // C9: an empty state is a 200 {"exists": false} (no console 404); an older server's 404 still reads as empty
   const none = !!state.data && typeof state.data === "object" && (state.data as { exists?: unknown }).exists === false;
   const nf = ((state.error instanceof ApiError && state.error.status === 404) || none) && v.empty404;
@@ -309,8 +317,8 @@ function ViewBox({ v, picked, tick }: { v: OpsView; picked?: string; tick: numbe
           <div className="sm:col-span-2"><Button type="submit" size="sm">Show</Button></div>
         </form>)}
       <div aria-live="polite" aria-busy={state.loading}>
-        {state.loading ? <Skeleton className="h-16" /> : nf ? <Empty title={v.empty404 as string} /> : state.error !== undefined ? <OpsError error={state.error} />
-          : state.asked ? (state.data === null && v.emptyNull ? <Empty title={v.emptyNull} /> : <Result r={state.data} />) : null}
+        {state.loading ? <Skeleton className="h-16" /> : nf ? <Empty title={v.empty404 as string} /> : state.error !== undefined ? <ErrorBox error={state.error} onRetry={load} />
+          : state.data !== undefined ? (state.data === null && v.emptyNull ? <Empty title={v.emptyNull} /> : <Result r={state.data} />) : null}
       </div>
     </section>);
 }

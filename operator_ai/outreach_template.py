@@ -63,7 +63,7 @@ def _brief(raw, profile):
     return line + price, left
 
 
-_FOLLOW = ("Hi [first name], one thing you can use whether we talk or not: [one short, useful tip for them]. Want me to send you the rest?",
+_FOLLOW = ("One useful place to start is the point where enquiries stop turning into conversations.",
            "I know you're busy, so I'll keep this short. If this is on your list, reply \"yes\" and I'll send you the details. If it isn't, just say and I'll leave it there.",
            "Here's a real example of how I work: [one true example, in a line]. Would it help if I showed you how that would look for you?",
            "What's the main thing holding this back for you right now? A one-line answer is fine.",
@@ -86,10 +86,10 @@ def write(purpose, raw, user):
     for i in range(several):
         head = f"**{'Email' if email else 'Message'} {i + 1}**" if several > 1 else "**Opener**"
         if email:
-            out.append(f"{head}\n\n**Subject:** An idea for [business name]\n\nHi [first name],\n\n{line}\n\n[One line on why you picked them.]\n\n{_ASKS[(i + 1) % 5]}\n\n{copy_desk._sign(f)}")
-        else: out.append(f"{head}\n\nHi [first name], [one line on why you picked them]. {line} {_ASKS[i]}")
+            out.append(f"{head}\n\n**Subject:** An idea for your business\n\n{line}\n\n{copy_desk._sign(f)}")
+        else: out.append(f"{head}\n\n{line}")
     for i in range(follow):
         out.append(f"**Follow-up {i + 1} (day {_DAYS[i]})**\n\n{_FOLLOW[i if i < follow - 1 or follow < 3 else 4]}" + (f"\n\n{copy_desk._sign(f)}" if email else ""))
-    tail = "Nothing has been sent or built. Fill in the brackets, or give me the details and I'll do it."
+    tail = "Nothing has been sent or built. Review before sending."
     if left: tail += f" You mentioned {' and '.join(dict.fromkeys(left))}: add it where it fits."
     return "\n\n".join(out) + "\n\n" + tail + " This is a ready-made draft, so it cost no credits."

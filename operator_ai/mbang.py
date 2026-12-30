@@ -305,6 +305,9 @@ def _context(subject):
         return _mc.get(subject, "chat")["block"]
     if _mc.FOR_CLIENT.get():   # P9 #15: building for one of the member's clients: the CLIENT's facts, the member only as the provider
         try:
+            from .roles.core import explicit_brief
+            if explicit_brief(_mc.current_message()):
+                return "Use this request only, including its offer, audience, duration and pricing: " + _mc.current_message()[:3000]
             cx = _mc.get(subject, "chat")
             return (f"BUILDING FOR THE MEMBER'S CLIENT {cx['client']['name']} (the member runs this for them as a service; write as and for the client, "
                     f"never mention the member's own offer, audience or results): " + cx["block"].replace("\n", "; "))[:3000]
@@ -354,7 +357,7 @@ def _context(subject):
         from . import agent_assistants
         role = agent_assistants.brief(agent_assistants.ACTIVE.get())
     except Exception: role = ""
-    rule = ("write for exactly this business: use its real offer, client and place names, no invented statistics, counts ('thousands of adults in your town') or patient/customer stories (write [PROOF: a real, consented story] instead); never placeholders in square brackets (such as Your Offer, ICP or specific outcome) (only [First Name], [Booking Link] and [PROOF: ...] may stay)"
+    rule = ("write for exactly this business: use its real offer, client and place names, no invented statistics, counts ('thousands of adults in your town') or patient/customer stories (write [PROOF: a real, consented story] instead); never placeholders in square brackets (such as Your Offer, ICP or specific outcome) (omit missing names and links)"
             # F-146: the message outranks the saved profile ('hooks for a fitness coaching ad' got hooks for the profile's NHS nurses)
             "; BUT if the request itself names a different niche, offer, audience or business, write for the one in the request (this saved profile is "
             "background only) and at most add one closing line offering the same for their own business") if bits else ""
@@ -393,7 +396,7 @@ MUST = {
                 "proves it worked) and what to ignore. Choose it the method's way: the metric easiest to double with the biggest downstream effect "
                 "(earlier stages compound; CPM alone is never the bottleneck), leave strong stages alone, and put a weekly cost on not fixing it.",
     "funnel": "FUNNEL: walk each stage in order with its conversion number (or [number needed]) and the single biggest leak, then the ONE fix for that leak first (fastest known fix, fixed fully before the next).",
-    "outreach": "OUTREACH: every DM under 60 words, one question per message, a personalised first line with a [placeholder], and 3 follow-ups spaced by day, each adding value (a relevant asset, idea or proof), never 'just checking in'. "
+    "outreach": "OUTREACH: every DM under 60 words, one question per message, a first line based only on the supplied details, and 3 follow-ups spaced by day, each adding value (a relevant asset, idea or proof), never 'just checking in'. "
                 "Never promise a result, an income figure or a timeframe the request does not give (no '$X in N days'): say who it is for and ask one question. The member's own revenue goal is private, never a promise to a prospect.",
     "report": "REPORT: lead with the 3 numbers that moved and why, then the one bottleneck, then this week's move. Missing numbers are shown as [number needed], never guessed.",
 }
@@ -418,9 +421,9 @@ def _prompt(skill, extra):
             "GROUNDING: anything taken from the SOURCES gets its [S#] at the end of the line. Anything the sources do not cover goes ONLY in "
             "\"best_practice\", which is general best practice: never attribute it to the lessons, the programme, 'he' or MBang, and no [S#] there. "
             "Never invent results, testimonials, income claims, guarantees of outcome, client names or statistics; figures in the sources are the "
-            "speaker's illustrations, so label them that way if used. Copy the student will send uses placeholders like [first name], [result] "
+            "speaker's illustrations, so label them that way if used. Omit missing details in finished copy "
             "instead of made-up proof. A personal story the member has NOT told you is never invented: write [your story here: …] with a one-line prompt for what to put there. No fake scarcity or false urgency (no 'spots are limited', 'only N left', countdowns, 'last chance', 'doors close') unless the user stated a real "
-            "cap or deadline; use a [real deadline] placeholder instead. "
+            "cap or deadline; omit any missing details. "
             "Never say software already does something (automatic tracking, a live dashboard, an integration, automated payouts) unless the user said they have it: "
             "name the setup step instead, e.g. 'track it with [your affiliate or referral tool]'. British spelling. "
             f"TODAY is {_today()}: any date you give is on or after today, counted from today. " + (MUST.get(skill["key"], "") + " ") + extra +
@@ -501,7 +504,7 @@ def no_capacity_claims(text, supplied=""):
         if not CAPACITY.search(line) or line.lstrip().startswith(">"): out.append(line); continue
         lead = re.match(r"\s*(?:[-*]\s+|\d{1,2}[.)]\s+|#{1,6}\s+)?", line).group(0)
         keep = []
-        for s in _SENT.split(line[len(lead):]):
+        for s in _sentences(line[len(lead):]):
             if not CAPACITY.search(s) or re.search(r"\[[^\]\n]*(?:limited|only)[^\]\n]*\]", s, re.I): keep.append(s); continue
             m = _CAP_TAIL.match(s)
             if m and CAPACITY.search(m.group("a")) and not CAPACITY.search(m.group("b")) and len(m.group("b").split()) >= 2:
@@ -529,6 +532,11 @@ def _declaim(t):
     from . import copy_repair
     return copy_repair.once(t)
 _SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z\[\"'])")
+
+def _sentences(text):
+    from .quoted_text import sentences
+    return sentences(text, _SENT)
+
 PROOFLINE = re.compile(r"\b(?:has|have|'ve|’ve)\s+(?:already\s+)?(?:helped|coached|transformed|worked\s+with|changed)\s+(?:hundreds\s+of\s+|thousands\s+of\s+|many\s+|countless\s+)?(?:\w+\s+){0,3}?(?:dads|mums|men|women|clients|people|students|members|businesses|owners|coaches|like\s+you)\b"
                        r"|\b(?:dads|mums|men|women|clients|people|students|members|owners|coaches)\b[\w ,-]{0,30}?\b(?:are|is)\s+(?:already\s+)?(?:getting|seeing|hitting)\s+(?:\w+\s+){0,2}results\b", re.I)
 def _deproof(t):
@@ -537,9 +545,9 @@ def _deproof(t):
     for line in (t or "").split("\n"):
         if not PROOFLINE.search(line): out.append(line); continue
         if line.lstrip().startswith("|"):   # table row: clean each cell, keep the columns
-            out.append("|".join((f" {' '.join(x for x in _SENT.split(c.strip()) if not PROOFLINE.search(x))} " if c.strip() else c) for c in line.split("|"))); continue
+            out.append("|".join((f" {' '.join(x for x in _sentences(c.strip()) if not PROOFLINE.search(x))} " if c.strip() else c) for c in line.split("|"))); continue
         lead = re.match(r"\s*(?:[-*>|]|\d+[.)])?\s*", line).group(0); body = line[len(lead):]
-        keep = [x for x in _SENT.split(body) if not PROOFLINE.search(x)]
+        keep = [x for x in _sentences(body) if not PROOFLINE.search(x)]
         if keep: out.append(lead + " ".join(keep))
     return "\n".join(out)
 # Outcome claims (29 Oct): results the member can't promise. A sentence that makes one is dropped; a labelled field that empties gets a fill-in.
@@ -595,9 +603,9 @@ def _deoutcome(t, fill=True, repair=False):
     for line in t.split("\n"):
         if line.lstrip().startswith("#") or not _outcome(line): out.append(line); continue
         if line.lstrip().startswith("|"):
-            out.append("|".join((f" {' '.join(fix(_SENT.split(c.strip()))) or ('[rewrite: no outcome claim]' if fill else '-')} " if c.strip() else c) for c in line.split("|"))); continue
+            out.append("|".join((f" {' '.join(fix(_sentences(c.strip()))) or ('[rewrite: no outcome claim]' if fill else '-')} " if c.strip() else c) for c in line.split("|"))); continue
         m = _LABEL.match(line) or _ITEM_LEAD.match(line); lead = m.group(0); body = line[len(lead):]
-        keep = fix(_SENT.split(body))
+        keep = fix(_sentences(body))
         if keep: out.append(lead + " ".join(keep))
         elif fill and (_LABEL.match(line) or "**" in lead):
             out.append(None); todo.append((len(out) - 1, lead, body))
@@ -626,7 +634,7 @@ def chat_clean(t):
         if not CHAT_PLACEHOLDER.search(line): out.append(line); continue
         if line.lstrip().startswith("|"): out.append("|".join((" - " if CHAT_PLACEHOLDER.search(c) and not CHAT_PLACEHOLDER.sub("", c).strip(" -:*") else CHAT_PLACEHOLDER.sub("", c)) for c in line.split("|"))); continue
         m = _LABEL.match(line) or _ITEM_LEAD.match(line); lead = m.group(0); body = line[len(lead):]
-        keep = [x for x in _SENT.split(body) if not CHAT_PLACEHOLDER.search(x)] or [y for y in [re.sub(r"\s{2,}", " ", CHAT_PLACEHOLDER.sub("", body)).strip(" :-")] if len(y.split()) >= 3]
+        keep = [x for x in _sentences(body) if not CHAT_PLACEHOLDER.search(x)] or [y for y in [re.sub(r"\s{2,}", " ", CHAT_PLACEHOLDER.sub("", body)).strip(" :-")] if len(y.split()) >= 3]
         if keep: out.append(lead + " ".join(keep))
     return "\n".join(out)
 # Ads only: no before/after or body-transformation imagery (Meta personal-health policy). Removed clause by clause in briefs and image prompts.
@@ -740,7 +748,7 @@ def _scrub_claims(t):
         if line.lstrip().startswith("#") or not line.strip(): out.append(line); continue
         lead = _ITEM_LEAD.match(line).group(0); body = line[len(lead):]
         keep = []
-        for sentence in _SENT.split(body):
+        for sentence in _sentences(body):
             # The first pass replaces ungrounded deadlines. A factual goal can
             # still match the generic deadline rule on this second pass.
             check = sentence
@@ -797,18 +805,23 @@ def _ad_safe(t, allow_guarantee=False):
     """Ad TEXT passes the same claims filter as the rendered ad images (inhouse_ad._CLAIMS + the guarantee words): money amounts, income per
     month, testimonials, 'results in N days', seat scarcity, and money-back / risk-free / refund promises the business never made. Offending
     sentences are dropped; a labelled line ('**Hook:** ...') keeps its label with a fill-in note; table cells are blanked to a note."""
-    from .inhouse_ad import _CLAIMS
-    from . import story_guard as _sg
-    t = _sg.scrub_stories(t)   # gp7
-    bad = lambda x: bool(_CLAIMS.search(x) or (not allow_guarantee and AD_GUAR.search(x)))
-    note = "(add your real result)"
+    from .inhouse_ad import _CLAIMS, offer_price
+    from . import story_guard as _sg, guardrails, output_guard, told_numbers
+    price = (output_guard.PROFILE.get() or {}).get("price")
+    t = told_numbers.spoken_prices(_sg.scrub_stories(t), str(price or ""))
+    def bad(x):
+        income = re.search(r"(?i)\b(?:earn|make|revenue|income|profit|return|save|roi)\b", x)
+        return (any(income or not offer_price(m, price) for m in _CLAIMS.finditer(x))
+                or guardrails.LIFT.search(x) or guardrails.ROI_PROMISE.search(x)
+                or (not allow_guarantee and AD_GUAR.search(x)))
+    note = "Use verified details."
     out = []
     for line in (t or "").split("\n"):
         if not line.strip() or line.lstrip().startswith("#") or not bad(line): out.append(line); continue
         if line.lstrip().startswith("|"):
             out.append("|".join(f" {note} " if bad(c) else c for c in line.split("|"))); continue
         lead = re.match(r"\s*(?:[-*]|\d+[.)])?\s*(?:\*\*[^*]{1,40}:\*\*\s*)?", line).group(0); body = line[len(lead):]
-        keep = [x for x in _SENT.split(body) if not bad(x)]
+        keep = [x for x in _sentences(body) if not bad(x)]
         if keep: out.append(lead + " ".join(keep))
         elif "**" in lead: out.append(lead + note)
     return "\n".join(out)
@@ -875,7 +888,7 @@ def ad_guard(original, cleaned, allow_guarantee=False):
             return bool(keep) and (allow_guarantee or not all(promise(p) for p in keep))
         _GW = re.compile(r"money[- ]back|guarantee|risk[- ]free", re.I)
         def hold_claims(x):   # a restored sentence: each comma part that carries a claim the ad policy cuts becomes one fill-in note
-            note = "(add your real result)"
+            note = "Use verified details."
             parts = re.split(r"(,\s+)", x)
             for i in range(0, len(parts), 2):
                 bare = re.sub(r"\[[^\]\n]*\]", "", parts[i])
@@ -885,7 +898,7 @@ def ad_guard(original, cleaned, allow_guarantee=False):
             out = "".join(parts)
             # Keep a surviving safety clause as a sentence, without a fill-in
             # before it. A completely removed line still needs one plain prompt.
-            return re.sub(r"(?:\(add your real result\),\s+)+([a-z])",
+            return re.sub(r"(?:Use verified details\.,\s+)+([a-z])",
                           lambda m: m[1].upper(), out)
         out = _mg.preserve_final(original or "", cleaned or "", hold=True, rescrub=hold_claims, only=only)
         return honour(out)
@@ -938,7 +951,7 @@ def write(skill, request, ev, ctx_line, r=None, pbx=""):
             _lock = _cm.lock_line(_cm.requested(clean_request(request)), first=PART_CHUNK)   # P0-4: the first call writes parts 1..4 only
             from . import member_method
             guidance = member_method.writer_notes(skill["key"], request)
-            out, secs = member_method.writer_chat(guidance, _prompt(skill, _extra(skill, request) + _fit + (pbx or "") + _facts + _lock), f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}",
+            out, secs = member_method.writer_chat(guidance, _prompt(skill, _extra(skill, request) + _fit + (pbx or "") + _facts + _lock), f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: omit missing information'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}",
                                  json_mode=True, max_tokens=2600, temperature=0.4)
             if r is not None: r.llm_used.append(f"mbang:{skill['key']}")
             return out, True
@@ -970,7 +983,7 @@ def fill_parts(skill, md, request, ev, ctx_line, r=None):
         if not miss: break
         chunk = miss[:PART_CHUNK]
         try:
-            out, _c = llm.chat(PARTS_SYS, f"REQUEST: {clean_request(request)[:800]}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n"
+            out, _c = llm.chat(PARTS_SYS, f"REQUEST: {clean_request(request)[:800]}\nTHEIR BUSINESS: {ctx_line or 'not given: omit missing information'}\n"
                                           f"WRITE: {', '.join(chunk)} (of {n} {kind}s in total)\n\nALREADY WRITTEN:\n{md[:6000]}",
                                json_mode=True, max_tokens=2600, temperature=0.4)
             if r is not None: r.llm_used.append(f"mbang:{skill['key']}:continue")
@@ -1070,11 +1083,11 @@ def member_plain(md):
     return re.sub(r"\n{3,}", "\n\n", out)
 
 def template_footer(md):
-    return md.replace("AI-generated draft by MBang AI.", "Template draft.")
+    return md.replace("AI-generated draft by MBang AI.", "Initial draft.")
 
 
 def render(skill, d, ev, ai, allow_guarantee=False):
-    md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · {BYLINE if not tenancy.is_client() else 'built by MBang AI'}_", ""]
+    md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · {BYLINE}_", ""]
     script_first = skill["key"] == "vsl"   # a VSL opens on the spoken hook; the summary is a note after the script
     if d.get("summary") and not script_first: md += [_clean(_md_text(d["summary"]), ev), ""]
     secs = [s for s in (d.get("sections") or []) if isinstance(s, dict)]
@@ -1226,7 +1239,7 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
         else: meta = {**(meta or {}), "missing": _miss}
     except Exception: guard_events.crashed("build_completeness")
     from . import copy_desk as _cds
-    md = _cds.honest_slots(md, owner)   # v6 P1-15: edits and rewrites too, not only first builds
+    md = _cds.honest_slots(md, owner, finished=True)   # v6 P1-15: edits and rewrites too, not only first builds
     if tenancy.is_client():   # P9 addendum L1/L3: a member's saved deliverable never carries a bracketed placeholder (AI or template)
         from . import fallback as _fb
         from . import claim_check as _ccs   # P0-2: a saved deliverable is a build (slot lines); a title never carries a slot
@@ -1343,12 +1356,12 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
     r = Run("mbang_ai", (lambda c: c if len(c) <= 72 else c[:71].rsplit(" ", 1)[0] + "…")(_shown_ask), {"request": _shown_ask}, subject=user.get("username", ""))
     if _started: _started(r.id)
     r.plan(["Understand the request and pick the right skills"])
-    if skills: ks, how = [k for k in skills if k in BY][:4] or ["offer"], "chosen"
+    if skills: ks, how = [k for k in skills if k in BY or k in EXTRA_SKILLS][:4] or ["offer"], "chosen"
     else: ks, how = r.tool("route_request", {"request": text[:200]}, lambda: route(text), plan_idx=0, summarize=lambda o: {"skills": o[0], "how": o[1]})
     if skills: r.mark(0, "done")
     plan = ["Understand the request and pick the right skills"]
     for k in ks:
-        sk = BY[k]; plan += [f"{sk['title']}: pull the playbook (SOPs + lessons)", f"{sk['title']}: write the deliverable"]
+        sk = skill_info(k); plan += [f"{sk['title']}: pull the playbook (SOPs + lessons)", f"{sk['title']}: write the deliverable"]
         if k in showwork.SKILLS: plan += [f"{sk['title']}: research the client and market", f"{sk['title']}: pick the angle"]
         if k == "media_buying" and not re.search(r"\bgoogle ads?\b", text, re.I): plan.append("Media buying: build a PRACTICE campaign (paused, practice account)")
         if sk.get("outbound"): plan.append(f"{sk['title']}: queue outward messages for your approval")
@@ -1365,7 +1378,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
     pbx = capmap.guidance(pb) if pb else ""
     results, i = [], 1
     for k in ks:
-        sk = BY[k]
+        sk = skill_info(k)
         _hide_titles = tenancy.is_client() or str(user.get("role") or "") == "student"
         ev = r.tool("search_playbook", {"skill": k, "sops": sk["sops"][:4]}, lambda sk=sk: ground(sk, text, ctx_line), plan_idx=i,
                     summarize=lambda e, hide=_hide_titles: ({"passages": len(e)} if hide else [f"{x['ref']} {x.get('method') or x['title']}" for x in e])); i += 1
@@ -1506,9 +1519,13 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
             if pb.get("needs_keys") and k != "media_buying": meta["queued"] = list(meta.get("queued") or []) + capmap.practice_actions(pb, r.id, demo)
         if _RULES.get():   # Package 03 x 20: the finished piece never contradicts the member's own opt-outs / limits
             md = honour(md); meta["memory"] = {"rules": [x["id"] for x in _RULES.get()]}
+        supplied = _member_words(text)
+        if k == "webinar":
+            from . import webinar_copy
+            price, supplied = webinar_copy.supplied(supplied, _fb_prof(user), user)
         if k in ("webinar", "vsl"):   # B3 (c0c8e26a): structural claim check on the finished script (paraphrases too), slots listed as inputs
             from . import claim_check as _cc
-            md, _slots = _cc.check(md, _fb_prof(user), _member_words(text), mode="build")
+            md, _slots = _cc.check(md, _fb_prof(user), supplied, mode="build")
             if _slots:
                 meta["claims_flagged"] = _slots
                 r.note(f"Claim check: {_pl.n(len(_slots), 'kind')} of claim I can't stand behind became marked slots for you to fill.")
@@ -1530,7 +1547,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
         md = _crp.mend(md, clean_request(text), write=bool(ai and not fb))
         md = _fb.fill_placeholders(_ct.finish(md), _fb_prof(user))   # v5 P0-7: guard markers go first (a safety clause beside one is kept); they are not gaps to fill
         from . import output_guard as _og   # A2/A3: every build kind, AFTER the placeholders are filled (doubled slots, dangling "[")
-        md, _s2, _rm = _og.guard(md, _fb_prof(user), _member_words(text))
+        md, _s2, _rm = _og.guard(md, _fb_prof(user), supplied)
         from . import claim_check as _cc2
         md = _cc2.place_slots(md, "build")[0]   # P0-2: a slot the hygiene pass left inside a sentence goes on its own line
         if _rm:
@@ -1538,9 +1555,15 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
             meta["claims_removed"] = int(meta.get("claims_removed") or 0) + _rm
         md = _ct.finish(md)   # v5 P0-7/P0-8: no marker, dangling bracket or sentence with a hole is ever saved
         from . import copy_desk as _cd
-        md = _cd.honest_slots(md, user)   # v6 P1-15: no blank link, no file said to be attached, no "Your Company goes here"
+        md = _cd.honest_slots(md, user, finished=True)   # v6 P1-15: no blank link, no file said to be attached, no "Your Company goes here"
         from . import told_numbers as _tn, member_context as _mct
         md = _tn.fix(md, text or "", _mct.THREAD_SAID.get(), _mct.own_words(_fb_prof(user) or {}), quoting=sk.get("key") in ("review", "research", "optimise", "report"))   # v6 P2-9
+        if k == "webinar":
+            missing = _fb.needs_input(md)
+            md = webinar_copy.clean(md, supplied, price, webinar_copy.variant(text))
+            if missing:
+                meta["needs_input"] = list(dict.fromkeys(missing))
+                meta["status"] = "needs_input"
         need = _fb.needs_input(md)   # live fix A7: a build with gaps is "needs your input", not done
         if need: meta["needs_input"] = need; meta["status"] = "needs_input"
         results.append((sk, d, md, used, meta))
@@ -1621,10 +1644,11 @@ def _build_real(text, user, results, ids, r):
                 r.note(f"Your webinar is built and hosted as a private preview for {st['event']['starts_label']} (quality check {st['qa']['score']}/100). "
                        "Open it from Webinars and tap Approve & go live; I run it from there and every reminder waits for your OK."); r.mark(idx, "done")
                 return [sites.public(m)]
-            site = sites.build(kind, user, md or "", scrub(str(d.get("title") or "")), deliverable_id=did, ask=text)
+            from . import site_ask
+            site = sites.build(kind, user, md or "", scrub(str(d.get("title") or "")), deliverable_id=did, ask=text, facts=site_ask.facts(text))
             if kind == "webinar":
                 try:
-                    from . import agent; agent._link_webinar_event(site, user)
+                    from . import agent; agent._link_webinar_event(site, user, text)
                 except Exception:
                     import traceback; traceback.print_exc()
         site = sites.go_live(site, user, ask=text)   # t228u + F-143: live only when the request asked to publish; otherwise a private draft preview
@@ -1650,6 +1674,13 @@ def _build_real(text, user, results, ids, r):
 
 # Older saved docs carried a visible "not covered" disclaimer; provenance is metadata now, so it is relabelled on read.
 _LEGACY_BP = re.compile(r"##\s*Not from the lessons\s*[—-]\s*best practice\s*\n+(?:_[^_\n]*(?:don't|do not) cover[^_\n]*_\s*\n+)?")
+def skill_info(key):
+    descriptor = BY.get(key) or EXTRA_SKILLS.get(key) or {}
+    title = descriptor.get("title") or "Document"
+    return {"key": key, "title": title, "stage": title, "queries": [], "sops": [], "lessons": [],
+            "sections": ["Draft"], "makes": title, **descriptor}
+
+
 EXTRA_SKILLS = {"playbook": {"title": "Playbook", "stage": "Playbook"}}   # capmap-v1: non-builder course playbooks (capmap.run)
 # LB-13 (F-29): a card never shows a raw skill id ("METHOD_LAB", "operator_draft"); method-lab outputs are named by what they are
 _ML_TITLE = {"hooks": "Hooks", "headlines": "Headlines", "headline_score": "Headline score", "ad_check": "Ad check", "market_stage": "Market stage",
@@ -1861,7 +1892,7 @@ def revise(did, instruction, user, mode="edit", _started=None):
     instr = _scrub(str(instruction or "").strip())[:800]
     mode = mode if mode in MODES else "edit"
     if not instr and mode == "edit": raise ValueError("Tell me what to change, e.g. 'make the offer section more direct'.")
-    sk = BY[d["skill"]]
+    sk = skill_info(d["skill"])
     if mode in ("rewrite", "method"):
         prev = re.sub(r"\n## Sources.*", "", d.get("markdown") or "", flags=re.S)[:1400]
         base = clean_request(d.get("request") or sk["title"])[:500]

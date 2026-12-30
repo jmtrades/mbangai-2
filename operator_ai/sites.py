@@ -89,11 +89,22 @@ def _recover(m):
     return m
 
 # ---------------- copy ----------------
+def page_words(s):
+    """Strip brief metadata before turning generated text into page copy."""
+    s = re.sub(r"(?im)(^|(?<=[.!?])\s+)(?:[-*]\s*)?(?:traffic source|channel|internal notes?|notes?|goal|business name|brand|company):[^\n.!?]*(?:[.!?]|$)", " ", s)
+    s = re.sub(r"(?im)(^|(?<=[.!?])\s+)(?:offer|headline|benefits?)\s*:\s*", r"\1", s)
+    s = re.sub(r"(?<!\.)\.[ \t]*[.,](?!\.)", ".", s)
+    return re.sub(r"\b(get|build|create|find|offer|have|learn|develop|gain|with) (A|An|The|More|Better|Clear|Your)\b",
+                  lambda m: m[1] + " " + m[2].lower(), s)
+
+
 def _clean(s, n=220):
     from .agent import safe
     from . import mbang
     s = re.sub(r"\[S\d+\]|\*\*|__|`|#+\s*", "", str(s or ""))
     from . import source_net
+    from .member_face import ready_copy
+    s = ready_copy(page_words(s))
     tok = source_net.COPY.set(True)
     try: s = mbang._de_before_after(safe(s)) if hasattr(mbang, "_de_before_after") else safe(s)
     finally: source_net.COPY.reset(tok)
@@ -118,7 +129,7 @@ def _paid_webinar(prof, lock, *texts):
 
 
 def _rules_copy(kind, md, prof, lock, title):
-    lines = [l.strip() for l in (md or "").splitlines()]
+    lines = [l.strip() for l in (md or "").splitlines() if not re.search(r"(?i)\bbuilt by MBang AI(?![a-z0-9])", l)]
     h1 = next((re.sub(r"^#+\s*", "", l) for l in lines if l.startswith("# ")), "") or title
     bullets = [re.sub(r"^(?:[-*]|\d+[.)])\s+", "", l) for l in lines if re.match(r"^(?:[-*]|\d+[.)])\s+\S", l)]
     bullets = [b for b in bullets if 18 <= len(b) <= 160 and not _INTERNAL_LINE.search(b)][:12]   # build1: no coaching-internal lines on a buyer page
@@ -311,7 +322,7 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
     except Exception: _sw.note("sites.copy_for")
     if (lock or {}).get("brand") and not descriptor(lock["brand"], strict=True): out["brand"] = _clean(str(lock["brand"]), 60) or out["brand"]   # domains-v1: a named brand always wins over guesses
     out["brand"] = out["brand"][:1].upper() + out["brand"][1:]
-    member = member_money(prof, lock, instruction)   # Package 27/55: the member's own price / terms / refund / qualifier sentences stay; AI money goes
+    member = member_money(prof, lock, (ask or "") + "\n" + (instruction or ""))   # Package 27/55: the member's own price / terms / refund / qualifier sentences stay; AI money goes
     _apply_money(out, rb, member)
     if kind == "vsl" and re.search(r"regist|seat|spot", out.get("cta", ""), re.I): out["cta"] = "Apply for a call"
     if kind == "webinar" and not re.search(r"seat|regist|save|join|reserve|spot|attend", out.get("cta", ""), re.I): out["cta"] = rb["cta"]
@@ -622,6 +633,9 @@ def render(kind, page, c, act):
     c = member_face.scrub_run_output(c)
     """act(page) -> URL of another page / the form post target (differs between the hosted preview and the zip)."""
     c = page_copy(kind, c)
+    for key in ("headline", "sub", "eyebrow", "optin_head", "optin_sub", "replay_head", "replay_sub", "apply_head", "apply_sub"):
+        if c.get(key):
+            c[key] = page_words(c[key]).strip()
     if page == "optin":   # build1: the funnel's first step, a short opt-in (name + email) that opens the VSL / sales page
         side = _form(act("submit"), [_in("name", "First name", ph="Your first name"), _in("email", "Email", "email", ph="you@business.com")],
                      c.get("optin_cta") or "Get access", page, "Free. We only use this to send you " + ("the next step." if c.get("landing") and not c.get("video") else "the video and the next step."))
@@ -813,6 +827,32 @@ def own_funnel_in_thread(user, tid):
             if _meta(s["slug"]).get("thread_id") == tid: return s
         except Exception: _sw.note("sites.own_funnel_in_thread")
     return None
+
+def edit_target(user, tid):
+    """Resolve only the latest artefact in this conversation, including non-editable tools."""
+    if not tid:
+        return None
+    from . import agent, member_context, threads
+    threads.init()
+    scope = member_context.FOR_CLIENT.get() or ""
+    def allowed(meta):
+        return (meta.get("thread_id") == tid and meta.get("username") == user["username"]
+                and (meta.get("for_client") or "") == scope and not meta.get("archived"))
+    for row in reversed(agent._hist(tid, 40)):
+        if row["role"] != "assistant":
+            continue
+        events = row["meta"].get("events") or []
+        slug = next((ev["site"]["slug"] for ev in reversed(events)
+                     if ev.get("kind") == "site" and (ev.get("site") or {}).get("slug")), None)
+        if slug:
+            meta = _own(slug, user)
+            return public(meta) if allowed(meta) else None
+        if row["deliverables"] or any(ev.get("kind") in ("creative","image","video") for ev in events):
+            return None
+    candidates = [_meta(s["slug"]) for s in mine(user)]
+    newest = max((m for m in candidates if allowed(m)), key=lambda m:m.get("created", 0), default=None)
+    return public(newest) if newest else None
+
 
 def latest(user, tid=None, kind=None):
     """The funnel a follow-up ('change the headline', 'publish it') means: the newest one built in this chat, else the newest in the workspace."""
@@ -1258,6 +1298,11 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
     try:
         prof = member_context.profile(user["username"])
     except Exception: prof = {}
+    from . import webinar_copy
+    if kind == "webinar":
+        price, _ = webinar_copy.supplied(ask, prof, user)
+        if price:
+            prof = {**prof, "price": price}
     if facts: prof = {**prof, **{k: v for k, v in facts.items() if v}}   # t936u (B): details the member spelled out in the ask win over the saved profile
     from . import market_patterns, audience_locale, funnel_language
     lang, region = audience_locale.resolve(prof, ask)
@@ -1270,6 +1315,10 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
         c["accent"] = design["accent"]
     except Exception:
         design = None
+    if facts and facts.get("business_name") and not (lock or {}).get("brand"):
+        c["brand"] = _clean(facts["business_name"], 60) or c["brand"]
+    if kind == "webinar":
+        c = webinar_copy.page(c, ask, prof, user)
     when = _agreed_when(ask, title, md) if kind == "webinar" else None
     if when and not when.get("picked"): when = _chat_when(thread_id) or when
     if when and when.get("picked"): c["when_label"] = when["label"]   # master I-3: a date the member never chose is never printed on the page
@@ -1304,6 +1353,8 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
     meta = {"slug": slug, "kind": kind, "for_client": member_context.FOR_CLIENT.get(), "market_review": market, "title": _clean(title, 120) or ("Webinar funnel" if kind == "webinar" else "VSL page"), "tenant": _tid(), "username": user["username"],
             "deliverable_id": deliverable_id, "thread_id": thread_id, "created": time.time(), "pages": pages, "copy": c, "ai": ai, "brand": c["brand"], "when": when,
             **({"design": design} if design else {})}
+    if kind == "webinar" and webinar_copy.variant(ask):
+        meta["variant"] = webinar_copy.variant(ask)
     if kind == "webinar" and engine_on():   # master prompt Appendix F: competitor-modelled engine (off unless OPERATOR_FUNNEL_ENGINE=1)
         try:
             eng = engine_build(slug, d, prof, c, when, user)

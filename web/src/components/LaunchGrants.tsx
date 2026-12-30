@@ -56,6 +56,7 @@ export function LaunchGrants() {
               <td>{x.recurrence === "monthly" ? "Every month" : x.expires_at ? new Date(x.expires_at * 1000).toLocaleDateString() : "No end date"}</td>
               <td><Button size="sm" onClick={() => toggle(x)}>{x.active ? "Pause" : "Resume"}</Button></td>
             </tr>))}</tbody></table></div>}
+      {tpl.data && !Object.keys(tpl.data.templates).length && <p>Monthly plan allowances are changed with <strong>Publish allowances</strong> on Client credits.</p>}
       {tpl.data && Object.entries(tpl.data.templates).map(([k, t]) => (
         <div key={k} className="mb-3 flex flex-wrap items-center gap-2 text-[13px]"><span className="text-muted-foreground">Template:</span>
           <Button size="sm" onClick={() => { setConfirm(""); setForm({ ...form, name: t.name, amount: String(t.amount), applies_to: t.applies_to, recurrence: t.recurrence }); }}>{t.name}: {t.amount.toLocaleString()} a month</Button></div>))}

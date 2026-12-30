@@ -40,7 +40,7 @@ export function KitPanel({ kit }: { kit: SiteKit; kind?: string }) {
   return (
     <details data-testid="kit-panel" className="border-t border-border/70 px-5 py-2.5 text-[12px] text-muted-foreground">
       <summary className="cursor-pointer select-none"><span className="inline-flex items-center gap-1"><Download size={12} aria-hidden /> Download your own copy (forms stay connected)</span>
-        {kit.fallback && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900">Template copy: AI writing was off</span>}</summary>
+        {kit.fallback && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900">Initial draft</span>}</summary>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
         <a data-testid="kit-zip" href={kit.zip} download className="font-medium underline decoration-rule underline-offset-2 hover:text-foreground">Everything (.zip)</a>
         {kit.docs.map((d) => (

@@ -44,6 +44,7 @@ _RULES = (
     (re.compile(r"\b(?:Jeremy\s+)?Haynes\b", re.I), ""),
     # Model names stay here. provider_scrub already removes them, and it keeps a name that is the subject of a sourced news answer
     # ("OpenAI announced a partnership with AWS"). A second pass here deleted that name.
+    (re.compile(r"\bsops?\s+band\b", re.I), "Benchmark band"),
     # "your SOP" is their own document, so it becomes "your process"; "the SOP" never reads "the the method" (v6 P1-14)
     (re.compile(r"(?:\b(\w[\w'\u2019-]*)([ \t]+))?(?:[Tt]he[ \t]+)?(?<![\w/-])SOP(s?)\b(?!\s*=)"), lambda m: _sop(m)),
     # A course citation ("lesson 4", "module 2", "course lesson"), not the ordinary words in "the lesson I learned".
@@ -102,13 +103,63 @@ def assistant_text(text, *, public_subjects=(), identity=False):
     return _CHAT_VENDOR.sub(replace, whitelabel.text(text))
 
 
+def ready_copy(s):
+    """Drop empty insertion slots in finished prose, preserving link text and URLs."""
+    s = re.sub(r"(?i)\b(?:target )?(?:cpl|real (?:figure|result|deadline)|price) goes here\.?", "", s)
+    s = re.sub(r"(?i)_?\(add (?:your |the |a )?real [^)\n]{1,90}\)_?", "", s)
+    s = re.sub(r"(?im)^(?:hi|hey|hello)\s+\[(?:first )?name\]\s*[,!.]?\s*", "", s)
+    s = re.sub(r"(?i)\[your offer\](?!\()", "your offer", s)
+    s = re.sub(r"(?im)^.*\[(?:insert\b|placeholder:)[^]\n]*\](?!\().*$", "", s)
+    s = re.sub(r"(?i)\[(?:first name|name|your name|your name / company)\](?!\()", "", s)
+    return s
+
+
+# Preserve ordinary English ("in due course", "course of action") and
+# technical paths while neutralising references to the training product.
+_COURSE_REF = re.compile(
+    r"(?<!/)(?<!\bdue )(?<!\bof )(?<!\bon )(?<!\boff )(?<!\bgolf )(?<!\bmain )(?<!\bcrash )"
+    r"\bcourse\b(?!/|\s+(?:of|correction)\b)", re.I)
+
+
+def _training_term(match):
+    # Evidence checks and editable critiques must retain the member's own
+    # product terms. Neutralise these too when rendering a public or downloaded copy.
+    before = match.string[max(0, match.start() - 100):match.start()]
+    if re.search(r"(?i)(?:\bcredits?\s+(?:for|from)\s+(?:the|this|a)|[£€$]\d[\d,.]*"
+                 r"|\b(?:our|my|your|their|client['’]s)(?:\s+[\w-]+){0,3})\s+$", before):
+        return match[0]
+    return "training"
+
+
+def published_text(text):
+    """Apply final display terminology without renaming link destinations."""
+    return _PUBLISHED_TERM.sub(lambda m: m[0] if m["url"] else "training", text)
+
+
+_PUBLISHED_TERM = re.compile(rf"(?P<url>{_URL.pattern})|(?:{_COURSE_REF.pattern})", re.I)
+
+
+_LESSON_TITLE = re.compile(r"(?im)\b(?:course\s+)?(?:lesson|module)(?:\s+#?\d+)?\s*[:–—]\s*[^|\n.!?]{1,120}")
+
+
+def _legacy_labels(s):
+    # Saved subtitles can be inside italic Markdown, where the closing
+    # underscore counts as a word character to a regex.
+    s = re.sub(r"(?im)^_?[^_\n]{0,110}· built by MBang AI(?: on the (?:offer|programme)['’]s method)?[._ ]*$", "", s)
+    s = re.sub(r"(?i)house rule \(ours, not from his sops?\)", "Built-in quality check", s)
+    s = re.sub(r"(?i)\btemplate (?:draft|copy)\b", "first draft", s)
+    s = re.sub(r"(?i)\s*on the (?:offer|programme)['’]s method(?![a-z0-9])", "", s)
+    s = re.sub(r"(?i)\b[a-z\d]{10}:\d+-\d+(?:, \d+-\d+)?\b", "", s)
+    return re.sub(r"(?i)\b(?:go\s*high\s*level|highlevel|ghl)\b", "CRM", s)
+
+
 def scrub(text, *, own_product=False):
     """Remove the member-facing banned words. URLs and [n] source markers are left as they are."""
     if not isinstance(text, str) or not text: return text
     kept = []
     def _k(m):
         kept.append(m.group(0)); return f"\x00u{len(kept) - 1}\x00"
-    s = no_source_line(_URL.sub(_k, text))   # v6 P1-13: every path that scrubs also drops "_From your programme: <lesson>, 03:10_"
+    s = _LESSON_TITLE.sub("training", _legacy_labels(no_source_line(_URL.sub(_k, text))))   # v6 P1-13: every path that scrubs also drops "_From your programme: <lesson>, 03:10_"
     from . import source_net
     s = source_net.no_credit(s, course=False)   # "As Jeremy Haynes says, call fast" -> "Call fast": the whole credit, before a name is taken out of it
     if not own_product and _PRODUCT.search(s):
@@ -124,6 +175,7 @@ def scrub(text, *, own_product=False):
     for rx, rep in _RULES:
         if own_product and rx is _PRODUCT: continue
         s = rx.sub(rep, s)
+    if not own_product: s = _COURSE_REF.sub(_training_term, s)
     s = re.sub(r"(?<=[.!?])(?=(?:Follow[- ]up|Email|Message|Step|Day)\s+\d+\b)", " ", s)
     s = re.sub(r"(?<!\S)([A-Z][a-z]+\.)(?:[ \t]+\1)+(?=\s|$)", r"\1", s)
     s = re.sub(r"(?<=\S)[ \t]{2,}", " ", s)   # an indent at the start of a line (a nested list, a template) stays
@@ -209,7 +261,7 @@ def presentation(value, *, public_subjects=(), revision_history=False, reply=Fal
     # attribution ("from the video" in generated prose is still filtered).
     if value=="Pulling the audio from the video": return value
     from . import attribution, claim_clean, clean_text
-    value = clean_text.finish(value)   # v5 P0-7/P0-8: markers, fixed footers and holes first, as whole sentences, before any word is swapped
+    value = _legacy_labels(clean_text.finish(value))   # v5 P0-7/P0-8: markers, fixed footers and holes first, as whole sentences, before any word is swapped
     from . import source_net
     value = source_net.clean(no_source_line(value), course=reply, public_subjects=public_subjects)
     value = claim_clean.strip(value)   # v6 P0-4: nor a raw "[claim removed: ...]" token or the hole it would leave
@@ -239,7 +291,7 @@ def presentation(value, *, public_subjects=(), revision_history=False, reply=Fal
     return assistant_text(attribution.no_lessons_text(s), public_subjects=public_subjects)
 
 
-_DISPLAY_FIELDS = frozenset("setter_script pre_call_brief followups rewrite issues criteria issue after before top_fixes diagnosis bottleneck launch_plan hook headline primary_text run_of_show notes script video_script line filename draft drafts reason recommendations feedback text message status_text label title summary hint fallback_label subtitle error detail note reason description markdown body preview feedback member_text member_message display_name title_text answer reply what needs instructions content tooltip explanation subject gist caption request instruction stage feature source confirmation delivery fix live_note".split())
+_DISPLAY_FIELDS = frozenset("earlier_sequence why purpose guidance rules timing sop_timing recommended_timing reading setter_script pre_call_brief followups rewrite issues criteria issue after before top_fixes diagnosis bottleneck launch_plan hook headline primary_text run_of_show notes script video_script line filename draft drafts reason recommendations feedback text message status_text label title summary hint fallback_label subtitle error detail note reason description markdown body preview feedback member_text member_message display_name title_text answer reply what needs instructions content tooltip explanation subject gist caption request instruction stage feature source confirmation delivery fix live_note".split())
 
 def displayed(value,key="", *, historical=False):
     """Redact generated prose only. Never translate the keys used for connectors and callbacks."""
@@ -269,6 +321,11 @@ def displayed(value,key="", *, historical=False):
                         labels.update(subjects(str(item.get("url"))+" "+str(item.get("title",""))))
             if labels:
                 out["text"] = presentation(value["text"],public_subjects=labels)
+            if meta.get("verbatim_spans"):
+                out.update(quoted_reply(value["text"], meta, labels, out["meta"]))
+        elif value.get("t") == "final_text" and value.get("verbatim_spans"):
+            reply = quoted_reply(value["text"], value)
+            out.update(text=reply["text"], verbatim_spans=reply["meta"]["verbatim_spans"])
         if "name" in value and "source" in value and "value" in value and isinstance(value["name"], str):
             out["name"] = presentation(value["name"])
         # The user's own prompt is also used as the initial thread title.
@@ -291,8 +348,9 @@ def clean_draft(value, evidence="", *, video=False):
     if isinstance(value,list):
         return [clean_draft(v, evidence, video=video) for v in value]
     if not isinstance(value,str): return value
-    text = scrub(value)
-    text = re.sub(r"(?i)\b(?:the )?course\b(?!/)","the material",text)
+    text = ready_copy(scrub(value))
+    text = re.sub(r"(?i)\b(?:(?:the|this|your|our|my)\s+(?:(?:online|video)\s+)?course\b(?!/|\s+(?:of|correction)\b)"
+                  r"|course\s+(?:materials?|lessons?|modules?|content|curriculum|platform|author)\b)", "the material", text)
     if video:
         text = re.sub(r"(?i)\b\d+\s*(?:[-–]|to)\s*\d+\s*minutes?\b","5-15 minutes",text)
     def unsupported(match):
@@ -302,8 +360,19 @@ def clean_draft(value, evidence="", *, video=False):
 
 # Machine fields are used in callbacks, file requests, or user input. Scrub
 # historical free-form fields as well as today's named presentation fields.
-_MACHINE = frozenset("id key connector slug url href link path type kind mode status code provider channel platform username email phone token nonce hash role tool action agent model source_id ref mime data base64".split())
+_MACHINE = frozenset("id ids key connector slug url href link path type kind mode status code provider channel platform username email phone token nonce hash role tool action agent model source_id ref mime data base64".split())
 _VISIBLE = re.compile(r"(?i)\b(?:programmes?|sops?|lessons?|modules?|internal note|per rules|kept all other exact phrasing)\b|\[(?:[esx]\d+|score|method|cut:|rewrite|claim removed|framework|personali[sz]ed outreach framework)")
+
+
+def quoted_reply(text, meta, labels=None, cleaned_meta=None):
+    """Replay only exact server-recorded ranges. Rebase after cleaning surrounding text."""
+    from . import member_data_guard as guard
+    spans = meta.get("verbatim_spans") or []
+    def clean(s):
+        return presentation(s, public_subjects=labels or set())
+    checked = guard.guarded_image_lines(clean, text, spans)
+    return {"text": checked, "meta": {**(cleaned_meta or {}),
+            "verbatim_spans": guard.image_spans(checked, [s["text"] for s in spans])}}
 
 
 def scrub_run_output(value, key=""):
@@ -316,6 +385,7 @@ def _legacy_field(value, key):
     if (not isinstance(value,str) or key in USER_KEYS or key in _MACHINE or key.endswith(("_id","_url","_path","_key"))
             or value.startswith(("https://","http://","data:","/","#/"))):
         return value
+    value = _legacy_labels(value)
     if _VISIBLE.search(value) or _CHAT_VENDOR.search(value) or re.search(r"[.!?,;][ \t]*;", value):
         from . import attribution
         return assistant_text(attribution.no_ref_marks(value))
@@ -329,7 +399,7 @@ def public_html(doc):
         node = match["text"]
         if not node: return match[0]
         plain = html.unescape(node)
-        clean = assistant_text(plain)
+        clean = published_text(ready_copy(assistant_text(plain)))
         return node if clean == plain else html.escape(clean, quote=False)
     return re.sub(r"(?is)<!--.*?-->|<(script|style)\b[^>]*>.*?</\1\s*>|<(?:[^>\"']|\"[^\"]*\"|'[^']*')*>|(?P<text>[^<]+)",clean,doc)
 
@@ -338,4 +408,4 @@ def diagnostic_view(value):
     if isinstance(value,list): return [diagnostic_view(v) for v in value]
     if not isinstance(value,dict): return value
     private = {"file","line","quote","doc_id","authorship","evidence","sources","source","citations","refs","rel","path","lesson","title_source"}
-    return {k:diagnostic_view(v) for k,v in value.items() if k not in private and not k.endswith("cite")}
+    return {("benchmark_band" if k == "sop_band" else k):diagnostic_view(v) for k,v in value.items() if k not in private and not k.endswith("cite")}

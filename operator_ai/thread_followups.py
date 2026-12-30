@@ -500,6 +500,16 @@ def what_was_asked(text):
     return "draft"
 
 
+def inline_edit(text, previous):
+    if not re.search(r"(?i)\b(?:rewrite|edit|revise|reword|shorten|make|tighten|trim|polish)\b", text): return False
+    if re.search(r"""(?i)\b(?:headline|text|email|copy|subject|line|hook|caption|script)\b[^:\n]{0,60}(?:[:“"‘']|\n)\s*\S.{5}""", text):
+        return True
+    if not previous or previous.get("deliverables") or re.search(r"(?i)\b(?:page|site|funnel|slide|deck|app)\b",text):
+        return False
+    return bool(re.search(r"(?im)^\W*(?:subject|email|headline|hook|caption|opener|body|script|copy)\s*(?:\d+)?\W*:", previous.get("text",""))
+                and re.search(r"(?i)\b(?:it|that|this|shorter|warmer|longer|above|draft)\b", text))
+
+
 def nothing_to_edit(turn, user, noun=None):
     """Says plainly that there is nothing to change yet and why, and offers the next step. Never "Editing X", never "Which piece?"."""
     tid = getattr(turn, "tid", None); t = (getattr(turn, "user_text", "") or "").strip()

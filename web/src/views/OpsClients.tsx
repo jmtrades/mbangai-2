@@ -4,7 +4,7 @@ import type { Me } from "@/lib/api";
 import { Demo } from "@/components/ui";
 import { OpsScreen, type OpsPanel, type Rec } from "@/components/OpsKit";
 
-const CLIENT = { k: "client", label: "Client", req: true };
+const CLIENT = { k: "client", label: "Client", req: true, clientPicker: true };
 const CID = { k: "cid", label: "Client id", req: true };
 
 export const PANELS: OpsPanel[] = [

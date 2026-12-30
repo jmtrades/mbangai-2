@@ -95,7 +95,10 @@ TIME_RX = r"\b\d{1,3}\s*(?:days?|weeks?|months?)\b|\b(?:one|two|three|four|six|e
 # ---------------------------------------------------------------- guardrails
 GENERIC = re.compile(r"\bbusiness owners\b|\byour business\b(?! name)|\bget results\b|next level|\bthe programme\b|\byour programme\b|\bYour VSL\b", re.I)
 PLACEHOLDER = re.compile(r"plays here|paste the|\[[^\]]{2,40}\]|lorem ipsum|\bTBD\b|\bTODO\b|placeholder|insert (?:your|the)|to be announced", re.I)
-CLAIMS = re.compile(r"guarantee|money[- ]back|risk[- ]free|[£$€]\s?\d|\b\d+\s?(?:k|K)\b(?=\s*(?:/|per|a|in)\s*(?:month|mo|year))|\b(?:lose|drop|shed)\s+\d+\s?(?:kg|kilos?|lbs?|pounds|stone)|"
+# Scope negation to the adjacent verb so a later positive claim is still caught.
+GUARANTEE_WORD = (r"(?<!\bno\s)(?<!\bnot\s)(?<!\bnever\s)(?<!\bwithout\s)(?<!n['’]t\s)"
+                  r"(?<!\bno such )(?<!\bnot a )(?<!\bwithout a )\bguarantee(?:[ds]|ing)?\b")
+CLAIMS = re.compile(GUARANTEE_WORD + r"|money[- ]back|risk[- ]free|[£$€]\s?\d|\b\d+\s?(?:k|K)\b(?=\s*(?:/|per|a|in)\s*(?:month|mo|year))|\b(?:lose|drop|shed)\s+\d+\s?(?:kg|kilos?|lbs?|pounds|stone)|"
                     r"only \d+ (?:spots|seats|places)|spots? left|last chance|ends tonight|countdown|act now|limited time|\bcrush\b|explode|skyrocket|secret|"
                     r"\b(?:\d+x|10x)\b(?= your)|millionaire|life[- ]changing", re.I)
 NAMES = re.compile(r"\bm\s?bang\b|\bhaynes\b|\bjeremy\b", re.I)

@@ -27,19 +27,24 @@ export const sourceOnly = (s?: string | null) => (s ?? "").replace(SOURCE, "[sou
 const PROGRAMME_PREFIX = /^(?:MBang programme|Programme),\s*|^Programme library: /;
 export const shortLabel = (s?: string | null) => sourceOnly(s).replace(PROGRAMME_PREFIX, "").replace(PROGRAMME_PREFIX, "");
 export const hasBanned = (s: string) => { NAME.lastIndex = 0; SOURCE.lastIndex = 0; return NAME.test(s) || SOURCE.test(s); };
-/** The diagnostic engine's wording is written for internal docs; screens speak about "your material" and name no one. */
+/** The diagnostic engine's wording is written for internal docs; screens speak about "the benchmark" and name no one. */
 /** v6 P1-13: programme references and edit marks are never drawn, for a member or the owner, whatever an older saved chat holds. */
 const tidySeparators = (s: string) => s
   .replace(/([.!?])(?:[ \t]*;)+[ \t]*/g, "$1 ")
   .replace(/(?:,[ \t]*;|;[ \t]*[,;])(?:[ \t]*[,;])*/g, ";")
   .replace(/^[ \t]*;[ \t]*/gm, "")
   .replace(/[ \t]+;/g, ";");
+export const checkLabels = (labels: string[]) => [...new Set(labels.filter(Boolean).map(label =>
+  /house rule|sops?\b|lesson|module|transcript|course|programme/i.test(label) ? "Built-in quality check" : neutral(label)).filter(Boolean))];
 export const dropInternal = (s: string) => tidySeparators(s
+  .replace(/\b[a-z\d]{10}:\d+-\d+(?:, \d+-\d+)?\b/gi, "")
+  .replace(/\s*on the offer['’]s method(?![a-z0-9])/gi, "")
+  .replace(/\btemplate (?:draft|copy)\b/gi, "first draft")
   .replace(/[ \t]*_(?:From|Related)[^_\n]*programme[^_\n]*_/gi, "")
   .replace(/[ \t]*\[(?:claim removed|cut|rewrite)\s*:[^\]\n]*\]/gi, ""));
 const plainWords = (s?: string | null) => dropInternal(s ?? "")
-  .replace(/no MBang benchmark/gi, "no benchmark in your material")
-  .replace(/\bHis material\b/g, "Your material").replace(/\bhis material\b/g, "your material")
+  .replace(/no MBang benchmark/gi, "no fixed benchmark")
+  .replace(/\bHis material\b/g, "The benchmark").replace(/\bhis material\b/g, "the benchmark")
   .replace(/\bHis only\b/g, "The only").replace(/\bhis only\b/g, "the only")
   .replace(/\b(from )?his SOPs\b/g, "$1the playbook").replace(/\bHis SOPs\b/g, "The playbook");
 // Source-aware attribution retains its internal label. Resolve old nouns
@@ -59,7 +64,10 @@ const KEEP: [RegExp, string][] = [[/\bMBang AI(?![A-Za-z0-9])/g, "\u0001A\u0001"
 // A verified link retains its destination. Only its visible label and body
 // copy are rewritten, including when the response came from a saved chat.
 export const visibleLabel = (s: string) => s
-  .replace(/\b(?:gohighlevel|highlevel|ghl)\b/gi, "CRM")
+  .replace(/\b(?:course\s+)?(?:lesson|module)(?:\s+#?\d+)?\s*[:–—]\s*[^|\n.!?]{1,120}/gi, "training")
+  .replace(/(?<!\/)(?<!\b(?:due|of|on|off|golf|main|crash) )\bcourse\b(?!\/|\s+(?:of|correction)\b)/gi, "training")
+  .replace(/\bprogramme(s?)\b/gi, "offer$1")
+  .replace(/\b(?:go\s*high\s*level|highlevel|ghl)\b/gi, "CRM")
   .replace(/\b(?:claude|gpt|grok|anthropic|openai|xai|higgsfield|kling|elevenlabs|ffmpeg|whop)\b/gi, "the service");
 
 const cleanMarkers = (text: string) => tidySeparators(text
@@ -67,10 +75,44 @@ const cleanMarkers = (text: string) => tidySeparators(text
   .replace(/\bInternal note(?: \(not in the message\))?:[^\n]*/gi, "")
   .replace(/\bSOPs?\b/gi, "process"));
 
-export const assistantProse = (s: string) =>
-  cleanMarkers(dropInternal(s)).replace(/\s+built on the programme['’]s method\b/gi, "")
+export type Verbatim = { start: number; end: number; text: string };
+
+// Server offsets count Unicode code points. Keep the quoted characters through
+// both presentation passes, even when a card splits the surrounding paragraph.
+export function withQuotes(text: string, spans: Verbatim[] | undefined, clean: (s: string) => string) {
+  if (!spans?.length) return clean(text);
+  const chars = Array.from(text);
+  let out = "", at = 0;
+  for (const span of spans) {
+    if (span.start < at || chars.slice(span.start, span.end).join("") !== span.text) continue;
+    out += clean(chars.slice(at, span.start).join("")) + span.text;
+    at = span.end;
+  }
+  return out + clean(chars.slice(at).join(""));
+}
+
+export const assistantProse = (s: string, spans?: Verbatim[]) => withQuotes(s, spans, cleanProse);
+export function renderedWords(s: string) {
+  return s.replace(/\[([^\]\n]+)\]\([^)]+\)/g, "$1").replace(/^\s*\d+[.)]\s+/gm, "")
+    .split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
+}
+
+// Count the final copy after editing marks are removed. Instructional limits
+// ("up to 30 words") are not badges and must keep their original value.
+function countBadges(s: string) {
+  return s.replace(/^(.+\S)[ \t]+\(\d+ words?\)[ \t]*$/gim, (original, body: string) => {
+    const count = renderedWords(body.replace(/^[*#\s]*(?:hook|headline|copy|script|body)\s*\d*[:*]+\s*/i, ""));
+    return count ? body + " (" + count + (count === 1 ? " word)" : " words)") : original;
+  });
+}
+
+const cleanProse = (s: string) =>
+  countBadges(cleanMarkers(dropInternal(s))
+   .replace(/^[ \t]*(?:hi|hello|hey)\s+\[(?:first )?name\]\s*[,!]?[ \t]*/gim, "")
+   .replace(/\[insert date\/time & booking link\]/gi, "Please reply to arrange a time.")
+   .replace(/\[insert booking link\]/gi, "Please reply to book.").replace(/\s+built on the programme['’]s method\b/gi, "")
    .replace(/\b(?:the )?programme['’]s method\b/gi, "the approach")
-   .split(/(\]\(https:\/\/[^)\s]+\))/).map((part, i) => i % 2 ? part : visibleLabel(part)).join("");
+   .split(/(\]\(https:\/\/[^)\s]+\))/).map((part, i) => i % 2 ? part : visibleLabel(part)).join(""));
 
 export const memberProgress = (s?: string | null) => dropInternal(s ?? "")
   /* 14 Dec real-user round: taking the word out left "Finding the right", and two trace notes read as internal jargon
@@ -90,7 +132,8 @@ export const memberProgress = (s?: string | null) => dropInternal(s ?? "")
   .replace(/[^\n]+/g, cleanMarkers)
   .replace(/\b(?:lessons?|modules?|citations?)\b/gi, "")
   .replace(/programme library/gi, "")
-  .replace(/\b(?:programme(?:['’]s)?(?! material\.)|course|higgsfield|kling|ffmpeg|cuban link|built-in version)\b|\[S\d+\]/gi, "")
+  .replace(/\b(?:(?:the|this|your|our|my)\s+(?:(?:online|video)\s+)?course\b(?!\/|\s+(?:of|correction)\b)|course\s+(?:materials?|lessons?|modules?|content|curriculum|platform|author)\b)/gi, "the material")
+  .replace(/\b(?:programme(?:['’]s)?(?! material\.)|higgsfield|kling|ffmpeg|cuban link|built-in version)\b|\[S\d+\]/gi, "")
   .replace(/\(\s*\)/g, "")
   .replace(/\s{2,}/g, " ")
   .replace(/\s+([,.:])/g, "$1")

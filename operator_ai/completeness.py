@@ -192,6 +192,11 @@ _BASE = r"(?:get|be|feel|keep|stay|build|make|have|do|go|see|find|take|start|sto
 _BROKEN_AND = re.compile(rf"(?<!\bbetween\s)(?<!\bboth\s)\b(?:I|you|we|they|he|she|who)\s+(?:and|or)\s+{_BASE}\b|\b(?:their|your|our|my|his|her)\s+[\w-]+\s+and\s+(?:being|having|getting|feeling|staying|becoming|keeping)\b", re.I)
 _SENT_END = re.compile(r"(?<=[.!?])\s+")
 
+def _sentences(text):
+    from .quoted_text import sentences
+    return sentences(text, _SENT_END)
+
+
 
 def broken_joints(text):
     """The broken joints in a piece of text (lower-cased, whitespace-normalised)."""
@@ -208,7 +213,7 @@ def drop_broken(text, original=""):
         if line.strip().startswith("```"): code = not code; out.append(line); continue
         if code or not (broken_joints(line) - had): out.append(line); continue
         lead = re.match(r"\s*(?:(?:[-*>]|\d{1,3}[.)])\s+)?(?:\[[^\]\n]{1,24}\]\s*)?(?:\*\*[^*\n]{1,60}\*\*:?\s*|[A-Z][\w /]{1,30}:\s+)?", line).group(0)
-        keep = [s for s in _SENT_END.split(line[len(lead):]) if s.strip() and not (broken_joints(s) - had)]
+        keep = [s for s in _sentences(line[len(lead):]) if s.strip() and not (broken_joints(s) - had)]
         changed = True
         if keep: out.append(lead + " ".join(keep))
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)) if changed else text

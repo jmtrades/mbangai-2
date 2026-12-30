@@ -285,14 +285,20 @@ def _benchmarks(turn, names, question):
     return refs
 
 
-def _reading(who, item):
+def safe_reading(text):
+    from .member_memory import _secret
+    return "\n".join("[redacted]" if _secret(line) else line
+                     for line in untrusted.strip_directives(text or "").splitlines())
+
+
+def _reading(who, item, *, read_missing=True):
     if item.get("owner") != who:
         return ""
     row = uploads.load(who, item["id"])
     if not row or row.get("kind") != "image" or not uploads.file_path(who, item["id"]):
         return ""
     text = (row.get("text") or "").strip()
-    if not text and llm.real_available():   # kept as an original, or the reader was down when it was uploaded: read it now
+    if read_missing and not text and llm.real_available():   # kept as an original, or the reader was down when it was uploaded: read it now
         path = uploads.file_path(who, item["id"])
         if path:
             from . import upload_photo
@@ -307,7 +313,7 @@ def _reading(who, item):
                 [(reading, mime)],
                 max_tokens=700,
             )
-    return untrusted.strip_directives(text or "").strip()[:4000]
+    return safe_reading(text).strip()[:4000]
 
 
 _SYSTEM = """You are reviewing still images. Answer the question in the member's language as a creative director.
@@ -590,6 +596,61 @@ def _write(turn, brief, stills, refs, names):
     return reviews, contrasts
 
 
+_READ = re.compile(
+    r"\b(?:transcribe|extract (?:the |all )?text|word for word|read (?:me |out )?(?:the |this |that )?(?:exact |visible )?(?:headline|text|words|image|title)"
+    r"|quote (?:the |this )?(?:exact )?(?:headline|text|words)|what (?:does|do) .{1,60}say|what (?:text|words?) (?:is|are)|list (?:all )?(?:the )?text)\b", re.I)
+_NEW_COPY = re.compile(r"\b(?:write|rewrite|create|draft|generate|design|make|replace|edit|improve)\b", re.I)
+
+
+def register_images(turn, user, q):
+    """Read once per attachment. Edits can use cached OCR without a new vision call."""
+    items = getattr(turn, "atts", ()) or ()
+    images = [a for a in items if a.get("kind") == "image"]
+    if not images:
+        return False
+    review = intent(q) or page_intent(q)
+    read = bool(_READ.search(q)) and not review and not _NEW_COPY.search(q) and len(images) == len(items)
+    cache = turn.image_readings = {}
+    for item in images:
+        try:
+            text = (_reading(user["username"], item) if read or review
+                    else _reading(user["username"], item, read_missing=False))
+        except (llm.LLMError, OSError, ValueError, KeyError) as exc:
+            cache[item["id"]] = exc
+            continue
+        cache[item["id"]] = safe_reading(text)
+    if _NEW_COPY.search(q) and not review:
+        return False
+    visible = [_visible(v) for v in cache.values() if isinstance(v, str)]
+    _register_lines(turn, visible)
+    if not read:
+        return False
+    lines = [line for block in visible for line in block.splitlines() if line.strip()]
+    if re.search(r"(?i)\b(?:headline|title)\b", q) and not re.search(r"(?i)\ball (?:the )?text\b", q):
+        heads = [re.sub(r"(?i)^headline\s*:\s*", "", line) for line in lines if re.match(r"(?i)^headline\s*:", line)]
+        # OCR often omits the field name, leaving a headline wrapped across
+        # several lines before the first labelled offer, metric or CTA.
+        if not heads:
+            for line in lines:
+                if re.match(r"(?i)^\s*(?:offer|metrics?(?: shown)?|cta|price|body|description|subhead(?:line)?|button|footer|ctr|cpl)\s*:", line):
+                    if heads: break
+                    continue
+                if re.match(r"(?i)^(?:demo )?ad creative\b", line): continue
+                heads.append(line)
+        lines = heads or lines[:1]
+    turn.scoped_draft = turn.discard_context = True
+    turn.evidence.record("attachment_review", "ok" if lines else "empty")
+    turn.say("\n".join(lines) or "I couldn't read that text clearly. Please attach a clearer crop.", pace=False)
+    return True
+
+
+def _register_lines(turn, visible):
+    from . import member_data_guard, member_memory
+    turn._image_lines = frozenset(member_data_guard.image_key(line) for block in visible
+                                  for line in block.splitlines() if line.strip() and not member_memory._secret(line))
+    return member_data_guard.IMAGE_LINES.set(turn._image_lines)
+
+
 def handle(turn, user):
     from . import attached_creative
 
@@ -649,9 +710,12 @@ def handle(turn, user):
             raise Stopped()
         failed = False
         try:
-            reading = _reading(user["username"], a)
+            cache = getattr(turn, "image_readings", {})
+            reading = cache[a["id"]] if a["id"] in cache else _reading(user["username"], a)
+            if isinstance(reading, Exception):
+                raise reading
         except (llm.LLMError, OSError, ValueError, KeyError) as exc:
-            _log.warning("image critique: vision read failed %s: %s", type(exc).__name__, str(exc)[:200])
+            _log.warning("image critique: vision read failed %s", type(exc).__name__)
             reading, failed = "", isinstance(exc, llm.LLMError)
         if reading:
             stills[i] = reading
@@ -732,10 +796,7 @@ def handle(turn, user):
         status="done" if reviews else "blocked",
     )
     from . import member_data_guard, story_guard
-    turn._image_lines = frozenset(member_data_guard.image_key(line)
-                                  for reading in stills.values() for line in _visible(reading).splitlines()
-                                  if member_data_guard.image_key(line))
-    token = member_data_guard.IMAGE_LINES.set(turn._image_lines)
+    token = _register_lines(turn, [_visible(reading) for reading in stills.values()])
     source = story_guard.MEMBER_TEXT.set((story_guard.MEMBER_TEXT.get() or "") + "\n" + getattr(turn, "_sourced_text", ""))
     try:
         turn.say("\n\n".join(lines), pace=False)

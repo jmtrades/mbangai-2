@@ -186,6 +186,8 @@ def run(w, _started=None):
     from .. import member_face
     from .. import claim_check
     pack = claim_check.generated(member_face.clean_draft(pack, json.dumps([wq,ev],default=str)),wq)
+    from .. import webinar_copy
+    pack = webinar_copy.clean(pack, json.dumps([wq, w.get("instructions")], default=str, ensure_ascii=False))
     def queue():
         ids = []
         for seq in ("show_up_sequence", "replay_sequence", "close_sequence"):

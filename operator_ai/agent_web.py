@@ -221,7 +221,7 @@ def t_research(turn, sid, c, user):
     from . import chat_capture, member_context
     message = turn.user_text or ""
     if chat_capture.PRIVATE.search(message) and re.search(r"(?i)\b(?:price|budget|cost|charge|sell)\b",message) and not re.search(r"(?i)\b(?:competitors?|public|benchmark|compare|industry)\b",message):
-        line = chat_capture.recall(user, message, member_context.FOR_CLIENT.get())
+        line = chat_capture.recall(user, message, member_context.FOR_CLIENT.get(), include_missing=True)
         turn.step(sid, label="Checking saved details", status="done")
         if not line:
             from . import agent_general

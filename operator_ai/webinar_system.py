@@ -192,7 +192,8 @@ def plan(text, user, owner=None, prof=None, template="classic", live_qa=False, v
     on_demand | replay | popup. live_qa=True is the older spelling of 'presented live with a confirmed staffed Q&A'. duration_min: the configured
     length; the content segment absorbs the difference so the run of show adds up to it (no fixed 63-minute promise)."""
     if template not in TEMPLATES: raise ValueError("template must be classic, cold or warm")
-    if variant is None: variant = "live" if live_qa else "recorded"
+    from . import webinar_copy
+    if variant is None: variant = webinar_copy.variant(text) or ("live" if live_qa else "recorded")
     pt = promise_terms(variant, live_qa if qa_staffed is None else qa_staffed, duration_min); live_qa = pt["live_qa"]
     owner = (user or {}).get("role") == "owner" and not tenancy.is_client() if owner is None else owner
     r = _parse_req(text); prof = dict(prof or {})
@@ -219,7 +220,7 @@ def plan(text, user, owner=None, prof=None, template="classic", live_qa=False, v
     slides, t = [], 0
     def S(seg, title_, bullets, notes):
         slides.append({"n": len(slides) + 1, "segment": seg, "title": title_, "bullets": bullets, "notes": notes})
-    S("intro", title, [promise, "Stay to the end: live Q&A + the action plan" if live_qa else "Stay to the end: the action plan, and send your questions in the chat"], f"Welcome everyone. Say your name and who this is for: {aud}. Set the promise" + (" and tell them to stay for the Q&A." if live_qa else ". This is not a live session: questions go to the host and are answered by email, so don't promise live answers."))
+    S("intro", title, [promise, "Stay to the end: live Q&A + the action plan" if live_qa else "Stay to the end: the action plan, and send your questions in the chat"], f"Welcome everyone. Say your name and who this is for: {aud}. Set the promise" + (" and tell them to stay for the Q&A." if live_qa else ". Take questions in chat and follow up by email." if variant == "live" else ". This is not a live session: questions go to the host and are answered by email, so don't promise live answers."))
     S("intro", "Who this is for (and who it isn't)", [f"For: {aud} serious about {topic}", "Not for: people looking for a shortcut"], "Qualify the room early so the right people lean in.")
     S("story", "Where I started", [PH.format(x="origin story"), "The moment it clicked"], "Tell your real story in under 3 minutes: the struggle, the turning point, what you do differently now. Only true facts.")
     S("story", "Proof", [PH.format(x="client result or screenshot (with permission)"), "No income claims"], "Show only real, verifiable proof you have permission to share. If you have none yet, skip this slide.")
@@ -232,7 +233,7 @@ def plan(text, user, owner=None, prof=None, template="classic", live_qa=False, v
     S("offer", "Investment", [f"{r['cur']}{r['price']:,}" if r["price"] else PH.format(x="price"), PH.format(x="payment options, only if you really offer them")], "State the price plainly. No fake scarcity: only real deadlines or real limits. Never mention financing you don't offer.")
     S("close", "Next step", ["Book a call / join now: the button below", "Only for people ready to start"], "Give ONE call to action. Repeat it, pin it in chat" + (", then go to Q&A." if live_qa else "."))
     S("qa", "Your questions" if live_qa else "Questions people ask (answered by email afterwards)", ["Ask anything in the chat"] if live_qa else ["Type your question in the chat: the host answers by email"],
-      ("Answer objections as questions. Restate the CTA every 2-3 answers. " if live_qa else "Not live: answer the common questions you already know, and reply to typed questions by email after. ") + NO_PLANT)
+      ("Answer objections as questions. Restate the CTA every 2-3 answers. " if live_qa else "Take questions for an email follow-up. " if variant == "live" else "Not live: answer the common questions you already know, and reply to typed questions by email after. ") + NO_PLANT)
     segs = []
     if template != "classic":
         slides = template_slides(template, title, promise, aud, offer, r)
@@ -678,6 +679,9 @@ def create(text, user, site=None, tz="Europe/London", starts=None, recording_url
     if variant is not None and variant not in VARIANTS: raise ValueError("variant must be one of: " + ", ".join(VARIANTS))
     from . import copy_gate; copy_gate.require_ai("webinar")   # stress test 12 Nov: no "your core offer" / "your ideal client" template webinar
     eid = secrets.token_hex(7); p = plan(text, user, prof=prof, template=template, variant=variant)
+    if site:
+        from . import webinar_copy
+        webinar_copy.finish_plan(p, text, prof, user)
     st, picked = (starts, True) if starts else parse_start(text, tz)
     ev = {"id": eid, "for_client": member_context.FOR_CLIENT.get(), "tenant": _tid(), "username": user["username"], "created": time.time(), "plan": p, "when": {**when_obj(st, tz), "picked": picked},
           "site": site, "recording_url": recording_url, "mode": "evergreen", "status": "scheduled" if picked else "unscheduled", "demo": bool(demo),

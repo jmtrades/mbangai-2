@@ -22,7 +22,20 @@ PRICING = [
     (r"\b(?:fee|price|cost(?!\s+per\b)|invest(?:ment)?|pay|upfront|charge)\b[^.\n]{0,40}(?:[$£€]\s?\d[\d,.]*\s?[kKmM]?)", "money amount tied to fee/price"),
     (r"\b\d{1,2}\s?%\s+(?:of\s+(?:your\s+|the\s+|their\s+)?(?:revenue|profit|sales|cash collected)|revenue|profit|cash collected)\b", "percentage pricing"),   # '2% sales' (a conversion rate) is not a price
 ]
+_METRIC = r"(?:qualified |booked |new |monthly |paying )?(?:bookings?|sales|calls?|leads?|clients?|customers?|revenue|profit|income|conversions?|CPL|CPA|CAC|ROAS|cost per (?:lead|sale|acquisition))"
+_PERCENT = r"\d+(?:[.,]\d+)?\s*(?:%|per\s*cent)"
+LIFT = re.compile(
+    rf"\b(?:{_PERCENT}\s+(?:more|fewer|less|higher|lower|increase in|decrease in)"
+    r"|(?:\d+(?:\.\d+)?\s*(?:x|×|times)|twice)(?:\s+(?:as many|as much|more))?"
+    rf"|double[ds]?|triple[ds]?|quadruple[ds]?|half)\s+(?:(?:my|our|their|the|your)\s+)?{_METRIC}\b"
+    rf"|\b(?:increas(?:e[ds]?|ing)|cut(?:ting)?|grow|boost(?:ed)?|lower(?:ed)?|reduc(?:e[ds]?|ing))\s+(?:(?:our|your|the|their)\s+)?{_METRIC}\s+by\s+{_PERCENT}", re.I)
+ROI_PROMISE = re.compile(
+    r"\b(?:returns?\s+(?:(?:will|can)\s+)?covers?\s+(?:your|the|our|its)\s+(?:fee|cost|investment)"
+    r"|pays? for itself (?:in|within|by)|recoup (?:your|the) investment|or (?:we|you) (?:do not|don['’]?t|won['’]?t) (?:take (?:the|a) client|pay)"
+    r"|work for free until|only pay (?:if|when))\b", re.I)
 CLAIMS = [
+    (LIFT.pattern, "performance claim"),
+    (ROI_PROMISE.pattern, "implied guarantee"),
     (r"\bguarantee[ds]?\b|\bguaranteeing\b|\brisk[\s-]?free\b|\bno[\s-]?risk\b", "guarantee"),
     (r"\b(?:we|i)\s+(?:have\s+)?(?:made|generated|added|brought\s+in|did)\s+[$£€]?\s?\d[\d,.]*\s?[kKmM]?\b[^.\n]{0,40}\bfor\s+(?:our\s+|my\s+)?(?:clients?|students?|customers?)\b", "unsourced past-result claim"),
     (r"\b(?:our|my)\s+(?:clients?|students?)\s+(?:have\s+)?(?:made|make|earned|earn|generated|added)\b", "unsourced past-result claim"),
@@ -505,7 +518,7 @@ INVENTED = re.compile(r"(?:\b(?:last|this|past)\s+(?:month|week|year|quarter)\b|
                       r"|\b(?:moved|took|helped|got|brought|turned)\s+(?:one|a|two|three|four|five|several|some|many|\d+)\s+(?:of\s+(?:the|my|our|his|her|their|[\w'’-]+['’]s?)\s+)?(?:[\w'’-]+\s+){0,3}?(?:clients?|students?|members?|customers?)\b[^.!?\n]{0,40}?\bfrom\b[^.!?\n]{1,40}?\bto\b[^.!?\n]*"
                       r"|\b(?:(?:a|one|our|my)\s+)?(?:clients?|students?|members?|customers?)\s+(?:who\s+)?went\s+from\b[^.!?\n]{1,40}?\bto\b[^.!?\n]*", re.I)
 # FINAL A3 (18 Nov live test): AI-suggested copy promised a result by a deadline ("5+ online clients in 12 weeks", "first 10k in 30 days").
-_NWORD = r"(?:\d[\d,]*\+?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|fifty|a\s+hundred)"
+_NWORD = r"(?:\d[\d,]*(?:\s*[-–—]\s*\d[\d,]*)?\+?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|fifty|a\s+hundred)"
 RESULT_DEADLINE = re.compile(
     r"(?<!never promise )(?<!not )(?<!no )(?<!don't promise )"
     r"\b(?:your\s+first\s+)?(?:[£$€]\s?\d[\d,.]*\s?[kKmM]?\+?|" + _NWORD + r"(?:\s+(?:new|online|paying|more|high[\s-]ticket|booked|extra))*\s+"
@@ -519,7 +532,9 @@ def strip_result_promises(text, grounded=""):
     def normalise(s):
         return " ".join(s.casefold().split())
     known = {normalise(m[0]) for m in RESULT_DEADLINE.finditer(grounded or "")}
-    return RESULT_DEADLINE.sub(lambda m: m[0] if normalise(m[0]) in known else RESULT_DEADLINE_PLACEHOLDER, text or "")
+    text = ROI_PROMISE.sub(RESULT_DEADLINE_PLACEHOLDER, text or "")
+    text = LIFT.sub(lambda m: m[0] if normalise(m[0]) in normalise(grounded or "") else RESULT_DEADLINE_PLACEHOLDER, text)
+    return RESULT_DEADLINE.sub(lambda m: m[0] if normalise(m[0]) in known else RESULT_DEADLINE_PLACEHOLDER, text)
 
 def strip_invented_results(text, grounded=""):
     """Replace any sentence-fragment that asserts a specific past result with a placeholder the student must fill truthfully.

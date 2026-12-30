@@ -91,7 +91,7 @@ _FIX = (
     (re.compile(r"\((?:your|the)\s+(?:webhook\s+)?URL\)", re.I), "your own web address"),
 )
 _HOLE = re.compile(
-    r"\b(?:priced\s+at|at\s+(?:only|just)|for\s+(?:only|just)|a\s+total\s+of|the\s+price\s+of|more\s+than|less\s+than)\s+(?:and|or|but|per)\b|\bup\s+to\s+per\b|\bcosts?\s+(?:only\s+|just\s+)?per\s+(?:day|week|month|year|person|lead|click|head|seat)\b(?=\s*(?:[.,!?;:]|$))"
+    r"\b(?:priced\s+at|at\s+(?:only|just)|for\s+(?:only|just)|a\s+total\s+of|the\s+price\s+of|more\s+than|less\s+than)\s+(?:and|or|but|per)\b|\bup\s+to\s+per\b|\bcosts\s+(?:only\s+|just\s+)?per\s+(?:day|week|month|year|person|lead|click|head|seat)\b(?=\s*(?:[.,!?;:]|$))"
     r"|\b(?:the|an|your|our|my)\s*[.!?;](?=\s|$|[\"'\u201d*_])|\b(?:a|the|an|of|at|for|with|from|by|to|and|or)[ \t]+[.!?;,](?=\s|$)"
     r"|\bflat\s+(?:and|with|to|or)\b|\bfrom\s+to\b(?!\s*(?:do|be)\b)", re.I)
 

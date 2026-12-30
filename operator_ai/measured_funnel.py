@@ -49,6 +49,11 @@ LABELS = {
 MONEY = {"spend", "cash_collected", "target_cpl", "target_cpa"}
 
 
+def _working_rate(n, d):
+    """Chat shows the arithmetic with four decimals. Diagnostic cards round for display."""
+    return round(100 * n / d, 4) if d else None
+
+
 def reported_metrics(text):
     """An audit with pasted figures is a calculation, even if the ad account is in practice mode."""
     if not text or re.search(r"\b(?:connected|linked)\b.{0,60}\b(?:account|meta|google|crm|ads?)\b|\[Attached|\b(?:csv|spreadsheet|xlsx)\b", text, re.I):
@@ -388,7 +393,7 @@ def _as_stated(stated, stages):
         row = counted.get(key)
         if not row: keep.append(f"{RATE_SAID[key]} {pct:g}%")
         elif abs(100 * row["numerator"] / row["denominator"] - pct) >= 1 and not ask:
-            ask = f"You said your {RATE_SAID[key]} is {pct:g}%, but {row['numerator']:g} of {row['denominator']:g} is {D.display_rate(row['numerator'], row['denominator']):g}%. Which one should I use?"
+            ask = f"You said your {RATE_SAID[key]} is {pct:g}%, but {row['numerator']:g} of {row['denominator']:g} is {_working_rate(row['numerator'], row['denominator']):g}%. Which one should I use?"
     said = f"**Your {' and '.join(keep)}**, as you told me. I'll use {'that figure' if len(keep) == 1 else 'those figures'} as given." if keep else ""
     return said, ask
 
@@ -409,7 +414,7 @@ def explain(scan):
         lo, hi = D.interval(n, den)
         uncertain = hi >= goal
         lines += [
-            f"**Check {bn['label']} first.** {n:g} of {den:g} ({D.display_rate(n,den):g}%) against a {goal:g}% reference.",
+            f"**Check {bn['label']} first.** {n:g} of {den:g} ({_working_rate(n,den):g}%) against a {goal:g}% reference.",
             f"At this volume, reaching that reference takes {short:g} additional {OUTCOMES[bn['key']].replace('_',' ')}. Actual results can vary.",
         ]
         if uncertain:
@@ -440,7 +445,7 @@ def explain(scan):
         }.get(r["status"])
         origin = sources.get(r["funnel"], "Reported figures")
         lines.append(
-            f"• {r['label']} — {n:g}/{den:g} = {D.display_rate(n,den):g}% · {origin}"
+            f"• {r['label']} — {n:g}/{den:g} = {_working_rate(n,den):g}% · {origin}"
             + (" · " + label if label else "")
         )
     for cost in d.get("costs", []):

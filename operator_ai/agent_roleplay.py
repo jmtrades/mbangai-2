@@ -71,8 +71,32 @@ def t_roleplay(turn, sid, c, user):
         x, _red = guardrails.redact_deceptive(x)
         x = output_guard.guard(voice_style.depersonalise(x), prof, member_text=q)[0]
         return agent.unbacked_claims(x, [{"tool": "roleplay"}])
-    turn.stream(tools.persona() + SYS, (f"MEMBER'S OWN BUSINESS (facts only): {facts}\n\n" if facts else "") + (f"THE ROLE-PLAY SO FAR:\n{hist}\n\n" if hist else "")
-                + f"MEMBER NOW SAYS: {q}", FALLBACK, max_tokens=700 if scoring else 220, post=_post)
+    system = tools.persona() + SYS
+    prompt = ((f"MEMBER'S OWN BUSINESS (facts only): {facts}\n\n" if facts else "")
+              + (f"THE ROLE-PLAY SO FAR:\n{hist}\n\n" if hist else "") + f"MEMBER NOW SAYS: {q}")
+    if not scoring:
+        turn.stream(system, prompt, FALLBACK, max_tokens=220, post=_post)
+    else:
+        # Don't stream a partial score that may have to be replaced.
+        from .quoted_text import opening, balanced
+        turn.roleplay_score = True
+        score = ""
+        for cap in (1000, 1600):
+            llm._ended(None)
+            try:
+                chunks = []
+                for piece in llm.stream(system, prompt, max_tokens=cap):
+                    if getattr(turn, "halt", False):
+                        raise agent.Stopped()
+                    chunks.append(piece)
+                raw = "".join(chunks)
+                truncated = llm.cut_off()
+            except llm.LLMError:
+                break
+            score = _post(raw)
+            if not truncated and opening(raw) is None and opening(score) is None:
+                break
+        turn.say(balanced(score) or FALLBACK, pace=False)
     turn.step(sid, status="done", detail="Score" if scoring else "Prospect's reply")
     return {"tool": "roleplay", "answered": True, "final": True}
 

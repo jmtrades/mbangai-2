@@ -111,7 +111,22 @@ def transcript(text):
                 or (len(text)>200 and re.search(r"(?i)\b(?:group chat|call transcript)\b", text)))
 
 
+_PIECE = re.compile(r"\b(?:hooks?|headlines?|vsl|openers?|dms?|direct messages?|emails?|scripts?|posts?|captions?|ads?|briefs?|reviews?|audit|angles?|persona|prompts?|plan|checklist|outline|strategy|ladder|summary|recap|landing page|sales page|sequence|capacity|report|sop)\b", re.I)
+
+
+def custom_request(text):
+    text = text or ""
+    if re.search(r"\b(?:loom|outreach|cold (?:dm|email|call))\b", text, re.I) and re.search(r"\bscripts?\b", text, re.I):
+        return True
+    if not re.search(r"(?i)\b(?:write|create|draft|give|make|build|generate|review|check|audit|produce)\b", text):
+        return False
+    parts = re.split(r"(?i)\s+(?:and|plus|then|also|as well as)\s+|[+&;\n]|,\s+", text)
+    return sum(bool(_PIECE.search(p)) for p in parts) > 1 or bool(
+        re.search(r"(?i)\b(?:custom|bespoke|non.template|specific to)\b", text) and _PIECE.search(text))
+
+
 def fast(text, tid, user):
+    if custom_request(text): return None
     from . import question_gate as advice_gate
     # Library and owner analytics lookups read existing records. No build.
     conceptual = advice_gate.conceptual(text)
@@ -140,6 +155,7 @@ STRONG = {"hooks": re.compile(r"\b(?:\d+|fifty|twenty|ten)\s+(?:video\s+|ad\s+|s
 TEXT_TOOLS = ("digest", "spar", "capacity", "comment_dm", "offer_ladder", "simplify")
 def strong_text(text, tid, user):
     """Pure-text method tools (no files, no browsing) clearly asked for in the opening request: route before the computer lane sees them."""
+    if custom_request(text): return None
     try:
         t = (text or "")[:400]
         if "[Attached " in t or re.search(r"https?://", t) or _is_render(text or ""): return None
@@ -152,7 +168,7 @@ def strong_text(text, tid, user):
 def strong(text, tid, user):
     """Named method requests that should reach the method tool even when a broader role route would also match."""
     from . import question_gate
-    if question_gate.conceptual(text): return None
+    if question_gate.conceptual(text) or custom_request(text): return None
     try:
         t = (text or "")[:600]
         a = _strat_active(t, user, tid)
@@ -463,6 +479,9 @@ def t_ad_script(turn, sid, c, user):
     b = _brief(turn, c, user); t = turn.user_text or ""
     m = re.search(r"\bscript\b[^.?!\n]{0,12}\bfor\s+(?:my\s+|our\s+)?([^.?!\n,]{3,60})", t, re.I)
     if m and not b.get("topic"): b["topic"] = m.group(1).strip()
+    target = re.search(r"(?i)\b(?:for|targeting|aimed at) ([^,.?!\n]+?)\s+(?:who (?:struggle with|have|need|are)|struggling with|facing|with)\s+([^,.?!\n]+)", t)
+    if target:
+        b.update(audience=target[1], problem=target[2])
     if not (b.get("problem") or b.get("pain")) or not (b.get("audience") or b.get("who")):
         return _ask(turn, sid, "ad_script", "To make this specific rather than generic, tell me who it's for and the problem they have, e.g.\n"
                     "audience: private dental clinics\nproblem: empty chairs midweek\nmechanism: (your method, optional)\nproof: (real results, optional)")
@@ -565,6 +584,13 @@ def t_digest(turn, sid, c, user):
         try:
             from . import call_summary as _cs
             md = _cs.markdown(body, r)
+            # An attributed, exact quote is a statement by the caller.
+            # Only protect complete, safe quotes present in this transcript.
+            from . import member_face, static_review
+            source = static_review.safe_reading(body)
+            quoted = [q for q in re.findall(r'(?i)\bsaid ["“]([^"”\n]{8,500})["”]', md)
+                      if q in source and member_face.scrub(q) == q]
+            if quoted: static_review._register_lines(turn, quoted)
         except Exception: traceback.print_exc()
     did = _save(turn, user, f"{'Call' if kind == 'call' else 'Group chat'} summary", md, {"digest": {"messages": r["messages"], "actions": len(r["actions"])}})
     turn.step(sid, status="done", detail=f"{len(r['actions'])} action items"); turn.say(md)

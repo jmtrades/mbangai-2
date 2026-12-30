@@ -3,6 +3,7 @@ import * as React from "react";
 import { ASK_API, ov } from "@/lib/brand";
 import { ArrowLeft, FileText, Megaphone, Send } from "lucide-react";
 import { api, ApiError, send, type Me } from "@/lib/api";
+import { libraryQuery } from "@/lib/viewFormat";
 import { hashParams, type Deliverable } from "@/lib/ask";
 import { DeliverableDoc } from "@/components/askbar";
 import { Badge, Button, Demo, Empty, ErrorBox, PageHeader, Skeleton, useBrand } from "@/components/ui";
@@ -11,7 +12,7 @@ import { scrub } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
 
 interface Item { id: number; skill: string; title: string; request: string; created: number; stage: string; skill_title: string; ai: boolean; queued: number; practice: boolean; demo: number; versions?: { id: number; title: string; created: number; version: number }[] }
-interface Lib { items: Item[]; stages: { key: string; stage: string; title: string }[] }
+interface Lib { client_name?: string; items: Item[]; stages: { key: string; stage: string; title: string }[] }
 
 export default function Deliverables({ go }: { me: Me; go: (k: string) => void }) {
   const brand = useBrand();
@@ -25,7 +26,18 @@ export default function Deliverables({ go }: { me: Me; go: (k: string) => void }
   const [lib, setLib] = React.useState<Lib | null>(null);
   const [err, setErr] = React.useState<unknown>();
   const latest = React.useRef("");
-  const load = React.useCallback(() => { const key = `${skill}|${q}`; latest.current = key; setErr(undefined); api<Lib>(`${ASK_API}/deliverables?collapse=1&for_client=${skill ? `&skill=${skill}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`).then((r) => { if (latest.current === key) setLib(r); }, setErr); }, [skill, q]);
+  const params = React.useMemo(() => hashParams(), [hash]);
+  const query = libraryQuery(params, skill, q);
+  const client = query.get("for_client");
+  const key = query.toString();
+  const load = React.useCallback(() => {
+    latest.current = key;
+    setErr(undefined);
+    api<Lib>(ASK_API + "/deliverables?" + key).then(
+      r => { if (latest.current === key) setLib(r); },
+      error => { if (latest.current === key) setErr(error); });
+  }, [key]);
+  React.useEffect(() => setLib(null), [client]);
   React.useEffect(() => { load(); }, [load]);
   const [doc, setDoc] = React.useState<Deliverable | null>(null);
   const family = lib?.items.find(item => item.id === id || item.versions?.some(v => v.id === id));
@@ -49,6 +61,7 @@ export default function Deliverables({ go }: { me: Me; go: (k: string) => void }
     <div>
       <PageHeader eyebrow={`Made by ${brand}`} title="Deliverables" subtitle={ov("Everything it's built for you: ads, scripts, funnels, plans, reports. Open one, copy it, take it as Markdown or a PDF and go use it.", "Every ad, script, funnel, plan and report it has built. Open one to copy it, download the Markdown, or save it as a PDF.")}
         actions={<Button variant="primary" onClick={() => go("agent")}>New request</Button>} />
+      {client && <p className="mb-4">Viewing work for {lib?.client_name || client} · <a className="underline" href="#/deliverables">Clear client filter</a></p>}
       <label className="mb-4 block max-w-[420px] text-[12.5px] text-muted-foreground">Search your work
         <Input data-testid="deliverables-search" type="search" className="mt-1" value={text} onChange={(e) => setText(e.target.value)} placeholder="A title, or words from what you asked for" maxLength={120} />
       </label>

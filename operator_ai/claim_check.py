@@ -155,16 +155,22 @@ def _own_offer(n, a, b):
 
 
 _UNIT = r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)"
+from .guardrails import LIFT, ROI_PROMISE
+
 _WORD_RESULT = re.compile(
+    LIFT.pattern + "|" +
     rf"\b(?:{_UNIT}[ -]+){{1,6}}(?:k|grand|thousand|million|pounds?|quid|dollars?|euros?)\b|"
     rf"\bclient (?:{_UNIT}|\d+) (?:went from|grew|scaled|jumped|hit|now hits)\b|"
-    r"\b(?:doubled|tripled|quadrupled|\d+(?:\.\d+)?[x×]|\d+%\s+more)\s+"
+    r"\b(?:doubled|tripled|quadrupled|\d+(?:\.\d+)?\s*(?:"
+    r"(?:%|per\s*cent)\s+more|[x×]|(?:[x×]|times)\s+(?:more|as\s+(?:many|much))))\s+"
     r"(?:(?:their|my|our|his|her|your|qualified|booked|monthly|annual)\s+){0,3}"
     r"(?:revenue|sales|bookings|calls|profits?|leads|roas|returns?|income)\b", re.I)
 
 
 def _claim(n, ctx):
     """The slot a claim sentence becomes, or None. n has its existing slots removed."""
+    if ROI_PROMISE.search(n) and not _ADVICE.search(n[:ROI_PROMISE.search(n).start()]):
+        return GUARANTEE
     # Topic overlap alone (four shared words) cannot establish an outcome.
     if _WORD_RESULT.search(n):
         supplied = _norm(ctx["told"]).casefold()

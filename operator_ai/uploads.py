@@ -8,7 +8,7 @@ from . import llm, voice, upload_guard, upload_photo
 MAX_BYTES = 40 * 1024 * 1024
 MAX_TEXT = 60000
 PDF_PAGES, PDF_TEXT = 400, 240000   # B1: a deck of a hundred slides or more is read to its end; past this the member is told where reading stopped
-TEXT_EXT = {"txt", "md", "vtt", "srt", "csv", "json", "html", "htm"}
+TEXT_EXT = {"txt", "md", "markdown", "tsv", "rtf", "vtt", "srt", "csv", "json", "html", "htm"}
 IMG_EXT = {"png", "jpg", "jpeg", "webp", "gif", "heic", "heif", "avif"}
 AV_EXT = {"mp3", "wav", "m4a", "ogg", "webm", "mp4", "mov", "m4v", "aac", "mkv"}
 DOC_EXT = {"pdf", "docx"}
@@ -226,10 +226,10 @@ def save(user, name, data: bytes, content_type="", *, original=False):
         text = decode(text)
         if extra.get("pages"): extra["pages"] = [decode(p) for p in extra["pages"]]
     _refuse_known_bad(text, drop=(path,))
-    if ext == "csv":
+    if ext in ("csv", "tsv"):
         import csv
         try:
-            records = csv.reader(io.StringIO(text.lstrip("\ufeff")), strict=True)
+            records = csv.reader(io.StringIO(text.lstrip("\ufeff")), delimiter="\t" if ext=="tsv" else ",", strict=True)
             columns = len(next(records, []))
             rows = sum(1 for r in records if r)
             extra.update(rows=rows, columns=columns, label=f"CSV · {rows} rows, {columns} columns")
