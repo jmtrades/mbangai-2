@@ -83,9 +83,10 @@ def _v(b, k, dflt=""):
 
 def _assets(domain, b):
     biz, aud, out = _v(b, "business", "your business"), _v(b, "audience", "the people you help"), _v(b, "outcome", "the result they're after")
-    mech, ev, when, cta = _v(b, "mechanism", "the method"), _v(b, "event", "the free class"), _v(b, "when", "this week"), _v(b, "cta", "watch the free class")
+    mech, ev, when, cta = _v(b, "mechanism", "the method"), _v(b, "event", "the event"), _v(b, "when", "this week"), _v(b, "cta", "Learn more")
     A = []
     def add(kind, rubric, title, body, agent="studio", channel="draft", recipient="", prospect=False, client_asset=False, report=False):
+        body = re.sub(r"(?i)\b(the|a|an)\s+\1\b", r"\1", body)
         A.append(dict(kind=kind, rubric=rubric, title=title, body=body.strip(), agent=agent, channel=channel, recipient=recipient,
                       prospect=prospect, client_asset=client_asset, report=report))
     if domain == "outreach" and _member():
@@ -126,7 +127,7 @@ def _assets(domain, b):
     elif domain == "ads":
         hooks = [f"{aud.capitalize()}: {out}.", f"If {aud} keep stalling at the same point, it's rarely effort. It's the plan.", f"The {mech}: what changes in week one, step by step."]
         for i, h in enumerate(hooks, 1):
-            add("ad copy", "generic", f"Ad angle {i}", f"{h}\n\nIn the free class we walk through {mech} for {aud}: what to change first and what to stop doing. No hype, just the steps.\n\nCTA: {cta}.",
+            add("ad copy", "generic", f"Ad angle {i}", f"{h}\n\nWe walk through {mech} for {aud}: what to change first and what to stop doing. No hype, just the steps.\n\nCTA: {cta}.",
                 agent="ads_ops", channel="meta_ads_draft", recipient="ad account (not connected)", prospect=True)
         add("ad test plan", "generic", "Test plan (paused proposal)",
             f"Campaign: {biz} - {ev}\nStatus: PAUSED proposal. Nothing is created in any ad account.\nAd sets: 1 broad audience, 3 ads (angles 1-3), equal split.\n"
@@ -134,10 +135,10 @@ def _assets(domain, b):
             f"Budget and activation: left blank on purpose. Setting a budget or switching anything on is the owner's decision in the approval queue.", agent="studio", channel="internal")
     elif domain == "funnels":
         add("registration page", "registration_page", "Registration page",
-            f"# {ev}\n\nFor {aud}: {out}.\nNot for people looking for a quick fix.\n\nWhen: {when}. Free, live, about an hour.\n\nVideo: a 60-second clip from the host on why it's worth turning up live.\n\nIn this free class you'll learn:\n- the one change to make first\n- what to stop doing this week\n- how {mech} fits around your schedule\n\n"
+            f"# {ev}\n\nFor {aud}: {out}.\nNot for people looking for a quick fix.\n\nWhen: {when}. Free, live, about an hour.\n\nVideo: a 60-second clip from the host on why it's worth turning up live.\n\nWhat you'll learn:\n- the one change to make first\n- what to stop doing this week\n- how {mech} fits around your schedule\n\n"
             f"About your host: two true lines on who runs the class and why (written by the host before approval; no invented results).\n\nField: name\nField: email\nButton: Save my seat\n\nYou'll get a confirmation email and a reminder before we start.", client_asset=True)
         add("thank-you page", "thank_you_page", "Thank-you page",
-            f"# You're in. Here's what happens next.\n\n1. Add {ev} ({when}) to your calendar now.\n2. Watch this 3-minute video from the host so you arrive knowing what we'll cover.\n3. One question: what's your biggest challenge right now? Reply to the confirmation email with it and we'll answer it live.\n4. Join the free community group for the class.\n\n"
+            f"# You're in. Here's what happens next.\n\n1. Add {ev} ({when}) to your calendar now.\n2. Watch this 3-minute video from the host so you arrive knowing what we'll cover.\n3. One question: what's your biggest challenge right now? Reply to the confirmation email with it and we'll answer it live.\n4. Bring a question you want answered.\n\n"
             f"Bonus for coming live: the one-page plan we use in the class.", client_asset=True)
         add("show-up sequence", "show_up_sequence", "Show-up reminders",
             f"Right after booking (short video from the host): thanks for signing up, here's why the first 10 minutes matter.\n"
@@ -191,7 +192,7 @@ def review(asset):
     return {"score": s["score"], "pass_bar": s["pass_bar"], "rubric": s["label"], "passed": s["passed"] and not g["blocked"], "blocked": g["blocked"],
             "failing": [{"label": f.get("label"), "fix": f.get("fix"), "blocking": f.get("blocking", False)} for f in s["failing"]][:8],
             "flags": [{"rule": f["rule"], "match": f["match"]} for f in g["flags"]][:8],
-            "sources": [r["source"].get("title") for r in s["rules"] if isinstance(r.get("source"), dict) and r["source"].get("title")][:4]}
+            "sources": list(dict.fromkeys(r["source"].get("title") for r in s["rules"] if isinstance(r.get("source"), dict) and r["source"].get("title")))[:4]}
 
 @_mm.applies(kind='coaching', text='brief', kind_arg='domain')
 def run(domain, brief, by):

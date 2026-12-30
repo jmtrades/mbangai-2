@@ -12,7 +12,7 @@ REVENUE = r"(?:total )?(?:revenue|sales value|purchases? conversion value)"
 LEADS = r"(?:total )?leads"
 CLICKS = r"(?:link )?clicks"
 VIEWS = r"impressions"
-NAMES = (r"campaigns?(?: name)?", r"ad ?set(?: name)?", r"ad(?: name)?|creative(?: name)?")
+NAMES = (r"(?:ad |creative )?angle(?: name)?", r"campaigns?(?: name)?", r"ad ?set(?: name)?", r"ad(?: name)?|creative(?: name)?")
 _UNIT = rf"(?:{CODES}|[£$€])"
 TOTAL_ROW = re.compile(
     r"(?:(?:grand\s+|overall\s+)?totals?|sub[ -]?totals?|summary|average|avg\.?|mean|all campaigns)"

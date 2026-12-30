@@ -1312,8 +1312,11 @@ def step_run(rid, now=None, wait=True):
 
 def drive(rid, max_passes=50):
     """Run a goal synchronously until it is finished or waiting on the owner / a timer (tests, the chat kick-off)."""
+    until = time.monotonic() + 30
     for _ in range(max_passes):
         n = step_run(rid)
+        if not wait_idle(rid, until): break
+        _finish_if_done(rid)
         r = db.q("SELECT status FROM goal_runs WHERE id=?", (rid,), one=True)["status"]
         if r not in ("queued", "running") or (n == 0 and not ready_steps(rid)): break
     return get(rid)

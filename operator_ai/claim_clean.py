@@ -58,6 +58,8 @@ def cut(s, a, b):
     """The sentence without s[a:b]. A claim used as an adjective ("a guaranteed system") just loses the word; one at the end of the
     sentence ("a section with a guarantee.") takes the words that were only there to introduce it."""
     before, after = s[:a], s[b:]
+    if re.match(r"\s*\d", s[a:b]):
+        before = re.sub(r"\d+\s*[-–—]\s*$", "", before)
     mended = _hole(s, before, s[a:b], after)
     if mended is not None: return re.sub(r"[ \t]{2,}", " ", mended).strip()
     if re.search(r"\b(?:an?|the|our|your|my|this|their)\s*$", before, re.I): after = re.sub(r"^\s*(?:,\s*)?(?:and|or|but)\s+", " ", after)   # "a [guaranteed] and simple plan"

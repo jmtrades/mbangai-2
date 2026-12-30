@@ -37,8 +37,8 @@ def _json(topic, system, payload, raw, tokens):
         return None
 
 
-_RULES = ("Use only facts in ASK and BUSINESS. BUSINESS is background: never name a client, number, price, date, result or saving that neither of them gives. Anything the sender must add goes in "
-          "square brackets such as [first name], [date and time], [booking link]. No income, guarantee or result promises, no made-up scarcity. Keep the currency the member uses. "
+_RULES = ("Use only facts in ASK and BUSINESS. BUSINESS is background: never name a client, number, price, date, result or saving that neither of them gives. Omit unknown fields. "
+          "Never insert bracketed slots. No income, guarantee or result promises, no made-up scarcity. Keep the currency the member uses. "
           "Plain everyday words, short sentences, no hashtags unless asked, no emoji unless asked. Never mention AI, tools, software brands, lessons or where the advice comes from.")
 _SHAPE = {"email": "An email: a line '**Subject:** ...', a blank line, then the body with a greeting and a sign-off.", "subject": "A numbered list of subject lines only, each under 9 words.",
           "newsletter": "A newsletter: '**Subject:** ...', a blank line, then 150-300 words with one idea and one link or reply ask.",
@@ -65,7 +65,7 @@ def _count(ask, default):
 
 
 def _cap(s): return s[:1].upper() + s[1:]
-def _sign(f): return f["sender"] or f["business"] or "[your name]"
+def _sign(f): return f["sender"] or f["business"] or ""
 
 
 def _webinar(w, f):
@@ -76,15 +76,15 @@ def _webinar(w, f):
         xs = [f"You're invited: {topic}", f"Free live training for {who}", f"Got an hour on [day]?", f"{_cap(topic)}, live on [day]", "Save your seat for [day]", "Can you make this one?", f"What we're covering on [day]", "Quick invite before [day]", f"For {who} who want [result]", "Bring your questions on [day]"]
         return "\n".join(f"{i}. {x}" for i, x in enumerate(xs[:_count(w["ask"], 3)], 1))
     if re.search(r"\bremind", w["ask"], re.I):
-        return (f"### 1. The day before\n\n**Subject:** Tomorrow: {topic}\n\nHi [first name],\n\nJust a reminder that we're live tomorrow at [time and time zone].\n\nWe'll cover:\n- [first thing they'll learn]\n- [second thing they'll learn]\n\n"
+        return (f"### 1. The day before\n\n**Subject:** Tomorrow: {topic}\n\nJust a reminder that we're live tomorrow at [time and time zone].\n\nWe'll cover:\n- [first thing they'll learn]\n- [second thing they'll learn]\n\n"
                 f"Your link: [webinar link]\n\nPut it in your calendar now so you don't miss it.\n\n{_sign(f)}\n\n"
-                f"### 2. One hour before\n\n**Subject:** We start in an hour\n\nHi [first name],\n\nWe go live at [time]. Here's your link again: [webinar link]\n\nGrab a notebook and bring one question. I'll answer as many as I can at the end.\n\n{_sign(f)}\n\n"
-                f"### 3. Starting now\n\n**Subject:** We're live\n\nHi [first name],\n\nWe've just started. Join here: [webinar link]\n\nSee you in there,\n{_sign(f)}")
+                f"### 2. One hour before\n\n**Subject:** We start in an hour\n\nWe go live at [time]. Here's your link again: [webinar link]\n\nGrab a notebook and bring one question. I'll answer as many as I can at the end.\n\n{_sign(f)}\n\n"
+                f"### 3. Starting now\n\n**Subject:** We're live\n\nWe've just started. Join here: [webinar link]\n\nSee you in there,\n{_sign(f)}")
     if w["format"] in ("sms", "dm"):
-        return f"Hi [first name], I'm running a free live training on {topic} on [date and time]. It's for {who}. Want me to send you the link?"
+        return f"I'm running a free live training on {topic} on [date and time]. It's for {who}. Want me to send you the link?"
     if w["format"] in ("post", "caption"):
         return f"I'm going live on [date and time].\n\nThe topic: {topic}.\n\nIt's for {who}. You'll leave with:\n- [first thing they'll learn]\n- [second thing they'll learn]\n\nIt's free. Comment \"IN\" and I'll send you the link."
-    return (f"**Subject:** You're invited: {topic}\n\nHi [first name],\n\nI'm running a free live training on {topic}, and I'd like you there.\n\n**When:** [date and time]\n**Where:** online, from your laptop or phone\n\n"
+    return (f"**Subject:** You're invited: {topic}\n\nI'm running a free live training on {topic}, and I'd like you there.\n\n**When:** [date and time]\n**Where:** online, from your laptop or phone\n\n"
             f"It's for {who}. In about an hour we'll cover:\n- [first thing they'll learn]\n- [second thing they'll learn]\n- [third thing they'll learn]\n\nSave your seat here: [registration link]\n\n"
             f"Can't make it live? Reply and tell me what you'd want covered.\n\n{_sign(f)}")
 
@@ -94,14 +94,14 @@ def _followup(w, f):
     if w["format"] == "email":
         noshow = re.search(r"\bshow", w["ask"], re.I)
         ads = "\n\nThe main thing to cover is your ads: [one thing you noticed about them]. I'll show you what I'd change." if re.search(r"\bads?\b", w["ask"], re.I) else ""
-        return (f"**Subject:** {'Sorry we missed each other' if noshow else 'Still want to talk?'}\n\nHi [first name],\n\n" + ("We had a call booked for [day] and I couldn't see you on it. No problem, things come up." if noshow else
+        return (f"**Subject:** {'Sorry we missed each other' if noshow else 'Still want to talk?'}\n\n" + ("We had a call booked for [day] and I couldn't see you on it. No problem, things come up." if noshow else
                 "You got in touch about " + what + " and we didn't get a call booked in.") + ads + f"\n\nWant to find another time? Pick one here: {f['link'] or '[booking link]'}\n\nIf now isn't right, just reply \"later\" and I'll leave it there.\n\n{_sign(f)}")
-    return (f"**First message**\n\nHi [first name], it's {_sign(f)}. You asked about {what} but didn't pick a time to talk. Is it still something you want to sort out?\n\n"
-            f"**If they don't reply after two days**\n\nHi [first name], I've got a couple of times free this week for a quick chat. Would [day and time] or [day and time] suit you better? If it's not for you, just say and I'll leave it there.")
+    return (f"**First message**\n\nit's {_sign(f)}. You asked about {what} but didn't pick a time to talk. Is it still something you want to sort out?\n\n"
+            f"**If they don't reply after two days**\n\nI've got a couple of times free this week for a quick chat. Would [day and time] or [day and time] suit you better? If it's not for you, just say and I'll leave it there.")
 
 
 def _welcome(f):
-    return (f"**Subject:** Welcome to {f['business'] or '[Your Name / Company]'}\n\nHi [first name],\n\nWelcome aboard. I'm looking forward to working with you.\n\n**Your kickoff call:** [insert date/time & booking link]\n\n"
+    return (f"**Subject:** Welcome to {f['business'] or '[Your Name / Company]'}\n\nWelcome aboard. I'm looking forward to working with you.\n\n**Your kickoff call:** [insert date/time & booking link]\n\n"
             "**Before the call, please send me:**\n- [first thing you need from them]\n- [second thing you need from them]\n- Your main goal for the next 90 days, in one line\n\n"
             "**What happens next**\n1. We talk through your goal and agree the plan on the kickoff call.\n2. You get that plan in writing by [day].\n3. We start on [first piece of work].\n\n"
             f"Any questions before then, just reply to this email.\n\n{f['sender'] or f['business'] or '[Your Name / Company]'}")
@@ -221,7 +221,7 @@ def _plain(w, f):
         line = f"Quick update: {topic[0].lower() + topic[1:]}." if kind == "say" and topic else "Here's where your ads are for [dates]." if results and re.search(r"\bads?\b", topic, re.I) else f"A quick note about {topic or '[the subject]'}."
         body = ("- Spend: [amount]\n- Leads: [number], at [cost per lead] each\n- Booked calls: [number]\n- New clients: [number]\n\n**What worked:** [one line]\n**What we're changing next:** [one line]" if results else
                 "**What happens next**\n- [first thing you'll do, and when]\n- [what you need from them, if anything]")
-        return f"**Subject:** {_cap(topic) if topic and len(topic) <= 48 else 'A quick update'}\n\nHi [first name],\n\n{line}\n\n{body}\n\nAny questions, just reply here.\n\n{_sign(f)}"
+        return f"**Subject:** {_cap(topic) if topic and len(topic) <= 48 else 'A quick update'}\n\n{line}\n\n{body}\n\nAny questions, just reply here.\n\n{_sign(f)}"
     if fmt == "subject": return "\n".join(f"{i}. {x}" for i, x in enumerate([f"Quick question about {topic or '[subject]'}", f"{_cap(topic or '[subject]')}: what I'd change", "Is this still a problem?", "Two minutes on this?", "Before you decide"][:_count(ask, 3)], 1))
     who = f["buyer"]
     if not who:
@@ -230,7 +230,7 @@ def _plain(w, f):
         m = re.search(r"\bfor\s+(an?\s+[^.?!\n]{3,40}?)\s+who\s+(helps?\s+[^.?!\n]{3,80})", ask, re.I)
         first = _cap(m.group(2)) if m else f"Helping {who} {f['result'] or '[the result you help them get]'}"
         return f"{first}\n[How you do it, in 4 to 6 words]\n[One true line of proof, or leave it out]\n\nBook a call: {f['link'] or '[booking link]'}"
-    if fmt in ("dm", "sms"): return f"Hi [first name], {('quick one about ' + topic) if topic else 'quick question'}. [One line on why you're messaging them.] Is that something you're working on right now?"
+    if fmt in ("dm", "sms"): return f"{('quick one about ' + topic) if topic else 'quick question'}. [One line on why you're messaging them.] Is that something you're working on right now?"
     if fmt == "caption":
         return (f"[The one thing your reel shows, said in plain words]\n\nThe part people miss: [the common mistake].\n\nTry this instead:\n1. [first step]\n2. [second step]\n\nSave this for later, and send it to someone who needs it."
                 + ("" if topic else "\n\nTell me what the reel shows and I'll write the finished caption."))
@@ -317,7 +317,7 @@ def t_written_copy(turn, sid, c, user):
     d = _json("outreach" if c.get("format") in ("dm", "sms") else "content", "You write one finished piece of copy for a business owner and return JSON {\"text\": \"the piece, in markdown\"}. "
               + _SHAPE.get(c.get("format"), "") + " If the ask wants several, write them all. Write exactly the format asked for: an ask about ads is still that format, never an ad. " + _RULES,
               json.dumps({"ASK": c.get("ask"), "BUSINESS": {k: v for k, v in f.items() if v}, "job": {"webinar": "The webinar is not set up yet, so its topic, date, time and link are brackets unless the ask gives them.",
-                          "followup": "A message template to reuse for many leads. Use [first name], never a real name.",
+                          "followup": "A message template to reuse for many leads. Omit the greeting and any missing name.",
                           "welcome": "The first email to a new client. The kickoff time and link are [insert date/time & booking link] unless given. Never say a file is attached. Sign off with the business name, or [Your Name / Company]."}.get(c.get("job"), "")}, ensure_ascii=False), c.get("ask") or "", 1500)
     text = str((d or {}).get("text") or "").strip()
     made = bool(text) and len(text.split()) >= 5
@@ -360,8 +360,8 @@ def _look(text, what, kind, f):
     line = re.split(r"(?<=[.!?])\s", text.strip(" \""))[0].strip(" .!\"") if head else text.strip()
     core = re.sub(r"\s{2,}", " ", re.sub(r"(?i)\s+\b(?:fast|quick(?:ly)?|easy|easily|best|amazing|great|awesome|ultimate|powerful)\b", "", line) if head else line).strip(" ,.")
     low = core[:1].lower() + core[1:]
-    if kind == "email": tries = [f"Hi [first name],\n\n[One line about their exact problem.]\n\nI've got an idea that might help. Worth a 15 minute call this week?\n\n{_sign(f)}"]
-    elif kind == "dm_script": tries = ["Hi [first name], saw [something real on their profile]. Quick question: is [the problem you solve] something you're working on right now?"]
+    if kind == "email": tries = [f"[One line about their exact problem.]\n\nI've got an idea that might help. Worth a 15 minute call this week?\n\n{_sign(f)}"]
+    elif kind == "dm_script": tries = ["saw [something real on their profile]. Quick question: is [the problem you solve] something you're working on right now?"]
     elif kind == "sales_script": tries = [text.strip() + "\n\n(pause)\n\nWhat have you tried so far?\n\n(pause)\n\nAnd if nothing changes in the next six months, what does that mean for you?" if "?" in text else "What made you book this call today?"]
     elif kind == "post" and re.search(r"bio|about|tagline|slogan", what): tries = [f"I help {who} {f['result'] or '[the result, in their words]'} [how you do it].\n[One true line of proof.]\n{f['link'] and 'Book a call: ' + f['link'] or 'Book a call: [link]'}"]
     elif head and re.match(r"(?:build|make|get|create|start|book|fix|grow|find|launch|write|sell|win|fill|run|scale|stop|turn)\b", low): tries = [f"{_cap(low)} without [the part they hate most]", f"{_cap(low)} in [a time you can stand behind], for {who}", f"For {who}: {low}, one step at a time"]

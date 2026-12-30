@@ -263,10 +263,24 @@ def set_field(user, key, field, text):
     return set_fields(user, key, {field: text})
 
 
-def set_fields(user, key, fields):
+def active_facts(user):
+    """None means owner scope. An absent client must never fall back to owner data."""
+    from . import member_context
+    cid = member_context.FOR_CLIENT.get()
+    if not cid: return None
+    c = _get(_who(user), cid) if user else None
+    if not c: return {}
+    p = c["profile"]
+    fields = {k: v for k in BRIEF_FIELDS if (v := _sec(p, k))}
+    fields.update({n["field"]: n["text"] for n in p.get("notes", []) if n.get("field")})
+    fields.setdefault("business_name", c["name"])
+    return fields
+
+
+def set_fields(user, key, fields, *, fact_notes=None):
     """Validate the whole edit before changing the profile. Read under the same
     SQLite write transaction as the save so other workers cannot lose an edit."""
-    if not isinstance(fields, dict) or not fields or any(k not in BRIEF_FIELDS for k in fields):
+    if not isinstance(fields, dict) or not (fields or fact_notes) or any(k not in BRIEF_FIELDS for k in fields):
         raise ValueError(f"Pick one of: {', '.join(BRIEF_FIELDS)}.")
     o = _who(user); c = _get(o, key)
     if not c: raise KeyError(key)
@@ -278,12 +292,18 @@ def set_fields(user, key, fields):
             _audit(o, "refused_secret", f"client:{cid}:{field}", json.dumps({"len": len(text)}))
             raise ValueError("That looks like a password or key. I don't keep those in client profiles.")
         clean[field] = text
+    if any(_secret(t) for t in (fact_notes or {}).values()):
+        raise ValueError("Sensitive information cannot be saved.")
     now = time.time()
     with closing(db.conn()) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
         row = conn.execute("SELECT profile FROM client_profiles WHERE owner=? AND id=? AND status='active'", (o, cid)).fetchone()
         if not row: raise KeyError(key)
         p = json.loads(row["profile"])
+        if fact_notes:
+            p["notes"] = [n for n in p.get("notes", []) if n.get("field") not in fact_notes]
+            p["notes"].extend({"at": now, "field": k, "text": t[:600], "source": "user", "by": o}
+                              for k, t in fact_notes.items())
         for field, text in clean.items():
             sec = p.get(field) if isinstance(p.get(field), dict) else {}
             if sec.get("user") == text: continue

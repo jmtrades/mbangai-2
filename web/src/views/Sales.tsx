@@ -1,4 +1,5 @@
 import { ov } from "@/lib/brand";
+import { useRead } from "@/lib/useRead";
 import * as React from "react";
 import { api, runAgent, type Me, type RunDetail } from "@/lib/api";
 import { ago, n } from "@/lib/format";
@@ -31,13 +32,14 @@ export default function Sales({ me, go }: { me: Me; go: (k: string) => void }) {
   const [run, setRun] = React.useState<RunDetail<SalesOut> | null | undefined>(undefined);
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState<unknown>();
-  React.useEffect(() => {
-    if (!cur) return; let live = true; setRun(undefined); setErr(undefined);
-    api<{ id: number; status: string }[]>(`/api/runs?agent=sales&limit=3&subject=${encodeURIComponent(cur.name)}`)
-      .then(async (rs) => { const r = rs.find((x) => x.status === "done"); const d = r ? await api<RunDetail<SalesOut>>(`/api/runs/${r.id}`) : null; if (live) setRun(d); })
-      .catch((e) => live && setErr(e));
-    return () => { live = false; };
-  }, [cur?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const detail = useRead(async signal => {
+    if (!cur) return null;
+    const rows = await api<{id: number; status: string}[]>("/api/runs?agent=sales&limit=3&subject=" + encodeURIComponent(cur.name), undefined, undefined, signal);
+    const row = rows.find(r => r.status === "done");
+    return row ? api<RunDetail<SalesOut>>("/api/runs/" + row.id, undefined, undefined, signal) : null;
+  }, [cur?.id], !!cur);
+  React.useEffect(() => { setRun(undefined); setErr(undefined); }, [cur?.id]);
+  React.useEffect(() => { if (!detail.loading) setRun(detail.data); }, [detail.data, detail.loading]);
   const qualify = async () => {
     if (!cur) return; setBusy(true); setErr(undefined);
     try { setRun(await runAgent<SalesOut>("/api/sales/qualify", { lead_id: cur.id })); leads.reload?.(); } catch (e) { setErr(e); } finally { setBusy(false); }
@@ -54,7 +56,7 @@ export default function Sales({ me, go }: { me: Me; go: (k: string) => void }) {
               className="h-8 w-full max-w-[260px] rounded-[10px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
             <span className="text-[12px] whitespace-nowrap text-muted-foreground">{n(leads.data?.total)} {leads.data?.total === 1 ? "lead" : "leads"}</span>
           </div>
-          {leads.error !== undefined ? <div className="p-4"><ErrorBox error={leads.error} /></div> : leads.loading && !leads.data ? <div className="p-4"><Skeleton className="h-40" /></div> : !rows.length ? <div className="p-4">{!query && !leads.data?.total ? <Empty title="No leads yet" /> : <Empty title="No leads match" hint="Clear the search to see everyone." />}</div> : (
+          {leads.error !== undefined ? <div className="p-4"><ErrorBox error={leads.error} onRetry={leads.reload} /></div> : leads.loading && !leads.data ? <div className="p-4"><Skeleton className="h-40" /></div> : !rows.length ? <div className="p-4">{!query && !leads.data?.total ? <Empty title="No leads yet" /> : <Empty title="No leads match" hint="Clear the search to see everyone." />}</div> : (
             <ul className="max-h-[640px] divide-y divide-border overflow-y-auto">
               {rows.map((l) => {
                 const a = safe(l.answers);
@@ -83,7 +85,7 @@ export default function Sales({ me, go }: { me: Me; go: (k: string) => void }) {
             </Card>
           )}
           {err !== undefined && <ErrorBox error={err} />}
-          {cur && run === undefined ? <Card><Skeleton className="h-40" /></Card> : cur && run === null ? <Card><Empty title="Not run for this lead yet" hint="Run the sales agent to score it and draft a reply." /></Card> : run?.output ? <SalesView run={run} o={run.output} me={me} go={go} /> : null}
+          {cur && detail.error !== undefined ? <ErrorBox error={detail.error} onRetry={detail.reload} /> : cur && run === undefined ? <Card><Skeleton className="h-40" /></Card> : cur && run === null ? <Card><Empty title="Not run for this lead yet" hint="Run the sales agent to score it and draft a reply." /></Card> : run?.output ? <SalesView run={run} o={run.output} me={me} go={go} /> : null}
         </div>
       </div>)}
     </>

@@ -66,6 +66,10 @@ def forget(user, what=None):
     return len(cur) - len(keep)
 def context(user, limit=600, subject=None):
     from . import memory_facts
+    from .client_memory import active_facts
+    scoped = active_facts(user)
+    if scoped is not None:
+        return "; ".join(scoped.values())[:limit]
     out, n = [], 0
     rows = items(user)
     if subject:

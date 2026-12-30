@@ -15,7 +15,7 @@ _CPL = (re.compile(_MONEY + r"\s*(?:cpl\b|cost\s+per\s+lead|(?:per|a|/)\s*lead\b
         re.compile(r"\b(?:cpl|cost\s+per\s+lead)\s*(?:is|of|at|=|:|around|about|was)?\s*" + _MONEY, re.I))
 _SPEND = (re.compile(r"\b(?:spend(?:s|ing)?|budget|ad\s+spend|invest(?:ing)?|put(?:ting)?|run(?:ning)?)\b\s*(?:is|of|at|=|:|about|around|in)?\s*" + _MONEY, re.I),
           re.compile(_MONEY + r"\s*(?:(?:/|a|per)\s?(?:day|week|month|mo)\b\s*)?(?:in|on|of|for)?\s*(?:meta|facebook|instagram|google|ad|ads|paid)\b", re.I))
-_PRICE = (re.compile(r"\b(?:clos(?:e|es|ed)|each|sold|sell|priced)\s+(?:at|for)\s+" + _MONEY, re.I),
+_PRICE = (re.compile(r"\b(?:clos(?:e|es|ed)|each|sold|sell|priced)\s+(?:at|for|on)\s+" + _MONEY, re.I),
           re.compile(_MONEY + r"\s*each\b", re.I),
           re.compile(_MONEY + r"\s*(?:\w+[- ]){0,2}?(?:offer|program(?:me)?|package|product|service|course|price|deal|retainer|client\s+value|average\s+sale|coaching)\b", re.I),
           re.compile(r"\b(?:offer|price|priced|program(?:me)?|package|product|deal|charge|charging|sell(?:ing)?\s+(?:it\s+)?(?:for|at)|aov|client\s+(?:is\s+)?worth)\s*(?:is|of|at|=|:|for|price)*\s*" + _MONEY, re.I))
@@ -72,7 +72,18 @@ def numbers(text):
         out["spend"] = spend; out.setdefault("cur", m.group("cur"))
         if per: out["per"] = {"mo": "month"}.get(per.group(1).lower(), per.group(1).lower())
         t = t[:m.start("cur")] + " " * (m.end("n") - m.start("cur")) + t[m.end("n"):]
-    price, m = _money(_PRICE, t)
+    first, m = _money((re.compile(_MONEY + r"\s*up[ -]?front\b", re.I),), t)
+    if m:
+        recurring, extra = _money((re.compile(r"^\s*,?\s*(?:plus|and|\+)\s*" + _MONEY +
+                                              r"\s*(?:/|per |a )\s*mo(?:nth)?\b", re.I),), t[m.end():])
+        if extra and extra["cur"] == m["cur"]:
+            out["first_month"] = True
+            first += recurring
+        elif re.search(r"(?i)\b(?:plus|and|then)\b|\+", t[m.end():]):
+            out["complex_price"] = True
+        out["price"] = first
+        out.setdefault("cur", m["cur"])
+    price, m = _money(_PRICE, t) if not m else (None, None)
     if m: out["price"] = price; out.setdefault("cur", m.group("cur"))
     out.update(_rates(re.sub(r"\d+(?:\.\d+)?%\s+refunds?\b", "", t, flags=re.I)))
     return out
@@ -109,6 +120,8 @@ def answer(text, default_currency="$"):
     if re.search(r"\b(?:write|draft|build|create|make|generate|script|email|page|calculator)\b", text or "", re.I): return ""
     if turn_amounts.mixed(text): return turn_amounts.EXCHANGE
     f = numbers(text); per100 = not f.get("spend") and bool(f.get("cpl")) and any(f.get(k) for k in _RATE) and bool(_CUE.search(text or ""))
+    if f.get("complex_price") or ("price" not in f and re.search(r"(?i)\b(?:upfront|deposit|instalments?|retainer|payment plan)\b", text)):
+        return ""
     start = re.search(r"(?<![\w.,£$€])(\d[\d,]*)\s+(?:(?:people\s+)?(?:opt[ -]?ins?|sign[ -]?ups?|register)|registrants?)\b", text, re.I)
     if start and "book" not in f and all(k in f for k in ("show", "close", "price")):
         count = int(start[1].replace(",", ""))
@@ -142,6 +155,7 @@ def answer(text, default_currency="$"):
     if "roas" in r: head = f"Based on the numbers you gave, that works out at {got} and a ROAS of **about {r['roas']:.1f}x**."
     elif "clients" in r: head = f"Based on the numbers you gave, that works out at {got}."
     else: head = "Based on the numbers you gave, here is how far they go."
+    if f.get("first_month"): head += " Month one includes the upfront payment and the first monthly payment."
     missing = [w for k, w in (("book", "booking rate"), ("show", "show rate"), ("close", "close rate"), ("price", "offer price")) if f.get(k) is None]
     if missing: tail = "To take it further I need your " + (missing[0] if len(missing) == 1 else ", ".join(missing[:-1]) + " and " + missing[-1]) + "."
     else: tail = "You can't sign part of a client, so expect some months to land just under that and some just over. This is a projection from your figures, not a result. ROAS uses gross revenue and ad spend only."

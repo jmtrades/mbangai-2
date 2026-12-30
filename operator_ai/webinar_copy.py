@@ -7,6 +7,9 @@ _PRICE = re.compile(r"\b(?:price|cost|charge|charging|priced|fee|investment)\b\s
 _MONTH = r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
 _DAY = r"\d{1,2}(?:st|nd|rd|th)?"
 _DATE = re.compile(rf"\b(?:(?:{_DAY}\s+(?:of\s+)?{_MONTH}|{_MONTH}\s+{_DAY})(?:,?\s+\d{{4}})?|\d{{1,4}}[-/]\d{{1,2}}[-/]\d{{2,4}})\b", re.I)
+_EVENT_TIME = re.compile(
+    r"(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s+)?(" + _DATE.pattern +
+    r")(?:\s*,?\s*(?:at\s+)?\d{1,2}(?::\d\d)?\s*(?:[ap]\.?m\.?|GMT|BST|UTC)(?:\s+(?:UK|GMT|BST|UTC|EST|ET|PT))?)?", re.I)
 _RATE = re.compile(r"(?<!\w)\d+(?:[.,]\d+)?\s*(?:%|per\s*cent\b)", re.I)
 _SLOT = re.compile(r"_\(add [^)\n]+\)_|\[(?:insert\b|real deadline|price\b|your proof|booking link|bonus\b|client result)[^\]\n]*\]|(?:real (?:figure|deadline)|price) goes here\.?", re.I)
 
@@ -52,7 +55,13 @@ def clean(value, evidence, price="", mode=None):
         value = re.sub(r"\b(?:pre[- ]?)?recorded (?=training|webinar|session)", "live ", value, flags=re.I)
     elif mode == "recorded":
         value = re.sub(r"\blive (?=training|webinar|session)", "recorded ", value, flags=re.I)
-    value = _DATE.sub(lambda m: m[0] if known(m) else "date to be confirmed", value)
+    def date_label(m):
+        if not re.search(r"(?<!\w)" + re.escape(m[1]) + r"(?!\w)", evidence, re.I):
+            return "date to be confirmed"
+        return m[0] if known(m) else m[1]
+    value = _EVENT_TIME.sub(date_label, value)
+    value = re.sub(r"(?im)^.*\bwho (?:want|need|would like)s?\s+(?:date\s*:\s*)?date to be confirmed[.]?", "Date to be confirmed.", value)
+    value = re.sub(r"(?i)\bdate\s*:\s*date to be confirmed", "Date to be confirmed", value)
     def line(text):
         parts = re.split(r"(?<=[.!?])\s+", text)
         return " ".join(s for s in parts if not _SLOT.search(s) and all(known(m) for m in _RATE.finditer(s)))

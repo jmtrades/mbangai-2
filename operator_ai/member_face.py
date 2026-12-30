@@ -103,13 +103,30 @@ def assistant_text(text, *, public_subjects=(), identity=False):
     return _CHAT_VENDOR.sub(replace, whitelabel.text(text))
 
 
+def ready_copy(s):
+    """Drop empty insertion slots in finished prose, preserving link text and URLs."""
+    s = re.sub(r"(?i)\b(?:target )?(?:cpl|real (?:figure|result|deadline)|price) goes here\.?", "", s)
+    s = re.sub(r"(?i)_?\(add (?:your |the |a )?real [^)\n]{1,90}\)_?", "", s)
+    s = re.sub(r"(?im)^(?:hi|hey|hello)\s+\[(?:first )?name\]\s*[,!.]?\s*", "", s)
+    s = re.sub(r"(?i)\[(?:first name|name|your name|your offer|insert\b[^]\n]*|placeholder:[^]\n]*)\](?!\()", "", s)
+    return s
+
+
+def _legacy_labels(s):
+    s = re.sub(r"(?i)house rule \(ours, not from his sops?\)", "Built-in quality check", s)
+    s = re.sub(r"(?i)\btemplate (?:draft|copy)\b", "first draft", s)
+    s = re.sub(r"(?i)\s*on the (?:offer|programme)['’]s method\b", "", s)
+    s = re.sub(r"(?i)\b[a-z\d]{10}:\d+-\d+(?:, \d+-\d+)?\b", "", s)
+    return re.sub(r"(?i)\b(?:go\s*high\s*level|highlevel|ghl)\b", "the CRM", s)
+
+
 def scrub(text, *, own_product=False):
     """Remove the member-facing banned words. URLs and [n] source markers are left as they are."""
     if not isinstance(text, str) or not text: return text
     kept = []
     def _k(m):
         kept.append(m.group(0)); return f"\x00u{len(kept) - 1}\x00"
-    s = no_source_line(_URL.sub(_k, text))   # v6 P1-13: every path that scrubs also drops "_From your programme: <lesson>, 03:10_"
+    s = _legacy_labels(no_source_line(_URL.sub(_k, text)))   # v6 P1-13: every path that scrubs also drops "_From your programme: <lesson>, 03:10_"
     from . import source_net
     s = source_net.no_credit(s, course=False)   # "As Jeremy Haynes says, call fast" -> "Call fast": the whole credit, before a name is taken out of it
     if not own_product and _PRODUCT.search(s):
@@ -210,7 +227,7 @@ def presentation(value, *, public_subjects=(), revision_history=False, reply=Fal
     # attribution ("from the video" in generated prose is still filtered).
     if value=="Pulling the audio from the video": return value
     from . import attribution, claim_clean, clean_text
-    value = clean_text.finish(value)   # v5 P0-7/P0-8: markers, fixed footers and holes first, as whole sentences, before any word is swapped
+    value = clean_text.finish(_legacy_labels(value))   # v5 P0-7/P0-8: markers, fixed footers and holes first, as whole sentences, before any word is swapped
     from . import source_net
     value = source_net.clean(no_source_line(value), course=reply, public_subjects=public_subjects)
     value = claim_clean.strip(value)   # v6 P0-4: nor a raw "[claim removed: ...]" token or the hole it would leave
@@ -240,7 +257,7 @@ def presentation(value, *, public_subjects=(), revision_history=False, reply=Fal
     return assistant_text(attribution.no_lessons_text(s), public_subjects=public_subjects)
 
 
-_DISPLAY_FIELDS = frozenset("reading setter_script pre_call_brief followups rewrite issues criteria issue after before top_fixes diagnosis bottleneck launch_plan hook headline primary_text run_of_show notes script video_script line filename draft drafts reason recommendations feedback text message status_text label title summary hint fallback_label subtitle error detail note reason description markdown body preview feedback member_text member_message display_name title_text answer reply what needs instructions content tooltip explanation subject gist caption request instruction stage feature source confirmation delivery fix live_note".split())
+_DISPLAY_FIELDS = frozenset("earlier_sequence why purpose guidance rules timing sop_timing recommended_timing reading setter_script pre_call_brief followups rewrite issues criteria issue after before top_fixes diagnosis bottleneck launch_plan hook headline primary_text run_of_show notes script video_script line filename draft drafts reason recommendations feedback text message status_text label title summary hint fallback_label subtitle error detail note reason description markdown body preview feedback member_text member_message display_name title_text answer reply what needs instructions content tooltip explanation subject gist caption request instruction stage feature source confirmation delivery fix live_note".split())
 
 def displayed(value,key="", *, historical=False):
     """Redact generated prose only. Never translate the keys used for connectors and callbacks."""
@@ -297,7 +314,7 @@ def clean_draft(value, evidence="", *, video=False):
     if isinstance(value,list):
         return [clean_draft(v, evidence, video=video) for v in value]
     if not isinstance(value,str): return value
-    text = scrub(value)
+    text = ready_copy(scrub(value))
     text = re.sub(r"(?i)\b(?:(?:the|this|your|our|my)\s+(?:(?:online|video)\s+)?course\b(?!/|\s+(?:of|correction)\b)"
                   r"|course\s+(?:materials?|lessons?|modules?|content|curriculum|platform|author)\b)", "the material", text)
     if video:
@@ -334,6 +351,7 @@ def _legacy_field(value, key):
     if (not isinstance(value,str) or key in USER_KEYS or key in _MACHINE or key.endswith(("_id","_url","_path","_key"))
             or value.startswith(("https://","http://","data:","/","#/"))):
         return value
+    value = _legacy_labels(value)
     if _VISIBLE.search(value) or _CHAT_VENDOR.search(value) or re.search(r"[.!?,;][ \t]*;", value):
         from . import attribution
         return assistant_text(attribution.no_ref_marks(value))
@@ -347,7 +365,7 @@ def public_html(doc):
         node = match["text"]
         if not node: return match[0]
         plain = html.unescape(node)
-        clean = assistant_text(plain)
+        clean = ready_copy(assistant_text(plain))
         return node if clean == plain else html.escape(clean, quote=False)
     return re.sub(r"(?is)<!--.*?-->|<(script|style)\b[^>]*>.*?</\1\s*>|<(?:[^>\"']|\"[^\"]*\"|'[^']*')*>|(?P<text>[^<]+)",clean,doc)
 

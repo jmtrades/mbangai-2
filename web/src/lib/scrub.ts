@@ -34,7 +34,12 @@ const tidySeparators = (s: string) => s
   .replace(/(?:,[ \t]*;|;[ \t]*[,;])(?:[ \t]*[,;])*/g, ";")
   .replace(/^[ \t]*;[ \t]*/gm, "")
   .replace(/[ \t]+;/g, ";");
+export const checkLabels = (labels: string[]) => [...new Set(labels.filter(Boolean).map(label =>
+  /house rule|sops?\b|lesson|module|transcript|course|programme/i.test(label) ? "Built-in quality check" : neutral(label)).filter(Boolean))];
 export const dropInternal = (s: string) => tidySeparators(s
+  .replace(/\b[a-z\d]{10}:\d+-\d+(?:, \d+-\d+)?\b/gi, "")
+  .replace(/\s*on the offer['’]s method\b/gi, "")
+  .replace(/\btemplate (?:draft|copy)\b/gi, "first draft")
   .replace(/[ \t]*_(?:From|Related)[^_\n]*programme[^_\n]*_/gi, "")
   .replace(/[ \t]*\[(?:claim removed|cut|rewrite)\s*:[^\]\n]*\]/gi, ""));
 const plainWords = (s?: string | null) => dropInternal(s ?? "")

@@ -1,10 +1,11 @@
+import { useRead } from "@/lib/useRead";
 /* Memory (upgrade round D): one simple page for what is remembered about the member. They can read every item, edit it, delete it,
    or delete everything. "How I write for you" shows the writing rules worked out from what they have said (no emojis, keep it
    short, a tone) and which saved item each rule came from, so deleting that item removes the rule. Private to the signed-in member. */
 import * as React from "react";
 import { api, newClientId, type Me } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
-import { Button, Card, CardHeader, Demo, PageHeader } from "@/components/ui";
+import { Button, Card, CardHeader, Demo, ErrorBox, PageHeader } from "@/components/ui";
 import { Input } from "@/components/form";
 import { MemoryManager } from "@/components/AgentExtras";
 
@@ -12,22 +13,13 @@ interface Rule { rule: string; text: string; from?: number | string | null }
 const A = `${ASK_API}/agent`;
 
 export default function Memory(_: { me: Me; go: (k: string) => void }) {
-  const [rules, setRules] = React.useState<Rule[] | null>(null);
+
   const [text, setText] = React.useState("");
   const [note, setNote] = React.useState("");
   const [err, setErr] = React.useState("");
   const [tick, setTick] = React.useState(0);
-  const revision = React.useRef(0);
-  const load = React.useCallback(async () => {
-    const request = ++revision.current;
-    try {
-      const result = await api<{ rules: Rule[] }>(`${A}/memory/style`);
-      if (request === revision.current) setRules(result.rules);
-    } catch {
-      if (request === revision.current) setErr("Could not refresh your writing rules. Please try again.");
-    }
-  }, []);
-  React.useEffect(() => { void load(); }, [load]);
+  const {data: rules, error, reload: load} = useRead(async signal =>
+    (await api<{rules: Rule[]}>(A + "/memory/style", undefined, undefined, signal)).rules, []);
   const pending = React.useRef(false);
   const add = async () => {
     const t = text.trim(); if (pending.current || t.length < 3) return;
@@ -43,7 +35,7 @@ export default function Memory(_: { me: Me; go: (k: string) => void }) {
       <PageHeader title="Memory" subtitle={<>What is remembered about you and your business, so you never have to repeat yourself. Only you can see it. Edit or delete anything, at any time. <Demo className="ml-1 align-middle" /></>} />
       <Card className="mb-4">
         <CardHeader title="How I write for you" />
-        {rules === null ? <p className="text-[13px] text-muted-foreground">Loading…</p> : rules.length === 0 ? (
+        {error !== undefined ? <ErrorBox error={error} onRetry={load} /> : !rules ? <p className="text-[13px] text-muted-foreground">Loading…</p> : rules.length === 0 ? (
           <p data-testid="memory-style-empty" className="text-[13px] leading-[1.55] text-muted-foreground">No writing rules yet. Tell me once how you like things written, here or in any chat, and every deck, ad, page and reply follows it.</p>
         ) : (
           <ul data-testid="memory-style" className="grid gap-1.5 text-[13.5px]">

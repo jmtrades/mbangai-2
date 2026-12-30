@@ -3,7 +3,7 @@ from REAL owner-recorded client evidence. Rules only, no model. Three hard lines
 
 - Absent evidence is UNKNOWN. A pillar with no evidence is never counted as a pass or a fail; the star count says how many
   pillars are evidenced strong, and how many are unknown.
-- Client-fit exception (course call, 0ayitm2bhk:104-152): a slow or misaligned client is handled by REVIEWING GOALS, COMMUNICATING
+- Client-fit exception (course call, Client fit review): a slow or misaligned client is handled by REVIEWING GOALS, COMMUNICATING
   VALUE and MODELLING THE ECONOMICS first; a relationship that covers the rent is never ended before replacement revenue exists.
 - The app never terminates, renegotiates, bills or messages anyone. Every output here is a proposal for the owner; drafts go to the
   approval queue only when the owner asks, and the owner sends them. No fake case studies, no coercion, no invented numbers.
@@ -30,7 +30,7 @@ EVIDENCE = {
     "onboarding": {
         "agreement_signed": ("Signed agreement states what is done and on what terms", _true, "Method: onboarding 1"),
         "onboarding_brief_sent": ("Onboarding instructions sent after signing", _true, "Method: onboarding 2"),
-        "assets_folder_received": ("Approved images/videos/testimonials folder received", _true, "Method: onboarding 3; revised sequence esbupucpql:545-615"),
+        "assets_folder_received": ("Approved images/videos/testimonials folder received", _true, "Method: onboarding 3; revised sequence Client fit review"),
         "logins_received": ("All logins collected up front", _true, "Method: onboarding 4"),
         "admin_access_granted": ("Admin on the ad channels / business manager", _true, "Method: onboarding 5"),
         "launch_days_after_payment": ("Launched same day or the day after payment", _le(1), "Method: onboarding 9-10"),
@@ -122,7 +122,7 @@ def assess_evidence(ev):
 def assess(user, client_id):
     return {"client_id": str(client_id), **assess_evidence(evidence(user, client_id))}
 
-# ---------------------------------------------------------------- client-fit exception (0ayitm2bhk:104-152)
+# ---------------------------------------------------------------- client-fit exception (Client fit review)
 FIT_FIELDS = ("fee_monthly", "other_mrr", "owner_fixed_costs_monthly", "replacement_revenue_monthly", "goals_aligned", "believes_in_plan", "speed")
 def fit_review(ev):
     """A client is slow, misaligned or unprofitable? Review goals, communicate value, model the economics; replace before you end.
@@ -135,11 +135,11 @@ def fit_review(ev):
     elif rent_covering: exit_ok = replacement is True          # unknown replacement revenue counts as none: fail closed
     else: exit_ok = True
     steps = [
-        {"step": "review_goals", "what": "Sit down and redefine what the client actually wants; check it aligns with what you do and how fast", "basis": "0ayitm2bhk:118-124, 141-144"},
-        {"step": "communicate_value", "what": "Reframe: are you communicating the value in a way they believe?", "basis": "0ayitm2bhk:147-150"},
-        {"step": "model_economics", "what": "Do the math with them: a simple financial model of what the work returns", "basis": "0ayitm2bhk:150-152"},
+        {"step": "review_goals", "what": "Sit down and redefine what the client actually wants; check it aligns with what you do and how fast", "basis": "Client fit review"},
+        {"step": "communicate_value", "what": "Reframe: are you communicating the value in a way they believe?", "basis": "Client fit review"},
+        {"step": "model_economics", "what": "Do the math with them: a simple financial model of what the work returns", "basis": "Client fit review"},
         {"step": "replace_before_exit", "what": "If it still does not fit, replace the revenue with a better relationship FIRST; only then consider ending it",
-         "basis": "0ayitm2bhk:104-113", "allowed_now": exit_ok},
+         "basis": "Client fit review", "allowed_now": exit_ok},
     ]
     reasons = []
     if rent_covering is None: reasons.append("unknown whether this fee covers the rent: record other_mrr and owner_fixed_costs_monthly")
@@ -222,6 +222,6 @@ def queue_drafts(user, client_id, today=None):
 def onboarding_sequence():
     return {"taught_revision": ["Send the ad hooks, body bullet points and CTA, and the login list", "Client finishes the VSL and films the ads",
                                 "Client fills the shared drive with images, testimonials and trust assets", "Then the invoice, then launch within hours"],
-            "earlier_sequence": "invoice first, then wait weeks for the VSL and ads: the admitted failure in the teaching (esbupucpql:545-615), not a template",
-            "sop_timing": "everything needed collected within about an hour of charging; launch same day or day after (method: onboarding 9-10)",
+            "earlier_sequence": "The admitted failure was waiting weeks for assets after invoicing, which delayed launch.",
+            "recommended_timing": "everything needed collected within about an hour of charging; launch same day or day after",
             "status": "option to adapt to your delivery, not a mandate"}

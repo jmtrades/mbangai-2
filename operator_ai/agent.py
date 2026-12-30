@@ -1240,7 +1240,9 @@ def _att_text(meta, limit=40000, statuses=None):
 
 def _latest_deliverable(tid):
     for h in reversed(_hist(tid, 40)):
+        if h["role"] != "assistant": continue
         if h["deliverables"]: return h["deliverables"][-1]
+        if any(e.get("kind") == "site" for e in h.get("meta", {}).get("events", [])): break
     return None
 
 _PARTS = re.compile(r"\b(?:headlines?|sub-?head(?:line)?s?|buttons?|cta|forms?|fields?|testimonials?|hooks?|bullets?|guarantee|video|vsl|offer|price|opt-?in|hero|above the fold|scarcity|bonus(?:es)?|faq)\b", re.I)
@@ -1926,7 +1928,7 @@ def direct_action(text, owner=False):
     # 15 Dec next round: "check my emails" built sales copy and "check my vsl" built a new VSL script. Looking at something is not an
     # ask to make it: only a making verb builds here; a looking verb goes on to the review routes and the planner.
     if ks and _MAKE.search(t) and ks[0] in ("funnel", "vsl", "webinar", "ads", "copy", "outreach", "offer"):
-        return {"action": "tools", "say": f"On it. Building your {_say_name(mbang.BY[ks[0]]['title'])} now.",
+        return {"action": "tools", "say": f"On it. Building your {_say_name(mbang.skill_info(ks[0])['title'])} now.",
                 "calls": [{"tool": "build", "skill": ks[0], "request": raw}]}
     return None
 
@@ -2252,7 +2254,7 @@ def plan(text, tid, user):
     if FAST_BUILD.search(text or "") and len(text.split()) <= 12 and (not _latest_deliverable(tid) or _fresh_ask) and not URL.search(text):
         ks, _ = mbang.route_rules(text)
         if ks and not (owner and LEADS_INTENT.search(text)):
-            names = " and ".join(_say_name(mbang.BY[k]["title"]) for k in ks[:2])
+            names = " and ".join(_say_name(mbang.skill_info(k)["title"]) for k in ks[:2])
             _asked = _asked_name(text)
             if _asked: names = _asked   # t980u: "3 DM openers" is announced as DM openers, not as "client acquisition and outreach plan"
             if re.search(r"\bobjections?\b", text or "", re.I) and re.search(r"\b(?:sheet|handling|handle|responses?|answers?|cheat)\b", text or "", re.I): names = "objection handling sheet"   # t980u: the opener names what was asked for
@@ -2620,7 +2622,7 @@ def t_build(turn, sid, c, user):
     if member_context.FOR_CLIENT.get() and c.get("client_id") and member_context.FOR_CLIENT.get() != c["client_id"]:
         turn.say("The brief names a different client from the one selected. Choose the intended client before continuing.")
         return {"tool": "build", "final": True, "deliverables": [], "ids": []}
-    sk = c["skill"]; title = mbang.BY[sk]["title"]
+    sk = c["skill"]; title = mbang.skill_info(sk)["title"]
     req = scrub(str(c.get("request") or "").strip())[:1900] or turn.user_text
     if offer_scope.CURRENT.get():
         req = scrub(turn.user_text)[:1900]
@@ -3582,6 +3584,10 @@ def t_coach(turn, sid, c, user):
         return {"tool": "coach", "answered": False, "final": True}
     offer = _build_offer(q) if not getattr(turn,"reply_preferences",{}).get("inline") and not write_ask.short_ask(q) and ans and not c.get("diagnostic") and not getattr(turn, "corrected", False) else None   # capmap: "how do I set up X?" coaches, then offers to build X now; "yes"/"do it" builds it
     if offer: ans = ans.rstrip() + "\n\n" + offer["text"]
+    from . import claim_check, member_data_guard, coach_fix as _coach_evidence
+    masked, restore = member_data_guard.mask_image(ans)
+    checked, _ = claim_check.check(masked, member_text=_coach_evidence._member_text(turn), mode="chat", money=False)
+    ans = restore(checked) or "I can help with the approach. Share your verified figures to make it specific."
     from . import coach_fix as _cfx; ans, cites = _cfx.before_say(turn, ans, cites, user)   # audit 596 item 18: course USD figures labelled; a sources card only with an inline [S#]
     turn.say(ans)
     if cites: turn.emit({"t": "card", "kind": "sources", "items": cites, "covered": out.get("covered")})
@@ -4085,15 +4091,10 @@ def _review_call_link(turn, sid, c, user, link):
                     "End with 3 next actions for the rep." + ("" if deep else " The AI full review was unavailable; the scores are rules-only keyword evidence.")}
 
 def _edit_has_target(c, tid, user):
-    """C-3: True when an "edit" call has something to change: a piece made in this chat, the piece it names, or the member's latest of
-    the named kind. The planner's "Editing the ..." line is only said when this is true."""
-    try:
-        if _latest_deliverable(tid): return True
-        if c.get("target") and _dl(int(c["target"]), _ownf(user)): return True
-        sk = c.get("skill") if c.get("skill") in mbang.BY else None
-        if sk: return True   # no piece of that kind yet -> t_edit builds it with the instruction, which is real work to announce
-    except Exception: pass
-    return False
+    """Announce an edit only when this thread has an eligible draft."""
+    target = _latest_deliverable(tid)
+    return bool(target and (not c.get("skill") or target.get("skill") == c["skill"]))
+
 
 EDIT_INCOME = re.compile(r"[$£€]\s?\d[\d,.]*\s*k?\s*(?:/\s?(?:mo|month|yr|year|wk|week)\b|(?:per|a|an)\s+(?:month|year|week)\b|mrr\b)|\b(?:to|hit|hitting|reach|reaching|making|earn|earning|add|adding)\s+[$£€]\s?\d[\d,.]*\s*k?\b|\b(?:six|seven)[\s-]figures?\b", re.I)
 UNDO_RX = re.compile(r"^\s*(?:please\s+)?(?:undo(?:\s+(?:that|it|this|the\s+last\s+(?:edit|change)))?|revert(?:\s+(?:that|it|this))?|go\s+back(?:\s+to\s+the\s+(?:previous|last|old|original)\s+(?:one|version))?|put\s+it\s+back|change\s+it\s+back)\s*(?:please)?[.!]*\s*$", re.I)
@@ -4161,15 +4162,14 @@ def _undo_edit(turn, sid, d, user):
 
 
 def t_edit(turn, sid, c, user):
-    """Customise an existing piece by instruction: the latest one in this chat, else the member's latest of the named kind (any chat).
-    A targeted edit when it can be placed, otherwise a full new version with the instruction. Every result is a new version; the original stays."""
-    d0 = _latest_deliverable(turn.tid); sk = c.get("skill") if c.get("skill") in mbang.BY else None
-    if c.get("target"):   # audit 596beae5 item 4: a follow-up names which piece of this chat it means ("the second one"): thread_followups.route
-        try: d0 = _dl(int(c["target"]), _ownf(user)) or d0
-        except Exception: pass
-    if sk and (not d0 or d0.get("skill") != sk):
-        its = mbang.deliverables(_ownf(user) or user["username"], sk, limit=1); d0 = its[0] if its else None
-        if not d0: return t_build(turn, sid, {"skill": sk, "request": c.get("instruction") or turn.user_text}, user)   # nothing to change yet: build it with the instruction
+    """Only edit a piece from the latest group in this chat."""
+    d0 = _latest_deliverable(turn.tid)
+    if d0 and c.get("target"):
+        group = next((h["deliverables"] for h in reversed(_hist(turn.tid, 40))
+                      if h["role"] == "assistant" and h["deliverables"]), [])
+        d0 = next((item for item in group if str(item["id"]) == str(c["target"])), None)
+    if d0 and c.get("skill") and c["skill"] != d0.get("skill"):
+        d0 = None
     if not d0:
         # round on 53d72055, C-3: the model planner picked "edit" although this chat has no piece. If the chat's last artefact is of
         # another kind (a scaling plan, an assistant, an ad creative) its own edit tool takes it; otherwise there is nothing to edit and
@@ -4376,7 +4376,7 @@ def _sync_site(turn, user, d, instr):
     except Exception: s = None
     if not s: return ""
     m = sites._meta(s["slug"]); ids = {d.get("id"), (d.get("meta") or {}).get("root"), (d.get("meta") or {}).get("edited_from"), (d.get("meta") or {}).get("parent")}
-    if m.get("deliverable_id") not in ids and m.get("thread_id") != turn.tid: return ""
+    if m.get("deliverable_id") not in (ids - {None}) or m.get("thread_id") != turn.tid: return ""
     done = []
     nm = RENAME_RX.search(instr or "")
     if nm:
@@ -4880,7 +4880,7 @@ LABELS = {"written_copy": "Writing", "rebuild_deck": "Your slide deck", "mini_ap
 def _launch_title(c):
     if c.get("tool") == "launch_vsl": return "VSL funnel (hosted)"
     if c.get("tool") == "launch_webinar": return "Webinar funnel (hosted)"
-    try: return mbang.BY[c["skill"]]["title"]
+    try: return mbang.skill_info(c["skill"])["title"]
     except Exception: return LABELS.get(c.get("tool"), "Build")
 
 def _launch_offer_name(c, user):
@@ -5261,8 +5261,14 @@ def _run_turn(tid, mid, user, text):
     except Exception: pass
     raw = getattr(turn, "raw_text", None) or text
     from . import attached_creative, static_review
-    if static_review.register_images(turn, user, raw):
+    from . import brief_doc as _doc_read
+    if _doc_read.quote_file(turn,user,raw) or static_review.register_images(turn, user, raw):
         return turn.finish()
+    if tid and not getattr(turn, "atts", None) and re.fullmatch(r"\s*\?+\s*", raw):
+        recent = _prior_turns(tid, 3)
+        if any(h["role"] == "user" and re.fullmatch(r"(?i)\s*(?:help|hello|hi|\?+)[!? ]*",h["text"]) for h in recent):
+            turn.say("Which part would you like me to explain? You can paste a line here or tell me what you’re trying to do.")
+            return turn.finish()
     previous = None
     photo_reply = False
     try:
@@ -5408,7 +5414,7 @@ def _run_turn(tid, mid, user, text):
                 if reply:
                     turn.say(reply, pace=False)
                     return turn.finish()
-                if not cid and not member_context.PRIVATE_TURN.get() and facts.compound_recall(text):
+                if not member_context.PRIVATE_TURN.get() and facts.compound_recall(text):
                     from . import agent_general
                     agent_general.t_answer(turn, 1, {}, user)
                     return turn.finish()
@@ -5524,6 +5530,13 @@ def _run_turn(tid, mid, user, text):
                 if _r6 and not _r6.get("final"): _wrap(turn, [_r6])
                 return turn.finish()
         if static_review.handle(turn, user): return turn.finish()
+        if not getattr(turn, "att_kinds", None) and (llm.available() or llm._proxied()):
+            from . import thread_followups as _tf, agent_methodlab as _lab_router
+            prior = _prior_turns(tid, 2) if tid else []
+            last = prior[-1] if prior and prior[-1]["role"]=="assistant" else None
+            if _tf.inline_edit(raw, last) or (not request_scope.purpose(raw) and _lab_router.custom_request(raw) and re.search(r"(?i)\b(?:loom|outreach|dm|dms|openers?|hooks?)\b", raw)):
+                request_scope.answer(turn,"inline copy",user)
+                return turn.finish()
         task = request_scope.purpose(text if getattr(turn, "corrected", False) else raw)
         if task and not getattr(turn, "att_kinds", None) and (
                 task in ("constrained", "sequence draft", "sequence edit") or llm.available() or llm._proxied()):
@@ -5625,7 +5638,7 @@ def _run_turn(tid, mid, user, text):
             from . import state_answers as _sta   # (no model, no library, no [S#])
             if not getattr(turn, "att_kinds", None) and _sta.turn(turn, text, user, tid): return turn.finish()
         except Exception: traceback.print_exc()
-        if not getattr(turn, "att_kinds", None) and _iq.MODEL_Q.search(_idq) and _iq.is_identity(_idq):
+        if not getattr(turn, "lead", "") and not getattr(turn, "att_kinds", None) and _iq.MODEL_Q.search(_idq) and _iq.is_identity(_idq):
             turn.emit({"t": "plan", "how": "identity", "tools": []}); turn.say(_iq.answer()); return turn.finish()   # C-10 / N-1: free, no model
         from . import operator_brain as _obq, lead_lookup as _ll596
         try:   # 15 Dec round: "I need more sales" states an outcome: goal setup takes it (plan() below), not the general plan or the area question
@@ -5654,7 +5667,7 @@ def _run_turn(tid, mid, user, text):
             return turn.finish()
         from . import reply_fixes as _rfx   # audit 596beae5 items 12 and 35: app name / platform / teacher from config, "what did you make today" from app state (free, no model)
         if not getattr(turn, "att_kinds", None) and _rfx.early(turn, _idq, user, tid): return turn.finish()
-        if turn.evidence.identity and (voice_style.is_identity_question(_idq) or WHO_ARE_YOU.search(_idq)):
+        if not getattr(turn, "lead", "") and turn.evidence.identity and (voice_style.is_identity_question(_idq) or WHO_ARE_YOU.search(_idq)):
             # addendum s.1: honest and method-based, never "exactly how he would"
             if programme() and disclosure_for(user) == voice_style.MEMBER_IDENTITY: turn.say(voice_style.identity_answer().replace(voice_style.PROGRAMME_DISCLOSURE, voice_style.MEMBER_IDENTITY)); return turn.finish()   # B9
             turn.say(voice_style.identity_answer() if programme() else disclosure() + " Nothing I write goes out without your approval. What do you want built first?"); return turn.finish()
@@ -6034,9 +6047,10 @@ def _attachment_plan(turn):
         return {"action": "tools", "calls": [{"tool": "review_work"}], "say": ""}, "attachment"
     if agent_video.wants_cut(turn): return {"action": "tools", "calls": [{"tool": "video_ads"}], "say": ""}, "attachment"
     t = turn.raw_text or ""
-    docs = any(a.get("ext") in ("png","jpg","jpeg","heic","webp","pdf","docx","csv") or a.get("kind")=="image" for a in turn.atts)
+    docs = any(a.get("ext") in ("txt","md","markdown","rtf","tsv","json","html","htm","png","jpg","jpeg","heic","webp","pdf","docx","csv") or a.get("kind")=="image" for a in turn.atts)
     from . import intent_gate
-    if docs and intent_gate.inline(t):
+    if docs and (intent_gate.inline(t) or (re.search(r"(?i)\b(?:what does|summari[sz]e|quote|verbatim|read)\b", t)
+            and not re.search(r"(?i)\b(?:do what|follow|carry out|implement|execute|review|critique|score|audit|instructions)\b", t))):
         return {"action":"tools","calls":[{"tool":"answer","scope":"attachment"}]}, "file_question"
     if docs and not re.search(r"\b(?:review|score|audit|critique)\b.{0,35}\b(?:call|funnel|landing page|sales page)\b|\b(?:brief|run code|python|computer)\b", t, re.I):
         return {"action":"tools","calls":[{"tool":"answer","scope":"attachment"}]}, "file_question"
@@ -6052,7 +6066,9 @@ def _attachment_plan(turn):
     speakers = 0 if docs else len(re.findall(r"(?m)^\s*(?:\[?[\d:]+\]?\s*)?[A-Z][\w .'-]{0,30}:\s", turn.user_text or ""))
     if any(k in ("recording", "transcript") for k in kinds) or (re.search(r"\b(?:review|score|analyse|analyze)\b.{0,30}\bcall\b", t, re.I) and "image" not in kinds) or speakers >= 6:
         return {"action": "tools", "calls": [{"tool": "review_call"}], "say": ""}, "attachment"
-    return {"action": "tools", "calls": [{"tool": "review_work"}], "say": ""}, "attachment"
+    if re.search(r"(?i)\b(?:review|score|audit|critique|feedback|grade)\b", t):
+        return {"action": "tools", "calls": [{"tool": "review_work"}], "say": ""}, "attachment"
+    return {"action":"tools","calls":[{"tool":"answer","scope":"attachment"}]}, "file_question"
 
 AGREED = re.compile(r"\bwhat (?:did )?(?:we|i) (?:agreed?|committed|commit|promised?|said (?:i'?d|i would|i'?ll))\b|\bmy commitments\b|\bwhat (?:am|was) i (?:meant|supposed) to (?:do|be doing)\b", re.I)
 _ASK_OFFER = re.compile(r"\b(?:my|the) offer\b", re.I); _ASK_PRICE = re.compile(r"\bprice\b|\bhow much\b", re.I); _ASK_ICP = re.compile(r"\bideal client\b|\bwho (?:i|we) (?:serve|sell to)\b|\bmy audience\b", re.I)
@@ -6603,7 +6619,7 @@ def list_threads(user, q="", project=None, show_test=False, client_id=None):
     q = re.sub(r"[%_]", " ", (q or "").strip())[:80]
     if q: sql += " AND (title LIKE ? OR id IN (SELECT thread_id FROM messages WHERE text LIKE ?))"; a += [f"%{q}%", f"%{q}%"]
     sql += " AND (title NOT IN ('New chat','') OR updated > ? OR id IN (SELECT thread_id FROM messages))"; a.append(time.time() - 600)
-    rows = db.q(sql + " ORDER BY updated DESC LIMIT 200", a)
+    rows = db.q(sql + " ORDER BY updated DESC" + ("" if q or client_id else " LIMIT 200"), a)
     from . import sample_scope; _hid = sample_scope.hidden("thread")
     rows = threads.scoped(rows, client_id)
     if _hid: rows = [r for r in rows if str(r["id"]) not in _hid]

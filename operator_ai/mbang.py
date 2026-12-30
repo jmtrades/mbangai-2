@@ -305,6 +305,9 @@ def _context(subject):
         return _mc.get(subject, "chat")["block"]
     if _mc.FOR_CLIENT.get():   # P9 #15: building for one of the member's clients: the CLIENT's facts, the member only as the provider
         try:
+            from .roles.core import explicit_brief
+            if explicit_brief(_mc.current_message()):
+                return "Use this request only, including its offer, audience, duration and pricing: " + _mc.current_message()[:3000]
             cx = _mc.get(subject, "chat")
             return (f"BUILDING FOR THE MEMBER'S CLIENT {cx['client']['name']} (the member runs this for them as a service; write as and for the client, "
                     f"never mention the member's own offer, audience or results): " + cx["block"].replace("\n", "; "))[:3000]
@@ -418,7 +421,7 @@ def _prompt(skill, extra):
             "GROUNDING: anything taken from the SOURCES gets its [S#] at the end of the line. Anything the sources do not cover goes ONLY in "
             "\"best_practice\", which is general best practice: never attribute it to the lessons, the programme, 'he' or MBang, and no [S#] there. "
             "Never invent results, testimonials, income claims, guarantees of outcome, client names or statistics; figures in the sources are the "
-            "speaker's illustrations, so label them that way if used. Copy the student will send uses placeholders like [first name], [result] "
+            "speaker's illustrations, so label them that way if used. Omit missing details in finished copy "
             "instead of made-up proof. A personal story the member has NOT told you is never invented: write [your story here: …] with a one-line prompt for what to put there. No fake scarcity or false urgency (no 'spots are limited', 'only N left', countdowns, 'last chance', 'doors close') unless the user stated a real "
             "cap or deadline; use a [real deadline] placeholder instead. "
             "Never say software already does something (automatic tracking, a live dashboard, an integration, automated payouts) unless the user said they have it: "
@@ -805,8 +808,10 @@ def _ad_safe(t, allow_guarantee=False):
     from .inhouse_ad import _CLAIMS
     from . import story_guard as _sg
     t = _sg.scrub_stories(t)   # gp7
-    bad = lambda x: bool(_CLAIMS.search(x) or (not allow_guarantee and AD_GUAR.search(x)))
-    note = "(add your real result)"
+    from . import guardrails
+    bad = lambda x: bool(_CLAIMS.search(x) or guardrails.LIFT.search(x) or guardrails.ROI_PROMISE.search(x)
+                         or (not allow_guarantee and AD_GUAR.search(x)))
+    note = "Use verified details."
     out = []
     for line in (t or "").split("\n"):
         if not line.strip() or line.lstrip().startswith("#") or not bad(line): out.append(line); continue
@@ -880,7 +885,7 @@ def ad_guard(original, cleaned, allow_guarantee=False):
             return bool(keep) and (allow_guarantee or not all(promise(p) for p in keep))
         _GW = re.compile(r"money[- ]back|guarantee|risk[- ]free", re.I)
         def hold_claims(x):   # a restored sentence: each comma part that carries a claim the ad policy cuts becomes one fill-in note
-            note = "(add your real result)"
+            note = "Use verified details."
             parts = re.split(r"(,\s+)", x)
             for i in range(0, len(parts), 2):
                 bare = re.sub(r"\[[^\]\n]*\]", "", parts[i])
@@ -890,7 +895,7 @@ def ad_guard(original, cleaned, allow_guarantee=False):
             out = "".join(parts)
             # Keep a surviving safety clause as a sentence, without a fill-in
             # before it. A completely removed line still needs one plain prompt.
-            return re.sub(r"(?:\(add your real result\),\s+)+([a-z])",
+            return re.sub(r"(?:Use verified details\.,\s+)+([a-z])",
                           lambda m: m[1].upper(), out)
         out = _mg.preserve_final(original or "", cleaned or "", hold=True, rescrub=hold_claims, only=only)
         return honour(out)
@@ -1075,11 +1080,11 @@ def member_plain(md):
     return re.sub(r"\n{3,}", "\n\n", out)
 
 def template_footer(md):
-    return md.replace("AI-generated draft by MBang AI.", "Template draft.")
+    return md.replace("AI-generated draft by MBang AI.", "Initial draft.")
 
 
 def render(skill, d, ev, ai, allow_guarantee=False):
-    md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · {BYLINE if not tenancy.is_client() else 'built by MBang AI'}_", ""]
+    md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · {'built by MBang AI'}_", ""]
     script_first = skill["key"] == "vsl"   # a VSL opens on the spoken hook; the summary is a note after the script
     if d.get("summary") and not script_first: md += [_clean(_md_text(d["summary"]), ev), ""]
     secs = [s for s in (d.get("sections") or []) if isinstance(s, dict)]
@@ -1348,12 +1353,12 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
     r = Run("mbang_ai", (lambda c: c if len(c) <= 72 else c[:71].rsplit(" ", 1)[0] + "…")(_shown_ask), {"request": _shown_ask}, subject=user.get("username", ""))
     if _started: _started(r.id)
     r.plan(["Understand the request and pick the right skills"])
-    if skills: ks, how = [k for k in skills if k in BY][:4] or ["offer"], "chosen"
+    if skills: ks, how = [k for k in skills if k in BY or k in EXTRA_SKILLS][:4] or ["offer"], "chosen"
     else: ks, how = r.tool("route_request", {"request": text[:200]}, lambda: route(text), plan_idx=0, summarize=lambda o: {"skills": o[0], "how": o[1]})
     if skills: r.mark(0, "done")
     plan = ["Understand the request and pick the right skills"]
     for k in ks:
-        sk = BY[k]; plan += [f"{sk['title']}: pull the playbook (SOPs + lessons)", f"{sk['title']}: write the deliverable"]
+        sk = skill_info(k); plan += [f"{sk['title']}: pull the playbook (SOPs + lessons)", f"{sk['title']}: write the deliverable"]
         if k in showwork.SKILLS: plan += [f"{sk['title']}: research the client and market", f"{sk['title']}: pick the angle"]
         if k == "media_buying" and not re.search(r"\bgoogle ads?\b", text, re.I): plan.append("Media buying: build a PRACTICE campaign (paused, practice account)")
         if sk.get("outbound"): plan.append(f"{sk['title']}: queue outward messages for your approval")
@@ -1370,7 +1375,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
     pbx = capmap.guidance(pb) if pb else ""
     results, i = [], 1
     for k in ks:
-        sk = BY[k]
+        sk = skill_info(k)
         _hide_titles = tenancy.is_client() or str(user.get("role") or "") == "student"
         ev = r.tool("search_playbook", {"skill": k, "sops": sk["sops"][:4]}, lambda sk=sk: ground(sk, text, ctx_line), plan_idx=i,
                     summarize=lambda e, hide=_hide_titles: ({"passages": len(e)} if hide else [f"{x['ref']} {x.get('method') or x['title']}" for x in e])); i += 1
@@ -1666,6 +1671,13 @@ def _build_real(text, user, results, ids, r):
 
 # Older saved docs carried a visible "not covered" disclaimer; provenance is metadata now, so it is relabelled on read.
 _LEGACY_BP = re.compile(r"##\s*Not from the lessons\s*[—-]\s*best practice\s*\n+(?:_[^_\n]*(?:don't|do not) cover[^_\n]*_\s*\n+)?")
+def skill_info(key):
+    descriptor = BY.get(key) or EXTRA_SKILLS.get(key) or {}
+    title = descriptor.get("title") or "Document"
+    return {"key": key, "title": title, "stage": title, "queries": [], "sops": [], "lessons": [],
+            "sections": ["Draft"], "makes": title, **descriptor}
+
+
 EXTRA_SKILLS = {"playbook": {"title": "Playbook", "stage": "Playbook"}}   # capmap-v1: non-builder course playbooks (capmap.run)
 # LB-13 (F-29): a card never shows a raw skill id ("METHOD_LAB", "operator_draft"); method-lab outputs are named by what they are
 _ML_TITLE = {"hooks": "Hooks", "headlines": "Headlines", "headline_score": "Headline score", "ad_check": "Ad check", "market_stage": "Market stage",
@@ -1877,7 +1889,7 @@ def revise(did, instruction, user, mode="edit", _started=None):
     instr = _scrub(str(instruction or "").strip())[:800]
     mode = mode if mode in MODES else "edit"
     if not instr and mode == "edit": raise ValueError("Tell me what to change, e.g. 'make the offer section more direct'.")
-    sk = BY[d["skill"]]
+    sk = skill_info(d["skill"])
     if mode in ("rewrite", "method"):
         prev = re.sub(r"\n## Sources.*", "", d.get("markdown") or "", flags=re.S)[:1400]
         base = clean_request(d.get("request") or sk["title"])[:500]

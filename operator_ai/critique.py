@@ -16,7 +16,7 @@ PASS_BAR = 80
 
 def cite(file, line, quote, title):
     return {"file": file, "line": line, "quote": quote, "title": title}
-HOUSE = {"file": None, "line": None, "quote": None, "title": "house rule (ours, not from his SOPs)"}
+HOUSE = {"file": None, "line": None, "quote": None, "title": "Built-in quality check"}
 SR = "Show Rate & Connection Rate guide (signed)"; CVP = "Perfect Cold Video Pitch (signed)"; VSL = "Mastering VSLs (signed)"
 SELFISH = [r"following up on my last message", r"\bfollowing up\b", r"\b(?:jump|hop|get)\s+on\s+a\s+(?:quick\s+)?(?:call|chat|zoom)\b", r"\bquick\s+(?:call|chat|zoom)\b", r"\b\d+\s?min(?:ute)?s? free\b",
            r"haven'?t heard (?:back )?from you", r"are you still interested", r"just checking in", r"\bbumping (?:this|my)\b"]

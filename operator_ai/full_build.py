@@ -101,7 +101,7 @@ def pin_webinar_offer(spine, ctx_line, request):
     invented = str(spine.get("offer_name") or "").strip()
     blob = f"{request or ''} {ctx_line or ''}".lower()
     if invented and invented.lower() not in blob:
-        spine["offer_name"] = "[your offer]"
+        spine["offer_name"] = "your offer"
     return spine
 
 def _w_spine(request, ctx_line, ev):

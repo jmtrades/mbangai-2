@@ -1,4 +1,5 @@
-import { refreshFailed } from "@/components/ActionNotice";
+
+import { useRead } from "@/lib/useRead";
 /* Goals: every goal, planned or run by a team, in one list. For a team run:  each agent on its team, the job it has, its live status and what it produced.
    Polls while a run is active. Outward steps only ever land in the approval queue; booking invites are approval-gated too. */
 import * as React from "react";
@@ -123,10 +124,10 @@ const RUN_STATUS: Record<string, string> = { waiting_approval: "Needs your appro
 const fromHash = () => { const q = new URLSearchParams(location.hash.split("?")[1] ?? ""); const g = q.get("goal"), r = q.get("run"); return g ? `goal:${g}` : r ? `run:${r}` : ""; };
 
 function RunDetail({ id, reload, onArchived }: { id: string; reload: () => void; onArchived: () => void }) {
-  const [run, setRun] = React.useState<Run | null>(null); const [busy, setBusy] = React.useState(false); const [note, setNote] = React.useState("");
-  const one = React.useCallback(() => { api<Run>(`${G}/${id}`).then(setRun).catch(() => refreshFailed("Could not check the goal status. Refresh to try again.")); }, [id]);
-  React.useEffect(() => { one(); }, [one]);
-  React.useEffect(() => { if (run && !ACTIVE.has(run.status)) return; const t = setInterval(() => { one(); reload(); }, 4000); return () => clearInterval(t); }, [run?.status, one, reload]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const [busy, setBusy] = React.useState(false); const [note, setNote] = React.useState("");
+  const {data: run, loading, error, reload: one} = useRead(signal => api<Run>(G + "/" + id, undefined, undefined, signal), [id]);
+  React.useEffect(() => { if (!run || loading || !ACTIVE.has(run.status)) return; const t = setInterval(() => { one(); reload(); }, 4000); return () => clearInterval(t); }, [run?.status, one, reload, loading]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (error !== undefined) return <ErrorBox error={error} onRetry={one} />;
   if (!run) return <p className="text-[13px] text-muted-foreground"><Loader2 size={13} className="inline animate-spin" /> Loading…</p>;
   const archive = () => { setBusy(true); setNote(""); api(`${G}/${id}/archive`, {}).then(onArchived).catch((e) => { setNote(msg(e)); setBusy(false); }); };
   return <>

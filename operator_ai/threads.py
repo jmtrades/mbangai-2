@@ -95,6 +95,8 @@ def get(tid, user):
 def scoped(rows, client_id=None):
     """Any client history makes a title private to that client, even after removal."""
     if not rows: return []
+    if len(rows) > 500:
+        return [r for i in range(0, len(rows), 500) for r in scoped(rows[i:i+500], client_id)]
     ids = [r["id"] for r in rows]
     marks = ",".join("?" for _ in ids)
     scopes = {}
@@ -116,7 +118,7 @@ def list_threads(user, project=None, q=""):
     sql += " AND (id IN (SELECT thread_id FROM messages) OR updated > ?)"; a.append(time.time() - 600)
     sql += " AND COALESCE(test,0)=0"   # QA audit D15: the same rule as the main chat list (agent.list_threads): test/sweep chats are never listed
     from . import workers as _wk
-    return [r for r in scoped(db.q(sql + " ORDER BY updated DESC LIMIT 200", a)) if not _wk.is_test_row(r["title"])]
+    return [r for r in scoped(db.q(sql + " ORDER BY updated DESC" + ("" if q else " LIMIT 200"), a)) if not _wk.is_test_row(r["title"])]
 
 def add_message(tid, role, text, run_id=None, meta=None):
     mid = db.x("INSERT INTO messages(thread_id,role,text,run_id,meta,created) VALUES(?,?,?,?,?,?)", (tid, role, scrub(text or "")[:20000], run_id, json.dumps(meta or {}, default=str), time.time()))

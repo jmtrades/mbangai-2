@@ -28,8 +28,13 @@ _CLAIMS = re.compile(r"(\$|£|€)\s?\d[\d,.]*\s*[kKmM]?(\s*(-|–|to)\s*(\$|£|
 _NAMES = re.compile(r"\b(m-?bang|haynes|fladlien|devin)\b", re.I)
 _SWEAR = re.compile(r"\b(bull)?sh[i1]t\w*|\bf[u*]ck\w*|\bcrap\b|\bdamn\b|\bbollocks\b|\b(half-)?arse[ds]?\b", re.I)
 
-def clean(s, n=200):
-    s = _SWEAR.sub("", _NAMES.sub("", _CLAIMS.sub("", str(s or ""))))
+def clean(s, n=200, *, price=""):
+    from . import told_numbers, guardrails
+    s = told_numbers.spoken_prices(str(s or ""), str(price or ""))
+    def approved(m):
+        return m[0] if m[1] and re.search(re.escape(m[0].strip()) + r"(?!\d)", str(price or ""), re.I) else ""
+    s = _SWEAR.sub("", _NAMES.sub("", _CLAIMS.sub(approved, s)))
+    s = guardrails.ROI_PROMISE.sub("", guardrails.LIFT.sub("", s))
     s = re.sub(r"\b(No|no)\s*([.!?]|$)", "", s)
     s = re.sub(r"\s+", " ", s).strip(" -–,.;:") if s else ""
     if len(s) > n: s = (s[:n + 1].rsplit(" ", 1)[0] if " " in s[:n + 1] else s[:n]).rstrip(" -–,;:")   # cut at a word, never mid-word
@@ -37,6 +42,8 @@ def clean(s, n=200):
     if s.count("“") != s.count("”"): s = s.replace("“", "").replace("”", "")
     if s.count('"') % 2: s = s.replace('"', "")
     return s.strip()
+
+_clean_copy = clean
 
 _HEALTH = re.compile(r"\b(?:lose|losing|drop|dropping|shed|burn|melt|torch)\b[^.!?\n]{0,15}\b(?:fat|weight|belly|pounds|lbs|kg|kilos|stone|inches)\b"
                      r"|\b(?:fix|fixes|sort|sorts|change|changes|solve|solves)\b[^.!?\n]{0,20}\b(?:in|within)\s+(?:a|one|two|three|four|five|six|seven|eight|ten|twelve|\d+)\s+(?:days?|weeks?|months?)\b", re.I)
@@ -91,7 +98,7 @@ SLOP = re.compile(r"\bstop guessing\b|\bgame[- ]?changer\b|\bunlock (?:your|the)
 def _deslop_vo(v):
     return " ".join(s for s in re.split(r"(?<=[.!?])\s+", v or "") if s and not SLOP.search(s)).strip()
 
-def norm_copy(c, base=None):
+def norm_copy(c, base=None, *, price=""):
     """Clamp LLM copy to safe, layout-sized pieces; anything missing falls back to the base copy."""
     b = base or default_copy()
     c = c if isinstance(c, dict) else {}
@@ -99,6 +106,10 @@ def norm_copy(c, base=None):
     # confirmed brief with generic benefits, invented problems or a second CTA.
     grounded = bool(c.get("grounded") or b.get("grounded"))
     out = {"grounded": True} if grounded else {}
+    price = price or (c.get("verified_price", "") if base is None else "")
+    if price: out["verified_price"] = price
+    def clean(value, limit):
+        return _clean_copy(value, limit, price=price)
 
     def entries(key):
         seq = c.get(key)
@@ -148,9 +159,9 @@ def brief_copy(profile, base):
     """A client-supplied example is stronger than invented benefits in an offline draft."""
     def line(value, limit):
         raw = str(value or "").strip()
-        if not raw or _health_flag(raw) or SLOP.search(raw) or _CLAIMS.search(raw) or "://" in raw:
+        if not raw or _health_flag(raw) or SLOP.search(raw) or "://" in raw:
             return ""
-        return clean(raw, limit)
+        return clean(raw, limit, price=profile.get("price"))
 
     def parts(key):
         items = re.split(r"\s*(?:;|→|->|•|\n)\s*", str(profile.get(key) or ""))
@@ -185,7 +196,7 @@ def brief_copy(profile, base):
          "pain": pain or headline, "cta": cta, "bullets": facts, "hook_lines": cuts,
          "vo": " ".join(s if s.endswith("?") else s + "." for s in cuts),
          "steps": [{"t": clean(t, 34), "d": ""} for t in facts]}
-    result = norm_copy(c, c)
+    result = norm_copy(c, c, price=profile.get("price"))
     if not line(profile.get("funnel"), 34):
         result["default_action"] = True
     # Keep complete, checked phrases for multi-image sets. The model cannot
@@ -255,7 +266,7 @@ def write_copy(kind, req, context, offer, niche, profile=None):
             if not all(out.get(k) for k in ("offer", "sub", "eyebrow", "cta", "bullets", "hook_lines", "vo")):
                 return fallback()
             out = {**out, "grounded": True}
-        result = norm_copy(out, base)
+        result = norm_copy(out, base, price=(profile or {}).get("price"))
         if client and (not result["bullets"] or any(result[k] == default_copy()[k] for k in ("headline", "vo", "cta", "sub") if not base.get("grounded"))):
             return fallback()
         if base.get("campaign") and result.get("offer") == base.get("offer"):

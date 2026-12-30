@@ -103,7 +103,8 @@ def _clean(s, n=220):
     from . import mbang
     s = re.sub(r"\[S\d+\]|\*\*|__|`|#+\s*", "", str(s or ""))
     from . import source_net
-    s = page_words(s)
+    from .member_face import ready_copy
+    s = ready_copy(page_words(s))
     tok = source_net.COPY.set(True)
     try: s = mbang._de_before_after(safe(s)) if hasattr(mbang, "_de_before_after") else safe(s)
     finally: source_net.COPY.reset(tok)
@@ -128,7 +129,7 @@ def _paid_webinar(prof, lock, *texts):
 
 
 def _rules_copy(kind, md, prof, lock, title):
-    lines = [l.strip() for l in (md or "").splitlines()]
+    lines = [l.strip() for l in (md or "").splitlines() if not re.search(r"(?i)\bbuilt by MBang AI\b", l)]
     h1 = next((re.sub(r"^#+\s*", "", l) for l in lines if l.startswith("# ")), "") or title
     bullets = [re.sub(r"^(?:[-*]|\d+[.)])\s+", "", l) for l in lines if re.match(r"^(?:[-*]|\d+[.)])\s+\S", l)]
     bullets = [b for b in bullets if 18 <= len(b) <= 160 and not _INTERNAL_LINE.search(b)][:12]   # build1: no coaching-internal lines on a buyer page
@@ -827,6 +828,31 @@ def own_funnel_in_thread(user, tid):
         except Exception: _sw.note("sites.own_funnel_in_thread")
     return None
 
+def edit_target(user, tid):
+    """Resolve only the latest artefact in this conversation, including non-editable tools."""
+    if not tid:
+        return None
+    from . import agent, member_context
+    scope = member_context.FOR_CLIENT.get() or ""
+    def allowed(meta):
+        return (meta.get("thread_id") == tid and meta.get("username") == user["username"]
+                and (meta.get("for_client") or "") == scope and not meta.get("archived"))
+    for row in reversed(agent._hist(tid, 40)):
+        if row["role"] != "assistant":
+            continue
+        events = row["meta"].get("events") or []
+        slug = next((ev["site"]["slug"] for ev in reversed(events)
+                     if ev.get("kind") == "site" and (ev.get("site") or {}).get("slug")), None)
+        if slug:
+            meta = _own(slug, user)
+            return public(meta) if allowed(meta) else None
+        if row["deliverables"] or any(ev.get("kind") in ("creative","image","video") for ev in events):
+            return None
+    candidates = [_meta(s["slug"]) for s in mine(user)]
+    newest = max((m for m in candidates if allowed(m)), key=lambda m:m.get("created", 0), default=None)
+    return public(newest) if newest else None
+
+
 def latest(user, tid=None, kind=None):
     """The funnel a follow-up ('change the headline', 'publish it') means: the newest one built in this chat, else the newest in the workspace."""
     ss = [s for s in mine(user) if (s["kind"] == kind if kind else s["kind"] not in ("tool", "vslf", "webr"))]   # built tools / VSL funnels (vslfunnel.py) never hijack page follow-ups
@@ -1292,7 +1318,7 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
         c["brand"] = _clean(facts["business_name"], 60) or c["brand"]
     if kind == "webinar":
         c = webinar_copy.page(c, ask, prof, user)
-    when = parse_when(ask or "") if kind == "webinar" else None
+    when = _agreed_when(ask, title, md) if kind == "webinar" else None
     if when and not when.get("picked"): when = _chat_when(thread_id) or when
     if when and when.get("picked"): c["when_label"] = when["label"]   # master I-3: a date the member never chose is never printed on the page
     if kind == "vsl" and BOOK_ASK.search(ask or ""): c["booking"] = True   # t214: "a landing page and a booking page": the call step is a booking request page

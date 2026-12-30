@@ -49,7 +49,9 @@ def summary(run):
     """The finished run as a chat reply: the answer, its sources, what could not be read, the next step."""
     out = []
     if run.get("answer"):
-        # The checked answer is shown word for word in the card (it was checked against its sources; chat wording filters must not rewrite it).
+        from . import member_face, untrusted
+        answer = untrusted.strip_directives(run["answer"])
+        out.append(member_face.presentation(re.sub(r"\s*\[\d+(?:,\s*\d+)*\]", "", answer), reply=True))
         n = len(run["sources"]); sites = len({s["host"] for s in run["sources"]})
         out.append(f"Done. I worked through {len([s for s in run['steps'] if s['id'] not in ('check', 'answer')])} steps and read {n} page{'s' if n != 1 else ''} on {sites} different site{'s' if sites != 1 else ''}. "
                    "The answer is in the card above, each sentence with the number of the source it came from, and every source is listed there with its link.")

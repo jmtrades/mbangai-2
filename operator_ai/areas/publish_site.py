@@ -410,8 +410,11 @@ def chat(X):
         return None
 
     def t_edit(turn, sid, c, user):
-        s = _pick(user, turn.user_text, turn.tid)
-        if not s: return _none(turn, "funnel_edit")
+        s = sites.edit_target(user, turn.tid)
+        if s and s["kind"] == "tool":
+            turn.say("This page is a mini-app. I can't edit it with the page editor. Ask me to rebuild it with the new heading. Nothing changed.")
+            return {"tool": "funnel_edit", "final": True}
+        if not s or s["kind"] not in ("vsl", "webinar"): return _none(turn, "funnel_edit")
         m = sites._meta(s["slug"]); ch = parse_edit(turn.user_text, m["copy"])
         if "pay_url" not in ch and R_PAYWANT.search(turn.user_text):
             r = _latest_payment_link()

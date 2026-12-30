@@ -1,3 +1,4 @@
+import { checkLabels } from "@/lib/scrub";
 /* AI departments (25 Oct pitch build): pick a business > generate its five AI departments > run one agent on DEMO data.
    Departments come from the department playbooks + the business profile (rules). An agent run is a real traced run: rules draft,
    one live model pass with a 25 s limit (falls back to the rules draft, labelled), rubric + guardrail review, approval queue.
@@ -207,7 +208,7 @@ function OutCard({ a }: { a: OutAsset }) {
         {a.review.flags.map((f, i) => <li key={`f${i}`} className="text-[12.5px] text-bad">Guardrail: {f.rule} (“{f.match}”)</li>)}
         {a.review.failing.map((f, i) => <li key={`r${i}`} className={cn("text-[12.5px]", f.blocking ? "text-bad" : "text-warn")}>{f.label}{f.fix ? ` · ${f.fix}` : ""}</li>)}
       </ul>}
-      <p className="mt-3 text-[11.5px] text-muted-foreground">Checked against: {a.review.rubric}{a.review.sources.length ? ` · ${a.review.sources.join(" · ")}` : ""}</p>
+      <p className="mt-3 text-[11.5px] text-muted-foreground">Checked against: {a.review.rubric}{a.review.sources.length ? ` · ${checkLabels(a.review.sources).join(" · ")}` : ""}</p>
     </Card>
   );
 }

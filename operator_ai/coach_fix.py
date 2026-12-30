@@ -114,7 +114,11 @@ def _member_text(turn):
     bits = [getattr(turn, "user_text", "") or ""]
     try:
         from . import db
-        bits += [r["text"] or "" for r in db.q("SELECT text FROM messages WHERE thread_id=? AND role='user' ORDER BY id DESC LIMIT 12", (turn.tid,))]
+        from . import member_context
+        if member_context.FOR_CLIENT.get():
+            bits.extend(member_context.THREAD_SAID.get())
+        else:
+            bits += [r["text"] or "" for r in db.q("SELECT text FROM messages WHERE thread_id=? AND role='user' ORDER BY id DESC LIMIT 12", (turn.tid,))]
     except Exception: pass
     try:
         from . import member_context
@@ -127,6 +131,9 @@ def _member_text(turn):
     try:   # t936u: figures in what the member told us before (long-term memory) are theirs too ("my offer is 3k")
         from . import member_memory
         u = getattr(turn, "user", None); u = u.get("username") if isinstance(u, dict) else u
+        from .client_memory import active_facts
+        scoped = active_facts(u)
+        if scoped is not None: return "\n".join([*bits, *scoped.values()])
         for r in (member_memory.list_(u, limit=80) if u else []):
             t = str(r.get("text") or "")
             bits.append(t); bits += ["$" + m.group(0) for m in re.finditer(r"\d[\d,]*(?:\.\d+)?\s?k\b|\d{3,}(?:,\d{3})*", t, re.I)]

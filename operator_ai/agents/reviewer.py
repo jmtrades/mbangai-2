@@ -331,7 +331,8 @@ def run(text, kind="auto", student=None, _started=None, source=None):
     try: ctx_line = mbang._context(student) if student else ""
     except Exception: ctx_line = ""
     outside = _ri.OUTSIDE.get()   # v6 P0-4: another business's page is judged for that business; the member's profile stays out of it
-    if outside: ctx_line = ""
+    from .. import member_context
+    if outside or member_context.FOR_CLIENT.get(): ctx_line = ""
     ctx_line = review_ctx(ctx_line)   # t988u live: only the reviewed work and the member's profile; never facts remembered from other reviews or uploads
     if opener: ctx_line = (ctx_line or "") + _lo.RULES
     _ex = ThreadPoolExecutor(1); deep_f = _ex.submit(_ctx_runner(), deep_review.work, text, rub["label"], ev_all, ctx_line); _ex.shutdown(wait=False)

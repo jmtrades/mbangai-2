@@ -166,9 +166,17 @@ def rs_audience_fit(b):
                            int(opt_num(b.get("case_studies"), "case_studies") or 0), need_str(b.get("offer_quality"), "offer_quality", 40))
 
 # ================================================================ Package 31: reporting (owner/coach)
+def _report_client(u, client):
+    from . import client_memory
+    key = need_str(client, "client", 120)
+    if key.startswith("cl_") and not client_memory.get(u, key):
+        raise S.NotFound("client")
+    return key
+
+
 def rep_add(u, client, b):
     from . import reporting as R
-    client = need_str(client, "client", 120)
+    client = _report_client(u, client)
     ms = need_list(b.get("measurements"), "measurements", dict)
     if not ms: raise ValueError("send at least one measurement")
     out = []
@@ -183,7 +191,10 @@ def rep_add(u, client, b):
     return S.put("report_measurements", u, {"client": client, "measurements": out}, status="active", ref=client)
 
 def rep_measurements(u, client):
-    rec = S.find("report_measurements", u, need_str(client, "client", 120), scope="team")
+    client = _report_client(u, client)
+    rec = S.find("report_measurements", u, client, scope="team")
+    if not rec and client.startswith("cl_"):
+        return {"data": {"client": client, "measurements": []}, "exists": False}
     if not rec: raise S.NotFound("report_measurements")
     return rec
 

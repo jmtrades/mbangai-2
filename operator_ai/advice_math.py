@@ -436,6 +436,10 @@ def numbers_block(user):
     """fix4 hunt: every member coaching answer gets their real figures (goal, timeframe, per-week pace, known rates, saved recommendations),
     so general answers stop inventing '40 in a month' or '25% show rate'."""
     if not user: return ""
+    from .client_memory import active_facts
+    scoped = active_facts(user)
+    if scoped is not None:
+        return "\n".join(scoped.values())
     try: f = figures(user, "")
     except Exception: return ""
     L = []

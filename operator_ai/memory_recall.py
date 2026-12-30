@@ -34,6 +34,10 @@ def _own(fact):
 def answer(user, bullets=lambda it: "\n".join("- " + str(x) for x in it[-12:])):
     """-> (the remembered facts, the reply)."""
     from . import agent_memory, member_context, member_memory, memory_facts
+    from .client_memory import active_facts
+    scoped = active_facts(user)
+    if scoped is not None:
+        return list(scoped.values()), bullets(list(scoped.values())) or NOTHING
     name = user["username"]; facts = []
     for x in memory_facts.own(agent_memory.items(name)):
         f = re.sub(r"\s+", " ", str(x.get("fact") or "")).strip()

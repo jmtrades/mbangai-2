@@ -16,6 +16,8 @@ NOT_TOOL = re.compile(r"\b(?:funnel|landing page|sales page|vsl|webinar|ads? cre
 
 def detect(text):
     t = text or ""
+    if re.search(r"\b(?:calculator|mini[- ]?app|planner)\b", t, re.I) and ASK.search(t) and lead_spec(t, ""):
+        return "calc"
     if not ASK.search(t) or len(t) > 600: return None
     low = t.lower()
     if NOT_TOOL.search(low) and not re.search(r"calculator|quiz|checklist|tracker|planner", low): return None
@@ -45,7 +47,7 @@ def params(kind, text):
     if kind == "ads": p.update(price=price or 2000, cpl=_num(r"cpl\s*(?:of|is|=)?\s*[£$€]?([\d.]+)", t, 15), close=_num(r"([\d.]+)\s?%\s*close", t, 20),
                                book=_num(r"([\d.]+)\s?%\s*(?:book|booking)", t, 15), show=_num(r"([\d.]+)\s?%\s*show", t, 70))
     if kind == "calories": p["goal"] = "lose" if re.search(r"\b(?:lose|loss|cut|fat)\b", t, re.I) else "gain" if re.search(r"\b(?:gain|bulk|muscle)\b", t, re.I) else "lose"
-    if kind == "calc": p["spec"] = funnel_spec(t, cur) or cost_spec(t, cur) or calc_spec(t)
+    if kind == "calc": p["spec"] = funnel_spec(t, cur) or lead_spec(t, cur) or cost_spec(t, cur) or calc_spec(t)
     if kind == "custom": p["spec"] = track_spec(t)
     if kind == "checklist":
         m = re.search(r":\s*(.+)$", t, re.S)
@@ -72,6 +74,22 @@ def _expr_ok(expr, ids):
         if depth < 0: return False
         pos = m.end()
     return depth == 0 and bool(expr.strip())
+
+def lead_spec(text, cur):
+    """Spend alone cannot predict leads. Make the missing unit cost an editable input."""
+    if not (re.search(r"\b(?:spend|budget)\b", text, re.I) and re.search(r"\bleads?\b", text, re.I)):
+        return None
+    if re.search(r"\b(?:cost per booked|roas|revenue|profit|close rate|conversion rate|sales calls|clicks?|cpc)\b", text, re.I):
+        return None
+    niche = re.search(r"(?:\bfor (?:my |a |an |our )?|(?:build|create|make|design) (?:me )?(?:a |an )?)([\w &'-]{2,55}?)(?= (?:calculator|mini[- ]?app|with|that|using|where|to estimate)\b|[.,:;]|$)", text, re.I)
+    name = sites._clean(niche[1], 55) if niche else ""
+    return {"exact": True, "title": (name + " · " if name else "") + "Lead estimator",
+            "sub": "Enter monthly spend and your cost per lead to estimate lead volume.",
+            "inputs": [{"id":"spend","label":f"Monthly spend ({cur})","default":0},
+                       {"id":"cpl","label":f"Cost per lead ({cur})","default":_num(r"(?:cpl|cost per lead)\s*(?:of|is|=|:)?\s*[£$€]?([\d.]+)", text, 0)}],
+            "outputs": [{"label":"Estimated leads","expr":"spend / cpl","fmt":"number"}],
+            "note": "Monthly spend divided by cost per lead. Enter a positive cost to calculate."}
+
 
 def calc_spec(text):
     from . import llm
@@ -205,7 +223,8 @@ def build(user, text, thread_id=None, kind=None, spec=None, title=None):
     if kind == "calc" and not p.get("spec"): raise ValueError("I couldn't design that calculator. Tell me the inputs and what it should work out, e.g. \"a pricing calculator: hours, hourly rate, margin\".")
     title = sites._clean(title or (p["form"]["title"] if kind == "form" else title_for(kind, p)), 80) or KINDS[kind]
     slug = secrets.token_hex(6); d = sites.root() / slug; d.mkdir(parents=True, exist_ok=False)
-    meta = {"slug": slug, "kind": "tool", "tool": kind, "params": p, "title": title, "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id,
+    from . import member_context
+    meta = {"slug": slug, "kind": "tool", "for_client": member_context.FOR_CLIENT.get(), "tool": kind, "params": p, "title": title, "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id,
             "created": time.time(), "pages": ["app", "thanks"], "copy": {"brand": ""}, "ai": False, "brand": "",
             "ai_spec": bool(kind in ("calc", "custom", "track") and p.get("spec") and not (p.get("spec") or {}).get("exact") and _llm_on())}
     (d / "site.json").write_text(json.dumps(meta))

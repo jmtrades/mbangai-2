@@ -298,7 +298,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   React.useEffect(() => { const el = scroller.current; if (!el) return; if (!cur || !th.msgs?.length) el.scrollTo({ top: 0 }); else if (pinned.current) el.scrollTo({ top: el.scrollHeight }); }, [th.msgs, cur]);
 
   React.useLayoutEffect(() => { att.clear(); setEdit(null); }, [cur, newClient, att.clear]);
-  const open = (id: number | null) => { att.clear(); setEdit(null); setCur(id); setNewClient(""); setTid(id); setDrawer(false); setNote(null); setShowLib(false); setPanel(""); setShare(null); pinned.current = true; };
+  const open = (id: number | null) => { att.clear(); setEdit(null); setCur(id); if (!id) setNewClient(forClient); setTid(id); setDrawer(false); setNote(null); setShowLib(false); setPanel(""); setShare(null); pinned.current = true; };
   React.useEffect(() => { if (mic.msg && !mic.listening && !mic.busy) setHandsFree(false); }, [mic.msg,mic.listening,mic.busy]);
   const stopRun = () => { const r = th.msgs?.find((m) => m.role === "assistant" && m.meta.status === "running"); if (r && cur) api(`${A}/threads/${cur}/messages/${r.id}/stop`, {}).catch(() => setNote("Couldn’t confirm that the task stopped. Try Stop again.")); };
   const regen = async (mid: number) => {
@@ -337,7 +337,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
     setSending(true); setNote(null); pinned.current = true; stopSpeaking(); setShowLib(false);
     const now = Date.now() / 1000;
     const shown = t || (files.some((f) => f.video) ? "Review this video." : files.some((f) => f.kind === "recording" || f.kind === "transcript") ? "Review this call." : "Review this.");
-    const umeta = files.length ? { attachments: files.map((f) => ({ id: f.id, name: f.name, kind: f.kind, words: f.words, video: f.video, secs: f.secs })) } : {};
+    const umeta = files.length ? { attachments: files.map((f) => ({ id: f.id, name: f.name, kind: f.kind, words: f.words, label: f.label, ext: f.ext, video: f.video, secs: f.secs })) } : {};
     // hardening3: one id per send. If the server restarts mid-send, the same send goes again with the same id and the server returns
     // the first one, so a message is never posted twice and the member doesn't have to resend it.
     const attachments = files.map((f) => f.id);
@@ -753,7 +753,7 @@ function UserMsg({ m }: { m: Msg }) {
       <MsgAttachments items={m.meta.attachments} />
       <div className="max-w-[85%] [overflow-wrap:anywhere] rounded-[18px] rounded-br-[6px] bg-primary-soft px-4 py-2.5 text-[14.5px] leading-[1.6] whitespace-pre-wrap">
         {long && !all ? m.text.slice(0, 600) + "…" : m.text}
-        {long && <button onClick={() => setAll(!all)} className="mt-1 block text-[12px] text-muted-foreground underline">{all ? "Show less" : `Show all (${m.text.split(/\s+/).length} words)`}</button>}
+        {long && <button onClick={() => setAll(!all)} className="mt-1 block text-[12px] text-muted-foreground underline">{all ? "Show less" : `Show all (${m.text.trim().split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length} words)`}</button>}
       </div>
     </div>
   );

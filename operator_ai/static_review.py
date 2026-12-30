@@ -628,7 +628,16 @@ def register_images(turn, user, q):
     lines = [line for block in visible for line in block.splitlines() if line.strip()]
     if re.search(r"(?i)\b(?:headline|title)\b", q) and not re.search(r"(?i)\ball (?:the )?text\b", q):
         heads = [re.sub(r"(?i)^headline\s*:\s*", "", line) for line in lines if re.match(r"(?i)^headline\s*:", line)]
-        lines = heads or (lines if len(lines) == 1 else [])
+        # OCR often omits the field name, leaving a headline wrapped across
+        # several lines before the first labelled offer, metric or CTA.
+        if not heads:
+            for line in lines:
+                if re.match(r"(?i)^\s*(?:offer|metrics?(?: shown)?|cta|price|body|description|subhead(?:line)?|button|footer|ctr|cpl)\s*:", line):
+                    if heads: break
+                    continue
+                if re.match(r"(?i)^(?:demo )?ad creative\b", line): continue
+                heads.append(line)
+        lines = heads or lines[:1]
     turn.scoped_draft = turn.discard_context = True
     turn.evidence.record("attachment_review", "ok" if lines else "empty")
     turn.say("\n".join(lines) or "I couldn't read that text clearly. Please attach a clearer crop.", pace=False)

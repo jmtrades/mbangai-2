@@ -75,7 +75,7 @@ export function Customise({ d, onNew }: { d: Deliverable; onNew: (nd: Deliverabl
           <li key={v.id}><button type="button" aria-current={v.id === d.id} title={v.instruction || undefined}
             onClick={() => v.id !== d.id && api<Deliverable>(`${ASK_API}/deliverables/${v.id}`).then(onNew, () => null)}
             className={cn("max-w-[260px] truncate rounded-full px-2.5 py-1 text-[12px] ring-1 ring-border", v.id === d.id ? "bg-primary text-primary-foreground" : "hover:bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)]")}>
-            v{v.version} · {v.ai ? MODE_LABEL[v.mode] ?? v.mode : "template draft"}{v.id === d.id && " · current"} · {new Date(v.created*1000).toLocaleString("en-GB")}</button></li>))}</ul>
+            v{v.version} · {v.ai && v.mode !== "template draft" ? MODE_LABEL[v.mode] ?? v.mode : "first draft"}{v.id === d.id && " · current"} · {new Date(v.created*1000).toLocaleString("en-GB")}</button></li>))}</ul>
       </div>}
     </section>
   );

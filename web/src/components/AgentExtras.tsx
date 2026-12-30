@@ -1,3 +1,5 @@
+import { ErrorBox } from "@/components/ui";
+import { useRead } from "@/lib/useRead";
 import { ASK_API } from "@/lib/brand";
 /* Chat extras: voice (push-to-talk + hands-free conversation, spoken replies in a neutral stock voice), attachments, and the
    page / web-research / memory / suggestion cards. Everything degrades quietly: no mic or no voice service -> the button explains, typing still works. */
@@ -470,18 +472,18 @@ const KIND_LABEL: Record<string, string> = { fact: "About you", preference: "Pre
 /** Everything saved about this member, grouped by kind: edit or delete any line, or clear a group. Never expires; private to this member. */
 export function MemoryManager({ startOpen = false, onChange }: { startOpen?: boolean; onChange?: () => void } = {}) {
   const [open, setOpen] = React.useState(startOpen);
-  const [items, setItems] = React.useState<MemItem[] | null>(null);
+
   const [edit, setEdit] = React.useState<{ id: number; text: string } | null>(null);
   const [err, setErr] = React.useState("");
-  const load = React.useCallback(async () => { try { const r = await api<{ items: MemItem[] }>(`${A}/memory/all`); setItems(r.items); setErr(""); } catch (e) { setErr(String((e as Error).message || e)); } }, []);
-  React.useEffect(() => { if (open && items === null) void load(); }, [open, items, load]);
+  const {data: items, error, reload: load, update: setItems} = useRead(async signal =>
+    (await api<{items: MemItem[]}>(A + "/memory/all", undefined, undefined, signal)).items, [], open);
   const act = async (fn: () => Promise<unknown>) => { try { await fn(); await load(); await onChange?.(); } catch (e) { setErr(String((e as Error).message || e)); } };
   const groups = Object.keys(KIND_LABEL).map((k) => [k, (items ?? []).filter((x) => x.kind === k)] as const).filter(([, v]) => v.length);
   return (
     <details className="mt-2" data-testid="memory-manager" open={startOpen || undefined} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
       <summary className="cursor-pointer text-[12px] font-medium text-signal">Manage everything I remember</summary>
       {err && <p className="mt-1 text-[12px] text-destructive">{err}</p>}
-      {items === null ? <p className="mt-1.5 text-muted-foreground"><Loader2 size={12} className="inline animate-spin" /> Loading…</p> : !groups.length ? <p className="mt-1.5 text-muted-foreground">Nothing saved yet.</p> :
+      {error !== undefined ? <ErrorBox error={error} onRetry={load} /> : !items ? <p className="mt-1.5 text-muted-foreground"><Loader2 size={12} className="inline animate-spin" /> Loading…</p> : !groups.length ? <p className="mt-1.5 text-muted-foreground">Nothing saved yet.</p> :
         groups.map(([k, v]) => (
           <div key={k} className="mt-2">
             <p className="flex items-center justify-between text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">{KIND_LABEL[k]} ({v.length})

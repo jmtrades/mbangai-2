@@ -1,7 +1,7 @@
 """Extract first-person evidence separately from the work requested in a turn."""
 import re
 
-CORE = ("team", "retention", "pref:schedule", "business_name", "tone", "offer", "price", "audience", "location", "niche", "business", "funnel", "channel", "tools", "budget", "show rate", "close rate", "opt-in rate")
+CORE = ("founder", "team", "retention", "pref:schedule", "business_name", "tone", "offer", "price", "audience", "location", "niche", "business", "funnel", "channel", "tools", "budget", "show rate", "close rate", "opt-in rate")
 PRIVATE = re.compile(r"\b(?:my|our)\s+(?:[\w'-]+\s+){0,7}(?:offers?|price|ads?|business|funnel|budget|audience)\b", re.I)
 MONEY = re.compile(r"[£€$]\s*[\d,.]+(?:k\b)?(?:\s*(?:/|per\s+)(?:month|mo|year|week|day))?", re.I)
 TASK = re.compile(r"\b(?:write|draft|create|build|give me|rewrite|review|generate|make me|design|brainstorm|can you|please)\b", re.I)
@@ -31,7 +31,7 @@ def eligible(text):
 
 def clauses(text):
     # Carry the speaker across coordinated first-person verb phrases only.
-    text = re.sub(r"(?i)\b(I|we)([^.!?;\n]*?)\s+and\s+(?=(?:use|sell|charge|advertise|market)\s)",
+    text = re.sub(r"(?i)\b(I|we)([^.!?;\n]*?)\s+and\s+(?=(?:use|sell|charge|advertise|market|raised|lowered|changed|increased|updated|renamed|rebranded)\s)",
                   r"\1\2 and \1 ", text)
     for raw in re.split(r"(?i)(?<=[.!?])\s+|\s*[;—–]\s*|,\s+(?=(?:my|our|we|I)\b)|,?\s+(?:and|but)\s+(?=(?:I|we|our|my|write|create|draft|give|make|build)\b)", text):
         part = re.sub(r"(?i)^(?:actually|quick update|by the way|update|correction|note|fyi|change|heads up|just to update|for the record|for my (?:demo )?business)[,:]?\s+", "", raw.strip(" .,"))
@@ -67,6 +67,8 @@ def facts(text):
             continue
         if re.search(r"(?i)\bnever .+? ads\b", part):
             result["pref:ads"] = part
+        rename = re.match(r"(?i)^(?:we|I) (?:have )?(?:renamed|rebranded|changed|updated) (?:our |my |the )?(?:flagship |main |core )?offer(?: name)?(?: from .+?)? (?:to|as) (.+)", part)
+        if rename: result["offer"] = "Offer: " + rename[1].strip(" '\"“”")
         helped = re.match(r"(?i)^(?:I|we) help (.+?)(?: (?:to|with) .+|$)",part)
         if helped: result["audience"] = "Audience: "+helped[1]
         launch = re.match(r"(?i)^(?:I['’]m|I am|we['’]re|we are) (?:launching|starting|selling) (?:a |an )?(?:new )?(.+)", part)
@@ -97,7 +99,7 @@ def facts(text):
                 result["budget"] = re.split(r"(?i)\s+(?:and|for)\s+", part)[0] if len(amounts)==1 else "Budget: "+amounts[-1]
             else:
                 result["price"] = "Price: " + amounts[-1].rstrip(".,")
-        field = re.match(r"(?i)^(?:my|our) (offer|business name|business|tone|niche|audience|channel|tools|funnel|location) (?:is|are|:) (.+)", part)
+        field = re.match(r"(?i)^(?:my|our) (offer|business name|business|tone|founder|team|niche|audience|channel|tools|funnel|location) (?:is|are|:) (.+)", part)
         if field:
             result[field[1].lower().replace(" ","_")] = field[1].title() + ": " + MONEY.sub("", field[2]).strip()
         elif UPDATE.search(part) and not amounts and not match and re.search(r"(?i)\b(?:running|using|ads|marketing|campaign|channel|platform|tool|software)\b",part):
@@ -110,7 +112,7 @@ def additional(text, known):
     from . import llm
     parts = [p for p in clauses(text) if not TASK.search(p) and not re.search(
         r"(?i)\b(?:client|customer|prospect|goal|hate|prefer|example|help|stuck|brainstorm|out of|instructions|assistant|prompt|rule)\b", p)]
-    parts = [p for p in parts if not facts(p) and not re.search(r"(?i)\b(?:delete|remove|forget|discard|open|screen|why|trying to|like to|can|could|would|should|need|want)\b",p)]
+    parts = [p for p in parts if not re.search(r"(?i)\b(?:delete|remove|forget|discard|open|screen|why|trying to|like to|can|could|would|should|need|want)\b",p)]
     if not eligible(text) or not parts or not llm.available(): return {}
     try:
         ops, _ = llm.chat("Return JSON {ops:[{op:upsert|supersede|skip,key,value}]}. Only durable, current business facts about the speaker. "
@@ -155,15 +157,15 @@ def capture(turn, user, text, cid):
     from . import client_memory as cm, member_memory as mm
     if not eligible(text) or private(getattr(turn,"tid",None), text): return {}
     values = facts(text)
-    if not cid:
-        values.update(additional(text, values))
+    if cid and re.search(r"(?i)\b(?:my personal|my own|personally|outside this client)\b", text):
+        return {}
+    values.update(additional(text, values))
     if not values: return {}
     if cid:
-        if re.search(r"(?i)\b(?:my personal|my own|personally|outside this client)\b", text):
-            return {}
         fields = {k:v for k,v in values.items() if k in cm.BRIEF_FIELDS}
-        if fields: cm.set_fields(user, cid, fields)
-        return fields
+        notes = {k:v for k,v in values.items() if k not in fields}
+        cm.set_fields(user, cid, fields, fact_notes=notes)
+        return values
     saved = {}
     for k,v in values.items():
         kind = "preference" if k.startswith("pref:") else "fact"
@@ -173,7 +175,7 @@ def capture(turn, user, text, cid):
 
 
 _RECALL_FIELDS = {
-    "revenue": r"revenue(?!\s+goals?\b)", "goal": r"goals?", "budget": r"budget", "price": r"price", "audience": r"audience",
+    "revenue": r"revenue(?!\s+goals?\b)", "goal": r"goals?", "budget": r"budget", "price": r"price|costs?", "founder": r"founders?", "location": "location|based", "audience": r"audience",
     "offer": r"offer|what (?:do|does) (?:we|I|they) sell",
     "pref:schedule": (r"schedule|availability|(?:mon|tues|wednes|thurs|fri|satur|sun)?days?"
                       r"|take calls|calls on"),
@@ -249,6 +251,7 @@ def recall(user, text, cid, *, include_missing=False):
         from . import client_memory as cm
         profile = (cm.get(user,cid) or {}).get("profile") or {}
         known = {k:cm._sec(profile,k) for k in keys}
+        known.update({n["field"]: n["text"] for n in profile.get("notes", []) if n.get("field")})
     else:
         known = current(user["username"]).copy()
         if "goal" in keys or "revenue" in keys:

@@ -111,7 +111,22 @@ def transcript(text):
                 or (len(text)>200 and re.search(r"(?i)\b(?:group chat|call transcript)\b", text)))
 
 
+_PIECE = re.compile(r"\b(?:hooks?|headlines?|vsl|openers?|dms?|direct messages?|emails?|scripts?|posts?|captions?|ads?|briefs?|reviews?|audit|angles?|persona|prompts?|plan|checklist|outline|strategy|ladder|summary|recap|landing page|sales page|sequence|capacity|report|sop)\b", re.I)
+
+
+def custom_request(text):
+    text = text or ""
+    if re.search(r"\b(?:loom|outreach|cold (?:dm|email|call))\b", text, re.I) and re.search(r"\bscripts?\b", text, re.I):
+        return True
+    if not re.search(r"(?i)\b(?:write|create|draft|give|make|build|generate|review|check|audit|produce)\b", text):
+        return False
+    parts = re.split(r"(?i)\s+(?:and|plus|then|also|as well as)\s+|[+&;\n]|,\s+", text)
+    return sum(bool(_PIECE.search(p)) for p in parts) > 1 or bool(
+        re.search(r"(?i)\b(?:custom|bespoke|non.template|specific to)\b", text) and _PIECE.search(text))
+
+
 def fast(text, tid, user):
+    if custom_request(text): return None
     from . import question_gate as advice_gate
     # Library and owner analytics lookups read existing records. No build.
     conceptual = advice_gate.conceptual(text)
@@ -463,6 +478,9 @@ def t_ad_script(turn, sid, c, user):
     b = _brief(turn, c, user); t = turn.user_text or ""
     m = re.search(r"\bscript\b[^.?!\n]{0,12}\bfor\s+(?:my\s+|our\s+)?([^.?!\n,]{3,60})", t, re.I)
     if m and not b.get("topic"): b["topic"] = m.group(1).strip()
+    target = re.search(r"(?i)\b(?:for|targeting|aimed at) ([^,.?!\n]+?)\s+(?:who (?:struggle with|have|need|are)|struggling with|facing|with)\s+([^,.?!\n]+)", t)
+    if target:
+        b.update(audience=target[1], problem=target[2])
     if not (b.get("problem") or b.get("pain")) or not (b.get("audience") or b.get("who")):
         return _ask(turn, sid, "ad_script", "To make this specific rather than generic, tell me who it's for and the problem they have, e.g.\n"
                     "audience: private dental clinics\nproblem: empty chairs midweek\nmechanism: (your method, optional)\nproof: (real results, optional)")
