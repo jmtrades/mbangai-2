@@ -96,3 +96,35 @@ def add(spans):
 def quote(lines): QUOTED.set(set(QUOTED.get() or ()) | {x for x in lines if x})
 def current():
     return set(KEEP.get() or ()) | set(QUOTED.get() or ())
+
+
+# Image text may itself be a claim. Protect only complete transcribed lines,
+# never matching fragments of a new recommendation or generated ad.
+IMAGE_LINES = contextvars.ContextVar("image_lines", default=frozenset())
+
+
+def image_key(line):
+    line = re.sub(r"^\s*(?:>\s*|(?:[-+*]|\d+[.)])\s+)*", "", line)
+    plain = line.rstrip().removesuffix(".").strip(" \t*“”‘’\"'")
+    return re.sub(r"(?i)^headline\s*:\s*", "", plain).strip(" \t*“”‘’\"'").removesuffix(".")
+
+
+def guarded_image_lines(fn, text):
+    lines = IMAGE_LINES.get()
+    if not lines:
+        return fn(text)
+    from . import member_face
+    kept = {}
+    def protect(match):
+        line = match[0]
+        if image_key(line) not in lines:
+            return line
+        key = f"opaistill{len(kept)}x"
+        if key in text:
+            return line
+        kept[key] = member_face.scrub(line)
+        return key
+    checked = fn(re.sub(r"[^\n]+", protect, text))
+    for key, line in kept.items():
+        checked = checked.replace(key, line)
+    return checked

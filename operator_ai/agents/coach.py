@@ -1096,6 +1096,40 @@ def unsourced_figures(answer, sources, known=""):
         if vals and not all(ok(k, v) for k, v in vals): out.append(re.sub(r"\s+", " ", m.group(0)).strip())
     return list(dict.fromkeys(out))[:8]
 
+# The original note is computed before chat guards can remove a sentence.
+# Only recheck its existing entries, never introduce a new figure here.
+_FIGURE_NOTE = re.compile("|".join(
+    re.escape(template.strip("_")).replace(r"\{figs\}", r"([^()\n]+)")
+    for template in (FIG_NOTE, *FIG_NOTE_I18N.values())
+), re.I)
+
+
+def reconcile_figure_notes(answer, known):
+    notes = list(_FIGURE_NOTE.finditer(answer))
+    if not notes:
+        return answer
+    body = _FIGURE_NOTE.sub("", answer)
+    visible = {_figure_id(m[0]) for m in _FIG.finditer(body)}
+    for note in reversed(notes):
+        raw = note[note.lastindex]
+        # Thousands separators have no following space.
+        entries = re.split(r",\s+", raw)
+        keep = [x for x in entries if _figure_id(x) in visible and unsourced_figures(x, (), known)]
+        if keep == entries:
+            continue
+        if keep:
+            a, b = note.span(note.lastindex)
+            answer = answer[:a] + ", ".join(keep) + answer[b:]
+        else:
+            a, b = note.span()
+            answer = answer[:a].rstrip("_") + answer[b:].lstrip("_")
+    return re.sub(r"\n{3,}", "\n\n", answer).strip()
+
+
+def _figure_id(figure):
+    return re.sub(r"\s+|(?<=\d),(?=\d)", "", figure.strip(" .,")).casefold()
+
+
 def _not_their_sum(figs, question):
     """B6: "63% (22 of 35)" is worked out from the counts they just gave. It is their own number, never a "general rule of thumb"."""
     from ..turn_evidence import Evidence

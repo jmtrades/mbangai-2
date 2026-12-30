@@ -206,7 +206,9 @@ def _photo_claim(text, receipts):
         return False
     removed = bool(re.search(r"\b(?:removed|deleted)\b", text, re.I))
     if re.search(r"\bslides?\b", text, re.I):
-        from .photo_destination import slide_references
+        from .photo_destination import removal, slide_references
+
+        removed = removal(text, confirmation=True)
 
         # Claims are checked against recorded operations, independently of
         # how the member had to request an edit. A page receipt is slot zero.

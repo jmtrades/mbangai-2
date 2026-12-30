@@ -24,6 +24,10 @@ def _without_marker(s):
     if not _CLAIM_MARK.search(s):
         t = re.sub(r"[ \t]{2,}", " ", _FILL_MARK.sub("", s)).strip()
         return "" if len(re.findall(r"\w+", t)) < 3 or re.search(r"\b(?:a|an|the|of|at|for|with|from|by|to|and|or)\s*[.,;:!?]*$", t, re.I) else re.sub(r"\s+([.,;:!?])", r"\1", t)
+    # A stand-alone cut before a separator is not part of the next clause.
+    tail = re.sub(r"^\s*(?:\[\s*(?:rewrite\b|cut:)[^\]\n]*\]\s*)+;+\s*", "", s, flags=re.I)
+    if tail != s and not _ANY_MARK.search(tail):
+        return tail
     lone = re.match(r"\s*(?:\[\s*(?:rewrite\b|cut:)[^\]\n]*\]\s*)+(?=[A-Z\"'\u201c])", s, re.I)
     if lone and s[lone.end():lone.end() + 1].isupper() and not _ANY_MARK.search(s[lone.end():]): return s[lone.end():]   # the marker stood in for a whole sentence; this one is intact
     keep = [p.strip() for p in re.split(NUM_COMMA + r"\s*|;\s*", s) if p.strip() and not _CLAIM_MARK.search(p) and _KEEP_CLAUSE.match(p.strip())]

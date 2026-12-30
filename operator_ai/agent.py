@@ -246,7 +246,8 @@ def _member_fill(t):
 
 def _safe_all(text):
     """t961u: the member's own names (typed, or in an executor card this turn) are shielded from the scrubs below."""
-    return member_data_guard.guarded(_safe_all_raw, text or "", member_data_guard.current())
+    return member_data_guard.guarded_image_lines(
+        lambda body: member_data_guard.guarded(_safe_all_raw, body, member_data_guard.current()), text or "")
 
 _CLIENT_MADE = re.compile(r"\b(your\s+(?:[\w-]+\s+)?client\s+(?:has\s+|had\s+|already\s+)*)(made|earned)(\s+(?:about\s+|around\s+|over\s+)?)([$£€]\s?\d[\d,]*(?:\.\d+)?\s?(?:k|m)?)(?![\w%])", re.I)
 def _their_client_made(text):
@@ -777,11 +778,14 @@ class Turn:
         src = self.__dict__.get("_sourced_text")
         if not src: return Turn._finish(self, status)
         from . import story_guard as _sg
+        image_token = member_data_guard.IMAGE_LINES.set(self.__dict__.get("_image_lines", ()))
         tok = _sg.MEMBER_TEXT.set(((_sg.MEMBER_TEXT.get() or "") + "\n" + src)[:200000])
         from . import provider_scrub as _ps
         try:
             with _ps.sourced(src + "\n" + str(self.__dict__.get("_sourced_names") or "")): return Turn._finish(self, status)
-        finally: _sg.MEMBER_TEXT.reset(tok)
+        finally:
+            _sg.MEMBER_TEXT.reset(tok)
+            member_data_guard.IMAGE_LINES.reset(image_token)
 
     def _finish(self, status="done"):
         for event in self.events:
@@ -980,6 +984,21 @@ class Turn:
             if RECALL.search(own or ""):
                 from . import memory_recall
                 run("memory_fields", memory_recall.clean_fields, reason="empty_field")
+            if "(" in self.text:
+                def _check_notes(t):
+                    from .agents import coach
+                    if not coach._FIGURE_NOTE.search(t):
+                        return t
+                    from . import chat_capture
+                    known = [own, self.__dict__.get("_sourced_text", ""), *member_context.THREAD_SAID.get(),
+                             *Turn._own_profile(self).values()]
+                    username = (getattr(self, "user", None) or {}).get("username")
+                    if username and not member_context.FOR_CLIENT.get():
+                        known.extend(chat_capture.current(username).values())
+                    return coach.reconcile_figure_notes(t, "\n".join(map(str, known)))
+                run("figure_notes", _check_notes)
+            from . import asked_items
+            run("requested_bullets", lambda t: asked_items.requested_bullets(t, own))
         if self.text != start:
             self.stream_fixups = getattr(self, "stream_fixups", 0) + 1
             self.emit({"t": "final_text", "text": self.text, "orig": len(start), "checked": True})
@@ -5367,6 +5386,10 @@ def _run_turn(tid, mid, user, text):
                 reply = None if member_context.PRIVATE_TURN.get() else facts.recall(user, text, cid)
                 if reply:
                     turn.say(reply, pace=False)
+                    return turn.finish()
+                if not cid and not member_context.PRIVATE_TURN.get() and facts.compound_recall(text):
+                    from . import agent_general
+                    agent_general.t_answer(turn, 1, {}, user)
                     return turn.finish()
                 if not member_context.PRIVATE_TURN.get() and any(facts.clauses(text)):
                     saved = facts.capture(turn, user, text, cid)

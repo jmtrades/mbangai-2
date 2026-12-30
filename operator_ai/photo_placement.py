@@ -430,9 +430,9 @@ _PIC = re.compile(r"\b(?:photos?|pictures?|images?|pics?|headshots?)\b", re.I)
 
 def handle(turn, user):
     """An explicit edit is terminal even when unavailable. Never let it fall into ad generation."""
-    from . import attached_creative, member_context
+    from . import attached_creative, member_context, photo_destination
 
-    text = (getattr(turn, "raw_text", None) or "").strip()
+    text = photo_destination.edit_wording((getattr(turn, "raw_text", None) or "").strip())
     if getattr(turn, "edit_job", None) or not (
         _ACTION.search(text) and _DEST.search(text)
     ):
@@ -462,9 +462,7 @@ def handle(turn, user):
         is_slide = bool(re.search(r"\b(?:slides?|deck|pptx|powerpoint)\b", text, re.I))
         slot = 0
         if is_slide:
-            from .photo_destination import single_slide
-
-            slot = single_slide(text)
+            slot = photo_destination.single_slide(text)
             if slot is None:
                 raise PlacementError(
                     "Which single slide should use the photo? For example, say “Add the attached photo to slide 2”."
@@ -495,7 +493,7 @@ def handle(turn, user):
                 "More than one draft matches. Use Add photo on the specific draft so I don’t change the wrong one."
             )
         target = next(iter(targets))
-        remove = bool(re.search(r"\b(?:remove|delete)\b", text, re.I))
+        remove = photo_destination.removal(text)
         fid = ""
         if not remove:
             if not items and re.search(

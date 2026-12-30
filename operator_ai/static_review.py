@@ -467,6 +467,15 @@ def improvement_count(asked, default=3):
     return max(1, int(n)) if n.isdigit() else 1 + "one two three four five".split().index(n)
 
 
+_EXTRACT = re.compile(r"\b(?:exact|headline|price|duration|ctr|cpl|show rate|offer|cta|transcribe|extract)\b", re.I)
+
+
+def _visible(reading):
+    visible = "\n".join(_sections(reading)["text"])
+    visible = re.split(r"(?im)^\s*(?:LAYOUT|VISUALS|DESIGN|OBJECTS|COLOURS)\s*:", visible)[0]
+    return untrusted.strip_directives(visible).strip()
+
+
 def _compose(data, stills, refs, names=(), asked=""):
     if not isinstance(data, dict) or not isinstance(data.get("reviews"), list):
         return {}, {}
@@ -479,11 +488,8 @@ def _compose(data, stills, refs, names=(), asked=""):
             continue
         reading = stills[i]
         detail = _detail(row.get("detail"), i, stills)
-        if re.search(r"(?i)\b(?:exact|headline|price|duration|ctr|cpl|show rate|offer|cta|transcribe|extract)\b",asked):
-            visible = "\n".join(_sections(reading)["text"])
-            visible = re.split(r"(?im)^\s*(?:LAYOUT|VISUALS|DESIGN|OBJECTS|COLOURS)\s*:",visible)[0]
-            visible = untrusted.strip_directives(visible).strip()
-            if visible: detail = visible
+        if _EXTRACT.search(asked):
+            detail = _visible(reading) or detail
         if not detail:
             continue
         focus = detail.strip() if "\n" in detail else f"**{detail.strip()}**"
@@ -515,6 +521,7 @@ def _compose(data, stills, refs, names=(), asked=""):
                 f"{j}. {change.strip()}" for j, change in enumerate(changes, 1))
             continue
         reviews[i] = (
+            f"{fields[0].strip()}\n\n{focus}\n\n{fields[1].strip()}" if _EXTRACT.search(asked) else
             f"{fields[0].strip()}\n\n{focus} — {fields[1].strip()}"
         )
     contrasts = {}
@@ -677,6 +684,8 @@ def handle(turn, user):
     for i, text in stills.items():
         if i not in reviews:
             plain = _grounded(text)
+            if _EXTRACT.search(q) and (visible := _visible(text)):
+                plain = visible + ("\n\n" + plain if plain else "")
             if plain:
                 reviews[i] = plain
         notice = (
@@ -722,5 +731,15 @@ def handle(turn, user):
         label="Reviewed the images" if reviews else "Image review unavailable",
         status="done" if reviews else "blocked",
     )
-    turn.say("\n\n".join(lines), pace=False)
+    from . import member_data_guard, story_guard
+    turn._image_lines = frozenset(member_data_guard.image_key(line)
+                                  for reading in stills.values() for line in _visible(reading).splitlines()
+                                  if member_data_guard.image_key(line))
+    token = member_data_guard.IMAGE_LINES.set(turn._image_lines)
+    source = story_guard.MEMBER_TEXT.set((story_guard.MEMBER_TEXT.get() or "") + "\n" + getattr(turn, "_sourced_text", ""))
+    try:
+        turn.say("\n\n".join(lines), pace=False)
+    finally:
+        story_guard.MEMBER_TEXT.reset(source)
+        member_data_guard.IMAGE_LINES.reset(token)
     return True

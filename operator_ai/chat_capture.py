@@ -172,23 +172,58 @@ def capture(turn, user, text, cid):
     return saved
 
 
+_RECALL_FIELDS = {
+    "budget": r"budget", "price": r"price", "audience": r"audience",
+    "offer": r"offer|what (?:do|does) (?:we|I|they) sell",
+    "pref:schedule": (r"schedule|availability|(?:mon|tues|wednes|thurs|fri|satur|sun)?days?"
+                      r"|take calls|calls on"),
+    "team": r"team|setters?|closers?", "retention": r"retention|stay",
+    "channel": r"channels?|ads?|platforms?|advertis\w*",
+}
+
+
+_PART = re.compile(r"[,?;&]|\b(?:and|plus|also|as well as|(?:along|together)\s+with)\b", re.I)
+_OTHER_PLATFORM = re.compile(
+    r"\b(?:websites?|sites?|web hosts?|host(?:ed|ing)?|funnels?|crm|checkouts?|payments?|"
+    r"emails?|calendars?|courses?|tools?|stores?|shops?|cms|software|apps?|blogs?)\b", re.I)
+_DURATION = re.compile(
+    r"\b(?:(?:how many|\d+|number of)[ -]+days?|days?\s+(?:(?:do |does )?(?:my )?(?:clients?|customers?)|long|of|until|since|ago))\b", re.I)
+
+
+def _asked_fields(part):
+    # An unqualified platform can mean the saved channel. A named host,
+    # tool or service needs the full answer, even when other fields match.
+    if re.search(r"(?i)\b(?:platforms?|channels?)\b", part) and _OTHER_PLATFORM.search(part):
+        return []
+    part = _DURATION.sub(" ", part)
+    # Qualifiers describe the requested field, not a second question.
+    part = re.sub(r"(?i)\b(?:ads?|advertising)\s+budget\b", "budget", part)
+    hits = [(m.start(), key) for key, pattern in _RECALL_FIELDS.items()
+            if (m := re.search(r"\b(?:" + pattern + r")\b", part, re.I))]
+    keys = [key for _, key in sorted(hits)]
+    if keys == ["price", "offer"] and re.search(r"(?i)price of", part):
+        return ["price"]
+    return keys
+
+
 def recall(user, text, cid):
-    if not re.match(r"(?i)^(?:what|how much|remind me|tell me|do you remember)",text): return
-    sells = re.search(r"(?i)what (?:do|does) (?:we|I|they) sell",text)
-    extra = {"pref:schedule": r"schedule|availability|(?:mon|tues|wednes|thurs|fri|satur|sun)days?",
-             "team": "team|setters?|closers?", "retention": "retention|stay", "channel": "channels?|ads"}
+    if not re.match(r"(?i)^(?:what|which|where|how (?:much|long|many)|remind me|tell me|do you remember)\b", text):
+        return
+    sells = re.search(r"(?i)what (?:do|does) (?:we|I|they) sell", text)
     # Never turn a metric lookup, advice request or broad recap into partial recall.
-    remainder = re.sub(r"(?i)\bschedule (?:rules?|preferences?)\b", "", text)
+    remainder = re.sub(r"(?i)\b(?:schedule|availability) (?:rules?|preferences?)\b", "", text)
     if re.search(r"(?i)\b(?:goals?|everything|all|else|anything|preferences?|rules?|ROAS|CPL|CTR|spend|revenue|profit|performance|count|rates?|strategy|tips?|best|good)\b", remainder): return
-    more = [k for k, pat in extra.items() if re.search(r"\b(?:" + pat + r")\b", text, re.I)]
-    if not (PRIVATE.search(text) or cid or sells or
-            (more and re.search(r"(?i)\b(?:my|our|I|we|me|saved|remember)\b",text))): return
-    if re.search(r"(?i)\b(?:should|would|improve|change|recommend|compare|why|fix|better)\b",text): return
-    keys = [k for k in ("budget","price","audience","offer") if re.search(r"\b"+k+r"\b",text,re.I)]
-    if "budget" in keys and "channel" in more and not re.search(r"(?i)channels?",text): more.remove("channel")
-    if sells and "offer" not in keys: keys.append("offer")
-    if keys == ["price","offer"] and re.search(r"(?i)price of",text): keys = ["price"]
-    keys.extend(more)
+    if re.search(r"(?i)\b(?:should|would|improve|change|recommend|compare|why|fix|better)\b", text): return
+    if not (PRIVATE.search(text) or cid or sells or re.search(r"(?i)\b(?:my|our|I|we|me|saved|remember)\b", text)):
+        return
+    keys = []
+    for part in _PART.split(text):
+        if not part.strip():
+            continue
+        fields = _asked_fields(part)
+        if not fields:
+            return
+        keys.extend(k for k in fields if k not in keys)
     if not keys: return
     if cid:
         from . import client_memory as cm
@@ -197,9 +232,18 @@ def recall(user, text, cid):
     else:
         known = current(user["username"])
     lines = [known[k] for k in keys if known.get(k)]
-    if lines and len(lines) != len(keys): return
+    if len(keys) > 1 and len(lines) != len(keys): return
     if lines: return "\n".join(lines)
     if cid or sells or "price" in keys: return "I don't have that " + keys[0] + " saved. What should I use?"
+
+def compound_recall(text):
+    """A private fact lookup with uncovered parts should use the full context."""
+    parts = [p for p in _PART.split(text) if p.strip()]
+    return (len(parts) > 1 and re.match(r"(?i)^(?:what|which|where|how (?:many|much|long)|remind me|my)\b", text)
+            and PRIVATE.search(text) and not TASK.search(text)
+            and not re.search(r"(?i)\b(?:should|recommend|search|compare|improve|change|yesterday|today|spend|roas|revenue|stripe|calendar)\b", text)
+            and any(_asked_fields(p) for p in parts) and any(not _asked_fields(p) for p in parts))
+
 
 def statement(text):
     """A business update alone is never an instruction to start work."""

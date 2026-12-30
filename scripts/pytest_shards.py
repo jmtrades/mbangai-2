@@ -1,8 +1,9 @@
 """Run the pytest suite as N parallel shards (no pytest-xdist on this box). Usage: run_shards.py <repo> <outdir> <N> [extra pytest args]"""
-import glob, os, subprocess, sys, time
+import os, subprocess, sys, time
+from pytest_discovery import test_files
 repo, out, n = sys.argv[1], sys.argv[2], int(sys.argv[3]); extra = sys.argv[4:]
 os.makedirs(out, exist_ok=True)
-files = sorted(glob.glob(os.path.join(repo, "tests", "test_*.py")))
+files = test_files(repo)
 # biggest files first, round-robin by size so shards finish at similar times
 files.sort(key=lambda p: -os.path.getsize(p))
 shards = [[] for _ in range(n)]
