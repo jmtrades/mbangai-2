@@ -142,12 +142,14 @@ function RunDetail({ id, reload, onArchived }: { id: string; reload: () => void;
 /** v6 P1-16: every goal in one place. A goal with a plan and a team run used to have a screen each (#/goal-engine and #/goals). */
 export default function Goals({ me }: { me: Me; go: (k: string) => void }) {
   const teams = me.features.includes("ads");   // the team runs' own access, as before
-  const [engine, setEngine] = React.useState<EngineRow[] | null>(null); const [runs, setRuns] = React.useState<Row[]>([]); const [err, setErr] = React.useState<unknown>(null);
   const [sel, setSel] = React.useState(fromHash);
   const [goal, setGoal] = React.useState(""); const [crit, setCrit] = React.useState(""); const [busy, setBusy] = React.useState(false); const [note, setNote] = React.useState(""); const [bad, setBad] = React.useState("");
-  const load = React.useCallback(() => Promise.all([api<{ goals: EngineRow[] }>(EP), teams ? api<{ runs: Row[] }>(G) : Promise.resolve({ runs: [] as Row[] })])
-    .then(([e, r]) => { setEngine(e.goals); setRuns(r.runs); setErr(null); }).catch(setErr), [teams]);
-  React.useEffect(() => { load(); }, [load]);
+  const { data, error: err, reload: load } = useRead(signal => Promise.all([
+    api<{ goals: EngineRow[] }>(EP, undefined, undefined, signal),
+    teams ? api<{ runs: Row[] }>(G, undefined, undefined, signal) : Promise.resolve({ runs: [] as Row[] }),
+  ]), [teams]);
+  const engine = data?.[0].goals ?? null;
+  const runs = data?.[1].runs ?? [];
   React.useEffect(() => { const on = () => { const k = fromHash(); if (k) setSel(k); }; addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
   const open = (k: string) => { setSel(k); setNote(""); const [t, id] = [k.slice(0, k.indexOf(":")), k.slice(k.indexOf(":") + 1)]; location.hash = `/goals?${t}=${encodeURIComponent(id)}`; };
   const items: Item[] = [
@@ -178,7 +180,7 @@ export default function Goals({ me }: { me: Me; go: (k: string) => void }) {
         {bad && <p role="alert" className="text-[12.5px] text-bad">{bad}</p>}
         {note && <p role="status" className="text-[12.5px] text-muted-foreground">{note}</p>}
       </div>
-      {err ? <ErrorBox error={err} /> : engine === null ? <Skeleton className="h-24" /> : items.length === 0 ? <Empty title="No goals yet" hint="Try “hire me a video editor”, “find me 10 prospects and draft openers” or “launch a VSL funnel and ads for my offer”." /> : null}
+      {err !== undefined ? <ErrorBox error={err} onRetry={load} /> : engine === null ? <Skeleton className="h-24" /> : items.length === 0 ? <Empty title="No goals yet" hint="Try “hire me a video editor”, “find me 10 prospects and draft openers” or “launch a VSL funnel and ads for my offer”." /> : null}
       {items.length > 0 && <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-1.5" data-testid="goal-list">{items.map((r) => (
           <li key={r.key} className="min-w-0"><button type="button" aria-current={r.key === cur || undefined} onClick={() => open(r.key)}

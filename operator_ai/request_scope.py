@@ -270,7 +270,11 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
         )
         if not isinstance(reply, str) or not reply.strip():
             raise ValueError()
-        reply = guardrails.redact_deceptive(reply)[0]
+        if purpose == "attachment" and getattr(turn, "_image_lines", None):
+            from . import member_data_guard
+            reply = member_data_guard.guarded_image_lines(lambda s: guardrails.redact_deceptive(s)[0], reply)
+        else:
+            reply = guardrails.redact_deceptive(reply)[0]
         if purpose == "hooks":
             from . import claim_check, write_ask
             reply = claim_check.generated(reply, [raw, context["earlier"]])

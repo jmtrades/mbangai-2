@@ -28,11 +28,19 @@ _CLAIMS = re.compile(r"(\$|£|€)\s?\d[\d,.]*\s*[kKmM]?(\s*(-|–|to)\s*(\$|£|
 _NAMES = re.compile(r"\b(m-?bang|haynes|fladlien|devin)\b", re.I)
 _SWEAR = re.compile(r"\b(bull)?sh[i1]t\w*|\bf[u*]ck\w*|\bcrap\b|\bdamn\b|\bbollocks\b|\b(half-)?arse[ds]?\b", re.I)
 
+def offer_price(match, price):
+    """Exempt only the supplied price, never a new amount, range or cadence."""
+    if not match[1] or match[2]: return False
+    phrase = match[0].strip().rstrip(".,")
+    key = lambda s: re.sub(r"(?i)(?:/|a |per )\s*mo(?:nth)?\b", "/month", s).replace(" ", "").replace(",", "").lower()
+    return bool(re.fullmatch(re.escape(key(phrase)) + r"(?:/month|/year|/week)?", key(str(price or ""))))
+
+
 def clean(s, n=200, *, price=""):
     from . import told_numbers, guardrails
     s = told_numbers.spoken_prices(str(s or ""), str(price or ""))
     def approved(m):
-        return m[0] if m[1] and re.search(re.escape(m[0].strip()) + r"(?!\d)", str(price or ""), re.I) else ""
+        return m[0] if offer_price(m, price) else ""
     s = _SWEAR.sub("", _NAMES.sub("", _CLAIMS.sub(approved, s)))
     s = guardrails.ROI_PROMISE.sub("", guardrails.LIFT.sub("", s))
     s = re.sub(r"\b(No|no)\s*([.!?]|$)", "", s)
@@ -43,7 +51,6 @@ def clean(s, n=200, *, price=""):
     if s.count('"') % 2: s = s.replace('"', "")
     return s.strip()
 
-_clean_copy = clean
 
 _HEALTH = re.compile(r"\b(?:lose|losing|drop|dropping|shed|burn|melt|torch)\b[^.!?\n]{0,15}\b(?:fat|weight|belly|pounds|lbs|kg|kilos|stone|inches)\b"
                      r"|\b(?:fix|fixes|sort|sorts|change|changes|solve|solves)\b[^.!?\n]{0,20}\b(?:in|within)\s+(?:a|one|two|three|four|five|six|seven|eight|ten|twelve|\d+)\s+(?:days?|weeks?|months?)\b", re.I)
@@ -108,22 +115,22 @@ def norm_copy(c, base=None, *, price=""):
     out = {"grounded": True} if grounded else {}
     price = price or (c.get("verified_price", "") if base is None else "")
     if price: out["verified_price"] = price
-    def clean(value, limit):
-        return _clean_copy(value, limit, price=price)
+    from functools import partial
+    safe_field = partial(clean, price=price)
 
     def entries(key):
         seq = c.get(key)
         return seq if isinstance(seq, (list, tuple)) else []
 
     for k, n in (("eyebrow", 48), ("headline", 90), ("highlight", 24), ("sub", 150), ("cta", 34), ("offer", 60), ("vo", 420)):
-        v = clean(c.get(k), n)
+        v = safe_field(c.get(k), n)
         if k == "vo": v = _deslop_vo(v)
         out[k] = v if v and (k in ("offer", "highlight") or not _health_flag(v)) and not SLOP.search(v) else b[k]
     def phrases(key, limit):
         for item in entries(key):
             if not isinstance(item, str) or SLOP.search(item) or _health_flag(item):
                 continue
-            text = clean(item, 160 if grounded else limit)
+            text = safe_field(item, 160 if grounded else limit)
             if text:
                 yield text
 
@@ -132,20 +139,20 @@ def norm_copy(c, base=None, *, price=""):
     hl = list(phrases("hook_lines", 46))
     out["hook_lines"] = hl[:7] if len(hl) >= 4 else b["hook_lines"]
     bb = default_copy() if "pain" not in b else b
-    out["pain"] = clean(c.get("pain"), 60) or bb["pain"]
-    ow = [clean(x, 40) for x in entries("old_way") if isinstance(x, str) and clean(x, 40)]
+    out["pain"] = safe_field(c.get("pain"), 60) or bb["pain"]
+    ow = [safe_field(x, 40) for x in entries("old_way") if isinstance(x, str) and safe_field(x, 40)]
     out["old_way"] = [] if c.get("old_way") == [] else (ow + bb["old_way"])[:3]
     st = []
     for x in entries("steps"):
-        if isinstance(x, dict) and clean(x.get("t"), 34): st.append({"t": clean(x.get("t"), 34), "d": clean(x.get("d"), 60)})
-        elif isinstance(x, str) and clean(x, 34): st.append({"t": clean(x, 34), "d": ""})
+        if isinstance(x, dict) and safe_field(x.get("t"), 34): st.append({"t": safe_field(x.get("t"), 34), "d": safe_field(x.get("d"), 60)})
+        elif isinstance(x, str) and safe_field(x, 34): st.append({"t": safe_field(x, 34), "d": ""})
     out["steps"] = (st + bb["steps"])[:3] if len(st) >= 2 else [{"t": t, "d": d["d"]} for t, d in zip(out["bullets"], bb["steps"])] if bl else bb["steps"]
     if grounded:
         out["bullets"] = list(dict.fromkeys(bl + (b["bullets"] if b.get("grounded") else [])))[:3]
         out["steps"] = []
         for text in out["bullets"]:
             # Split the instruction across title and detail without dropping the last words.
-            head = clean(text, 34)
+            head = safe_field(text, 34)
             out["steps"].append({"t": head, "d": text[len(head):].lstrip(" ,;:.-")})
         out["old_way"] = []
         cuts = hl or [out["headline"], *out["bullets"]]

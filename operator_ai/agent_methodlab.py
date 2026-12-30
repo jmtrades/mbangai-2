@@ -155,6 +155,7 @@ STRONG = {"hooks": re.compile(r"\b(?:\d+|fifty|twenty|ten)\s+(?:video\s+|ad\s+|s
 TEXT_TOOLS = ("digest", "spar", "capacity", "comment_dm", "offer_ladder", "simplify")
 def strong_text(text, tid, user):
     """Pure-text method tools (no files, no browsing) clearly asked for in the opening request: route before the computer lane sees them."""
+    if custom_request(text): return None
     try:
         t = (text or "")[:400]
         if "[Attached " in t or re.search(r"https?://", t) or _is_render(text or ""): return None
@@ -167,7 +168,7 @@ def strong_text(text, tid, user):
 def strong(text, tid, user):
     """Named method requests that should reach the method tool even when a broader role route would also match."""
     from . import question_gate
-    if question_gate.conceptual(text): return None
+    if question_gate.conceptual(text) or custom_request(text): return None
     try:
         t = (text or "")[:600]
         a = _strat_active(t, user, tid)
@@ -583,6 +584,13 @@ def t_digest(turn, sid, c, user):
         try:
             from . import call_summary as _cs
             md = _cs.markdown(body, r)
+            # An attributed, exact quote is a statement by the caller.
+            # Only protect complete, safe quotes present in this transcript.
+            from . import member_face, static_review
+            source = static_review.safe_reading(body)
+            quoted = [q for q in re.findall(r'(?i)\bsaid ["“]([^"”\n]{8,500})["”]', md)
+                      if q in source and member_face.scrub(q) == q]
+            if quoted: static_review._register_lines(turn, quoted)
         except Exception: traceback.print_exc()
     did = _save(turn, user, f"{'Call' if kind == 'call' else 'Group chat'} summary", md, {"digest": {"messages": r["messages"], "actions": len(r["actions"])}})
     turn.step(sid, status="done", detail=f"{len(r['actions'])} action items"); turn.say(md)

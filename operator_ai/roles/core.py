@@ -75,14 +75,21 @@ def count(request, noun, default, lo=1, hi=30):
     return default
 
 DEFAULT_OFFER = "your offer"
+DEFAULT_PROMISE = "the outcome you want to work towards"
 
 
 def explicit_brief(request):
     """A separate product brief is self contained. Never blend two clients' offers."""
     t = str(request or "")
     r = from_request(t)
-    topic = re.search(r"(?i)\b(?:b2b|b2c|dentists?|dental|pottery|ceramics?)\b", t)
-    if not r["audience"] and topic: r["audience"] = topic[0]
+    if not r["audience"]:
+        # A brief may use an industry as an adjective, without an "Audience:" field.
+        topic = re.search(r"(?i)\b(?:for|targeting|aimed at)\s+(?:(?:a|an|the|my|our)\s+)?"
+                          r"((?:[\w&-]+\s+){0,4}[\w&-]+?)(?=\s+(?:at|priced|selling|who|offering)\b|[.,:;!\n]|$)", t)
+        if topic and not re.match(r"(?i)^(?:me|us|it|this|them|my client|the client|client|my business|business|brand)\b",topic[1]):
+            r["audience"] = topic[1]
+        elif (segment := re.search(r"\bB2[BC]\b", t, re.I)):
+            r["audience"] = segment[0]
     if r["offer"] or r["audience"] or (r["price"] and re.search(r"(?i)\b(?:script|copy|ad|offer|review|rewrite)\b", t)):
         return {k:v for k,v in r.items() if v}
     return {}
@@ -105,7 +112,7 @@ def facts(username, request=""):
     niche = r["audience"] or __import__("operator_ai.business_fit", fromlist=["x"]).audience(p, default="business owners")
     return {"offer": str(r["offer"] or p.get("offer") or p.get("offer_name") or DEFAULT_OFFER), "niche": str(niche),
             "avatar": str(r["audience"] or p.get("avatar") or p.get("niche") or "your ideal client"), "price": str(r["price"] or p.get("price") or ""),
-            "promise": str(r["promise"] or p.get("promise") or p.get("outcome") or "the outcome you want to work towards"),
+            "promise": str(r["promise"] or p.get("promise") or p.get("outcome") or DEFAULT_PROMISE),
             "website": str(p.get("website") or ""), "business": str(p.get("business_name") or p.get("business") or _biz_name())}
 
 _MF_BIZ = re.compile(r"\b(?:my|our) (?:business|company|brand) is (?:called )?(.{3,80}?)(?:\s+(?:in|based in|from) [A-Z][\w ]{2,30})?\s*$", re.I)

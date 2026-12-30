@@ -138,7 +138,10 @@ def guard(text, profile=None, member_text="", *, fragment=False):
         t = _sg.scrub_stories(t, member_text or None)
     except Exception:
         guard_events.crashed("story_guard")
-    t = grounded_domains(t, str(profile or {}) + "\n" + member_text)
+    if _DOMAIN.search(t):
+        from . import turn_evidence
+        sources = getattr(turn_evidence.CURRENT.get(), "sources", ())
+        t = grounded_domains(t, "\n".join([str(profile or {}), member_text or "", *sources]))
     t, slots = _cc.check(t, profile or {}, member_text or "", money=profile is not None)
     removed = len(_SLOT.findall(t)) - len(_SLOT.findall(text))
     try:   # item 6: "consistently gets them 20lbs lighter" is a result nobody gave us, taken out whole; each DM on its own line

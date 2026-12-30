@@ -357,7 +357,7 @@ def _context(subject):
         from . import agent_assistants
         role = agent_assistants.brief(agent_assistants.ACTIVE.get())
     except Exception: role = ""
-    rule = ("write for exactly this business: use its real offer, client and place names, no invented statistics, counts ('thousands of adults in your town') or patient/customer stories (write [PROOF: a real, consented story] instead); never placeholders in square brackets (such as Your Offer, ICP or specific outcome) (only [First Name], [Booking Link] and [PROOF: ...] may stay)"
+    rule = ("write for exactly this business: use its real offer, client and place names, no invented statistics, counts ('thousands of adults in your town') or patient/customer stories (write [PROOF: a real, consented story] instead); never placeholders in square brackets (such as Your Offer, ICP or specific outcome) (omit missing names and links)"
             # F-146: the message outranks the saved profile ('hooks for a fitness coaching ad' got hooks for the profile's NHS nurses)
             "; BUT if the request itself names a different niche, offer, audience or business, write for the one in the request (this saved profile is "
             "background only) and at most add one closing line offering the same for their own business") if bits else ""
@@ -396,7 +396,7 @@ MUST = {
                 "proves it worked) and what to ignore. Choose it the method's way: the metric easiest to double with the biggest downstream effect "
                 "(earlier stages compound; CPM alone is never the bottleneck), leave strong stages alone, and put a weekly cost on not fixing it.",
     "funnel": "FUNNEL: walk each stage in order with its conversion number (or [number needed]) and the single biggest leak, then the ONE fix for that leak first (fastest known fix, fixed fully before the next).",
-    "outreach": "OUTREACH: every DM under 60 words, one question per message, a personalised first line with a [placeholder], and 3 follow-ups spaced by day, each adding value (a relevant asset, idea or proof), never 'just checking in'. "
+    "outreach": "OUTREACH: every DM under 60 words, one question per message, a first line based only on the supplied details, and 3 follow-ups spaced by day, each adding value (a relevant asset, idea or proof), never 'just checking in'. "
                 "Never promise a result, an income figure or a timeframe the request does not give (no '$X in N days'): say who it is for and ask one question. The member's own revenue goal is private, never a promise to a prospect.",
     "report": "REPORT: lead with the 3 numbers that moved and why, then the one bottleneck, then this week's move. Missing numbers are shown as [number needed], never guessed.",
 }
@@ -423,7 +423,7 @@ def _prompt(skill, extra):
             "Never invent results, testimonials, income claims, guarantees of outcome, client names or statistics; figures in the sources are the "
             "speaker's illustrations, so label them that way if used. Omit missing details in finished copy "
             "instead of made-up proof. A personal story the member has NOT told you is never invented: write [your story here: …] with a one-line prompt for what to put there. No fake scarcity or false urgency (no 'spots are limited', 'only N left', countdowns, 'last chance', 'doors close') unless the user stated a real "
-            "cap or deadline; use a [real deadline] placeholder instead. "
+            "cap or deadline; omit any missing details. "
             "Never say software already does something (automatic tracking, a live dashboard, an integration, automated payouts) unless the user said they have it: "
             "name the setup step instead, e.g. 'track it with [your affiliate or referral tool]'. British spelling. "
             f"TODAY is {_today()}: any date you give is on or after today, counted from today. " + (MUST.get(skill["key"], "") + " ") + extra +
@@ -805,12 +805,15 @@ def _ad_safe(t, allow_guarantee=False):
     """Ad TEXT passes the same claims filter as the rendered ad images (inhouse_ad._CLAIMS + the guarantee words): money amounts, income per
     month, testimonials, 'results in N days', seat scarcity, and money-back / risk-free / refund promises the business never made. Offending
     sentences are dropped; a labelled line ('**Hook:** ...') keeps its label with a fill-in note; table cells are blanked to a note."""
-    from .inhouse_ad import _CLAIMS
-    from . import story_guard as _sg
-    t = _sg.scrub_stories(t)   # gp7
-    from . import guardrails
-    bad = lambda x: bool(_CLAIMS.search(x) or guardrails.LIFT.search(x) or guardrails.ROI_PROMISE.search(x)
-                         or (not allow_guarantee and AD_GUAR.search(x)))
+    from .inhouse_ad import _CLAIMS, offer_price
+    from . import story_guard as _sg, guardrails, output_guard, told_numbers
+    price = (output_guard.PROFILE.get() or {}).get("price")
+    t = told_numbers.spoken_prices(_sg.scrub_stories(t), str(price or ""))
+    def bad(x):
+        income = re.search(r"(?i)\b(?:earn|make|revenue|income|profit|return|save|roi)\b", x)
+        return (any(income or not offer_price(m, price) for m in _CLAIMS.finditer(x))
+                or guardrails.LIFT.search(x) or guardrails.ROI_PROMISE.search(x)
+                or (not allow_guarantee and AD_GUAR.search(x)))
     note = "Use verified details."
     out = []
     for line in (t or "").split("\n"):
@@ -948,7 +951,7 @@ def write(skill, request, ev, ctx_line, r=None, pbx=""):
             _lock = _cm.lock_line(_cm.requested(clean_request(request)), first=PART_CHUNK)   # P0-4: the first call writes parts 1..4 only
             from . import member_method
             guidance = member_method.writer_notes(skill["key"], request)
-            out, secs = member_method.writer_chat(guidance, _prompt(skill, _extra(skill, request) + _fit + (pbx or "") + _facts + _lock), f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}",
+            out, secs = member_method.writer_chat(guidance, _prompt(skill, _extra(skill, request) + _fit + (pbx or "") + _facts + _lock), f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: omit missing information'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}",
                                  json_mode=True, max_tokens=2600, temperature=0.4)
             if r is not None: r.llm_used.append(f"mbang:{skill['key']}")
             return out, True
@@ -980,7 +983,7 @@ def fill_parts(skill, md, request, ev, ctx_line, r=None):
         if not miss: break
         chunk = miss[:PART_CHUNK]
         try:
-            out, _c = llm.chat(PARTS_SYS, f"REQUEST: {clean_request(request)[:800]}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n"
+            out, _c = llm.chat(PARTS_SYS, f"REQUEST: {clean_request(request)[:800]}\nTHEIR BUSINESS: {ctx_line or 'not given: omit missing information'}\n"
                                           f"WRITE: {', '.join(chunk)} (of {n} {kind}s in total)\n\nALREADY WRITTEN:\n{md[:6000]}",
                                json_mode=True, max_tokens=2600, temperature=0.4)
             if r is not None: r.llm_used.append(f"mbang:{skill['key']}:continue")
@@ -1084,7 +1087,7 @@ def template_footer(md):
 
 
 def render(skill, d, ev, ai, allow_guarantee=False):
-    md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · {'built by MBang AI'}_", ""]
+    md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · {BYLINE}_", ""]
     script_first = skill["key"] == "vsl"   # a VSL opens on the spoken hook; the summary is a note after the script
     if d.get("summary") and not script_first: md += [_clean(_md_text(d["summary"]), ev), ""]
     secs = [s for s in (d.get("sections") or []) if isinstance(s, dict)]
@@ -1236,7 +1239,7 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
         else: meta = {**(meta or {}), "missing": _miss}
     except Exception: guard_events.crashed("build_completeness")
     from . import copy_desk as _cds
-    md = _cds.honest_slots(md, owner)   # v6 P1-15: edits and rewrites too, not only first builds
+    md = _cds.honest_slots(md, owner, finished=True)   # v6 P1-15: edits and rewrites too, not only first builds
     if tenancy.is_client():   # P9 addendum L1/L3: a member's saved deliverable never carries a bracketed placeholder (AI or template)
         from . import fallback as _fb
         from . import claim_check as _ccs   # P0-2: a saved deliverable is a build (slot lines); a title never carries a slot
@@ -1552,7 +1555,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
             meta["claims_removed"] = int(meta.get("claims_removed") or 0) + _rm
         md = _ct.finish(md)   # v5 P0-7/P0-8: no marker, dangling bracket or sentence with a hole is ever saved
         from . import copy_desk as _cd
-        md = _cd.honest_slots(md, user, finished=k == "webinar")   # v6 P1-15: no blank link, no file said to be attached, no "Your Company goes here"
+        md = _cd.honest_slots(md, user, finished=True)   # v6 P1-15: no blank link, no file said to be attached, no "Your Company goes here"
         from . import told_numbers as _tn, member_context as _mct
         md = _tn.fix(md, text or "", _mct.THREAD_SAID.get(), _mct.own_words(_fb_prof(user) or {}), quoting=sk.get("key") in ("review", "research", "optimise", "report"))   # v6 P2-9
         if k == "webinar":

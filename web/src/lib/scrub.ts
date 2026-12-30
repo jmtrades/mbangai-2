@@ -38,7 +38,7 @@ export const checkLabels = (labels: string[]) => [...new Set(labels.filter(Boole
   /house rule|sops?\b|lesson|module|transcript|course|programme/i.test(label) ? "Built-in quality check" : neutral(label)).filter(Boolean))];
 export const dropInternal = (s: string) => tidySeparators(s
   .replace(/\b[a-z\d]{10}:\d+-\d+(?:, \d+-\d+)?\b/gi, "")
-  .replace(/\s*on the offer['’]s method\b/gi, "")
+  .replace(/\s*on the offer['’]s method(?![a-z0-9])/gi, "")
   .replace(/\btemplate (?:draft|copy)\b/gi, "first draft")
   .replace(/[ \t]*_(?:From|Related)[^_\n]*programme[^_\n]*_/gi, "")
   .replace(/[ \t]*\[(?:claim removed|cut|rewrite)\s*:[^\]\n]*\]/gi, ""));
@@ -64,7 +64,10 @@ const KEEP: [RegExp, string][] = [[/\bMBang AI(?![A-Za-z0-9])/g, "\u0001A\u0001"
 // A verified link retains its destination. Only its visible label and body
 // copy are rewritten, including when the response came from a saved chat.
 export const visibleLabel = (s: string) => s
-  .replace(/\b(?:gohighlevel|highlevel|ghl)\b/gi, "CRM")
+  .replace(/\b(?:course\s+)?(?:lesson|module)(?:\s+#?\d+)?\s*[:–—]\s*[^|\n.!?]{1,120}/gi, "training")
+  .replace(/(?<!\/)(?<!\b(?:due|of|on|off|golf|main|crash) )\bcourse\b(?!\/|\s+(?:of|correction)\b)/gi, "training")
+  .replace(/\bprogramme(s?)\b/gi, "offer$1")
+  .replace(/\b(?:go\s*high\s*level|highlevel|ghl)\b/gi, "CRM")
   .replace(/\b(?:claude|gpt|grok|anthropic|openai|xai|higgsfield|kling|elevenlabs|ffmpeg|whop)\b/gi, "the service");
 
 const cleanMarkers = (text: string) => tidySeparators(text
@@ -89,10 +92,27 @@ export function withQuotes(text: string, spans: Verbatim[] | undefined, clean: (
 }
 
 export const assistantProse = (s: string, spans?: Verbatim[]) => withQuotes(s, spans, cleanProse);
+export function renderedWords(s: string) {
+  return s.replace(/\[([^\]\n]+)\]\([^)]+\)/g, "$1").replace(/^\s*\d+[.)]\s+/gm, "")
+    .split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
+}
+
+// Count the final copy after editing marks are removed. Instructional limits
+// ("up to 30 words") are not badges and must keep their original value.
+function countBadges(s: string) {
+  return s.replace(/^(.+\S)[ \t]+\(\d+ words?\)[ \t]*$/gim, (original, body: string) => {
+    const count = renderedWords(body.replace(/^[*#\s]*(?:hook|headline|copy|script|body)\s*\d*[:*]+\s*/i, ""));
+    return count ? body + " (" + count + (count === 1 ? " word)" : " words)") : original;
+  });
+}
+
 const cleanProse = (s: string) =>
-  cleanMarkers(dropInternal(s)).replace(/\s+built on the programme['’]s method\b/gi, "")
+  countBadges(cleanMarkers(dropInternal(s))
+   .replace(/^[ \t]*(?:hi|hello|hey)\s+\[(?:first )?name\]\s*[,!]?[ \t]*/gim, "")
+   .replace(/\[insert date\/time & booking link\]/gi, "Please reply to arrange a time.")
+   .replace(/\[insert booking link\]/gi, "Please reply to book.").replace(/\s+built on the programme['’]s method\b/gi, "")
    .replace(/\b(?:the )?programme['’]s method\b/gi, "the approach")
-   .split(/(\]\(https:\/\/[^)\s]+\))/).map((part, i) => i % 2 ? part : visibleLabel(part)).join("");
+   .split(/(\]\(https:\/\/[^)\s]+\))/).map((part, i) => i % 2 ? part : visibleLabel(part)).join(""));
 
 export const memberProgress = (s?: string | null) => dropInternal(s ?? "")
   /* 14 Dec real-user round: taking the word out left "Finding the right", and two trace notes read as internal jargon

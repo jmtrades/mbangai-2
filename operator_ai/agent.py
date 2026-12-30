@@ -119,7 +119,9 @@ def _client_net(s, prog=None):
 def safe_obj(o):
     """Scrub every string inside a JSON-like structure (keeps the structure valid)."""
     if isinstance(o, str): return safe(o)
-    if isinstance(o, dict): return {k: safe_obj(v) for k, v in o.items()}
+    if isinstance(o, dict):
+        return {k: v if k == "url" and isinstance(v, str) and re.fullmatch(r"https?://[^\s]+", v) else safe_obj(v)
+                for k, v in o.items()}
     if isinstance(o, (list, tuple)): return [safe_obj(v) for v in o]
     if o is None or isinstance(o, (int, float, bool)): return o
     return safe(str(o))
@@ -5267,7 +5269,10 @@ def _run_turn(tid, mid, user, text):
     if tid and not getattr(turn, "atts", None) and re.fullmatch(r"\s*\?+\s*", raw):
         recent = _prior_turns(tid, 3)
         if any(h["role"] == "user" and re.fullmatch(r"(?i)\s*(?:help|hello|hi|\?+)[!? ]*",h["text"]) for h in recent):
-            turn.say("Which part would you like me to explain? You can paste a line here or tell me what you’re trying to do.")
+            prompt = "Which part would you like me to explain? You can paste a line here or tell me what you’re trying to do."
+            if any(h["role"] == "assistant" and h["text"].strip() == prompt for h in recent):
+                prompt = "What would you like to work on next? A few words are enough."
+            turn.say(prompt)
             return turn.finish()
     previous = None
     photo_reply = False
@@ -6049,10 +6054,11 @@ def _attachment_plan(turn):
     t = turn.raw_text or ""
     docs = any(a.get("ext") in ("txt","md","markdown","rtf","tsv","json","html","htm","png","jpg","jpeg","heic","webp","pdf","docx","csv") or a.get("kind")=="image" for a in turn.atts)
     from . import intent_gate
-    if docs and (intent_gate.inline(t) or (re.search(r"(?i)\b(?:what does|summari[sz]e|quote|verbatim|read)\b", t)
+    review = re.search(r"(?i)\b(?:review|score|audit|critique|feedback|grade|roast)\b", t)
+    if docs and t.strip() and not review and (intent_gate.inline(t) or (re.search(r"(?i)\b(?:what does|summari[sz]e|quote|verbatim|read)\b", t)
             and not re.search(r"(?i)\b(?:do what|follow|carry out|implement|execute|review|critique|score|audit|instructions)\b", t))):
         return {"action":"tools","calls":[{"tool":"answer","scope":"attachment"}]}, "file_question"
-    if docs and not re.search(r"\b(?:review|score|audit|critique)\b.{0,35}\b(?:call|funnel|landing page|sales page)\b|\b(?:brief|run code|python|computer)\b", t, re.I):
+    if docs and t.strip() and not review and not re.search(r"\b(?:review|score|audit|critique)\b.{0,35}\b(?:call|funnel|landing page|sales page)\b|\b(?:brief|run code|python|computer)\b", t, re.I):
         return {"action":"tools","calls":[{"tool":"answer","scope":"attachment"}]}, "file_question"
     try:   # agentpc-v1: "analyse these ad stats" with a CSV runs real code on the member's computer
         from .agentpc import chat as _apc
@@ -6063,10 +6069,14 @@ def _attachment_plan(turn):
     from . import brief_doc as _bd   # audit 596 item 17: "read my brief and do what it says" is summarised and proposed, never scored as ad copy
     if _bd.attachment_route(turn): return _bd.attachment_route(turn)
     if t and (mbang.route_rules(t)[0] or creative_intent(t) or EDIT_INTENT.search(t)): return None
-    speakers = 0 if docs else len(re.findall(r"(?m)^\s*(?:\[?[\d:]+\]?\s*)?[A-Z][\w .'-]{0,30}:\s", turn.user_text or ""))
+    from collections import Counter
+    labels = re.findall(r"(?m)^\s*(?:\[?[\d:]+\]?\s*)?([A-Z][\w .'-]{0,30}):\s", turn.user_text or "")
+    # Repeated speaker names are dialogue. A brief with six different
+    # labelled fields does not become a sales call.
+    speakers = len(labels) if not docs or sum(n >= 2 for n in Counter(labels).values()) >= 2 else 0
     if any(k in ("recording", "transcript") for k in kinds) or (re.search(r"\b(?:review|score|analyse|analyze)\b.{0,30}\bcall\b", t, re.I) and "image" not in kinds) or speakers >= 6:
         return {"action": "tools", "calls": [{"tool": "review_call"}], "say": ""}, "attachment"
-    if re.search(r"(?i)\b(?:review|score|audit|critique|feedback|grade)\b", t):
+    if review:
         return {"action": "tools", "calls": [{"tool": "review_work"}], "say": ""}, "attachment"
     return {"action":"tools","calls":[{"tool":"answer","scope":"attachment"}]}, "file_question"
 

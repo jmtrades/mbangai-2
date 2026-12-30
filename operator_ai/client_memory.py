@@ -269,7 +269,7 @@ def active_facts(user):
     cid = member_context.FOR_CLIENT.get()
     if not cid: return None
     c = _get(_who(user), cid) if user else None
-    if not c: return {}
+    if not c or c['id'] != cid: return {}
     p = c["profile"]
     fields = {k: v for k in BRIEF_FIELDS if (v := _sec(p, k))}
     fields.update({n["field"]: n["text"] for n in p.get("notes", []) if n.get("field")})

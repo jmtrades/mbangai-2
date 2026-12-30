@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { api, ApiError, newClientId, sendOnce, type Me } from "@/lib/api";
 import { BrandMark, ErrorBox, NeutralContext, WorkspaceContext } from "@/components/ui";
-import { type Verbatim, assistantProse, progressLine, PRIVATE_NOTE, visibleLabel } from "@/lib/scrub";
+import { type Verbatim, assistantProse, renderedWords, progressLine, PRIVATE_NOTE, visibleLabel } from "@/lib/scrub";
 import { Md } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
 import { MetaActionCard, MetaConnectCard, MetaPerfCard } from "@/components/MetaCards";
@@ -753,7 +753,7 @@ function UserMsg({ m }: { m: Msg }) {
       <MsgAttachments items={m.meta.attachments} />
       <div className="max-w-[85%] [overflow-wrap:anywhere] rounded-[18px] rounded-br-[6px] bg-primary-soft px-4 py-2.5 text-[14.5px] leading-[1.6] whitespace-pre-wrap">
         {long && !all ? m.text.slice(0, 600) + "…" : m.text}
-        {long && <button onClick={() => setAll(!all)} className="mt-1 block text-[12px] text-muted-foreground underline">{all ? "Show less" : `Show all (${m.text.trim().split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length} words)`}</button>}
+        {long && <button onClick={() => setAll(!all)} className="mt-1 block text-[12px] text-muted-foreground underline">{all ? "Show less" : `Show all (${renderedWords(m.text)} words)`}</button>}
       </div>
     </div>
   );

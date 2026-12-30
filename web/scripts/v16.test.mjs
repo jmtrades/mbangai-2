@@ -64,3 +64,15 @@ for (const path of ["components/OpsKit","components/AgentExtras","views/Memory",
     assert.equal(state.data,"ok");
   });
 }
+
+test("mail merge preview and word counts use the visible copy", () => {
+  const preview = assistantProse("Hi [first name],\n\n**Hook 1:** Learn to [shape clay](https://example.org/lesson) [cut: claim] (28 words)");
+  assert.doesNotMatch(preview, /first name|28 words/);
+  assert.match(preview, /\(4 words\)/);
+  assert.equal(assistantProse("Write up to 30 words."), "Write up to 30 words.");
+});
+
+test("training labels are removed and ordinary expressions survive", () => {
+  assert.doesNotMatch(assistantProse("Module 2: Hidden title\nThe course is ready"), /course|Hidden title/i);
+  assert.equal(assistantProse("Of course, in due course."), "Of course, in due course.");
+});

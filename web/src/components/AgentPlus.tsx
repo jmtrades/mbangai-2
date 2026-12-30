@@ -1,4 +1,5 @@
 import { tell, refreshFailed, copyTextToClipboard } from "@/components/ActionNotice";
+import { renderedWords } from "@/lib/scrub";
 import { ASK_API } from "@/lib/brand";
 /* Hand-built (31 Oct): richer agent cards. Ad video cut plans, the 90-day scaling plan, chat-made schedules and one-sentence assistants. */
 import * as React from "react";
@@ -53,7 +54,7 @@ export function CutPlanCard({ c, owner, onReply }: { c: Any; owner: boolean; onR
           </li>); })}
       </ol>
       <div className="mt-4 rounded-[12px] border border-border/70 px-3.5 py-3">
-        <div className="flex items-center justify-between"><p className="inline-flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground"><Mic size={12} /> Voice-over · {p.vo_script.trim().split(/\s+/).filter(Boolean).length} words · neutral stock voice</p><CopyBtn text={p.vo_script} /></div>
+        <div className="flex items-center justify-between"><p className="inline-flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground"><Mic size={12} /> Voice-over · {renderedWords(p.vo_script)} words · neutral stock voice</p><CopyBtn text={p.vo_script} /></div>
         <p className="mt-1.5 text-[13.5px] leading-[1.6]">{p.vo_script}</p>
         {p.cta && <p className="mt-1.5 text-[12px] text-muted-foreground">End card: {p.cta}</p>}
       </div>

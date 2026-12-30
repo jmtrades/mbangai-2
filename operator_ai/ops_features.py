@@ -169,7 +169,7 @@ def rs_audience_fit(b):
 def _report_client(u, client):
     from . import client_memory
     key = need_str(client, "client", 120)
-    if key.startswith("cl_") and not client_memory.get(u, key):
+    if key.startswith("cl_") and (client_memory.get(u, key) or {}).get("id") != key:
         raise S.NotFound("client")
     return key
 

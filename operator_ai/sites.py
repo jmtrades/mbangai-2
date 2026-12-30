@@ -129,7 +129,7 @@ def _paid_webinar(prof, lock, *texts):
 
 
 def _rules_copy(kind, md, prof, lock, title):
-    lines = [l.strip() for l in (md or "").splitlines() if not re.search(r"(?i)\bbuilt by MBang AI\b", l)]
+    lines = [l.strip() for l in (md or "").splitlines() if not re.search(r"(?i)\bbuilt by MBang AI(?![a-z0-9])", l)]
     h1 = next((re.sub(r"^#+\s*", "", l) for l in lines if l.startswith("# ")), "") or title
     bullets = [re.sub(r"^(?:[-*]|\d+[.)])\s+", "", l) for l in lines if re.match(r"^(?:[-*]|\d+[.)])\s+\S", l)]
     bullets = [b for b in bullets if 18 <= len(b) <= 160 and not _INTERNAL_LINE.search(b)][:12]   # build1: no coaching-internal lines on a buyer page
@@ -832,7 +832,8 @@ def edit_target(user, tid):
     """Resolve only the latest artefact in this conversation, including non-editable tools."""
     if not tid:
         return None
-    from . import agent, member_context
+    from . import agent, member_context, threads
+    threads.init()
     scope = member_context.FOR_CLIENT.get() or ""
     def allowed(meta):
         return (meta.get("thread_id") == tid and meta.get("username") == user["username"]

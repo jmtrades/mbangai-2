@@ -83,6 +83,7 @@ def lead_spec(text, cur):
         return None
     niche = re.search(r"(?:\bfor (?:my |a |an |our )?|(?:build|create|make|design) (?:me )?(?:a |an )?)([\w &'-]{2,55}?)(?= (?:calculator|mini[- ]?app|with|that|using|where|to estimate)\b|[.,:;]|$)", text, re.I)
     name = sites._clean(niche[1], 55) if niche else ""
+    name = re.sub(r"(?i)^(?:(?:custom |lead )?(?:calculator|mini[- ]?app) for (?:my |a |an |our )?)", "", name)
     return {"exact": True, "title": (name + " · " if name else "") + "Lead estimator",
             "sub": "Enter monthly spend and your cost per lead to estimate lead volume.",
             "inputs": [{"id":"spend","label":f"Monthly spend ({cur})","default":0},

@@ -5,7 +5,7 @@ import { api, runAgent, type Me, type RunDetail } from "@/lib/api";
 import { ago, n } from "@/lib/format";
 import { neutral } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
-import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton } from "@/components/ui";
 import { AddLead, LeadsEmpty } from "@/views/Leads";
 import { AiOffNote, EvidenceList, ExternalList, Pre, RunButton, RunLabel, Section, plain, type Evidence, type External } from "@/components/agent";
 
@@ -22,11 +22,11 @@ export default function Sales({ me, go }: { me: Me; go: (k: string) => void }) {
   const [q, setQ] = React.useState("");
   const [query, setQuery] = React.useState("");
   React.useEffect(() => { const t = setTimeout(() => setQuery(q), 250); return () => clearTimeout(t); }, [q]);
-  const leads = useAsync(() => api<{ total: number; rows: Lead[] }>(`/api/leads?limit=60&q=${encodeURIComponent(query)}`), [query]);
+  const leads = useRead(signal => api<{ total: number; rows: Lead[] }>(`/api/leads?limit=60&q=${encodeURIComponent(query)}`, undefined, undefined, signal), [query]);
   const [sel, setSel] = React.useState<Lead | null>(null);
   const rows = leads.data?.rows ?? [];
   // Default to the lead the sales agent worked on most recently, so the screen opens on a real result.
-  const recent = useAsync(() => api<{ subject: string; status: string }[]>("/api/runs?agent=sales&limit=10"));
+  const recent = useRead(signal => api<{ subject: string; status: string }[]>("/api/runs?agent=sales&limit=10", undefined, undefined, signal), []);
   const lastSubj = recent.data?.find((r) => r.status === "done")?.subject;
   const cur = sel && rows.some((l) => l.id === sel.id) ? sel : rows.find((l) => l.name === lastSubj) ?? rows.find((l) => l.score !== null) ?? rows[0] ?? null;
   const [run, setRun] = React.useState<RunDetail<SalesOut> | null | undefined>(undefined);

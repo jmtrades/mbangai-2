@@ -69,42 +69,43 @@ def _sign(f): return f["sender"] or f["business"] or ""
 
 
 def _webinar(w, f):
-    topic = "[webinar topic]"; m = re.search(r"\bwebinar\b[^.?!\n]{0,12}\b(?:about|on|called|titled)\s+[\"“]?([^\"”.?!\n]{3,80})", w["ask"], re.I)
-    if m: topic = m.group(1).strip()
-    who = f["buyer"] or "[who it's for]"
+    m = re.search(r"\bwebinar\b[^.?!\n]{0,12}\b(?:about|on|called|titled)\s+[\"“]?([^\"”.?!\n]{3,80})", w["ask"], re.I)
+    topic = m.group(1).strip() if m else f["offer"] or "our next webinar"
     if w["format"] == "subject":
-        xs = [f"You're invited: {topic}", f"Free live training for {who}", f"Got an hour on [day]?", f"{_cap(topic)}, live on [day]", "Save your seat for [day]", "Can you make this one?", f"What we're covering on [day]", "Quick invite before [day]", f"For {who} who want [result]", "Bring your questions on [day]"]
+        xs = [f"You're invited: {topic}", "Join us for a live conversation", "What would you like us to cover?",
+              f"Bring your questions to {topic}", "Save your seat", "Can you make this one?", "What we're covering live",
+              "A quick invitation", "An invitation to ask your questions", "See you at the webinar"]
         return "\n".join(f"{i}. {x}" for i, x in enumerate(xs[:_count(w["ask"], 3)], 1))
     if re.search(r"\bremind", w["ask"], re.I):
-        return (f"### 1. The day before\n\n**Subject:** Tomorrow: {topic}\n\nJust a reminder that we're live tomorrow at [time and time zone].\n\nWe'll cover:\n- [first thing they'll learn]\n- [second thing they'll learn]\n\n"
-                f"Your link: [webinar link]\n\nPut it in your calendar now so you don't miss it.\n\n{_sign(f)}\n\n"
-                f"### 2. One hour before\n\n**Subject:** We start in an hour\n\nWe go live at [time]. Here's your link again: [webinar link]\n\nGrab a notebook and bring one question. I'll answer as many as I can at the end.\n\n{_sign(f)}\n\n"
-                f"### 3. Starting now\n\n**Subject:** We're live\n\nWe've just started. Join here: [webinar link]\n\nSee you in there,\n{_sign(f)}")
-    if w["format"] in ("sms", "dm"):
-        return f"I'm running a free live training on {topic} on [date and time]. It's for {who}. Want me to send you the link?"
-    if w["format"] in ("post", "caption"):
-        return f"I'm going live on [date and time].\n\nThe topic: {topic}.\n\nIt's for {who}. You'll leave with:\n- [first thing they'll learn]\n- [second thing they'll learn]\n\nIt's free. Comment \"IN\" and I'll send you the link."
-    return (f"**Subject:** You're invited: {topic}\n\nI'm running a free live training on {topic}, and I'd like you there.\n\n**When:** [date and time]\n**Where:** online, from your laptop or phone\n\n"
-            f"It's for {who}. In about an hour we'll cover:\n- [first thing they'll learn]\n- [second thing they'll learn]\n- [third thing they'll learn]\n\nSave your seat here: [registration link]\n\n"
-            f"Can't make it live? Reply and tell me what you'd want covered.\n\n{_sign(f)}")
+        return (f"### 1. The day before\n\n**Subject:** Tomorrow: {topic}\n\nWe're live tomorrow. Bring a question you want to work through.\n\n{_sign(f)}\n\n"
+                f"### 2. One hour before\n\n**Subject:** We start in an hour\n\nGrab a notebook. Reply if you need help joining.\n\n{_sign(f)}\n\n"
+                f"### 3. Starting now\n\n**Subject:** We're live\n\nWe've just started. Come and join us.\n\n{_sign(f)}")
+    if w["format"] in ("sms", "dm", "post", "caption"):
+        return f"You're invited to {topic}. Reply if you'd like the details."
+    # Keep the recipient merge field in the reusable email. Unaddressed
+    # previews and exports omit the salutation until a recipient is known.
+    return (f"**Subject:** You're invited: {topic}\n\nHi [first name],\n\nI'd like you to join us for {topic}.\n\n"
+            "Here's what we'll cover:\n- How to choose a starting point\n- What to try next\n- Your questions\n\n"
+            f"Reply if you'd like the details, or tell me what you'd like us to cover.\n\n{_sign(f)}")
 
 
 def _followup(w, f):
-    what = f["offer"] or "[what you offer]"
+    what = f["offer"] or "working together"
     if w["format"] == "email":
         noshow = re.search(r"\bshow", w["ask"], re.I)
-        ads = "\n\nThe main thing to cover is your ads: [one thing you noticed about them]. I'll show you what I'd change." if re.search(r"\bads?\b", w["ask"], re.I) else ""
-        return (f"**Subject:** {'Sorry we missed each other' if noshow else 'Still want to talk?'}\n\n" + ("We had a call booked for [day] and I couldn't see you on it. No problem, things come up." if noshow else
-                "You got in touch about " + what + " and we didn't get a call booked in.") + ads + f"\n\nWant to find another time? Pick one here: {f['link'] or '[booking link]'}\n\nIf now isn't right, just reply \"later\" and I'll leave it there.\n\n{_sign(f)}")
-    return (f"**First message**\n\nit's {_sign(f)}. You asked about {what} but didn't pick a time to talk. Is it still something you want to sort out?\n\n"
-            f"**If they don't reply after two days**\n\nI've got a couple of times free this week for a quick chat. Would [day and time] or [day and time] suit you better? If it's not for you, just say and I'll leave it there.")
+        ads = "\n\nWe can use the time to look at your ads and decide what to change first." if re.search(r"\bads?\b", w["ask"], re.I) else ""
+        booking = "Pick a time here: " + f["link"] if f["link"] else "Reply with a time that works for you."
+        return (f"**Subject:** {'Sorry we missed each other' if noshow else 'Still want to talk?'}\n\n" + ("We missed each other on the call. No problem, things come up." if noshow else
+                "You got in touch about " + what + " and we didn't get a call booked in.") + ads + f"\n\n{booking}\n\nIf now isn't right, just reply \"later\" and I'll leave it there.\n\n{_sign(f)}")
+    return (f"**First message**\n\nYou asked about {what} but didn't pick a time to talk. Is it still something you want to sort out?\n\n"
+            "**If they don't reply after two days**\n\nLet me know when you'd like to chat. If it's not for you, just say and I'll leave it there.")
 
 
 def _welcome(f):
-    return (f"**Subject:** Welcome to {f['business'] or '[Your Name / Company]'}\n\nWelcome aboard. I'm looking forward to working with you.\n\n**Your kickoff call:** [insert date/time & booking link]\n\n"
-            "**Before the call, please send me:**\n- [first thing you need from them]\n- [second thing you need from them]\n- Your main goal for the next 90 days, in one line\n\n"
-            "**What happens next**\n1. We talk through your goal and agree the plan on the kickoff call.\n2. You get that plan in writing by [day].\n3. We start on [first piece of work].\n\n"
-            f"Any questions before then, just reply to this email.\n\n{f['sender'] or f['business'] or '[Your Name / Company]'}")
+    return (f"**Subject:** Welcome{' to ' + f['business'] if f['business'] else ' aboard'}\n\nI'm looking forward to working with you.\n\n**Your kickoff call:** {f['link'] or '[insert date/time & booking link]'}\n\n"
+            "**Before the call, please send me:**\n- Your main goal for the next 90 days\n- Anything that might get in the way\n\n"
+            "**What happens next**\n1. We talk through your goal and agree the plan on the kickoff call.\n2. You get the plan in writing.\n3. We agree on the first step.\n\n"
+            f"Any questions before then, just reply to this email.\n\n{_sign(f)}")
 
 
 _GOES_HERE = re.compile(r"\[?\b(?:Your|My|Our)\s+(?:Company|Business|Agency|Brand|Name)(?:\s+Name)?(?:\s*/\s*Company)?\s+goes\s+here\b\]?\.?", re.I)
@@ -316,9 +317,9 @@ def t_written_copy(turn, sid, c, user):
     turn.step(sid, label=f"Writing the {label}", status="running", tool="written_copy")
     d = _json("outreach" if c.get("format") in ("dm", "sms") else "content", "You write one finished piece of copy for a business owner and return JSON {\"text\": \"the piece, in markdown\"}. "
               + _SHAPE.get(c.get("format"), "") + " If the ask wants several, write them all. Write exactly the format asked for: an ask about ads is still that format, never an ad. " + _RULES,
-              json.dumps({"ASK": c.get("ask"), "BUSINESS": {k: v for k, v in f.items() if v}, "job": {"webinar": "The webinar is not set up yet, so its topic, date, time and link are brackets unless the ask gives them.",
+              json.dumps({"ASK": c.get("ask"), "BUSINESS": {k: v for k, v in f.items() if v}, "job": {"webinar": "Omit the webinar topic, date, time and link unless given.",
                           "followup": "A message template to reuse for many leads. Omit the greeting and any missing name.",
-                          "welcome": "The first email to a new client. The kickoff time and link are [insert date/time & booking link] unless given. Never say a file is attached. Sign off with the business name, or [Your Name / Company]."}.get(c.get("job"), "")}, ensure_ascii=False), c.get("ask") or "", 1500)
+                          "welcome": "The first email to a new client. Only use the kickoff time, link and sign-off if given. Never say a file is attached."}.get(c.get("job"), "")}, ensure_ascii=False), c.get("ask") or "", 1500)
     text = str((d or {}).get("text") or "").strip()
     made = bool(text) and len(text.split()) >= 5
     if not made: text = _plain(c, f); _free()

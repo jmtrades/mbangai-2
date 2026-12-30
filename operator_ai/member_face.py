@@ -108,16 +108,29 @@ def ready_copy(s):
     s = re.sub(r"(?i)\b(?:target )?(?:cpl|real (?:figure|result|deadline)|price) goes here\.?", "", s)
     s = re.sub(r"(?i)_?\(add (?:your |the |a )?real [^)\n]{1,90}\)_?", "", s)
     s = re.sub(r"(?im)^(?:hi|hey|hello)\s+\[(?:first )?name\]\s*[,!.]?\s*", "", s)
-    s = re.sub(r"(?i)\[(?:first name|name|your name|your offer|insert\b[^]\n]*|placeholder:[^]\n]*)\](?!\()", "", s)
+    s = re.sub(r"(?i)\[your offer\](?!\()", "your offer", s)
+    s = re.sub(r"(?im)^.*\[(?:insert\b|placeholder:)[^]\n]*\](?!\().*$", "", s)
+    s = re.sub(r"(?i)\[(?:first name|name|your name|your name / company)\](?!\()", "", s)
     return s
 
 
+# Preserve ordinary English ("in due course", "course of action") and
+# technical paths while neutralising references to the training product.
+_COURSE_REF = re.compile(
+    r"(?i)(?<!/)(?<!\bdue )(?<!\bof )(?<!\bon )(?<!\boff )(?<!\bgolf )(?<!\bmain )(?<!\bcrash )"
+    r"\bcourse\b(?!/|\s+(?:of|correction)\b)(?:\s+(?:materials?|content|curriculum))?")
+_LESSON_TITLE = re.compile(r"(?im)\b(?:course\s+)?(?:lesson|module)(?:\s+#?\d+)?\s*[:–—]\s*[^|\n.!?]{1,120}")
+
+
 def _legacy_labels(s):
+    # Saved subtitles can be inside italic Markdown, where the closing
+    # underscore counts as a word character to a regex.
+    s = re.sub(r"(?im)^_?[^_\n]{0,110}· built by MBang AI(?: on the (?:offer|programme)['’]s method)?[._ ]*$", "", s)
     s = re.sub(r"(?i)house rule \(ours, not from his sops?\)", "Built-in quality check", s)
     s = re.sub(r"(?i)\btemplate (?:draft|copy)\b", "first draft", s)
-    s = re.sub(r"(?i)\s*on the (?:offer|programme)['’]s method\b", "", s)
+    s = re.sub(r"(?i)\s*on the (?:offer|programme)['’]s method(?![a-z0-9])", "", s)
     s = re.sub(r"(?i)\b[a-z\d]{10}:\d+-\d+(?:, \d+-\d+)?\b", "", s)
-    return re.sub(r"(?i)\b(?:go\s*high\s*level|highlevel|ghl)\b", "the CRM", s)
+    return re.sub(r"(?i)\b(?:go\s*high\s*level|highlevel|ghl)\b", "CRM", s)
 
 
 def scrub(text, *, own_product=False):
@@ -126,7 +139,7 @@ def scrub(text, *, own_product=False):
     kept = []
     def _k(m):
         kept.append(m.group(0)); return f"\x00u{len(kept) - 1}\x00"
-    s = _legacy_labels(no_source_line(_URL.sub(_k, text)))   # v6 P1-13: every path that scrubs also drops "_From your programme: <lesson>, 03:10_"
+    s = _LESSON_TITLE.sub("training", _legacy_labels(no_source_line(_URL.sub(_k, text))))   # v6 P1-13: every path that scrubs also drops "_From your programme: <lesson>, 03:10_"
     from . import source_net
     s = source_net.no_credit(s, course=False)   # "As Jeremy Haynes says, call fast" -> "Call fast": the whole credit, before a name is taken out of it
     if not own_product and _PRODUCT.search(s):
@@ -142,6 +155,7 @@ def scrub(text, *, own_product=False):
     for rx, rep in _RULES:
         if own_product and rx is _PRODUCT: continue
         s = rx.sub(rep, s)
+    if not own_product: s = _COURSE_REF.sub("training", s)
     s = re.sub(r"(?<=[.!?])(?=(?:Follow[- ]up|Email|Message|Step|Day)\s+\d+\b)", " ", s)
     s = re.sub(r"(?<!\S)([A-Z][a-z]+\.)(?:[ \t]+\1)+(?=\s|$)", r"\1", s)
     s = re.sub(r"(?<=\S)[ \t]{2,}", " ", s)   # an indent at the start of a line (a nested list, a template) stays
@@ -227,7 +241,7 @@ def presentation(value, *, public_subjects=(), revision_history=False, reply=Fal
     # attribution ("from the video" in generated prose is still filtered).
     if value=="Pulling the audio from the video": return value
     from . import attribution, claim_clean, clean_text
-    value = clean_text.finish(_legacy_labels(value))   # v5 P0-7/P0-8: markers, fixed footers and holes first, as whole sentences, before any word is swapped
+    value = _legacy_labels(clean_text.finish(value))   # v5 P0-7/P0-8: markers, fixed footers and holes first, as whole sentences, before any word is swapped
     from . import source_net
     value = source_net.clean(no_source_line(value), course=reply, public_subjects=public_subjects)
     value = claim_clean.strip(value)   # v6 P0-4: nor a raw "[claim removed: ...]" token or the hole it would leave
@@ -326,7 +340,7 @@ def clean_draft(value, evidence="", *, video=False):
 
 # Machine fields are used in callbacks, file requests, or user input. Scrub
 # historical free-form fields as well as today's named presentation fields.
-_MACHINE = frozenset("id key connector slug url href link path type kind mode status code provider channel platform username email phone token nonce hash role tool action agent model source_id ref mime data base64".split())
+_MACHINE = frozenset("id ids key connector slug url href link path type kind mode status code provider channel platform username email phone token nonce hash role tool action agent model source_id ref mime data base64".split())
 _VISIBLE = re.compile(r"(?i)\b(?:programmes?|sops?|lessons?|modules?|internal note|per rules|kept all other exact phrasing)\b|\[(?:[esx]\d+|score|method|cut:|rewrite|claim removed|framework|personali[sz]ed outreach framework)")
 
 

@@ -27,8 +27,7 @@ STYLE = ("STYLE (match the coaching structure): direct and plain-spoken; make a 
 RULES = ("RULES: never invent results, testimonials, client names, income claims, guarantees or statistics. Omit missing details. "
          "Never use bracketed slots. No fake scarcity or false urgency (never 'limited spots', 'spots filling', 'before spots fill', 'only N left'). "
          "Describe the offer ONLY with what THEIR BUSINESS gives: never invent an offer length (weeks, months), a session cadence, templates, checklists, community or bonuses. "
-         "Do not speak as MBang or any real person; the presenter is "
-         "[your name]. British spelling. Cite [S#] only for lines that come from the SOURCES. ")
+         "Do not speak as MBang or any real person; omit the presenter name if unknown. British spelling. Cite [S#] only for lines that come from the SOURCES. ")
 
 _GUIDANCE = contextvars.ContextVar("full_build_guidance", default=())
 
@@ -101,7 +100,7 @@ def pin_webinar_offer(spine, ctx_line, request):
     invented = str(spine.get("offer_name") or "").strip()
     blob = f"{request or ''} {ctx_line or ''}".lower()
     if invented and invented.lower() not in blob:
-        spine["offer_name"] = "your offer"
+        spine["offer_name"] = "[your offer]"
     return spine
 
 def _w_spine(request, ctx_line, ev):
@@ -148,7 +147,7 @@ def _a_angle(i, angle, spine, request, ctx_line, ev):
            "in the buyer's words. End on the offer's one next step. Use at most two spoken words per second. "
            "Return JSON {\"ads\": [..3..], \"video\": {\"title\": .., \"length_s\": n, \"shots\": [{\"t\": \"0-3s\", \"shot\": .., \"on_screen\": .., \"vo\": ..}], \"caption\": ..}}")
     user = (f"{PLAN_LABEL}: {json.dumps(spine)[:1200]}\nTHIS ANGLE ({i}): {json.dumps(angle)[:500]}\nREQUEST: {request}\n"
-            f"THEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 450)}")
+            f"THEIR BUSINESS: {ctx_line or 'not given: omit missing information'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 450)}")
     return _call(sys, user, 3400, 0.6)
 
 def _angle_problems(o, spine):
@@ -180,7 +179,7 @@ def _a_extras(spine, request, ctx_line, ev):
     sys = (tools.persona("coach") + "\n\n" + STYLE + RULES +
            "\nTASK: for this ad package write: 'Hooks bank' (12 scroll-stopping first lines across the angles), and 'Test plan' (how to launch "
            "and judge these ads: structure, one ad per ad set or similar from the sources, what to read after 3 and 7 days, IF/THEN kill and scale "
-           "rules, no invented benchmarks - use [your target CPL] placeholders unless the SOURCES give a figure, labelled as the speaker's). "
+           "rules, no invented benchmarks - omit missing targets). "
            "Also a summary (2-3 sentences, coaching voice), best_practice (markdown bullets, no [S#]) and next_steps (3 imperative steps; never invent a daily budget, spend or ad account detail the member didn't give, write [daily budget] instead). "
            "Return JSON {\"summary\": .., \"sections\": [{\"heading\": .., \"body\": markdown}], \"best_practice\": .., \"next_steps\": [..]}")
     return _call(sys + NO_CAMPAIGN, f"{PLAN_LABEL}: {json.dumps(spine)[:1200]}\nREQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 500)}", 2400)
@@ -417,7 +416,10 @@ def build(skill, request, ev, ctx_line, r=None):
     scope = offer_scope.CURRENT.get()
     if offer_scope.conflicts(str(spine), scope):
         raise llm.LLMError("offer mismatch")
-    if k == "webinar": spine = pin_webinar_offer(spine, ctx_line, request)
+    if k == "webinar":
+        spine = pin_webinar_offer(spine, ctx_line, request)
+        if spine.get("offer_name") == "[your offer]":
+            spine["offer_name"] = "your offer"
     note(f"Spine set in {time.time() - t0:.0f}s: " + (f"“{spine.get('title', '')}”, secrets: {', '.join(map(str, spine.get('secrets') or []))[:160]}" if k == "webinar"
          else "angles: " + ", ".join(str(a.get('name')) for a in (spine.get('angles') or []) if isinstance(a, dict))[:200]))
     results, failed = {}, []
