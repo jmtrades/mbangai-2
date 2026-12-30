@@ -252,13 +252,17 @@ def recall(user, text, cid, *, include_missing=False):
     else:
         known = current(user["username"]).copy()
         if "goal" in keys or "revenue" in keys:
-            from . import member_memory, workers
+            from . import member_context, member_memory
             goals = member_memory.list_(user["username"], ["goal","fact"])
             known["revenue"] = next((r["text"] for r in goals if r["key"] in ("revenue","my revenue")), "")
             goal = next((r["text"] for r in goals if r["key"] in ("goal", "goal_90d", "my goal")
                          or (r["kind"] == "goal" and re.search(r"(?i)\b90[ -]day", r["text"]))), "")
-            if not goal:
-                value = workers.get_profile(user["username"])["data"].get("goal_90d")
+            # A generic question can refer to a named goal. Never substitute a
+            # different time horizon for an explicit 90-day question.
+            if not goal and not re.search(r"(?i)\b90[ -]day", text):
+                goal = next((r["text"] for r in goals if r["kind"] == "goal"), "")
+            if not goal and "goal" in keys:
+                value = member_context.profile(user).get("goal_90d")
                 if value:
                     goal = "90-day goal: " + str(value)
             known["goal"] = goal

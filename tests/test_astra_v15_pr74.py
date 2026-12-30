@@ -91,6 +91,16 @@ def test_ordered_goal_recall(demo):
         assert chat_capture.recall(user, "What should my goal be?", None) is None
 
 
+def test_goal_scope_and_profile_fallback(demo, monkeypatch):
+    user = {**me(demo), "username": "demo-v15-goal-scope"}
+    monkeypatch.setattr(member_context, "profile", lambda u: {"goal_90d": "Reach 30 signups"})
+    with db.use(db.DEMO_DB):
+        assert member_memory.save(user["username"], "goal", "My annual goal is 140 signups", "chat", None, "goal:annual")
+        assert "140 signups" in chat_capture.recall(user, "What's my goal?", None)
+        answer = chat_capture.recall(user, "What is my 90-day goal?", None)
+        assert "30 signups" in answer and "140 signups" not in answer
+
+
 def test_real_pipeline(demo, monkeypatch):
     monkeypatch.setattr(office_chat, "pipeline_turn", lambda *a: "pipeline")
     for ask in ("Show my pipeline", "Give me a summary of my pipeline", "What's my revenue this month?"):
