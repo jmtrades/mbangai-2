@@ -38,7 +38,8 @@ _OTHER_TARGET = re.compile(
     r"replay|checkout|upsell|downsell|confirmation|thank[- ]you|registration|opt[- ]?in)\b", re.I,
 )
 _RELATIVE = re.compile(
-    r"\b(?:everywhere|globally|all|both|each|every|others?|remaining|multiple|several|rest|remainder|"
+    r"\b(?:everywhere|globally|universally|throughout|(?:site|deck)[ ‐‑-]?wide|"
+    r"all|both|each|every|others?|remaining|multiple|several|rest|remainder|"
     r"another|successor|predecessor|twin|adjacent|neighbou?r(?:s|ing)?|next(?! to\b)|"
     r"previous|following|last|final|onwards?|upwards?|beyond|and up|"
     r"(?:and|or|plus) (?:everything |a (?:couple|few) )?(?:after|before|more)|"
@@ -49,7 +50,7 @@ _RELATIVE = re.compile(
 # Once a destination is named, another coordinated noun phrase is a second
 # target unless it describes content, presentation or timing on this slide.
 _JOIN = re.compile(
-    r"[,;&+]|\b(?:and|or|plus|also|then|as well as|the same for|followed by|including)\b", re.I,
+    r"[,;&+]|\b(?:and|or|plus|also|then|as well as|along with|together with|the same for|followed by|including)\b", re.I,
 )
 _KEEP_REST = re.compile(r"\b(?:do not|don['’]t) (?:change|alter|touch|edit) (?:anything else|the rest)\b", re.I)
 _OLD_PHOTO = re.compile(r"\b(?:removed?|deleted?) the old (?:one|photo|image|picture)\b", re.I)
@@ -90,6 +91,19 @@ _PLACEMENT = re.compile(
     r"set|move[ds]?|apply|applied|saved|embedded|updated)\b", re.I,
 )
 
+# In "In the editor, on slide 2, I added the photo", the comma before
+# the verb introduces the main clause. A homepage or a deck-wide scope
+# in the same position still denotes a destination.
+_FRAME = re.compile(
+    r"^(?:in|on|within|inside|from) (?:the |this |my |our |your )?"
+    r"(?:(?:deck |slide |webinar )?(?:editor|preview)|uploads|workspace|(?:webinar |slide )?deck|webinar|presentation)\s*,\s*", re.I,
+)
+_FRONTED_ACTION = re.compile(
+    r"^\s*,?\s*(?:(?:can|could) you |(?:I|we)(?: have|['’]ve)? |"
+    r"(?:the|your) (?:photo|image|picture) (?:was|has been) )?"
+    rf"(?:(?:please|just) )?{_PLACEMENT.pattern}", re.I,
+)
+
 
 def _earlier_destination(prefix):
     # The first action governs its placement complements. Keep everything
@@ -105,15 +119,19 @@ def _earlier_destination(prefix):
     return False
 
 
-def _extra_destination(tail):
-    for part in _JOIN.split(tail)[1:]:
+def _extra_destination(tail, *, main_edit=False):
+    for index, part in enumerate(_JOIN.split(tail)):
+        # The first clause after a fronted slide is the requested edit.
+        # Its placement complements still need the same checks as later edits.
+        if index == 0 and not main_edit:
+            continue
         part = part.strip(" .!?()")
         if not part or part.startswith("\x00"):
             continue
-        if not _EDIT.match(part):
+        if index and not _EDIT.match(part):
             return True
         # An editing verb may itself introduce another placement.
-        if re.search(r"\b(?:on|onto|into|to|across|throughout|over) "
+        if re.search(r"\b(?:on|onto|into|to|from(?! (?:my|your|the) uploads\b)|across|throughout|over) "
                      r"(?!(?:(?:the|my|our|your) )?"
                      r"(?:top|bottom|left|right|centre|center|middle|headline|title|text|photo|image|detail|it)\b)", part, re.I):
             return True
@@ -133,7 +151,12 @@ def slide_references(text):
     rest = _LOCAL.sub("detail", rest)
     rest = _OLD_PHOTO.sub("detail", rest)
     prefix, tail = rest.split("\x00", 1)
-    if _earlier_destination(prefix) or _extra_destination(tail):
+    action = None if _PLACEMENT.search(prefix) else _FRONTED_ACTION.match(tail)
+    if action:
+        prefix = _FRAME.sub("", prefix)
+        rest = prefix + " " + tail
+        tail = tail[action.end():]
+    if _earlier_destination(prefix) or _extra_destination(tail, main_edit=bool(action)):
         return ()
     rest = rest.replace("\x00", " ")
     if _OTHER_TARGET.search(rest) or _POSITION.search(rest) or _RELATIVE.search(rest):
