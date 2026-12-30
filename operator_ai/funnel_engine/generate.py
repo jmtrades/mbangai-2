@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 from . import sections as S
 from .. import profile_funnel as PF
+from ..funnel_qa import GUARANTEE_WORD
 
 try:
     from zoneinfo import ZoneInfo
@@ -21,7 +22,7 @@ except Exception:  # pragma: no cover
 
 NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
 SCARCITY = re.compile(r"\b(?:only\s+\w+\s+(?:spots?|seats?|places?)\s+left|(?:spots?|seats?|places?)\s+(?:left|remaining)|almost\s+full|closing\s+(?:soon|tonight)|last\s+chance|selling\s+out|limited\s+time)\b", re.I)
-GUARANTEE = re.compile(r"\bguarantee[ds]?\b|\bmoney[- ]back\b|\brisk[- ]free\b", re.I)
+GUARANTEE = re.compile(GUARANTEE_WORD + r"|\bmoney[- ]back\b|\brisk[- ]free\b", re.I)
 SENT = re.compile(r"(?<=[.!?])\s+")
 FIELDS = {"hero": ("eyebrow", "h1_pre", "h1_em", "h1_post", "sub", "cta", "micro"), "learn": ("label", "h2", "bullets", "cta", "micro"),
           "host": ("label", "h2", "bio"), "proof_dashboard": ("label", "h2"), "proof_wall": ("h2",), "testimonial": ("h2",),

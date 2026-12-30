@@ -27,7 +27,7 @@ export const sourceOnly = (s?: string | null) => (s ?? "").replace(SOURCE, "[sou
 const PROGRAMME_PREFIX = /^(?:MBang programme|Programme),\s*|^Programme library: /;
 export const shortLabel = (s?: string | null) => sourceOnly(s).replace(PROGRAMME_PREFIX, "").replace(PROGRAMME_PREFIX, "");
 export const hasBanned = (s: string) => { NAME.lastIndex = 0; SOURCE.lastIndex = 0; return NAME.test(s) || SOURCE.test(s); };
-/** The diagnostic engine's wording is written for internal docs; screens speak about "your material" and name no one. */
+/** The diagnostic engine's wording is written for internal docs; screens speak about "the benchmark" and name no one. */
 /** v6 P1-13: programme references and edit marks are never drawn, for a member or the owner, whatever an older saved chat holds. */
 const tidySeparators = (s: string) => s
   .replace(/([.!?])(?:[ \t]*;)+[ \t]*/g, "$1 ")
@@ -38,8 +38,8 @@ export const dropInternal = (s: string) => tidySeparators(s
   .replace(/[ \t]*_(?:From|Related)[^_\n]*programme[^_\n]*_/gi, "")
   .replace(/[ \t]*\[(?:claim removed|cut|rewrite)\s*:[^\]\n]*\]/gi, ""));
 const plainWords = (s?: string | null) => dropInternal(s ?? "")
-  .replace(/no MBang benchmark/gi, "no benchmark in your material")
-  .replace(/\bHis material\b/g, "Your material").replace(/\bhis material\b/g, "your material")
+  .replace(/no MBang benchmark/gi, "no fixed benchmark")
+  .replace(/\bHis material\b/g, "The benchmark").replace(/\bhis material\b/g, "the benchmark")
   .replace(/\bHis only\b/g, "The only").replace(/\bhis only\b/g, "the only")
   .replace(/\b(from )?his SOPs\b/g, "$1the playbook").replace(/\bHis SOPs\b/g, "The playbook");
 // Source-aware attribution retains its internal label. Resolve old nouns
@@ -67,7 +67,24 @@ const cleanMarkers = (text: string) => tidySeparators(text
   .replace(/\bInternal note(?: \(not in the message\))?:[^\n]*/gi, "")
   .replace(/\bSOPs?\b/gi, "process"));
 
-export const assistantProse = (s: string) =>
+export type Verbatim = { start: number; end: number; text: string };
+
+// Server offsets count Unicode code points. Keep the quoted characters through
+// both presentation passes, even when a card splits the surrounding paragraph.
+export function withQuotes(text: string, spans: Verbatim[] | undefined, clean: (s: string) => string) {
+  if (!spans?.length) return clean(text);
+  const chars = Array.from(text);
+  let out = "", at = 0;
+  for (const span of spans) {
+    if (span.start < at || chars.slice(span.start, span.end).join("") !== span.text) continue;
+    out += clean(chars.slice(at, span.start).join("")) + span.text;
+    at = span.end;
+  }
+  return out + clean(chars.slice(at).join(""));
+}
+
+export const assistantProse = (s: string, spans?: Verbatim[]) => withQuotes(s, spans, cleanProse);
+const cleanProse = (s: string) =>
   cleanMarkers(dropInternal(s)).replace(/\s+built on the programme['’]s method\b/gi, "")
    .replace(/\b(?:the )?programme['’]s method\b/gi, "the approach")
    .split(/(\]\(https:\/\/[^)\s]+\))/).map((part, i) => i % 2 ? part : visibleLabel(part)).join("");
@@ -90,7 +107,8 @@ export const memberProgress = (s?: string | null) => dropInternal(s ?? "")
   .replace(/[^\n]+/g, cleanMarkers)
   .replace(/\b(?:lessons?|modules?|citations?)\b/gi, "")
   .replace(/programme library/gi, "")
-  .replace(/\b(?:programme(?:['’]s)?(?! material\.)|course|higgsfield|kling|ffmpeg|cuban link|built-in version)\b|\[S\d+\]/gi, "")
+  .replace(/\b(?:(?:the|this|your|our|my)\s+(?:(?:online|video)\s+)?course\b(?!\/|\s+(?:of|correction)\b)|course\s+(?:materials?|lessons?|modules?|content|curriculum|platform|author)\b)/gi, "the material")
+  .replace(/\b(?:programme(?:['’]s)?(?! material\.)|higgsfield|kling|ffmpeg|cuban link|built-in version)\b|\[S\d+\]/gi, "")
   .replace(/\(\s*\)/g, "")
   .replace(/\s{2,}/g, " ")
   .replace(/\s+([,.:])/g, "$1")

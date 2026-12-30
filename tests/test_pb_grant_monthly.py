@@ -83,8 +83,7 @@ def test_validation():
 
 
 def test_template_not_created_by_default_and_exposure_in_usd(app, boss):
-    t = G.TEMPLATES["free_monthly_allowance"]
-    assert t["amount"] == 6500 and t["recurrence"] == "monthly" and t["applies_to"] == "programme_members"
+    assert G.TEMPLATES == {}
     assert not [g for g in G.listing() if g["active"] and g["recurrence"] == "monthly" and g["applies_to"] == "programme_members"]
     c, ten = owner(app)
     g = G.create("TEST DELETE ME exp", 6500, applies_to="list", members=[ten], recurrence="monthly", by="test")
@@ -100,7 +99,7 @@ def test_grant_owner_only(app, boss):
     for m, p, j in (("GET", "/api/owner/credit-grants", None), ("POST", "/api/owner/credit-grants", body),
                     ("POST", "/api/owner/credit-grants/preview", body), ("GET", "/api/owner/credit-grants/templates", None)):
         assert c.request(m, p, json=j).status_code == 403, (m, p)
-    r = boss.get("/api/owner/credit-grants/templates"); assert r.status_code == 200 and "free_monthly_allowance" in r.json()["templates"]
+    r = boss.get("/api/owner/credit-grants/templates"); assert r.status_code == 200 and r.json()["templates"] == {}
     r = boss.post("/api/owner/credit-grants/preview", json=body); assert r.status_code == 200, r.text
     assert r.json()["exposure"]["per"] == "month" and "worst_case_usd" in r.json()["exposure"]
     r = boss.post("/api/owner/credit-grants", json={**body, "name": "TEST DELETE ME api", "applies_to": "list", "members": [ten]})

@@ -128,6 +128,9 @@ def direct(user, text):
     """A short 'what's my X?' question that a saved fact answers outright. Returns (answer_sentence, facts) or None."""
     t = (text or "").strip()
     if len(t) > 140 or not ASK_MINE.search(t): return None
+    from . import chat_capture
+    if chat_capture.compound_recall(t) or len(chat_capture._asked_fields(t)) > 1:
+        return None
     q = set(_toks(t))
     rel = relevant(user, t, k=3, min_hits=1)
     if not rel or not q: return None

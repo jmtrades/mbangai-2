@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { api, ApiError, newClientId, sendOnce, type Me } from "@/lib/api";
 import { BrandMark, ErrorBox, NeutralContext, WorkspaceContext } from "@/components/ui";
-import { assistantProse, progressLine, PRIVATE_NOTE, visibleLabel } from "@/lib/scrub";
+import { type Verbatim, assistantProse, progressLine, PRIVATE_NOTE, visibleLabel } from "@/lib/scrub";
 import { Md } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
 import { MetaActionCard, MetaConnectCard, MetaPerfCard } from "@/components/MetaCards";
@@ -55,7 +55,7 @@ import { amount, example, hasSymbol } from "@/lib/currency";
 
 const A = `${ASK_API}/agent`;
 type Ev = { t: string; ts?: number; at?: number; i?: number; [k: string]: unknown };
-interface Msg { id: number; role: "user" | "assistant"; text: string; created: number; meta: { status?: string; events?: Ev[]; ms?: number; first_ms?: number | null; sources?: number; attachments?: { id: string; name: string; kind: string; words?: number; video?: boolean; secs?: number }[]; superseded?: boolean; feedback?: { rating: number } | null; assistant?: string; credits?: number } }
+interface Msg { id: number; role: "user" | "assistant"; text: string; created: number; meta: { verbatim_spans?: Verbatim[]; status?: string; events?: Ev[]; ms?: number; first_ms?: number | null; sources?: number; attachments?: { id: string; name: string; kind: string; words?: number; video?: boolean; secs?: number }[]; superseded?: boolean; feedback?: { rating: number } | null; assistant?: string; credits?: number } }
 interface ThreadRow { id: number; title: string; updated: number; status?: string; project?: string; shared?: number | boolean }
 interface Hello { brand: string; disclosure: string; client: boolean; user: string; role: string; profile: Record<string, string | number>; owner_tools: boolean }
 
@@ -89,7 +89,7 @@ const setTid = (id: number | null) => { const h = id ? `#/agent?t=${id}` : "#/ag
 /* ---------- live message state: events + text, fed by SSE (or polling when a proxy buffers) ---------- */
 function apply(m: Msg, e: Ev): Msg {
   if (e.t === "delta") return { ...m, text: m.text + String(e.text ?? "") };
-  if (e.t === "final_text") return { ...m, text: String(e.text ?? m.text), meta: { ...m.meta, events: [...(m.meta.events ?? []), e] } };
+  if (e.t === "final_text") return { ...m, text: String(e.text ?? m.text), meta: { ...m.meta, verbatim_spans: e.verbatim_spans as Verbatim[] | undefined, events: [...(m.meta.events ?? []), e] } };
   if (e.t === "done") return { ...m, meta: { ...m.meta, status: String(e.status ?? "done"), ms: Number(e.ms ?? m.meta.ms ?? 0) || m.meta.ms, first_ms: (e.first_ms as number | null | undefined) ?? m.meta.first_ms, sources: Number(e.sources ?? m.meta.sources ?? 0), credits: e.credits !== undefined ? Number(e.credits) : m.meta.credits } };
   return { ...m, meta: { ...m.meta, events: [...(m.meta.events ?? []), e] } };
 }
@@ -789,7 +789,8 @@ function AssistantMsg({ m, planReady, brand, onReply, busy, last, tid: thread, o
     else if (e.t === "card") anchors.push({ at: Number(e.at ?? 0), key: k, node: <InfoCard c={e} planReady={planReady} onReply={busy || running ? undefined : onReply} /> });
   });
   // Plain-text clients need the caveat too. The plan card already renders it.
-  const prose = assistantProse(m.text);
+  const spans = m.meta.verbatim_spans;
+  const prose = assistantProse(m.text, spans);
   const text = evs.some(e => e.t === "card" && e.kind === "scaling_plan")
     ? prose.replace(/ These are estimates, not promises\.$/, "") : prose;
   // after the final safety pass the text can shrink a little: scale each offset, then snap it to the nearest paragraph break
@@ -801,14 +802,25 @@ function AssistantMsg({ m, planReady, brand, onReply, busy, last, tid: thread, o
     for (let i = text.indexOf("\n\n"); i !== -1; i = text.indexOf("\n\n", i + 2)) { const dd = Math.abs(i + 2 - x); if (dd < d) { d = dd; best = i + 2; } }
     return Math.abs(text.length - x) < d ? text.length : best;
   };
+  const localQuotes = (start: number, end: number) => {
+    if (!spans?.length) return;
+    const part = text.slice(start, end);
+    let cursor = 0;
+    return spans.flatMap(s => {
+      const i = part.indexOf(s.text, cursor);
+      if (i < 0) return [];
+      cursor = i + s.text.length;
+      return [{ text: s.text, start: Array.from(part.slice(0, i)).length, end: Array.from(part.slice(0, cursor)).length }];
+    });
+  };
   const parts: React.ReactNode[] = [];
   let pos = 0;
   for (const a of anchors) {
     const at = Math.min(Math.max(final ? snap(a.at) : a.at, pos), text.length);
-    if (at > pos) { parts.push(<Prose key={`p${pos}`} text={text.slice(pos, at)} />); pos = at; }
+    if (at > pos) { parts.push(<Prose key={`p${pos}`} text={text.slice(pos, at)} spans={localQuotes(pos, at)} />); pos = at; }
     parts.push(<div key={a.key} className="my-4">{a.node}</div>);
   }
-  if (pos < text.length) parts.push(<Prose key={`p${pos}`} text={text.slice(pos)} caret={running} />);
+  if (pos < text.length) parts.push(<Prose key={`p${pos}`} text={text.slice(pos)} spans={localQuotes(pos, text.length)} caret={running} />);
   const nothing = !text && anchors.length === 0;
   // Leave any real results, approvals and cost information visible.
   const plainError = failed && !m.meta.credits && anchors.every(a => a.key === "steps");
@@ -843,7 +855,7 @@ function AssistantMsg({ m, planReady, brand, onReply, busy, last, tid: thread, o
 }
 
 const Shimmer = ({ text }: { text: string }) => <span className="inline-flex items-center gap-2"><span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-signal/60" /><span className="relative inline-flex size-2 rounded-full bg-signal" /></span><span className="animate-pulse">{text}…</span></span>;
-const Prose = ({ text, caret }: { text: string; caret?: boolean }) => text.trim() ? <div className="agent-prose text-[15px] leading-[1.7]"><Md text={text.trim()} />{caret && <span className="ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[3px] animate-pulse bg-signal" />}</div> : null;
+const Prose = ({ text, caret, spans }: { text: string; caret?: boolean; spans?: Verbatim[] }) => text.trim() ? <div className="agent-prose text-[15px] leading-[1.7]"><Md text={spans?.length ? text : text.trim()} spans={spans} />{caret && <span className="ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[3px] animate-pulse bg-signal" />}</div> : null;
 function AnswerChip({ ms, first, sources }: { ms: number; first?: number | null; sources: number }) {
   const showSources = false;
   return <span title={first ? `First words in ${secs(first)}` : undefined} className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-card px-2.5 py-[3px] text-[11px] text-muted-foreground tabular-nums">

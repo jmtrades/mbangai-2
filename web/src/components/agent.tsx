@@ -1,4 +1,5 @@
-import { draftText } from "@/lib/scrub";
+import { slotPrompt } from "@/lib/viewFormat";
+import { draftText, withQuotes, type Verbatim } from "@/lib/scrub";
 /* Hand-built: shared pieces for the agent screens (latest saved run, run label, AI-off note, simple markdown, evidence list). */
 import * as React from "react";
 import { api, ApiError, runAgent, type RunDetail } from "@/lib/api";
@@ -87,12 +88,12 @@ export function RunButton({ label, busyLabel = "Working…", busy, onClick, disa
 
 /** Very small markdown: paragraphs, "- " bullets, **bold**; [E1]/[X2] refs become quiet superscripts. */
 type MdBlock = { kind: "p" | "list" | "ordered" | "code" | "h" | "hr" | "table" | "em" | "slot"; lines: string[]; level?: number };
-export function Md({ text, className }: { text: string; className?: string }) {
+export function Md({ text, className, spans }: { text: string; className?: string; spans?: Verbatim[] }) {
   const blocks: MdBlock[] = [];
   const owner = !React.useContext(NeutralContext);   // owner instance keeps its own byline; buyer tenants scrub every name
   const sources = useStaffSources();
   let code: MdBlock | undefined;
-  for (const raw of displayCopy(neutralFor(draftText(text, "Draft · no AI credits used"), owner, sources)).split("\n")) {
+  for (const raw of withQuotes(text, spans, s => displayCopy(neutralFor(draftText(s, "Draft · no AI credits used"), owner, sources))).split("\n")) {
     if (/^\s*```/.test(raw)) {
       if (code) code = undefined;
       else { code = { kind: "code", lines: [] }; blocks.push(code); }
@@ -154,9 +155,9 @@ export function isSlotLine(line: string): string | null {
 }
 export function SlotLine({ text }: { text: string }) {
   if (/your story|real moment from your own experience|permissioned client result/i.test(text)) return null;
-  const t = text.replace(/^(?:a |an |the )/i, "");
+
   return <p className="rounded-[8px] border border-dashed border-[var(--warn,#c98a1b)] bg-[color-mix(in_srgb,var(--warn,#c98a1b)_8%,transparent)] px-2.5 py-1.5 text-[12.5px] text-muted-foreground" title="Listed under Needs your input">
-    {t.charAt(0).toUpperCase() + t.slice(1)} goes here.</p>;
+    {slotPrompt(text)}</p>;
 }
 export function gapItems(text: string): string[] {
   const out: string[] = [];

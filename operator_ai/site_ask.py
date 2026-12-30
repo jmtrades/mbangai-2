@@ -166,7 +166,10 @@ def facts(text):
     """t936u (B): the business details a member spelled out in the ask itself, so the page is never built from placeholders.
     'Build me a website for my demo coaching offer: Demo Fitness Coaching, 12-week programme for busy dads'
       -> {business_name: 'Demo Fitness Coaching', offer: '12-week programme', avatar: 'busy dads'}"""
+    label = re.search(r"(?i)\b(?:business(?: name)?|brand|company)\s*:\s*([^\n;|:]{2,64}?)(?=[.,;\n|]|$)", text or "")
     named = client_brief(text)
+    if label and not named.get("client"):
+        return {**_facts(text), "business_name": label[1].strip(" *\"'")}
     if named.get("offer") or named.get("client"):
         got = {k: v for k, v in named.items() if k not in ("client", "about")}
         if not got.get("offer") or not got.get("avatar"):   # what the brief says elsewhere ("... Offer: a \u00a3500 starter plan for new dads")

@@ -177,8 +177,13 @@ async def _tail_saved(tid, mid, request, i, _nl, _nlt, net, member=True):
             if e is not None: out.append(f"data: {net(json.dumps(e, default=str))}\n\n")
         i = max(i, len(evs))
         txt = _nlt(m.get("text") or "")
+        quoted = {}
+        if meta.get("verbatim_spans"):
+            from .member_face import quoted_reply
+            reply = quoted_reply(m["text"], meta)
+            txt, quoted = reply["text"], reply["meta"]
         if meta.get("status") != "running":
-            out.append(f"data: {net(json.dumps({'t': 'final_text', 'text': txt}))}\n\n")
+            out.append(f"data: {net(json.dumps({'t': 'final_text', 'text': txt, **quoted}))}\n\n")
             done = {"t": "done", "status": meta.get("status") or "done"}
             for k in ("ms", "first_ms", "sources", "credits"):
                 if member and k == "sources": continue
@@ -238,7 +243,8 @@ async def message_stream(tid: int, mid: int, request: Request, after: int = 0, u
                         for e in (m["meta"].get("events") or [])[i:]:
                             e = _nl(e)
                             if e is not None: yield f"data: {net(json.dumps(e, default=str))}\n\n"
-                        yield f"data: {net(json.dumps({'t': 'final_text', 'text': _nlt(m['text'])}))}\n\n"
+                        event = {"t":"final_text", "text":m["text"], "verbatim_spans":m["meta"].get("verbatim_spans", [])}
+                        yield f"data: {net(json.dumps(member_face.displayed(event)))}\n\n"
                     yield f"data: {json.dumps({'t': 'done'})}\n\n"; return
                 wake.clear()
                 evs = lv.events[i:]
@@ -538,7 +544,10 @@ def shared_view(tok: str, u=Depends(R("mbang"))):
     for m in agent.thread_messages(t["id"]):
         meta = m.get("meta") or {}
         if meta.get("superseded") or meta.get("status") == "running": continue
-        out.append({"role": m["role"], "text": presentation(m["text"], reply=m["role"] == "assistant"), "created": m["created"],
+        from .member_face import quoted_reply
+        shown = (quoted_reply(m["text"], meta) if m["role"] == "assistant" and meta.get("verbatim_spans")
+                 else {"text":presentation(m["text"], reply=m["role"] == "assistant")})
+        out.append({"role": m["role"], **shown, "created": m["created"],
                     "deliverables": [{"title": presentation(d.get("title")), "kind": d.get("kind")} for d in (meta.get("deliverables") or []) if isinstance(d, dict)][:8]})
     return {"title": presentation(t["title"]), "created": t["created"], "mine": t["username"] == u["username"], "messages": out, "brand": agent.brand(), "disclosure": presentation(agent.disclosure_for(u))}
 

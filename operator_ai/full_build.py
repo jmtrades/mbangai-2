@@ -24,8 +24,8 @@ FILES = DATA_DIR / "deliverable_files"
 STYLE = ("STYLE (match the coaching structure): direct and plain-spoken; make a claim, give the reason, give a concrete example, "
          "check in with a short 'right?' now and then, then give the move. Short punchy lines. Use the existing frameworks only when they "
          "appear in the SOURCES, with [S#]. If THEIR BUSINESS gives a name, niche, offer, price or tone, write for exactly that business in that tone. ")
-RULES = ("RULES: never invent results, testimonials, client names, income claims, guarantees or statistics; use placeholders like [client result], "
-         "[your proof], [price], [real deadline]. No fake scarcity or false urgency (never 'limited spots', 'spots filling', 'before spots fill', 'only N left'). "
+RULES = ("RULES: never invent results, testimonials, client names, income claims, guarantees or statistics. Omit missing details. "
+         "Never use bracketed slots. No fake scarcity or false urgency (never 'limited spots', 'spots filling', 'before spots fill', 'only N left'). "
          "Describe the offer ONLY with what THEIR BUSINESS gives: never invent an offer length (weeks, months), a session cadence, templates, checklists, community or bonuses. "
          "Do not speak as MBang or any real person; the presenter is "
          "[your name]. British spelling. Cite [S#] only for lines that come from the SOURCES. ")
@@ -61,8 +61,8 @@ W_SPINE = ("Return JSON: {\"title\": webinar title, \"promise\": one-line promis
 W_PARTS = [
     ("script_open", "Presenter script, part 1", 3200,
      "Write the WORD-FOR-WORD presenter script for: (1) 'Hook and promise (0:00-0:05)' - pattern interrupt, who it's for, the promise, why stay "
-     "to the end, rules of the room; (2) 'Origin story and the big belief (0:05-0:15)' - an epiphany-bridge story in [your story] placeholders "
-     "the presenter fills in, the old way vs the new way, the big belief. Every spoken line in full, stage directions in [brackets], "
+     "to the end, rules of the room; (2) 'Origin story and the big belief (0:05-0:15)' - an epiphany-bridge story only if supplied by "
+     "the presenter, the old way vs the new way, the big belief. Every spoken line in full, stage directions in [brackets], "
      "timings in each heading. Return JSON {\"sections\": [{\"heading\": .., \"body\": markdown}]} (2 sections)."),
     ("script_teach", "Presenter script, part 2", 3800,
      "Write the WORD-FOR-WORD presenter script for the three teaching sections, one section each: 'Secret 1: <name> (0:15-0:27)', "
@@ -71,15 +71,15 @@ W_PARTS = [
      "Return JSON {\"sections\": [{\"heading\": .., \"body\": markdown}]} (3 sections)."),
     ("script_close", "Presenter script, part 3", 3800,
      "Write the WORD-FOR-WORD presenter script for: 'Transition to the offer (0:50-0:53)', 'The offer stack (0:53-1:03)' (each component, what "
-     "it does for them, value logic with [price] placeholders, bonuses only as [bonus] placeholders, risk reversal without guarantees of outcome), "
-     "'The close (1:03-1:08)' (clear single call to action, [real deadline] only), and 'Q&A: the 6 objections answered' (time, money, "
+     "it does for them, price and bonuses only if supplied, risk reversal without guarantees of outcome), "
+     "'The close (1:03-1:08)' (clear single call to action, deadline only if supplied), and 'Q&A: the 6 objections answered' (time, money, "
      "'will it work for me', 'I've tried before', partner/spouse, 'I need to think' - each answered in the presenter's words). "
      "Return JSON {\"sections\": [{\"heading\": .., \"body\": markdown}]} (4 sections)."),
     ("promo", "Registration, reminders and replay", 3600,
      "Write the promotion assets: 'Registration page copy' (headline, sub-headline, 3 bullets, who it's for/not for, form CTA, "
-     "date/time placeholders), 'Confirmation page and email' (thank-you page copy that drives calendar add and show-up, plus the confirmation "
+     "confirmed dates only), 'Confirmation page and email' (thank-you page copy that drives calendar add and show-up, plus the confirmation "
      "email: subject + body), 'Reminder sequence' (emails + SMS: day before, morning of, 1 hour, 15 minutes, 'we're live' - subject + body each), "
-     "'Replay and follow-up sequence' (replay email, 2 follow-ups for attendees, 2 for no-shows, the last-call note with [real deadline]). "
+     "'Replay and follow-up sequence' (replay email, 2 follow-ups for attendees, 2 for no-shows, the last-call note only if a deadline was given). "
      "Return JSON {\"sections\": [{\"heading\": .., \"body\": markdown}]} (4 sections)."),
     ("deck", "Slide deck", 4000,
      "Write the slide deck: 20-26 slides, ONE slide per beat of the webinar in order (title, promise, who it's for, story beats, big belief, "
@@ -106,12 +106,12 @@ def pin_webinar_offer(spine, ctx_line, request):
 
 def _w_spine(request, ctx_line, ev):
     sys = tools.persona("coach") + "\n\n" + STYLE + RULES + "\nTASK: decide the spine of a webinar for this business. " + W_SPINE
-    return _call(sys, f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev[:6], 450)}", 600, 0.4)
+    return _call(sys, f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: omit unknowns'}\n\nSOURCES:\n{tools.fmt_evidence(ev[:6], 450)}", 600, 0.4)
 
 def _w_part(spec, spine, request, ctx_line, ev):
     key, _label, mt, task = spec
     sys = tools.persona("coach") + "\n\n" + STYLE + RULES + "\nTASK: " + task
-    user = (f"WEBINAR SPINE (keep to it exactly): {json.dumps(spine)[:1500]}\nREQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}"
+    user = (f"WEBINAR SPINE (keep to it exactly): {json.dumps(spine)[:1500]}\nREQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: omit unknowns'}"
             f"\n\nSOURCES:\n{tools.fmt_evidence(ev, 500)}")
     return _call(sys, user, mt)
 
@@ -131,7 +131,7 @@ def _a_spine(request, ctx_line, ev):
     sys += ("Start with buyers already shopping for the outcome. For each angle choose a different supported reason to buy. "
             "Changing a hook, setting, presenter or colour alone does not count. Tie each reason to evidence in the brief. "
             "Use the course method: hook, reasons with a concrete demonstration, one specific next action. " + A_SPINE)
-    return _call(sys, f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev[:6], 450)}", 600, 0.5)
+    return _call(sys, f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: omit unknowns'}\n\nSOURCES:\n{tools.fmt_evidence(ev[:6], 450)}", 600, 0.5)
 
 def _a_angle(i, angle, spine, request, ctx_line, ev):
     sys = (tools.persona("copy") + "\n\n" + RULES +
@@ -456,7 +456,11 @@ def build(skill, request, ev, ctx_line, r=None):
                                 else {kk: _g(x) for kk, x in v.items()} if isinstance(v, dict) else v)
                 spine = _g(spine); results = {kk: _g(v) for kk, v in results.items()}
         except Exception: pass
-        d = _w_assemble(spine, results, skill, meta)
+        from . import webinar_copy
+        price, evidence = webinar_copy.supplied(request, {"brief": ctx_line})
+        mode = webinar_copy.variant(request)
+        d = _w_assemble(webinar_copy.clean(spine, evidence, price, mode),
+                        webinar_copy.clean(results, evidence, price, mode), skill, meta)
     else:
         d = _a_assemble(spine, results, meta)
         qa = [p for k2 in sorted(results) if k2.startswith("angle") for p in ((results[k2] or {}).get("_qa") or [])]
@@ -503,7 +507,7 @@ def _w_assemble(spine, res, skill, meta):
     return {"title": str(spine.get("title") or skill["title"]),
             "summary": f"Your full webinar, built out: word-for-word script, a {len(slides) or 'full'}-slide deck you can download, the registration page, the reminder sequence and the replay follow-up. Replace the placeholder text with your real story and proof, rehearse the pitch out loud twice, then go.",
             "sections": secs, "best_practice": "- Rehearse the transition and the stack out loud twice; that's where most webinars leak.\n- Send reminders the day before, the hour before and at start.\n- Pin the single call to action in the chat when you open the offer.",
-            "next_steps": ["Fill every [placeholder] with your real story, proof and dates", "Download the deck and drop in your brand", "Load the reminder sequence into your email/SMS tool as drafts"]}
+            "next_steps": ["Fill every placeholder with your real story, proof and dates", "Download the deck and drop in your brand", "Load the reminder sequence into your email/SMS tool as drafts"]}
 
 def _a_assemble(spine, res, meta):
     from . import creative_requests as _crq

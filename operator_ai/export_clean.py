@@ -83,10 +83,13 @@ def versioned(d, body):
     return f"{version_line}\n\n{body}"
 
 
-def clean(md, user=None, own=""):
+def clean(md, user=None, own="", *, verbatim_spans=None):
     """The whole document, ready to hand over."""
     if not isinstance(md, str) or not md: return md
     from . import attribution, claim_clean, member_face, source_net
+    if verbatim_spans:
+        from .member_data_guard import guarded_image_lines
+        return guarded_image_lines(lambda s: clean(s, user, own), md, verbatim_spans)
     md = _UNCITED.sub("", md)
     s = claim_clean.strip(member_face.scrub(source_net.clean(md, own, course=False)))
     s = member_face.no_method_sources(s)

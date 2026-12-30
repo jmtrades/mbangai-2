@@ -501,7 +501,7 @@ def no_capacity_claims(text, supplied=""):
         if not CAPACITY.search(line) or line.lstrip().startswith(">"): out.append(line); continue
         lead = re.match(r"\s*(?:[-*]\s+|\d{1,2}[.)]\s+|#{1,6}\s+)?", line).group(0)
         keep = []
-        for s in _SENT.split(line[len(lead):]):
+        for s in _sentences(line[len(lead):]):
             if not CAPACITY.search(s) or re.search(r"\[[^\]\n]*(?:limited|only)[^\]\n]*\]", s, re.I): keep.append(s); continue
             m = _CAP_TAIL.match(s)
             if m and CAPACITY.search(m.group("a")) and not CAPACITY.search(m.group("b")) and len(m.group("b").split()) >= 2:
@@ -529,6 +529,11 @@ def _declaim(t):
     from . import copy_repair
     return copy_repair.once(t)
 _SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z\[\"'])")
+
+def _sentences(text):
+    from .quoted_text import sentences
+    return sentences(text, _SENT)
+
 PROOFLINE = re.compile(r"\b(?:has|have|'ve|’ve)\s+(?:already\s+)?(?:helped|coached|transformed|worked\s+with|changed)\s+(?:hundreds\s+of\s+|thousands\s+of\s+|many\s+|countless\s+)?(?:\w+\s+){0,3}?(?:dads|mums|men|women|clients|people|students|members|businesses|owners|coaches|like\s+you)\b"
                        r"|\b(?:dads|mums|men|women|clients|people|students|members|owners|coaches)\b[\w ,-]{0,30}?\b(?:are|is)\s+(?:already\s+)?(?:getting|seeing|hitting)\s+(?:\w+\s+){0,2}results\b", re.I)
 def _deproof(t):
@@ -537,9 +542,9 @@ def _deproof(t):
     for line in (t or "").split("\n"):
         if not PROOFLINE.search(line): out.append(line); continue
         if line.lstrip().startswith("|"):   # table row: clean each cell, keep the columns
-            out.append("|".join((f" {' '.join(x for x in _SENT.split(c.strip()) if not PROOFLINE.search(x))} " if c.strip() else c) for c in line.split("|"))); continue
+            out.append("|".join((f" {' '.join(x for x in _sentences(c.strip()) if not PROOFLINE.search(x))} " if c.strip() else c) for c in line.split("|"))); continue
         lead = re.match(r"\s*(?:[-*>|]|\d+[.)])?\s*", line).group(0); body = line[len(lead):]
-        keep = [x for x in _SENT.split(body) if not PROOFLINE.search(x)]
+        keep = [x for x in _sentences(body) if not PROOFLINE.search(x)]
         if keep: out.append(lead + " ".join(keep))
     return "\n".join(out)
 # Outcome claims (29 Oct): results the member can't promise. A sentence that makes one is dropped; a labelled field that empties gets a fill-in.
@@ -595,9 +600,9 @@ def _deoutcome(t, fill=True, repair=False):
     for line in t.split("\n"):
         if line.lstrip().startswith("#") or not _outcome(line): out.append(line); continue
         if line.lstrip().startswith("|"):
-            out.append("|".join((f" {' '.join(fix(_SENT.split(c.strip()))) or ('[rewrite: no outcome claim]' if fill else '-')} " if c.strip() else c) for c in line.split("|"))); continue
+            out.append("|".join((f" {' '.join(fix(_sentences(c.strip()))) or ('[rewrite: no outcome claim]' if fill else '-')} " if c.strip() else c) for c in line.split("|"))); continue
         m = _LABEL.match(line) or _ITEM_LEAD.match(line); lead = m.group(0); body = line[len(lead):]
-        keep = fix(_SENT.split(body))
+        keep = fix(_sentences(body))
         if keep: out.append(lead + " ".join(keep))
         elif fill and (_LABEL.match(line) or "**" in lead):
             out.append(None); todo.append((len(out) - 1, lead, body))
@@ -626,7 +631,7 @@ def chat_clean(t):
         if not CHAT_PLACEHOLDER.search(line): out.append(line); continue
         if line.lstrip().startswith("|"): out.append("|".join((" - " if CHAT_PLACEHOLDER.search(c) and not CHAT_PLACEHOLDER.sub("", c).strip(" -:*") else CHAT_PLACEHOLDER.sub("", c)) for c in line.split("|"))); continue
         m = _LABEL.match(line) or _ITEM_LEAD.match(line); lead = m.group(0); body = line[len(lead):]
-        keep = [x for x in _SENT.split(body) if not CHAT_PLACEHOLDER.search(x)] or [y for y in [re.sub(r"\s{2,}", " ", CHAT_PLACEHOLDER.sub("", body)).strip(" :-")] if len(y.split()) >= 3]
+        keep = [x for x in _sentences(body) if not CHAT_PLACEHOLDER.search(x)] or [y for y in [re.sub(r"\s{2,}", " ", CHAT_PLACEHOLDER.sub("", body)).strip(" :-")] if len(y.split()) >= 3]
         if keep: out.append(lead + " ".join(keep))
     return "\n".join(out)
 # Ads only: no before/after or body-transformation imagery (Meta personal-health policy). Removed clause by clause in briefs and image prompts.
@@ -740,7 +745,7 @@ def _scrub_claims(t):
         if line.lstrip().startswith("#") or not line.strip(): out.append(line); continue
         lead = _ITEM_LEAD.match(line).group(0); body = line[len(lead):]
         keep = []
-        for sentence in _SENT.split(body):
+        for sentence in _sentences(body):
             # The first pass replaces ungrounded deadlines. A factual goal can
             # still match the generic deadline rule on this second pass.
             check = sentence
@@ -808,7 +813,7 @@ def _ad_safe(t, allow_guarantee=False):
         if line.lstrip().startswith("|"):
             out.append("|".join(f" {note} " if bad(c) else c for c in line.split("|"))); continue
         lead = re.match(r"\s*(?:[-*]|\d+[.)])?\s*(?:\*\*[^*]{1,40}:\*\*\s*)?", line).group(0); body = line[len(lead):]
-        keep = [x for x in _SENT.split(body) if not bad(x)]
+        keep = [x for x in _sentences(body) if not bad(x)]
         if keep: out.append(lead + " ".join(keep))
         elif "**" in lead: out.append(lead + note)
     return "\n".join(out)
@@ -1506,9 +1511,13 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
             if pb.get("needs_keys") and k != "media_buying": meta["queued"] = list(meta.get("queued") or []) + capmap.practice_actions(pb, r.id, demo)
         if _RULES.get():   # Package 03 x 20: the finished piece never contradicts the member's own opt-outs / limits
             md = honour(md); meta["memory"] = {"rules": [x["id"] for x in _RULES.get()]}
+        supplied = _member_words(text)
+        if k == "webinar":
+            from . import webinar_copy
+            price, supplied = webinar_copy.supplied(supplied, _fb_prof(user), user)
         if k in ("webinar", "vsl"):   # B3 (c0c8e26a): structural claim check on the finished script (paraphrases too), slots listed as inputs
             from . import claim_check as _cc
-            md, _slots = _cc.check(md, _fb_prof(user), _member_words(text), mode="build")
+            md, _slots = _cc.check(md, _fb_prof(user), supplied, mode="build")
             if _slots:
                 meta["claims_flagged"] = _slots
                 r.note(f"Claim check: {_pl.n(len(_slots), 'kind')} of claim I can't stand behind became marked slots for you to fill.")
@@ -1530,7 +1539,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
         md = _crp.mend(md, clean_request(text), write=bool(ai and not fb))
         md = _fb.fill_placeholders(_ct.finish(md), _fb_prof(user))   # v5 P0-7: guard markers go first (a safety clause beside one is kept); they are not gaps to fill
         from . import output_guard as _og   # A2/A3: every build kind, AFTER the placeholders are filled (doubled slots, dangling "[")
-        md, _s2, _rm = _og.guard(md, _fb_prof(user), _member_words(text))
+        md, _s2, _rm = _og.guard(md, _fb_prof(user), supplied)
         from . import claim_check as _cc2
         md = _cc2.place_slots(md, "build")[0]   # P0-2: a slot the hygiene pass left inside a sentence goes on its own line
         if _rm:
@@ -1538,9 +1547,15 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
             meta["claims_removed"] = int(meta.get("claims_removed") or 0) + _rm
         md = _ct.finish(md)   # v5 P0-7/P0-8: no marker, dangling bracket or sentence with a hole is ever saved
         from . import copy_desk as _cd
-        md = _cd.honest_slots(md, user)   # v6 P1-15: no blank link, no file said to be attached, no "Your Company goes here"
+        md = _cd.honest_slots(md, user, finished=k == "webinar")   # v6 P1-15: no blank link, no file said to be attached, no "Your Company goes here"
         from . import told_numbers as _tn, member_context as _mct
         md = _tn.fix(md, text or "", _mct.THREAD_SAID.get(), _mct.own_words(_fb_prof(user) or {}), quoting=sk.get("key") in ("review", "research", "optimise", "report"))   # v6 P2-9
+        if k == "webinar":
+            missing = _fb.needs_input(md)
+            md = webinar_copy.clean(md, supplied, price, webinar_copy.variant(text))
+            if missing:
+                meta["needs_input"] = list(dict.fromkeys(missing))
+                meta["status"] = "needs_input"
         need = _fb.needs_input(md)   # live fix A7: a build with gaps is "needs your input", not done
         if need: meta["needs_input"] = need; meta["status"] = "needs_input"
         results.append((sk, d, md, used, meta))
@@ -1621,10 +1636,11 @@ def _build_real(text, user, results, ids, r):
                 r.note(f"Your webinar is built and hosted as a private preview for {st['event']['starts_label']} (quality check {st['qa']['score']}/100). "
                        "Open it from Webinars and tap Approve & go live; I run it from there and every reminder waits for your OK."); r.mark(idx, "done")
                 return [sites.public(m)]
-            site = sites.build(kind, user, md or "", scrub(str(d.get("title") or "")), deliverable_id=did, ask=text)
+            from . import site_ask
+            site = sites.build(kind, user, md or "", scrub(str(d.get("title") or "")), deliverable_id=did, ask=text, facts=site_ask.facts(text))
             if kind == "webinar":
                 try:
-                    from . import agent; agent._link_webinar_event(site, user)
+                    from . import agent; agent._link_webinar_event(site, user, text)
                 except Exception:
                     import traceback; traceback.print_exc()
         site = sites.go_live(site, user, ask=text)   # t228u + F-143: live only when the request asked to publish; otherwise a private draft preview

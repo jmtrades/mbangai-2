@@ -95,11 +95,15 @@ def interval(count, total):
     )
 
 
-def display_rate(n, d):
+def display_rate(n, d, minimum=None):
     """Show sub-percent rates without rounding a below-target rate up to the target."""
     if not d:
         return None
-    return round(100 * n / d, 4)
+    pct = 100 * n / d
+    shown = round(pct, 1)
+    if minimum is not None and pct < minimum <= shown:
+        return int(pct * 10) / 10
+    return shown
 
 
 def _num(d, k):
@@ -116,7 +120,7 @@ def _num(d, k):
         return None
     return x
 
-def analyse(inp):
+def analyse(inp, *, cards=False):
     """inp: {outbound:{sent,opened,quality_conversation,link_sent,booked,showed,closed, channel: cold|warm},
              webinar:{page_visitors,registrations,attendees,sales}, ads:{impressions,clicks,spend,leads,purchases,booked_calls,cash_collected,
              target_cpl,target_cpa}}. Any part may be missing. Returns the full deterministic analysis."""
@@ -135,11 +139,15 @@ def analyse(inp):
         rate = (n / d) if d > 0 else None
         b = _bench(spec, channel)
         row = {"key": key, "funnel": funnel, "label": label, "numerator": n, "denominator": d, "rate_pct": _pct(rate), "channel": channel if funnel == "outbound" else None}
-        row["display_pct"] = display_rate(n,d)
+        # Keep exact workings for the analytics/chat callers. Round once for the cards.
+        if cards:
+            row["display_pct"] = row["rate_pct"] = display_rate(n, d, 100 * b["min"] if b else None)
+        else:
+            row["display_pct"] = round(100 * rate, 4) if rate is not None else None
         if not b:
             row.update(benchmark=NO_BENCH, status="no_benchmark")
             if info: row.update(note=info["note"], see=info["see"])
-            elif spec and channel == "cold": row["note"] = "His material only gives a figure for warm intros; cold outreach has no programme benchmark."
+            elif spec and channel == "cold": row["note"] = "The benchmark covers warm introductions only."
         else:
             row.update(benchmark={"min_pct": _pct(b["min"]), "good_pct": _pct(b.get("good")), "context": b["context"], "cite": b["cite"]})
             if rate is None: row["status"] = "no_data"
@@ -159,7 +167,7 @@ def analyse(inp):
     bn = max(eligible, key=lambda r: (r["uplift_factor"] is None, r["uplift_factor"] or 0, order[r["key"]])) if eligible else None
     if bn:
         low, high = interval(bn["numerator"], bn["denominator"])
-        bn["range_pct"] = [round(low, 2), round(high, 2)]
+        bn["range_pct"] = [round(low, 1), round(high, 1)]
         bn["tentative"] = high >= bn["benchmark"]["min_pct"]
         o = inp.get(bn["funnel"]) or {}
         closed = _num(o, "closed" if bn["funnel"] == "outbound" else "sales")
@@ -215,7 +223,7 @@ def _ads(a, econ=None):
             else: unknown[key] = f"{UNKNOWN}: {num} is zero (no denominator)"
             continue
         v = _MN.num(_MN.qd(_MN.div(spend, n), 2)); row = {"label": label, "value": v, "benchmark": NO_BENCH,
-              "note": "His material sets no fixed number; judge against your own historical average cost per result.", "see": [C["cpr_hist"], C["no_static"]]}
+              "note": "No fixed target. Compare with your historical average cost per result.", "see": [C["cpr_hist"], C["no_static"]]}
         t = _num(a, tgt) if tgt else None
         if t: row.update(your_target=t, vs_target="above target" if v > t else "at or below target", target_note="your own target, not a programme benchmark")
         out[key] = row
@@ -241,13 +249,13 @@ def _ratio_row(a, econ, ratio):
     model = CE.from_ads_input(a, econ)
     if model is None:
         row.update(recommendation="prerequisites_unknown",
-                   reading=f"SOP band: {band}. Cash, settlement, team capacity and net margin are unknown, so this is not a scale "
+                   reading=f"Benchmark band: {band}. Cash, settlement, team capacity and net margin are unknown, so this is not a scale "
                            "recommendation; give cash on hand, cash cycle, fixed opex, COGS/fees/refunds and team capacity first",
                    scale_readiness={"decision": "prerequisites_unknown", "unknown": ["cash", "settlement", "capacity", "margin"], "mode": UNKNOWN, "basis": BASIS})
         return row
     sr = CE.scale_readiness(model, ratio=ratio)
     row.update(recommendation=sr["decision"], scale_readiness=sr,
-               reading=f"SOP band: {band}. Prerequisites: {sr['decision'].replace('_', ' ')}"
+               reading=f"Benchmark band: {band}. Prerequisites: {sr['decision'].replace('_', ' ')}"
                        + (f" (unknown: {', '.join(sr['unknown'])})" if sr["unknown"] else "")
                        + (f" (unmet: {', '.join(sr['unmet'])})" if sr["unmet"] else "") + f"; mode: {sr['mode']}")
     return row
@@ -297,7 +305,7 @@ def prescribe(bn, k=5):
 
 @_mm.applies(kind='bottleneck', text=0)
 def diagnose(inp, retrieve=True):
-    a = analyse(inp)
+    a = analyse(inp, cards=True)
     a["prescription"] = prescribe(a["bottleneck"]) if retrieve else None
     a["demo"] = bool(inp.get("demo"))
     a["method_view"] = method_view(a.get("bottleneck"))

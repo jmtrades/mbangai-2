@@ -12,16 +12,14 @@ Launch grants supplement the monthly plan. The health check compares the current
 
 MASTER_FINAL PART 4 (section 4.2): a grant can recur monthly. A monthly grant has no end date of its own; each member gets one lot per
 allowance cycle (credit_grant_cycles PRIMARY KEY(grant_id, tenant_id, cycle_start) is the idempotency key), it expires at that cycle's
-end and never rolls over. applies_to "programme_members" limits it to MBang programme members. TEMPLATES holds the owner screen's
-"Free monthly allowance" (6,500 a month, programme members); nothing is created by default.
+end and never rolls over. applies_to "programme_members" limits it to MBang programme members. Plan allowances are managed separately in the price book.
 """
 import json
 import time
 
 APPLIES = ("new_members", "all_members", "list", "programme_members")
 RECUR = ("none", "monthly")
-TEMPLATES = {"free_monthly_allowance": {"name": "Free monthly allowance", "amount": 6500, "applies_to": "programme_members", "recurrence": "monthly",
-                                        "reason": "MASTER_FINAL 4.2: with the plan's 500, programme members get 7,000 credits a month"}}
+TEMPLATES = {}
 DAY = 86400
 
 

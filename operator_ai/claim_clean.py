@@ -9,6 +9,11 @@ import re
 
 MARK = re.compile(r"\[\s*(?:result\s+)?claim\s+removed\b[^\]\n]*\]|\[\s*(?:rewrite|cut)\s*:[^\]\n]*\]", re.I)
 _SENT = re.compile(r"(?<=[.!?])\s+(?=\S)")
+
+def _sentences(text):
+    from .quoted_text import sentences
+    return sentences(text, _SENT)
+
 _LEAD = re.compile(r"^\s*(?:#{1,6}\s+|>\s*|[-*•]\s+|\d{1,2}[.)]\s+)*(?:\*\*[^*\n]{1,60}:?\*\*:?\s*)?")
 _HANG = re.compile(r"(?:[,;:–—-]\s*|\b(?:with|for|of|and|or|plus|including|offering|to|at|by|as|from|about|a|an|the|our|your|my|their|any|some|is|are|was|be|that|you|will|can|you'll|we'll|completely|totally|fully|full|100%|money[- ]back|risk[- ]free|iron-?clad|no[- ]questions[- ]asked|\d+[- ]day)\s+)+$", re.I)
 _ALONE = re.compile(r"(?:^|\s)(?:they|you|we|he|she|it|i)\s*$", re.I)
@@ -101,11 +106,11 @@ def _lines(text, rx, claims):
         if line.lstrip().startswith("|"):
             cells = line.split("|")
             for i, c in enumerate(cells):
-                if rx.search(c): cells[i] = " " + (" ".join(x for x in (_rewrite(s, rx, claims) for s in _SENT.split(c.strip())) if x) or "-") + " "
+                if rx.search(c): cells[i] = " " + (" ".join(x for x in (_rewrite(s, rx, claims) for s in _sentences(c.strip())) if x) or "-") + " "
             out.append("|".join(cells)); continue
         lead = _LEAD.match(line).group(0); body = line[len(lead):]
         if rx.search(lead): lead, body = "", line
-        keep = [x for x in (_rewrite(s, rx, claims) for s in _SENT.split(body)) if x]
+        keep = [x for x in (_rewrite(s, rx, claims) for s in _sentences(body)) if x]
         if keep: out.append(lead + " ".join(keep))
         elif lead.lstrip().startswith("#") and body.rstrip().endswith("?"): out.append(lead + "What can I expect?")   # an FAQ heading keeps its answer
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out))

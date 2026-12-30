@@ -115,13 +115,15 @@ _MEETING = re.compile(r"\b(?:calls?|meetings?|kick-?off|sessions?|appointments?|
 _IS_ATTACHED = re.compile(r"\b(?:Please\s+find\s+attached|attached\s+(?:is|are|you(?:'ll|\u2019ll| will)\s+find))\s+([^.:\n]{2,80})([.:])", re.I)
 
 
-def honest_slots(text, user=None):
+def honest_slots(text, user=None, *, finished=False):
     """An email the member will send: a gap is a clear [bracket], nothing claims to be attached, and the sign-off is their own name (v6 P1-15)."""
     if not isinstance(text, str) or not re.search(r"goes\s+here|attached|(?:scheduled|booked|set|confirmed|locked in|planned)\s+(?:for|on|at)|link\s*:|here\s*:", text, re.I): return text
     who = facts(user)["business"] if user else ""
     t = _GOES_HERE.sub(who or "[Your Name / Company]", text)
     t = "\n".join(_BLANK_WHEN.sub(lambda m: m[1] + " [insert date/time & booking link]" + ("." if m[0].rstrip().endswith((".", ":")) else ""), ln) if _MEETING.search(ln) else ln for ln in t.split("\n"))
     t = _BLANK_LINK.sub(lambda m: m[1] + ": [insert booking link]", t)
+    if finished:
+        t = re.sub(r"(?im)^.*\[insert [^\]\n]+\].*$", "Add your booking details before sending.", t)
     put = lambda m: ("[Attach these before you send, or delete this list]:" if m[2] == ":" else f"[Attach before you send:{m[1] if m[1][:1] == ' ' else ' ' + m[1]}]") if m[1].strip() or m[2] == ":" else m[0]
     return _IS_ATTACHED.sub(put, _ATTACHED.sub(put, t))
 

@@ -173,7 +173,7 @@ def capture(turn, user, text, cid):
 
 
 _RECALL_FIELDS = {
-    "budget": r"budget", "price": r"price", "audience": r"audience",
+    "revenue": r"revenue(?!\s+goals?\b)", "goal": r"goals?", "budget": r"budget", "price": r"price", "audience": r"audience",
     "offer": r"offer|what (?:do|does) (?:we|I|they) sell",
     "pref:schedule": (r"schedule|availability|(?:mon|tues|wednes|thurs|fri|satur|sun)?days?"
                       r"|take calls|calls on"),
@@ -206,15 +206,35 @@ def _asked_fields(part):
     return keys
 
 
-def recall(user, text, cid):
+_MEMORY = r"(?:from (?:my )?(?:memory|saved (?:info(?:rmation)?|facts))|(?:based on|according to) (?:my )?memory|from what you remember)"
+
+
+def recall_question(text):
+    question = re.sub(r"^\s*" + _MEMORY + r"\b[\s,:-]*", "", text, flags=re.I)
+    return re.sub(r"[,\s]+" + _MEMORY + r"(?=[?.!\s]*$)", "", question, flags=re.I)
+
+
+def memory_lookup(text):
+    if re.search(r"\b(?:" + _MEMORY + r"|remember|recall|saved)\b", text, re.I):
+        return True
+    return bool(re.search(r"(?i)\b(?:what|which|tell me|remind me)\b", text)
+                and re.search(r"(?i)\b(?:goals?|offer|price)\b", text)
+                and re.search(r"(?i)\b(?:my|our|90[ -]day)\b", text))
+
+
+def recall(user, text, cid, *, include_missing=False):
+    explicit = memory_lookup(text)
+    if not re.search(r"(?i)\b(?:memory|saved|remember|recall)\b", text) and re.search(r"(?i)\brevenue\b(?!\s+goals?\b)", text):
+        return
+    text = recall_question(text)
     if not re.match(r"(?i)^(?:what|which|where|how (?:much|long|many)|remind me|tell me|do you remember)\b", text):
         return
     sells = re.search(r"(?i)what (?:do|does) (?:we|I|they) sell", text)
     # Never turn a metric lookup, advice request or broad recap into partial recall.
     remainder = re.sub(r"(?i)\b(?:schedule|availability) (?:rules?|preferences?)\b", "", text)
-    if re.search(r"(?i)\b(?:goals?|everything|all|else|anything|preferences?|rules?|ROAS|CPL|CTR|spend|revenue|profit|performance|count|rates?|strategy|tips?|best|good)\b", remainder): return
+    if re.search(r"(?i)\b(?:everything|all|else|anything|preferences?|rules?|ROAS|CPL|CTR|spend|profit|performance|count|rates?|strategy|tips?|best|good)\b", remainder): return
     if re.search(r"(?i)\b(?:should|would|improve|change|recommend|compare|why|fix|better)\b", text): return
-    if not (PRIVATE.search(text) or cid or sells or re.search(r"(?i)\b(?:my|our|I|we|me|saved|remember)\b", text)):
+    if not (explicit or PRIVATE.search(text) or cid or sells or re.search(r"(?i)\b(?:my|our|I|we|me|saved|remember)\b", text)):
         return
     keys = []
     for part in _PART.split(text):
@@ -230,14 +250,28 @@ def recall(user, text, cid):
         profile = (cm.get(user,cid) or {}).get("profile") or {}
         known = {k:cm._sec(profile,k) for k in keys}
     else:
-        known = current(user["username"])
+        known = current(user["username"]).copy()
+        if "goal" in keys or "revenue" in keys:
+            from . import member_memory, workers
+            goals = member_memory.list_(user["username"], ["goal","fact"])
+            known["revenue"] = next((r["text"] for r in goals if r["key"] in ("revenue","my revenue")), "")
+            goal = next((r["text"] for r in goals if r["key"] in ("goal", "goal_90d", "my goal")
+                         or (r["kind"] == "goal" and re.search(r"(?i)\b90[ -]day", r["text"]))), "")
+            if not goal:
+                value = workers.get_profile(user["username"])["data"].get("goal_90d")
+                if value:
+                    goal = "90-day goal: " + str(value)
+            known["goal"] = goal
+    if (include_missing or "goal" in keys) and len(keys) > 1:
+        return "\n".join(known.get(k) or f"{k.removeprefix('pref:').capitalize()}: not saved." for k in keys)
     lines = [known[k] for k in keys if known.get(k)]
     if len(keys) > 1 and len(lines) != len(keys): return
     if lines: return "\n".join(lines)
-    if cid or sells or "price" in keys: return "I don't have that " + keys[0] + " saved. What should I use?"
+    if cid or sells or "price" in keys or "goal" in keys or "revenue" in keys: return "I don't have that " + keys[0] + " saved. What should I use?"
 
 def compound_recall(text):
     """A private fact lookup with uncovered parts should use the full context."""
+    text = recall_question(text)
     parts = [p for p in _PART.split(text) if p.strip()]
     return (len(parts) > 1 and re.match(r"(?i)^(?:what|which|where|how (?:many|much|long)|remind me|my)\b", text)
             and PRIVATE.search(text) and not TASK.search(text)

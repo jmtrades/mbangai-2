@@ -101,7 +101,8 @@ def route(turn, text, user, tid=None):
     if R_TOPUP.search(t) and not re.search(r"\b(?:ads?|campaign|meta|facebook|budget)\b", t, re.I): return topup_turn(turn, user)
     if R_CREDITS.search(t): return credits_turn(turn, user)
     if R_WAITING.search(t) and not _bigger_ask(t): return waiting_turn(turn, user)
-    if R_PIPE.search(t) and R_PIPE_ASK.search(t) and not intent_gate.advisory_metric(t) and not re.search(r"\b(?:build|make|create|write|design|template|how (?:do|should|can) i|ways? to|ideas?)\b", t, re.I) and not _general_q(t) and not _own_figures(t) and not _their_figures(t, user): return pipeline_turn(turn, user)
+    from . import chat_capture
+    if R_PIPE.search(t) and not chat_capture.memory_lookup(t) and R_PIPE_ASK.search(t) and not intent_gate.advisory_metric(t) and not re.search(r"\b(?:build|make|create|write|design|template|how (?:do|should|can) i|ways? to|ideas?)\b", t, re.I) and not _general_q(t) and not _own_figures(t) and not _their_figures(t, user): return pipeline_turn(turn, user)
     return None
 
 # ------------------------------------------------------------------ credits

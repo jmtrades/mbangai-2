@@ -44,6 +44,7 @@ _RULES = (
     (re.compile(r"\b(?:Jeremy\s+)?Haynes\b", re.I), ""),
     # Model names stay here. provider_scrub already removes them, and it keeps a name that is the subject of a sourced news answer
     # ("OpenAI announced a partnership with AWS"). A second pass here deleted that name.
+    (re.compile(r"\bsops?\s+band\b", re.I), "Benchmark band"),
     # "your SOP" is their own document, so it becomes "your process"; "the SOP" never reads "the the method" (v6 P1-14)
     (re.compile(r"(?:\b(\w[\w'\u2019-]*)([ \t]+))?(?:[Tt]he[ \t]+)?(?<![\w/-])SOP(s?)\b(?!\s*=)"), lambda m: _sop(m)),
     # A course citation ("lesson 4", "module 2", "course lesson"), not the ordinary words in "the lesson I learned".
@@ -239,7 +240,7 @@ def presentation(value, *, public_subjects=(), revision_history=False, reply=Fal
     return assistant_text(attribution.no_lessons_text(s), public_subjects=public_subjects)
 
 
-_DISPLAY_FIELDS = frozenset("setter_script pre_call_brief followups rewrite issues criteria issue after before top_fixes diagnosis bottleneck launch_plan hook headline primary_text run_of_show notes script video_script line filename draft drafts reason recommendations feedback text message status_text label title summary hint fallback_label subtitle error detail note reason description markdown body preview feedback member_text member_message display_name title_text answer reply what needs instructions content tooltip explanation subject gist caption request instruction stage feature source confirmation delivery fix live_note".split())
+_DISPLAY_FIELDS = frozenset("reading setter_script pre_call_brief followups rewrite issues criteria issue after before top_fixes diagnosis bottleneck launch_plan hook headline primary_text run_of_show notes script video_script line filename draft drafts reason recommendations feedback text message status_text label title summary hint fallback_label subtitle error detail note reason description markdown body preview feedback member_text member_message display_name title_text answer reply what needs instructions content tooltip explanation subject gist caption request instruction stage feature source confirmation delivery fix live_note".split())
 
 def displayed(value,key="", *, historical=False):
     """Redact generated prose only. Never translate the keys used for connectors and callbacks."""
@@ -269,6 +270,11 @@ def displayed(value,key="", *, historical=False):
                         labels.update(subjects(str(item.get("url"))+" "+str(item.get("title",""))))
             if labels:
                 out["text"] = presentation(value["text"],public_subjects=labels)
+            if meta.get("verbatim_spans"):
+                out.update(quoted_reply(value["text"], meta, labels, out["meta"]))
+        elif value.get("t") == "final_text" and value.get("verbatim_spans"):
+            reply = quoted_reply(value["text"], value)
+            out.update(text=reply["text"], verbatim_spans=reply["meta"]["verbatim_spans"])
         if "name" in value and "source" in value and "value" in value and isinstance(value["name"], str):
             out["name"] = presentation(value["name"])
         # The user's own prompt is also used as the initial thread title.
@@ -292,7 +298,8 @@ def clean_draft(value, evidence="", *, video=False):
         return [clean_draft(v, evidence, video=video) for v in value]
     if not isinstance(value,str): return value
     text = scrub(value)
-    text = re.sub(r"(?i)\b(?:the )?course\b(?!/)","the material",text)
+    text = re.sub(r"(?i)\b(?:(?:the|this|your|our|my)\s+(?:(?:online|video)\s+)?course\b(?!/|\s+(?:of|correction)\b)"
+                  r"|course\s+(?:materials?|lessons?|modules?|content|curriculum|platform|author)\b)", "the material", text)
     if video:
         text = re.sub(r"(?i)\b\d+\s*(?:[-–]|to)\s*\d+\s*minutes?\b","5-15 minutes",text)
     def unsupported(match):
@@ -304,6 +311,17 @@ def clean_draft(value, evidence="", *, video=False):
 # historical free-form fields as well as today's named presentation fields.
 _MACHINE = frozenset("id key connector slug url href link path type kind mode status code provider channel platform username email phone token nonce hash role tool action agent model source_id ref mime data base64".split())
 _VISIBLE = re.compile(r"(?i)\b(?:programmes?|sops?|lessons?|modules?|internal note|per rules|kept all other exact phrasing)\b|\[(?:[esx]\d+|score|method|cut:|rewrite|claim removed|framework|personali[sz]ed outreach framework)")
+
+
+def quoted_reply(text, meta, labels=None, cleaned_meta=None):
+    """Replay only exact server-recorded ranges. Rebase after cleaning surrounding text."""
+    from . import member_data_guard as guard
+    spans = meta.get("verbatim_spans") or []
+    def clean(s):
+        return presentation(s, public_subjects=labels or set())
+    checked = guard.guarded_image_lines(clean, text, spans)
+    return {"text": checked, "meta": {**(cleaned_meta or {}),
+            "verbatim_spans": guard.image_spans(checked, [s["text"] for s in spans])}}
 
 
 def scrub_run_output(value, key=""):
@@ -338,4 +356,4 @@ def diagnostic_view(value):
     if isinstance(value,list): return [diagnostic_view(v) for v in value]
     if not isinstance(value,dict): return value
     private = {"file","line","quote","doc_id","authorship","evidence","sources","source","citations","refs","rel","path","lesson","title_source"}
-    return {k:diagnostic_view(v) for k,v in value.items() if k not in private and not k.endswith("cite")}
+    return {("benchmark_band" if k == "sop_band" else k):diagnostic_view(v) for k,v in value.items() if k not in private and not k.endswith("cite")}

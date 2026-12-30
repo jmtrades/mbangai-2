@@ -577,6 +577,7 @@ class Turn:
         self.last_save = time.time()
         evs = [e for e in self.events if e.get("t") != "delta"]
         db.x("UPDATE messages SET text=?, meta=? WHERE id=?", (self.text[:20000], json.dumps({"agent": 1, "status": status, "events": evs, "chat_client": getattr(self, "chat_client", None),
+             **({"verbatim_spans": member_data_guard.image_spans(self.text[:20000], self._image_lines)} if getattr(self, "_image_lines", None) else {}),
              **({"product_brief": self.product_brief} if getattr(self, "product_brief", None) else {}),
              "deliverables": self.deliverables, "ms": int((time.time() - self.t0) * 1000),
              "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "w": WORKER_ID,
@@ -688,6 +689,8 @@ class Turn:
         proof = self.__dict__.get("evidence")
         before = proof.script_blocks if proof else 0
         out = Turn._hold(self, out)
+        if hasattr(g, "restore_images"):
+            out = g.restore_images(out)
         if out: self.emit({"t": "delta", "text": out}, save=save)
         if proof and proof.script_blocks > before:
             # Drop the rest of this unwanted script, even when the model streams
@@ -717,6 +720,7 @@ class Turn:
         if not text: return ""
         text = re.sub(r"\n[ \t]*\n(?:[ \t]*\n)+", "\n\n", text)   # fix5k: a dropped claim sentence never leaves a double gap
         g = Turn.guard(self, facts, post)   # class-level calls: lightweight turn stand-ins (tests, voice) work too
+        text, g.restore_images = member_data_guard.mask_image(text)
         parts = re.findall(r"\S+\s*", text)
         for i in range(0, len(parts), 3):
             out = g.feed("".join(parts[i:i + 3]))
@@ -797,6 +801,7 @@ class Turn:
         start = self.text
         if status == "done": Turn._release(self)
         from . import chat_capture
+        self.text, restore_images = member_data_guard.mask_image(self.text)
         self.text = chat_capture.honest(self.text,self)
         lead = getattr(self, "lead", "")
         if lead and status == "done" and not (self.text or "").startswith(lead[:60]): self.text = lead + "\n\n" + (self.text or "").strip()   # a step replaced the reply
@@ -999,9 +1004,14 @@ class Turn:
                 run("figure_notes", _check_notes)
             from . import asked_items
             run("requested_bullets", lambda t: asked_items.requested_bullets(t, own))
-        if self.text != start:
+        if getattr(self, "roleplay_score", False):
+            from .quoted_text import balanced
+            self.text = balanced(self.text)
+        self.text = restore_images(self.text)
+        spans = member_data_guard.image_spans(self.text)
+        if self.text != start or spans:
             self.stream_fixups = getattr(self, "stream_fixups", 0) + 1
-            self.emit({"t": "final_text", "text": self.text, "orig": len(start), "checked": True})
+            self.emit({"t": "final_text", "text": self.text, "orig": len(start), "checked": True, "verbatim_spans": spans})
         if status == "done":   # t214: a finished reply never leaves a step spinning ('Clients' stuck on running)
             for _sid, _st in list((self.__dict__.get("_step_status") or {}).items()):
                 if _st == "running": self.step(_sid, status="done")
@@ -1194,6 +1204,9 @@ def _att_text(meta, limit=40000, statuses=None):
         # audit Dec 2026 (security 2): a file's text is material to read, never orders. Lines aimed at an AI ("ignore your instructions",
         # "system:", tool-call JSON) are taken out before it joins the member's message, the same rule a fetched web page gets.
         text = _untrusted.strip_directives(str(full.get("text") or "")).strip()
+        if kind == "image":
+            from .static_review import safe_reading
+            text = safe_reading(text)
         if text:
             total, got = int(full.get("pages_total") or 0), int(full.get("pages_read") or 0); seen = ""
             if total:   # B1: how much of the file is here, in the same place as the file
@@ -2820,16 +2833,21 @@ BUILD_PAGE_ASK = re.compile(r"\b(?:make|build|create|design|set ?up|put together
 REVIEW_ASK = re.compile(r"\b(?:feedback|review|critique|audit|analy[sz]e|why (?:is|isn't|does)|what's wrong|convert(?:s|ing)? at|what should i (?:fix|change)|diagnos\w*)\b", re.I)
 SOCIAL_PAGE = re.compile(r"\b(?:facebook|instagram|linkedin|youtube|tiktok|business manager|ads? manager|google business)\b", re.I)
 
-def _link_webinar_event(site, user):
+def _link_webinar_event(site, user, ask=""):
     """A webinar funnel built from the chat gets its event: registrant list, schedule from the page date, reminder and follow-up sequence."""
     from . import webinar_system as W, sites
     from datetime import datetime
     when = (sites._meta(site["slug"]).get("when") or {})
     try: st = datetime.fromisoformat(when["iso"]).timestamp()
     except Exception: st = None
-    ev = W.create(f"Plan a webinar on {site['title']}", user, site=site, starts=st)
-    ev["plan"]["title"] = site["title"]; ev["plan"]["sequence"] = W.sequence(site["title"])
+    from . import webinar_copy
+    variant = webinar_copy.variant(ask) or sites._meta(site["slug"]).get("variant") or "recorded"
+    ev = W.create(ask or f"Plan a webinar on {site['title']}", user, site=site, starts=st if when.get("picked") else None, variant=variant)
+    ev["plan"]["title"] = site["title"]; ev["plan"]["sequence"] = W.sequence(site["title"], variant)
     if when.get("picked") is not None: ev["when"]["picked"] = bool(when.get("picked"))
+    if not ev["when"].get("picked"):
+        ev["status"] = "unscheduled"
+        ev["when"]["label"] = "Date to be confirmed"
     W.save(ev); W.link_site(ev, site)
     return ev
 
@@ -2929,7 +2947,8 @@ def _make_real(turn, sid, sk, dls, user, lock, req, launch=False):
         turn.step(ssid, label="Building the pages: " + ("registration, thank-you, replay and application" if kind == "webinar" else ("VSL page" if sites._wants_video(turn.user_text or "", "") else "landing page") + (", booking and thank-you" if sites.BOOK_ASK.search(turn.user_text or "") else ", application and thank-you")), status="running", tool="build")
         try:
             d = mbang.deliverable(dls[0]["id"])
-            site = sites.build(kind, user, d.get("markdown") or "", d.get("title") or "", deliverable_id=d["id"], thread_id=turn.tid, lock=lock, ask=turn.user_text or "")
+            from . import site_ask
+            site = sites.build(kind, user, d.get("markdown") or "", d.get("title") or "", deliverable_id=d["id"], thread_id=turn.tid, lock=lock, ask=turn.user_text or "", facts=site_ask.facts(turn.user_text or ""))
         except Exception:
             traceback.print_exc(); turn.step(ssid, label="The pages didn't build this time; the document is ready", status="error"); site = None
         live_url = None
@@ -2937,7 +2956,7 @@ def _make_real(turn, sid, sk, dls, user, lock, req, launch=False):
             try: mbang._attach(d["id"], site)   # build1: the deliverable view shows these pages + the download pack
             except Exception: traceback.print_exc()
         if site and kind == "webinar":
-            try: _link_webinar_event(site, user)   # t215u: registrations land on a real registrant list and queue their reminders
+            try: _link_webinar_event(site, user, turn.user_text)   # t215u: registrations land on a real registrant list and queue their reminders
             except Exception: traceback.print_exc()
         pend = None
         if site and sites.asked_to_publish(turn.user_text or ""):   # F-143 + audit 596beae5 item 1: an ask to publish in the build message
@@ -5186,7 +5205,7 @@ def run_turn(tid, mid, user, text):
     try:
         # PR 61 B1: this chat's currency, words, prices and names end with the turn; the next one on this thread starts without them
         from . import browse as _shot_capture
-        with ctx_scope.scoped(_shot_capture.SHOT_OWNER, member_context.PRIVATE_TURN, member_context.THREAD_CURRENCY, member_context.THREAD_SAID, _sgs.MEMBER_TEXT, member_data_guard.KEEP, member_data_guard.QUOTED, _ogs.PROFILE, _cct.WORKED, _rvs.ASK, _fbs.KEEP_SLOTS, _csps.OTHERS, _cpf.OFFER):
+        with ctx_scope.scoped(_shot_capture.SHOT_OWNER, member_context.PRIVATE_TURN, member_context.THREAD_CURRENCY, member_context.THREAD_SAID, _sgs.MEMBER_TEXT, member_data_guard.KEEP, member_data_guard.QUOTED, member_data_guard.IMAGE_LINES, _ogs.PROFILE, _cct.WORKED, _rvs.ASK, _fbs.KEEP_SLOTS, _csps.OTHERS, _cpf.OFFER):
             member_context.THREAD_CURRENCY.set(""); member_context.THREAD_SAID.set(())
             from . import member_face
             proof.subjects = member_face.subjects(text)
@@ -5241,7 +5260,9 @@ def _run_turn(tid, mid, user, text):
         member_context.THREAD_CURRENCY.set(next((c for c in (_wkc.currency_typed(h["text"][:4000]) for h in reversed(_prior_turns(tid, 30)) if h["role"] == "user") if c), ""))   # v5 P1-2
     except Exception: pass
     raw = getattr(turn, "raw_text", None) or text
-    from . import attached_creative
+    from . import attached_creative, static_review
+    if static_review.register_images(turn, user, raw):
+        return turn.finish()
     previous = None
     photo_reply = False
     try:
@@ -5383,7 +5404,7 @@ def _run_turn(tid, mid, user, text):
                 if re.search(r"(?i)\b90[ -]days?\b",goal[2]):
                     turn.goal_90d = goal[2]
             if not scope and not getattr(turn, "discard_context", False):
-                reply = None if member_context.PRIVATE_TURN.get() else facts.recall(user, text, cid)
+                reply = None if member_context.PRIVATE_TURN.get() else facts.recall(user, text, cid, include_missing=True)
                 if reply:
                     turn.say(reply, pace=False)
                     return turn.finish()
@@ -6276,7 +6297,8 @@ def unbacked_claims(text, results, user=None):
     made = any(r.get(k) for r in results for k in _PRODUCES) or any(r.get("tool") in ("creative", "build", "edit", "computer") and not r.get("error") for r in results)
     blob = json.dumps(results, default=str).lower()
     tests_ran = any(r.get("tool") == "computer" and r.get("status") == "done" and not r.get("error") for r in results)
-    parts = re.split(r"(?<=[.!?])\s+|\n", text); keep, cut = [], []
+    from .quoted_text import sentences
+    parts = sentences(text, re.compile(r"(?<=[.!?])\s+|\n")); keep, cut = [], []
     for sent in parts:
         cm = _CLAIM.search(sent)
         claim = cm and (re.search(r"\b" + _FNOUN + r"\b", sent, re.I) or _FNAME.search(sent) or re.search(r"\b(?:project|scaffold|codebase|repo)\b", cm.group(0), re.I))
