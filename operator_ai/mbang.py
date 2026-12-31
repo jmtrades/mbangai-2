@@ -808,6 +808,7 @@ def _ad_safe(t, allow_guarantee=False):
     from .inhouse_ad import _CLAIMS, offer_price
     from . import story_guard as _sg, guardrails, output_guard, told_numbers
     price = (output_guard.PROFILE.get() or {}).get("price")
+    t = guardrails.outcome_copy(t.replace("\\n", "\n"))
     t = told_numbers.spoken_prices(_sg.scrub_stories(t), str(price or ""))
     def bad(x):
         income = re.search(r"(?i)\b(?:earn|make|revenue|income|profit|return|save|roi)\b", x)

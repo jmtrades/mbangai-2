@@ -161,7 +161,12 @@ def safe(text):
     in place (fake urgency, plain terms, fake targets) are compared on their protected clauses, not their words, so they stay rewritten."""
     from .member_face import no_source_line
     from .member_face import public_prose
-    text = drop_story_placeholders(no_source_line(public_prose(text)))
+    from . import guardrails, member_data_guard
+    # In an image review the existing story guard omits unsupported claims
+    # entirely. Rewriting them as new headlines would misquote the image.
+    if not member_data_guard.IMAGE_LINES.get():
+        text = guardrails.outcome_copy(text or "")
+    text = drop_story_placeholders(no_source_line(public_prose(text, before_guards=True)))
     from . import copy_repair as _cprs
     text = _cprs.dm_lines(text)   # before the scrubs: a dropped sentence never takes the next DM's label with it
     mark = _cprs.dm_mark(text)
@@ -199,7 +204,14 @@ def safe(text):
     if not own_copy and re.search(r"(?i)\b(?:programmes?|cold video pitch)\b",t):
         from .member_face import scrub as clean_product
         t = clean_product(t)
-    return public_prose(_member_fill(_no_sop(_no_stack_trace(t))))
+    cleaned = public_prose(_member_fill(_no_sop(_no_stack_trace(t))))
+    # An entirely rejected anecdote signals the draft writer to retry. The
+    # stream and finish boundaries always remove this internal marker.
+    from . import story_guard
+    visible = drop_story_placeholders(cleaned)
+    if not visible and story_guard.PLACEHOLDER in cleaned and story_guard.PLACEHOLDER not in (text or ""):
+        return story_guard.PLACEHOLDER
+    return visible
 
 # 15 Dec next round: a model answer that carried a stack trace ('File "/app/x.py", line 1, in <module> KeyError: ...') was shown as it came.
 # A trace is never part of an answer; it stays only when the member pasted one themselves (they are asking about it).
@@ -5428,15 +5440,26 @@ def _run_turn(tid, mid, user, text):
             from . import chat_capture as facts
             cid = member_context.FOR_CLIENT.get()
             from . import chat_guards
-            if advice := _th.stated_strategy(text):
+            proof_route = chat_guards.testimonial_router(text,tid,user)
+            if proof_route:
+                chat_guards.t_no_fake_testimonial(turn,1,proof_route[0]["calls"][0],user)
+                return turn.finish()
+            from . import request_scope as scoped
+            if scoped.spoken_loom(text):
+                scoped.answer(turn, "spoken video script", user)
+                return turn.finish()
+            metric_task = _th.metric_task(text)
+            if metric_task and (llm.available() or llm._proxied()):
+                turn.metric_context = "\n".join(filter(None, (text, _th.break_even(text))))
+                scoped.answer(turn, "inline copy" if re.search(r"(?i)\b(?:write|draft|copy|hooks?|scripts?)\b", text) else "advice", user)
+                return turn.finish()
+            # With no writer available, retain the offline diagnostic for stated metrics.
+            advice = _th.stated_strategy(text) if _th.scale_only(text) or metric_task else ""
+            if advice:
                 from . import claim_check
                 claim_check.worked_out(advice)
                 turn._sourced_text = advice
                 turn.say(advice, pace=False)
-                return turn.finish()
-            proof_route = chat_guards.testimonial_router(text,tid,user)
-            if proof_route:
-                chat_guards.t_no_fake_testimonial(turn,1,proof_route[0]["calls"][0],user)
                 return turn.finish()
             goal = facts.GOAL.match(text)
             if goal and not cid and not member_context.PRIVATE_TURN.get() and facts.eligible(text):
@@ -6395,7 +6418,7 @@ def _wrap(turn, results, locked=None):
                     _u = str(r["site"].get("url") or "")
                     fb.append(f"I still built your {len(r['site'].get('pages') or [])}-page funnel from the standard layout. "
                               + (f"Your funnel is live: {_u}\n\n" if _u.startswith("https://") else "Open your funnel from the card above. ")
-                              + "Test the form; entries land in your workspace. The page copy is template wording marked 'template copy': "
+                              + "Test the form; entries land in your workspace. The preview uses starter copy. "
                               "tell me what to change, or switch AI on and ask again for copy in your words.")
                 continue
             if r.get("inline"):

@@ -125,9 +125,13 @@ def _assets(domain, b):
         add("follow-up 1", "follow_up", "Follow-up with value (day 3)", body_fu,
             agent="sales", channel="instagram_dm", recipient=p, prospect=True)
     elif domain == "ads":
-        hooks = [f"{aud.capitalize()}: {out}.", f"If {aud} keep stalling at the same point, it's rarely effort. It's the plan.", f"The {mech}: what changes in week one, step by step."]
+        hooks = [f"{aud[:1].upper() + aud[1:]}: {out}.", f"If {aud} keep stalling at the same point, it's rarely effort. It's the plan.", f"The {mech}: what changes in week one, step by step."]
+        bodies = [f"Where does progress stall for {aud}? Identify the sticking point before you change the whole plan.",
+                  f"More effort alone may not help. Compare your current approach with {mech} and choose one change to test.",
+                  f"Start with {mech}. Walk through the first step, practise it and decide what to adjust next."]
+        ev = _v(b, "event") or _v(b, "offer") or out
         for i, h in enumerate(hooks, 1):
-            add("ad copy", "generic", f"Ad angle {i}", f"{h}\n\nWe walk through {mech} for {aud}: what to change first and what to stop doing. No hype, just the steps.\n\nCTA: {cta}.",
+            add("ad copy", "generic", f"Ad angle {i}", f"{h}\n\n{bodies[i-1]}\n\nCTA: {cta}.",
                 agent="ads_ops", channel="meta_ads_draft", recipient="ad account (not connected)", prospect=True)
         add("ad test plan", "generic", "Test plan (paused proposal)",
             f"Campaign: {biz} - {ev}\nStatus: PAUSED proposal. Nothing is created in any ad account.\nAd sets: 1 broad audience, 3 ads (angles 1-3), equal split.\n"
@@ -189,7 +193,7 @@ def _assets(domain, b):
 def review(asset):
     s = critique.score(asset["body"], asset["rubric"])
     g = guardrails.check(f"{asset['title']}\n{asset['body']}", prospect=asset["prospect"], report=asset["report"], client_asset=asset["client_asset"])
-    return {"score": s["score"], "pass_bar": s["pass_bar"], "rubric": s["label"], "passed": s["passed"] and not g["blocked"], "blocked": g["blocked"],
+    return {"score": s["score"], "pass_bar": s["pass_bar"], "rubric": "Internal test plan" if asset.get("kind") == "ad test plan" else s["label"], "passed": s["passed"] and not g["blocked"], "blocked": g["blocked"],
             "failing": [{"label": f.get("label"), "fix": f.get("fix"), "blocking": f.get("blocking", False)} for f in s["failing"]][:8],
             "flags": [{"rule": f["rule"], "match": f["match"]} for f in g["flags"]][:8],
             "sources": list(dict.fromkeys(r["source"].get("title") for r in s["rules"] if isinstance(r.get("source"), dict) and r["source"].get("title")))[:4]}
@@ -197,7 +201,8 @@ def review(asset):
 @_mm.applies(kind='coaching', text='brief', kind_arg='domain')
 def run(domain, brief, by):
     if domain not in DOMAINS: raise KeyError(domain)
-    demo = not _real()
+    from . import member_context
+    demo = not _real() and not member_context.FOR_CLIENT.get()
     pre, cx = member_prefill(by) if _member() else ({}, None)
     b = {**(DEMO_BRIEF if demo else {}), **pre, **{k: v for k, v in (brief or {}).items() if isinstance(v, str) and v.strip()}}
     out = []

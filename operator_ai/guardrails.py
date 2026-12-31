@@ -27,7 +27,7 @@ _PERCENT = r"\d+(?:[.,]\d+)?\s*(?:%|per\s*cent)"
 _MULTIPLE = r"\d+(?:\.\d+)?(?:\s*[-–—]\s*\d+(?:\.\d+)?)?\s*[x×]"
 LIFT = re.compile(
     rf"\b(?:returns?|generates?|delivers?|yields?)\s+(?:a\s+)?{_MULTIPLE}(?!\w)"
-    r"(?:\s+(?:(?:in|on)\s+(?:\w+\s+){0,3}(?:revenue|return|ROI|profit)|(?:on\s+)?(?:(?:your|the|their|our)\s+)?(?:investment|ad spend|spend))\b)?|"
+    r"(?:\s+(?:(?:in|on)\s+(?:\w+\s+){0,3}(?:revenue|return|ROI|profit)|(?:on\s+)?(?:(?:your|the|their|our)\s+)?(?:investment|ad spend|spend)|ROI|ROAS|returns?(?: on ad spend)?)\b)?|"
     r"\b(?:hit|reach|generate|add)\s+(?:an? )?(?:extra|additional)\s+[£$€]\s?\d[\d,]*(?:\.\d+)?k?(?:\s*(?:/|per )\s*(?:month|mo|week|year))?\s+in (?:\w+ ){0,3}(?:revenue|income|profit)\b|"
     rf"\b{_MULTIPLE}\s+(?:(?:in|on)\s+)?(?:\w+\s+){{0,3}}(?:revenue|return|ROI|profit)\b|"
     rf"\b(?:{_PERCENT}\s+(?:more|fewer|less|higher|lower|increase in|decrease in)"
@@ -564,8 +564,34 @@ def free_work_terms(text):
 
 def progress_phrase(text):
     """Treat the linking verb and the unsupported outcome as one phrase."""
-    return re.sub(r"(?i)\b(?:be|become)\s+\[a result you can prove\](?!\()",
+    text = re.sub(r"(?i)\[a result you can prove\]\s+(?=\w+ partners?\b|partners?\b)", "", text)
+    return re.sub(r"(?i)\b(?:be|become)\s+\[a result you can prove\](?=\s*(?:[.,;!?]|$))",
                   lambda m: ("Work" if m[0][0].isupper() else "work") + " toward progress you can track", text)
+
+
+_OUTCOMES = (
+    (r"(?:lose|shed|drop) \d+(?:\.\d+)? (?:pounds?|lbs?|kg)(?: (?:within|in) \d+ \w+)?(?: without [^.!?\n]+)?", "Build habits that support your health"),
+    (r"make [£$€]\d[\d,.]*k?(?:/mo(?:nth)?| (?:a|per) month)(?: (?:within|in) (?:your |the )?(?:first )?\d+ \w+)?", "Set a realistic monthly revenue goal"),
+    (r"(?:run |move )?pain[- ]free(?: [\w-]+)? (?:guarantee|(?:in|within) \d+ weeks?)", "Work towards more comfortable movement"),
+    (r"(?:guaranteed to |we guarantee (?:to )?)(?:double|triple|quadruple) your \w+(?: in \d+ \w+)?(?: or your money back)?", "Find ways to improve conversion"),
+    (r"(?:clients|customers) (?:typically )?(?:see|get) (?:a )?\d+(?:\.\d+)?[x×] returns?(?: on (?:ad )?spend)?(?: within \d+ \w+)?", "Clients can track the return on their spend"),
+    (r"(?:will|can|could|may) (?:deliver |generate |return )?\d+(?:\.\d+)?[x×] (?:roi|roas|your revenue)(?: in \d+ \w+)?", "can help you track the return on your spend"),
+)
+_OUTCOMES = [(re.compile(r"\b" + pattern + r"\b", re.I), value) for pattern, value in _OUTCOMES]
+
+
+def outcome_copy(text, grounded=""):
+    for pattern, value in _OUTCOMES:
+        def replace(m, phrase=value):
+            before = m.string[:m.start()]
+            # A stated target belongs to the member. It is not sales copy.
+            if re.search(r"(?i)\b(?:goal|target)(?: is)?(?: to)?[:\s*_]*$", before):
+                return m[0]
+            if m[0].casefold() in grounded.casefold() or re.search(r"(?i)\b(?:be|promise|say|claim) $", before):
+                return m[0]
+            return phrase if not before or before.endswith(("\n", ": ", '“', '"')) else phrase[:1].lower() + phrase[1:]
+        text = pattern.sub(replace, text)
+    return re.sub(r"(?i)such as:\s*(?=why this first\?|$)", "with a clear next step. ", text)
 
 
 def strip_result_promises(text, grounded=""):
@@ -574,6 +600,9 @@ def strip_result_promises(text, grounded=""):
     def normalise(s):
         return " ".join(s.casefold().split())
     known = {normalise(m[0]) for m in RESULT_DEADLINE.finditer(grounded or "")}
+    from . import member_data_guard
+    if not member_data_guard.IMAGE_LINES.get():
+        text = outcome_copy(text, grounded or "")
     text = ROI_PROMISE.sub("clear terms agreed up front", free_work_terms(text))
     from . import claim_check
     evidence = (grounded or "") + "\n" + claim_check.WORKED.get()
@@ -603,6 +632,7 @@ def strip_invented_results(text, grounded=""):
     FINAL A3: results promised by a deadline ('5+ online clients in 12 weeks') too."""
     return strip_result_promises(INVENTED.sub(RESULT_PLACEHOLDER, text or ""), grounded)
 CLAIMS.append((INVENTED.pattern, "invented past result"))
+CLAIMS.append((r"\b(?:pain[- ]free(?: [\w-]+)? guarantee|(?:run|move) pain[- ]free (?:in|within) \d+ (?:days?|weeks?|months?))\b", "unsupported health outcome"))
 CLAIMS.append((RESULT_DEADLINE.pattern, "result promised by a deadline"))
 
 PROSPECT_AGENTS = {"sales", "webinar_ops", "ads_ops"}

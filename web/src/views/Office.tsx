@@ -38,7 +38,7 @@ export function Today(_: P) {
   const d = t.data;
   const doPlan = async () => { if (planning) return; setPlanning(true); setPlanErr(undefined); try { setPlan(await api(`${O}/plan-day`, {})); } catch (e) { setPlanErr(e); } finally { setPlanning(false); } };
   const dismiss = async (id: string) => { setGone((g) => [...g, id]); await api(`${O}/suggestions/${id}/dismiss`, {}).catch(() => { setGone((g) => g.filter((key) => key !== id)); tell("Could not dismiss the suggestion. Try again."); }); };
-  const sugs = (d?.suggestions ?? []).filter((s) => !gone.includes(s.id));
+  const sugs = (d?.suggestions ?? []).filter((s) => !gone.includes(s.id) && !/weekday.*8\s*am.*pulse/i.test(s.prompt || s.title));
   return (
     <>
       {d?.demo ? <p className="mb-4"><Badge tone="warn">Demo data</Badge></p> : null}

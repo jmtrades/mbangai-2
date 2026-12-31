@@ -1861,7 +1861,7 @@ def qa_score(m, owner=None):
         hard.append({"rule": rule, "label": HARD.get(rule, rule), "match": mt[:80]})
     from . import copy_gate
     if (c.get("brand") or "Your business") == "Your business": hard.append({"rule": "gate_brand", "label": "No business name yet: the pages say 'Your business'", "match": "add your business name"})
-    hard += copy_gate.hard_fails(txt)   # stress test 12 Nov: leftovers, filler, unfilled slots and income claims used to score 81-90
+    hard += copy_gate.hard_fails(txt, brand=c.get("brand"))   # stress test 12 Nov: leftovers, filler, unfilled slots and income claims used to score 81-90
     if c.get("proof") and not c.get("proof_confirmed"): hard.append({"rule": "fake_proof", "label": HARD["fake_proof"], "match": "proof added but not confirmed as real (tick 'these are real results, shared with permission')"})
     sc = (c.get("script") or {}).get(c.get("length") or "short") or []
     got = {}

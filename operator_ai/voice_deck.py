@@ -31,9 +31,10 @@ def _sentences(text, times=None):
 
 def _title(s):
     w = re.sub(r"^(?:so|and|but|now|okay|ok|right|well|um|uh)[, ]+", "", s, flags=re.I).split()
-    return " ".join(w[:7]).rstrip(",.;:") + ("…" if len(w) > 7 else "")
+    phrase = re.split(r"[.;:!?] |, (?:and|but|so) ", " ".join(w))[0].rstrip(",.;:!?")
+    return phrase if len(phrase.split()) <= 14 else "Key point"
 
-def build(text, title="Voice note", times=None, corpora=None):
+def build(text, title="Voice note", times=None, corpora=None, *, internal=False):
     text = scrub(text or "").strip()
     if len(text.split()) < 40: raise ValueError("The voice note needs at least 40 words of transcript")
     sents = _sentences(text, times); seg_of, cur = [], 0
@@ -49,6 +50,8 @@ def build(text, title="Voice note", times=None, corpora=None):
         for chunk in [mine[i:i + 3] for i in range(0, min(len(mine), 9), 3)]:
             slides.append({"segment": seg, "title": _title(chunk[0]["text"]),
                            "bullets": [{"text": c["text"][:220], "cite": f"note L{c['line']}" + (f" @{int(c['t']) // 60}:{int(c['t']) % 60:02d}" if c["t"] is not None else "")} for c in chunk]})
+    if not internal:
+        return _member_outline({"title": title, "slides": slides, "segments_missing": gaps, "sentences": len(sents)})
     support = {}
     for k, seg in enumerate(SEGMENTS):
         ev = workers.evidence(QUERY[k], corpora, k=1)
@@ -58,33 +61,53 @@ def build(text, title="Voice note", times=None, corpora=None):
             "note": "Bullets are the speaker's own words, each cited to the voice-note line. Segments with nothing in the note are listed so you can fill them.",
             "ai_slot": {"status": "inactive", "reason": "needs AI budget", "would_add": "Rewrite the speaker's words into tight slide headlines and speaker notes."}}
 
-def canva_brief(outline, brand="the programme"):
+def _member_outline(outline):
+    """Project only presentation fields, including when exporting a saved, previously cited outline."""
+    from .member_face import clean_draft
+
+    def visible(value):
+        text = re.sub(r"(?im)^[ \t]*(?:library support|based on):[^\n]*", "", str(value or ""))
+        text = re.sub(r"(?i)(?:,\s*)?\blines? \d+(?:\s*[-–—]\s*\d+)?|\b(?:at )?\d{1,2}:\d\d(?::\d\d)?\b", "", text)
+        return clean_draft(text).strip()
+
+    slides = []
+    for slide in outline["slides"]:
+        segment = visible(slide.get("segment"))
+        title = visible(slide.get("title"))
+        slides.append({"segment": segment, "title": title if title and title != "Key point" else segment,
+                       "bullets": [{"text": t} for b in slide.get("bullets", []) if (t := visible(b["text"]))]})
+    return {"title": visible(outline.get("title")), "slides": slides,
+            "segments_missing": [visible(s) for s in outline.get("segments_missing", [])],
+            "sentences": outline.get("sentences", 0), "note": "Review the outline and fill any missing sections before presenting."}
+
+
+def canva_brief(outline, brand="Your business"):
+    outline = _member_outline(outline)
     L = [f"CANVA DESIGN BRIEF: {outline['title']} ({len(outline['slides'])} slides). Text only: nothing is created in Canva or published.",
          f"Brand: {brand}. 16:9 presentation. One idea per slide, headline max 8 words, max 3 bullets, high contrast, no stock 'success' imagery, no income claims.", ""]
     for i, s in enumerate(outline["slides"], 1):
         L.append(f"Slide {i} [{s['segment']}] Headline: {s['title']}")
-        L += [f"  • {b['text']}  ({b['cite']})" for b in s["bullets"]]
-        if s.get("library"): L.append(f"  Library support: {s["library"].get("title")}, lines {s["library"].get("lines")}" + (f" at {s['library'].get('at')}" if s["library"].get("at") else "") + "")
+        L += [f"  • {b['text']}" for b in s["bullets"]]
     if outline["segments_missing"]: L += ["", "Needs content before design: " + "; ".join(outline["segments_missing"])]
     return "\n".join(L)
 
-def to_pptx(outline):
+def to_pptx(outline, *, internal=False):
     """The cited outline as a real .pptx (made locally with python-pptx): one title slide, one slide per outline slide, citations
     and library evidence in the speaker notes, a final 'gaps' slide. Plain layout (no brand assets); styling happens in Canva."""
     import io
     from pptx import Presentation
     from pptx.util import Pt
+    if not internal:
+        outline = _member_outline(outline)
     prs = Presentation()
     s0 = prs.slides.add_slide(prs.slide_layouts[0]); s0.shapes.title.text = outline.get("title") or "Voice note"
-    s0.placeholders[1].text = "Draft outline from a voice note (DEMO). Every bullet is cited to its line in the note."
+    s0.placeholders[1].text = "Draft presentation"
     for sl in outline.get("slides", []):
         s = prs.slides.add_slide(prs.slide_layouts[1]); s.shapes.title.text = sl.get("title") or sl.get("segment", "")
         tf = s.placeholders[1].text_frame; tf.clear()
         for i, b in enumerate(sl.get("bullets", [])):
             p = tf.paragraphs[0] if i == 0 else tf.add_paragraph(); p.text = b["text"]; p.font.size = Pt(18)
-        lib = sl.get("library") or {}
-        notes = [f"Segment: {sl.get('segment')}"] + [f"- {b['cite']}: {b['text']}" for b in sl.get("bullets", [])]
-        if lib: notes.append(f"Library support: {lib.get('title')} ({lib.get('file')}, {lib.get('lines') or lib.get('at') or ''}) [{lib.get('licence') or ''}]")
+        notes = [(b.get("cite", "") + ": " if internal else "") + b["text"] for b in sl.get("bullets", [])]
         s.notes_slide.notes_text_frame.text = "\n".join(notes)
     if outline.get("segments_missing"):
         g = prs.slides.add_slide(prs.slide_layouts[1]); g.shapes.title.text = "Still to fill"

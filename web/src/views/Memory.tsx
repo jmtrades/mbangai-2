@@ -1,7 +1,9 @@
+import { ClientScope, useClientScope } from "@/components/ClientScope";
 import { useRead } from "@/lib/useRead";
 /* Memory (upgrade round D): one simple page for what is remembered about the member. They can read every item, edit it, delete it,
    or delete everything. "How I write for you" shows the writing rules worked out from what they have said (no emojis, keep it
    short, a tone) and which saved item each rule came from, so deleting that item removes the rule. Private to the signed-in member. */
+import { ClientCard, type Client } from "./MyClients";
 import * as React from "react";
 import { api, newClientId, type Me } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
@@ -12,7 +14,20 @@ import { MemoryManager } from "@/components/AgentExtras";
 interface Rule { rule: string; text: string; from?: number | string | null }
 const A = `${ASK_API}/agent`;
 
-export default function Memory(_: { me: Me; go: (k: string) => void }) {
+export default function Memory(props: { me: Me; go: (k: string) => void }) {
+  const scope = useClientScope();
+  return <><ClientScope {...scope} />{scope.client ? <ClientMemory key={scope.client} id={scope.client} /> : <MemoryPanel {...props} />}</>;
+}
+
+function ClientMemory({id}: {id: string}) {
+  const {data, error, reload} = useRead(signal => api<{clients: Client[]}>(ASK_API + "/clients", undefined, undefined, signal), []);
+  if (error) return <ErrorBox error={error} onRetry={reload} />;
+  if (!data) return <p>Loading client details…</p>;
+  const client = data.clients.find(c => c.id === id);
+  return client ? <ClientCard c={client} canMakeAds={false} onChange={reload} /> : <p>Choose an active client.</p>;
+}
+
+function MemoryPanel(_: { me: Me; go: (k: string) => void }) {
 
   const [text, setText] = React.useState("");
   const [note, setNote] = React.useState("");

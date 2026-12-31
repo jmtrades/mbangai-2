@@ -361,6 +361,7 @@ def select(sources, message=""):
 
 
 TESTS = {
+    "ads_booking_rate": "Check the time to first reply and test a shorter booking form.",
     "show_rate": "Test a booking confirmation that explains the call and includes a rescheduling link. Compare attendance in the next complete week.",
     "close_rate": "Review lost calls for a repeated objection. Change one part of the offer explanation and compare the next group of attended calls.",
     "reply_rate": "Test one specific opening question with a comparable group of warm introductions.",
@@ -408,8 +409,11 @@ def explain(scan):
     if said: lines.append(said)
     if d.get("invalid"):
         return "**Check these figures first.** A later step has more results than its starting count. Send one group over the same dates before comparing rates."
+    over = [f"{k.upper()} is above target ({v['value']:g} versus {v['your_target']:g})."
+            for k,v in d.get("ads", {}).items() if k in ("cpa","cpl") and v.get("vs_target") == "above target"]
+    lines.extend(over)
     if bn:
-        n, den, goal = bn["numerator"], bn["denominator"], bn["min_pct"]
+        n, den, goal = bn["numerator"], bn["denominator"], bn.get("min_pct") or bn["benchmark"]["min_pct"]
         short = max(0, math.ceil(den * goal / 100 - 1e-9) - n)
         lo, hi = D.interval(n, den)
         uncertain = hi >= goal
@@ -430,6 +434,11 @@ def explain(scan):
             if said and not d.get("stages") else
             "**Insufficient evidence to name a bottleneck.** A benchmark needs at least 20 events at the start of that step."
         ]
+    elif over or any("above target" in cost for cost in d.get("costs", [])):
+        rates = [s for s in d.get("stages", []) if s.get("denominator")]
+        if rates:
+            lowest = min(rates, key=lambda s: s["numerator"] / s["denominator"])
+            lines.append(f"Investigate {lowest['label']} first. It has the lowest measured conversion rate.")
     else:
         lines += [
             "**No clear shortfall in the measured steps.** Other steps may still lack data."
@@ -464,7 +473,7 @@ def explain(scan):
     return "\n\n".join(lines)
 
 
-OUTCOMES = dict(
+OUTCOMES = dict(ads_booking_rate="booked calls",
     show_rate="attendances",
     close_rate="sales",
     reply_rate="conversations",

@@ -36,6 +36,7 @@ def clauses(text):
     for raw in re.split(r"(?i)(?<=[.!?])\s+|\s*[;—–]\s*|,\s+(?=(?:my|our|we|I)\b)|,?\s+(?:and|but)\s+(?=(?:I|we|our|my|write|create|draft|give|make|build)\b)", text):
         part = re.sub(r"(?i)^(?:actually|quick update|by the way|update|correction|note|fyi|change|heads up|just to update|for the record|for my (?:demo )?business)[,:]?\s+", "", raw.strip(" .,"))
         part = re.sub(r"(?i)^(?:new|updated|current)\s+(price|budget|offer|audience)\s*(?:is\b|:)\s*", r"My \1 is ", part)
+        part = re.sub(r"(?i)^(?:update|change|set|raise|lower|bump|move)\s+(?=(?:our|my)\s)", "", part)
         if TASK.match(part):
             continue
         if re.search(r"(?i)\b(?:forget|delete|remove|discard|erase)\b",part): continue
@@ -72,13 +73,15 @@ def facts(text):
         helped = re.match(r"(?i)^(?:I|we) help (.+?)(?: (?:to|with) .+|$)",part)
         if helped: result["audience"] = "Audience: "+helped[1]
         launch = re.match(r"(?i)^(?:I['’]m|I am|we['’]re|we are) (?:launching|starting|selling) (?:a |an )?(?:new )?(.+)", part)
+        offer = re.match(r"(?i)^(?:my|our)\s+offer(?:\s+is|\s*:)\s*(.+)", part)
+        launch = launch or offer
         if not launch:
             launch = re.match(r"(?i)^(?:(?:I|we) run (?:an? )?|I(?:['’]m| am) an? )(.+)", part)
         if not launch and re.search(r"(?i)\b(?:at|priced at|for)\s*[£€$]", part):
             launch = re.match(r"(?i)^(?:I|we) (?:sell|offer) (?:a |an )?(.+)", part)
         if launch:
             name = re.split(r"(?i)\s+(?:charging|at|targeting|for|priced at)\s+", launch[1])[0]
-            name = MONEY.sub("", name).strip()
+            name = re.sub(r"(?i)^(?:offer:\s*|an?\s+)+", "", MONEY.sub("", name).strip()).strip()
             if name: result["offer"] = "Offer: " + name
         if re.match(r"(?i)^(?:I|we) (?:market|advertise|promote) (?:on|through|via) ",part):
             result["channel"] = part
@@ -97,10 +100,10 @@ def facts(text):
         if amounts and (launch or re.search(r"(?i)\b(?:price|budget|charge|priced)\b", part)) and "goal" not in part.lower():
             if "budget" in part.lower():
                 result["budget"] = re.split(r"(?i)\s+(?:and|for)\s+", part)[0] if len(amounts)==1 else "Budget: "+amounts[-1]
-            else:
-                result["price"] = "Price: " + amounts[-1].rstrip(".,")
+            if "budget" not in part.lower() or (len(amounts)>1 and (launch or "price" in part.lower())):
+                result["price"] = "Price: " + (amounts[0] if "budget" in part.lower() else amounts[-1]).rstrip(".,")
         field = re.match(r"(?i)^(?:my|our) (offer|business name|business|tone|founder|team|niche|audience|channel|tools|funnel|location) (?:is|are|:) (.+)", part)
-        if field:
+        if field and not offer:
             result[field[1].lower().replace(" ","_")] = field[1].title() + ": " + MONEY.sub("", field[2]).strip()
         elif UPDATE.search(part) and not amounts and not match and re.search(r"(?i)\b(?:running|using|ads|marketing|campaign|channel|platform|tool|software)\b",part):
             result["channel" if re.search("(?i)ads|marketing|campaign",part) else "tools"] = part

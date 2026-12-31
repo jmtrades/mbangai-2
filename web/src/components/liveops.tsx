@@ -41,8 +41,8 @@ export function OwnerAccountability() {
         <Card className="p-4"><Stat label="Flags" value={n(d.flags.length)} tone={d.flags.length ? "warn" : "ok"} /></Card>
       </div>
       <Card>
-        <CardHeader title="Your week" subtitle={`${d.source}. ${d.note}`} />
-        {d.flags.length ? <ul className="grid gap-1.5 text-[13px]">{d.flags.map((f, i) => <li key={i} className="border-l-2 border-[var(--warn)] pl-2.5">{f}</li>)}</ul> : <p className="text-[13px] text-ok">On pace against every target.</p>}
+        <CardHeader title="Your week" subtitle={`${d.source}. ${d.level === "none" ? "" : d.note}`} />
+        {d.flags.length ? <ul className="grid gap-1.5 text-[13px]">{d.flags.map((f, i) => <li key={i} className="border-l-2 border-[var(--warn)] pl-2.5">{f}</li>)}</ul> : <p className="text-[13px] text-ok">{d.level === "none" ? "Log your first check-in to track pace." : "On pace against every target."}</p>}
       </Card>
       <Card><CardHeader title="Week by week" subtitle="Sends from the send log; replies, links, bookings and shows from the lead tracker; members from the Skool log." /><WeekTable weeks={d.weeks} /></Card>
       <Card>

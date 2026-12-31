@@ -51,9 +51,9 @@ const isBooking = (i: Item) => i.kind === "calendar-book";
 const isGoalChange = (i: Item) => i.kind === "goal-external-change";   // a real connected account, never the practice adapter
 const ts = (x: number | string | null) => Number(x) || 0;
 /** "show-up email/sms sequence" -> "Show-up email/SMS sequence" (sentence case, like the rest of the UI). */
-const kindLabel = (k: string) => { const s = k.replace(/_/g, " ").replace(/\bsms\b/gi, "SMS"); return s.charAt(0).toUpperCase() + s.slice(1); };
+const kindLabel = (k: string) => { const s = k.replace(/_/g, " ").replace(/\bmbang ai\b/gi, "MBang AI").replace(/\bsms\b/gi, "SMS"); return s.charAt(0).toUpperCase() + s.slice(1); };
 /** Subjects of demo items start with "[DEMO]"; the DEMO pill already says it. */
-const subj = (s: string | null) => scrub(s).replace(/^\[DEMO\]\s*/, "");
+const subj = (s: string | null) => scrub(s).replace(/\bmbang ai\b/gi, "MBang AI").replace(/^\[DEMO\]\s*/, "");
 
 function hashParam(k: string) { return new URLSearchParams(location.hash.split("?")[1] ?? "").get(k); }
 function setHashParam(k: string, v: string | null) {
@@ -363,6 +363,8 @@ function Field({ k, v, wide }: { k: string; v: React.ReactNode; wide?: boolean }
 function Context({ body, match }: { body: string; match: string }) {
   const at = body.toLowerCase().indexOf(match.toLowerCase());
   if (at < 0) return <q className="text-muted-foreground">{match}</q>;
-  const pre = body.slice(Math.max(0, at - 48), at), post = body.slice(at + match.length, at + match.length + 48);
+  const start = Math.max(0, at - 48), end = at + match.length + 48;
+  const pre = body.slice(start, at).replace(start && /\S/.test(body[start-1]) ? /^\S*\s*/ : /^$/, "");
+  const post = body.slice(at + match.length, end).replace(end < body.length && /\S/.test(body[end]) ? /\s*\S*$/ : /$/, "");
   return <span className="text-muted-foreground">{at > 48 && "…"}{scrub(pre)}<mark className="rounded-[3px] bg-[color-mix(in_oklab,var(--bad)_14%,transparent)] px-0.5 text-foreground">{body.slice(at, at + match.length)}</mark>{scrub(post)}{post.length === 48 && "…"}</span>;
 }

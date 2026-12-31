@@ -7,7 +7,7 @@ export const HELP: Article[] = [
   { id: "start", title: "Getting started", roles: ["owner"], body: [
     "Open Get started to see your remaining setup tasks. Choose a task to continue, or come back later.",
     "Until you add your own material the assistant answers from built-in general guidance and says so. Add your docs and transcripts under Your knowledge so answers use your material.",
-    "Everything runs in practice mode first. Nothing is posted, emailed or sent to an ad account; drafts wait in the Approval queue."] },
+    "Check Connections for live or practice status. Review outgoing drafts in the Approval queue before approving them."] },
   { id: "knowledge", title: "Adding your knowledge", roles: ["owner", "coach"], body: [
     "Paste text, upload a file (.txt, .md, .pdf, .docx, .srt, .vtt, .csv, .html) or save a link with its text. Each document becomes searchable for your workspace only.",
     "A saved link is a reminder only: saving it does not read the page. Paste the page text or transcript to use it in answers.",

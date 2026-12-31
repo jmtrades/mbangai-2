@@ -25,20 +25,35 @@ def _slot(label):
 def clean_slots(text, *, editable=False):
     """Remove missing details together with the words introducing them."""
     name, place = _slot(_NAME), _slot(_PLACE)
-    # A recipient merge field in an editable email is intentional. An
-    # incomplete sender introduction, including its salutation, never is.
-    recipient = name
-    if editable and not re.search(r"(?i)\b(?:it['’]s|this is|i['’]m)[ \t]+" + name, text):
-        recipient = r"(?!\[first name\])" + name
-    t = re.sub(r"(?i)\b(?:hi|hello|hey)[ \t]+" + recipient + r"[ \t]*[,!.]?[ \t]*", "", text)
-    t = re.sub(r"(?i)[ \t]*\b(?:based in|from|in|around|at|near|across)[ \t]+" + place, "", t)
-    intro = r"(?im)\b(?:it['’]s|this is|i['’]m)[ \t]+"
-    t = re.sub(intro + rf"(?:{name}[ \t]*)?(?:from[ \t]*)?(?:[.,!;]|$)[ \t]*", "", t)
+    t = re.sub(r"(?i)\{\{\s*[\w .-]+\s*\}\}", lambda m: "[First Name]" if "name" in m[0].lower() and "company" not in m[0].lower() else "[Company Name]", text)
+    intro = r"\b(?:it['’]s|this is|i['’]m)[ \t]+"
+    greeting = r"\b(?:hi|hello|hey|dear)[ \t]+"
+    separator = r"[ \t]*[,!.;—–-]?[ \t]*"
+    sender = intro + name + rf"(?:[ \t]*,?[ \t]*(?:from|at|with)[ \t]+{place})?"
+    t = re.sub(r"(?im)(?:" + greeting + name + separator + r")?" + sender +
+               r"(?=[ \t]*(?:[,!.;—–-]|and\b|$))" + separator + r"(?:and[ \t]+)?", "", t)
+    t = re.sub(r"(?i)" + intro + r"(?:from|at) " + place + separator, "", t)
+    recipient = r"(?!\[first name\])" + name if editable and "{{" not in text else name
+    t = re.sub(r"(?i)" + greeting + recipient + separator, "", t)
+    t = re.sub(r"(?i)[ \t]*\b(?:based in|from|in|around|at|near|across|for)[ \t]+" + place, "", t)
+    t = re.sub(r"(?i)\[proof placeholder\](?!\()[ \t]*(?:and[ \t]+)?", "", t)
+    t = re.sub(r"(?i)\[booking link\](?!\()", "the booking page", t)
+    t = re.sub(r"(?i)\[phone number\](?!\()", "us", t)
+    t = re.sub(r"(?i)\[client name\](?!\()\s+case study", "a verified case study", t)
+    t = re.sub(r"(?i)\[client name\](?!\()", "the client", t)
+    t = re.sub(r"(?i)\[insert ([^\]\n]+)\](?!\()", lambda m: "Add " + re.sub(r" here$", "", m[1]), t)
+    t = re.sub(r"(?i)[ \t]+with " + name, "", t)
+    t = re.sub(r"(?i)" + place, "your business", t)
+    if not editable:
+        t = re.sub(r"(?i)" + name, "", t)
+    if t != text:
+        t = re.sub(r"(?m)^([ \t]*)([a-z])", lambda m: m[0].upper(), t)
+        t = re.sub(r"(?m)^[ \t]*[.,;—–][ \t]+(?=\w)", "", t)
     return t.strip() if t != text else text
 
 
 def fix(text, user):
-    if text: text = clean_slots(text)
+    if text: text = clean_slots(text, editable=True)
     if not text or not re.search(r"your\s+name|tu\s+nombre|votre\s+nom|dein\s+name|ihr\s+name|seu\s+nome|il\s+tuo\s+nome|\[\s*name\s*\]", text, re.I): return text
     fn = first_name(user)
     t = _LINE.sub(lambda m: fn or "\x00", text)

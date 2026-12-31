@@ -123,13 +123,13 @@ def grounded_domains(text, evidence):
     origins = None
     def replace(m):
         nonlocal origins
-        if "/s/" in m[0]:
+        if "/s/" in m[0] or "/api/assistant/" in m[0]:
             link = urlsplit(m[0])
-            if link.path.startswith("/s/") and link.scheme in ("https", "http"):
+            if (link.path.startswith("/s/") or re.fullmatch(r"/api/assistant/(?:sites|vslfunnel|webinar)/[\w/-]+/(?:zip|download\.zip)", link.path)) and link.scheme in ("https", "http"):
                 if origins is None:
-                    origins = {(u.scheme, u.netloc.lower()) for u in map(urlsplit, (
+                    origins = {(u.scheme, u.netloc.lower().removeprefix("www.")) for u in map(urlsplit, (
                         "https://mbangai.com", getattr(config, "PUBLIC_BASE_URL", "") or "", webapp_chat._base()))}
-                if (link.scheme, link.netloc.lower()) in origins:
+                if (link.scheme, link.netloc.lower().removeprefix("www.")) in origins:
                     return m[0]
         host = re.sub(r"^https?://(?:www\.)?|^www\.", "", m[0], flags=re.I).split("/")[0]
         if re.search(r"(?<![\w-])" + re.escape(host) + r"(?![\w.-]?\w)", evidence, re.I):

@@ -251,7 +251,7 @@ def digest_body():
     return "\n".join(lines), a["count"]
 
 # ---------------------------------------------------------------- row 32: onboarding from new Skool members
-WELCOME = ("Welcome to the community. Start with the Start Here module, then post one line in the intro thread: what you sell and the "
+WELCOME = ("Welcome to the community. Read the welcome guide, then post one line in the intro thread: what you sell and the "
            "one number you want to move this month. Weekly live teardowns are where the questions get answered.")
 def onboarding():
     ser = L.skool()["series"]; joins = []

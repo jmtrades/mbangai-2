@@ -66,20 +66,25 @@ def _gbp(x, cur=None):
     return f"{cur}{x:,.0f}" if abs(x - round(x)) < 0.005 or x >= 100 else f"{cur}{x:,.2f}"
 
 def _price(user):
-    from . import advice_math as AM, settings
-    try: b = settings.get("business", {}) or {}
-    except Exception: b = {}
-    try: p = AM.figures(user["username"], "")["price"]
-    except Exception: p = None
+    from . import advice_math as AM, member_context
+    b = member_context.profile(user, settings_fallback=False) if member_context.FOR_CLIENT.get() else member_context.profile(user)
     txt = " ".join(str(b.get(k) or "") for k in ("price", "offer"))
+    price = re.search(r"\d[\d,]*(?:\.\d+)?", str(b.get("price") or ""))
+    p = float(price[0].replace(",", "")) if price else None
+    if not member_context.FOR_CLIENT.get():
+        try: p = AM.figures(user["username"], "")["price"] or p
+        except Exception: pass
     split = split_price(txt)
     if split: return split
     return p, bool(re.search(r"/\s*mo\b|\bmonth|\bmonthly\b|\bretainer\b|\bper month\b|\ba month\b", txt, re.I))
 
-def _business_currency():
+def _business_currency(user=None):
     try:
-        from . import settings
-        b = settings.get("business", {}) or {}
+        from . import member_context
+        if cid := member_context.FOR_CLIENT.get():
+            b = member_context._client(user, cid)["facts"]
+        else:
+            b = member_context.profile(user)
         return currency_of(" ".join(str(b.get(k) or "") for k in ("currency", "price", "offer")), None)
     except Exception: return None
 
@@ -265,7 +270,7 @@ def t_funnel_math(turn, sid, c, user):
         turn.say(("Some of those numbers can't be right: " + "; ".join(bad) + ". " if bad else "")
                  + "Give me your cost per lead and the % that book, show up and close, and I'll work out your exact cost per client."); return {"tool": "funnel_math", "final": True}
     _pp = _price(user)
-    cur = currency_of(turn.user_text, None) or _business_currency() or DEFAULT_CURRENCY
+    cur = currency_of(turn.user_text, None) or _business_currency(user) or DEFAULT_CURRENCY
     r = compute(f, *_pp, costs=parse_costs(turn.user_text) or None, currency=cur)
     if r.get("status") == "invalid":
         turn.step(sid, label="Numbers need a check", status="done"); turn.say(text(r)); return {"tool": "funnel_math", "final": True, "cac": None}

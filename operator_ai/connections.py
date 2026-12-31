@@ -475,7 +475,7 @@ def connect_info(cid, wiring, member, v=None):
 
 def soon_reason(p, miss, rolling, label):
     """One plain line for a Coming soon row. Member-safe: no env names, no redirect addresses, no raw provider errors."""
-    if rolling: return "Waiting on Google to verify the app for this access (Gmail, Calendar, Sheets and Ads); signing in with Google already works."
+    if rolling: return "Google must verify permissions for this connection. Check each tool separately. Signing in with Google uses different permissions."
     if miss: return f"{label} isn't set up on this platform yet."
     from . import connector_states as cs
     st, _why = cs.provider_state(p)

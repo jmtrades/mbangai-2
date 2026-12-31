@@ -35,7 +35,7 @@ export default function Actions({ go }: { me: Me; go: (k: string) => void }) {
 
   return (
     <>
-      <PageHeader title="Actions" subtitle="Every change the agents made or proposed in your systems. Here those are a practice ad account and a practice CRM: no real money, no real accounts. Each change stores what was there before, so one tap puts it back." actions={<Demo title="Practice systems with fictional data" />} />
+      <PageHeader title="Actions" subtitle="Every change the agents made or proposed in your systems. Check each account’s status in Connections." actions={<Demo title="Practice systems with fictional data" />} />
       {(acts.error ?? acct.error ?? err) !== undefined && <div className="mb-4"><ErrorBox error={acts.error ?? acct.error ?? err} /></div>}
       {msg && <p role="status" className="border-l-2 border-rule pl-4 mb-4 py-2 text-[13px]">{msg}</p>}
       <div className="mb-6 inline-flex gap-1 border-b border-rule pb-1" role="tablist">
@@ -82,7 +82,7 @@ const target = (a: Action) => {
 };
 
 function AccountCard({ a, loading }: { a?: Account; loading: boolean }) {
-  if (a && !a.account) return <Card><CardHeader title="Ad account" subtitle={a.note} /><Empty title={a.needs ?? "Not connected"} hint="Add the key in Connections. Reads are insights-only; any change still waits for your approval." /></Card>;
+  if (a && !a.account) return <Card><CardHeader title="Ad account" subtitle={a.note} /><Empty title={a.needs ?? "Not connected"} hint="Reports use read-only access. Changes require approval." /><a className="underline" href="#/connections">Open Connections</a></Card>;
   if (loading && !a) return <Card><Skeleton className="h-72" /></Card>;
   if (!a || !a.account) return null;
   const acc = a.account;

@@ -244,7 +244,12 @@ def ret_plan(u, cid):
     from . import retention as RT
     try: return RT.plan(u, need_str(cid, "client_id", 120))
     except ValueError as e:
-        if "no such client" in str(e): raise S.NotFound("client") from None
+        if "no such client" in str(e):
+            from . import client_memory
+            client = client_memory.get(u, cid)
+            if client and client["id"] == cid:
+                return {"client_id": cid, "has_evidence": False, "empty": True, "message": "No retention information recorded yet."}
+            raise S.NotFound("client") from None
         raise
 
 def ret_queue(u, cid):

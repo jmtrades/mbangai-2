@@ -17,7 +17,7 @@ export const PANELS: OpsPanel[] = [
     ],
     actions: [
       { id: "rep-add", label: "Record measurements", method: "POST", path: "/api/ops/reporting/clients/{client}/measurements", fields: [CLIENT,
-        { k: "measurements", label: "Measurements (JSON list)", t: "json", req: true, hint: '[{"name": "calls_booked", "value": ..., "as_of": "YYYY-MM-DD", "person": "..."}]' }] },
+        { k: "measurements", label: "Measurements (JSON list)", t: "json", req: true, hint: '[{"name": "booked_calls", "value": ..., "as_of": "YYYY-MM-DD", "person": "..."}]' }] },
       { id: "rep-eod", label: "Check end-of-day completeness", method: "POST", path: "/api/ops/reporting/eod", fields: [CLIENT,
         { k: "expected", label: "Who should report (one per line)", t: "list", req: true }, { k: "day", label: "Day (YYYY-MM-DD)", req: true }, { k: "tz", label: "Time zone" }] },
       { id: "rep-eodcfg", label: "Check EOD every day", method: "POST", path: "/api/ops/reporting/eod/config", fields: [CLIENT,

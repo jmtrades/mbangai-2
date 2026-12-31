@@ -183,8 +183,9 @@ export function ResultBanners({ r }: { r: unknown }) {
 
 /* ------------------------------------------------------------------ readable result tree */
 const HIDE = new Set(["tenant", "tenant_key"]);
-const human = (k: string) => k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
-const TIME_KEYS = /^(created|updated|at|ts|decided|finished|started)$/;
+const metricWords = (v: string) => v.replace(/month_to_date\./g, "Month-to-date ").replace(/rolling_90d\./g, "90-day ").replace(/\bno (\w+) record in day\b/g, "No $1 recorded today").replace(/_/g, " ");
+const human = (k: string) => metricWords(k.replace(/^sop$/i, "process_steps").replace(/_ts$/, " date")).replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+const TIME_KEYS = /^(created|updated|at|ts|.*_ts|decided|finished|started)$/;
 /** QA audit D9: a stored value that is an internal word ("quick_resource", "needs_human", "BLOCKED") is shown in plain words.
  *  Only a bare identifier is changed; a sentence, a link, an email or a name passes through untouched. */
 export const plain = (s: string) => (/^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/.test(s) ? s.replace(/_/g, " ") : /^(?:BLOCKED|REFUSED|PENDING|READY|DONE|DRAFT|FAILED|QUEUED|APPROVED|REJECTED)$/.test(s) ? s.toLowerCase() : s);
@@ -194,6 +195,8 @@ function Leaf({ k, v }: { k?: string; v: unknown }) {
   if (v === null || v === undefined) return <span className="text-muted-foreground">not recorded</span>;
   if (typeof v === "boolean") return <span>{v ? "yes" : "no"}</span>;
   if (typeof v === "number") return <span className="tabular-nums">{k && TIME_KEYS.test(k) && v > 1e9 ? when(v) : v.toLocaleString("en-GB")}</span>;
+  if (typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v) && Number.isFinite(Date.parse(v))) return <span>{new Date(v).toLocaleString("en-GB")}</span>;
+  if (typeof v === "string" && /month_to_date\.|rolling_90d\.| record in day/.test(v)) return <span>{metricWords(v)}</span>;
   const s = k && AS_STORED.test(k) ? String(v) : plain(String(v));
   return <span className={cn("[overflow-wrap:anywhere]", s.length > 90 && "block whitespace-pre-wrap")}>{s}</span>;
 }

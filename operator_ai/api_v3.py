@@ -491,20 +491,30 @@ def drill_done(did: int, u=Depends(R("calls"))):
     if not d or (u.get("role") not in ("owner", "coach") and d.get("rep") != u["username"]): raise HTTPException(404)
     call_review.done_drill(did, u["username"]); return {"ok": True}
 
+def _deck_audit(p, u):
+    from . import agent
+    return u.get("role") == "owner" and not agent._member_facing(u) and not (p.get("member_view") or p.get("client"))
+
+
 @router.post("/api/deck/from-voice-note")
 def deck(p: dict = Body(...), u=Depends(R("deck"))):
     V.scalars(p, ("transcript", "audio_b64", "audio_name", "title")); text, times = V.s(p, "transcript", maxlen=200000), None
     if p.get("audio_b64"):
         import base64
         text = _e(call_review.transcribe_audio, base64.b64decode(p["audio_b64"]), p.get("audio_name") or "note.m4a")
-    o = _e(voice_deck.build, text, p.get("title") or "Voice note", times)
+    from . import member_context, member_facts
+    try:
+        brand = member_context._client(u, p["client"])["name"] if p.get("client") else member_facts.business_name(u)
+    except LookupError:
+        raise HTTPException(404, "Client not found")
+    o = _e(voice_deck.build, text, p.get("title") or "Voice note", times, internal=_deck_audit(p, u))
     db.audit(u["username"], "deck_outline_built", "voice_deck", f"{len(o['slides'])} slides")
-    return {**o, "canva_brief": voice_deck.canva_brief(o, console.personality()["assistant_name"] if u["role"] == "owner" else "your brand")}
+    return {**o, "canva_brief": voice_deck.canva_brief(o, brand or "Your business")}
 @router.post("/api/deck/export.pptx")
 def deck_pptx(p: dict = Body(...), u=Depends(R("deck"))):
     """Download the cited outline as a .pptx built on this machine (no Canva, no upload)."""
     if not isinstance(V.d(p, "outline").get("slides"), list) or not p["outline"]["slides"]: raise HTTPException(400, "build an outline first")
-    data = voice_deck.to_pptx(p["outline"]); db.audit(u["username"], "deck_pptx_export", "voice_deck", f"{len(p['outline']['slides'])} slides")
+    data = voice_deck.to_pptx(p["outline"], internal=_deck_audit(p, u)); db.audit(u["username"], "deck_pptx_export", "voice_deck", f"{len(p['outline']['slides'])} slides")
     name = re.sub(r"[^A-Za-z0-9_-]+", "-", p["outline"].get("title") or "deck")[:40] or "deck"
     return Response(data, media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
                     headers={"Content-Disposition": f'attachment; filename="{name}.pptx"'})

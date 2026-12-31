@@ -84,3 +84,81 @@ test("Diagnostic starts from the workspace currency and honours explicit symbols
   assert.match(source, /diagnosticCurrency\(me.currency\)/);
   assert.match(source, /diagnosticCurrency\(input.currency \|\| currency\)/);
 });
+
+test("v18 visible prose changes without rewriting destinations or real introductions", () => {
+  for (const s of [
+    "Not sure where it's from. See [the guide](/s/abc).", "I'm from Leeds, [Open](/s/a)",
+    "Yes it's from your brief. [Open](/s/a)", "[Your Name](https://x.com)",
+    "[Open](https://mbangai.com/s/email-templates/watch)", "Your page: [Open the preview](/s/email-templates)",
+    "https://mbangai.com/s/template-clinic/download.zip", "/api/assistant/sites/template/zip"
+  ]) assert.equal(assistantProse(s), s);
+  assert.equal(assistantProse("Use a template"), "Use an example");
+  assert.equal(assistantProse("Build 3 SOPs for onboarding."),"Build 3 processes for onboarding.");
+  assert.doesNotMatch(assistantProse("Use the Jeremy Haynes method. As covered in Module 3 Lesson 4 [2:15-4:05], use the Cuban Link method."), /Haynes|Cuban|Module|Lesson|2:15/);
+});
+
+test("v18 no broken intro, merge tags, unsupported outcomes or blank instructions", () => {
+  for (const s of [
+    "Hi [Name], I'm [Your Name], from [Company Name]. We help gyms.",
+    "Hi [Prospect's First Name] — it's [Your Name] at [Business Name]; we help dentists.",
+    "Dear [First Name], it's [Your Name] from [Your Company].",
+    "Write: I'm [Your Name] and I help clinics.", "Price: [Proof placeholder] and [a result you can prove]",
+    "Subject: Quick idea for {{company_name}}\n\nHey {{first_name}}, saw your site.",
+    "Send them to [Booking Link] or call [Phone Number] to book with [Your Name].",
+    "Step 1: [Insert your main offer here]. Step 2: Add [Client Name] case study.",
+    "Lose 20 pounds in 6 weeks without dieting.", "Make $10k/month in your first 90 days.",
+    "We can deliver 5x ROI.", "We become [a result you can prove] partners.",
+    "Clients typically see a 4x return on ad spend within 60 days.", "Our system will 3x your revenue in 90 days.",
+    "Guaranteed to double your bookings in 30 days or your money back."
+  ]) {
+    const text = assistantProse(s).trim();
+    if (!s.startsWith("Dear")) assert.ok(text);
+    assert.doesNotMatch(text,/\[|\{\{|^\.|^—|: and|Dear ,|with \.|\dx|10k|pounds|money back|a a |spend ROI|track partners|^In (?:your|6)/);
+  }
+  assert.equal(assistantProse("Our CSV shows 6.25x ROAS."),"Our CSV shows 6.25x ROAS.");
+});
+
+const runFn = (file, name) => {
+  const line = src(file).split("\n").find(l=>l.startsWith("const "+name+" = ") || l.startsWith("export const "+name+" = "));
+  return new Function(ts.transpile(line.replace(/^export /,""),{target:ts.ScriptTarget.ES2021})+";return "+name)();
+};
+test("v18 currencies, reports and ad display", () => {
+  const unit = runFn("views/Diagnostic.tsx","diagnosticCurrency");
+  for(const [code,symbol] of Object.entries({GBP:"£",AUD:"A$",CAD:"C$",NZD:"NZ$"})){
+    assert.equal(unit(code),symbol);
+    assert.equal(unit(symbol),symbol);
+  }
+  const metric = runFn("components/OpsKit.tsx","metricWords");
+  assert.equal(metric("month_to_date.ad_spend"),"Month-to-date ad spend");
+  assert.equal(metric("rolling_90d.cash_per_client"),"90-day cash per client");
+  assert.match(src("components/OpsKit.tsx"),/TIME_KEYS.*_ts/);
+  assert.match(src("views/OpsClients.tsx"),/booked_calls/);
+  const adText=runFn("components/BuildPanel.tsx","adText");
+  assert.equal(adText("_Headline_\\nNext"),"Headline\nNext");
+  assert.match(src("components/BuildPanel.tsx"),/setBusy\(true\).*setDoc\(null\)/);
+  const brief = src("components/AdClient.tsx").match(/function briefFor[^]*?\n\}/)[0];
+  const fn=new Function(ts.transpile(brief,{target:ts.ScriptTarget.ES2021})+";return briefFor")();
+  assert.equal(fn({offer:{user:"Offer: Offer: Rehab in Leeds"}}),"Offer: Rehab in Leeds");
+});
+
+test("v18 workspace and screen controls", () => {
+  const view=name=>src("views/"+name+".tsx");
+  for(const screen of ["Studio","Memory","Deck"]) assert.match(view(screen), /ClientScope.*scope.client/);
+  assert.match(view("Memory"),/ClientCard/);
+  assert.doesNotMatch(view("Deck"),/Based on:|AI pass:|b.cite/);
+  assert.match(view("Autopilot"),/cur \+ "20\/day/);
+  assert.match(src("App.tsx"),/"brand-kit": \["brand"\]/);
+  assert.match(view("Help"),/list.length\} guides/);
+  assert.doesNotMatch(view("Help")+src("lib/docs.ts"),/I'm stuck button|Everything runs in practice mode first/);
+  assert.match(view("Queue"),/MBang AI/);
+  assert.match(view("Queue"),/body\[start-1\]/);
+  assert.match(view("Flows"),/border border-border.*fl-new/);
+  assert.match(view("Flows"),/Badge> · .*nobody enrolled/);
+  for(const screen of ["MyChannels","Actions","Settings","OpsMoney"]) assert.match(view(screen),/connections/i);
+  assert.match(src("components/SimpleMenu.tsx"), /key: "autopilot"/);
+  assert.match(src("components/liveops.tsx"),/Log your first check-in/);
+  assert.doesNotMatch(view("Practice"),/Your offer isn't on your profile/);
+  assert.match(view("Deliverables"),/it.skill.replace/);
+  assert.match(view("Agent"),/x.submissions \?/);
+  assert.match(view("Office"),/weekday.*pulse/);
+});

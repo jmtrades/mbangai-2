@@ -115,5 +115,5 @@ export const PANELS: OpsPanel[] = [
 ];
 
 export default function OpsMoney({ me }: { me: Me; go: (k: string) => void }) {
-  return <OpsScreen me={me} eyebrow="Owner · money" title="Revenue and refunds" subtitle="Rev-share terms and statements, refund cases, your store and experiments. Every outgoing step waits in the approval queue." panels={PANELS} demo={<Demo />} />;
+  return <><a className="underline" href="#/connections">Manage payment tools in Connections</a><OpsScreen me={me} eyebrow="Owner · money" title="Revenue and refunds" subtitle="Rev-share terms and statements, refund cases, your store and experiments. Every outgoing step waits in the approval queue." panels={PANELS} demo={<Demo />} /></>;
 }

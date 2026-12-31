@@ -179,6 +179,8 @@ def needs_input(text):
     out = [re.sub(r"\s*;.*$", "", m.group(1)).strip() for m in _ADD_NOTE.finditer(t)] + [m.group(1) for m in _ADD_PLAIN.finditer(t)]
     seen, res = set(), []
     for x in out:
+        x = re.sub(r"^\s*\d+:\d{2}(?::\d{2})?\s*[-–—]\s*", "", x)
+        if re.search(r"(?i)\b(?:smile|look at the camera|face camera|high energy|stand tall)\b", x): continue
         if STAGE.match(x) or _NOISE.match(x): continue   # B5: directions and noise are not inputs
         if all(STAGE.match(p.strip()) for p in re.split(r"[,;]", x) if p.strip()): continue   # A4: "start vulnerable, slower pace"
         b = re.fullmatch(r"\s*(?:your\s+)?bonus\s*#?\s*(\d)\s*", x, re.I)   # A4: a bare "bonus 1" says what is needed

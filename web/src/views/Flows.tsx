@@ -239,7 +239,7 @@ export default function Flows({ me }: { me: Me; go: (k: string) => void }) {
         <CardHeader title={<span id="fl-list">Your flows</span>} actions={
           <form className="flex max-w-full flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return;
             api<Flow>(P, { name: name.trim(), definition: STARTER }).then((f) => { setName(""); loadList(); loadFlow(f.id); }, setErr); }}>
-            <Lbl id="fl-new" label="New flow name"><Input id="fl-new" value={name} onChange={(e) => setName(e.target.value)} /></Lbl>
+            <Lbl id="fl-new" label="New flow name"><Input className="border border-border" id="fl-new" value={name} onChange={(e) => setName(e.target.value)} /></Lbl>
             <Button size="sm" variant="primary" type="submit">Create</Button>
           </form>} />
         {error !== undefined ? <ErrorBox error={error} onRetry={loadList} /> : !flows ? <Skeleton className="h-16" /> : flows.length === 0 ? <Empty title="No flows yet" hint="Create one: it starts switched off until you review and publish it." /> : (
@@ -268,7 +268,7 @@ export default function Flows({ me }: { me: Me; go: (k: string) => void }) {
                 <Button size="sm" variant="danger" disabled={sel.state === "cancelled"} onClick={() => act("cancel")}>Cancel flow</Button>
               </>} />
             {note && <p role="status" className="mb-3 text-[13px] text-warn">{note}</p>}
-            <p className="mb-3 text-[13px]"><Badge tone={tone(sel.state)}>{words(sel.state)}</Badge> {Object.entries(sel.counts ?? {}).map(([k, n]) => `${n} ${words(k)}`).join(" · ") || "nobody enrolled"}</p>
+            <p className="mb-3 text-[13px]"><Badge tone={tone(sel.state)}>{words(sel.state)}</Badge> · {Object.entries(sel.counts ?? {}).map(([k, n]) => `${n} ${words(k)}`).join(" · ") || "nobody enrolled"}</p>
             <h3 className="mb-2 text-[14px] font-semibold">Versions</h3>
             <ul className="flex flex-wrap gap-2" aria-label="Versions">
               {(sel.versions ?? []).map((x) => (

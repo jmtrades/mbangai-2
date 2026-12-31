@@ -19,7 +19,7 @@ export default function MyChannels({ me }: { me: Me; go?: (k: string) => void })
   if (!st.data) return <Skeleton className="h-48" />;
   return (
     <>
-      <PageHeader title="Channels" subtitle={<>Ask your coach from your phone. Link an app to {me.tenant ? "your workspace login" : "your login"} with a one-time code; nothing to paste.</>} />
+      <PageHeader title="Channels" subtitle={<>Ask your coach from your phone. Link an app to {me.tenant ? "your workspace login" : "your login"} with a one-time code; nothing to paste. Manage tools in <a className="underline" href="#/connections">Connections</a>.</>} />
       {err !== undefined && <div className="mb-3"><ErrorBox error={err} /></div>}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2" data-testid="my-channels">
         {CH.map(({ key, label }) => {

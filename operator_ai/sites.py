@@ -1207,6 +1207,8 @@ def when_label(w):
 
 # ---------------- build / store ----------------
 def _tenant_name():
+    from . import member_context
+    if member_context.FOR_CLIENT.get(): return ""
     """addendum c87a9f85 E-07: the workspace's own name before the generic "Your business" on a register page."""
     try:
         from . import tenancy
@@ -1247,6 +1249,8 @@ def _chat_when(thread_id):
     return None
 
 def _signup_name():
+    from . import member_context
+    if member_context.FOR_CLIENT.get(): return ""
     """The business name the workspace owner typed at sign-up (settings 'business'), read in the CURRENT tenant only. Never invented."""
     try:
         from . import settings

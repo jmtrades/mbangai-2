@@ -70,6 +70,8 @@ STAGES = [
   {"note": "Reference case only (not a target): ~12% show rate on a large monthly paid-traffic webinar.", "see": [C["webinar_show_case"]]}),
  ("webinar_close_rate", "Attended → sale", "sales", "attendees", "webinar",
   dict(min=.05, good=.07, cite=[C["webinar_close"]], context="at least 5-7% of attendees"), None),
+ ("ads_booking_rate", "Leads → booked calls", "booked_calls", "leads", "ads",
+  dict(min=.05, cite=[], context="5% screening threshold for investigation, not a universal target"), None),
  ("ctr", "Impressions → link clicks (CTR)", "clicks", "impressions", "ads",
   dict(min=.02, cite=[C["ctr"]], context="good CTR is above 2%; if the ads are profitable below 2%, don't change them (same rule as above)"), None),
 ]
@@ -130,6 +132,7 @@ def analyse(inp, *, cards=False):
         f = inp.get(funnel) or {}
         n, d = _num(f, num), _num(f, den)
         if n is None or d is None:
+            if key == "ads_booking_rate": continue
             if f: skipped.append({"key": key, "funnel": funnel, "missing": [k for k, v in ((num, n), (den, d)) if v is None], "rate": UNKNOWN})
             continue
         if n > d:
@@ -162,7 +165,8 @@ def analyse(inp, *, cards=False):
             else: row["status"] = "ok"
         stages.append(row)
     currency = str(inp.get("currency") or (inp.get("ads") or {}).get("currency") or "USD").upper()
-    symbol = {"GBP":"£", "£":"£", "EUR":"€", "€":"€"}.get(currency, "$")
+    from . import workers
+    symbol = workers.SYMBOL.get(currency, currency if currency in workers.SYMBOL.values() else "$")
     ads, ads_unknown = _ads(inp.get("ads") or {}, inp.get("economics"), symbol)
     order = {r["key"]: i for i, r in enumerate(stages)}
     # one bottleneck: furthest below its minimum; tie -> the stage closer to the money (later in the funnel)
@@ -264,6 +268,7 @@ def _ratio_row(a, econ, ratio, symbol="$"):
 
 # Rules-only fixes (zero AI): short paraphrases of the cited SOP lines. Queries feed live retrieval from the owner corpus.
 FIXES = {
+ "ads_booking_rate": {"text": "Check response times and the booking form. Measure booked calls per lead after each change.", "cite": [], "q": ["lead follow-up"]},
  "show_rate": {"text": "Audit the pre-call automation: turn generic reminders into emails that resell why to show up (with testimonials), add text reminders "
                "(collect phone numbers in the scheduler), send a personal video text from the closer right after the booking, run a small "
                "retargeting campaign to booked callers, and add a confirmation page with a video on what to expect. Combined, this generally keeps no-shows below 20%. "

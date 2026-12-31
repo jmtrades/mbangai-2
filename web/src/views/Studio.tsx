@@ -1,3 +1,4 @@
+import { ClientScope, useClientScope } from "@/components/ClientScope";
 import { assistantProse, checkLabels } from "@/lib/scrub";
 import { ov } from "@/lib/brand";
 /* Studio (22 Oct): seven lines of work end to end. Brief → draft (member outreach: AI when on, else the labelled template, B13) → review (rubric + guardrails) → approval queue.
@@ -21,17 +22,22 @@ const STEP_ICON = [FileText, ShieldCheck, Inbox];
 interface Next { stage: string | null; rate_pct?: number; domain: string | null; domain_label?: string; why: string; source: string }
 interface Kit { runs: { id: number; domain: string; assets: number; passed: number }[]; assets: number; held: number; note: string }
 
-export default function Studio({ go }: { me: Me; go: (k: string) => void }) {
-  const cat = useAsync(() => api<Cat>("/api/studio"));
+export default function Studio(props: { me: Me; go: (k: string) => void }) {
+  const scope = useClientScope();
+  return <><ClientScope {...scope} /><StudioPanel key={scope.client} {...props} client={scope.client} /></>;
+}
+
+function StudioPanel({ go, client }: { client: string; me: Me; go: (k: string) => void }) {
+  const cat = useAsync(() => api<Cat>("/api/studio?client=" + encodeURIComponent(client)));
   const nxt = useAsync(() => api<Next>("/api/studio/next"));
   const [kit, setKit] = React.useState<Kit | null>(null); const [kitBusy, setKitBusy] = React.useState(false);
-  const runKit = async () => { setKitBusy(true); setErr(undefined); try { setKit(await api<Kit>("/api/studio/kit", { brief })); cat.reload(); } catch (e) { setErr(e); } finally { setKitBusy(false); } };
+  const runKit = async () => { setKitBusy(true); setErr(undefined); try { setKit(await api<Kit>("/api/studio/kit", { brief, client })); cat.reload(); } catch (e) { setErr(e); } finally { setKitBusy(false); } };
   const [d, setD] = React.useState("outreach");
   const [brief, setBrief] = React.useState<Record<string, string>>({});
   const [busy, setBusy] = React.useState(false); const [err, setErr] = React.useState<unknown>(); const [res, setRes] = React.useState<Result | null>(null);
   const dom = cat.data?.domains.find((x) => x.id === d);
   React.useEffect(() => { setRes(null); setErr(undefined); }, [d]);
-  const run = async () => { setBusy(true); setErr(undefined); try { setRes(await api<Result>(`/api/studio/${d}`, { brief })); cat.reload(); } catch (e) { setErr(e); } finally { setBusy(false); } };
+  const run = async () => { setBusy(true); setErr(undefined); try { setRes(await api<Result>(`/api/studio/${d}`, { brief, client })); cat.reload(); } catch (e) { setErr(e); } finally { setBusy(false); } };
   return (
     <div>
       <PageHeader eyebrow="Studio" title="Draft, review, approve" subtitle={ov("Seven lines of work, start to finish. Give it a brief. It writes a draft, checks the copy and drops it in your approval queue. Nothing leaves without you.", "Seven lines of work end to end. Each brief becomes drafts written from your profile; every draft is scored and checked, and everything lands in your approval queue. Nothing is sent from here.")}

@@ -41,7 +41,7 @@ function HowTos({ owner }: { owner: boolean }) {
             </div>}
           </li>); })}
       </ul>
-      <p className="mt-3 text-[11.5px] text-muted-foreground">{HOWTO.filter((a) => owner || !a.owner).length} guides. Still stuck? Ask in chat: “How do I…”. It's an AI and will say when it isn't sure.</p>
+      <p className="mt-3 text-[11.5px] text-muted-foreground">{list.length} guides. Still stuck? Ask in chat: “How do I…”. It's an AI and will say when it isn't sure.</p>
     </Card>
   );
 }
@@ -60,7 +60,7 @@ export default function Help({ me, go }: { me: Me; go: (k: string) => void }) {
   return (
     <div className="grid gap-6">
       <PageHeader eyebrow="Workspace" title="Help" subtitle={t.data ? `${t.data.workspace} · signed in as ${role}` : undefined} actions={<Demo title="Sample workspace: example data" />} />
-      <Card><CardHeader title="Ask the support assistant" subtitle="Instant help with connecting tools, billing and payment methods, funnels, webinars, videos, testimonials, credits and sign-in. For anything that needs a person, use the I'm stuck button." />
+      <Card><CardHeader title="Ask the support assistant" subtitle="Instant help with connecting tools, billing and payment methods, funnels, webinars, videos, testimonials, credits and sign-in. Describe the issue below to get help." />
         <SupportAssistant endpoint={role === "owner" && !me.tenant ? "/api/owner/support/chat" : "/api/support/chat"} /></Card>
       <HowTos owner={role === "owner"} />
       <Card><CardHeader title="About the assistant" /><p className="text-[13.5px] leading-[1.55] text-muted-foreground">{AI_DISCLOSURE}</p></Card>

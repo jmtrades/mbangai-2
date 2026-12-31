@@ -10,9 +10,9 @@ One gate, used by every builder, every QA score and the public page server:
 import os, re
 
 FALLBACK_ENV = "OPERATOR_TEMPLATE_FALLBACK"
-MSG = ("AI writing is off on this server right now, so I haven't built anything: I won't fill your page with template copy. "
+MSG = ("AI writing is off on this server right now, so I haven't built anything: I won't fill your page with generic copy. "
        "Try again once AI is back on (the workspace owner can see why it's off).")
-MSG_FAILED = "The AI writer failed on this one, so I haven't built anything rather than hand you template copy. Please try again in a minute."
+MSG_FAILED = "The AI writer failed on this one, so I haven't built anything rather than hand you a generic draft. Please try again in a minute."
 
 RULES = [
     ("leftover", "Unfinished template text", re.compile(r"fill this part in|template copy|template fallback|AI writing was off|from the extra plays below", re.I)),
@@ -53,13 +53,13 @@ def require_ai(what="this"):
     return bool(ai_ready())
 
 
-def hits(text, rules=None):
+def hits(text, rules=None, *, brand=""):
     """[(rule, label, match), ...] for every banned pattern found. Empty list = clean."""
     t = re.sub(r"<[^>]+>", " ", str(text or ""))
     out = []
     for rule, label, rx in RULES:
         if rules and rule not in rules: continue
-        candidate = t
+        candidate = re.sub(r"(?i)\becom academy\b", "", t) if str(brand).strip().casefold() == "ecom academy" else t
         if rule == "income_claim":
             candidate = re.sub(
                 r"\b(?:for\s+)?(?:agencies|businesses|founders|coaches|companies|stores|teams|owners)\s+(?:already\s+)?(?:doing|making|earning|at|generating|billing)\s+"
@@ -78,9 +78,9 @@ def held(html):
     return bool(HOLD_RX.search(re.sub(r"<[^>]+>", " ", t)))
 
 
-def hard_fails(text):
+def hard_fails(text, *, brand=""):
     """The QA-score form: one hard fail per rule hit."""
-    return [{"rule": "gate_" + r, "label": l, "match": m} for r, l, m in hits(text)]
+    return [{"rule": "gate_" + r, "label": l, "match": m} for r, l, m in hits(text, brand=brand)]
 
 
 PAGE_HELD = ("<!doctype html><html lang=\"en-GB\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"

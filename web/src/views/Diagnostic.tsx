@@ -37,7 +37,7 @@ const label = (k: string) => { const s = k.replace(/_/g, " ").replace(/\bcpl\b/i
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const money = (v: number, currency: string) => currency + `${v.toLocaleString("en-GB", { maximumFractionDigits: v < 100 ? 2 : 0, minimumFractionDigits: v < 100 ? 2 : 0 })}`;
 
-const diagnosticCurrency = (code?: unknown) => ({GBP: "£", EUR: "€", "£": "£", "€": "€"}[String(code).toUpperCase()] ?? "$");
+const diagnosticCurrency = (code?: unknown) => ({GBP: "£", EUR: "€", AUD: "A$", CAD: "C$", NZD: "NZ$", "A$": "A$", "C$": "C$", "NZ$": "NZ$", "£": "£", "€": "€"}[String(code).toUpperCase()] ?? "$");
 
 export default function Diagnostic({me}: { me: Me; go: (k: string) => void }) {
   const showSources = useStaffSources();
@@ -104,9 +104,10 @@ export default function Diagnostic({me}: { me: Me; go: (k: string) => void }) {
 
 function BottleneckCard({ r }: { r: Result }) {
   const b = r.bottleneck;
+  const over = Object.values(r.ads).filter(cost => cost.vs_target === "above target");
   if (!b || typeof b.benchmark === "string") return (
     <Card><CardHeader title="Bottleneck" actions={r.demo ? <Demo /> : undefined} />
-      <p className="text-[14px]">{r.stages.some(s => ["ok","good","below_but_profitable"].includes(s.status)) ? "No clear shortfall in the measured steps. Check any steps with missing data separately." : "There isn’t enough evidence to pick a bottleneck. Use counts from the same group, with at least 20 starting events for a benchmarked step."}</p>
+      <p className="text-[14px]">{over.length ? over.map(c => c.label).join(", ") + " above target. Review lead quality and booking conversion." : r.stages.some(s => ["ok","good","below_but_profitable"].includes(s.status)) ? "No clear shortfall in the measured steps. Check any steps with missing data separately." : "There isn’t enough evidence to pick a bottleneck. Use counts from the same group, with at least 20 starting events for a benchmarked step."}</p>
     </Card>
   );
   const others = r.others_below.map((k) => r.stages.find((s) => s.key === k)?.label).filter(Boolean);
@@ -278,7 +279,7 @@ function NumbersForm({ currency, input, busy, onRun, onDemo }: { currency: strin
           <fieldset key={g} className="grid gap-2">
             <legend className="mb-1 text-[13px] font-semibold">{FUNNEL[g]}</legend>
             {g === "ads" && <label>Currency <select className="rounded border bg-card p-1" value={symbol} onChange={e => setSymbol(e.target.value)}>
-              <option value="£">£ GBP</option><option value="$">$ USD</option><option value="€">€ EUR</option>
+              <option value="£">£ GBP</option><option value="$">$ USD</option><option value="€">€ EUR</option><option value="A$">A$ AUD</option><option value="C$">C$ CAD</option><option value="NZ$">NZ$ NZD</option>
             </select></label>}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-6">
               {g === "outbound" && (

@@ -36,14 +36,35 @@ const tidySeparators = (s: string) => s
   .replace(/[ \t]+;/g, ";");
 export const checkLabels = (labels: string[]) => [...new Set(labels.filter(Boolean).map(label =>
   /house rule|sops?\b|lesson|module|transcript|course|programme/i.test(label) ? "Built-in quality check" : neutral(label)).filter(Boolean))];
-const draftLabels = (s: string) => s
+// Protect link destinations for the entire rewrite, including older saved answers.
+const keepLinks = (clean: (s: string) => string) => (s: string) => {
+  const links: string[] = [];
+  const masked = s.replace(/\[[^\]\n]*\]\((?!your website\))[^)\n]+\)|https?:\/\/[^\s)]+|\/(?:s|api)\/[^\s)]+/gi,
+    link => "\uE010" + links.push(link) + "\uE011");
+  return clean(masked).replace(/\uE010(\d+)\uE011/g, (whole, i) => links[Number(i) - 1] ?? whole);
+};
+const draftLabels = keepLinks((s: string) => s
+  .replace(/\bas covered in (?:module|lesson)\b[^,\n]*,\s*(\w)/gi, (_, c: string) => c.toUpperCase())
+  .replace(/\b(?:module|lesson) #?\d+\s*[:–—]\s*[^|\n.!?]{1,120}/gi, "training")
+  .replace(/\b(?:module|lesson) #?\d+(?:\s+(?:module|lesson) #?\d+)*/gi, "the material")
+  .replace(SOURCE, "recommended")
+  .replace(/\b(?:the )?Cuban Link(?: method)?\b/gi, "the warm-introduction approach")
+  .replace(/\btemplate copy\b/gi, "starter copy")
   .replace(/\bfrom the built-in (?:template|example), not AI(?: *\([^)\n]*\))?/gi, "as a standard draft (no credits used)")
   .replace(/\bThis is the built-in (?:template|example), not an AI draft\b/gi, "Standard draft (no credits used)")
   .replace(/\ba[ \t]+template\b/gi, word => word[0] === "A" ? "An example" : "an example")
-  .replace(/\btemplates?\b/gi, word => (word[0] === "T" ? "Example" : "example") + (word.length === 9 ? "s" : ""));
+  .replace(/\btemplates?\b/gi, word => (word[0] === "T" ? "Example" : "example") + (word.length === 9 ? "s" : "")));
 
 // Older drafts can still contain outcome promises and unfinished personalisation.
 const benefitCopy = (s: string) => s
+  .replace(/\[your story here[^\]\n]*\]/gi, "")
+  .replace(/\[a result you can prove\]\s+(?=partners?\b)/gi, "")
+  .replace(/\b(?:lose|drop|shed) \d+(?:\.\d+)? (?:pounds?|lbs?|kg)(?: (?:in|within) \d+ \w+)?(?: without [^.!?\n]+)?/gi, "Build habits that support your health")
+  .replace(/(?<!\b(?:goal|target)(?: is)?(?: to)?[:\s*_]*)\bmake [£$€]\d[\d,.]*k?(?:\/mo(?:nth)?| (?:a|per) month)(?: (?:within|in) (?:your |the )?(?:first )?\d+ \w+)?/gi, "Set a realistic monthly revenue goal")
+  .replace(/\b(?:guaranteed to |we guarantee (?:to )?)(?:double|triple|quadruple) your \w+(?: in \d+ \w+)?(?: or your money back)?/gi, "Find ways to improve conversion")
+  .replace(/\b(?:clients|customers) (?:typically )?(?:see|get) (?:a )?\d+(?:\.\d+)?[x×] returns?(?: on (?:ad )?spend)?(?: within \d+ \w+)?/gi, "Clients can track the return on their spend")
+  .replace(/\b(?:will|can|could|may) (?:deliver |generate |return )?\d+(?:\.\d+)?[x×] (?:roi|roas|your revenue)(?: in \d+ \w+)?/gi, "can help you track the return on your spend")
+  .replace(/\b(?:(?:run|move) pain[- ]free (?:in|within) \d+ weeks?|pain[- ]free(?: \w+)? guarantee)\b/gi, "Work towards more comfortable movement")
   .replace(/\b(returns?|generates?|delivers?|yields?)\s+(?:a\s+)?\d+(?:\.\d+)?(?:\s*[-–—]\s*\d+(?:\.\d+)?)?\s*[x×](?!\w)(?:\s+(?:on\s+)?(?:(?:your|the|their|our)\s+)?(?:investment|ad spend|spend)\b)/gi,
     (_, verb: string) => (verb[0] === verb[0].toUpperCase() ? "Help" : "help") + (/s$/i.test(verb) ? "s" : "") + " you measure the return on your spend")
   .replace(/\b(?:be|become)\s+(?:\[a result you can prove\](?!\()|pain[- ]free (?:in|within) (?:just )?\d+ (?:days?|weeks?|months?)\b)/gi,
@@ -52,22 +73,28 @@ const benefitCopy = (s: string) => s
   .replace(/\b(?:hit|reach|generate|add) (?:an? )?(?:extra|additional) [£$€]\s?\d[\d,]*(?:\.\d+)?k?(?:\s*(?:\/|per )\s*(?:month|mo|week|year))?\s+in (?:\w+ ){0,3}(?:revenue|income|profit)\b/gi,
     v => (v[0] === v[0].toUpperCase() ? "Track" : "track") + " changes in revenue");
 
-export const dropInternal = (s: string) => tidySeparators(benefitCopy(draftLabels(s))
+export const dropInternal = keepLinks((s: string) => tidySeparators(benefitCopy(draftLabels(s))
+  .replace(/\{\{[\w .-]+\}\}/g, m => /first|last|full/i.test(m) ? "[First Name]" : "[Company Name]")
+  .replace(/\[proof placeholder\]\s*(?:and )?/gi, "")
+  .replace(/\[booking link\]/gi, "the booking page").replace(/\[phone number\]/gi, "us")
+  .replace(/\[client name\] case study/gi, "a verified case study").replace(/\[client name\]/gi, "the client")
+  .replace(/\[insert (?!booking link|date\/time)([^\]\n]+?)\]/gi, (_, v: string) => "Add " + v.replace(/ here$/i, ""))
   .replace(/^[ \t]*(?:[-*][ \t]*["“]?[ \t]*(?:\.{3}|…)|(?:[-*][ \t]*)?["“]?(?:(?:\.{3}|…)[ \t]*)?\d+[.)][ \t]*\[\d+:\d\d)[^\n]*/gm, "")
   .replace(/\[\s*\d{1,2}:\d{2}(?::\d{2})?(?:\s*[-–—]\s*\d{1,2}:\d{2}(?::\d{2})?)?\s*\]/g, "")
   .replace(/\buse verified details[.!]?/gi, "")
   .replace(/\[a result you can prove\]/gi, "a clearer path to your goal")
   .replace(/\[Open the preview\]\(your website\)/gi, "")
   .replace(/^([ \t]*(?:[-*] )?[^*\n]{1,55}:)\*\*(?=\s)/gm, "$1")
-  .replace(/\b(?:hi|hello|hey)[ \t]+\[[^\]\n]{0,60}name\](?!\()[ \t]*[,!.]?[ \t]*/gi, "")
-  .replace(/[ \t]*\b(?:from|in|at|near|around|across)[ \t]+(?:_\(add (?:your |the )?(?:city|company|location|business|agency)(?:;[^)\n]*)?\)_|\[(?:your |the )?(?:city|company|location|business|agency)\](?!\())/gi, "")
-  .replace(/\b(?:it['’]s|this is|i['’]m)[ \t]+(?:(?:_\(add [^)\n]*\bname\b[^)\n]*\)_|\[[^\]\n]{0,50}\bname(?:\s*\/\s*company)?\](?!\())[ \t]*)?(?:from[ \t]*)?(?:[.,!;]|$)[ \t]*/gim, "")
-  .replace(/\[(?:your name|proof placeholder)\](?!\()/gi, "")
+  .replace(/\b(?:hi|hello|hey|dear)[ \t]+\[[^\]\n]{0,60}name\][ \t]*[,!.—–-]?[ \t]*/gi, "")
+  .replace(/\b(?:it['’]s|this is|i['’]m)[ \t]+(?:_\(add [^)\n]*\bname\b[^)\n]*\)_|\[[^\]\n]{0,50}\bname(?:\s*\/\s*company)?\])(?:[ \t]*,?[ \t]*(?:from|at|with)[ \t]+\[[^\]\n]+\])?[ \t]*[.,!;]?[ \t]*(?:and )?/gim, "")
+  .replace(/[ \t]*\b(?:from|in|at|for|near|around|across)[ \t]+(?:_\(add (?:your |the )?(?:city|company|location|business|agency)(?:;[^)\n]*)?\)_|\[(?:your |the )?(?:city|company|location|business|agency)(?: name)?\])/gi, "")
+  .replace(/(?: with)? \[(?:your |first )?name\]/gi, "")
+  .replace(/\[(?:business|company|agency) name\]/gi, "your business")
   .replace(/\b[a-z\d]{10}:\d+-\d+(?:, \d+-\d+)?\b/gi, "")
   .replace(/\s*on the offer['’]s method(?![a-z0-9])/gi, "")
   .replace(/\btemplate (?:draft|copy)\b/gi, "first draft")
   .replace(/[ \t]*_(?:From|Related)[^_\n]*programme[^_\n]*_/gi, "")
-  .replace(/[ \t]*\[(?:claim removed|cut|rewrite)\s*:[^\]\n]*\]/gi, ""));
+  .replace(/[ \t]*\[(?:claim removed|cut|rewrite)\s*:[^\]\n]*\]/gi, "")));
 const plainWords = (s?: string | null) => dropInternal(s ?? "")
   .replace(/no MBang benchmark/gi, "no fixed benchmark")
   .replace(/\bHis material\b/g, "The benchmark").replace(/\bhis material\b/g, "the benchmark")
@@ -89,17 +116,17 @@ const KEEP: [RegExp, string][] = [[/\bMBang AI(?![A-Za-z0-9])/g, "\u0001A\u0001"
 // before laying out prose and before copying a response to the clipboard.
 // A verified link retains its destination. Only its visible label and body
 // copy are rewritten, including when the response came from a saved chat.
-export const visibleLabel = (s: string) => draftLabels(s)
+export const visibleLabel = keepLinks((s: string) => draftLabels(s)
   .replace(/\b(?:course\s+)?(?:lesson|module)(?:\s+#?\d+)?\s*[:–—]\s*[^|\n.!?]{1,120}/gi, "training")
   .replace(/(?<!\/)(?<!\b(?:due|of|on|off|golf|main|crash) )\bcourse\b(?!\/|\s+(?:of|correction)\b)/gi, "training")
   .replace(/\bprogramme(s?)\b/gi, "offer$1")
   .replace(/\b(?:go\s*high\s*level|highlevel|ghl)\b/gi, "CRM")
-  .replace(/\b(?:claude|gpt|grok|anthropic|openai|xai|higgsfield|kling|elevenlabs|ffmpeg|whop)\b/gi, "the service");
+  .replace(/\b(?:claude|gpt|grok|anthropic|openai|xai|higgsfield|kling|elevenlabs|ffmpeg|whop)\b/gi, "the service"));
 
 const cleanMarkers = (text: string) => tidySeparators(text
   .replace(/\[(?:[ESX]\d+|SCORE|method|framework[^\]]*|personali[sz]ed outreach framework)\]/gi, "")
   .replace(/\bInternal note(?: \(not in the message\))?:[^\n]*/gi, "")
-  .replace(/\bSOPs?\b/gi, "process"));
+  .replace(/\bSOPs\b/gi, "processes").replace(/\bSOP\b/gi, "process"));
 
 export type Verbatim = { start: number; end: number; text: string };
 
@@ -117,7 +144,7 @@ export function withQuotes(text: string, spans: Verbatim[] | undefined, clean: (
   return out + clean(chars.slice(at).join(""));
 }
 
-export const assistantProse = (s: string, spans?: Verbatim[]) => withQuotes(s, spans, cleanProse);
+export const assistantProse = (s: string, spans?: Verbatim[]) => withQuotes(s, spans, text => countBadges(keepLinks(cleanProse)(text)));
 export function renderedWords(s: string) {
   return s.replace(/\[([^\]\n]+)\]\([^)]+\)/g, "$1").replace(/^\s*\d+[.)]\s+/gm, "")
     .split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;

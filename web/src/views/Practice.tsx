@@ -93,7 +93,7 @@ function Roleplay({ client }: { client: string }) {
   return (
     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
       <Card>
-        <CardHeader title="Pick an objection" subtitle={d.data.offer ? `Your offer: ${d.data.offer}${d.data.price ? ` (${d.data.price})` : ""}${d.data.who ? `, for ${d.data.who}` : ""}` : "Your offer isn't on your profile yet."} />
+        <CardHeader title="Pick an objection" subtitle={d.data.offer ? `Your offer: ${d.data.offer}${d.data.price ? ` (${d.data.price})` : ""}${d.data.who ? `, for ${d.data.who}` : ""}` : "Choose an objection to practise your response."} />
         {d.data.note && <p className="mb-3 text-[12.5px] text-muted-foreground">{d.data.note}</p>}
         <ul className="grid gap-1.5">
           {d.data.objections.map((x, i) => (

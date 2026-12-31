@@ -310,7 +310,7 @@ function LeadActions({ l, go, onChange, followUp }: { l: Lead; go: (k: string) =
       {open === "outreach" && (
         <form className="mt-3 grid gap-2" onSubmit={(e) => { e.preventDefault(); void run(async () => {
           // B13: a first message + two value-only follow-ups for this lead, written from your profile and what's on file for them
-          const r = await api<{ message: string; member_message?: string; template: boolean; drafts: { id: number }[] }>(`/api/leads/${l.id}/outreach`, obs.trim() ? { observation: obs } : {});
+          const r = await api<{ message: string; member_message?: string; template: boolean; drafts: { id: number }[] }>(`/api/leads/${l.id}/outreach`, { member_view: true, observation: obs.trim() });
           setQid(r.drafts[0]?.id ?? null); setMsg(assistantProse(r.member_message ?? r.message)); setTpl(r.template ? "template" : ""); }); }}>
           <p className="text-[12.5px] text-muted-foreground">Drafts a first message and two follow-ups from your Business profile and only what's on file for this lead. They wait in your approval queue; nothing is sent.</p>
           <input aria-label="Something specific you saw (optional)" placeholder="Something specific you saw on their page (optional)" className={inp} value={obs} onChange={(e) => setObs(e.target.value)} />

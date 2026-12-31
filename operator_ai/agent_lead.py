@@ -139,7 +139,17 @@ def t_outreach_to(turn, sid, c, user):
 def t_qualify_lead(turn, sid, c, user):
     from .agents import sales
     from .agent import _tail, safe
-    lead = parse_lead(turn.user_text); lead["demo"] = 1 if (db.is_demo_db() or "/demo-" in str(db.path())) else 0
+    if (re.search(r"(?i)\b(?:critique|rewrite|review|rate|draft|write|improve|audit)\b", turn.user_text)
+            and re.search(r"""(?i)\b(?:ads?|copy|hooks?|headlines?|scripts?|openers?)\b|["“'](?:are|do|would|have) you""", turn.user_text)):
+        from . import request_scope
+        return request_scope.answer(turn, "copy review", user)
+    lead = parse_lead(turn.user_text)
+    if (re.match(r"""[ '"“‘]*(?:are|would|do|have|can|will|could) you\b""", lead["name"], re.I)
+            or not (LEAD_Q.search(turn.user_text) or lead.get("email")
+                    or re.search(r"(?i)\b(?:lead|prospect|enquir\w*|inquir\w*|messaged|contacted|reached out|asked about|wrote in|interested in)\b", turn.user_text))):
+        turn.say("Is this a lead you want me to save? Please share their enquiry first.")
+        return {"tool": "qualify_lead", "final": True}
+    lead["demo"] = 1 if (db.is_demo_db() or "/demo-" in str(db.path())) else 0
     from . import tenancy as _tn
     if _tn.is_client():   # fix6: a member's lead gets the member's own offer, price and voice, never the owner's agency house style
         from . import member_lead

@@ -108,7 +108,13 @@ def _price(p):
 def objections_for(user, limit=8):
     """The member's own objections first (profile, objection tracker, reviewed calls), then common ones, each with its source."""
     from . import member_context, content_engine
-    p = member_context.profile(user["username"]) or {}
+    p = dict(member_context.profile(user["username"]) or {})
+    if not member_context.FOR_CLIENT.get() and not p.get("offer"):
+        from . import chat_capture
+        recorded = chat_capture.current(user["username"])
+        p["offer"] = re.sub(r"(?i)^offer: *", "", recorded.get("offer", ""))
+        if not p.get("price"):
+            p["price"] = re.sub(r"(?i)^price: *", "", recorded.get("price",""))
     own = [x.strip(" -*•\"'") for x in re.split(r"[\n;]|,(?=\s*[A-Z\"'])", str(p.get("objections") or "")) if len(x.strip(" -*•\"'")) > 3]
     # The workspace tracker and call history are not scoped by client.
     rec = [{"text": o, "source": "your profile"} for o in own][:limit]

@@ -11,8 +11,8 @@ import { VIDEO_CALL } from "@/lib/videoCall";
 
 type Item = { key: string; label: string; icon: LucideIcon; hint?: string; onClick?: () => void };
 /** Agentic features not yet proven end to end on live (all-agentic run: goals don't finish their cycles, pause/resume 409, no speech engine on the server). */
-export const COMING_SOON: { label: string; icon: LucideIcon; hint: string }[] = [
-  { label: "Autopilot goals", icon: Workflow, hint: "Runs a goal on its own, start to finish" },
+export const COMING_SOON: { key?: string; label: string; icon: LucideIcon; hint: string }[] = [
+  { key: "autopilot", label: "Autopilot goals", icon: Workflow, hint: "Goal tracking isn’t available in this workspace yet" },
   { label: "Your computer", icon: MonitorSmartphone, hint: "The assistant works in a browser for you" },
   { label: "Phone line", icon: Phone, hint: "An AI line that answers your calls" },
 ];
@@ -40,6 +40,7 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onSch
   const nav = (k: string) => { setOpen(false); location.hash = `#/${k}`; };
   // QA audit D13: no row here sends a chat message.
   const work: Item[] = [
+    { key: "autopilot", label: "Autopilot goals", icon: Workflow },
     { key: "_lib", label: "Everything I've made", icon: Library, onClick: () => { setOpen(false); if (onLibrary) onLibrary(); else location.hash = "#/agent?lib=1"; } },
     { key: "my-clients", label: "Clients", icon: Users, hint: "Who you work with, and the research on each" },   // 14 Dec: the menu had no Clients entry
     { key: "brand", label: "Brand kit", icon: Palette, hint: "Your colours, fonts, logo and photos" },
@@ -97,7 +98,7 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onSch
           )}
           <div className="my-1.5 h-px bg-border" />
           <p className="px-3 pt-1 pb-1 text-[10.5px] font-medium tracking-[0.12em] text-muted-foreground uppercase">Coming soon</p>
-          {COMING_SOON.map((c) => (
+          {COMING_SOON.map((c) => c.key && can(c.key) ? null : (
             <div key={c.label} role="menuitem" aria-disabled="true" data-testid="coming-soon" className="flex items-center gap-3 rounded-[8px] px-3 py-2 text-[13.5px] text-muted-foreground">
               <c.icon size={15} className="shrink-0" aria-hidden />
               <span className="min-w-0 flex-1"><span className="block truncate">{c.label}</span><span className="block truncate text-[11.5px]">{c.hint}</span></span>
