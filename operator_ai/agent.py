@@ -811,10 +811,9 @@ class Turn:
         self.text = chat_capture.honest(self.text,self)
         lead = getattr(self, "lead", "")
         if lead and status == "done" and not (self.text or "").startswith(lead[:60]): self.text = lead + "\n\n" + (self.text or "").strip()   # a step replaced the reply
-        if lead and self.text.startswith(lead):
-            tail = self.text[len(lead):].lstrip()
-            tail = re.sub(r"(?i)^(?:hi[!, ]+)?(?:i['’]m|i am|this is)\s+mbang ai\b[^.!?\n]*[.!?]?\s*", "", tail)
-            self.text = (lead + "\n\n" + tail).rstrip()
+        if lead:
+            from .identity_q import dedup_opening
+            self.text = dedup_opening(lead, self.text)
         _ge = guard_events
         def run(name, fn, **k): self.text = _ge.run_guard(name, fn, self.text, **k)   # A2: a crash is logged, recorded and never silent
         events, own = (getattr(self, "events", None) or []), getattr(self, "user_text", "") or ""

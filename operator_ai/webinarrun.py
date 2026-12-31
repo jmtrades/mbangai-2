@@ -746,6 +746,8 @@ def build(user, a, thread_id=None, demo=False):
                 for x in web["ads"]] if web.get("ads") else ads_for(a, c, pr0)
     _save(m); _index_set(slug, m["tenant"])
     from . import sample_scope; sample_scope.own("site", slug)
+    from . import turn_evidence
+    turn_evidence.record_site(f"/s/{slug}/register")
     return m
 
 # ------------------------------------------------------------- the clock -----------------------------------------------------------------------

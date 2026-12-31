@@ -134,6 +134,32 @@ def opening(free=True):
     return a if free else a.replace(_FREE, "")
 
 
+def dedup_opening(lead, text):
+    """Drop repeated introductory sentences only at the boundary with a fixed lead."""
+    if not lead or not text.startswith(lead) or "mbang ai" not in lead.casefold():
+        return text
+    tail = text[len(lead):].lstrip()
+    sentences = re.split(r"(?<=[.!?])\s+", lead.strip())
+    intro = re.compile(r"(?i)^(?:(?:hi|hello|hey|sure|of course|certainly|yes)\b[\s!,.—:-]+)?"
+                       r"(?:i['’]m|i am|this is)\s+mbang ai\b[^.!?\n]*[.!?]?\s*")
+    boilerplate = re.compile(
+        r"(?i)^(?:i['’]m not a person|the AI services I run on|nothing I write goes out without your approval|"
+        r"i help you (?:build|create|write) (?:ads|funnels|offers|webinars))\b[^.!?\n]*[.!?]?\s*")
+    while tail:
+        if tail.startswith(lead):
+            tail = tail[len(lead):].lstrip()
+            continue
+        repeated = next((s for s in sentences if tail.startswith(s)), None)
+        if repeated:
+            tail = tail[len(repeated):].lstrip()
+            continue
+        match = intro.match(tail) or boilerplate.match(tail)
+        if not match:
+            break
+        tail = tail[match.end():].lstrip()
+    return (lead + "\n\n" + tail).rstrip()
+
+
 def _free(clause):
     from . import remember_ask
     from .agent import CAN_DO

@@ -16,6 +16,7 @@ interface Stage {
 }
 interface AdCost { label: string; value: number; benchmark?: string; note?: string; reading?: string; see?: Cite[]; cite?: Cite[]; your_target?: number; vs_target?: string }
 interface Result {
+  currency?: string;
   stages: Stage[]; ads: Record<string, AdCost>; bottleneck: Stage | null; others_below: string[]; demo: boolean;
   method: { rule: string; cite: Cite[] };
   prescription: { rules_only_fix: string; fix_cite: Cite[]; evidence: Cite[]; ai_prescription: { status: string; reason: string } } | null;
@@ -36,9 +37,11 @@ const label = (k: string) => { const s = k.replace(/_/g, " ").replace(/\bcpl\b/i
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const money = (v: number, currency: string) => currency + `${v.toLocaleString("en-GB", { maximumFractionDigits: v < 100 ? 2 : 0, minimumFractionDigits: v < 100 ? 2 : 0 })}`;
 
-export default function Diagnostic(_: { me: Me; go: (k: string) => void }) {
+const diagnosticCurrency = (code?: unknown) => ({GBP: "£", EUR: "€", "£": "£", "€": "€"}[String(code).toUpperCase()] ?? "$");
+
+export default function Diagnostic({me}: { me: Me; go: (k: string) => void }) {
   const showSources = useStaffSources();
-  const [currency, setCurrency] = React.useState("$");
+  const [currency, setCurrency] = React.useState(() => diagnosticCurrency(me.currency));
   const [input, setInput] = React.useState<Input | null>(null);
   const [result, setResult] = React.useState<Result | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -46,8 +49,12 @@ export default function Diagnostic(_: { me: Me; go: (k: string) => void }) {
   const [editing, setEditing] = React.useState(false);
 
   const run = React.useCallback(async (body: Input) => {
-    setBusy(true); setErr(undefined); setResult(null); setCurrency(String(body.currency || "$"));
-    try { setResult(await api<Result>("/api/diagnostic", body)); } catch (e) { setErr(e); } finally { setBusy(false); }
+    setBusy(true); setErr(undefined); setResult(null);
+    try {
+      const response = await api<Result>("/api/diagnostic", body);
+      setCurrency(diagnosticCurrency(response.currency || body.currency || me.currency));
+      setResult(response);
+    } catch (e) { setErr(e); } finally { setBusy(false); }
   }, []);
   const loadDemo = React.useCallback(async () => {
     try { await api<Input>("/api/diagnostic/demo").then(async d => { setInput(d); setResult(null); if (d.demo || Object.keys(d.outbound ?? {}).length) await run(d); }); } catch (e) { setErr(e); }
@@ -74,7 +81,7 @@ export default function Diagnostic(_: { me: Me; go: (k: string) => void }) {
       )}
       {!input && <p role="status" className="mb-4 text-sm text-muted-foreground">Checking saved measurements…</p>}
       {input?.label && !input.demo && <p className="mb-4 text-sm text-muted-foreground">{input.label}</p>}
-      {editing && input && <NumbersForm key={String(input.demo)} input={input} busy={busy} onRun={(b) => { setInput(b); run(b); }} onDemo={loadDemo} />}
+      {editing && input && <NumbersForm currency={currency} key={String(input.demo)} input={input} busy={busy} onRun={(b) => { setInput(b); run(b); }} onDemo={loadDemo} />}
       {err !== undefined && <div className="mb-4"><ErrorBox error={err} /></div>}
 
       {!result ? (
@@ -241,14 +248,14 @@ function Cites(_props: { list?: Cite[]; className?: string; compact?: boolean; i
   return null; // t963u: no lesson/SOP citation chips in the member diagnostic
 }
 
-function NumbersForm({ input, busy, onRun, onDemo }: { input: Input; busy: boolean; onRun: (b: Input) => void; onDemo: () => void }) {
+function NumbersForm({ currency, input, busy, onRun, onDemo }: { currency: string; input: Input; busy: boolean; onRun: (b: Input) => void; onDemo: () => void }) {
   const [vals, setVals] = React.useState<Record<string, string>>(() => {
     const v: Record<string, string> = {};
     for (const [g, ks] of Object.entries(FIELDS)) for (const k of ks) { const x = (input[g] as Record<string, unknown> | undefined)?.[k]; v[`${g}.${k}`] = x === undefined ? "" : String(x); }
     v["outbound.channel"] = String((input.outbound as Record<string, unknown> | undefined)?.channel ?? "cold");
     return v;
   });
-  const [symbol, setSymbol] = React.useState(String(input.currency || "$"));
+  const [symbol, setSymbol] = React.useState(() => diagnosticCurrency(input.currency || currency));
   const set = (k: string, v: string) => {
     const unit = v.match(/[£$€]/)?.[0];
     if (unit) setSymbol(unit);

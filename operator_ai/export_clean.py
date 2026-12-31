@@ -90,7 +90,8 @@ def clean(md, user=None, own="", *, verbatim_spans=None):
     if verbatim_spans:
         from .member_data_guard import guarded_image_lines
         return guarded_image_lines(lambda s: clean(s, user, own), md, verbatim_spans)
-    md = _UNCITED.sub("", md)
+    from .guardrails import strip_result_promises
+    md = strip_result_promises(_UNCITED.sub("", md), grounded=own or "")
     s = claim_clean.strip(member_face.scrub(source_net.clean(md, own, course=False)))
     s = member_face.no_method_sources(s)
     s = source_names(s)

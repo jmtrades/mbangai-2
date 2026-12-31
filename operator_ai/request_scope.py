@@ -153,35 +153,74 @@ def _no_new_promises(reply, raw, data=""):
 
 
 def complete_sections(reply, counts):
-    """Render short inline copy in order. A partial model answer must not truncate the next section."""
-    lines = []
-    for line in reply.splitlines():
-        line = re.sub(r"^\s*(?:[-*#•]+|\d+[.):])\s*", "", line.replace("**", "")).strip(" *")
-        if not line: continue
-        for label, _ in counts:
-            line = re.sub(rf"(?i)^(?:\d+\s+)?{re.escape(label)}s?(?:\s+\d+)?(?:\s*[:—-]\s*[* ]*|$)", "", line)
-        if line and line not in lines: lines.append(line)
+    """Keep sections independent. Unlabelled drafts follow the requested order."""
+    if not counts:
+        return reply
+    buckets = [[] for _ in counts]
+    titles = [label + ("s" if count > 1 else "") for label, count in counts]
+    headings = []
+    for label, _ in counts:
+        words = label.split()
+        names = [re.escape(label)]
+        if len(words) > 1:
+            names.append(re.escape(" ".join(words[-2:])))
+        if sum(other.split()[-1].casefold() == words[-1].casefold() for other, _ in counts) == 1:
+            names.append(re.escape(words[-1]))
+        headings.append(re.compile(r"^(?:\d+\s+)?(?:" + "|".join(names) +
+                                   r")s?(?:\s+\d+)?(?:\s*[:—-]\s*|$)", re.I))
+
+    # Keep formatting in the items themselves. Only remove Markdown from
+    # candidate headings. A new numbered list can also follow a lone hook.
+    index, labelled = 0, False
+    for raw in reply.splitlines():
+        numbered = re.match(r"^\s*\d+[.):]\s*", raw)
+        line = re.sub(r"^\s*(?:[-*•]\s+|#+\s*|\d+[.):]\s*)", "", raw).strip()
+        if not line:
+            continue
+        candidate = line.replace("**", "")
+        for i, heading in enumerate(headings):
+            match = heading.match(candidate)
+            if match:
+                index, labelled = i, True
+                title = match[0].rstrip(" :—-")
+                if title.casefold() == titles[i].casefold():
+                    titles[i] = title
+                line = candidate[match.end():].strip()
+                break
+        else:
+            if not labelled or (numbered and counts[index][1] == 1):
+                while index + 1 < len(counts) and len(buckets[index]) >= counts[index][1]:
+                    index += 1
+        if line:
+            buckets[index].append(line)
+
     sections = []
-    for label, count in counts:
-        items = []
-        dm = re.search(r"(?i)\b(?:dm|direct message)\b", label)
-        while lines and len(items) < count:
-            item = lines.pop(0)
-            if dm and re.search(r"(?i)[?£$€]|\b(?:hi|hello|hey|earn|income|profit)\b", item): continue
-            items.append(item)
-        if dm:
-            alternatives = (
-                "I can send a short review of your booking page with one change to test.",
-                "One useful test is to show the next step before asking people for their details.",
-                "I can share a follow-up message that gives people a simple way to book.",
-                "A short guide to what happens after booking could make that first step easier.",
-            )
-            for line in alternatives:
-                if len(items) >= count: break
-                if line not in items: items.append(line)
-        if len(items) < count: raise ValueError("Incomplete copy section")
-        body = items[0] if count == 1 else "\n".join(f"{i}. {line}" for i,line in enumerate(items, 1))
-        sections.append("**" + label + ("s" if count > 1 else "") + "**\n" + body)
+    for (label, count), lines, title in zip(counts, buckets, titles):
+        if re.search(r"(?i)\b(?:dm|direct message)\b", label):
+            from . import claim_check, story_guard
+            # Apply the normal evidence check to financial claims only. A question,
+            # greeting or a reference to a metric is not a claim.
+            items = []
+            for line in lines:
+                if re.search(r"(?i)[£$€]\s*\d|\b(?:earn\w*|income|profit\w*|revenue)\b", line):
+                    _, claims = claim_check.check(line, member_text=story_guard.MEMBER_TEXT.get() or "")
+                    if claims:
+                        continue
+                items.append(line)
+            if len(items) < count:
+                for option in (
+                    "I can send a short review of your booking page with one change to test.",
+                    "One useful test is to show the next step before asking people for their details.",
+                    "I can share a follow-up message that gives people a simple way to book.",
+                    "A short guide to what happens after booking could make that first step easier.",
+                ):
+                    if len(items) >= count: break
+                    if option not in items: items.append(option)
+        else:
+            items = lines
+        if items:
+            body = items[0] if count == 1 else "\n".join(f"{i}. {line}" for i, line in enumerate(items[:count], 1))
+            sections.append("**" + title + "**\n" + body)
     return "\n\n".join(sections)
 
 
@@ -270,8 +309,8 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
     from . import job_noun
     counts = job_noun.counted_pieces(raw) if purpose == "inline copy" else []
     if counts:
-        system += "\nExactly one line per item, no headers or commentary, in this order: " + ", ".join(f"{n} {label}" for label,n in counts)
-        system += ". No questions, greetings, prices or financial claims in cold outreach."
+        system += "\nUse each requested label as a section heading, then one line per item, in this order: " + ", ".join(f"{n} {label}" for label,n in counts)
+        system += ". Natural greetings and questions are fine in DMs. Never invent prices or financial claims."
     if purpose == "hooks":
         system += "\nReturn only the requested number of hooks, one per line, numbered from 1."
     if wanted:

@@ -3,7 +3,7 @@ or the line is dropped when no real first name is on file."""
 import re
 
 _LINE = re.compile(r"^[ \t>*_\-\u2014]*\[?\s*(?:your\s+name|name|tu\s+nombre|votre\s+nom|dein\s+name|ihr\s+name|seu\s+nome|il\s+tuo\s+nome)\s*\]?[ \t*_.,]*$", re.I | re.M)
-_INLINE = re.compile(r"\[\s*(?:your\s+(?:first\s+)?name|first\s+name\s+of\s+sender)\s*\]", re.I)
+_INLINE = re.compile(r"\[\s*(?:your\s+(?:first\s+)?name|first\s+name\s+of\s+sender)\s*\](?!\()", re.I)
 
 
 def first_name(user):
@@ -14,13 +14,27 @@ def first_name(user):
     return w if len(w) >= 2 and w.lower() not in ("member", "user", "guest", "demo", "test", "admin", "owner", "coach") else ""
 
 
-def clean_slots(text):
-    """Delete optional introductions and location phrases as grammatical units."""
-    t = re.sub(r"(?i)\b(?:hi|hello|hey)\s+\[[^]\n]{0,60}(?:first |last )?name\]\s*[,!.]?\s*", "", text)
-    slot = r"(?:\[(?:your |the )?(?:company|business|agency|city|location|town|area)(?: name)?\]|_\(add (?:your |the )?(?:company|business|agency|city|location|town|area)(?: name)?\)_)"
-    t = re.sub(r"(?i)\s*\b(?:from|in|around|at|near|across|based in)\s+" + slot, "", t)
-    t = re.sub(r"(?i)\b(?:it['’]s|this is|i['’]m)\s*(?:_\(add your name\)_\s*)?(?:from\s*)?(?:[.,!]|$)", "", t)
-    return re.sub(r"(?i)\b(?:clinic )?owner['’]s first name\b(?=\])", "name", t).strip()
+_NAME = r"(?:(?:your |the )?(?:first |last |full )?name(?:\s*/\s*company)?|[^\]\n]{1,40}['’]s (?:first |last )?name)"
+_PLACE = r"(?:(?:your |the )?(?:company|business|agency|city|location|town|area)(?: name)?)"
+
+
+def _slot(label):
+    return rf"(?:\[\s*{label}\s*\](?!\()|_\(add {label}(?:;[^)\n]*)?\)_)"
+
+
+def clean_slots(text, *, editable=False):
+    """Remove missing details together with the words introducing them."""
+    name, place = _slot(_NAME), _slot(_PLACE)
+    # A recipient merge field in an editable email is intentional. An
+    # incomplete sender introduction, including its salutation, never is.
+    recipient = name
+    if editable and not re.search(r"(?i)\b(?:it['’]s|this is|i['’]m)[ \t]+" + name, text):
+        recipient = r"(?!\[first name\])" + name
+    t = re.sub(r"(?i)\b(?:hi|hello|hey)[ \t]+" + recipient + r"[ \t]*[,!.]?[ \t]*", "", text)
+    t = re.sub(r"(?i)[ \t]*\b(?:based in|from|in|around|at|near|across)[ \t]+" + place, "", t)
+    intro = r"(?im)\b(?:it['’]s|this is|i['’]m)[ \t]+"
+    t = re.sub(intro + rf"(?:{name}[ \t]*)?(?:from[ \t]*)?(?:[.,!;]|$)[ \t]*", "", t)
+    return t.strip() if t != text else text
 
 
 def fix(text, user):

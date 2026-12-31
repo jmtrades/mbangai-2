@@ -43,3 +43,44 @@ test("search follows the next page and stale polling cannot leave the message ru
   assert.match(view, /if \(\+\+reads >= 20\) stale\(\)/);
   assert.match(view, /status: ended \? "done" : "error"/);
 });
+
+test("unsupported outcomes leave grammatical sentences and CSV measurements remain", () => {
+  for (const [raw, expected] of [
+    ["This will return 3-5x your investment.", "This will help you measure the return on your spend."],
+    ["Our system returns 3–5x on ad spend.", "Our system helps you measure the return on your spend."],
+    ["You'll be pain free within 12 weeks.", "You'll work toward progress you can track."],
+    ["You will be [a result you can prove].", "You will work toward progress you can track."],
+    ["Get 37% more bookings.", "Get a simpler path from enquiry to booking."],
+    ["Hit an extra £10k/month in revenue.", "Track changes in revenue."],
+    ["Our CSV shows 6.25x ROAS.", "Our CSV shows 6.25x ROAS."],
+  ]) assert.equal(assistantProse(raw), expected);
+});
+
+test("missing names and locations remove the whole introduction without damaging links", () => {
+  const link = "[Open the preview](/s/abc)";
+  for (const intro of ["Hi [Clinic Owner's First Name], it’s [Your Name] from [Your Company].",
+    "This is [First Name],", "I'm [Your Name / Company]!"]) {
+    assert.equal(assistantProse(intro + " We help practices in [your city] get bookings. " + link), "We help practices get bookings. " + link);
+  }
+  assert.equal(assistantProse("It's [Your Name]"), "");
+});
+
+test("standard drafts and example labels read naturally", () => {
+  assert.equal(assistantProse("Use a template for your emails."), "Use an example for your emails.");
+  assert.equal(assistantProse("A template for emails"), "An example for emails");
+  assert.equal(assistantProse("Template: Discovery call script"), "Example: Discovery call script");
+  assert.equal(assistantProse("Templates for outreach"), "Examples for outreach");
+  assert.equal(assistantProse("This is the built-in template, not an AI draft"), "Standard draft (no credits used)");
+  assert.match(assistantProse("Here is a first message for Jane, from the built-in template, not AI (AI is paused):"), /as a standard draft \(no credits used\)/);
+});
+
+test("Diagnostic starts from the workspace currency and honours explicit symbols", () => {
+  const source = src("views/Diagnostic.tsx");
+  const fn = source.match(/^const diagnosticCurrency = .+$/m)[0];
+  const currency = new Function(ts.transpile(fn, {target:ts.ScriptTarget.ES2021}) + ";return diagnosticCurrency")();
+  for (const [key, value] of [["GBP","£"], ["EUR","€"], ["£","£"], ["USD","$"], [undefined,"$"]]) {
+    assert.equal(currency(key), value);
+  }
+  assert.match(source, /diagnosticCurrency\(me.currency\)/);
+  assert.match(source, /diagnosticCurrency\(input.currency \|\| currency\)/);
+});

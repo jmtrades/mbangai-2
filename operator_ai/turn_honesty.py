@@ -155,24 +155,47 @@ def premise_lines(text, tid=None, before=None, ads_connected=False):
 def stated_strategy(text):
     """A decision from supplied measurements is distinct from fetching or verifying them."""
     if re.search(r"(?i)\b(?:pull|check my account|fetch|look up|verify|connect|sync)\b", text): return ""
-    if not re.search(r"(?i)\b(?:should|would|can|do) (?:i|we|you)\b|(?:advice|recommend|worth|wise|time to|safe to)\b", text): return ""
-    if not re.search(r"(?i)\b(?:scal(?:e|ing)|increas\w*|rais\w*|double|boost|spend more|up my budget)\b",text): return ""
+    scaling = re.search(r"(?i)\b(?:scal(?:e|ing)|increas\w*|rais\w*|double|boost|spend more|up my budget)\b", text)
+    if not re.search(r"(?i)\b(?:(?:should|would|can|do) (?:i|we|you)|what (?:to|next)|how (?:do|can|to|should)|why (?:is|are)|diagnose|advice|recommend|worth|wise|time to|safe to)\b", text):
+        return ""
+    # A what-if calculation ("what ROAS would I get?") must still reach
+    # scenario_math. A question word alongside a figure alone isn't advice.
+    if not scaling and not re.search(
+            r"(?i)\b(?:fix|improve|lower|reduce|cut|test|change|try|optimise|optimize|diagnose|"
+            r"prioriti[sz]e|advice|recommend|what next|why (?:is|are)|what (?:should|would) (?:we|i|you) do)\b", text):
+        return ""
     ctr = re.search(r"(?i)(?:\b(?:ctr|click.through rate)\s*(?:of|is|at|:|=)?\s*(\d*\.?\d+)\s*%|(\d*\.?\d+)\s*%\s*(?:ctr|click.through rate)\b)", text)
-    money = r"[£$€]?\s*\d+(?:,\d{3})*(?:\.\d+)?"
+    money = r"[£$€]?\s*\d+(?:,\d{3})*(?:\.\d+)?[kK]?"
     cpl = re.search(rf"(?i)(?:({money})\s*(?:cpl|(?:cost )?per lead)\b|\b(?:cpl|cost per lead)\s*(?:of|is|at|:|=)?\s*({money}))", text)
-    if not (ctr or cpl): return ""
+    roas = re.search(r"(?i)\b(?:roas\s*(?:of|is|at|:|=)?\s*\d|\d+(?:\.\d+)?x?\s*roas)", text)
+    spend = re.search(rf"(?i)\b(?:spend|spent|spending|budget)\s*(?:of|is|at|:|=)?\s*{money}|{money}\s*(?:ad )?spend\b", text)
+    if not (ctr or cpl or roas or (spend and _ADS_WORD.search(text))): return ""
+    # Let the per-ad-set and stalled-funnel diagnoses keep their own detail.
+    from . import adset_diagnosis
+    if adset_diagnosis.parse(text) or (adset_diagnosis.stated(text) or {}).get("gap"):
+        return ""
     decision = "Hold the budget steady until you’ve checked profitability."
     if ctr and float(ctr[1] or ctr[2]) < 1:
         decision = f"No, don’t scale the budget yet. At {ctr[1] or ctr[2]}% CTR, test a stronger opening and a tighter audience first."
     reasoning = ("Using your figures, divide cost per lead by the fraction of leads that buy. "
                  "Compare that cost per customer with what you keep after delivery.")
+    if not scaling:
+        if ctr and float(ctr[1] or ctr[2]) < 1:
+            decision = f"At {ctr[1] or ctr[2]}% CTR, test a different opening first. Keep the audience and budget unchanged so you can compare."
+        elif roas:
+            decision = "Compare the return on ad spend with your gross margin before changing the ads."
+        else:
+            decision = "Check where clicks stop turning into qualified enquiries. Compare each ad’s message with its landing page."
+    def amount(value):
+        digits = value[1:].replace(",", "").strip().lower()
+        return float(digits.removesuffix("k")) * (1000 if digits.endswith("k") else 1)
     offer = re.search(rf"(?i)({money})\s+(?:offer|service|package|product)\b", text)
     if cpl and offer:
         cost, value = (cpl[1] or cpl[2]).strip(), offer[1].strip()
         if cost[0] in "£$€" and cost[0] == value[0]:
-            price = float(value[1:].replace(",", ""))
+            price = amount(value)
             if price:
-                threshold = 100 * float(cost[1:].replace(",", "")) / price
+                threshold = 100 * amount(cost) / price
                 reasoning = (f"At {cost} per lead on a {value} offer, you need {threshold:g}% of leads to buy "
                              "just to cover ad spend, before delivery costs.")
     return f"{decision} {reasoning} Increase spend gradually only when that margin holds across several sales."

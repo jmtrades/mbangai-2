@@ -1662,6 +1662,8 @@ def _build_real(text, user, results, ids, r):
         _pend = bool((site.get("publish_pending") or {}).get("status") == "awaiting")   # audit 596beae5 item 1: the ask to publish became an approval card
         if did: _attach(did, site)
         site = sites.public(sites._meta(site["slug"]))
+        from . import turn_evidence
+        turn_evidence.record_site(site.get("url"), site.get("zip"))
         k = site.get("kit") or {}
         live = (site.get("published") or {}).get("url")
         r.note((f"Your funnel is live: {live}" if live else f"Built {_pl.n(len(site.get('pages') or []), 'real page')} for {site['title']} as a draft preview only you can open from the card. "

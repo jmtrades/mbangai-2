@@ -26,7 +26,8 @@ _METRIC = r"(?:qualified |booked |new |monthly |paying )?(?:bookings?|sales|call
 _PERCENT = r"\d+(?:[.,]\d+)?\s*(?:%|per\s*cent)"
 _MULTIPLE = r"\d+(?:\.\d+)?(?:\s*[-–—]\s*\d+(?:\.\d+)?)?\s*[x×]"
 LIFT = re.compile(
-    rf"\b(?:returns?|generates?|delivers?|yields?)\s+(?:a\s+)?{_MULTIPLE}(?!\w)(?:\s+(?:in|on)\s+(?:\w+\s+){{0,3}}(?:revenue|return|ROI|profit)\b)?|"
+    rf"\b(?:returns?|generates?|delivers?|yields?)\s+(?:a\s+)?{_MULTIPLE}(?!\w)"
+    r"(?:\s+(?:(?:in|on)\s+(?:\w+\s+){0,3}(?:revenue|return|ROI|profit)|(?:on\s+)?(?:(?:your|the|their|our)\s+)?(?:investment|ad spend|spend))\b)?|"
     r"\b(?:hit|reach|generate|add)\s+(?:an? )?(?:extra|additional)\s+[£$€]\s?\d[\d,]*(?:\.\d+)?k?(?:\s*(?:/|per )\s*(?:month|mo|week|year))?\s+in (?:\w+ ){0,3}(?:revenue|income|profit)\b|"
     rf"\b{_MULTIPLE}\s+(?:(?:in|on)\s+)?(?:\w+\s+){{0,3}}(?:revenue|return|ROI|profit)\b|"
     rf"\b(?:{_PERCENT}\s+(?:more|fewer|less|higher|lower|increase in|decrease in)"
@@ -561,6 +562,12 @@ def free_work_terms(text):
                   "Let’s agree on the scope and fees before starting", text or "")
 
 
+def progress_phrase(text):
+    """Treat the linking verb and the unsupported outcome as one phrase."""
+    return re.sub(r"(?i)\b(?:be|become)\s+\[a result you can prove\](?!\()",
+                  lambda m: ("Work" if m[0][0].isupper() else "work") + " toward progress you can track", text)
+
+
 def strip_result_promises(text, grounded=""):
     """FINAL A3: a promised result by a deadline in suggested copy (headline, hook, title) becomes a placeholder the member fills
     with a real, provable result. Advice ABOUT the rule ('never promise 5 clients in 30 days') is left alone."""
@@ -570,19 +577,26 @@ def strip_result_promises(text, grounded=""):
     text = ROI_PROMISE.sub("clear terms agreed up front", free_work_terms(text))
     from . import claim_check
     evidence = (grounded or "") + "\n" + claim_check.WORKED.get()
-    def benefit(match):
+    def replacement(match):
         if measured_ratio(match[0], evidence) or normalise(match[0]) in normalise(grounded or ""): return match[0]
         if re.match(r"(?i)(?:returns?|generates?|delivers?|yields?)\b", match[0]):
-            return "helps you measure the return on your spend"
+            base = not match[0].split()[0].lower().endswith("s") or re.search(
+                r"(?i)\b(?:will|can|may|could|to|would|should|might)\s+$", match.string[:match.start()])
+            return ("help" if base else "helps") + " you measure the return on your spend"
         if re.match(r"(?i)(?:hit|reach|generate|add)\b", match[0]):
             return "track changes in revenue"
         if re.search(r"(?i)\b(?:roi|roas|revenue|profit|returns?)\b", match[0]):
             return "a way to track return on spend"
         if re.search(r"(?i)\b(?:CPL|CPA|cost|CAC)\b", match[0]): return "a clearer view of acquisition costs"
         return "a simpler path from enquiry to booking"
+    def benefit(match):
+        phrase = replacement(match)
+        if match[0][0].isupper() and re.search(r"(?:^|[.!?\n])\s*$", match.string[:match.start()]):
+            return phrase[:1].upper() + phrase[1:]
+        return phrase
     text = LIFT.sub(benefit, text)
     text = re.sub(r"(?i)(a simpler path from enquiry to booking)(?: and \1)+(?: (?:in|within) (?:just )?\d+ \w+)?", r"\1", text)
-    return RESULT_DEADLINE.sub(lambda m: m[0] if normalise(m[0]) in known else RESULT_DEADLINE_PLACEHOLDER, text)
+    return progress_phrase(RESULT_DEADLINE.sub(lambda m: m[0] if normalise(m[0]) in known else RESULT_DEADLINE_PLACEHOLDER, text))
 
 def strip_invented_results(text, grounded=""):
     """Replace any sentence-fragment that asserts a specific past result with a placeholder the student must fill truthfully.

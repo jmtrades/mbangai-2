@@ -36,16 +36,33 @@ const tidySeparators = (s: string) => s
   .replace(/[ \t]+;/g, ";");
 export const checkLabels = (labels: string[]) => [...new Set(labels.filter(Boolean).map(label =>
   /house rule|sops?\b|lesson|module|transcript|course|programme/i.test(label) ? "Built-in quality check" : neutral(label)).filter(Boolean))];
-export const dropInternal = (s: string) => tidySeparators(s
+const draftLabels = (s: string) => s
+  .replace(/\bfrom the built-in (?:template|example), not AI(?: *\([^)\n]*\))?/gi, "as a standard draft (no credits used)")
+  .replace(/\bThis is the built-in (?:template|example), not an AI draft\b/gi, "Standard draft (no credits used)")
+  .replace(/\ba[ \t]+template\b/gi, word => word[0] === "A" ? "An example" : "an example")
+  .replace(/\btemplates?\b/gi, word => (word[0] === "T" ? "Example" : "example") + (word.length === 9 ? "s" : ""));
+
+// Older drafts can still contain outcome promises and unfinished personalisation.
+const benefitCopy = (s: string) => s
+  .replace(/\b(returns?|generates?|delivers?|yields?)\s+(?:a\s+)?\d+(?:\.\d+)?(?:\s*[-–—]\s*\d+(?:\.\d+)?)?\s*[x×](?!\w)(?:\s+(?:on\s+)?(?:(?:your|the|their|our)\s+)?(?:investment|ad spend|spend)\b)/gi,
+    (_, verb: string) => (verb[0] === verb[0].toUpperCase() ? "Help" : "help") + (/s$/i.test(verb) ? "s" : "") + " you measure the return on your spend")
+  .replace(/\b(?:be|become)\s+(?:\[a result you can prove\](?!\()|pain[- ]free (?:in|within) (?:just )?\d+ (?:days?|weeks?|months?)\b)/gi,
+    v => (v[0] === "B" ? "Work" : "work") + " toward progress you can track")
+  .replace(/\b\d+(?:\.\d+)?\s*(?:%|per\s*cent)\s+more\s+(?:bookings|calls|leads)\b/gi, "a simpler path from enquiry to booking")
+  .replace(/\b(?:hit|reach|generate|add) (?:an? )?(?:extra|additional) [£$€]\s?\d[\d,]*(?:\.\d+)?k?(?:\s*(?:\/|per )\s*(?:month|mo|week|year))?\s+in (?:\w+ ){0,3}(?:revenue|income|profit)\b/gi,
+    v => (v[0] === v[0].toUpperCase() ? "Track" : "track") + " changes in revenue");
+
+export const dropInternal = (s: string) => tidySeparators(benefitCopy(draftLabels(s))
   .replace(/^[ \t]*(?:[-*][ \t]*["“]?[ \t]*(?:\.{3}|…)|(?:[-*][ \t]*)?["“]?(?:(?:\.{3}|…)[ \t]*)?\d+[.)][ \t]*\[\d+:\d\d)[^\n]*/gm, "")
   .replace(/\[\s*\d{1,2}:\d{2}(?::\d{2})?(?:\s*[-–—]\s*\d{1,2}:\d{2}(?::\d{2})?)?\s*\]/g, "")
   .replace(/\buse verified details[.!]?/gi, "")
   .replace(/\[a result you can prove\]/gi, "a clearer path to your goal")
   .replace(/\[Open the preview\]\(your website\)/gi, "")
   .replace(/^([ \t]*(?:[-*] )?[^*\n]{1,55}:)\*\*(?=\s)/gm, "$1")
-  .replace(/\b(?:hi|hello|hey)\s+\[[^\]\n]{0,60}name\]\s*[,!.]?\s*/gi, "")
-  .replace(/[ \t]*\b(?:from|in|at|near|around)\s+(?:_\(add (?:your |the )?(?:city|company|location|name)\)_|\[your (?:city|company|location|name)\])/gi, "")
-  .replace(/\b(?:it['’]s|this is|i['’]m)\s*(?:(?:_\(add your name\)_|\[your name\])\s*)?(?:from\s*)?[.!]/gi, "")
+  .replace(/\b(?:hi|hello|hey)[ \t]+\[[^\]\n]{0,60}name\](?!\()[ \t]*[,!.]?[ \t]*/gi, "")
+  .replace(/[ \t]*\b(?:from|in|at|near|around|across)[ \t]+(?:_\(add (?:your |the )?(?:city|company|location|business|agency)(?:;[^)\n]*)?\)_|\[(?:your |the )?(?:city|company|location|business|agency)\](?!\())/gi, "")
+  .replace(/\b(?:it['’]s|this is|i['’]m)[ \t]+(?:(?:_\(add [^)\n]*\bname\b[^)\n]*\)_|\[[^\]\n]{0,50}\bname(?:\s*\/\s*company)?\](?!\())[ \t]*)?(?:from[ \t]*)?(?:[.,!;]|$)[ \t]*/gim, "")
+  .replace(/\[(?:your name|proof placeholder)\](?!\()/gi, "")
   .replace(/\b[a-z\d]{10}:\d+-\d+(?:, \d+-\d+)?\b/gi, "")
   .replace(/\s*on the offer['’]s method(?![a-z0-9])/gi, "")
   .replace(/\btemplate (?:draft|copy)\b/gi, "first draft")
@@ -72,8 +89,7 @@ const KEEP: [RegExp, string][] = [[/\bMBang AI(?![A-Za-z0-9])/g, "\u0001A\u0001"
 // before laying out prose and before copying a response to the clipboard.
 // A verified link retains its destination. Only its visible label and body
 // copy are rewritten, including when the response came from a saved chat.
-export const visibleLabel = (s: string) => s
-  .replace(/\btemplate(s?)\b/gi, "example$1")
+export const visibleLabel = (s: string) => draftLabels(s)
   .replace(/\b(?:course\s+)?(?:lesson|module)(?:\s+#?\d+)?\s*[:–—]\s*[^|\n.!?]{1,120}/gi, "training")
   .replace(/(?<!\/)(?<!\b(?:due|of|on|off|golf|main|crash) )\bcourse\b(?!\/|\s+(?:of|correction)\b)/gi, "training")
   .replace(/\bprogramme(s?)\b/gi, "offer$1")
@@ -118,7 +134,7 @@ function countBadges(s: string) {
 
 const cleanProse = (s: string) =>
   countBadges(cleanMarkers(dropInternal(s))
-   .replace(/^[ \t]*(?:hi|hello|hey)\s+\[(?:first )?name\]\s*[,!]?[ \t]*/gim, "")
+   .replace(/^[ \t]*(?:hi|hello|hey)\s+\[(?:first )?name\](?!\()\s*[,!]?[ \t]*/gim, "")
    .replace(/\[insert date\/time & booking link\]/gi, "Please reply to arrange a time.")
    .replace(/\[insert booking link\]/gi, "Please reply to book.").replace(/\s+built on the programme['’]s method\b/gi, "")
    .replace(/\b(?:the )?programme['’]s method\b/gi, "the approach")

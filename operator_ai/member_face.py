@@ -108,10 +108,31 @@ _TIMESTAMP = re.compile(rf"\[\s*{_CLOCK}(?:\s*[-–—]\s*{_CLOCK})?\s*\]")
 _EXCERPT = re.compile(r'(?m)^[ \t]*(?:[-*][ \t]*["“]?[ \t]*(?:\.{3}|…)|(?:[-*][ \t]*)?["“]?(?:(?:\.{3}|…)[ \t]*)?\d+[.)][ \t]*\[\d+:\d\d)[^\n]*')
 
 
+_DRAFT_LABELS = (
+    (re.compile(r"\bfrom the built-in (?:template|example), not AI(?: *\([^)\n]*\))?", re.I),
+     "as a standard draft (no credits used)"),
+    (re.compile(r"\bThis is the built-in (?:template|example), not an AI draft\b", re.I),
+     "Standard draft (no credits used)"),
+)
+
+
+def _example(m):
+    word = m[0]
+    if m[1]:
+        return "An example" if word[0].isupper() else "an example"
+    return ("Example" if word[0].isupper() else "example") + ("s" if word.lower().endswith("s") else "")
+
+
 def public_prose(text):
     # Remove the entire extract before stripping the evidence of its origin.
-    from .guardrails import free_work_terms
+    from .guardrails import free_work_terms, progress_phrase
+    from .signoff import clean_slots
     s = _TIMESTAMP.sub("", _EXCERPT.sub("", free_work_terms(text)))
+    if "[" in s or "_(add " in s:
+        s = progress_phrase(clean_slots(s, editable=True))
+        s = re.sub(r"(?i)\[proof placeholder\](?!\()", "", s)
+    for pattern, replacement in _DRAFT_LABELS:
+        s = pattern.sub(replacement, s)
     s = re.sub(r"(?i)\buse verified details[.!]?", "", s)
     s = re.sub(r"(?im)^([ \t]*(?:[-*] )?[^*\n]{1,55}:)\*\*(?=\s)", r"\1", s)
     s = re.sub(r"(?i)\b(?:get|gain|achieve)\s+\[a result you can prove\](?:\s+and\s+\[a result you can prove\])*(?:\s+(?:within|in) (?:just )?\d+ \w+)?", "Find a practical next step towards your goal", s)
@@ -127,10 +148,10 @@ def ready_copy(s):
     s = clean_slots(s) if "[" in s or "_(add" in s else s
     s = re.sub(r"(?i)\b(?:target )?(?:cpl|real (?:figure|result|deadline)|price) goes here\.?", "", s)
     s = re.sub(r"(?i)_?\(add (?:your |the |a )?real [^)\n]{1,90}\)_?", "", s)
-    s = re.sub(r"(?im)^(?:hi|hey|hello)\s+\[(?:first )?name\]\s*[,!.]?\s*", "", s)
+    s = re.sub(r"(?im)^(?:hi|hey|hello)\s+\[(?:first )?name\](?!\()\s*[,!.]?\s*", "", s)
     s = re.sub(r"(?i)\[your offer\](?!\()", "your offer", s)
     s = re.sub(r"(?im)^.*\[(?:insert\b|placeholder:)[^]\n]*\](?!\().*$", "", s)
-    s = re.sub(r"(?i)\[(?:first name|name|your name|your name / company)\](?!\()", "", s)
+    s = re.sub(r"(?i)\[(?:first name|name|your name|your name / company|proof placeholder)\](?!\()", "", s)
     return public_prose(s)
 
 
@@ -169,7 +190,7 @@ def _legacy_labels(s):
     s = re.sub(r"(?im)^_?[^_\n]{0,110}· built by MBang AI(?: on the (?:offer|programme)['’]s method)?[._ ]*$", "", s)
     s = re.sub(r"(?i)house rule \(ours, not from his sops?\)", "Built-in quality check", s)
     s = re.sub(r"(?i)\btemplate (?:draft|copy)\b", "first draft", s)
-    s = re.sub(r"(?i)\btemplates?\b", lambda m: "examples" if m[0].endswith("s") else "example", s)
+    s = re.sub(r"(?i)\b(?:(a)[ \t]+template|templates?)\b", _example, s)
     s = re.sub(r"(?i)\s*on the (?:offer|programme)['’]s method(?![a-z0-9])", "", s)
     s = re.sub(r"(?i)\b[a-z\d]{10}:\d+-\d+(?:, \d+-\d+)?\b", "", s)
     return re.sub(r"(?i)\b(?:go\s*high\s*level|highlevel|ghl)\b", "CRM", s)
@@ -222,7 +243,7 @@ _INTERNAL = re.compile(
     r"\(?\bmastering_vsls:[\d/]+\)?|/api/mbang/deliverables/\d+|(?<!\w)ad-\d{12,}\b")
 # "Day 1: [first name], saw your post." reads better without the name; "Hi [First Name]," keeps it for the member to fill (v6 P1-14)
 _GREET_HOLE = re.compile(r"(?im)((?:^|:)[ \t>*_#-]*)\[(?:first name|top objection)\],?\s+(\w)")
-_DISPLAY = (
+_DISPLAY = (*_DRAFT_LABELS,
     (re.compile(r"(?is)\s*(?:Earlier in this chat the owner said|Apply this ONLY to the|Apply this to the ad the member was just shown|\(Write this for my high-ticket business, exactly as asked).*"), ""),
     (re.compile(r"(?i)\b(?:the\s+|your\s+)?(?:programme['’]s method|programme['’]s frameworks)\b"), "the approach"),
     (re.compile(r"(?i)\b(?:programme library|course materials)\b"), "notes"), (re.compile(r"\bLessons\b"), "Takeaways"), (re.compile(r"(?i)\blessons\b"), "takeaways"),
@@ -317,6 +338,8 @@ _DISPLAY_FIELDS = frozenset("earlier_sequence why purpose guidance rules timing 
 
 def displayed(value,key="", *, historical=False):
     """Redact generated prose only. Never translate the keys used for connectors and callbacks."""
+    if not key and isinstance(value, str):
+        return presentation(value)
     if isinstance(value, list):
         return [displayed(x,key,historical=historical) for x in value if not (isinstance(x,dict) and x.get("kind")=="sources")]
     if isinstance(value,dict):
@@ -376,7 +399,8 @@ def clean_draft(value, evidence="", *, video=False):
     if isinstance(value,list):
         return [clean_draft(v, evidence, video=video) for v in value]
     if not isinstance(value,str): return value
-    text = ready_copy(scrub(value))
+    from .guardrails import strip_result_promises
+    text = ready_copy(scrub(strip_result_promises(value, grounded=evidence or "")))
     if re.search(r"(?i)\b(?:no|without|avoid|exclude|omit)\s+(?:a |any )?guarantees?\b", evidence or ""):
         text = re.sub(r"(?i)(?:_\(add |Before sending, add )your actual guarantee terms, or remove it(?:\)_|\.)", "", text)
     # A named client is a proper noun. Don't introduce it with a generic article.

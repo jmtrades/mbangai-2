@@ -1368,7 +1368,10 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
             print("funnel engine failed, using the classic builder:", type(ex).__name__)
     _save_site(d / "site.json", meta)
     from . import sample_scope; sample_scope.own("site", slug)
-    return public(meta)
+    from . import turn_evidence
+    site = public(meta)
+    turn_evidence.record_site(site["url"], site["zip"], *(p["url"] for p in site["pages"]))
+    return site
 
 def engine_on(): return os.environ.get("OPERATOR_FUNNEL_ENGINE", "0").strip() == "1"
 

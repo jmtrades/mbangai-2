@@ -114,11 +114,23 @@ def use_profile(username):
         return PROFILE.set({})
 
 
-_DOMAIN = re.compile(r"(?<![\w@.-])(?:https?://)?(?:[\w-]+\.)+(?:com|co\.uk|io|net|org|ai)\b(?:/[^\s)\]]*)?", re.I)
+_DOMAIN = re.compile(r"(?<![\w@.-])(?:https?://)?(?:[\w-]+\.)+(?:com|co\.uk|io|net|org|ai)\b(?::\d+)?(?:/[^\s)\]]*)?", re.I)
 
 
 def grounded_domains(text, evidence):
+    from urllib.parse import urlsplit
+    from . import config, webapp_chat
+    origins = None
     def replace(m):
+        nonlocal origins
+        if "/s/" in m[0]:
+            link = urlsplit(m[0])
+            if link.path.startswith("/s/") and link.scheme in ("https", "http"):
+                if origins is None:
+                    origins = {(u.scheme, u.netloc.lower()) for u in map(urlsplit, (
+                        "https://mbangai.com", getattr(config, "PUBLIC_BASE_URL", "") or "", webapp_chat._base()))}
+                if (link.scheme, link.netloc.lower()) in origins:
+                    return m[0]
         host = re.sub(r"^https?://(?:www\.)?|^www\.", "", m[0], flags=re.I).split("/")[0]
         if re.search(r"(?<![\w-])" + re.escape(host) + r"(?![\w.-]?\w)", evidence, re.I):
             return m[0]

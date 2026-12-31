@@ -801,6 +801,8 @@ def build(user, a, thread_id=None, for_client=None):
          **({"design": design} if design else {})}
     _save(m)
     from . import sample_scope; sample_scope.own("site", slug)
+    from . import turn_evidence
+    turn_evidence.record_site(f"/s/{slug}/watch", f"/api/assistant/vslfunnel/{slug}/download.zip")
     return m
 
 def build_for(user, text, thread_id=None, fallback_offer=""):

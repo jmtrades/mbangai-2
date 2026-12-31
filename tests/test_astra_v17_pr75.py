@@ -217,3 +217,135 @@ def test_historical_search(demo):
     second = demo.get(A + "/threads?q=Apex&limit=100&offset=100").json()
     assert second["next_offset"] is None
     assert ids <= {t["id"] for t in first["items"] + second["items"]}
+
+
+def test_real_numbered_copy(demo, monkeypatch):
+    from operator_ai import request_scope
+    q = "Write a VSL hook and 3 cold DM openers"
+    hook = "Quiet appointment slots can hide a booking problem."
+    lines = [
+        "Hey Sarah, saw your sports physio clinic in Manchester — quick question about how you handle new patient bookings?",
+        "Hi Tom, noticed your clinic runs Meta ads straight to your homepage. Are you tracking cost per booked assessment?",
+        "Saw your clinic's recent rehab post — would a 2-minute breakdown of a simpler booking page be useful?",
+    ]
+    numbered = "\n".join(f"{n}. {item}" for n, item in enumerate(lines, 1))
+    draft = f"**VSL hook**\n{hook}\n\n**Cold DM openers**\n{numbered}"
+    counts = job_noun.counted_pieces(q)
+    assert request_scope.complete_sections(draft, counts) == draft
+    partial = request_scope.complete_sections(draft, [("VSL hook", 2), ("cold DM opener", 3)])
+    assert numbered in partial and "2. Hey" not in partial
+    model(monkeypatch, draft)
+    reply = turn(demo, q)[1]["text"]
+    assert hook in reply and numbered in reply
+    assert "short review of your booking page" not in reply
+
+
+@pytest.mark.parametrize("original,expected", [
+    ("This will return 3-5x your investment.", "This will help you measure the return on your spend."),
+    ("Our system returns 3–5x on ad spend.", "Our system helps you measure the return on your spend."),
+    ("You'll be pain free within 12 weeks.", "You'll work toward progress you can track."),
+    ("Get 37% more bookings.", "Get a simpler path from enquiry to booking."),
+    ("Hit an extra £10k/month in revenue.", "Track changes in revenue."),
+])
+def test_claim_grammar(original, expected):
+    for fn in (agent.safe, member_face.clean_draft, export_clean.clean):
+        assert fn(original).strip() == expected, fn
+
+
+def test_measurements_survive_exports():
+    text = "Our CSV shows 6.25x ROAS."
+    assert member_face.clean_draft(text, evidence="ROAS 6.25x") == text
+    assert export_clean.clean(text, own="ROAS 6.25x").strip() == text
+    assert member_face.public_prose("You will be [a result you can prove].") == "You will work toward progress you can track."
+
+
+@pytest.mark.parametrize("intro", [
+    "Hi [Clinic Owner's First Name], it’s [Your Name] from [Your Company].",
+    "Hello [First Name], this is [Your Name / Company],",
+    "I’m _(add Your Name; nothing is invented for you)_!",
+])
+def test_loom_surfaces(intro):
+    text = intro + " We help practices in [your city] get bookings."
+    link = "[Open the preview](/s/abc)"
+    for fn in (signoff.clean_slots, member_face.ready_copy, export_clean.clean,
+               member_face.scrub, member_face.displayed, reply_tidy.tidy):
+        assert fn(text).strip() == "We help practices get bookings.", fn
+        assert fn(link).strip() == link, fn
+
+
+@pytest.mark.parametrize("intro", [identity_q.opening(False),
+                                   "Hello! I'm MBang AI. I help you build ads and funnels.",
+                                   "Sure. I'm MBang AI, your growth partner."])
+def test_full_intro_once(demo, monkeypatch, intro):
+    body = "Here is how I can help. Test the headline first."
+    # Inject the completed model draft at the guard boundary, independent of
+    # whether the offline coach chooses a rules answer for this question.
+    finish = agent.Turn.finish
+    def finish_with_draft(self, *args, **kwargs):
+        self.text = self.lead + "\n\n" + intro + "\n\n" + body
+        return finish(self, *args, **kwargs)
+    monkeypatch.setattr(agent.Turn, "finish", finish_with_draft)
+    answer = turn(demo, "Who are you and how should I improve my headline?")[1]["text"]
+    assert answer.count("I'm MBang AI") == 1
+    assert answer.count("I'm not a person") <= 1
+    assert answer.count("Nothing I write goes out") <= 1
+    assert body in answer
+
+
+def test_first_party_urls(monkeypatch):
+    from operator_ai import output_guard, turn_evidence, webapp_chat
+    monkeypatch.setattr(webapp_chat, "_base", lambda: "https://preview.example.com")
+    for text in ("Your page is ready. [Open the preview](https://mbangai.com/s/demo-slug)",
+                 "Download here: https://mbangai.com/s/demo-slug/download.zip",
+                 "See https://preview.example.com/s/example"):
+        assert member_face.public_prose(output_guard.grounded_domains(text, "")) == text
+    for domain in ("https://madeup-agency.com", "https://mbangai.com.evil.com/s/demo", "https://mbangai.com/unrelated"):
+        assert output_guard.grounded_domains(domain, "") == "your website"
+    ev = turn_evidence.Evidence(0)
+    token = turn_evidence.CURRENT.set(ev)
+    try:
+        turn_evidence.record_site("/s/demo/watch", "/s/demo/download.zip")
+        assert {"https://preview.example.com/s/demo/watch", "https://preview.example.com/s/demo/download.zip"} <= ev.sources
+    finally:
+        turn_evidence.CURRENT.reset(token)
+
+
+def test_standard_draft_presentation():
+    text = "Here is a first message for Jane, from the built-in template, not AI (AI is paused):"
+    for fn in (agent.safe, member_face.scrub, member_face.displayed):
+        assert "standard draft (no credits used)" in fn(text)
+        assert "built-in" not in fn(text)
+    assert member_face.displayed("This is the built-in template, not an AI draft") == "Standard draft (no credits used)"
+
+
+@pytest.mark.parametrize("before,after", [
+    ("Use a template for your emails.", "Use an example for your emails."),
+    ("A template for emails", "An example for emails"),
+    ("Template: Discovery call script", "Example: Discovery call script"),
+    ("Templates for outreach", "Examples for outreach"),
+])
+def test_example_labels(before, after):
+    assert member_face._legacy_labels(before) == after
+
+
+@pytest.mark.parametrize("question,measure", [
+    ("Our Meta Ads are at £18 CPL with 0.8% CTR on a £2,000 offer — what should we fix first?", "0.8%"),
+    ("My Meta Ads are at £18 CPL on a £2k offer, should I increase budget?", "0.9%"),
+    ("Our Meta Ads have $25 CPL on a $2.5K package. What would you test?", "1%"),
+])
+def test_metrics_without_account(demo, question, measure):
+    from operator_ai import turn_honesty
+    assert measure in turn_honesty.stated_strategy(question)
+    assert not turn_honesty.stated_strategy("Fetch my account data. " + question)
+    answer = turn(demo, question)[1]["text"]
+    assert "connect" not in answer.lower() and "no record" not in answer.lower()
+    assert measure in answer
+
+
+def test_diagnostic_profile_currency(demo, monkeypatch):
+    monkeypatch.setattr(member_context, "profile", lambda u: {"currency": "GBP"})
+    body = {"ads":{"spend":300, "leads":10, "booked_calls":5, "cash_collected":1000}}
+    result = demo.post("/api/diagnostic", json=body).json()
+    assert result["currency"] == "£"
+    assert "Collected £ per booked call" in result["ads"]["cash_per_call_ratio"]["label"]
+    assert demo.post("/api/diagnostic", json={**body, "currency":"EUR"}).json()["currency"] == "€"

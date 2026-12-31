@@ -1506,6 +1506,9 @@ def api_diag(p: dict = Body(...), u=Depends(R("diagnostic"))):
         for field in keys:
             if section.get(field) not in (None, "") and diagnostic._num(section,field) is None:
                 raise HTTPException(400, "Check "+field.replace("_"," ")+". Use non-negative numbers and whole counts.")
+    if not p.get("currency") and not (p.get("ads") or {}).get("currency"):
+        from . import member_context
+        p = {**p, "currency": member_context.profile(u).get("currency") or "USD"}
     out = diagnostic.diagnose(p)
     if any(row.get("invalid") and row["key"] in ("close_rate","show_rate","ctr","optin_rate","webinar_show_rate","webinar_close_rate") for row in out["unknowns"]["stages"]):
         raise HTTPException(400, "A later count exceeds its starting count. Use the same group and dates for each step.")
