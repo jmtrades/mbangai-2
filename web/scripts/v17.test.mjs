@@ -196,3 +196,9 @@ test("v19 scheduling keeps local clock times", () => {
   for (const when of ["Every day at 08:00", "Friday at 16:00", "Meet at 12:30 PM"])
     assert.ok(assistantProse(when).includes(when));
 });
+
+test("v19 non-deadline goals remain distinct from promises", () => {
+  const aim = "I help dads lose 20lbs without living in the gym.";
+  assert.equal(assistantProse(aim), aim);
+  assert.doesNotMatch(assistantProse("I help dads lose 20lbs in 30 days."), /20lbs/i);
+});

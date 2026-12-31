@@ -73,7 +73,8 @@ def clauses(text):
         part = re.sub(r"(?i)^(?:new|updated|current)\s+(price|budget|offer|audience)\s*(?:is\b|:)\s*", r"My \1 is ", part)
         part = re.sub(r"(?i)^(?:update|change|set|raise|lower|bump|move)\s+(?=(?:our|my)\s)", "", part)
         part = re.sub(rf"(?i)^(?:(?:set|raise|lower|bump|move)\s+)?(?:the |an? )?({_FIELD})\b(?=\s*(?:[:=]|is\b|to\b|{CURRENCY}))", r"Our \1", part)
-        if re.search(r"(?i)\b(?:if|would|could|might|maybe|hypothetically)\b", part): continue
+        if re.search(r"(?i)\b(?:if|would|could|might|maybe|hypothetically)\b", part):
+            continue
         if TASK.match(part):
             continue
         if re.search(r"(?i)\b(?:forget|delete|remove|discard|erase)\b",part): continue
@@ -137,7 +138,8 @@ def facts(text):
             place = re.search(r"(?i)\b(?:in|across|around|near) (?:the )?([\w -]{2,50})$", result["audience"])
             if place: result["location"] = "Location: "+place[1]
         amounts = _amount_fields(part, launch)
-        if "goal" not in part.lower(): result.update(amounts)
+        if "goal" not in part.lower():
+            result.update(amounts)
         field = re.match(r"(?i)^(?:my|our) (offer|business name|business|tone|founder|team|niche|audience|channel|tools|funnel|location)\s*(?:is\b|are\b|:)\s*(.+)", part)
         if field and not offer and not audience:
             result[field[1].lower().replace(" ","_")] = field[1].title() + ": " + MONEY.sub("", field[2]).strip()

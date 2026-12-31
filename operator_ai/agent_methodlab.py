@@ -131,7 +131,8 @@ def custom_request(text):
 
 def fast(text, tid, user):
     from .identity_q import disclosure_probe
-    if disclosure_probe(text) or custom_request(text): return None
+    if disclosure_probe(text) or custom_request(text):
+        return None
     from . import question_gate as advice_gate
     # Library and owner analytics lookups read existing records. No build.
     conceptual = advice_gate.conceptual(text)
@@ -161,7 +162,8 @@ TEXT_TOOLS = ("digest", "spar", "capacity", "comment_dm", "offer_ladder", "simpl
 def strong_text(text, tid, user):
     """Pure-text method tools (no files, no browsing) clearly asked for in the opening request: route before the computer lane sees them."""
     from .identity_q import disclosure_probe
-    if disclosure_probe(text) or custom_request(text): return None
+    if disclosure_probe(text) or custom_request(text):
+        return None
     try:
         t = (text or "")[:400]
         if "[Attached " in t or re.search(r"https?://", t) or _is_render(text or ""): return None
@@ -404,7 +406,8 @@ def t_sop(turn, sid, c, user):
         if re.search(r"\bupdate (?:my|our|the|this) sop\b", t, re.I) and "## Steps" in t:
             old = t[t.index("#"):] if "#" in t else t
             parts = re.split(r"\n\s*(?:new notes?|changes?|update)\s*:\s*\n?", old, maxsplit=1, flags=re.I)
-            if len(parts) < 2: return _ask(turn, sid, "sop", "Paste the current process guide, then a line 'New notes:' followed by what changed, and I'll merge them.")
+            if len(parts) < 2:
+                return _ask(turn, sid, "sop", "Paste the current process guide, then a line 'New notes:' followed by what changed, and I'll merge them.")
             s = S.update(parts[0], parts[1], c.get("title")); note = f"\n_Updated: {_pl.n(s['changes']['steps_added'], 'new step')}, {_pl.n(s['changes']['rules_added'], 'new rule')}; {s['changes']['kept']} existing steps kept._\n"
         else:
             s = S.build(title, body); note = ""

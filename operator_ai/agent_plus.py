@@ -245,7 +245,8 @@ def long_script(t):
 
 
 def quick_question(t, tid=None):
-    if long_script(t): return False
+    if long_script(t):
+        return False
     t = (t or "").strip()
     try:   # t988u fresh 300: "hiya what makes a good vsl for me" missed the question check on its greeting and went to a build
         if "\n" not in t: t = (agent.route_norm(t) or t).strip()

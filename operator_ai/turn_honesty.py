@@ -24,7 +24,8 @@ def live_sources(text):
     """The accounts a question about the member's own live numbers needs, in the order named. [] when it is not such a question."""
     t = (text or "").strip()
     if not t or len(t) > 500 or not _MINE.search(t) or not _READ.search(t) or _NOT_LIVE.search(t): return []
-    if supplied_task(t): return []
+    if supplied_task(t):
+        return []
     need = []
     ads = _ADS_METRIC.search(t) or (_ADS_WORD.search(t) and re.search(r"\b(?:live|numbers?|results?|stats?|performance|perform\w*|spen[dt]|kill|doing)\b", t, re.I))
     for cid, rx in (("google_ads", "google ads?"), ("tiktok_ads", "tiktok(?: ads?)?"), ("skool", "skool"),
@@ -79,7 +80,8 @@ _ASSERTED = re.compile(
 
 def asserted_metric(text):
     """-> "6.4x ROAS" when the member states an ad figure as fact, else ''."""
-    if supplied_task(text or ""): return ""
+    if supplied_task(text or ""):
+        return ""
     m = _ASSERTED.search(text or "")
     if not m: return ""
     fig, name = (m.group(1), m.group(2)) if m.group(1) else (m.group(4), m.group(3))
@@ -250,7 +252,8 @@ def answer_live(turn, tid, user, text):
     if getattr(turn, "att_kinds", None): return False
     from . import scenario_math   # v5 P0-3: "if I spend $6,000 at $40 CPL..." is a sum on the member's own numbers, not a claim about an account
     if scenario_math.is_hypothetical(text): return False
-    if supplied_task(text): return False
+    if supplied_task(text):
+        return False
     advice = stated_strategy(text) if scale_only(text) else ""
     if advice:
         turn.say(advice)

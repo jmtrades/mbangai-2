@@ -206,3 +206,8 @@ def test_correction_binds_to_label(field):
 def test_clock_time_is_not_a_source_reference():
     for clean in CLEANERS:
         assert "at 08:00" in clean("Every day at 08:00 UK time")
+
+
+def test_offer_goal_does_not_license_a_timeframe():
+    for clean in CLEANERS:
+        assert "20lbs" not in clean("I help dads lose 20lbs in just 30 days.")

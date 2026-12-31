@@ -70,7 +70,10 @@ const benefitCopy = (s: string) => s
   .replace(/\b(?:get|gain|receive|generate|attract)\s+\d+(?:\s*[-–—]\s*\d+)?\s+(?:(?:extra|additional|high[- ]quality|qualified|new) )*(?:referrals?|bookings?|leads?)(?: (?:each|every|per) (?:month|week|day))?/gi, "Explore ways to reach more people")
   .replace(/\b\d+ times? out of \d+\b/gi, "Sometimes")
   .replace(/\[a result you can prove\]\s+(?=partners?\b)/gi, "")
-  .replace(/\b(?:lose|drop|shed)\s+\d+(?:\.\d+)?\s*(?:pounds?|lbs?|kgs?|kilograms?)(?: (?:in|within) \d+ \w+)?(?: without [^.!?\n]+)?/gi, "Build habits that support your health")
+  .replace(/\b(?:lose|drop|shed)\s+\d+(?:\.\d+)?\s*(?:pounds?|lbs?|kgs?|kilograms?)(?: (?:in|within|over) (?:just )?\d+ \w+)?(?: without [^.!?\n]+)?/gi,
+    (claim, offset, text) => !/\b(?:in|within|over) (?:just )?\d+/i.test(claim) &&
+      /\b(?:how|help(?:s|ing)?|trying to|looking to) [^.!?\n]{0,70} $/i.test(text.slice(0, offset))
+      ? claim : "Build habits that support your health")
   .replace(/\b(?:hit|reach|generate|add) (?:an? )?(?:extra|additional) [£$€]\s?\d[\d,]*(?:\.\d+)?k?(?:\s*(?:\/|per )\s*(?:month|mo|week|year))?\s+in (?:\w+ ){0,3}(?:revenue|income|profit)\b/gi,
     v => (v[0] === v[0].toUpperCase() ? "Track" : "track") + " changes in revenue")
   .replace(/(?<!\b(?:goal|target)(?: is)?(?: to)?[:\s*_]*)\b(?:earn|make|generate|hit|add|pull in)\s+(?:an? (?:extra|additional) )?(?:[£$€]|USD|EUR|GBP|AUD|CAD|NZD)\s*\d+(?:[,.]\d+)*[km]?(?:\s*(?:\/|a |per |each |every )(?:month|mo|day|week|year)(?: (?:within|in|over) (?:your |the )?(?:first )?\d+ \w+)?| (?:within|in|over) (?:your |the )?(?:first )?\d+ \w+)/gi, "Set a realistic monthly revenue goal")

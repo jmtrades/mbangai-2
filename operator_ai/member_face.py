@@ -425,7 +425,8 @@ def displayed(value,key="", *, historical=False):
     """Redact generated prose only. Never translate the keys used for connectors and callbacks."""
     if not key and isinstance(value, str):
         from .signoff import clean_slots
-        if _LINK.fullmatch(value): return value
+        if _LINK.fullmatch(value):
+            return value
         return clean_slots(presentation(value), editable=bool(re.search(r"(?im)^\**subject\s*:", value)))
     if isinstance(value, list):
         return [displayed(x,key,historical=historical) for x in value if not (isinstance(x,dict) and x.get("kind")=="sources")]

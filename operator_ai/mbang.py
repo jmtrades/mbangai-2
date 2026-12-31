@@ -923,6 +923,10 @@ def _clean_core(text, ev, allow_refs=True, ads=False, allow_guarantee=False):
     t, _ = guardrails.redact_deceptive(t)
     t = voice_style.depersonalise(t)
     t = "\n".join(l for l in t.split("\n") if not (PROMISE.search(l) or INCOME.search(l)) or l.lstrip().startswith(">"))
+    # A mixed promise and safety restriction must reach ad_guard as a cut.
+    # Otherwise an in-place benefit rewrite can turn the restriction into a hook.
+    if ads and _AD_PROHIBIT.search(t):
+        t = "\n".join(_deoutcome(line, fill=False) if _AD_PROHIBIT.search(line) else line for line in t.split("\n"))
     t = voice_style.human(_deoutcome(_deproof(_scrub_claims(_deurge(t))), repair=True))
     if ads: t = _align_ads(_ad_safe(_de_before_after(t), allow_guarantee))
     if hasattr(voice_style, "brand_safe"): t = voice_style.brand_safe(t)

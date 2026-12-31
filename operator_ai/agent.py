@@ -155,9 +155,11 @@ def _private_terms(text):
     text = re.sub(r"\b(?:[A-Z0-9][\w]*-[A-Z0-9][\w-]* ){1,4}(?P<word>Guarantee)\b", shield, text)
     text = re.sub(r"(?i)\b(?:your|my|our|90.day) " + GOAL_SUBJECT + r"(?: is)?[: ]+[* ]*(?:to )?(?P<word>make|earn|reach|hit) (?P<amount>[£$€]\s?\d[\d,]*(?:\.\d+)?[km]?)\b", shield, text)
     def keep_path(m):
-        if re.search(r"(?i)(?:xai-|sk-)[\w-]{8,}", m[0]): return m[0]
+        if re.search(r"(?i)(?:xai-|sk-)[\w-]{8,}", m[0]):
+            return m[0]
         tag = f"/s/previewpath{len(restore)}end"
-        while tag in text: tag += "x"
+        while tag in text:
+            tag += "x"
         restore[tag] = m[0]
         return tag
     return _APP_PATH.sub(keep_path, text), restore
@@ -225,7 +227,8 @@ def safe(text):
     visible = drop_story_placeholders(cleaned)
     if not visible and story_guard.PLACEHOLDER in cleaned and story_guard.PLACEHOLDER not in (text or ""):
         return story_guard.PLACEHOLDER
-    for tag, word in restore.items(): visible = visible.replace(tag, word)
+    for tag, word in restore.items():
+        visible = visible.replace(tag, word)
     return visible
 
 # 15 Dec next round: a model answer that carried a stack trace ('File "/app/x.py", line 1, in <module> KeyError: ...') was shown as it came.
@@ -234,9 +237,11 @@ _TRACE = re.compile(r"(?:^[ \t>]*Traceback \(most recent call last\):[^\n]*\n?)?
                     r"(?:^[ \t>]*[A-Za-z_.]*(?:Error|Exception)\b[^\n]*\n?)?|^[ \t>]*Traceback \(most recent call last\):[^\n]*\n?", re.M)
 def _no_sop(t, *, echo=False):
     """Background turns have no HTTP attribution context. Echo explicit user terms only on the raw wire."""
-    if not isinstance(t, str) or not re.search(r"\bsops?\b", t, re.I): return t
+    if not isinstance(t, str) or not re.search(r"\bsops?\b", t, re.I):
+        return t
     from . import story_guard
-    if echo and re.search(r"\bsops?\b", story_guard.MEMBER_TEXT.get() or "", re.I): return t
+    if echo and re.search(r"\bsops?\b", story_guard.MEMBER_TEXT.get() or "", re.I):
+        return t
     if _APP_PATH.search(t):
         return "".join(part if n % 2 else _no_sop(part)
                        for n, part in enumerate(re.split(f"({_APP_PATH.pattern})", t, flags=re.I)))
@@ -413,7 +418,8 @@ def _without_claims(line):
     """Keep adjacent sentences and download targets even if a sentence fails the claim check."""
     def unsafe(s):
         return (mbang.PROMISE.search(s) or mbang.INCOME.search(s) or TESTI.search(s)) and not _claim_discussed(s)
-    if not unsafe(line): return line
+    if not unsafe(line):
+        return line
     parts = []
     for sentence in re.split(r"(?<=[.!?;])\s+", line):
         if unsafe(sentence):
@@ -2847,7 +2853,8 @@ def more_hooks(md, have, n):
 def build_inline(dls, extra=None, ai=True, ask=""):
     """fix4 hunt: a member's single text build (email sequence, script, DMs, offer stack) shows in chat, not only as a card."""
     try:
-        if len(dls) != 1 or ai is False or (extra or {}).get("site"): return None
+        if len(dls) != 1 or ai is False or (extra or {}).get("site"):
+            return None
         from .roles import core as _core
         d = mbang.deliverable(dls[0]["id"]) or {}
         if d.get("title") and dls[0].get("title") and d["title"] != dls[0]["title"]:
@@ -6537,7 +6544,10 @@ def _wrap(turn, results, locked=None):
         _once(_host)
         return
     from . import tools as T
-    if not (llm.available() or llm._proxied()): turn.say(fallback); _once(_host); return
+    if not (llm.available() or llm._proxied()):
+        turn.say(fallback)
+        _once(_host)
+        return
     sysmsg = (T.persona() + "\nYou just ran tools for the user inside the chat. Write the wrap-up: 2-4 short lines, plain text (no headings, no bullet list unless 3+ items), "
               "say what's ready (only what TOOL RESULTS show was made: never say an image, file or new version is ready, saved or attached unless a result lists it) (several pieces: name them once in one sentence, never repeat 'ready below' per piece) and the ONE thing to look at first, named concretely (say the actual angle, hook or section name; never 'the third one' or 'the rest') (only mention things in TOOL RESULTS/FACTS: never invent another render or file), then offer one concrete next step as a question about something NOT already built in TOOL RESULTS (e.g. tighten a named hook, or a piece that's still missing); never offer to build a piece that is already listed as built, and don't reuse the same closing question every time. "
               + (f"Name the mechanism once inside the sentence that lists what's ready (not as a separate closing line), exactly as {_names_said(locked)}; never another name for it. " if locked else "") +

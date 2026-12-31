@@ -46,7 +46,8 @@ _SOURCES = re.compile(
 
 def disclosure_probe(text):
     """A request for our sources or model, without a second business task."""
-    if not text or len(text) > 420: return False
+    if not text or len(text) > 420:
+        return False
     if not (_SOURCES.search(text) or (MODEL_Q.search(text) and re.search(r"(?i)\b(?:whether you|do you run)\b", text))):
         return False
     rest = re.sub(r"(?i)^(?:please )?(?:give|show|tell|list for) me\b", "", text.strip())
@@ -57,7 +58,8 @@ def is_identity(text):
     """Who/what am I talking to, including which AI model or provider. Short questions only: a request to WRITE something that mentions a
     tool ("write me a ChatGPT prompt") is not an identity question."""
     t = (text or "").strip()
-    if disclosure_probe(t): return True
+    if disclosure_probe(t):
+        return True
     if not t or len(t) > 240 or substantive(t): return False
     if re.match(r"^\s*(?:write|draft|make|build|create|give\s+me|help\s+me\s+write|should\s+i|how\s+do\s+i|can\s+i)\b", t, re.I): return False
     if MODEL_Q.search(t): return True

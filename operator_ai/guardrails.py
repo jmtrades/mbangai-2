@@ -569,7 +569,7 @@ def progress_phrase(text):
                   lambda m: ("Work" if m[0][0].isupper() else "work") + " toward progress you can track", text)
 
 
-_PERIOD = r"(?:(?:in|within|over)\s+(?:(?:your|the)\s+)?(?:first\s+)?\d+\s+(?:days?|weeks?|months?|years?))"
+_PERIOD = r"(?:(?:in|within|over)\s+(?:(?:your|the)\s+)?(?:(?:first|just|only)\s+)?\d+(?:\s*[-–—]\s*\d+)?\s+(?:days?|weeks?|months?|years?))"
 _INCOME_COPY = (r"(?:earn|make|generate|add|hit|pull in)\s+(?:an? (?:extra|additional) )?"
                 r"(?:[£€$]|(?:AUD|CAD|NZD|USD|GBP|EUR)\s*)\s*\d+(?:[,.]\d+)*\s*[km]?"
                 r"(?:\s*(?:/|a |per |each |every )(?:month|mo|day|week|year)(?:\s+" + _PERIOD + r")?|\s*" + _PERIOD + r")")
@@ -601,7 +601,7 @@ def outcome_copy(text, grounded=""):
     for pattern, value in _OUTCOMES:
         def replace(m, phrase=value, weight=pattern.pattern == r"\b" + _WEIGHT_COPY + r"\b"):
             before = m.string[:m.start()]
-            if weight and not re.search(_PERIOD, m[0], re.I) and re.search(r"(?i)\bhow [^.!?\n]{1,70} $", before):
+            if weight and not re.search(_PERIOD, m[0], re.I) and re.search(r"(?i)\b(?:how|help(?:s|ing)?|trying to|looking to) [^.!?\n]{0,70} $", before):
                 return m[0]
             # A stated target belongs to the member. It is not sales copy.
             if re.search(r"(?i)\b(?:goal|target)(?: is)?(?: to)?[:\s*_]*$", before):
