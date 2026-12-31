@@ -13,7 +13,7 @@ import {
   Loader2, LogOut, Megaphone, Menu, MessageSquarePlus, MonitorPlay, PackageCheck, PenLine, PhoneCall, Presentation, Printer, Search, Settings2,
   ShieldCheck, Sparkles, Target, Users, X, Globe, type LucideIcon,
 } from "lucide-react";
-import { api, ApiError, newClientId, sendOnce, type Me } from "@/lib/api";
+import { api, ApiError, timeLimit, newClientId, sendOnce, type Me } from "@/lib/api";
 import { BrandMark, ErrorBox, NeutralContext, WorkspaceContext } from "@/components/ui";
 import { type Verbatim, assistantProse, renderedWords, progressLine, PRIVATE_NOTE, visibleLabel } from "@/lib/scrub";
 import { Md } from "@/components/agent";
@@ -107,17 +107,23 @@ function useThread(id: number | null, onTurnDone: () => void) {
   // `ended`: the stream already said "done". A saved row that lags behind never puts the reply back to "On it…".
   const poll = React.useCallback((t: number, mid: number, ended = false) => {
     stop(); live.current.mid = mid;
-    let reading = false, reads = 0;
+    let reading = false, reads = 0, failures = 0;
+    const stale = () => {
+      stop();
+      patch(mid, m => ({ ...m, meta: { ...m.meta, status: ended ? "done" : "error" } }));
+      refreshFailed("Could not refresh this reply. Reopen the chat to retry.");
+    };
     const timer = window.setInterval(async () => {
       if (reading) return;
       reading = true;
       try {
-        const m = await api<Msg>(`${A}/threads/${t}/messages/${mid}`);
+        const m = await timeLimit(api<Msg>(`${A}/threads/${t}/messages/${mid}`), 10000, "Chat refresh timed out");
         if (live.current.poll !== timer) return;
-        if (ended && m.meta.status === "running") { if (++reads >= 20) stop(); return; }
+        failures = 0;
+        if (ended && m.meta.status === "running") { if (++reads >= 20) stale(); return; }
         patch(mid, () => m);
         if (m.meta.status !== "running") { stop(); onTurnDone(); if (!noteCreditEvent({ t: "done", credits: m.meta.credits })) creditsChanged(); }   // B12 / P1-7: every balance refetches after every turn
-      } catch { /* keep polling quietly; the turn keeps running server-side */ }
+      } catch { if (live.current.poll === timer && ++failures >= 3) stale(); }
       finally { reading = false; }
     }, 900);
     live.current.poll = timer;
@@ -161,7 +167,7 @@ function useThread(id: number | null, onTurnDone: () => void) {
         if (e.t === "done") {
           ended = true; es.close(); live.current = {}; onTurnDone(); if (!noteCreditEvent(e)) creditsChanged();   // P1-7: a charge refetches the shared balance
           // t936u (A): read the saved row once at the end; if it is somehow still running, keep polling it instead of showing an empty reply
-          api<Msg>(`${A}/threads/${t}/messages/${mid}`).then((m) => { if (request !== generation.current || live.current.mid) return; if (m.meta.status === "running") poll(t, mid, true); else if (m.text) patch(mid, (x) => ({ ...x, text: m.text, meta: { ...x.meta, ...m.meta } })); }).catch(() => refreshFailed("The final reply could not be refreshed. Reopen the chat to check it."));
+          timeLimit(api<Msg>(`${A}/threads/${t}/messages/${mid}`), 10000, "Chat refresh timed out").then((m) => { if (request !== generation.current || live.current.mid) return; if (m.meta.status === "running") poll(t, mid, true); else if (m.text) patch(mid, (x) => ({ ...x, text: m.text, meta: { ...x.meta, ...m.meta } })); }).catch(() => { if (request === generation.current && !live.current.mid) poll(t, mid, true); });
         }
       }, 100);
     };
@@ -254,7 +260,23 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const refresh = React.useCallback(() => {
     const request = ++listVersion.current;
     const p = new URLSearchParams(); if (selectedClient.current) p.set("client_id", selectedClient.current); if (qRef.current.q.trim()) p.set("q", qRef.current.q.trim()); if (qRef.current.folder) p.set("project", qRef.current.folder);
-    api<{ items: ThreadRow[] }>(`${A}/threads${p.toString() ? `?${p}` : ""}`).then((r) => { if (request === listVersion.current) setThreads(r.items.map(t => ({...t, title:visibleLabel(t.title ?? "")}))); }).catch(() => { if (request === listVersion.current) setThreads(t => t ?? []); });
+    const load = async () => {
+      const matches = new Map<number, ThreadRow>();
+      if (p.has("q")) p.set("limit", "100");
+      for (;;) {
+        const page = await api<{ items: ThreadRow[]; next_offset?: number | null }>(A + "/threads?" + p);
+        if (request !== listVersion.current) return;
+        for (const row of page.items) matches.set(row.id, { ...row, title: visibleLabel(row.title ?? "") });
+        setThreads(Array.from(matches.values()));
+        if (!page.next_offset) return;
+        p.set("offset", String(page.next_offset));
+      }
+    };
+    load().catch(() => {
+      if (request !== listVersion.current) return;
+      setThreads(t => t ?? []);
+      refreshFailed("Could not load all chats. Try the search again.");
+    });
     api<{ items: { name: string; threads: number }[] }>(`${A}/projects`).then((r) => { if (request === listVersion.current) setFolders(r.items); }).catch(() => refreshFailed("Folders could not be loaded. Try reopening your chats."));
   }, []);
   React.useEffect(() => { const t = setTimeout(refresh, q ? 220 : 0); return () => clearTimeout(t); }, [q, folder, refresh]);
@@ -505,7 +527,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
         </button>
       </div>
       <ChatFilters q={q} setQ={setQ} folder={folder} setFolder={setFolder} folders={folders} reload={refresh} />
-      <ChatList threads={threads} heading={q ? "Results" : folder || "Chats"} onChanged={refresh}
+      <ChatList threads={threads} heading={q ? "Results (" + (threads?.length ?? 0) + ")" : folder || "Chats"} onChanged={refresh}
         emptyText={q ? `No chats match “${q}”.` : folder ? "Nothing in this folder yet. Use a chat's ⋯ menu to move it here." : "Your chats show up here. Each one keeps its work, so you can come back and say \"make it punchier\"."}
         renderItem={(t) => <ThreadItem t={liveRow(t)} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={title => { if (title) setThreads(rows => rows?.map(row => row.id === t.id ? {...row,title} : row) ?? null); refresh(); }} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
       <div className="grid gap-px border-t border-sidebar-border px-3 py-3">
@@ -544,7 +566,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
           <Search size={15} aria-hidden /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={language.t("Search chats")} aria-label={language.t("Search chats")} className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground" />
         </label>
       </div>
-      <ChatList threads={threads} heading={q ? "Results" : language.t("Recent")} onChanged={refresh}
+      <ChatList threads={threads} heading={q ? "Results (" + (threads?.length ?? 0) + ")" : language.t("Recent")} onChanged={refresh}
         emptyText={q ? `No chats match “${q}”.` : "Your chats show up here."}
         renderItem={(t) => <ThreadItem t={liveRow(t)} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={title => { if (title) setThreads(rows => rows?.map(row => row.id === t.id ? {...row,title} : row) ?? null); refresh(); }} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
       <div className="shrink-0 border-t border-border px-2 py-2">{/* hotfix: always visible at the bottom of the rail; only the chat list above scrolls */}
@@ -963,7 +985,8 @@ function Act({ children, icon: I, href, onClick, newTab }: { children: React.Rea
 }
 
 function EditCard({ e }: { e: Ev }) {
-  const ch = (e.changes as { before: string; after: string }[] | undefined) ?? [];
+  const ch = ((e.changes as { before: string; after: string }[] | undefined) ?? [])
+    .filter(c => !/^#{1,6}\s|\n#{1,6}\s|…$/.test(c.before) && !/^#{1,6}\s|\n#{1,6}\s|…$/.test(c.after));
   if (!ch.length) return null;
   return (
     <div className="rounded-[14px] border border-border bg-card px-4 py-3.5">

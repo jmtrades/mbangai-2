@@ -152,11 +152,30 @@ def premise_lines(text, tid=None, before=None, ads_connected=False):
     return out
 
 
+def stated_strategy(text):
+    """A decision from supplied measurements is distinct from fetching or verifying them."""
+    if re.search(r"(?i)\b(?:pull|check my account|fetch|look up|verify|connect|sync)\b", text): return ""
+    if not re.search(r"(?i)\b(?:should|would|can|do) (?:i|we|you)\b|(?:advice|recommend|worth|wise|time to|safe to)\b", text): return ""
+    if not re.search(r"(?i)\b(?:scal(?:e|ing)|increas\w*|rais\w*|double|boost|spend more|up my budget)\b",text): return ""
+    ctr = re.search(r"(?i)(?:\b(?:ctr|click.through rate)\s*(?:of|is|at|:|=)?\s*([\d.]+)\s*%|([\d.]+)\s*%\s*(?:ctr|click.through rate)\b)", text)
+    cpl = re.search(r"(?i)(?:[£$€]\s*\d[\d.,]*\s*(?:cpl|(?:cost )?per lead)|(?:cpl|cost per lead)\s*(?:of|is|at|:|=)?\s*[£$€]?\d)", text)
+    if not (ctr or cpl): return ""
+    weak = ctr and re.fullmatch(r"\d*\.?\d+", ctr[1] or ctr[2]) and float(ctr[1] or ctr[2]) < 1
+    return ("No, don’t scale the budget yet. At " + (ctr[1] or ctr[2]) + "% CTR, test a stronger opening and a tighter audience first. "
+            if weak else "Hold the budget steady until you’ve checked profitability. ") + (
+            "Using your figures, divide cost per lead by the fraction of leads that buy. Compare that cost per customer with what you keep after delivery. "
+            "Increase spend gradually only when that margin holds across several sales.")
+
+
 def answer_live(turn, tid, user, text):
     """True when the turn was answered here: a live-numbers question with an account that isn't connected, or a false premise."""
     if getattr(turn, "att_kinds", None): return False
     from . import scenario_math   # v5 P0-3: "if I spend $6,000 at $40 CPL..." is a sum on the member's own numbers, not a claim about an account
     if scenario_math.is_hypothetical(text): return False
+    advice = stated_strategy(text)
+    if advice:
+        turn.say(advice)
+        return True
     need = live_sources(text)
     topic = earlier_topic(text); fig = asserted_metric(text)
     if fig and "meta_ads" not in need and _MINE.search(text or ""): need = ["meta_ads"] + need   # "why did my campaign hit a 6.4x ROAS": the figure needs a real account behind it

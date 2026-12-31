@@ -320,7 +320,9 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
         bn = _clean(str(prof.get("business_name") or ""), 60)
         if bn and tenancy.is_client() and not re.search(r"\bfor (?:a|an|my client|this client)\b", ask or "", re.I): out["brand"] = bn
     except Exception: _sw.note("sites.copy_for")
-    if (lock or {}).get("brand") and not descriptor(lock["brand"], strict=True): out["brand"] = _clean(str(lock["brand"]), 60) or out["brand"]   # domains-v1: a named brand always wins over guesses
+    if member_context.FOR_CLIENT.get() and prof.get("business_name"):
+        out["brand"] = _clean(str(prof["business_name"]), 60)
+    elif (lock or {}).get("brand") and not descriptor(lock["brand"], strict=True): out["brand"] = _clean(str(lock["brand"]), 60) or out["brand"]   # domains-v1: a named brand always wins over guesses
     out["brand"] = out["brand"][:1].upper() + out["brand"][1:]
     member = member_money(prof, lock, (ask or "") + "\n" + (instruction or ""))   # Package 27/55: the member's own price / terms / refund / qualifier sentences stay; AI money goes
     _apply_money(out, rb, member)
@@ -1308,6 +1310,9 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
     lang, region = audience_locale.resolve(prof, ask)
     market = market_patterns.collect(user, prof, ask or "")
     market.update(language=lang, region=region)
+    if cid := member_context.FOR_CLIENT.get():
+        selected = member_context._client(user["username"], cid)
+        prof = {**prof, "business_name": selected["facts"].get("business_name") or selected["name"]}
     c, ai = copy_for(kind, md, prof, lock or {}, title, ask, instruction=market_patterns.direction(market))
     try:   # funnelpro: one design system per member (STANDARDS S-P3/S-P7/S-X1); two members never share the same page skeleton
         from . import design_system as DS   # design-variety: the member's persisted system, so all their pages and ads match

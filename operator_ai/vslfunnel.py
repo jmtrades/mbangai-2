@@ -54,7 +54,8 @@ MAX_UPLOAD = 300 * 1024 * 1024
 # ---------------------------------------------------------------- copy safety -----------------------------------------------------------
 SCARCITY = re.compile(r"\b(?:only \d+ (?:spots?|seats?|places?)|spots? (?:left|remaining)|limited (?:spots?|places?|time)|last chance|ends? (?:tonight|today|soon)|"
                       r"closing (?:soon|tonight)|act now|hurry|before it'?s gone|deadline|expires?|countdown|while (?:spots|places) last)\b", re.I)
-GUARANTEE = re.compile(r"\bguarantee\w*|\bmoney[- ]back\b|\brisk[- ]free\b|\bno[- ]risk\b|\b100% (?:sure|certain)\b", re.I)
+from .funnel_qa import GUARANTEE_WORD
+GUARANTEE = re.compile(GUARANTEE_WORD + r"|\bmoney[- ]back\b|\brisk[- ]free\b|\bno[- ]risk\b|\b100% (?:sure|certain)\b", re.I)
 CREDIT = re.compile(r"\b(?:loans?|borrow\w*|credit cards?|financ(?:e|ing) (?:it|this)|klarna|put it on (?:a|your) card|max(?:ed)? out)\b", re.I)
 HYPE = re.compile(r"\b(?:secret|revolutionary|insane|explode|skyrocket\w*|overnight|effortless\w*|magic\w*|ultimate|crush\w*|10x|life[- ]changing|"
                   r"game[- ]chang\w*|mind[- ]blowing|unbelievable|instantly|massive)\b", re.I)
@@ -696,7 +697,9 @@ def _proof_from(a):
 def _brand(user, a):
     if member_context.FOR_CLIENT.get():
         current = member_context.profile(user).get("business_name") or ""
-        return _business(current) or "Your business"
+        brand = _business(current)
+        return (_display_brand(brand, {"demo_brand": current.startswith("DEMO ")}) if brand else
+                _business(a.get("offer")) or "Your business")
     explicit = _business(a.get("business_name"))
     if explicit: return explicit
     b = sites._signup_name() if hasattr(sites, "_signup_name") else ""
@@ -705,7 +708,7 @@ def _brand(user, a):
     b = b or _plain(a.get("brand") or "", 48) or _plain(p.get("brand") or "", 48)
     if not b and tenancy.is_client():   # the workspace was opened under the member's business name: still their own onboarding, never invented
         b = _plain(str((tenancy.current() or {}).get("name") or ""), 48)
-    return _business(b) or "Your business"   # placeholder: QA hard-fails (gate_brand) and the intake card asks for the name
+    return _business(b) or _business(a.get("offer")) or "Your business"   # placeholder: QA hard-fails (gate_brand) and the intake card asks for the name
 
 def _client_copy(base, a):
     """Build the text-only pitch around the actual method and contents. Never
@@ -748,7 +751,11 @@ def _client_copy(base, a):
     }
 
 
-def build(user, a, thread_id=None):
+def build(user, a, thread_id=None, for_client=None):
+    if for_client:
+        # Restore the selected workspace on a deferred build as well.
+        with member_context.for_saved_client(user, for_client):
+            return build(user, a, thread_id)
     from . import copy_gate; copy_gate.require_ai("VSL funnel")   # no template funnel when AI is off
     owner = _is_owner(user)
     brand = _display_brand(_brand(user, a), a)
@@ -1089,8 +1096,7 @@ def _proof_block(m, ctx, kind="strip"):
     if ps and not c.get("proof_confirmed"):   # Package 27: member-supplied but not yet confirmed as real: shown nowhere until they tick it
         return (f'<section><div class="wrap"><div class="ph" data-proof="unverified"><b>[Proof: waiting for your confirmation]</b> You added {_pl.n(len(ps), 'result')}. '
                 'Tick "these are real results, shared with permission" to show them. Until then nothing shows on your live page.</div></div></section>')
-    what ="a home-run result, an average result and a less-than-ideal one" if kind == "range" else "name, what changed and how long it took, with their permission"
-    return f'<section><div class="wrap"><div class="ph" data-proof="empty"><b>[Proof placeholder]</b> Add real client results here ({what}). Nothing has been written for you. This box is hidden on your live page until you add real proof.</div></div></section>'
+    return '<div hidden data-proof="empty"></div>'
 
 def proof_slot(m):
     """'verified' (member-supplied AND confirmed as real, shared with permission) / 'unverified' (supplied, not confirmed: shown nowhere) /
@@ -2400,21 +2406,30 @@ def readback_booking(slug, tok, u):
 # ---------------------------------------------------------------- API ---------------------------------------------------------------------------
 P = "/api/mbang/vslfunnel"
 @router.get(P)
-def api_list(u=Depends(R("mbang"))):
+def api_list(u=Depends(R("mbang")), for_client: str = ""):
     out = []
     for s in sites.mine(u):
         if s.get("kind") == KIND:
-            try: out.append(state(sites._meta(s["slug"]), u))
+            try:
+                meta = sites._meta(s["slug"])
+                if (meta.get("for_client") or "") == for_client:
+                    out.append(state(meta, u))
             except Exception: pass
     return {"funnels": out}
 @router.post(P + "/build")
 def api_build(p: dict = Body(...), u=Depends(R("mbang"))):
-    a = merge_answers("VSL funnel answers\n" + "\n".join(f"{k}: {v}" for k, v in (p or {}).items() if isinstance(v, str)), prefill(u))
+    cid = p.get("for_client") or None
+    if cid and not isinstance(cid, str): raise HTTPException(400, "Choose a client.")
+    try:
+        with member_context.for_saved_client(u, cid):
+            defaults = prefill(u)
+    except LookupError: raise HTTPException(404, "Choose an active client.") from None
+    a = merge_answers("VSL funnel answers\n" + "\n".join(f"{k}: {v}" for k, v in p.items() if k != "for_client" and isinstance(v, str)), defaults)
     if missing(a): raise HTTPException(400, "Tell me what you sell, the price, who it's for and the result first.")
     from . import paused_builds, cost_confirm, copy_gate
     copy_gate.require_ai("VSL funnel")   # before any charge or cost prompt
     cost_confirm.require("funnel_build", what="Builds your VSL funnel: every page, the emails and the follow-ups.")
-    try: m = paused_builds.billed_build("funnel_build", u, a, thread_id=p.get("thread_id"))
+    try: m = paused_builds.billed_build("funnel_build", u, a, thread_id=p.get("thread_id"), **({"extra": {"for_client": cid}} if cid else {}))
     except paused_builds.BuildPaused as e: return JSONResponse({"paused": True, **e.row}, status_code=202)
     if p.get("demo"): m["demo"] = True; _save(m)
     return state(m)

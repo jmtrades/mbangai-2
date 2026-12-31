@@ -152,6 +152,37 @@ def _no_new_promises(reply, raw, data=""):
     return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
 
 
+def complete_sections(reply, counts):
+    """Render short inline copy in order. A partial model answer must not truncate the next section."""
+    lines = []
+    for line in reply.splitlines():
+        line = re.sub(r"^\s*(?:[-*#•]+|\d+[.):])\s*", "", line).strip(" *")
+        if not line: continue
+        for label, _ in counts:
+            line = re.sub(rf"(?i)^(?:\d+\s+)?{re.escape(label)}s?(?:\s+\d+)?(?:\s*[:—-]\s*[* ]*|$)", "", line)
+        if line and line not in lines: lines.append(line)
+    sections = []
+    for label, count in counts:
+        items = []
+        dm = re.search(r"(?i)\b(?:dm|direct message)\b", label)
+        while lines and len(items) < count:
+            item = lines.pop(0)
+            if dm and re.search(r"(?i)[?£$€]|\b(?:hi|hello|hey|earn|income|profit)\b", item): continue
+            items.append(item)
+        if dm:
+            for focus in ("the first step", "the booking page", "the follow-up", "your call to action", "the enquiry form"):
+                for line in (f"I can send a short review of {focus} with one change to test.",
+                             f"A quick way to simplify {focus} is to give people one clear action.",
+                             f"A simpler version of {focus} could help people decide whether to book.",
+                             f"I can share a quick example of how to simplify {focus}."):
+                    if len(items) >= count: break
+                    if line not in items: items.append(line)
+        if len(items) < count: raise ValueError("Incomplete copy section")
+        body = items[0] if count == 1 else "\n".join(f"{i}. {line}" for i,line in enumerate(items, 1))
+        sections.append("**" + label + ("s" if count > 1 else "") + "**\n" + body)
+    return "\n\n".join(sections)
+
+
 def answer(turn, purpose, user, facts=""):
     from . import agent, llm, member_method, guardrails
 
@@ -234,6 +265,11 @@ For products use product-specific details and a shopping action, never a coachin
 messages without subjects or signatures. Provide a usable answer with no blanks, placeholders, internal notes or source names.
 Never claim an action was taken. Do not invent claims, exclusivity, urgency, results, guarantees, discounts or names.
 Use computed totals exactly and flag missing or partial data. Ask one clear question if an essential fact is absent."""
+    from . import job_noun
+    counts = job_noun.counted_pieces(raw) if purpose == "inline copy" else []
+    if counts:
+        system += "\nExactly one line per item, no headers or commentary, in this order: " + ", ".join(f"{n} {label}" for label,n in counts)
+        system += ". No questions, greetings, prices or financial claims in cold outreach."
     if purpose == "hooks":
         system += "\nReturn only the requested number of hooks, one per line, numbered from 1."
     if wanted:
@@ -353,6 +389,9 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
             turn.deliverables.append(card)
             turn.emit({"t":"deliverable", **card})
         turn.step("writing", status="done", tool="answer")
+        if counts:
+            reply = complete_sections(reply, counts)
+            turn.counted_sections = counts
         turn.say(agent.unbacked_claims(reply, [{"tool": "answer"}]), pace=False)
     except (llm.LLMError, ValueError):
         # PR 61: no answer means no charge, and a cold DM or email has a ready-made version.

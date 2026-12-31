@@ -214,10 +214,12 @@ def sentences(t): return [s.strip() for s in re.split(r"(?<=[.!?])\s+", t) if 30
 
 def extractive(question, ev, n=4):
     """Retrieval-only answer: pick the sentences that overlap most with the question, each cited."""
+    from . import member_face
     qt = set(index.tokens(question, expand=True)); picks = []
     for e in ev[:5]:
         if e["quality"] == "garbled": continue
-        for s in sentences(e["quote"]):
+        for s in sentences(member_face.public_prose(e["quote"])):
+            if s.startswith(("…", "...")): continue
             ov = len(qt & set(index.tokens(s)))
             if ov: picks.append((ov, s, e["ref"]))
     picks.sort(key=lambda p: -p[0]); seen = set(); out = []

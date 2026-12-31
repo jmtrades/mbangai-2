@@ -5,6 +5,7 @@ import { FunnelConnections } from "./FunnelConnections";
    phone preview, quality check with fixes, one "Approve & go live" tap, then the live link (Open / Copy / Share), the lead inbox and the
    optional setup (business name, booking link, video, pixel, real proof). The download is a small optional link: the pages already run on the member's link. */
 import * as React from "react";
+import { ClientScope, useClientScope } from "@/components/ClientScope";
 import { Check, Copy, ExternalLink, Inbox, Loader2, Monitor, Rocket, Share2, Smartphone, Upload, Video } from "lucide-react";
 import { api } from "@/lib/api";
 import { Button, ErrorBox } from "@/components/ui";
@@ -251,7 +252,7 @@ function ShareTab({ f }: { f: Funnel }) {
 
 /* MF-B10: the Build card on the VSL funnels page (A21 estimate and shortfall before the tap). It runs the same funnel build as the chat
    intake, through the normal cost confirmation, and builds a private preview: nothing is public until "Approve & go live" on its card. */
-export function VslBuildCard({ onBuilt }: { onBuilt?: () => void }) {
+export function VslBuildCard({ onBuilt, client = "" }: { client?: string; onBuilt?:  () => void }) {
   const [v, setV] = React.useState({ offer: "", price: "", who: "", result: "" });
   const [busy, setBusy] = React.useState(false); const [msg, setMsg] = React.useState(""); const [err, setErr] = React.useState("");
   const ok = (["offer", "price", "who", "result"] as const).every((k) => v[k].trim());
@@ -259,7 +260,7 @@ export function VslBuildCard({ onBuilt }: { onBuilt?: () => void }) {
     if (!ok || busy) return;
     setBusy(true); setMsg(""); setErr("");
     try {
-      const r = await api<{ paused?: boolean; message?: string; slug?: string }>(`${API}/build`, Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x.trim()])));
+      const r = await api<{ paused?: boolean; message?: string; slug?: string }>(`${API}/build`, Object.fromEntries(Object.entries({ ...v, for_client: client }).map(([k, x]) => [k, x.trim()])));
       if (r.paused) setMsg(r.message ?? "Paused, nothing lost. Top up and it builds by itself.");
       else { setMsg("Built as a private preview below. Nothing is public until you tap Approve & go live."); onBuilt?.(); }
     } catch (e) { setErr((e as Error).message); }
@@ -288,14 +289,19 @@ export function VslBuildCard({ onBuilt }: { onBuilt?: () => void }) {
 }
 
 export function VslFunnelsScreen() {
+  const scope = useClientScope();
+  return <><ClientScope {...scope} /><WorkspaceFunnels key={scope.client} client={scope.client} /></>;
+}
+
+function WorkspaceFunnels({ client }: {client: string}) {
   const [list, setList] = React.useState<Funnel[] | null>(null);
   const [err, setErr] = React.useState<unknown>();   // F-099: a failed load says so (it used to read as "No funnels yet")
-  const load = React.useCallback(() => { setErr(undefined); setList(null); api<{ funnels: Funnel[] }>(API).then((r) => setList(r.funnels)).catch((e) => setErr(e)); }, []);
+  const load = React.useCallback(() => { setErr(undefined); setList(null); api<{ funnels: Funnel[] }>(API + "?for_client=" + encodeURIComponent(client)).then((r) => setList(r.funnels)).catch((e) => setErr(e)); }, [client]);
   React.useEffect(load, [load]);
   return (
     <div className="mx-auto grid max-w-[1000px] gap-4 px-4 py-6">
       <h1 className="text-[20px] font-semibold">VSL funnels</h1>
-      <VslBuildCard onBuilt={load} />
+      <VslBuildCard client={client} onBuilt={load} />
       {err !== undefined ? <div className="grid gap-3"><ErrorBox error={err} /><div><Button onClick={load}>Try again</Button></div></div> :
         list === null ? <Loader2 size={16} className="animate-spin" aria-label="Loading" /> : !list.length ?
         <p className="text-[13.5px] text-muted-foreground">No funnels yet. Build one above, or in the AI chat say “build me a VSL funnel”.</p> :

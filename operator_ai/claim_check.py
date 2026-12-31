@@ -155,7 +155,7 @@ def _own_offer(n, a, b):
 
 
 _UNIT = r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)"
-from .guardrails import LIFT, ROI_PROMISE
+from .guardrails import LIFT, ROI_PROMISE, measured_ratio, RESULT_DEADLINE
 
 _WORD_RESULT = re.compile(
     LIFT.pattern + "|" +
@@ -171,6 +171,8 @@ def _claim(n, ctx):
     """The slot a claim sentence becomes, or None. n has its existing slots removed."""
     if ROI_PROMISE.search(n) and not _ADVICE.search(n[:ROI_PROMISE.search(n).start()]):
         return GUARANTEE
+    if RESULT_DEADLINE.search(n) and not _ADVICE.search(n) and not _told(n, ctx["told"]):
+        return RESULT
     # Topic overlap alone (four shared words) cannot establish an outcome.
     if _WORD_RESULT.search(n):
         supplied = _norm(ctx["told"]).casefold()
@@ -178,6 +180,7 @@ def _claim(n, ctx):
         # A denial quotes a metric without asserting it. Scope the exemption
         # to that match so a later, unsupported result is still blocked.
         for result in _WORD_RESULT.finditer(n):
+            if measured_ratio(result[0], ctx["told"]): continue
             if re.search(r"(?i)\b(?:no (?:record|evidence|proof) of|cannot verify|can't confirm)\s+(?:an? |the )?$", n[:result.start()]):
                 continue
             if not re.match(r"(?i)^\s*(?:avoid|never|do not|don't)\s+(?:claim|promise|say|write|invent)\b",n):
@@ -220,6 +223,8 @@ def _sentence(s, ctx, found):
     if _TOTAL.search(n) and _MONEY.search(n) or _TOTAL.search(n) and re.search(r"\bvalue\b", n, re.I) and re.search(r"\b(?:total|above|over)\b", n, re.I):
         found.append(TOTAL); return slot(TOTAL)
     if not ctx.get("money", True): return s   # A2: profile unknown on this path -> don't slot out prices we can't check
+    if re.match(r"(?i)^[*#\s-]*(?:proposed|recommended|suggested|test)\s+(?:offer )?(?:price|pricing|fee)\b", n) and not re.search(r"(?i)\b(?:income|return|earn|revenue|profit|value|worth)\b", n):
+        return s
     ok = ctx["numbers"]
     def money(m):
         if _amount(m) in ok: return m.group(0)
@@ -271,6 +276,10 @@ def check(text, profile=None, member_text="", money=True, mode=None):
             out.append("|".join(_line(c, ctx, found) if c.strip() and not re.fullmatch(r"\s*:?-{2,}:?\s*", c) else c for c in line.split("|"))); continue
         out.append(_line(line, ctx, found))
     res, gaps = place_slots("\n".join(out), mode)
+    if re.search(r"(?i)\b(?:no|without|omit|avoid|exclude|don['’]t (?:offer|include|mention))\s+(?:any |a )?(?:money.back )?guarantees?\b", member_text):
+        res = res.replace(slot(GUARANTEE), "").strip()
+        found = [x for x in found if x != GUARANTEE]
+        gaps = [x for x in gaps if x != GUARANTEE]
     res = _balance_bold(res)
     return res, list(dict.fromkeys(found + gaps))
 
@@ -297,6 +306,10 @@ def _line(line, ctx, found):
     for i, s in enumerate(_SENT.split(body)):
         if i == 0 and label and not _has_slot(s) and not _STRUCT.match(label):   # "Total value: over £3,000." -> the label is part of the claim
             r = _sentence(label + s, ctx, found)
+            if r == label + s and re.search(r"(?i)\b(?:proposed|recommended|suggested|test) (?:offer )?(?:price|pricing|fee)\b", label):
+                parts.append(s)
+                last = s
+                continue
             if r != label + s:
                 parts.append(r); last = r; lead = mark; follow = _FOLLOW_OF.get(r); continue
         n0 = len(found)

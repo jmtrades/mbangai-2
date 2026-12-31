@@ -103,15 +103,34 @@ def assistant_text(text, *, public_subjects=(), identity=False):
     return _CHAT_VENDOR.sub(replace, whitelabel.text(text))
 
 
+_CLOCK = r"\d{1,2}:\d{2}(?::\d{2})?"
+_TIMESTAMP = re.compile(rf"\[\s*{_CLOCK}(?:\s*[-–—]\s*{_CLOCK})?\s*\]")
+_EXCERPT = re.compile(r'(?m)^[ \t]*(?:[-*][ \t]*["“]?[ \t]*(?:\.{3}|…)|(?:[-*]\s*)?["“]?\d+[.)]\s*\[\d+:\d\d)[^\n]*')
+
+
+def public_prose(text):
+    # Remove the entire extract before stripping the evidence of its origin.
+    s = _TIMESTAMP.sub("", _EXCERPT.sub("", text or ""))
+    s = re.sub(r"(?i)\buse verified details[.!]?", "", s)
+    s = re.sub(r"(?im)^([ \t]*(?:[-*] )?[^*\n]{1,55}:)\*\*(?=\s)", r"\1", s)
+    s = re.sub(r"(?i)\b(?:get|gain|achieve)\s+\[a result you can prove\](?:\s+and\s+\[a result you can prove\])*(?:\s+(?:within|in) (?:just )?\d+ \w+)?", "Find a practical next step towards your goal", s)
+    s = re.sub(r"(?i)\[a result you can prove\]", "progress you can track", s)
+    s = re.sub(r"(?im)^[^\n]*(?:\bpayments? of\s*[.!]?$|[£$€]\s*x+(?:/mo(?:nth)?)?\b)[^\n]*", "", s)
+    s = re.sub(r"(?im)^([ \t]*\d+[.)]\s+)(?:step\s+)?\d+[.):]\s+(?=[A-Za-z])", r"\1", s)
+    return re.sub(r"(?i)\[Open the preview\]\((?:your website|your site|website)\)", "", s)
+
+
 def ready_copy(s):
     """Drop empty insertion slots in finished prose, preserving link text and URLs."""
+    from .signoff import clean_slots
+    s = clean_slots(s) if "[" in s or "_(add" in s else s
     s = re.sub(r"(?i)\b(?:target )?(?:cpl|real (?:figure|result|deadline)|price) goes here\.?", "", s)
     s = re.sub(r"(?i)_?\(add (?:your |the |a )?real [^)\n]{1,90}\)_?", "", s)
     s = re.sub(r"(?im)^(?:hi|hey|hello)\s+\[(?:first )?name\]\s*[,!.]?\s*", "", s)
     s = re.sub(r"(?i)\[your offer\](?!\()", "your offer", s)
     s = re.sub(r"(?im)^.*\[(?:insert\b|placeholder:)[^]\n]*\](?!\().*$", "", s)
     s = re.sub(r"(?i)\[(?:first name|name|your name|your name / company)\](?!\()", "", s)
-    return s
+    return public_prose(s)
 
 
 # Preserve ordinary English ("in due course", "course of action") and
@@ -143,11 +162,13 @@ _LESSON_TITLE = re.compile(r"(?im)\b(?:course\s+)?(?:lesson|module)(?:\s+#?\d+)?
 
 
 def _legacy_labels(s):
+    s = public_prose(s)
     # Saved subtitles can be inside italic Markdown, where the closing
     # underscore counts as a word character to a regex.
     s = re.sub(r"(?im)^_?[^_\n]{0,110}· built by MBang AI(?: on the (?:offer|programme)['’]s method)?[._ ]*$", "", s)
     s = re.sub(r"(?i)house rule \(ours, not from his sops?\)", "Built-in quality check", s)
     s = re.sub(r"(?i)\btemplate (?:draft|copy)\b", "first draft", s)
+    s = re.sub(r"(?i)\btemplates?\b", lambda m: "examples" if m[0].endswith("s") else "example", s)
     s = re.sub(r"(?i)\s*on the (?:offer|programme)['’]s method(?![a-z0-9])", "", s)
     s = re.sub(r"(?i)\b[a-z\d]{10}:\d+-\d+(?:, \d+-\d+)?\b", "", s)
     return re.sub(r"(?i)\b(?:go\s*high\s*level|highlevel|ghl)\b", "CRM", s)
@@ -349,6 +370,16 @@ def clean_draft(value, evidence="", *, video=False):
         return [clean_draft(v, evidence, video=video) for v in value]
     if not isinstance(value,str): return value
     text = ready_copy(scrub(value))
+    if re.search(r"(?i)\b(?:no|without|avoid|exclude|omit)\s+(?:a |any )?guarantees?\b", evidence or ""):
+        text = re.sub(r"(?i)(?:_\(add |Before sending, add )your actual guarantee terms, or remove it(?:\)_|\.)", "", text)
+    # A named client is a proper noun. Don't introduce it with a generic article.
+    from . import output_guard
+    brand = str((output_guard.PROFILE.get() or {}).get("business_name") or "").strip()
+    if brand and len(brand) >= 3:
+        names = {brand, brand.removeprefix("DEMO ")}
+        for name in sorted(names, key=len, reverse=True):
+            if name:
+                text = re.sub(r"\b(in|for|at|with) an? " + re.escape(name) + r"(?!\w)", lambda m: m[1] + " " + brand, text)
     text = re.sub(r"(?i)\b(?:(?:the|this|your|our|my)\s+(?:(?:online|video)\s+)?course\b(?!/|\s+(?:of|correction)\b)"
                   r"|course\s+(?:materials?|lessons?|modules?|content|curriculum|platform|author)\b)", "the material", text)
     if video:

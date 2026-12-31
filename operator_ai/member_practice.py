@@ -130,9 +130,13 @@ def start_text(p, objection):
 
 
 @router.get("/api/practice/roleplay")
-def roleplay(u=Depends(R("practice"))):
+def roleplay(u=Depends(R("practice")), for_client: str = ""):
     """B9: what the role-play page needs. Starting one posts start_text to the member's own AI chat thread (same chat path and price)."""
-    p, objs = objections_for(u)
+    from . import member_context
+    try:
+        with member_context.for_saved_client(u, for_client or None):
+            p, objs = objections_for(u)
+    except LookupError: raise HTTPException(404, "Choose an active client.") from None
     missing = [k for k in ("offer", "avatar", "price") if not str(p.get(k) or "").strip()]
     return {"offer": str(p.get("offer") or ""), "who": str(p.get("avatar") or p.get("niche") or ""), "price": _price(p),
             "objections": [{**o, "start": start_text(p, o["text"])} for o in objs], "missing": missing,

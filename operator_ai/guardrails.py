@@ -24,7 +24,10 @@ PRICING = [
 ]
 _METRIC = r"(?:qualified |booked |new |monthly |paying )?(?:bookings?|sales|calls?|leads?|clients?|customers?|revenue|profit|income|conversions?|CPL|CPA|CAC|ROAS|cost per (?:lead|sale|acquisition))"
 _PERCENT = r"\d+(?:[.,]\d+)?\s*(?:%|per\s*cent)"
+_MULTIPLE = r"\d+(?:\.\d+)?(?:\s*[-–—]\s*\d+(?:\.\d+)?)?\s*[x×]"
 LIFT = re.compile(
+    rf"\b(?:returns?|generates?|delivers?|yields?)\s+(?:a\s+)?{_MULTIPLE}(?!\w)|"
+    rf"\b{_MULTIPLE}\s+(?:(?:in|on)\s+)?(?:\w+\s+){{0,3}}(?:revenue|return|ROI|profit)\b|"
     rf"\b(?:{_PERCENT}\s+(?:more|fewer|less|higher|lower|increase in|decrease in)"
     r"|(?:\d+(?:\.\d+)?\s*(?:x|×|times)|twice)(?:\s+(?:as many|as much|more))?"
     rf"|double[ds]?|triple[ds]?|quadruple[ds]?|half)\s+(?:(?:my|our|their|the|your)\s+)?{_METRIC}\b"
@@ -32,7 +35,7 @@ LIFT = re.compile(
 ROI_PROMISE = re.compile(
     r"\b(?:returns?\s+(?:(?:will|can)\s+)?covers?\s+(?:your|the|our|its)\s+(?:fee|cost|investment)"
     r"|pays? for itself (?:in|within|by)|recoup (?:your|the) investment|or (?:we|you) (?:do not|don['’]?t|won['’]?t) (?:take (?:the|a) client|pay)"
-    r"|work for free until|only pay (?:if|when))\b", re.I)
+    r"|(?:work|working|keep working) for free (?:until|if|unless|should)|only pay (?:if|when))\b", re.I)
 CLAIMS = [
     (LIFT.pattern, "performance claim"),
     (ROI_PROMISE.pattern, "implied guarantee"),
@@ -520,12 +523,24 @@ INVENTED = re.compile(r"(?:\b(?:last|this|past)\s+(?:month|week|year|quarter)\b|
 # FINAL A3 (18 Nov live test): AI-suggested copy promised a result by a deadline ("5+ online clients in 12 weeks", "first 10k in 30 days").
 _NWORD = r"(?:\d[\d,]*(?:\s*[-–—]\s*\d[\d,]*)?\+?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|fifty|a\s+hundred)"
 RESULT_DEADLINE = re.compile(
+    r"\b(?:pain[- ]free(?:\s+\w+){0,4}|eliminate (?:your )?pain|full recovery|recover fully|cure \w+)"
+    r"\s+(?:in|within)\s+(?:just )?" + _NWORD + r"\s+(?:days?|weeks?|months?)\b|"
     r"(?<!never promise )(?<!not )(?<!no )(?<!don't promise )"
     r"\b(?:your\s+first\s+)?(?:[£$€]\s?\d[\d,.]*\s?[kKmM]?\+?|" + _NWORD + r"(?:\s+(?:new|online|paying|more|high[\s-]ticket|booked|extra))*\s+"
     r"(?:clients?|customers?|sales|patients|students|members|bookings?|leads?|calls|sign-?ups?|deals))"
     r"\s+(?:in|within|by(?:\s+the\s+end\s+of)?|over)\s+(?:just\s+|only\s+|the\s+next\s+)?" + _NWORD + r"\s+(?:days?|weeks?|months?)\b"
     r"|\byour\s+first\s+[£$€]\s?\d[\d,.]*\s?[kKmM]?\b", re.I)
 RESULT_DEADLINE_PLACEHOLDER = "[a result you can prove]"
+def measured_ratio(claim, evidence):
+    """Compare a named measurement, never grant permission for an unrelated multiplier."""
+    m = re.fullmatch(r"(?i)(\d+(?:\.\d+)?)\s*[x×]\s+(ROAS|ROI)", claim.strip())
+    if not m: return False
+    ratio = rf"(?<![\d.]){re.escape(m[1])}\s*[x×](?!\w)"
+    label = rf"\b{m[2]}\b"
+    gap = r"[\s*:|=,–—-]*(?:(?:of|was|is|at)\s+)?"
+    return bool(re.search(f"{ratio}{gap}{label}|{label}{gap}{ratio}", evidence or "", re.I))
+
+
 def strip_result_promises(text, grounded=""):
     """FINAL A3: a promised result by a deadline in suggested copy (headline, hook, title) becomes a placeholder the member fills
     with a real, provable result. Advice ABOUT the rule ('never promise 5 clients in 30 days') is left alone."""
@@ -533,7 +548,9 @@ def strip_result_promises(text, grounded=""):
         return " ".join(s.casefold().split())
     known = {normalise(m[0]) for m in RESULT_DEADLINE.finditer(grounded or "")}
     text = ROI_PROMISE.sub(RESULT_DEADLINE_PLACEHOLDER, text or "")
-    text = LIFT.sub(lambda m: m[0] if normalise(m[0]) in normalise(grounded or "") else RESULT_DEADLINE_PLACEHOLDER, text)
+    from . import claim_check
+    evidence = (grounded or "") + "\n" + claim_check.WORKED.get()
+    text = LIFT.sub(lambda m: m[0] if measured_ratio(m[0], evidence) or normalise(m[0]) in normalise(grounded or "") else RESULT_DEADLINE_PLACEHOLDER, text)
     return RESULT_DEADLINE.sub(lambda m: m[0] if normalise(m[0]) in known else RESULT_DEADLINE_PLACEHOLDER, text)
 
 def strip_invented_results(text, grounded=""):

@@ -37,6 +37,15 @@ const tidySeparators = (s: string) => s
 export const checkLabels = (labels: string[]) => [...new Set(labels.filter(Boolean).map(label =>
   /house rule|sops?\b|lesson|module|transcript|course|programme/i.test(label) ? "Built-in quality check" : neutral(label)).filter(Boolean))];
 export const dropInternal = (s: string) => tidySeparators(s
+  .replace(/^[ \t]*(?:[-*][ \t]*["“]?[ \t]*(?:\.{3}|…)|(?:[-*]\s*)?["“]?\d+[.)]\s*\[\d+:\d\d)[^\n]*/gm, "")
+  .replace(/\[\s*\d{1,2}:\d{2}(?::\d{2})?(?:\s*[-–—]\s*\d{1,2}:\d{2}(?::\d{2})?)?\s*\]/g, "")
+  .replace(/\buse verified details[.!]?/gi, "")
+  .replace(/\[a result you can prove\]/gi, "a clearer path to your goal")
+  .replace(/\[Open the preview\]\(your website\)/gi, "")
+  .replace(/^([ \t]*(?:[-*] )?[^*\n]{1,55}:)\*\*(?=\s)/gm, "$1")
+  .replace(/\b(?:hi|hello|hey)\s+\[[^\]\n]{0,60}name\]\s*[,!.]?\s*/gi, "")
+  .replace(/[ \t]*\b(?:from|in|at|near|around)\s+(?:_\(add (?:your |the )?(?:city|company|location|name)\)_|\[your (?:city|company|location|name)\])/gi, "")
+  .replace(/\b(?:it['’]s|this is|i['’]m)\s*(?:(?:_\(add your name\)_|\[your name\])\s*)?(?:from\s*)?[.!]/gi, "")
   .replace(/\b[a-z\d]{10}:\d+-\d+(?:, \d+-\d+)?\b/gi, "")
   .replace(/\s*on the offer['’]s method(?![a-z0-9])/gi, "")
   .replace(/\btemplate (?:draft|copy)\b/gi, "first draft")
@@ -64,6 +73,7 @@ const KEEP: [RegExp, string][] = [[/\bMBang AI(?![A-Za-z0-9])/g, "\u0001A\u0001"
 // A verified link retains its destination. Only its visible label and body
 // copy are rewritten, including when the response came from a saved chat.
 export const visibleLabel = (s: string) => s
+  .replace(/\btemplate(s?)\b/gi, "example$1")
   .replace(/\b(?:course\s+)?(?:lesson|module)(?:\s+#?\d+)?\s*[:–—]\s*[^|\n.!?]{1,120}/gi, "training")
   .replace(/(?<!\/)(?<!\b(?:due|of|on|off|golf|main|crash) )\bcourse\b(?!\/|\s+(?:of|correction)\b)/gi, "training")
   .replace(/\bprogramme(s?)\b/gi, "offer$1")

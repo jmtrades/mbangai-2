@@ -32,8 +32,14 @@ def hello(u=Depends(R("mbang"))):
             "profile": keep, "owner_tools": u["role"] == "owner" and not agent.client()}
 
 @router.get("/api/mbang/agent/threads")
-def threads_list(client_id: str = "", q: str = "", project: str = "", show_test: int = 0, u=Depends(R("mbang"))):
-    return {"items": agent.list_threads(u, client_id=client_id or None, q=q, project=project or None, show_test=bool(show_test))}   # G34: test chats hidden unless asked
+def threads_list(client_id: str = "", q: str = "", project: str = "", show_test: int = 0, u=Depends(R("mbang")), offset: int = 0, limit: int = 0):
+    # Apply paging only after ownership, hidden samples and client scope.
+    rows = agent.list_threads(u, client_id=client_id or None, q=q, project=project or None, show_test=bool(show_test))
+    if q and limit > 0:
+        start = max(0, offset)
+        end = start + min(limit, 200)
+        return {"items": rows[start:end], "next_offset": end if end < len(rows) else None}
+    return {"items": rows}   # G34: test chats hidden unless asked
 
 @router.post("/api/mbang/agent/threads")
 def threads_new(request: Request, p: dict = Body(default={}), u=Depends(R("mbang"))):
@@ -173,6 +179,7 @@ async def _tail_saved(tid, mid, request, i, _nl, _nlt, net, member=True):
         evs = meta.get("events") or []
         out = []
         for e in evs[i:]:
+            if e.get("t") == "done": continue  # final_text must precede the single terminal event
             e = _nl(e)
             if e is not None: out.append(f"data: {net(json.dumps(e, default=str))}\n\n")
         i = max(i, len(evs))
@@ -241,6 +248,7 @@ async def message_stream(tid: int, mid: int, request: Request, after: int = 0, u
                         return
                     if m:
                         for e in (m["meta"].get("events") or [])[i:]:
+                            if e.get("t") == "done": continue
                             e = _nl(e)
                             if e is not None: yield f"data: {net(json.dumps(e, default=str))}\n\n"
                         event = {"t":"final_text", "text":m["text"], "verbatim_spans":m["meta"].get("verbatim_spans", [])}
@@ -255,7 +263,7 @@ async def message_stream(tid: int, mid: int, request: Request, after: int = 0, u
                         if e is not None: out.append(f"data: {net(json.dumps({**e, 'i': i}, default=str))}\n\n")
                         i += 1
                     yield "".join(out)
-                if lv.done and i >= len(lv.events): return
+                if lv.done and not getattr(lv, "finishing", False) and i >= len(lv.events): return
                 if await request.is_disconnected(): return
                 idle = 0 if evs else idle + 1
                 if idle and idle % 50 == 0: yield ": ping\n\n"

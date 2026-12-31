@@ -2,6 +2,7 @@
    Role-play runs in the member's own AI chat thread (the same chat path and price as any chat message; agent_roleplay keeps the AI in
    the prospect's role). Drills, feedback on your own copy, rehearsal scoring and opener checks are rules only: no AI, no credits. */
 import * as React from "react";
+import { ClientScope, useClientScope } from "@/components/ClientScope";
 import { api, newClientId, type Me } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
 import { creditsChanged } from "@/lib/credits";
@@ -26,12 +27,13 @@ export default function Practice({ me }: { me: Me; go: (k: string) => void }) {
     const want = new URLSearchParams(location.hash.split("?")[1] ?? "").get("tab");
     return (TABS.find(([k]) => k === want)?.[0] ?? "roleplay") as Tab;
   });
+  const scope = useClientScope();
   void me;
   return (
     <>
       <PageHeader eyebrow="Private to you" title="Practice calls" subtitle="Practise your objections and scripts on your own offer. Role-play uses the AI in your own chat; drills, feedback, rehearsal and opener checks are free rules-based checks. Nothing here is sent to anyone." actions={<Demo />} />
       <Tabs className="mb-6 max-w-full" value={tab} onChange={setTab} items={TABS} />
-      {tab === "roleplay" && <Roleplay />}
+      {tab === "roleplay" && <><ClientScope {...scope} /><Roleplay key={scope.client} client={scope.client} /></>}
       {tab === "drills" && <Drills />}
       {tab === "feedback" && <Feedback />}
       {tab === "rehearsal" && <Rehearsal />}
@@ -45,8 +47,8 @@ interface Obj { text: string; source: string; start: string }
 interface RP { offer: string; who: string; price: string; objections: Obj[]; missing: string[]; note: string | null; rules: string[]; how: string }
 interface Msg { id: number; role: "user" | "assistant"; text: string; meta: { status?: string } }
 
-function Roleplay() {
-  const d = useAsync(() => api<RP>("/api/practice/roleplay"), []);
+function Roleplay({ client }: { client: string }) {
+  const d = useAsync(() => api<RP>("/api/practice/roleplay?for_client=" + encodeURIComponent(client)), [client]);
   const [pick, setPick] = React.useState(0);
   const [tid, setTid] = React.useState<number | null>(null);
   const [msgs, setMsgs] = React.useState<Msg[]>([]);
@@ -71,7 +73,7 @@ function Roleplay() {
     const o = d.data?.objections[pick]; if (!o) return;
     setErr(undefined); setBusy(true); setMsgs([{ id: -1, role: "user", text: o.start, meta: {} }]); setActive(o.text);
     try {
-      const r = await api<{ id: number; message_id: number }>(`${A}/threads`, { text: o.start, client_id: newClientId() });
+      const r = await api<{ id: number; message_id: number }>(`${A}/threads`, { text: o.start, for_client: client || null, client_id: newClientId() });
       setTid(r.id); follow(r.id, r.message_id);
     } catch (e) { setErr(e); setBusy(false); }
   };

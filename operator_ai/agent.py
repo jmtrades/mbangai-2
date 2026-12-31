@@ -160,7 +160,8 @@ def safe(text):
     its source pointers removed and any banned fragment in it softened away (chat never shows a fill-in). Sentences the scrubs rewrote
     in place (fake urgency, plain terms, fake targets) are compared on their protected clauses, not their words, so they stay rewritten."""
     from .member_face import no_source_line
-    text = drop_story_placeholders(no_source_line(text))
+    from .member_face import public_prose
+    text = drop_story_placeholders(no_source_line(public_prose(text)))
     from . import copy_repair as _cprs
     text = _cprs.dm_lines(text)   # before the scrubs: a dropped sentence never takes the next DM's label with it
     mark = _cprs.dm_mark(text)
@@ -198,7 +199,7 @@ def safe(text):
     if not own_copy and re.search(r"(?i)\b(?:programmes?|cold video pitch)\b",t):
         from .member_face import scrub as clean_product
         t = clean_product(t)
-    return _member_fill(_no_sop(_no_stack_trace(t)))
+    return public_prose(_member_fill(_no_sop(_no_stack_trace(t))))
 
 # 15 Dec next round: a model answer that carried a stack trace ('File "/app/x.py", line 1, in <module> KeyError: ...') was shown as it came.
 # A trace is never part of an answer; it stays only when the member pasted one themselves (they are asking about it).
@@ -578,6 +579,9 @@ class Turn:
         elif status != "running": self.end_status = status
         self.last_save = time.time()
         evs = [e for e in self.events if e.get("t") != "delta"]
+        # Persist the terminal event for history without making it observable on the live bus yet.
+        if getattr(self, "finishing", False) and (not evs or evs[-1].get("t") != "done"):
+            evs.append(self.terminal)
         db.x("UPDATE messages SET text=?, meta=? WHERE id=?", (self.text[:20000], json.dumps({"agent": 1, "status": status, "events": evs, "chat_client": getattr(self, "chat_client", None),
              **({"verbatim_spans": member_data_guard.image_spans(self.text[:20000], self._image_lines)} if getattr(self, "_image_lines", None) else {}),
              **({"product_brief": self.product_brief} if getattr(self, "product_brief", None) else {}),
@@ -807,6 +811,10 @@ class Turn:
         self.text = chat_capture.honest(self.text,self)
         lead = getattr(self, "lead", "")
         if lead and status == "done" and not (self.text or "").startswith(lead[:60]): self.text = lead + "\n\n" + (self.text or "").strip()   # a step replaced the reply
+        if lead and self.text.startswith(lead):
+            tail = self.text[len(lead):].lstrip()
+            tail = re.sub(r"(?i)^(?:hi[!, ]+)?(?:i['’]m|i am|this is)\s+mbang ai\b[^.!?\n]*[.!?]?\s*", "", tail)
+            self.text = (lead + "\n\n" + tail).rstrip()
         _ge = guard_events
         def run(name, fn, **k): self.text = _ge.run_guard(name, fn, self.text, **k)   # A2: a crash is logged, recorded and never silent
         events, own = (getattr(self, "events", None) or []), getattr(self, "user_text", "") or ""
@@ -955,6 +963,10 @@ class Turn:
                 def _named_pages(t):
                     from . import page_ask as _pgs; return _pgs.complete(t, self)
                 run("requested_pages", _named_pages, reason="page_left_out")
+            if getattr(self, "counted_sections", None):
+                # Re-count what survived the safeguards, not the writer's raw draft.
+                from . import request_scope
+                run("counted_sections", lambda t: request_scope.complete_sections(t, self.counted_sections))
             def _whole(t):   # B5: checked on what is left after every other check, so a piece a check took out counts as missing too
                 from . import completeness as _cpl, turn_evidence as _tev
                 shown = any(isinstance(e, dict) and e.get("t") in ("card", "deliverable", "edit", "offer_build") for e in events)
@@ -1009,7 +1021,7 @@ class Turn:
         if getattr(self, "roleplay_score", False):
             from .quoted_text import balanced
             self.text = balanced(self.text)
-        self.text = restore_images(self.text)
+        self.text = restore_images(_mf6.public_prose(self.text))
         spans = member_data_guard.image_spans(self.text)
         if self.text != start or spans:
             self.stream_fixups = getattr(self, "stream_fixups", 0) + 1
@@ -1047,11 +1059,20 @@ class Turn:
             extra += float(box.get("side") or 0)            # P0-03: renders this turn started are on its receipt now; reconcile_turn corrects it at the end
             extra += float(self.__dict__.get("receipt_delta") or 0)   # a render that finished (or failed) before this turn did
             if extra: self.cost_credits = round(float(self.__dict__.get("cost_credits") or 0) + extra, 2)
-        self.emit({"t": "done", "ms": int((time.time() - self.t0) * 1000), "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "status": status,
-                   **({"credits": self.cost_credits} if self.__dict__.get("cost_credits") else {})}, save=False)
         proof = getattr(self, "evidence", None)
         guard_events.flush(final=proof is not None and turn_evidence.CURRENT.get() is proof, proof=proof)   # before the reply reads as finished: its guard rows are there for whoever looks next
-        self.done = True; self.done_at = time.time(); self.persist(status)
+        self.terminal = {"t": "done", "ms": int((time.time() - self.t0) * 1000),
+                         "first_ms": getattr(self, "first_ms", None), "status": status, "at": len(self.text)}
+        if not _member_facing(self.user): self.terminal["sources"] = self.n_sources()
+        if self.__dict__.get("cost_credits"): self.terminal["credits"] = self.cost_credits
+        self.finishing = True
+        try:
+            self.done = True
+            self.done_at = time.time()
+            self.persist(status)
+            self.emit(self.terminal, save=False)
+        finally:
+            self.finishing = False
         try:
             from . import agent_schedules
             if getattr(self, "tid", None) and getattr(self, "mid", None):
@@ -4267,7 +4288,11 @@ def t_edit(turn, sid, c, user):
             turn.say("That change would have added an income figure the piece can't back up, so I left it as it was. Tell me what to change and I'll keep it to your real details.")
             return {"tool": "edit", "blocked": "income_claim", "final": True}
     except Exception: traceback.print_exc()
-    changes = [{"before": safe(ch["before"]), "after": safe(ch["after"])} for ch in changes]
+    def excerpt(value):
+        plain = re.sub(r"(?m)^#{1,6}\s*", "", safe(value)).strip()
+        if len(plain) > 180: return plain[:180].rsplit(" ", 1)[0] + "…"
+        return plain
+    changes = [{"before": excerpt(ch["before"]), "after": excerpt(ch["after"])} for ch in changes]
     new = _clean_keep_refs(new, d["skill"])
     _vt = d["title"]
     if d.get("skill") == "webinar":
@@ -5404,6 +5429,9 @@ def _run_turn(tid, mid, user, text):
             from . import chat_capture as facts
             cid = member_context.FOR_CLIENT.get()
             from . import chat_guards
+            if advice := _th.stated_strategy(text):
+                turn.say(advice, pace=False)
+                return turn.finish()
             proof_route = chat_guards.testimonial_router(text,tid,user)
             if proof_route:
                 chat_guards.t_no_fake_testimonial(turn,1,proof_route[0]["calls"][0],user)
@@ -5539,7 +5567,8 @@ def _run_turn(tid, mid, user, text):
             from . import thread_followups as _tf, agent_methodlab as _lab_router
             prior = _prior_turns(tid, 2) if tid else []
             last = prior[-1] if prior and prior[-1]["role"]=="assistant" else None
-            if _tf.inline_edit(raw, last) or (not request_scope.purpose(raw) and _lab_router.custom_request(raw) and re.search(r"(?i)\b(?:loom|outreach|dm|dms|openers?|hooks?)\b", raw)):
+            from . import job_noun as _jn
+            if _jn.counted_pieces(raw) or _tf.inline_edit(raw, last) or (not request_scope.purpose(raw) and _lab_router.custom_request(raw) and re.search(r"(?i)\b(?:loom|outreach|dm|dms|openers?|hooks?)\b", raw)):
                 request_scope.answer(turn,"inline copy",user)
                 return turn.finish()
         task = request_scope.purpose(text if getattr(turn, "corrected", False) else raw)

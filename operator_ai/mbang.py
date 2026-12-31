@@ -301,7 +301,7 @@ def _profile_text(subject):
 
 def _context(subject):
     from . import member_context as _mc   # P9 #13: the one member-context contract (profile + standing rules)
-    if _mc.offer_scope.CURRENT.get():
+    if _mc.offer_scope.CURRENT.get() or _mc.build_brief():
         return _mc.get(subject, "chat")["block"]
     if _mc.FOR_CLIENT.get():   # P9 #15: building for one of the member's clients: the CLIENT's facts, the member only as the provider
         try:
@@ -465,7 +465,7 @@ def _extra_base(skill, request):
         return positioning.guidance(skill["key"])
     return ""
 
-INCOME = re.compile(r"\b(?:make|making|made|earn|earning)\s+(?:you\s+)?[$£€]\s?\d|\b(?:\d+|six|seven)[\s-]?figures?\b|\bfrom\s+[$£€]\s?\d[\d,.]*k?\s+to\s+[$£€]\s?\d|\b(?:went|grew|scaled|took|got)\b[^.\n]{0,40}\bto\s+[$£€]\s?\d[\d,.]*k?\s*(?:/|per|a|an)\s*(?:mo|month|year|week)\b", re.I)   # guardrails "income claim" (incl. before/after revenue jumps)
+INCOME = re.compile(r"\b(?:make|making|made|earn|earning)\s+(?:you\s+)?[$£€]\s?\d|\b(?:\d+|six|seven)[\s-]?figures?\b|\bfrom\s+[$£€]\s?\d[\d,.]*k?\s+to\s+[$£€]\s?\d|\b(?:went|grew|scaled|took|got)\b[^.\n]{0,40}\bto\s+[$£€]\s?\d[\d,.]*k?\s*(?:/|per|a|an)\s*(?:month|mo|year|week)\b", re.I)   # guardrails "income claim" (incl. before/after revenue jumps)
 LASTCH = re.compile(r"\blast\s+chance\b", re.I)
 URGE = re.compile(r"[ \t]*[–—-]?[ \t]*(?:\b(?:with|just|only)\s+)?(?:\b\d+\s+)?(?:(?:spots?|seats?|places?|space)\s+(?:are|is)\s+(?:limited|filling(?:\s+up)?(?:\s+fast)?|running out)|only\s+\d+\s+(?:spots?|seats?|places?)(?:\s+left)?|limited\s+(?:spots?|seats?|places?|time|availability|spaces?)|(?:spots?|seats?|places?)\s+(?:are\s+)?(?:limited|fill(?:ing|s)?|run(?:ning)?\s+out|go(?:ing)?\s+fast)|before\s+(?:the\s+)?(?:spots?|seats?|places?)\s+(?:fill|run|go|sell)|(?:spots?|seats?|places?)\s+left|while\s+(?:spots?|seats?|stocks?|places?)\s+last|filling\s+(?:up\s+)?fast|limited\s+(?:intake|numbers|cohort|enrol?ments?|availability)|(?:spots?|seats?|places?)\s+(?:are\s+|now\s+)?open\s+for\s+(?:the\s+)?(?:next|this|our)\s+(?:group|cohort|intake|round|batch)|(?:doors?|offer|cart)\s+closes?\s+(?:tonight|soon|forever)|ends\s+tonight)(?:[^.!\n'’\"”]|['’](?=\w))*(?:[.!](?=\s|$))?", re.I)   # fix6 t214: stops at a closing quote, so "…starts [date] – only 8 places left.' Then post it" keeps its quote and the rest
 GONE = re.compile(r"\s+before\s+(?:they(?:'|’)re|they\s+are|it(?:'|’)s|it\s+is|they)\s+(?:all\s+)?(?:gone|sold\s+out|taken)\b", re.I)   # fix6: 'grab your spot before they're gone'
@@ -759,7 +759,7 @@ def _scrub_claims(t):
                 keep.append(sentence)
         if keep: out.append(lead + " ".join(keep))
     return "\n".join(out)
-PROMISE = re.compile(r"(?:guarantee[sd]?|you will (?:make|earn)|(?:make|earn|hit|reach|generate|add)\s+[£$€]\s?\d[\d,.]*k?(?:\s*(?:/|per|a)\s*(?:mo|month|year|week))?)", re.I)
+PROMISE = re.compile(r"(?:guarantee[sd]?|you will (?:make|earn)|(?:make|earn|hit|reach|generate|add)\s+[£$€]\s?\d[\d,.]*k?(?:\s*(?:/|per|a)\s*(?:month|mo|year|week)\b)?)", re.I)
 
 AD_GUAR = re.compile(r"money[- ]back|guarantee|or your money|risk[- ]free|refund", re.I)
 # fix5q: the Meta button matches what the ad text asks for ("Book a free call." -> Book Now, not Learn More).
@@ -804,7 +804,7 @@ def _align_ads(t):
 def _ad_safe(t, allow_guarantee=False):
     """Ad TEXT passes the same claims filter as the rendered ad images (inhouse_ad._CLAIMS + the guarantee words): money amounts, income per
     month, testimonials, 'results in N days', seat scarcity, and money-back / risk-free / refund promises the business never made. Offending
-    sentences are dropped; a labelled line ('**Hook:** ...') keeps its label with a fill-in note; table cells are blanked to a note."""
+    sentences and their empty labels are dropped, while table columns are preserved."""
     from .inhouse_ad import _CLAIMS, offer_price
     from . import story_guard as _sg, guardrails, output_guard, told_numbers
     price = (output_guard.PROFILE.get() or {}).get("price")
@@ -814,16 +814,14 @@ def _ad_safe(t, allow_guarantee=False):
         return (any(income or not offer_price(m, price) for m in _CLAIMS.finditer(x))
                 or guardrails.LIFT.search(x) or guardrails.ROI_PROMISE.search(x)
                 or (not allow_guarantee and AD_GUAR.search(x)))
-    note = "Use verified details."
     out = []
     for line in (t or "").split("\n"):
         if not line.strip() or line.lstrip().startswith("#") or not bad(line): out.append(line); continue
         if line.lstrip().startswith("|"):
-            out.append("|".join(f" {note} " if bad(c) else c for c in line.split("|"))); continue
+            out.append("|".join(" " if bad(c) else c for c in line.split("|"))); continue
         lead = re.match(r"\s*(?:[-*]|\d+[.)])?\s*(?:\*\*[^*]{1,40}:\*\*\s*)?", line).group(0); body = line[len(lead):]
         keep = [x for x in _sentences(body) if not bad(x)]
         if keep: out.append(lead + " ".join(keep))
-        elif "**" in lead: out.append(lead + note)
     return "\n".join(out)
 
 _HR = re.compile(r"^\s*(?:-{3,}|\*{3,}|_{3,})\s*$")
@@ -862,7 +860,16 @@ def _clean(text, ev, allow_refs=True, ads=False, allow_guarantee=False):
     """Deliverable text clean-up (_clean_core), then the Package 03 meaning guard: _scrub_claims / _deproof / _deoutcome drop sentences,
     so any negation, opt-out, condition, number, budget, duration or retention clause they removed is put back with only its source
     pointers gone (a banned fragment inside it becomes a [rewrite: ...] placeholder instead of vanishing)."""
-    t = _clean_core(text, ev, allow_refs, ads, allow_guarantee)
+    from .member_face import public_prose
+    text = public_prose(text)
+    # Grounding passages are not member copy, even when the writer removed their timestamp.
+    if ev and ('"' in text or "“" in text):
+        quotes = [" ".join(str(x.get("quote") or "").split()).casefold() for x in ev if isinstance(x, dict)]
+        def pasted(line):
+            m = re.match(r'^\s*[-*]\s*["“](.{36,}?)["”]?(?:\s*\[\w+\])?\s*$', line)
+            return m and any(" ".join(m[1].split()).casefold() in q for q in quotes)
+        text = "\n".join(line for line in text.splitlines() if not pasted(line))
+    t = public_prose(_clean_core(text, ev, allow_refs, ads, allow_guarantee))
     if ads: return ad_guard(text, t, allow_guarantee)
     try:
         from . import meaning_guard
@@ -887,19 +894,16 @@ def ad_guard(original, cleaned, allow_guarantee=False):
             promise = lambda p: AD_GUAR.search(p) and not re.search(r"\b(?:no|non|not|never)[- ]\w*\s*refund|non-refundable", p, re.I)   # 'no refunds after 14 days' is a restriction
             return bool(keep) and (allow_guarantee or not all(promise(p) for p in keep))
         _GW = re.compile(r"money[- ]back|guarantee|risk[- ]free", re.I)
-        def hold_claims(x):   # a restored sentence: each comma part that carries a claim the ad policy cuts becomes one fill-in note
-            note = "Use verified details."
-            parts = re.split(r"(,\s+)", x)
-            for i in range(0, len(parts), 2):
-                bare = re.sub(r"\[[^\]\n]*\]", "", parts[i])
-                if _CLAIMS.search(bare) or (not allow_guarantee and _GW.search(bare)) or (re.search(r"\[rewrite:", parts[i]) and not ((set(_mg._triggers(bare)[0]) & AD_KEEP) or _AD_PROHIBIT.search(bare))):
-                    lab = re.match(r"\s*(?:[-*]\s+|\d{1,2}[.)]\s+)?(?:\*\*[^*\n]{1,40}:\*\*\s*)?", parts[i]).group(0)   # '**Primary text:**' stays
-                    parts[i] = lab + note + ("." if parts[i].rstrip().endswith(".") else "")
-            out = "".join(parts)
-            # Keep a surviving safety clause as a sentence, without a fill-in
-            # before it. A completely removed line still needs one plain prompt.
-            return re.sub(r"(?:Use verified details\.,\s+)+([a-z])",
-                          lambda m: m[1].upper(), out)
+        def hold_claims(x):
+            # Keep safety clauses, never promote an editing direction to copy.
+            kept = []
+            for part in re.split(r",\s+", x):
+                bare = re.sub(r"\[[^\]\n]*\]", "", part)
+                if _CLAIMS.search(bare) or (not allow_guarantee and _GW.search(bare)): continue
+                if "[rewrite:" in part and not ((set(_mg._triggers(bare)[0]) & AD_KEEP) or _AD_PROHIBIT.search(bare)): continue
+                if bare.strip(): kept.append(bare.strip())
+            out = ", ".join(kept)
+            return out[:1].upper() + out[1:]
         out = _mg.preserve_final(original or "", cleaned or "", hold=True, rescrub=hold_claims, only=only)
         return honour(out)
     except Exception:
@@ -951,7 +955,7 @@ def write(skill, request, ev, ctx_line, r=None, pbx=""):
             _lock = _cm.lock_line(_cm.requested(clean_request(request)), first=PART_CHUNK)   # P0-4: the first call writes parts 1..4 only
             from . import member_method
             guidance = member_method.writer_notes(skill["key"], request)
-            out, secs = member_method.writer_chat(guidance, _prompt(skill, _extra(skill, request) + _fit + (pbx or "") + _facts + _lock), f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: omit missing information'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}",
+            out, secs = member_method.writer_chat(guidance, _prompt(skill, _extra(skill, request) + _fit + (pbx or "") + _facts + _lock), f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: omit missing information'}\n\nSOURCES (background only, never quote or append extracts):\n{tools.fmt_evidence(ev, 700)}",
                                  json_mode=True, max_tokens=2600, temperature=0.4)
             if r is not None: r.llm_used.append(f"mbang:{skill['key']}")
             return out, True
@@ -1618,7 +1622,7 @@ def _build_real(text, user, results, ids, r):
             if kind: target = ("site", kind, did, (d, md)); break
     if not target: return []
     what, kind, did, doc = target
-    r.trace["plan"].append({"step": "Build the real pages and put them live (download pack optional)", "status": "doing"}); r._save()
+    r.trace["plan"].append({"step": "Build your private draft preview pages (download pack optional)", "status": "doing"}); r._save()
     idx = len(r.trace["plan"]) - 1
     try:
         if what == "tool":

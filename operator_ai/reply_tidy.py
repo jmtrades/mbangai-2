@@ -46,7 +46,10 @@ def tidy(text, brackets=True):
     out = _HALF_RANGE.sub(" up to ", out)
     out = _COLON_GLUE.sub(": ", out)
     out = _EMPTY_BRACKETS.sub("", out)
-    if brackets: out = _BRACKET.sub(_slot, out)
+    if brackets:
+        from .signoff import clean_slots
+        out = _BRACKET.sub(_slot, clean_slots(out))
+    out = re.sub(r"(?m)^([ \t]*(?:[-*] )?[^*\n]{1,55}:)\*\*(?=\s)", r"\1", out)
     out = re.sub(r"[ \t]{2,}", " ", out)
     out = re.sub(r"[ \t]+([.,!?;:])(?=\s|$)", r"\1", out)
     return out
