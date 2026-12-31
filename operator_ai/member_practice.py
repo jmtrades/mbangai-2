@@ -110,8 +110,11 @@ def objections_for(user, limit=8):
     from . import member_context, content_engine
     p = member_context.profile(user["username"]) or {}
     own = [x.strip(" -*•\"'") for x in re.split(r"[\n;]|,(?=\s*[A-Z\"'])", str(p.get("objections") or "")) if len(x.strip(" -*•\"'")) > 3]
-    try: rec = content_engine.collect_objections(user, extra=[{"text": o, "source": "your profile"} for o in own], limit=limit)
-    except Exception: rec = [{"text": o, "source": "your profile"} for o in own][:limit]
+    # The workspace tracker and call history are not scoped by client.
+    rec = [{"text": o, "source": "your profile"} for o in own][:limit]
+    if not member_context.FOR_CLIENT.get():
+        try: rec = content_engine.collect_objections(user, extra=rec, limit=limit)
+        except Exception: pass
     seen = {r["text"].lower() for r in rec}
     from .workers import OBJECTIONS
     for _, o in OBJECTIONS:

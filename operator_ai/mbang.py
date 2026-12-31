@@ -896,14 +896,17 @@ def ad_guard(original, cleaned, allow_guarantee=False):
         _GW = re.compile(r"money[- ]back|guarantee|risk[- ]free", re.I)
         def hold_claims(x):
             # Keep safety clauses, never promote an editing direction to copy.
+            prefix = re.match(r"\s*(?:(?:[-*]|\d+[.)])\s+)?(?:\*\*[^*\n]{1,40}:\*\*\s*)?", x)[0]
             kept = []
-            for part in re.split(r",\s+", x):
-                bare = re.sub(r"\[[^\]\n]*\]", "", part)
+            for part in re.split(r",\s+", x[len(prefix):]):
+                bare = re.sub(r"\[rewrite[^\]\n]*\]", "", part, flags=re.I).strip()
                 if _CLAIMS.search(bare) or (not allow_guarantee and _GW.search(bare)): continue
                 if "[rewrite:" in part and not ((set(_mg._triggers(bare)[0]) & AD_KEEP) or _AD_PROHIBIT.search(bare)): continue
                 if bare.strip(): kept.append(bare.strip())
             out = ", ".join(kept)
-            return out[:1].upper() + out[1:]
+            if not out: return ""
+            if out.startswith("not suitable "): out = "This is " + out
+            return prefix + out[:1].upper() + out[1:]
         out = _mg.preserve_final(original or "", cleaned or "", hold=True, rescrub=hold_claims, only=only)
         return honour(out)
     except Exception:

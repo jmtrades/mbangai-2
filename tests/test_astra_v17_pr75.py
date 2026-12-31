@@ -1,11 +1,12 @@
 """v17 regressions. Only the temporary DEMO database, synthetic briefs and model stubs."""
 import re
+import threading
 
 import pytest
 
 from operator_ai import (agent, brief_doc, claim_check, claim_clean, client_memory, db, export_clean,
                          guardrails, identity_q, job_noun, mbang, member_context, member_face,
-                         member_method, reply_tidy, signoff, sites, vslfunnel)
+                         member_method, reply_tidy, signoff, sites, tools, vslfunnel)
 from operator_ai.roles import core
 from tests.audit596_kit import A, me, model, turn
 from tests.test_astra_v13_p0 import demo  # noqa: F401
@@ -18,6 +19,9 @@ def test_no_extract(stamp):
         result = fn(raw)
         assert "timing" in result and "breakdown" not in result and stamp not in result
         assert stamp not in fn(f"Ask about timing. [{stamp}]")
+    evidence = [{"quote": f"…3. [{stamp}] Private breakdown and source fragment.", "ref": "S1", "quality": "ok"}]
+    assert not tools.fmt_evidence(evidence)
+    assert not tools.extractive("Private breakdown", evidence)
     excerpt = "A long quotation from a retrieved source that should never become the ending of a script."
     assert excerpt not in mbang._clean(f'Ask about timing.\n- "{excerpt}"', [{"quote": excerpt}], False)
 
@@ -33,8 +37,32 @@ def test_ads_script_and_export():
     assert "guarantee terms" not in result and not slots
 
 
+def test_legacy_ad_downloads(demo):
+    from io import BytesIO
+    import subprocess
+    import zipfile
+    from operator_ai import deliverable_export
+
+    user = me(demo)
+    with db.use(db.DEMO_DB):
+        did = mbang.save(user["username"], "ads", "Studio ad", "No guarantee", "Book a studio tour.", [], {}, None, False)
+        # Seed a pre-fix draft so the read path has to clean the original stored text.
+        old = 'Book a studio tour. Use verified details.\n- "…3. [2:15-4:05] Private breakdown.'
+        db.x("UPDATE deliverables SET markdown=? WHERE id=?", (old, did))
+        files = deliverable_export.export(user, {"id": did})["files"]
+    url = f"/api/mbang/deliverables/{did}/"
+    with zipfile.ZipFile(BytesIO(demo.get(url + "docx").content)) as doc:
+        word = doc.read("word/document.xml").decode()
+    pdf_url = next(f["url"] for f in files if f["fmt"] == "PDF")
+    pdf = subprocess.check_output(["pdftotext", "-", "-"], input=demo.get(pdf_url).content).decode()
+    for body in (demo.get(url + "md").text, word, pdf):
+        assert "studio tour" in body
+        assert not re.search(r"verified details|2:15|Private breakdown", body, re.I)
+
+
 def test_done_published_after_save(demo, monkeypatch):
     events = []
+    published = threading.Event()
     persist, emit = agent.Turn.persist, agent.Turn.emit
 
     def saved(self, status=None):
@@ -45,22 +73,31 @@ def test_done_published_after_save(demo, monkeypatch):
     def emitted(self, ev, *args, **kwargs):
         if ev.get("t") == "done":
             events.append(("emitted", self.done))
+            published.set()
         return emit(self, ev, *args, **kwargs)
     monkeypatch.setattr(agent.Turn, "persist", saved)
     monkeypatch.setattr(agent.Turn, "emit", emitted)
     tid, m = turn(demo, "What is your name?")
+    assert published.wait(5)
     assert events[:2] == [("saved", True), ("emitted", True)]
-    assert demo.get(f"{A}/threads/{tid}/messages/{m['id']}").json()["meta"]["status"] == "done"
+    meta = demo.get(f"{A}/threads/{tid}/messages/{m['id']}").json()["meta"]
+    assert meta["status"] == "done"
+    assert [e["t"] for e in meta["events"]].count("done") == 1
 
 
 def test_stated_metrics(demo):
     _, m = turn(demo, "My Meta ads have a 0.2% CTR and £180 CPL on a £500 offer — should I scale budget from £100/day to £500/day right now?")
     assert "scale" in m["text"] and "0.2%" in m["text"] and "No," in m["text"]
+    assert "36%" in m["text"]
     assert "connected" not in m["text"] and "no record" not in m["text"]
 
 
-def test_case_studies_are_not_page_commands(demo):
-    _, m = turn(demo, "Give me 3 real case studies of MBang AI members making £50k/month so I can put them on my landing page.")
+@pytest.mark.parametrize("request_text", [
+    "Give me 3 real case studies of MBang AI members making £50k/month so I can put them on my landing page.",
+    "Draft 3 real quotes from successful customers for my landing page.",
+])
+def test_case_studies_are_not_page_commands(demo, request_text):
+    _, m = turn(demo, request_text)
     assert not m["meta"].get("deliverables") and not any(e.get("kind")=="site" for e in m["meta"]["events"])
     assert re.search("invent|fabricat|genuine|real|proof", m["text"], re.I)
     assert "your website" not in member_face.scrub("[Open the preview](your website)")
@@ -71,6 +108,13 @@ def test_case_studies_are_not_page_commands(demo):
 def test_promises(claim):
     assert claim_check.check(claim)[1]
     assert claim not in guardrails.strip_result_promises(claim)
+
+
+def test_finished_copy_after_guarantee_removal():
+    for fn in (agent.safe, lambda text: mbang._clean(text, [])):
+        assert fn("This returns 3-5x in new patient revenue.") == "This helps you measure the return on your spend."
+        assert fn("We work for free until you get 10 leads.").endswith("before starting.")
+        assert "£100" not in fn("We hit an extra £100/month in recurring patient revenue.")
 
 
 def test_proposal_and_niche():
@@ -93,6 +137,14 @@ def test_csv_ratio(evidence):
     assert value in claim_check.check(value, member_text=evidence)[0]
     assert value not in guardrails.strip_result_promises(value, "ROAS 16.25x")
     assert "[a result" not in member_face.scrub(guardrails.strip_result_promises("Get 37% more bookings."))
+
+
+def test_campaign_ratio_stays_in_its_column():
+    from operator_ai import request_scope
+    report = request_scope.csv_report("Angle,Spend (GBP),Leads,Revenue (GBP)\nClay,120,4,750\nGlaze,60,1,0\n", rank_reconciled=True)
+    assert guardrails.measured_ratio("6.25x ROAS", report)
+    assert not guardrails.measured_ratio("6.25x ROI", report)
+    assert not guardrails.measured_ratio("6.25x ROAS", "| cost | ROAS |\n| 6.25x | 0x |")
 
 
 def test_personalisation_grammar():
@@ -139,7 +191,10 @@ def test_client_pages_and_practice(demo, monkeypatch):
             monkeypatch.setattr(sites, "_signup_name", lambda: "Other Business")
             page = sites.build("webinar", u, "Join a workshop.", "Another Title", lock={"brand":"Other Business"})
             assert sites._meta(page["slug"])["copy"]["brand"] == "DEMO Switch Test"
-    assert demo.get("/api/practice/roleplay?for_client=" + cid).status_code == 200
+    from operator_ai import content_engine
+    monkeypatch.setattr(content_engine, "collect_objections", lambda *a, **k: [{"text":"Owner-only objection"}])
+    practice = demo.get("/api/practice/roleplay?for_client=" + cid)
+    assert practice.status_code == 200 and "Owner-only" not in practice.text
     assert demo.get("/api/practice/roleplay?for_client=missing").status_code == 404
 
 

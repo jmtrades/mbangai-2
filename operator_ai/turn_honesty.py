@@ -157,14 +157,25 @@ def stated_strategy(text):
     if re.search(r"(?i)\b(?:pull|check my account|fetch|look up|verify|connect|sync)\b", text): return ""
     if not re.search(r"(?i)\b(?:should|would|can|do) (?:i|we|you)\b|(?:advice|recommend|worth|wise|time to|safe to)\b", text): return ""
     if not re.search(r"(?i)\b(?:scal(?:e|ing)|increas\w*|rais\w*|double|boost|spend more|up my budget)\b",text): return ""
-    ctr = re.search(r"(?i)(?:\b(?:ctr|click.through rate)\s*(?:of|is|at|:|=)?\s*([\d.]+)\s*%|([\d.]+)\s*%\s*(?:ctr|click.through rate)\b)", text)
-    cpl = re.search(r"(?i)(?:[£$€]\s*\d[\d.,]*\s*(?:cpl|(?:cost )?per lead)|(?:cpl|cost per lead)\s*(?:of|is|at|:|=)?\s*[£$€]?\d)", text)
+    ctr = re.search(r"(?i)(?:\b(?:ctr|click.through rate)\s*(?:of|is|at|:|=)?\s*(\d*\.?\d+)\s*%|(\d*\.?\d+)\s*%\s*(?:ctr|click.through rate)\b)", text)
+    money = r"[£$€]?\s*\d+(?:,\d{3})*(?:\.\d+)?"
+    cpl = re.search(rf"(?i)(?:({money})\s*(?:cpl|(?:cost )?per lead)\b|\b(?:cpl|cost per lead)\s*(?:of|is|at|:|=)?\s*({money}))", text)
     if not (ctr or cpl): return ""
-    weak = ctr and re.fullmatch(r"\d*\.?\d+", ctr[1] or ctr[2]) and float(ctr[1] or ctr[2]) < 1
-    return ("No, don’t scale the budget yet. At " + (ctr[1] or ctr[2]) + "% CTR, test a stronger opening and a tighter audience first. "
-            if weak else "Hold the budget steady until you’ve checked profitability. ") + (
-            "Using your figures, divide cost per lead by the fraction of leads that buy. Compare that cost per customer with what you keep after delivery. "
-            "Increase spend gradually only when that margin holds across several sales.")
+    decision = "Hold the budget steady until you’ve checked profitability."
+    if ctr and float(ctr[1] or ctr[2]) < 1:
+        decision = f"No, don’t scale the budget yet. At {ctr[1] or ctr[2]}% CTR, test a stronger opening and a tighter audience first."
+    reasoning = ("Using your figures, divide cost per lead by the fraction of leads that buy. "
+                 "Compare that cost per customer with what you keep after delivery.")
+    offer = re.search(rf"(?i)({money})\s+(?:offer|service|package|product)\b", text)
+    if cpl and offer:
+        cost, value = (cpl[1] or cpl[2]).strip(), offer[1].strip()
+        if cost[0] in "£$€" and cost[0] == value[0]:
+            price = float(value[1:].replace(",", ""))
+            if price:
+                threshold = 100 * float(cost[1:].replace(",", "")) / price
+                reasoning = (f"At {cost} per lead on a {value} offer, you need {threshold:g}% of leads to buy "
+                             "just to cover ad spend, before delivery costs.")
+    return f"{decision} {reasoning} Increase spend gradually only when that margin holds across several sales."
 
 
 def answer_live(turn, tid, user, text):

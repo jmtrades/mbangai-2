@@ -1,4 +1,4 @@
-import { checkLabels } from "@/lib/scrub";
+import { assistantProse, checkLabels } from "@/lib/scrub";
 import { ov } from "@/lib/brand";
 /* Studio (22 Oct): seven lines of work end to end. Brief → draft (member outreach: AI when on, else the labelled template, B13) → review (rubric + guardrails) → approval queue.
    Nothing is sent, posted or written to an ad or client account. */
@@ -21,7 +21,7 @@ const STEP_ICON = [FileText, ShieldCheck, Inbox];
 interface Next { stage: string | null; rate_pct?: number; domain: string | null; domain_label?: string; why: string; source: string }
 interface Kit { runs: { id: number; domain: string; assets: number; passed: number }[]; assets: number; held: number; note: string }
 
-export default function Studio({ go, me }: { me: Me; go: (k: string) => void }) {
+export default function Studio({ go }: { me: Me; go: (k: string) => void }) {
   const cat = useAsync(() => api<Cat>("/api/studio"));
   const nxt = useAsync(() => api<Next>("/api/studio/next"));
   const [kit, setKit] = React.useState<Kit | null>(null); const [kitBusy, setKitBusy] = React.useState(false);
@@ -94,7 +94,7 @@ export default function Studio({ go, me }: { me: Me; go: (k: string) => void }) 
               <p className="px-1 text-[12.5px] text-muted-foreground">{res.note}</p>
               {res.site && <SiteCard site={res.site} label="Form entries stay in your workspace; nothing is emailed or sent." />}
               {res.site_error && <p className="px-1 text-[12.5px] text-warn">{res.site_error}</p>}
-              {res.assets.map((a) => <AssetCard owner={!me.tenant && me.user.role === "owner"} key={a.queue_id} a={a} />)}
+              {res.assets.map((a) => <AssetCard key={a.queue_id} a={a} />)}
             </>}
             {!res && !busy && <RecentRuns cat={cat.data} />}
           </div>
@@ -104,13 +104,13 @@ export default function Studio({ go, me }: { me: Me; go: (k: string) => void }) 
   );
 }
 
-function AssetCard({ a, owner }: { a: Asset; owner: boolean }) {
+function AssetCard({ a }: { a: Asset }) {
   const held = a.queue_status === "blocked_guardrail";
   return (
     <Card>
       <CardHeader title={a.title} subtitle={`${a.kind} · ${a.prospect ? "prospect-facing: no price" : a.client_asset ? "client asset" : "internal"}${a.recipient && a.recipient !== "-" ? ` · for ${a.recipient}` : ""}`}
-        actions={<>{a.template ? <Badge tone="neutral">{owner ? "Built-in template" : "Standard draft"}</Badge> : a.ai ? <Badge tone="neutral">Written with AI</Badge> : null}<Badge tone={a.review.passed ? "ok" : a.review.blocked ? "bad" : "warn"}>{a.review.rubric} · {a.review.score}/100</Badge><Badge tone={held ? "bad" : "neutral"}>{held ? "Held until edited" : `Queue #${a.queue_id}`}</Badge></>} />
-      {a.template && <p className="mb-2 text-[12.5px] text-muted-foreground">{a.label}{a.reason ? `: ${a.reason}.` : "."}</p>}
+        actions={<>{a.template ? <Badge tone="neutral">Standard draft</Badge> : a.ai ? <Badge tone="neutral">Written with AI</Badge> : null}<Badge tone={a.review.passed ? "ok" : a.review.blocked ? "bad" : "warn"}>{a.review.rubric} · {a.review.score}/100</Badge><Badge tone={held ? "bad" : "neutral"}>{held ? "Held until edited" : `Queue #${a.queue_id}`}</Badge></>} />
+      {a.template && <p className="mb-2 text-[12.5px] text-muted-foreground">{assistantProse((a.label || "").replace(/^Built-in template\b/i, "Standard draft"))}{a.reason ? `: ${a.reason}.` : "."}</p>}
       <pre className="max-h-[320px] overflow-auto rounded-[12px] bg-[var(--color-bg-secondary)] p-3.5 font-sans text-[13px] leading-[1.6] whitespace-pre-wrap">{a.body}</pre>
       {(a.review.failing.length > 0 || a.review.flags.length > 0) && <ul className="mt-3 grid gap-1.5">
         {a.review.flags.map((f, i) => <li key={`f${i}`} className="text-[12.5px] text-bad">Guardrail: {f.rule} (“{f.match}”)</li>)}

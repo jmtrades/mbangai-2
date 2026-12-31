@@ -105,12 +105,13 @@ def assistant_text(text, *, public_subjects=(), identity=False):
 
 _CLOCK = r"\d{1,2}:\d{2}(?::\d{2})?"
 _TIMESTAMP = re.compile(rf"\[\s*{_CLOCK}(?:\s*[-–—]\s*{_CLOCK})?\s*\]")
-_EXCERPT = re.compile(r'(?m)^[ \t]*(?:[-*][ \t]*["“]?[ \t]*(?:\.{3}|…)|(?:[-*]\s*)?["“]?\d+[.)]\s*\[\d+:\d\d)[^\n]*')
+_EXCERPT = re.compile(r'(?m)^[ \t]*(?:[-*][ \t]*["“]?[ \t]*(?:\.{3}|…)|(?:[-*][ \t]*)?["“]?(?:(?:\.{3}|…)[ \t]*)?\d+[.)][ \t]*\[\d+:\d\d)[^\n]*')
 
 
 def public_prose(text):
     # Remove the entire extract before stripping the evidence of its origin.
-    s = _TIMESTAMP.sub("", _EXCERPT.sub("", text or ""))
+    from .guardrails import free_work_terms
+    s = _TIMESTAMP.sub("", _EXCERPT.sub("", free_work_terms(text)))
     s = re.sub(r"(?i)\buse verified details[.!]?", "", s)
     s = re.sub(r"(?im)^([ \t]*(?:[-*] )?[^*\n]{1,55}:)\*\*(?=\s)", r"\1", s)
     s = re.sub(r"(?i)\b(?:get|gain|achieve)\s+\[a result you can prove\](?:\s+and\s+\[a result you can prove\])*(?:\s+(?:within|in) (?:just )?\d+ \w+)?", "Find a practical next step towards your goal", s)
@@ -232,8 +233,8 @@ _DISPLAY = (
     (re.compile(r"\b(?:your )?(?:GoHighLevel|HighLevel|GHL)\b",re.I),"CRM"),
     (re.compile(r"\b(?:Whop|Commas)\b"),"the payment service"),
     (re.compile(r"\b(?:ElevenLabs|ffmpeg|Kling|Higgsfield)\b",re.I),"the media studio"),
-    (re.compile(r"(?<![A-Za-z0-9])Built-in (?:version|template)\s*(?:\(no AI(?: used)?, no credits\)|[·,-]\s*no credits used)",re.I),"Draft · no credits used"),
-    (re.compile(r"\s*\b(?:built )?from a (?:fixed|ready-made) template\s*[,(]?\s*no AI writing\)?",re.I),""),
+    (re.compile(r"(?<![A-Za-z0-9])Built-in (?:version|template|example)\s*(?:\(no AI(?: used)?, no credits\)|[·,-]\s*no credits used)",re.I),"Draft · no credits used"),
+    (re.compile(r"\s*\b(?:built )?from a (?:fixed|ready-made) (?:template|example)\s*[,(]?\s*no AI writing\)?",re.I),""),
     (re.compile(r"\s*\(no AI writing\)|,?\s*\bno AI writing\b",re.I),""),
     (re.compile(r"\b(?:the )?Cuban Link(?: Method)?(?: SOP)?(?:\s*\((?:the method|Kajabi Resources)\))?",re.I),"the warm-introduction approach"),
     (re.compile(r"\bthe people you serve\b",re.I),"your customers"),
@@ -324,6 +325,12 @@ def displayed(value,key="", *, historical=False):
             from .creative_brief import checked_script
             value = {**value, "video_script": checked_script(value["video_script"])}
         out = {k:displayed(v,k,historical=historical) for k,v in value.items() if k not in ("target_internal","method_cites","related_lessons","sources_note")}
+        # Leads integrations consume the original fallback status. The UI uses
+        # member_message, while draft bodies and reasons still get cleaned.
+        if value.get("template") is True and "drafts" in value and "member_message" in value:
+            from .api_member_areas import TEMPLATE_NOTE
+            if str(value.get("message", "")).startswith(TEMPLATE_NOTE):
+                out["message"] = TEMPLATE_NOTE + presentation(value["message"][len(TEMPLATE_NOTE):])
         if key == "versions" and {"instruction", "at", "by", "body"} <= value.keys():
             out["body"] = presentation(value["body"], revision_history=True)
         if isinstance(value.get("estimate"),dict) and isinstance(value.get("plan"),dict) and "shots" in value["plan"] and "jobs" in value:

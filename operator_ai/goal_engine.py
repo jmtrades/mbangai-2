@@ -2509,7 +2509,7 @@ def _month_end(y, m):
 def chat_deadline(text, today=None):
     """The deadline a chat message states, as an ISO local date-time (23:59 Europe/London on that day), or None. A rate ('a month', 'per week')
     is a success criterion, not a deadline. 'by December' is the end of the next December; a date already past rolls to next year."""
-    t = str(text or ""); today = today or dt.datetime.now(ZoneInfo("Europe/London")).date()
+    t = str(text or ""); today = today or dt.datetime.fromtimestamp(now(), ZoneInfo("Europe/London")).date()
     def _end(d):
         if d <= today: return None   # same-day or already past: ask for a later date, never record today
         return f"{d.isoformat()}T23:59:00"
@@ -2687,7 +2687,7 @@ def _stated_criteria(outcome, criteria):
 
 def _future_deadline(iso, today=None):
     if not iso: return None
-    today = today or dt.datetime.now(ZoneInfo("Europe/London")).date()
+    today = today or dt.datetime.fromtimestamp(now(), ZoneInfo("Europe/London")).date()
     try: d = dt.date.fromisoformat(str(iso)[:10])
     except ValueError:
         _sw.note("goal_engine._future_deadline")

@@ -26,7 +26,8 @@ _METRIC = r"(?:qualified |booked |new |monthly |paying )?(?:bookings?|sales|call
 _PERCENT = r"\d+(?:[.,]\d+)?\s*(?:%|per\s*cent)"
 _MULTIPLE = r"\d+(?:\.\d+)?(?:\s*[-–—]\s*\d+(?:\.\d+)?)?\s*[x×]"
 LIFT = re.compile(
-    rf"\b(?:returns?|generates?|delivers?|yields?)\s+(?:a\s+)?{_MULTIPLE}(?!\w)|"
+    rf"\b(?:returns?|generates?|delivers?|yields?)\s+(?:a\s+)?{_MULTIPLE}(?!\w)(?:\s+(?:in|on)\s+(?:\w+\s+){{0,3}}(?:revenue|return|ROI|profit)\b)?|"
+    r"\b(?:hit|reach|generate|add)\s+(?:an? )?(?:extra|additional)\s+[£$€]\s?\d[\d,]*(?:\.\d+)?k?(?:\s*(?:/|per )\s*(?:month|mo|week|year))?\s+in (?:\w+ ){0,3}(?:revenue|income|profit)\b|"
     rf"\b{_MULTIPLE}\s+(?:(?:in|on)\s+)?(?:\w+\s+){{0,3}}(?:revenue|return|ROI|profit)\b|"
     rf"\b(?:{_PERCENT}\s+(?:more|fewer|less|higher|lower|increase in|decrease in)"
     r"|(?:\d+(?:\.\d+)?\s*(?:x|×|times)|twice)(?:\s+(?:as many|as much|more))?"
@@ -537,8 +538,27 @@ def measured_ratio(claim, evidence):
     if not m: return False
     ratio = rf"(?<![\d.]){re.escape(m[1])}\s*[x×](?!\w)"
     label = rf"\b{m[2]}\b"
-    gap = r"[\s*:|=,–—-]*(?:(?:of|was|is|at)\s+)?"
-    return bool(re.search(f"{ratio}{gap}{label}|{label}{gap}{ratio}", evidence or "", re.I))
+    gap = r"[ \t*:=,–—-]*(?:(?:of|was|is|at)[ \t]+)?"
+    if re.search(f"{ratio}{gap}{label}|{label}{gap}{ratio}", evidence or "", re.I): return True
+    # A table cell inherits only its own column's label.
+    column = None
+    for line in (evidence or "").splitlines():
+        if not line.strip().startswith("|"):
+            column = None
+            continue
+        cells = [x.strip(" *").upper() for x in line.strip().strip("|").split("|")]
+        if m[2].upper() in cells:
+            column = cells.index(m[2].upper())
+        elif column is not None and column < len(cells) and re.fullmatch(ratio, cells[column], re.I):
+            return True
+    return False
+
+
+def free_work_terms(text):
+    # Remove the entire promise, including the invented condition, before
+    # the preservation pass can mistake "until" for a genuine constraint.
+    return re.sub(r"(?i)\b(?:we|i)(?:['’]ll| will| can)? (?:keep )?work(?:ing)? for free (?:until|if|unless|should)\b[^.!?,;\n]*",
+                  "Let’s agree on the scope and fees before starting", text or "")
 
 
 def strip_result_promises(text, grounded=""):
@@ -547,10 +567,21 @@ def strip_result_promises(text, grounded=""):
     def normalise(s):
         return " ".join(s.casefold().split())
     known = {normalise(m[0]) for m in RESULT_DEADLINE.finditer(grounded or "")}
-    text = ROI_PROMISE.sub(RESULT_DEADLINE_PLACEHOLDER, text or "")
+    text = ROI_PROMISE.sub("clear terms agreed up front", free_work_terms(text))
     from . import claim_check
     evidence = (grounded or "") + "\n" + claim_check.WORKED.get()
-    text = LIFT.sub(lambda m: m[0] if measured_ratio(m[0], evidence) or normalise(m[0]) in normalise(grounded or "") else RESULT_DEADLINE_PLACEHOLDER, text)
+    def benefit(match):
+        if measured_ratio(match[0], evidence) or normalise(match[0]) in normalise(grounded or ""): return match[0]
+        if re.match(r"(?i)(?:returns?|generates?|delivers?|yields?)\b", match[0]):
+            return "helps you measure the return on your spend"
+        if re.match(r"(?i)(?:hit|reach|generate|add)\b", match[0]):
+            return "track changes in revenue"
+        if re.search(r"(?i)\b(?:roi|roas|revenue|profit|returns?)\b", match[0]):
+            return "a way to track return on spend"
+        if re.search(r"(?i)\b(?:CPL|CPA|cost|CAC)\b", match[0]): return "a clearer view of acquisition costs"
+        return "a simpler path from enquiry to booking"
+    text = LIFT.sub(benefit, text)
+    text = re.sub(r"(?i)(a simpler path from enquiry to booking)(?: and \1)+(?: (?:in|within) (?:just )?\d+ \w+)?", r"\1", text)
     return RESULT_DEADLINE.sub(lambda m: m[0] if normalise(m[0]) in known else RESULT_DEADLINE_PLACEHOLDER, text)
 
 def strip_invented_results(text, grounded=""):

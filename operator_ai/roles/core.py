@@ -81,8 +81,11 @@ DEFAULT_PROMISE = "the outcome you want to work towards"
 def industry(request):
     """A named business in the current brief applies to every part of a build."""
     match = re.search(r"(?i)\b(?:for|run|own|operate|we are|i['’]m|niche:|business:)\s+(?:(?:a|an|the|my|our)\s+)?"
-                      r"((?:[\w&-]+\s+){1,4}(?:clinic|practice|agency|studio|firm|salon|gym|shop|restaurant|company|school)s?)\b", request or "")
-    return match[1] if match else ""
+                      r"((?!(?:a|an|the|my|our)\b)(?:[\w&-]+\s+){1,4}(?:clinic|practice|agency|studio|firm|salon|gym|shop|restaurant|company|school)s?)\b", request or "")
+    if not match: return ""
+    # A business can also specify its customers ("a studio for new mums").
+    target = from_request(request)["audience"]
+    return target if target and target.lower() not in match[1].lower() else match[1]
 
 
 def explicit_brief(request):

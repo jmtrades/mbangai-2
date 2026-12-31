@@ -184,12 +184,14 @@ def search(queries, k=8, doc_ids=None, kinds=None, per_doc=3):
     return out
 
 def fmt_evidence(ev, maxc=900):
+    from .member_face import public_prose
     lines = []
     for e in ev:
         q = ""
         if e.get("quality") == "garbled": continue
         if e.get("layer") == "enrichment": q += f" [ENRICHMENT: {e.get('method', 'reference')}]"
-        lines.append(f"[{e['ref']}]{q}\n{e['quote'][:maxc]}")
+        passage = public_prose(e["quote"]).strip()
+        if passage: lines.append(f"[{e['ref']}]{q}\n{passage[:maxc]}")
     return "\n\n".join(lines)
 
 REF = re.compile(r"\[((?:[SE]\d+)(?:\s*[,;]\s*[SE]\d+)*)\]")

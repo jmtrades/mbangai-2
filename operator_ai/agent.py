@@ -5430,6 +5430,9 @@ def _run_turn(tid, mid, user, text):
             cid = member_context.FOR_CLIENT.get()
             from . import chat_guards
             if advice := _th.stated_strategy(text):
+                from . import claim_check
+                claim_check.worked_out(advice)
+                turn._sourced_text = advice
                 turn.say(advice, pace=False)
                 return turn.finish()
             proof_route = chat_guards.testimonial_router(text,tid,user)

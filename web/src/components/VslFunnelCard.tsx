@@ -252,7 +252,7 @@ function ShareTab({ f }: { f: Funnel }) {
 
 /* MF-B10: the Build card on the VSL funnels page (A21 estimate and shortfall before the tap). It runs the same funnel build as the chat
    intake, through the normal cost confirmation, and builds a private preview: nothing is public until "Approve & go live" on its card. */
-export function VslBuildCard({ onBuilt, client = "" }: { client?: string; onBuilt?:  () => void }) {
+export function VslBuildCard({ onBuilt, client = "" }: { client?: string; onBuilt?: () => void }) {
   const [v, setV] = React.useState({ offer: "", price: "", who: "", result: "" });
   const [busy, setBusy] = React.useState(false); const [msg, setMsg] = React.useState(""); const [err, setErr] = React.useState("");
   const ok = (["offer", "price", "who", "result"] as const).every((k) => v[k].trim());
@@ -301,7 +301,7 @@ function WorkspaceFunnels({ client }: {client: string}) {
   return (
     <div className="mx-auto grid max-w-[1000px] gap-4 px-4 py-6">
       <h1 className="text-[20px] font-semibold">VSL funnels</h1>
-      <VslBuildCard client={client} onBuilt={load} />
+      {client ? <VslBuildCard client={client} onBuilt={load} /> : <VslBuildCard onBuilt={load} />}
       {err !== undefined ? <div className="grid gap-3"><ErrorBox error={err} /><div><Button onClick={load}>Try again</Button></div></div> :
         list === null ? <Loader2 size={16} className="animate-spin" aria-label="Loading" /> : !list.length ?
         <p className="text-[13.5px] text-muted-foreground">No funnels yet. Build one above, or in the AI chat say “build me a VSL funnel”.</p> :

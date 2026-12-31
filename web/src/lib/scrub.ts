@@ -37,7 +37,7 @@ const tidySeparators = (s: string) => s
 export const checkLabels = (labels: string[]) => [...new Set(labels.filter(Boolean).map(label =>
   /house rule|sops?\b|lesson|module|transcript|course|programme/i.test(label) ? "Built-in quality check" : neutral(label)).filter(Boolean))];
 export const dropInternal = (s: string) => tidySeparators(s
-  .replace(/^[ \t]*(?:[-*][ \t]*["“]?[ \t]*(?:\.{3}|…)|(?:[-*]\s*)?["“]?\d+[.)]\s*\[\d+:\d\d)[^\n]*/gm, "")
+  .replace(/^[ \t]*(?:[-*][ \t]*["“]?[ \t]*(?:\.{3}|…)|(?:[-*][ \t]*)?["“]?(?:(?:\.{3}|…)[ \t]*)?\d+[.)][ \t]*\[\d+:\d\d)[^\n]*/gm, "")
   .replace(/\[\s*\d{1,2}:\d{2}(?::\d{2})?(?:\s*[-–—]\s*\d{1,2}:\d{2}(?::\d{2})?)?\s*\]/g, "")
   .replace(/\buse verified details[.!]?/gi, "")
   .replace(/\[a result you can prove\]/gi, "a clearer path to your goal")

@@ -156,7 +156,7 @@ def complete_sections(reply, counts):
     """Render short inline copy in order. A partial model answer must not truncate the next section."""
     lines = []
     for line in reply.splitlines():
-        line = re.sub(r"^\s*(?:[-*#•]+|\d+[.):])\s*", "", line).strip(" *")
+        line = re.sub(r"^\s*(?:[-*#•]+|\d+[.):])\s*", "", line.replace("**", "")).strip(" *")
         if not line: continue
         for label, _ in counts:
             line = re.sub(rf"(?i)^(?:\d+\s+)?{re.escape(label)}s?(?:\s+\d+)?(?:\s*[:—-]\s*[* ]*|$)", "", line)
@@ -170,13 +170,15 @@ def complete_sections(reply, counts):
             if dm and re.search(r"(?i)[?£$€]|\b(?:hi|hello|hey|earn|income|profit)\b", item): continue
             items.append(item)
         if dm:
-            for focus in ("the first step", "the booking page", "the follow-up", "your call to action", "the enquiry form"):
-                for line in (f"I can send a short review of {focus} with one change to test.",
-                             f"A quick way to simplify {focus} is to give people one clear action.",
-                             f"A simpler version of {focus} could help people decide whether to book.",
-                             f"I can share a quick example of how to simplify {focus}."):
-                    if len(items) >= count: break
-                    if line not in items: items.append(line)
+            alternatives = (
+                "I can send a short review of your booking page with one change to test.",
+                "One useful test is to show the next step before asking people for their details.",
+                "I can share a follow-up message that gives people a simple way to book.",
+                "A short guide to what happens after booking could make that first step easier.",
+            )
+            for line in alternatives:
+                if len(items) >= count: break
+                if line not in items: items.append(line)
         if len(items) < count: raise ValueError("Incomplete copy section")
         body = items[0] if count == 1 else "\n".join(f"{i}. {line}" for i,line in enumerate(items, 1))
         sections.append("**" + label + ("s" if count > 1 else "") + "**\n" + body)
