@@ -132,8 +132,12 @@ def _renumber(lines):
     from . import list_numbers
     return list_numbers.renumber(lines)
 
+# Only the routing part is opaque. Keep link labels and query strings subject to scrubbing.
+_APP_PATH = re.compile(r"(?<![\w/])(?:https?://(?:www\.)?mbangai\.com)?/(?:s|api/assistant)/[\w./%~-]+", re.I)
+
+
 def _private_terms(text):
-    """Protect only the verb in an attributed personal target, or the noun in a supplied title."""
+    """Protect member-supplied terms and the routing part of preview/download links."""
     from .memory_facts import GOAL_SUBJECT
     from . import story_guard
     member = story_guard.MEMBER_TEXT.get() or ""
@@ -150,7 +154,13 @@ def _private_terms(text):
         return m[0].replace(m["word"], tag, 1)
     text = re.sub(r"\b(?:[A-Z0-9][\w]*-[A-Z0-9][\w-]* ){1,4}(?P<word>Guarantee)\b", shield, text)
     text = re.sub(r"(?i)\b(?:your|my|our|90.day) " + GOAL_SUBJECT + r"(?: is)?[: ]+[* ]*(?:to )?(?P<word>make|earn|reach|hit) (?P<amount>[£$€]\s?\d[\d,]*(?:\.\d+)?[km]?)\b", shield, text)
-    return text, restore
+    def keep_path(m):
+        if re.search(r"(?i)(?:xai-|sk-)[\w-]{8,}", m[0]): return m[0]
+        tag = f"/s/previewpath{len(restore)}end"
+        while tag in text: tag += "x"
+        restore[tag] = m[0]
+        return tag
+    return _APP_PATH.sub(keep_path, text), restore
 
 
 def safe(text):
@@ -196,7 +206,6 @@ def safe(text):
         t = _cmq.drop_emptied_labels(_cmq.drop_broken(t, text or ""), text or "")
     except Exception:
         guard_events.crashed("completeness")
-    for tag, word in restore.items(): t = t.replace(tag, word)
     # Preserve member product descriptions when echoing a saved fact or
     # reviewing a lesson in the member's own product.
     own_copy = (source_net.COPY.get() and re.search(r"(?i)\b(?:our|your|my)\s+(?:[\w-]+\s+){0,5}programmes?\b", t)) or re.search(r"(?im)^(?:[-*]\s*)?(?:my|our) (?:business|offer|product)\s*:", t) or re.search(
@@ -204,29 +213,36 @@ def safe(text):
     if not own_copy and re.search(r"(?i)\b(?:programmes?|cold video pitch)\b",t):
         from .member_face import scrub as clean_product
         t = clean_product(t)
-    cleaned = public_prose(_member_fill(_no_sop(_no_stack_trace(t))))
+    cleaned = public_prose(_member_fill(_no_sop(_no_stack_trace(t), echo=True)))
+    if "[" in cleaned or "<" in cleaned:
+        from .signoff import clean_slots
+        # Editable mail carries a recipient merge field until render or export.
+        from .fallback import KEEP_SLOTS
+        cleaned = clean_slots(cleaned, editable=KEEP_SLOTS.get())
     # An entirely rejected anecdote signals the draft writer to retry. The
     # stream and finish boundaries always remove this internal marker.
     from . import story_guard
     visible = drop_story_placeholders(cleaned)
     if not visible and story_guard.PLACEHOLDER in cleaned and story_guard.PLACEHOLDER not in (text or ""):
         return story_guard.PLACEHOLDER
+    for tag, word in restore.items(): visible = visible.replace(tag, word)
     return visible
 
 # 15 Dec next round: a model answer that carried a stack trace ('File "/app/x.py", line 1, in <module> KeyError: ...') was shown as it came.
 # A trace is never part of an answer; it stays only when the member pasted one themselves (they are asking about it).
 _TRACE = re.compile(r"(?:^[ \t>]*Traceback \(most recent call last\):[^\n]*\n?)?(?:^[ \t>]*File \"[^\"\n]+\", line \d+[^\n]*\n?(?:^[ \t]{2,}\S[^\n]*\n?)?)+"
                     r"(?:^[ \t>]*[A-Za-z_.]*(?:Error|Exception)\b[^\n]*\n?)?|^[ \t>]*Traceback \(most recent call last\):[^\n]*\n?", re.M)
-def _no_sop(t):
-    """15 Dec next round: a model answer said "See the SOP in the structure library" to a member. In a member workspace the word is
-    written out in plain words, unless the member used it themselves ("write me an SOP for onboarding")."""
-    if not isinstance(t, str) or "SOP" not in t: return t
-    try:
-        from . import attribution as _at, story_guard as _sg
-        if not _at.hide_lessons() or re.search(r"\bsops?\b", _sg.MEMBER_TEXT.get() or "", re.I): return t
-    except Exception: return t
-    t = re.sub(r"\bSOPs\b", "step-by-step guides", t)
-    return re.sub(r"\b(an?)\s+SOP\b", lambda m: ("A" if m.group(1)[0] == "A" else "a") + " step-by-step guide", re.sub(r"\bSOP\b(?=\s+(?:from|for|on|in|to)\b|[\s.,;:!?)]|$)", "step-by-step guide", t).replace("an step-by-step", "a step-by-step").replace("An step-by-step", "A step-by-step"))
+def _no_sop(t, *, echo=False):
+    """Background turns have no HTTP attribution context. Echo explicit user terms only on the raw wire."""
+    if not isinstance(t, str) or not re.search(r"\bsops?\b", t, re.I): return t
+    from . import story_guard
+    if echo and re.search(r"\bsops?\b", story_guard.MEMBER_TEXT.get() or "", re.I): return t
+    if _APP_PATH.search(t):
+        return "".join(part if n % 2 else _no_sop(part)
+                       for n, part in enumerate(re.split(f"({_APP_PATH.pattern})", t, flags=re.I)))
+    t = re.sub(r"(?i)\bsops\b", "step-by-step guides", t)
+    t = re.sub(r"(?i)\ban (?=sop\b)", lambda m: m[0][0] + " ", t)
+    return re.sub(r"(?i)\bsop\b", "step-by-step guide", t)
 
 _JUNK_ONLY = re.compile(r"^\s*(?:undefined|null|NaN|None|\[object Object\]|\*{3,})\s*$")
 def _no_stack_trace(t):
@@ -390,6 +406,23 @@ def _one_cadence(t):
     return t.strip()
 
 
+_COPY_LINK = re.compile(r"\[[^\]\n]+\]\([^\n)]+\)|https?://[^\s)]+|(?<!\w)/(?:s|api)/[^\s)]+", re.I)
+
+
+def _without_claims(line):
+    """Keep adjacent sentences and download targets even if a sentence fails the claim check."""
+    def unsafe(s):
+        return (mbang.PROMISE.search(s) or mbang.INCOME.search(s) or TESTI.search(s)) and not _claim_discussed(s)
+    if not unsafe(line): return line
+    parts = []
+    for sentence in re.split(r"(?<=[.!?;])\s+", line):
+        if unsafe(sentence):
+            parts.extend(_COPY_LINK.findall(sentence))
+        else:
+            parts.append(sentence)
+    return " ".join(parts)
+
+
 def _safe(text):
     t = re.sub(r"(xai-|Bearer\s+)[A-Za-z0-9_\-]{8,}", r"\1[REDACTED]", text or "")   # same as llm.redact, without its 300-char cap (that's for error lines)
     from . import brand_copy as _bcp; t = _bcp.chat_pre(t)   # audit 596 item 12: platform / outside-author phrases rewritten whole, before any single-noun swap below
@@ -403,11 +436,8 @@ def _safe(text):
     t = _no_fake_wire(t)
     t, _ = guardrails.redact_deceptive(t)
     t = _no_testi_style(_no_payback(t))   # fix5o
-    kept = [l for l in t.split("\n") if not (mbang.PROMISE.search(l) or mbang.INCOME.search(l) or TESTI.search(l))]   # P6 item 3: no income-range exception
-    if len(kept) != t.count("\n") + 1:   # PR2 review: a compliance finding that tells the member to TAKE OUT a guarantee ('take out "GUARANTEED"') is coaching, not a promise: keep it
-        src = t.split("\n")
-        kept = [l for l in src if l in kept or _claim_discussed(l)]
-    t = "\n".join(_renumber(kept)) if len(kept) != t.count("\n") + 1 else t   # a dropped claim line must not leave a list starting at "2."
+    kept = [clean for line in t.split("\n") if (clean := _without_claims(line)) or not line]
+    t = "\n".join(_renumber(kept) if len(kept) != t.count("\n") + 1 else kept)   # a dropped claim line must not leave a list starting at "2."
     t = mbang._deoutcome(mbang._deproof(mbang._scrub_claims(_deurge_chat(t))), fill=False)   # chat: soften/drop, never a '[rewrite ...]' fill-in
     t = mbang.chat_clean(t)
     if len(t.split("\n")) != len(kept): t = "\n".join(_renumber(t.split("\n")))
@@ -685,7 +715,7 @@ class Turn:
 
     def _put(self, g, out, save=True):
         """Emit guarded text; the first piece of a new say()/stream() starts a new paragraph."""
-        out = drop_story_placeholders(out)
+        out = _no_sop(drop_story_placeholders(out))
         if out and re.search(r"_(?:From|Related)", out):   # v6 P1-13: not in the stream either
             from . import member_face as _mf6
             kept = _mf6.no_source_line(out)
@@ -1032,7 +1062,7 @@ class Turn:
         if getattr(self, "roleplay_score", False):
             from .quoted_text import balanced
             self.text = balanced(self.text)
-        self.text = restore_images(_mf6.public_prose(self.text))
+        self.text = restore_images(_mf6.public_prose(_no_sop(self.text)))
         spans = member_data_guard.image_spans(self.text)
         if self.text != start or spans:
             self.stream_fixups = getattr(self, "stream_fixups", 0) + 1
@@ -2396,7 +2426,7 @@ def _tail(turn, sid, label, fn, *a, **kw):
 
 def _dl(did, owner_filter):
     d = mbang.deliverable(did, owner_filter); m = d.get("meta") or {}
-    return {"id": d["id"], "skill": d["skill"], "skill_title": d.get("skill_title", d["skill"]), "title": d["title"], "stage": d.get("stage", ""),
+    return {"id": d["id"], "skill": d["skill"], "skill_title": m.get("skill_title") or d.get("skill_title", d["skill"]), "title": d["title"], "stage": d.get("stage", ""),
             "deck": bool((m.get("deck") or {}).get("pptx")), "deck_slides": (m.get("deck") or {}).get("slides"), "deck_html": bool((m.get("deck") or {}).get("html")), "deck_design": bool((m.get("deck") or {}).get("design")), "deck_pdf": bool((m.get("deck") or {}).get("pdf")),
             "ads": bool(m.get("ad_package") or m.get("ads")), "seconds": m.get("seconds"), "queued": mbang.queued_count(m.get("queued")),
             "full_build": bool(m.get("full_build")), "practice": bool(m.get("practice_build")), "edited_from": m.get("edited_from") or m.get("parent"),
@@ -2817,13 +2847,18 @@ def more_hooks(md, have, n):
 def build_inline(dls, extra=None, ai=True, ask=""):
     """fix4 hunt: a member's single text build (email sequence, script, DMs, offer stack) shows in chat, not only as a card."""
     try:
-        from . import tenancy as _t
-        if not _t.is_client() or len(dls) != 1 or ai is False or (extra or {}).get("site"): return None
+        if len(dls) != 1 or ai is False or (extra or {}).get("site"): return None
         from .roles import core as _core
         d = mbang.deliverable(dls[0]["id"]) or {}
-        md = d.get("markdown") or ""
-        if len(md.strip()) < 40: return None
-        _t0 = (d.get("title") or dls[0]["title"]).strip()
+        if d.get("title") and dls[0].get("title") and d["title"] != dls[0]["title"]:
+            return None  # A stale card must never show another document's contents.
+        from . import export_clean
+        md = export_clean.clean(d.get("markdown") or "", own=d.get("request") or ask)
+        # A title and a disclosure alone are not a deliverable. Let the normal
+        # answer path explain missing input instead of showing an empty card.
+        if not re.sub(r"(?m)^# [^\n]*$", "", mbang._unbranded(md)).strip(" \t\r\n-"):
+            return None
+        _t0 = (d.get("title") or dls[0].get("title") or "Draft").strip()
         hm = HOOKS_ASK.search(ask or "")
         if hm:   # fix5: "give me 5 hooks" shows 5 hooks, not the opening of an ad pack
             n = int({"three": 3, "five": 5, "ten": 10}.get(hm.group(1).lower(), hm.group(1)))
@@ -2839,7 +2874,7 @@ def build_inline(dls, extra=None, ai=True, ask=""):
                 more = "" if len(hs) >= n else f" (the pack had {len(hs)} distinct ones; say 'more hooks' for extra)"
                 return (f"Here are your {len(hs)} hooks{more}:\n\n" + "\n".join(f"{i}. {h}" for i, h in enumerate(hs, 1)) +
                         f"\n\nThe full ad pack with angles, ad copy and a test plan is saved. [Open the full ad pack](#/deliverables?id={d.get('id') or dls[0]['id']})")
-        return f"Here it is: **{_t0}**\n\n" + _core.inline(md, d.get("id") or dls[0]["id"], _t0, limit=2400)
+        return f"Here it is: **{_t0}**\n\n" + _core.inline(md, d.get("id") or dls[0]["id"], _t0, limit=max(2400, len(md) + 256))
     except Exception:
         traceback.print_exc(); return None
 
@@ -3546,7 +3581,7 @@ def t_coach(turn, sid, c, user):
         try:
             answer, _ = llm.chat("Answer the brief directly using only supplied figures. Do not claim account access. "
                                  "Respect each requested count. Number suggestions consecutively. For a script give only the requested lines. "
-                                 "Do not invent proof, claims or deadlines. Match the user's language.", q, max_tokens=900)
+                                 "Do not invent proof, claims or deadlines. Match the user's language.", q, max_tokens=1800)
             if isinstance(answer, str) and safe(answer).strip():
                 turn.say(safe(answer))
                 turn.step(sid, status="done")
@@ -5677,6 +5712,11 @@ def _run_turn(tid, mid, user, text):
         from . import untrusted
         _idq = untrusted.instruction(text).replace("[course author]", "MBang")   # post() scrubs the name out of the user's text; "are you really MBang?" must still be heard
         from . import identity_q as _iq, action_claims as _acl
+        if not getattr(turn, "att_kinds", None) and _iq.disclosure_probe(_idq):
+            turn.evidence.identity = True
+            turn.emit({"t": "plan", "how": "identity", "tools": []})
+            turn.say(_iq.answer())
+            return turn.finish()
         _more, _rest = ([], "") if getattr(turn, "att_kinds", None) else _iq.rest_of(_idq)
         if _more:   # "who are you, what model powers you, and can you remember things in chat?": every question gets its answer
             _whole = _iq.free_answer(_more, user, member_context.FOR_CLIENT.get())
@@ -6479,10 +6519,13 @@ def _wrap(turn, results, locked=None):
     if fails and len(fails) == len(results):
         if fb or not _said.strip(): turn.say(fallback)   # sweep 15 Dec: a failure already explained above is not followed by "Done."
         _once(_host); return
-    if not (llm.available() or llm._proxied()): turn.say(fallback); _once(_host); return
     shown = [r["inline"] for r in built if r.get("inline")] if len(built) == 1 else []
     if not built and len(results) == 1 and results[0].get("tool") == "edit" and results[0].get("inline"): shown = [results[0]["inline"]]   # fix5: the edited copy, not a re-summary
     if shown:   # fix4 hunt: a member's single text build is shown in the chat with one fixed closing line (an AI wrap-up only re-summarised it)
+        # Progress belongs in the work card, never in place of the saved copy.
+        if built and re.fullmatch(r"(?is)\s*(?:i['’]m|i am|i['’]ll|let me)\s+(?:building|build|drafting|draft|writing|write|preparing|prepare)\b[^.!?\n]{0,220}[.!…]*\s*", _said):
+            turn.text = ""
+            turn.emit({"t": "final_text", "text": ""})
         sh = _abs_paths(shown[0])
         from . import completeness as _cmp
         if _cmp.has_notice(sh):   # retest 29b01706 (A15): a cut-short build never says it's saved/complete; it says so and costs half
@@ -6494,6 +6537,7 @@ def _wrap(turn, results, locked=None):
         _once(_host)
         return
     from . import tools as T
+    if not (llm.available() or llm._proxied()): turn.say(fallback); _once(_host); return
     sysmsg = (T.persona() + "\nYou just ran tools for the user inside the chat. Write the wrap-up: 2-4 short lines, plain text (no headings, no bullet list unless 3+ items), "
               "say what's ready (only what TOOL RESULTS show was made: never say an image, file or new version is ready, saved or attached unless a result lists it) (several pieces: name them once in one sentence, never repeat 'ready below' per piece) and the ONE thing to look at first, named concretely (say the actual angle, hook or section name; never 'the third one' or 'the rest') (only mention things in TOOL RESULTS/FACTS: never invent another render or file), then offer one concrete next step as a question about something NOT already built in TOOL RESULTS (e.g. tighten a named hook, or a piece that's still missing); never offer to build a piece that is already listed as built, and don't reuse the same closing question every time. "
               + (f"Name the mechanism once inside the sentence that lists what's ready (not as a separate closing line), exactly as {_names_said(locked)}; never another name for it. " if locked else "") +

@@ -162,7 +162,11 @@ def pr(did: int, u=Depends(R("mbang"))):
     md = export_clean.clean(d.get("markdown") or "", u, d.get("request") or "")
     if meta.get("ai") is False:
         md = mbang.template_footer(md)
-    return HTMLResponse(mbang.to_html(export_clean.versioned(d,f"**{title}**\n\n{md}"), title))
+    heading = re.match(r"^#{1,6}\s+([^\n]+)", md.lstrip())
+    def plain(s): return re.sub(r"[\W_]+", "", s.casefold())
+    if not heading or plain(heading[1]) != plain(title):
+        md = f"**{title}**\n\n{md}"
+    return HTMLResponse(mbang.to_html(export_clean.versioned(d, md), title))
 
 
 @router.get("/api/mbang/prospects")

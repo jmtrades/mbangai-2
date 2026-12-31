@@ -179,6 +179,10 @@ def complete_sections(reply, counts):
         if not line:
             continue
         candidate = line.replace("**", "")
+        if not labelled and not buckets[0] and re.fullmatch(
+                r"(?i)(?:(?:sure|absolutely|of course|certainly|happy to help|no problem|great question)[,!.\s]*)?"
+                r"(?:(?:here (?:you go|are|is)|below you(?:['’]ll| will) find)\b.{0,80})?[:!.]?", candidate):
+            continue
         for i, heading in enumerate(headings):
             match = heading.match(candidate)
             if match:

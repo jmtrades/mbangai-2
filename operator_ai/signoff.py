@@ -14,8 +14,8 @@ def first_name(user):
     return w if len(w) >= 2 and w.lower() not in ("member", "user", "guest", "demo", "test", "admin", "owner", "coach") else ""
 
 
-_NAME = r"(?:(?:your |the )?(?:first |last |full )?name(?:\s*/\s*company)?|[^\]\n]{1,40}['’]s (?:first |last )?name)"
-_PLACE = r"(?:(?:your |the )?(?:company|business|agency|city|location|town|area)(?: name)?)"
+_NAME = r"(?:(?:your |the )?(?:first |last |full |prospect |client |owner |contact )?name(?:\s*/\s*company)?|[^\]\n]{1,40}['’]s (?:first |last )?name)"
+_PLACE = r"(?:(?:your |the )?(?:company|business|agency|clinic|practice|brand|studio|firm|city|location|town|area)(?: name)?)"
 
 
 def _slot(label):
@@ -25,6 +25,12 @@ def _slot(label):
 def clean_slots(text, *, editable=False):
     """Remove missing details together with the words introducing them."""
     name, place = _slot(_NAME), _slot(_PLACE)
+    link = r"(?:your |the )?(?:booking|calendar|cta|schedule|application|website) link"
+    offer = r"(?:your |the )?offer(?: name)?"
+    proof = r"(?:proof placeholder|case study|testimonial|a result you can prove)"
+    from .guardrails import progress_phrase
+    text = progress_phrase(text)
+    text = re.sub(rf"(?i)<({_NAME}|{_PLACE}|{link}|{offer}|{proof})>", r"[\1]", text)
     t = re.sub(r"(?i)\{\{\s*[\w .-]+\s*\}\}", lambda m: "[First Name]" if "name" in m[0].lower() and "company" not in m[0].lower() else "[Company Name]", text)
     intro = r"\b(?:it['’]s|this is|i['’]m)[ \t]+"
     greeting = r"\b(?:hi|hello|hey|dear)[ \t]+"
@@ -36,8 +42,10 @@ def clean_slots(text, *, editable=False):
     recipient = r"(?!\[first name\])" + name if editable and "{{" not in text else name
     t = re.sub(r"(?i)" + greeting + recipient + separator, "", t)
     t = re.sub(r"(?i)[ \t]*\b(?:based in|from|in|around|at|near|across|for)[ \t]+" + place, "", t)
-    t = re.sub(r"(?i)\[proof placeholder\](?!\()[ \t]*(?:and[ \t]+)?", "", t)
-    t = re.sub(r"(?i)\[booking link\](?!\()", "the booking page", t)
+    t = re.sub(r"(?im)(?:^|(?<=[.!?])\s+)(?:(?:hi|hello|hey),?\s+)?" + intro + r"(?:from|at|with)[ \t]*[.,!?][ \t]*", "", t)
+    t = re.sub(r"(?i)" + _slot(proof), "a verified client example", t)
+    t = re.sub(r"(?i)" + _slot(link), "the booking page", t)
+    t = re.sub(r"(?i)" + _slot(offer), "your offer", t)
     t = re.sub(r"(?i)\[phone number\](?!\()", "us", t)
     t = re.sub(r"(?i)\[client name\](?!\()\s+case study", "a verified case study", t)
     t = re.sub(r"(?i)\[client name\](?!\()", "the client", t)

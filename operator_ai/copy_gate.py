@@ -9,12 +9,21 @@ One gate, used by every builder, every QA score and the public page server:
 """
 import os, re
 
+from . import guardrails
+
 FALLBACK_ENV = "OPERATOR_TEMPLATE_FALLBACK"
 MSG = ("AI writing is off on this server right now, so I haven't built anything: I won't fill your page with generic copy. "
        "Try again once AI is back on (the workspace owner can see why it's off).")
 MSG_FAILED = "The AI writer failed on this one, so I haven't built anything rather than hand you a generic draft. Please try again in a minute."
 
 RULES = [
+    ("outcome", "Unsupported outcome", guardrails.PUBLISH_OUTCOME),
+    ("internal", "Internal reference", re.compile(
+        r"\b(?:chat\s?gpt|gpt|claude|grok|openai|anthropic|higgsfield|kling|ffmpeg|go\s*high\s*level|sops?|"
+        r"(?:Jeremy )?Haynes|(?:course|programme) (?:lesson|module|library)|(?:lesson|module) \d+|lines? \d+\s*[-–—]\s*\d+|"
+        r"built-in template|ai writer is paused|no sources cited|at \d{1,2}:\d\d:\d\d)\b|\(\d+:\d+[-–—]\d+:\d+\)", re.I)),
+    ("placeholder", "Unfilled detail", re.compile(
+        r"\[(?:your (?:story here|client['’]s real story)[^\]\n]*|(?:your |the )?(?:[\w'’]+ ){0,3}(?:name|link|testimonial|case study|proof placeholder|offer)|a result you can prove)\](?!\()", re.I)),
     ("leftover", "Unfinished template text", re.compile(r"fill this part in|template copy|template fallback|AI writing was off|from the extra plays below", re.I)),
     ("filler", "Filler that could fit any business", re.compile(
         r"\bpeople like you\b|get the result you want|\bthe result you want\b|a predictable way to win clients|ecom academy|"
@@ -55,7 +64,8 @@ def require_ai(what="this"):
 
 def hits(text, rules=None, *, brand=""):
     """[(rule, label, match), ...] for every banned pattern found. Empty list = clean."""
-    t = re.sub(r"<[^>]+>", " ", str(text or ""))
+    t = re.sub(r"(?i)<((?:your |business |booking |clinic |company |calendar |first )+(?:name|link))>", r"[\1]", str(text or ""))
+    t = re.sub(r"<[^>]+>|https?://\S+|/(?:s|api)/\S+", " ", t)
     out = []
     for rule, label, rx in RULES:
         if rules and rule not in rules: continue

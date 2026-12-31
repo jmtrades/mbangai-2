@@ -42,20 +42,20 @@ def build(title, text, owner="", trigger="", min_words=15):
         purpose = re.sub(r"^(?:in this video|today)[, ]+(?:i'm|i am|we're|we are)\s+(?:going to|gonna)\s+(?:show|walk|teach)\s+you(?:\s+through)?\s+", "", purpose, flags=re.I)
         purpose = purpose[:1].upper() + purpose[1:]
     gaps = []
-    if not purpose: gaps.append("Purpose: what is this SOP for? [confirm]")
-    if not owner: gaps.append("Owner: who runs it? [confirm]")
-    if not trigger: gaps.append("Trigger: when is it run (daily, per new client, per launch)? [confirm]")
-    if not kpis: gaps.append("KPI: which number shows it was done well? [confirm]")
+    if not purpose: gaps.append("Purpose: what is this process for?")
+    if not owner: gaps.append("Owner: who runs it?")
+    if not trigger: gaps.append("Trigger: when is it run (daily, per new client, per launch)?")
+    if not kpis: gaps.append("KPI: which number shows it was done well?")
     checklist = [re.sub(r"\.$", "", s)[:90] for s in steps[:15]]
-    return {"version": VERSION, "title": title or "Untitled SOP", "purpose": purpose or "[confirm]", "owner": owner or "[confirm]", "trigger": trigger or "[confirm]",
-            "inputs": tools or ["[confirm the tools, logins and templates needed]"], "steps": steps[:40], "rules": rules[:20], "kpis": kpis[:10],
+    return {"version": VERSION, "title": title or "Untitled process", "purpose": purpose or "To confirm", "owner": owner or "To confirm", "trigger": trigger or "To confirm",
+            "inputs": tools or ["List the tools and access needed before starting."], "steps": steps[:40], "rules": rules[:20], "kpis": kpis[:10],
             "checklist": checklist, "gaps": gaps, "source_words": len(text.split())}
 
 def markdown(s):
-    L = [f"# SOP: {s['title']}", "", f"**Purpose:** {s['purpose']}", f"**Owner:** {s['owner']}  ·  **When:** {s['trigger']}", "", "## You'll need"] + [f"- {i}" for i in s["inputs"]]
+    L = [f"# Process guide: {s['title']}", "", f"**Purpose:** {s['purpose']}", f"**Owner:** {s['owner']}  ·  **When:** {s['trigger']}", "", "## You'll need"] + [f"- {i}" for i in s["inputs"]]
     L += ["", "## Steps"] + [f"{n}. {x}" for n, x in enumerate(s["steps"], 1)]
     if s["rules"]: L += ["", "## Rules"] + [f"- {r}" for r in s["rules"]]
-    L += ["", "## How we measure it"] + ([f"- {k}" for k in s["kpis"]] or ["- [confirm]"])
+    L += ["", "## How we measure it"] + ([f"- {k}" for k in s["kpis"]] or ["- Choose a measure of success."])
     L += ["", "## Checklist"] + [f"- [ ] {c}" for c in s["checklist"]]
     if s["gaps"]: L += ["", "## To confirm"] + [f"- {g}" for g in s["gaps"]]
     return "\n".join(L) + "\n"
@@ -63,14 +63,14 @@ def markdown(s):
 def parse_md(md):
     """Read an SOP written by markdown() (or any '## Steps' numbered list)."""
     sec, out = None, {"steps": [], "rules": [], "kpis": [], "inputs": []}
-    title = re.search(r"^#\s*(?:SOP:\s*)?(.+)$", md or "", re.M)
+    title = re.search(r"^#\s*(?:(?:SOP|Process guide):\s*)?(.+)$", md or "", re.M)
     for line in (md or "").splitlines():
         h = re.match(r"^##\s+(.*)", line)
         if h:
             n = h.group(1).lower(); sec = "steps" if "step" in n else "rules" if "rule" in n else "kpis" if "measure" in n or "kpi" in n else "inputs" if "need" in n or "input" in n else None; continue
         m = re.match(r"^\s*(?:\d+[.)]|[-*])\s+(?:\[[ x]\]\s*)?(.*)", line)
         if sec and m and m.group(1).strip(): out[sec].append(m.group(1).strip())
-    out["title"] = title.group(1).strip() if title else "SOP"
+    out["title"] = title.group(1).strip() if title else "Process guide"
     return out
 
 def update(existing_md, new_text, title=None):

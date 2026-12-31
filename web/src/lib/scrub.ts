@@ -57,10 +57,23 @@ const draftLabels = keepLinks((s: string) => s
 
 // Older drafts can still contain outcome promises and unfinished personalisation.
 const benefitCopy = (s: string) => s
-  .replace(/\[your story here[^\]\n]*\]/gi, "")
+  .replace(/\[your (?:story here|client['’]s real story)[^\]\n]*\]/gi, "")
+  .replace(/\buse (?=(?:at \d{1,2}:\d\d(?::\d\d)?|lines? \d+[-–—]\d+) to\b)/gi, "use this approach ")
+  .replace(/(?:\bat\s+\d{1,2}:\d\d:\d\d\b|(?<!\b(?:(?:\w+)?days?|tonight|tomorrow|today|daily|weekly|starts?|meet|call|scheduled|remind me|see you)\s+)\bat\s+\d{1,2}:\d\d\b(?!:|\s*[ap]\.?m)|\(\s*\d{1,2}:\d\d(?::\d\d)?\s*[-–—]\s*\d{1,2}:\d\d(?::\d\d)?\s*\)|\blines?\s+\d+\s*[-–—]\s*\d+\b|\bAI writer is paused\b|\bno sources cited\b)[.!]?[ \t]*(?:[—–-][ \t]*)?/gi, "")
+  .replace(/\bbuilt-in templates?\s*\(no AI(?: used)?, no credits\)/gi, "Draft · no credits used")
+  .replace(/\bbuilt-in templates?\b/gi, "standard draft")
+  .replace(/\b(?:chat\s?gpt|claude|gpt|grok|openai|anthropic|xai|higgsfield|kling|ffmpeg)(?:[- ]?\d+(?:\.\d+)*)?\b(?: AI)?/gi, "the assistant")
+  .replace(/\b(?:cure|heal|reverse|eliminate)\s+(?:[\w'-]+\s+){0,5}(?:pain|diabetes|anxiety|arthritis|depression|insomnia)(?: permanently| for good| (?:within|in) \d+ \w+)?/gi, "Discuss treatment options with a qualified clinician")
+  .replace(/\bwithout (?:surgery|injections|medication)(?:(?:, | or | and )(?:endless )?(?:surgery|injections|medication|physio visits))*/gi, "with a plan tailored to your needs")
+  .replace(/\bpain[- ]free(?:,? [\w-]+){1,4} (?:in|within) \d+ (?:weeks?|days?|months?)\b/gi, "Work towards more comfortable movement")
+  .replace(/(?<!no |not |never |without )\b(?:100\s*%\s+)?guaranteed (?:income|results?|outcomes?)\b/gi, "Individual results vary")
+  .replace(/\b(?:get|gain|receive|generate|attract)\s+\d+(?:\s*[-–—]\s*\d+)?\s+(?:(?:extra|additional|high[- ]quality|qualified|new) )*(?:referrals?|bookings?|leads?)(?: (?:each|every|per) (?:month|week|day))?/gi, "Explore ways to reach more people")
+  .replace(/\b\d+ times? out of \d+\b/gi, "Sometimes")
   .replace(/\[a result you can prove\]\s+(?=partners?\b)/gi, "")
-  .replace(/\b(?:lose|drop|shed) \d+(?:\.\d+)? (?:pounds?|lbs?|kg)(?: (?:in|within) \d+ \w+)?(?: without [^.!?\n]+)?/gi, "Build habits that support your health")
-  .replace(/(?<!\b(?:goal|target)(?: is)?(?: to)?[:\s*_]*)\bmake [£$€]\d[\d,.]*k?(?:\/mo(?:nth)?| (?:a|per) month)(?: (?:within|in) (?:your |the )?(?:first )?\d+ \w+)?/gi, "Set a realistic monthly revenue goal")
+  .replace(/\b(?:lose|drop|shed)\s+\d+(?:\.\d+)?\s*(?:pounds?|lbs?|kgs?|kilograms?)(?: (?:in|within) \d+ \w+)?(?: without [^.!?\n]+)?/gi, "Build habits that support your health")
+  .replace(/\b(?:hit|reach|generate|add) (?:an? )?(?:extra|additional) [£$€]\s?\d[\d,]*(?:\.\d+)?k?(?:\s*(?:\/|per )\s*(?:month|mo|week|year))?\s+in (?:\w+ ){0,3}(?:revenue|income|profit)\b/gi,
+    v => (v[0] === v[0].toUpperCase() ? "Track" : "track") + " changes in revenue")
+  .replace(/(?<!\b(?:goal|target)(?: is)?(?: to)?[:\s*_]*)\b(?:earn|make|generate|hit|add|pull in)\s+(?:an? (?:extra|additional) )?(?:[£$€]|USD|EUR|GBP|AUD|CAD|NZD)\s*\d+(?:[,.]\d+)*[km]?(?:\s*(?:\/|a |per |each |every )(?:month|mo|day|week|year)(?: (?:within|in|over) (?:your |the )?(?:first )?\d+ \w+)?| (?:within|in|over) (?:your |the )?(?:first )?\d+ \w+)/gi, "Set a realistic monthly revenue goal")
   .replace(/\b(?:guaranteed to |we guarantee (?:to )?)(?:double|triple|quadruple) your \w+(?: in \d+ \w+)?(?: or your money back)?/gi, "Find ways to improve conversion")
   .replace(/\b(?:clients|customers) (?:typically )?(?:see|get) (?:a )?\d+(?:\.\d+)?[x×] returns?(?: on (?:ad )?spend)?(?: within \d+ \w+)?/gi, "Clients can track the return on their spend")
   .replace(/\b(?:will|can|could|may) (?:deliver |generate |return )?\d+(?:\.\d+)?[x×] (?:roi|roas|your revenue)(?: in \d+ \w+)?/gi, "can help you track the return on your spend")
@@ -69,13 +82,14 @@ const benefitCopy = (s: string) => s
     (_, verb: string) => (verb[0] === verb[0].toUpperCase() ? "Help" : "help") + (/s$/i.test(verb) ? "s" : "") + " you measure the return on your spend")
   .replace(/\b(?:be|become)\s+(?:\[a result you can prove\](?!\()|pain[- ]free (?:in|within) (?:just )?\d+ (?:days?|weeks?|months?)\b)/gi,
     v => (v[0] === "B" ? "Work" : "work") + " toward progress you can track")
-  .replace(/\b\d+(?:\.\d+)?\s*(?:%|per\s*cent)\s+more\s+(?:bookings|calls|leads)\b/gi, "a simpler path from enquiry to booking")
-  .replace(/\b(?:hit|reach|generate|add) (?:an? )?(?:extra|additional) [£$€]\s?\d[\d,]*(?:\.\d+)?k?(?:\s*(?:\/|per )\s*(?:month|mo|week|year))?\s+in (?:\w+ ){0,3}(?:revenue|income|profit)\b/gi,
-    v => (v[0] === v[0].toUpperCase() ? "Track" : "track") + " changes in revenue");
+  .replace(/\b\d+(?:\.\d+)?\s*(?:%|per\s*cent)\s+more\s+(?:bookings|calls|leads)\b/gi, "a simpler path from enquiry to booking");
 
 export const dropInternal = keepLinks((s: string) => tidySeparators(benefitCopy(draftLabels(s))
   .replace(/\{\{[\w .-]+\}\}/g, m => /first|last|full/i.test(m) ? "[First Name]" : "[Company Name]")
-  .replace(/\[proof placeholder\]\s*(?:and )?/gi, "")
+  .replace(/<((?:your |the )?(?:[\w]+ ){0,2}(?:name|link|offer))>/gi, "[$1]")
+  .replace(/\[(?:proof placeholder|testimonial|case study)\]/gi, "a verified client example")
+  .replace(/\[(?:your |the )?offer(?: name)?\]/gi, "your offer")
+  .replace(/\[(?:your |the )?(?:calendar|booking|cta|schedule|application|website) link\]/gi, "the booking page")
   .replace(/\[booking link\]/gi, "the booking page").replace(/\[phone number\]/gi, "us")
   .replace(/\[client name\] case study/gi, "a verified case study").replace(/\[client name\]/gi, "the client")
   .replace(/\[insert (?!booking link|date\/time)([^\]\n]+?)\]/gi, (_, v: string) => "Add " + v.replace(/ here$/i, ""))
@@ -89,7 +103,9 @@ export const dropInternal = keepLinks((s: string) => tidySeparators(benefitCopy(
   .replace(/\b(?:it['’]s|this is|i['’]m)[ \t]+(?:_\(add [^)\n]*\bname\b[^)\n]*\)_|\[[^\]\n]{0,50}\bname(?:\s*\/\s*company)?\])(?:[ \t]*,?[ \t]*(?:from|at|with)[ \t]+\[[^\]\n]+\])?[ \t]*[.,!;]?[ \t]*(?:and )?/gim, "")
   .replace(/[ \t]*\b(?:from|in|at|for|near|around|across)[ \t]+(?:_\(add (?:your |the )?(?:city|company|location|business|agency)(?:;[^)\n]*)?\)_|\[(?:your |the )?(?:city|company|location|business|agency)(?: name)?\])/gi, "")
   .replace(/(?: with)? \[(?:your |first )?name\]/gi, "")
-  .replace(/\[(?:business|company|agency) name\]/gi, "your business")
+  .replace(/(?:^|(?<=[.!?])\s+)(?:(?:hi|hello|hey),?\s+)?(?:it['’]s|this is|i['’]m)\s+(?:from|at|with)[ \t]*[.,!?][ \t]*/gim, "")
+  .replace(/\[(?:your |the )?(?:business|company|agency|clinic|practice|brand|studio|firm)(?: name)?\]/gi, "your business")
+  .replace(/\[(?:your |the )?(?:first |last |full |prospect |owner |client |contact )?name\]/gi, "")
   .replace(/\b[a-z\d]{10}:\d+-\d+(?:, \d+-\d+)?\b/gi, "")
   .replace(/\s*on the offer['’]s method(?![a-z0-9])/gi, "")
   .replace(/\btemplate (?:draft|copy)\b/gi, "first draft")

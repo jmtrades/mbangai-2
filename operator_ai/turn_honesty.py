@@ -24,7 +24,7 @@ def live_sources(text):
     """The accounts a question about the member's own live numbers needs, in the order named. [] when it is not such a question."""
     t = (text or "").strip()
     if not t or len(t) > 500 or not _MINE.search(t) or not _READ.search(t) or _NOT_LIVE.search(t): return []
-    if metric_task(t): return []
+    if supplied_task(t): return []
     need = []
     ads = _ADS_METRIC.search(t) or (_ADS_WORD.search(t) and re.search(r"\b(?:live|numbers?|results?|stats?|performance|perform\w*|spen[dt]|kill|doing)\b", t, re.I))
     for cid, rx in (("google_ads", "google ads?"), ("tiktok_ads", "tiktok(?: ads?)?"), ("skool", "skool"),
@@ -79,7 +79,7 @@ _ASSERTED = re.compile(
 
 def asserted_metric(text):
     """-> "6.4x ROAS" when the member states an ad figure as fact, else ''."""
-    if metric_task(text or ""): return ""
+    if supplied_task(text or ""): return ""
     m = _ASSERTED.search(text or "")
     if not m: return ""
     fig, name = (m.group(1), m.group(2)) if m.group(1) else (m.group(4), m.group(3))
@@ -158,19 +158,28 @@ _WORK = re.compile(r"(?i)\b(?:write|rewrite|create|build|draft|make|give me|revi
 _SCALE = re.compile(r"(?i)\b(?:scale|scaling|spend more|(?:increase|raise|double|boost|up)\s+(?:(?:the|my|our|ad|daily) )*(?:budget|spend))\b")
 
 
+_ASSET = re.compile(r"\b(?:build|create|make|generate|design|produce|spin up|put together|draft)\b[^.!?\n]{0,120}\b(?:vsl|funnels?|(?:landing|opt[- ]?in|sales) pages?|website|site|webinar|deck|slides?|presentation|pdf|docx|pptx|xlsx|spreadsheet)\b", re.I)
+_COACH = re.compile(r"\b(?:handle|object(?:ions?)?|respond|advise|suggest|recommend|troubleshoot|lower|reduce|raise|improve)\b", re.I)
+
+
 def metric_task(text):
-    if not _WORK.search(text) or re.search(r"(?i)\b(?:pull|fetch|check (?:my|the) account|verify|sync|connect|look up)\b", text):
+    """Only inline work. Asset requests still need their normal builder."""
+    return not _ASSET.search(text) and supplied_task(text)
+
+
+def supplied_task(text):
+    if not (_WORK.search(text) or _ASSET.search(text) or _COACH.search(text)) or re.search(r"(?i)\b(?:pull|fetch|check (?:my|the) account|verify|sync|connect|look up)\b", text):
         return False
     metric = r"(?:ctr|cpl|roas|cpa|(?:ad )?spend|spent|cost per lead|click.through rate)"
     amount = r"[£$€]?\s*\d+(?:[,.]\d+)*[kK]?\s*(?:%|x)?"
-    if not re.search(rf"(?i)\b{metric}\b\s*(?:is|was|of|at|:|=)?\s*{amount}|{amount}\s*\b{metric}\b", text):
+    if not re.search(rf"(?i)\b{metric}\b\s*(?:is|was|of|at|:|=|(?:dropped|fell|rose|increased|declined|went|down|up)(?: from| to)?)?\s*{amount}|{amount}\s*\b{metric}\b", text):
         return False
     from . import adset_diagnosis
     return not (adset_diagnosis.parse(text) or (adset_diagnosis.stated(text) or {}).get("gap"))
 
 
 def scale_only(text):
-    return bool(_SCALE.search(text) and not _WORK.search(text))
+    return bool(_SCALE.search(text) and not _WORK.search(text) and not _ASSET.search(text))
 
 
 def _lead_cost(text):
@@ -241,7 +250,7 @@ def answer_live(turn, tid, user, text):
     if getattr(turn, "att_kinds", None): return False
     from . import scenario_math   # v5 P0-3: "if I spend $6,000 at $40 CPL..." is a sum on the member's own numbers, not a claim about an account
     if scenario_math.is_hypothetical(text): return False
-    if metric_task(text): return False
+    if supplied_task(text): return False
     advice = stated_strategy(text) if scale_only(text) else ""
     if advice:
         turn.say(advice)

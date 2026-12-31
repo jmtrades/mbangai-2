@@ -91,7 +91,14 @@ def clean(md, user=None, own="", *, verbatim_spans=None):
         from .member_data_guard import guarded_image_lines
         return guarded_image_lines(lambda s: clean(s, user, own), md, verbatim_spans)
     from .guardrails import strip_result_promises
-    md = strip_result_promises(_UNCITED.sub("", md), grounded=own or "")
+    md = member_face.strip_story_slots(md)
+    md = re.sub(r"(?i)\bneedto\b", "need to", md)
+    md = re.sub(r"(?im)^[ \t]*(?:make sure you frame (?:it|this) (?:exactly )?like that[^.!?\n]*[.!]?\s*)?(?:simple[.!]\s*)?volume before tweaks[.!]?[ \t]*$", "", md)
+    md = re.sub(r"(?im)^[ \t]*make sure you frame (?:it|this) (?:exactly )?like that[^.!?\n]*[.!]?[ \t]*$", "", md)
+    md = member_face.public_prose(_UNCITED.sub("", md), before_guards=True)
+    md = re.sub(r"(?i)\[paste your ([\w -]+) here: this was written without it\]",
+                lambda m: f"I don't have your {m[1]} on file. Paste it here to adapt the draft.", md)
+    md = strip_result_promises(md, grounded=own or "")
     s = claim_clean.strip(member_face.scrub(source_net.clean(md, own, course=False)))
     s = member_face.no_method_sources(s)
     s = source_names(s)

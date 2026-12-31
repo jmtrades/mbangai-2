@@ -76,7 +76,7 @@ def for_member(user=None):
     return True
 
 _CHAT_VENDOR = re.compile(
-    r"\b(?:higgsfield|kling|claude|(?:chat)?gpt|grok|anthropic|openai|xai|ffmpeg)(?:[- ]?\d+(?:\.\d+)*)?\b", re.I)
+    r"\b(?:higgsfield|kling|claude|(?:chat\s?)?gpt|grok|anthropic|openai|xai|ffmpeg)(?:[- ]?\d+(?:\.\d+)*)?\b", re.I)
 
 
 def subjects(text):
@@ -138,7 +138,7 @@ def _preserve_links(fn):
             prefix += "\ue010"
         def hide(m):
             # Embedded private routes are still removed by the display pass.
-            if fn.__name__ == "presentation" and m[0] != value and re.match(r"/(?:api/|s/[\w-]+/(?:app|admin|edit|api)\b)", m[0]):
+            if fn.__name__ == "presentation" and m[0] != value and re.match(r"/(?:api/(?!assistant/)|s/[\w-]+/(?:app|admin|edit|api)\b)", m[0]):
                 return m[0]
             links.append(m[0])
             return f"{prefix}{len(links)}\ue011"
@@ -165,6 +165,20 @@ def public_prose(text, *, before_guards=False):
     from . import source_net
     # A provider-only bibliography entry cannot be recognised after its name is replaced.
     s = _TIMESTAMP.sub("", _EXCERPT.sub("", free_work_terms(source_net.without_source_rows(text))))
+    s = re.sub(r"(?i)\buse (?=(?:at \d{1,2}:\d\d(?::\d\d)?|lines? \d+[-–—]\d+) to\b)", "use this approach ", s)
+    def citation(m):
+        # A scheduled 24-hour clock time belongs to the user, not a transcript.
+        if re.match(r"(?i)at \d{1,2}:\d\d(?!:)", m[0]) and re.search(
+                r"(?i)\b(?:(?:\w+)?days?|tonight|tomorrow|today|daily|weekly|starts?|meet|call|scheduled|remind me|see you)\s+$",
+                m.string[:m.start()]):
+            return m[0]
+        return ""
+    s = re.sub(r"(?i)(?:\bat\s+\d{1,2}:\d\d:\d\d\b|\bat\s+\d{1,2}:\d\d\b(?!:|\s*[ap]\.?m)|\(\s*" + _CLOCK + r"\s*[-–—]\s*" + _CLOCK + r"\s*\)|\blines?\s+\d+\s*[-–—]\s*\d+\b)[ \t]*(?:[—–-][ \t]*)?", citation, s)
+    if "no sources" in s.lower():
+        from .export_clean import _UNCITED
+        s = _UNCITED.sub("", s)
+    s = re.sub(r"(?i)\b(?:AI writer is paused|no sources cited)\b[.!]?[ \t]*(?:[—–-][ \t]*)?", "", s)
+    s = re.sub(r"(?i)\b(use|using|follow|apply|alongside|with) (?:Jeremy )?Haynes\b(?!['’])(?: method)?", r"\1 the recommended approach", s)
     s = re.sub(r"(?i)\bas covered in (?:module|lesson)\b[^,\n]*,\s*(\w)", lambda m: m[1].upper(), s)
     # Defer single-word substitutions until citation and provider clauses
     # have been removed as units. Preserve references to a member's own product.
@@ -184,11 +198,14 @@ def public_prose(text, *, before_guards=False):
         s = _CHAT_VENDOR.sub(vendor, s)
     s = re.sub(r"(?i)\b(the material|the)(?: +\1\b)+", r"\1", s)
     s = re.sub(r"(?i)\b(?:built-in )?template copy\b", "starter copy", s)
-    if "[" in s or "_(add " in s or "{{" in s:
+    if "[" in s or "_(add " in s or "{{" in s or "<" in s:
         s = progress_phrase(clean_slots(s, editable=True))
         s = re.sub(r"(?i)\[proof placeholder\](?!\()", "", s)
     for pattern, replacement in _DRAFT_LABELS:
         s = pattern.sub(replacement, s)
+    s = re.sub(r"(?i)\b(the assistant|the AI) AI\b", r"\1", s)
+    s = re.sub(r"(?i)\bbuilt-in templates?\s*\(no AI(?: used)?, no credits\)", "Draft · no credits used", s)
+    s = re.sub(r"(?i)\bbuilt-in templates?\b", "standard draft", s)
     s = re.sub(r"(?i)\buse verified details[.!]?", "", s)
     s = re.sub(r"(?im)^[ \t]*(?:library support|based on):[^\n]*(?:\blines? \d+|\d+:\d\d|lesson|module)[^\n]*", "", s)
     s = re.sub(r"(?i)\bsuch as:\s*(?=why this first\?)", "with a clear next step. ", s)
@@ -198,6 +215,10 @@ def public_prose(text, *, before_guards=False):
     s = re.sub(r"(?im)^[^\n]*(?:\bpayments? of\s*[.!]?$|[£$€]\s*x+(?:/mo(?:nth)?)?\b)[^\n]*", "", s)
     s = re.sub(r"(?im)^([ \t]*\d+[.)]\s+)(?:step\s+)?\d+[.):]\s+(?=[A-Za-z])", r"\1", s)
     return re.sub(r"(?i)\[Open the preview\]\((?:your website|your site|website)\)", "", s)
+
+
+def strip_story_slots(s):
+    return re.sub(r"(?i)\[your (?:story here|client['’]s real story)\b[^\]\n]*\](?!\()", "", s)
 
 
 def ready_copy(s):
@@ -364,6 +385,11 @@ def presentation(value, *, public_subjects=(), revision_history=False, reply=Fal
     # attribution ("from the video" in generated prose is still filtered).
     if value=="Pulling the audio from the video": return value
     from . import attribution, claim_clean, clean_text
+    from .guardrails import outcome_copy
+    value = outcome_copy(strip_story_slots(value))
+    if not revision_history:
+        from .signoff import clean_slots
+        value = clean_slots(value, editable=True)
     value = _legacy_labels(clean_text.finish(value))   # v5 P0-7/P0-8: markers, fixed footers and holes first, as whole sentences, before any word is swapped
     from . import source_net
     value = source_net.clean(no_source_line(value), course=reply, public_subjects=public_subjects)
@@ -398,7 +424,9 @@ _DISPLAY_FIELDS = frozenset("earlier_sequence why purpose guidance rules timing 
 def displayed(value,key="", *, historical=False):
     """Redact generated prose only. Never translate the keys used for connectors and callbacks."""
     if not key and isinstance(value, str):
-        return value if _LINK.fullmatch(value) else presentation(value)
+        from .signoff import clean_slots
+        if _LINK.fullmatch(value): return value
+        return clean_slots(presentation(value), editable=bool(re.search(r"(?im)^\**subject\s*:", value)))
     if isinstance(value, list):
         return [displayed(x,key,historical=historical) for x in value if not (isinstance(x,dict) and x.get("kind")=="sources")]
     if isinstance(value,dict):
@@ -459,6 +487,7 @@ def clean_draft(value, evidence="", *, video=False):
         return [clean_draft(v, evidence, video=video) for v in value]
     if not isinstance(value,str): return value
     from .guardrails import strip_result_promises
+    value = strip_story_slots(value)
     text = ready_copy(scrub(strip_result_promises(value, grounded=evidence or "")))
     if re.search(r"(?i)\b(?:no|without|avoid|exclude|omit)\s+(?:a |any )?guarantees?\b", evidence or ""):
         text = re.sub(r"(?i)(?:_\(add |Before sending, add )your actual guarantee terms, or remove it(?:\)_|\.)", "", text)

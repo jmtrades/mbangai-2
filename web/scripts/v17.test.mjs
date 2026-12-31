@@ -162,3 +162,37 @@ test("v18 workspace and screen controls", () => {
   assert.match(view("Agent"),/x.submissions \?/);
   assert.match(view("Office"),/weekday.*pulse/);
 });
+
+test("v19 claims, sources and integrations leave neighbouring copy and links intact", () => {
+  for (const bad of ["ChatGPT", "chat gpt", "GPT-4", "Claude", "Grok", "Higgsfield", "GoHighLevel",
+    "Lose 20lbs in 30 days", "Drop 8 kg in 4 weeks", "Earn $25,000 a month in 60 days",
+    "Pull in CAD 5,000 per week", "Generate €50k in 90 days", "Cure your back pain permanently",
+    "Reverse diabetes", "pain-free, stable knees in 8 weeks", "100% guaranteed results",
+    "Get 8-12 extra high-quality referrals every month", "9 times out of 10", "without surgery, injections or endless physio visits",
+    "at 0:13:46", "(12:30–14:00)", "lines 23-29", "AI writer is paused", "No sources cited.", "built-in template"]) {
+    for (const url of ["https://mbangai.com/s/chatgpt/template-preview", "https://www.mbangai.com/api/assistant/sites/demo/download.zip"]) {
+      const body = assistantProse(bad + ". Review this step. [Open](" + url + ")");
+      assert.ok(body.endsWith("Review this step. [Open](" + url + ")"), body);
+      assert.ok(!body.split("Review this step")[0].toLowerCase().includes(bad.toLowerCase()), body);
+    }
+  }
+  assert.equal(assistantProse("Meet at 12:30 pm."), "Meet at 12:30 pm.");
+  assert.match(src("views/Agent.tsx"), /d.skill === "sop" \? "Process guide"/);
+});
+
+test("v19 slot families and broken introductions", () => {
+  for (const slot of ["[Clinic Name]", "[Prospect Name]", "[Agency Name]", "[Offer Name]", "[CTA LINK]",
+    "[CALENDAR LINK]", "[CASE STUDY]", "[TESTIMONIAL]", "[First Name]", "<your name>", "<business name>",
+    "<booking link>", "[your story here: details]", "[your client's real story: details]", "Hi [Name], this is from ."]) {
+    const out = assistantProse(slot + "\nKeep this sentence.");
+    assert.ok(out.includes("Keep this sentence."));
+    assert.doesNotMatch(out, /\[|<|this is from\s*\./i);
+  }
+  assert.equal(assistantProse("Show [Proof placeholder] before the CTA."), "Show a verified client example before the CTA.");
+  assert.equal(assistantProse("[Your Name](https://x.com)"), "[Your Name](https://x.com)");
+});
+
+test("v19 scheduling keeps local clock times", () => {
+  for (const when of ["Every day at 08:00", "Friday at 16:00", "Meet at 12:30 PM"])
+    assert.ok(assistantProse(when).includes(when));
+});

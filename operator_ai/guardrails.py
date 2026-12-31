@@ -569,27 +569,46 @@ def progress_phrase(text):
                   lambda m: ("Work" if m[0][0].isupper() else "work") + " toward progress you can track", text)
 
 
+_PERIOD = r"(?:(?:in|within|over)\s+(?:(?:your|the)\s+)?(?:first\s+)?\d+\s+(?:days?|weeks?|months?|years?))"
+_INCOME_COPY = (r"(?:earn|make|generate|add|hit|pull in)\s+(?:an? (?:extra|additional) )?"
+                r"(?:[£€$]|(?:AUD|CAD|NZD|USD|GBP|EUR)\s*)\s*\d+(?:[,.]\d+)*\s*[km]?"
+                r"(?:\s*(?:/|a |per |each |every )(?:month|mo|day|week|year)(?:\s+" + _PERIOD + r")?|\s*" + _PERIOD + r")")
+_WEIGHT = r"(?:lose|shed|drop)\s+\d+(?:\.\d+)?\s*(?:pounds?|lbs?|kgs?|kilograms?)"
+_WEIGHT_COPY = _WEIGHT + r"(?:\s+" + _PERIOD + r")?(?: without [^.!?\n;]{1,65})?"
 _OUTCOMES = (
-    (r"(?:lose|shed|drop) \d+(?:\.\d+)? (?:pounds?|lbs?|kg)(?: (?:within|in) \d+ \w+)?(?: without [^.!?\n]+)?", "Build habits that support your health"),
-    (r"make [£$€]\d[\d,.]*k?(?:/mo(?:nth)?| (?:a|per) month)(?: (?:within|in) (?:your |the )?(?:first )?\d+ \w+)?", "Set a realistic monthly revenue goal"),
-    (r"(?:run |move )?pain[- ]free(?: [\w-]+)? (?:guarantee|(?:in|within) \d+ weeks?)", "Work towards more comfortable movement"),
+    (_INCOME_COPY + r"\s+in (?:\w+ ){0,3}(?:revenue|profit|income)", "Track changes in revenue"),
+    (_INCOME_COPY, "Set a realistic revenue goal"),
+    (_WEIGHT_COPY, "Build habits that support your health"),
+    (r"(?:cure|heal|reverse|eliminate)\s+(?:[\w'-]+\s+){0,5}(?:pain|diabetes|anxiety|arthritis|depression|insomnia)(?: permanently| for good| " + _PERIOD + r")?", "Discuss treatment options with a qualified clinician"),
+    (r"(?:run |move )?pain[- ]free(?:,? [\w-]+){0,4} (?:guarantee|" + _PERIOD + r")", "Work towards more comfortable movement"),
+    (r"without (?:surgery|injections|medication)(?:(?:, | or | and )(?:endless )?(?:surgery|injections|medication|physio visits))*", "with a plan tailored to your needs"),
+    (r"(?<!no )(?<!not )(?<!never )(?<!without )(?:(?:100\s*%\s+)?guaranteed (?:income|results?|outcomes?))", "Individual results vary"),
+    (r"(?:get|gain|receive|generate|attract)\s+\d+(?:\s*[-–—]\s*\d+)?\s+(?:(?:extra|additional|high[- ]quality|qualified|new) )*(?:referrals?|bookings?|leads?)(?: (?:each|every|per) (?:month|week|day))?", "Explore ways to reach more people"),
+    (r"\d+ times? out of \d+", "Sometimes"),
     (r"(?:guaranteed to |we guarantee (?:to )?)(?:double|triple|quadruple) your \w+(?: in \d+ \w+)?(?: or your money back)?", "Find ways to improve conversion"),
     (r"(?:clients|customers) (?:typically )?(?:see|get) (?:a )?\d+(?:\.\d+)?[x×] returns?(?: on (?:ad )?spend)?(?: within \d+ \w+)?", "Clients can track the return on their spend"),
     (r"(?:will|can|could|may) (?:deliver |generate |return )?\d+(?:\.\d+)?[x×] (?:roi|roas|your revenue)(?: in \d+ \w+)?", "can help you track the return on your spend"),
 )
+# Rephrase weight targets in generated copy. Block publication only for a
+# promised timeframe, not a user-supplied goal without a deadline.
+PUBLISH_OUTCOME = re.compile(r"\b(?:" + "|".join(
+    _WEIGHT + r"\s+" + _PERIOD if pattern == _WEIGHT_COPY else pattern
+    for pattern, _ in _OUTCOMES) + r")\b", re.I)
 _OUTCOMES = [(re.compile(r"\b" + pattern + r"\b", re.I), value) for pattern, value in _OUTCOMES]
 
 
 def outcome_copy(text, grounded=""):
     for pattern, value in _OUTCOMES:
-        def replace(m, phrase=value):
+        def replace(m, phrase=value, weight=pattern.pattern == r"\b" + _WEIGHT_COPY + r"\b"):
             before = m.string[:m.start()]
+            if weight and not re.search(_PERIOD, m[0], re.I) and re.search(r"(?i)\bhow [^.!?\n]{1,70} $", before):
+                return m[0]
             # A stated target belongs to the member. It is not sales copy.
             if re.search(r"(?i)\b(?:goal|target)(?: is)?(?: to)?[:\s*_]*$", before):
                 return m[0]
             if m[0].casefold() in grounded.casefold() or re.search(r"(?i)\b(?:be|promise|say|claim) $", before):
                 return m[0]
-            return phrase if not before or before.endswith(("\n", ": ", '“', '"')) else phrase[:1].lower() + phrase[1:]
+            return phrase if not before or before.endswith(("\n", ": ", ". ", "! ", "? ", '“', '"')) else phrase[:1].lower() + phrase[1:]
         text = pattern.sub(replace, text)
     return re.sub(r"(?i)such as:\s*(?=why this first\?|$)", "with a clear next step. ", text)
 

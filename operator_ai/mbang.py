@@ -808,7 +808,8 @@ def _ad_safe(t, allow_guarantee=False):
     from .inhouse_ad import _CLAIMS, offer_price
     from . import story_guard as _sg, guardrails, output_guard, told_numbers
     price = (output_guard.PROFILE.get() or {}).get("price")
-    t = guardrails.outcome_copy(t.replace("\\n", "\n"))
+    # Drop unverified prices and earnings before rewriting the remaining claims.
+    t = t.replace("\\n", "\n")
     t = told_numbers.spoken_prices(_sg.scrub_stories(t), str(price or ""))
     def bad(x):
         income = re.search(r"(?i)\b(?:earn|make|revenue|income|profit|return|save|roi)\b", x)
@@ -823,7 +824,7 @@ def _ad_safe(t, allow_guarantee=False):
         lead = re.match(r"\s*(?:[-*]|\d+[.)])?\s*(?:\*\*[^*]{1,40}:\*\*\s*)?", line).group(0); body = line[len(lead):]
         keep = [x for x in _sentences(body) if not bad(x)]
         if keep: out.append(lead + " ".join(keep))
-    return "\n".join(out)
+    return guardrails.outcome_copy("\n".join(out))
 
 _HR = re.compile(r"^\s*(?:-{3,}|\*{3,}|_{3,})\s*$")
 _EMPTY_ITEM = re.compile(r"^\s*(?:[-*]|\d+[.)])(?:\s*[\"'“”‘’*_.,;:–-])*\s*$")

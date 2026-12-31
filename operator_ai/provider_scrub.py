@@ -90,7 +90,11 @@ def _persona(l, spans):
                lambda m: m.group(1) + m.group(2).upper(), l, flags=re.I)
     l = re.sub(r"\b(?:Jeremy\s+)?Haynes\s+(?:says?|said|teaches|taught|recommends?|suggests?)\s*(?:that\s+)?(?:you\s+(?:should\s+)?)?", "", l, flags=re.I)
     l = re.sub(r"\b(?:Jeremy\s+)?Haynes(?:'s|’s|'|’)\s+", "This ", l, flags=re.I)
+    l = re.sub(r"\b(use|using|follow|apply|alongside|with) (?:Jeremy\s+)?Haynes\b(?: method)?", r"\1 the recommended approach", l, flags=re.I)
+    before = l
     l = re.sub(r"\b(?:Jeremy\s+)?Haynes\b", "", l, flags=re.I)
+    if before != l:
+        l = re.sub(r"\s+\b(?:alongside|with|from|by)\s*(?=[.,;!?]|$)", "", l, flags=re.I)
     return l
 
 

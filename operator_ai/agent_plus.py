@@ -240,7 +240,12 @@ NOT_QUICK = re.compile(r"\b(?:build|write|make|create|draft|generate|design|rend
                        r"assistant|bottleneck|send|email (?:it|them)|launch)\b", re.I)
 DEICTIC = re.compile(r"\b(?:it|this|that|these|those|above|the (?:script|deck|ad|ads|webinar|vsl|offer|email|draft|card|hook|headline))\b", re.I)
 
+def long_script(t):
+    return bool(re.search(r"(?i)\b(?:scripts?|cold[- ]call(?:ing)?|objection handlers?|gatekeeper|handle (?:the |these )?objections)\b", t or ""))
+
+
 def quick_question(t, tid=None):
+    if long_script(t): return False
     t = (t or "").strip()
     try:   # t988u fresh 300: "hiya what makes a good vsl for me" missed the question check on its greeting and went to a build
         if "\n" not in t: t = (agent.route_norm(t) or t).strip()
@@ -321,6 +326,8 @@ PROG_QUICK = ("\nThe SOURCES are lessons from the member's own training programm
               "If the member asks for a set length (\"in two sentences\"), keep to it, then the 'Your move today:' line.")
 
 def t_quick_answer(turn, sid, c, user):
+    if long_script(turn.user_text):
+        return agent.t_coach(turn, sid, {**c, "question": turn.user_text}, user)
     from . import llm, config, tools, guardrails, voice_style
     q = agent.scrub(turn.user_text)[:20000]
     from . import tenancy as _ten
