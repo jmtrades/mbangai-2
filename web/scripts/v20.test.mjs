@@ -39,3 +39,11 @@ test("report labels handle stored periods and missing data", () => {
     ["no booked_calls record in rolling_90d", "No booked calls recorded in the last 90 days"],
   ]) assert.equal(mod.metricWords(input), expected);
 });
+
+test("standalone queue formatter keeps the product name and acronym intact", () => {
+  const src = readFileSync(new URL("../src/lib/format.ts", import.meta.url), "utf8");
+  const mod = {};
+  new Function("exports", ts.transpile(src, {module: ts.ModuleKind.CommonJS}))(mod);
+  assert.equal(mod.AGENT.mbang_ai, "MBang AI");
+  assert.equal(mod.agentName("mbang_ai"), "MBang AI");
+});

@@ -1,5 +1,3 @@
-import { PRODUCT_AGENT } from "./brand";
-
 export const n = (x: number | undefined | null) => (Number(x) || 0).toLocaleString("en-GB");
 // "1 draft", "2 drafts", "1 enquiry", "3 enquiries": a count with the right form of the noun, never "draft(s)"
 export const count = (x: number | string | undefined | null, one: string, many?: string) => {
@@ -50,8 +48,9 @@ export function plain(v: unknown): string {
   return "";
 }
 export const titleCase = (s: string) => s.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+const productAgent = "MBang AI";
 export const AGENT: Record<string, string> = {
-  ...PRODUCT_AGENT,
+  [productAgent.toLowerCase().replace(/ /g, "_")]: productAgent,
   coach: "Student Coach", reviewer: "Work Reviewer", sales: "Sales Agent", webinar_ops: "Webinar Ops", ads_ops: "Ads Ops",
   onboarding: "Onboarding", accountability: "Accountability", checkin: "Weekly Check-in", fulfilment: "Client Fulfilment",
   demo: "Demo run", webinar_chain: "Webinar Chain", diagnostic: "Diagnostic", actions: "Actions",

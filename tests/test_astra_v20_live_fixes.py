@@ -175,9 +175,10 @@ def test_stage_and_workspace_controls():
     for name in ("Diagnostic", "WebinarOps"):
         source = (WEB / "views" / (name + ".tsx")).read_text()
         assert "<ClientScope" in source and "key={scope.client}" in source and "encodeURIComponent(client)" in source
-    brand = (WEB / "lib/brand.ts").read_text()
-    assert 'PRODUCT_BRAND = "MBang AI"' in brand and "mbang_ai: PRODUCT_BRAND" in brand
-    assert "...PRODUCT_AGENT," in (WEB / "lib/format.ts").read_text()
+    formatter = (WEB / "lib/format.ts").read_text()
+    assert 'PRODUCT_BRAND = "MBang AI"' in (WEB / "lib/brand.ts").read_text()
+    assert 'productAgent = "MBang AI"' in formatter
+    assert '[productAgent.toLowerCase().replace(/ /g, "_")]: productAgent' in formatter
     assert 'last?.kind !== "ordered"' in (WEB / "components/agent.tsx").read_text()
     assert "metricWords(asText(x))" in (WEB / "components/OpsKit.tsx").read_text()
 

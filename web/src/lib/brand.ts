@@ -4,7 +4,6 @@
 // is theirs and is shown as theirs; platform chrome always says PRODUCT_BRAND. No line here may imply that a named teacher owns,
 // endorses, personally operates or speaks through the product.
 export const PRODUCT_BRAND = "MBang AI";
-export const PRODUCT_AGENT = { mbang_ai: PRODUCT_BRAND };
 /** Kept as aliases so existing screens keep compiling: every workspace now shows the one product name. */
 export const OWNER_BRAND = PRODUCT_BRAND;
 export const NEUTRAL_BRAND = PRODUCT_BRAND;
