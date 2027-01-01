@@ -83,6 +83,30 @@ def versioned(d, body):
     return f"{version_line}\n\n{body}"
 
 
+def offer_copy(text, request):
+    """Finalise after slot generation. Do not invent refund or service terms."""
+    from .claim_check import NO_GUARANTEE
+    if not re.search(r"(?i)\b(?:extra plays|next steps)\b", request):
+        text = re.sub(r"(?ims)^##[ \t]+(?:extra plays|next steps)[ \t]*(?:\n|\Z).*?(?=^#{1,2} |\Z)", "", text)
+    text = re.sub(r"(?i)_\(add [^\n]*?\)_", "", text)
+    text = re.sub(r"(?im)^[ \t]*before sending, add your actual guarantee terms[^\n]*", "", text)
+    if re.search(r"[£$€]\s*\d", request) and not re.search(r"(?i)\b(?:rais\w*|increas\w*|chang\w*|reconsider)\b.{0,24}\bprice\b", request):
+        text = re.sub(r"(?i)\b(?:you (?:need to|should|must) |first,? )?(?:raise|increase|double) (?:the |your )?price\b[^.!?\n]*[.!?]?", "", text)
+    # Do not add access to a private community as an invented inclusion.
+    if request and not re.search(r"(?i)\b(?:group|community|forum)\b", request):
+        text = re.sub(r"(?im)^[^\n]*\bprivate (?:[\w-]+ ){0,4}(?:group|community|forum)\b[^\n]*$", "", text)
+    risk = re.compile(r"(?im)^(#{1,5}[ \t]+[^\n]*?risk[ -]reversal[^\n]*)\n?(.*?)(?=^#|\Z)", re.S)
+    guidance = "Agree on the scope and a first milestone before committing. Review progress together at that point and decide whether to continue."
+    def section(m):
+        body = m[2].strip()
+        if NO_GUARANTEE.search(request):
+            body = re.sub(r"(?im)^.*\b(?:money.back|guaranteed?|refund\w*)\b.*$", "", body)
+        return m[1] + "\n\n" + (body.strip() if re.search(r"\w", body) else guidance) + "\n\n"
+    if re.search(r"(?i)\brisk[ -]reversal\b", request) and not risk.search(text):
+        text = text.rstrip() + "\n\n## Risk reversal\n"
+    return risk.sub(section, text).strip()
+
+
 def clean(md, user=None, own="", *, verbatim_spans=None):
     """The whole document, ready to hand over."""
     if not isinstance(md, str) or not md: return md
@@ -91,6 +115,8 @@ def clean(md, user=None, own="", *, verbatim_spans=None):
         from .member_data_guard import guarded_image_lines
         return guarded_image_lines(lambda s: clean(s, user, own), md, verbatim_spans)
     from .guardrails import strip_result_promises
+    if re.search(r"(?im)^#{1,4}[ \t]+[^\n]*risk[ -]reversal", md) or re.search(r"(?i)\b(?:build|create|strengthen|stronger|write|draft)\b.{0,70}\boffer\b", own or ""):
+        md = offer_copy(md, own or "")
     md = member_face.strip_story_slots(md)
     md = re.sub(r"(?i)\bneedto\b", "need to", md)
     md = re.sub(r"(?im)^[ \t]*(?:make sure you frame (?:it|this) (?:exactly )?like that[^.!?\n]*[.!]?\s*)?(?:simple[.!]\s*)?volume before tweaks[.!]?[ \t]*$", "", md)

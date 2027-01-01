@@ -136,7 +136,10 @@ def in_window(records, w):
 def total(name, measurements, w, **dims):
     """Sum of the measurements of `name` in window w (filtered by dims such as person= or channel=). No measurement -> no record, not 0."""
     rows = [m for m in in_window(measurements, w) if m.get("name") == name and m.get("value") is not None and all(m.get(k) == v for k, v in dims.items())]
-    if not rows: return no_record(f"no {name} record in {w['kind']}" + (f" for {dims}" if dims else ""))
+    if not rows:
+        period = {"day": "today", "month_to_date": "for this month", "rolling_90d": "in the last 90 days"}.get(
+            w["kind"], "for " + w["kind"].replace("_", " "))
+        return no_record(f"No {name.replace('_', ' ')} recorded {period}")
     labels = {m.get("label") for m in rows if m.get("label")}
     from . import money as MN
     exact = sum((MN.D(m["value"]) for m in rows), MN.D(0))   # exact: 0.1 + 0.2 is 0.3, not 0.30000000000000004

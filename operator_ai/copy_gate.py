@@ -17,6 +17,8 @@ MSG = ("AI writing is off on this server right now, so I haven't built anything:
 MSG_FAILED = "The AI writer failed on this one, so I haven't built anything rather than hand you a generic draft. Please try again in a minute."
 
 RULES = [
+    ("prefill", "Replace field labels and unfinished wording", re.compile(
+        r"(?<!the )(?<!your )(?<!our )(?<!this )(?<!their )\b(?:(?:target )?audience|offer)\s*:\s+|\ba\s+8(?:\b|0|8)|\bwe help demo\s", re.I)),
     ("outcome", "Unsupported outcome", guardrails.PUBLISH_OUTCOME),
     ("internal", "Internal reference", re.compile(
         r"\b(?:chat\s?gpt|gpt|claude|grok|openai|anthropic|higgsfield|kling|ffmpeg|go\s*high\s*level|sops?|"

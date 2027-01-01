@@ -101,7 +101,7 @@ export function Md({ text, className, spans }: { text: string; className?: strin
     }
     if (code) { code.lines.push(raw); continue; }
     const line = raw.trimEnd(); const last = blocks[blocks.length - 1];
-    if (!line.trim()) { blocks.push({ kind: "p", lines: [] }); continue; }
+    if (!line.trim()) { if (last?.kind !== "ordered") blocks.push({ kind: "p", lines: [] }); continue; }
     const h = /^\s*(#{1,4})\s+(.*)$/.exec(line);
     if (h) { blocks.push({ kind: "h", level: h[1].length, lines: [h[2]] }); continue; }
     if (/^\s*(?:-{3,}|\*{3,})\s*$/.test(line)) { blocks.push({ kind: "hr", lines: [""] }); continue; }
@@ -159,14 +159,15 @@ export function SlotLine({ text }: { text: string }) {
   return <p className="rounded-[8px] border border-dashed border-[var(--warn,#c98a1b)] bg-[color-mix(in_srgb,var(--warn,#c98a1b)_8%,transparent)] px-2.5 py-1.5 text-[12.5px] text-muted-foreground" title="Listed under Needs your input">
     {slotPrompt(text)}</p>;
 }
+const stageCue = /^(?:\d{1,2}:\d{2}(?::\d{2})?\s*[-–—:]|(?:open with|slow your pace|stand tall|look at the camera|pause|smile|lean in|high energy)\b)/i;
 export function gapItems(text: string): string[] {
   const out: string[] = [];
-  for (const m of (text || "").matchAll(GAP_RX)) { const t = (m[1] || m[0].replace(/^\[|\]$/g, "")).replace(/;.*$/, "").trim(); if (t && !out.includes(t)) out.push(t); }
+  for (const m of (text || "").matchAll(GAP_RX)) { const t = (m[1] || m[0].replace(/^\[|\]$/g, "")).replace(/;.*$/, "").trim(); if (t && !stageCue.test(t) && !out.includes(t)) out.push(t); }
   return out;
 }
 /** B5: the "needs your input" banner over a build that still has gaps. */
 export function NeedsInput({ text, items, flagged }: { text?: string; items?: string[]; flagged?: number }) {
-  const list = (items && items.length ? items : gapItems(text || "")).slice(0, 8);
+  const list = (items && items.length ? items : gapItems(text || "")).filter(t => !stageCue.test(t.trim())).slice(0, 8);
   if (!list.length) return null;
   return <div role="status" className="rounded-[10px] border border-[var(--warn,#c98a1b)] bg-[color-mix(in_srgb,var(--warn,#c98a1b)_10%,transparent)] px-3.5 py-2.5 text-[13px]">
     <p className="font-semibold">Needs your input</p>

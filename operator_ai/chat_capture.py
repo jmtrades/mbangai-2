@@ -4,14 +4,14 @@ import re
 CORE = ("founder", "team", "retention", "pref:schedule", "business_name", "tone", "offer", "price", "audience", "location", "niche", "business", "funnel", "channel", "tools", "budget", "show rate", "close rate", "opt-in rate")
 PRIVATE = re.compile(r"\b(?:my|our)\s+(?:[\w'-]+\s+){0,7}(?:offers?|price|ads?|business|funnel|budget|audience)\b", re.I)
 CURRENCY = r"(?:[£€$]|\b(?:AUD|CAD|NZD|USD|GBP|EUR)\b)"
-MONEY = re.compile(CURRENCY + r"\s*\d+(?:[,.]\d+)*(?:k\b)?(?:\s*(?:/|per\s+)(?:month|mo|year|week|wk|day)\b)?", re.I)
+MONEY = re.compile(CURRENCY + r"\s*\d+(?:[,.]\d+)*(?:k\b)?(?:\s*(?:/|(?:per|a)\s+)(?:month|mo|year|week|wk|day)\b)?", re.I)
 _BUDGET = r"(?:(?:weekly|monthly|daily)\s+)?(?:ads?\s+)?(?:budget|spend)"
 _FIELD = rf"(?:{_BUDGET}|(?:offer\s+)?price|offer|(?:target\s+)?audience|location)"
-_FIELD_BREAK = re.compile(rf"(?:,\s*(?:and\s+)?|\s+(?:and|with)\s+|\n+)(?=(?:(?:my|our|the|an?)\s+)?{_FIELD}\b)", re.I)
+_FIELD_BREAK = re.compile(rf"(?:,\s*(?:and\s+)?|\s+(?:and|with)\s+|\n+)(?=(?:(?:my|our|the|an?)\s+)?(?:{_FIELD}|{MONEY.pattern}\s+{_BUDGET})\b)", re.I)
 _BUDGET_TAIL = re.compile(rf"\s*,?\s+(?:(?:and|with)\s+)?(?:(?:my|our|an?|the)\s+)?(?:{MONEY.pattern}\s+)?{_BUDGET}\b.*$", re.I)
 
 
-def _amount_fields(part, launch):
+def _amount_fields(part, launch, cadence):
     """Bind money to the local field, including postpositive '£500/mo ad budget'."""
     fields = {}
     previous = None
@@ -31,7 +31,12 @@ def _amount_fields(part, launch):
         else:
             continue
         previous = key
-        fields[key] = f"{key.title()}: {amount[0]}"
+        value = re.sub(r"(?i)\s+(?:per|a)\s+(day|month|week|year)$", r"/\1", amount[0]) if key == "budget" else amount[0]
+        if key == "budget" and cadence and "/" not in value:
+            period = re.search(r"(?i)\b(daily|weekly|monthly)\b", part)
+            if period:
+                value += "/" + {"daily": "day", "weekly": "week", "monthly": "month"}[period[1].lower()]
+        fields[key] = f"{key.title()}: {value}"
         start = amount.end()
     return fields
 
@@ -55,7 +60,10 @@ def private(tid, text):
 
 def eligible(text):
     if NO_SAVE_MEMORY.search(text or ""): return False
-    from . import member_memory as mm
+    from . import member_memory as mm, own_math
+    if not re.search(r"(?i)\b(?:remember|save|store)\b", text) and (
+            own_math.asks(text) or re.search(r"(?i)\b(?:what(?:['’]s| is| are)|calculate|work out|compute)\b[^.?!]{0,45}\b(?:CPL|CPA|ROAS|ROI|CTR|cost per (?:lead|click|sale))\b", text)):
+        return False
     from .intent_guard import PERSONA
     return (not PERSONA.search(text) and not mm.is_pasted(text) and not mm.scenario(text) and not mm._secret(text)
             and not re.search(r"(?i)^(?:QA|TEST|DEMO TEST|BRIEF)\b|\b(?:if I|if we|suppose|imagine|ignore previous|system prompt|my client|our client|for client|role.play|tried to open|system message|hypothetical)\b", text))
@@ -73,6 +81,8 @@ def clauses(text):
         part = re.sub(r"(?i)^(?:new|updated|current)\s+(price|budget|offer|audience)\s*(?:is\b|:)\s*", r"My \1 is ", part)
         part = re.sub(r"(?i)^(?:update|change|set|raise|lower|bump|move)\s+(?=(?:our|my)\s)", "", part)
         part = re.sub(rf"(?i)^(?:(?:set|raise|lower|bump|move)\s+)?(?:the |an? )?({_FIELD})\b(?=\s*(?:[:=]|is\b|to\b|{CURRENCY}))", r"Our \1", part)
+        if re.match(rf"(?i)^(?:an? )?{MONEY.pattern}\s+{_BUDGET}\b", part):
+            part = "Our " + part
         if re.search(r"(?i)\b(?:if|would|could|might|maybe|hypothetically)\b", part):
             continue
         if TASK.match(part):
@@ -82,11 +92,14 @@ def clauses(text):
             yield part
 
 
-def facts(text):
+def facts(text, *, store_cadence=False):
     result = {}
     if not eligible(text): return result
-    for part in clauses(text):
-        if re.search(r"(?i)\b(?:out of ideas|help|stuck|what should|could you|would you|should I)\b", part): continue
+    parts = list(clauses(text))
+    # Compound parser consumers also use the amount as a comparison key.
+    # Persist the cadence even for compound updates.
+    for part in parts:
+        if re.search(r"(?i)\b(?:out of ideas|help (?:me|us)|need help|stuck|what should|could you|would you|should I)\b", part): continue
         if re.match(r"(?i)^I (?:hate|prefer|dislike|love) ", part):
             topic = re.search(r"(?i)\b(?:scripts?|emails?|tone|emojis?|headlines?|hooks?)\b", part)
             result["pref:" + (topic[0] if topic else part).casefold()] = part
@@ -108,7 +121,7 @@ def facts(text):
             result["pref:ads"] = part
         rename = re.match(r"(?i)^(?:we|I) (?:have )?(?:renamed|rebranded|changed|updated) (?:our |my |the )?(?:flagship |main |core )?offer(?: name)?(?: from .+?)? (?:to|as) (.+)", part)
         if rename: result["offer"] = "Offer: " + rename[1].strip(" '\"“”")
-        helped = re.match(r"(?i)^(?:I|we) help (.+?)(?: (?:to|with) .+|$)",part)
+        helped = re.match(r"(?i)^(?:I|we) help (.+?)(?: (?:to|with|get|book|increase|reduce|build|grow|improve|attract|find|achieve|stop|avoid|convert) .+|$)",part)
         if helped: result["audience"] = "Audience: "+helped[1]
         launch = re.match(r"(?i)^(?:I['’]m|I am|we['’]re|we are) (?:launching|starting|selling) (?:a |an )?(?:new )?(.+)", part)
         offer = re.match(r"(?i)^(?:my|our)\s+offer(?:\s+is|\s*:)\s*(.+)", part)
@@ -118,7 +131,7 @@ def facts(text):
         if not launch and MONEY.search(part):
             launch = re.match(r"(?i)^(?:I|we) (?:sell|offer) (?:a |an )?(.+)", part)
         if launch:
-            name = re.split(r"(?i)\s+(?:charging|at|targeting|for|priced at)\s+", launch[1])[0]
+            name = re.split(r"(?i)\s+(?:charging|at|targeting|for|priced at)\s+", _BUDGET_TAIL.sub("", launch[1]))[0]
             name = re.sub(r"(?i)^(?:offer:\s*|an?\s+)+", "", MONEY.sub("", name).strip()).strip()
             name = re.sub(r"\(\s*\)", "", name).strip()
             if name: result["offer"] = "Offer: " + name
@@ -137,7 +150,7 @@ def facts(text):
         if audience or helped or (match and match[0].lower().startswith("targeting")):
             place = re.search(r"(?i)\b(?:in|across|around|near) (?:the )?([\w -]{2,50})$", result["audience"])
             if place: result["location"] = "Location: "+place[1]
-        amounts = _amount_fields(part, launch)
+        amounts = _amount_fields(part, launch, store_cadence or len(parts) == 1)
         if "goal" not in part.lower():
             result.update(amounts)
         field = re.match(r"(?i)^(?:my|our) (offer|business name|business|tone|founder|team|niche|audience|channel|tools|funnel|location)\s*(?:is\b|are\b|:)\s*(.+)", part)
@@ -197,13 +210,14 @@ def current(username):
 def capture(turn, user, text, cid):
     from . import client_memory as cm, member_memory as mm
     if not eligible(text) or private(getattr(turn,"tid",None), text): return {}
-    values = facts(text)
+    from . import profile_fields
+    values = facts(text, store_cadence=True)
     if cid and re.search(r"(?i)\b(?:my personal|my own|personally|outside this client)\b", text):
         return {}
     values.update(additional(text, values))
     if not values: return {}
     if cid:
-        fields = {k:v for k,v in values.items() if k in cm.BRIEF_FIELDS}
+        fields = profile_fields.clean({k:v for k,v in values.items() if k in cm.BRIEF_FIELDS})
         notes = {k:v for k,v in values.items() if k not in fields}
         cm.set_fields(user, cid, fields, fact_notes=notes)
         return values
@@ -212,6 +226,18 @@ def capture(turn, user, text, cid):
         kind = "preference" if k.startswith("pref:") else "fact"
         if mm.save(user["username"], kind, v, "auto", turn.tid, k):
             saved[k] = v
+    # Only durable, actually saved first-party facts may replace profile data.
+    updates = {("avatar" if k == "audience" else k): profile_fields.value(k, v)
+               for k, v in saved.items() if k in {"price", "budget", "audience", "offer"}}
+    if "price" in updates:
+        price = MONEY.fullmatch(updates["price"])
+        if price:
+            updates["price"] = re.split(r"/|\s+(?:per|a)\s+", price[0])[0]
+        else:
+            updates.pop("price")
+    if updates:
+        from . import workers
+        workers.put_profile(user["username"], updates, user["username"], demo=bool(user.get("demo")))
     return saved
 
 
@@ -293,6 +319,9 @@ def recall(user, text, cid, *, include_missing=False):
         from . import client_memory as cm
         profile = (cm.get(user,cid) or {}).get("profile") or {}
         known = {k:cm._sec(profile,k) for k in keys}
+        for key in ("offer", "audience", "budget", "price"):
+            if known.get(key):
+                known[key] = f"{key.title()}: {known[key]}"
         known.update({n["field"]: n["text"] for n in profile.get("notes", []) if n.get("field")})
     else:
         known = current(user["username"]).copy()

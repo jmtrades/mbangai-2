@@ -97,10 +97,10 @@ export function AttendanceItem({ w, onChanged }: { w: W; onChanged: () => void }
   );
 }
 
-export function WebinarAttendance() {
+export function WebinarAttendance({ client = "" }: { client?: string }) {
   const [ws, setWs] = React.useState<W[] | null>(null); const [err, setErr] = React.useState("");
   const load = React.useCallback(() => {
-    api<{ webinars: W[] }>("/api/webinar/ops/attendance").then((r) => { setWs(r.webinars); setErr(""); }, (x) => { setWs([]); setErr(errText(x)); });
+    api<{ webinars: W[] }>("/api/webinar/ops/attendance?client=" + encodeURIComponent(client)).then((r) => { setWs(r.webinars); setErr(""); }, (x) => { setWs([]); setErr(errText(x)); });
   }, []);
   React.useEffect(() => {
     load();

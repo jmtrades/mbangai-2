@@ -134,7 +134,7 @@ def _hosted_events(user, now):
             people.append({"name": r.get("name") or "", "email": r.get("email") or "", "phone": r.get("phone") or "", "texts": bool(r.get("texts")),
                            "status": st, "watch_min": int(r.get("live_min") or 0), "demo": bool(rr.get("demo")), "opted_out": bool(rr.get("opted_out")),
                            "token": r["token"], "tz": rr.get("tz") or ev.get("tz"), "last_seen": last})
-        out.append({"source": "webinarrun", "id": m["slug"], "title": (m.get("copy") or {}).get("title") or (m.get("copy") or {}).get("headline") or "Webinar",
+        out.append({"source": "webinarrun", "for_client": m.get("for_client"), "id": m["slug"], "title": (m.get("copy") or {}).get("title") or (m.get("copy") or {}).get("headline") or "Webinar",
                     "starts": float(ev.get("starts") or 0), "ends": float(ev.get("ends") or 0), "live": ph == "live", "over": ph in ("replay", "closed"),
                     "tz": ev.get("tz") or "Europe/London", "demo": False, "people": people, "room": f"/s/{m['slug']}/room", "event": None})
     return out
@@ -404,8 +404,10 @@ router = APIRouter()
 
 
 @router.get("/api/webinar/ops/attendance")
-def api_attendance(u=Depends(auth.require("mbang"))):
+def api_attendance(u=Depends(auth.require("mbang")), client: str = None):
     evs = collect(u)
+    if client is not None:
+        evs = [e for e in evs if ((e.get("event") or e).get("for_client") or "") == client]
     return {"webinars": [{"source": e["source"], "id": e["id"], "title": e["title"], "starts": e["starts"], "live": e["live"], "over": e["over"],
                           "auto_rejoin": bool((e.get("event") or {}).get("auto_rejoin")), "auto_call": bool((e.get("event") or {}).get("callback_binding")), "auto_noshow": bool((e.get("event") or {}).get("auto_noshow")),
                           "counts": counts(e), "people": [{k: p[k] for k in ("name", "status", "watch_min", "demo")} for p in e["people"]]} for e in evs],

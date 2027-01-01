@@ -2012,6 +2012,9 @@ from . import ask_shape as _ask_shape
 @_ask_shape.routed
 def plan(text, tid, user):
     from . import intent_gate, request_scope, chat_guards
+    from . import ads_intent
+    if re.search(r"(?i)\[attached\b", text) and ads_intent.analysis_only(text):
+        return {"action":"tools","calls":[{"tool":"answer","scope":"attachment"}]}, "file_question"
     proof = chat_guards.testimonial_router(text, tid, user)
     if proof:
         return proof
@@ -3071,7 +3074,7 @@ def _make_real(turn, sid, sk, dls, user, lock, req, launch=False):
     if sk == "ads":
         from . import creative_requests
         stills = creative_requests.static_spec(getattr(turn, "user_text", "") or "")
-        n = _render_ad_set(turn, sid + "r", dls[0]["id"], user, **({"stills": stills} if stills else {}))
+        n = _render_ad_set(turn, sid + "r", dls[0]["id"], user, chat=True, **({"stills": stills} if stills else {}))
         if isinstance(n, dict):   # F-145 (b): waiting for Go ahead on the cost card
             description = "The ad images" if stills else "The ad images and the motion ad"
             out["renders_await_confirm"] = {"credits": n["credits"], "note": (f"{description} are NOT rendered yet: they wait for the member to tap Go ahead on the cost card "
@@ -3330,7 +3333,7 @@ def _start_ad_creative(user, kind, aspect, prompt, cp, ask=None):
         j = creative_jobs.start(kind, aspect, None, user=user["username"], copy=cp, inhouse=True, defer=True, because=j.get("status") or "busy")
     return j
 
-def _render_ad_set(turn, sid, did, user, confirmed=False, stills=None):
+def _render_ad_set(turn, sid, did, user, confirmed=False, stills=None, *, chat=False):
     """Every ad set gets real creatives: one image per angle plus a motion ad. All of them go through Higgsfield when it is
     configured — the platform owner/coach on the owner tier, and an approved member workspace on the professional tier, inside
     that tier's caps. In-house is only the fallback (no key, approval off, cap exhausted, renderer down or busy).
@@ -3377,7 +3380,7 @@ def _render_ad_set(turn, sid, did, user, confirmed=False, stills=None):
             total = 0.0 if (on_hf and not pro_hf) else _render_credits() * (len(picks) + (1 if vid else 0))
         if not confirmed and total:
             from . import cost_confirm, paused_builds
-            if total >= cost_confirm.THRESHOLD or (stills and len(picks) > 1):   # F-145 (b): 100+ credits -> a cost card first; nothing renders or is held until Go ahead
+            if cost_confirm.confirm_ad_set(total, len(picks) + bool(vid), chat=chat or bool(getattr(turn, "raw_text", "")), stills=bool(stills)):
                 row = paused_builds.request_confirm("ad_set_render", user, {"did": did, **({"stills":{**stills, "count":len(picks)}} if stills else {})}, thread_id=getattr(turn, "tid", None), need=total)
                 if row.get("status") == "awaiting_confirm": turn.emit(paused_builds.card(row))
                 turn.step(sid, label=f"Ad set ready to render: about {total:g} credits", status="done",
@@ -5053,7 +5056,7 @@ def launch_creatives_net(turn, user, calls, results):
         try:
             from . import creative_requests
             spec = creative_requests.static_spec(c.get("request") or getattr(turn, "user_text", ""))
-            n = _render_ad_set(turn, "lc1", str(did or ""), user, **({"stills":spec} if spec else {}))
+            n = _render_ad_set(turn, "lc1", str(did or ""), user, chat=True, **({"stills":spec} if spec else {}))
             r["rendered"] = n if not isinstance(n, dict) else 0
             return n if isinstance(n, int) else 0
         except Stopped: raise
@@ -5487,13 +5490,26 @@ def _run_turn(tid, mid, user, text):
                 chat_guards.t_no_fake_testimonial(turn,1,proof_route[0]["calls"][0],user)
                 return turn.finish()
             from . import request_scope as scoped
+            retention = scoped.retention_message(text)
+            if retention:
+                from . import claim_check
+                claim_check.worked_out(retention)
+                turn._sourced_text = retention
+                turn.say(retention, pace=False)
+                return turn.finish()
             if scoped.spoken_loom(text):
                 scoped.answer(turn, "spoken video script", user)
+                return turn.finish()
+            if re.search(r"(?i)\bcold[- ]call(?:ing)?\b", text) and re.search(r"(?i)\b(?:script|opener|objections?)\b", text) and re.search(r"(?i)\b(?:write|draft|create|give me|craft)\b", text):
+                scoped.answer(turn, "inline copy", user)
                 return turn.finish()
             metric_task = _th.metric_task(text)
             if metric_task and (llm.available() or llm._proxied()):
                 turn.metric_context = "\n".join(filter(None, (text, _th.break_even(text))))
-                scoped.answer(turn, "inline copy" if re.search(r"(?i)\b(?:write|draft|copy|hooks?|scripts?)\b", text) else "advice", user)
+                purpose = scoped.purpose(text)
+                if purpose != "hooks":
+                    purpose = "inline copy" if re.search(r"(?i)\b(?:write|draft|copy|hooks?|scripts?)\b", text) else "advice"
+                scoped.answer(turn, purpose, user)
                 return turn.finish()
             # With no writer available, retain the offline diagnostic for stated metrics.
             advice = _th.stated_strategy(text) if _th.scale_only(text) or metric_task else ""
@@ -5629,7 +5645,9 @@ def _run_turn(tid, mid, user, text):
                 _r6 = _call_tool(turn, "s1", _c6, user)
                 if _r6 and not _r6.get("final"): _wrap(turn, [_r6])
                 return turn.finish()
-        if static_review.handle(turn, user): return turn.finish()
+        from . import ads_intent
+        sheet_audit = any(a.get("ext") == "csv" for a in getattr(turn, "atts", ()) or ()) and ads_intent.analysis_only(raw)
+        if not sheet_audit and static_review.handle(turn, user): return turn.finish()
         if not getattr(turn, "att_kinds", None) and (llm.available() or llm._proxied()):
             from . import thread_followups as _tf, agent_methodlab as _lab_router
             prior = _prior_turns(tid, 2) if tid else []
@@ -5644,7 +5662,7 @@ def _run_turn(tid, mid, user, text):
             if tid and _ask_get(tid): _ask_clear(tid)
             request_scope.answer(turn,task,user)
             return turn.finish()
-        constrained_file = bool(task == "constrained" and getattr(turn,"att_kinds",None))
+        constrained_file = sheet_audit or bool(task == "constrained" and getattr(turn,"att_kinds",None))
         if not constrained_file and photo_placement.handle(turn,user): return turn.finish()
         if scope:
             if tid and _ask_get(tid):
@@ -5695,7 +5713,7 @@ def _run_turn(tid, mid, user, text):
                 return turn.finish()
         if getattr(turn, "att_kinds", None):
             from . import brief_doc
-            if brief_doc.detail_request(turn):
+            if not sheet_audit and brief_doc.detail_request(turn):
                 brief_doc.t_brief(turn, "brief", {}, user)
                 return turn.finish()
             route = None if constrained_file else _attachment_plan(turn)
@@ -6149,6 +6167,9 @@ def _attachment_plan(turn):
     if not kinds: return None
     from . import agent_video
     from . import attachment_review
+    from . import ads_intent
+    if any(a.get("ext") == "csv" for a in getattr(turn, "atts", ()) or ()) and ads_intent.analysis_only(turn.raw_text):
+        return {"action":"tools","calls":[{"tool":"answer","scope":"attachment"}]}, "file_question"
     if attachment_review.review_intent(turn.raw_text) and any(a.get("video") for a in turn.atts):
         return {"action": "tools", "calls": [{"tool": "review_work"}], "say": ""}, "attachment"
     if agent_video.wants_cut(turn): return {"action": "tools", "calls": [{"tool": "video_ads"}], "say": ""}, "attachment"

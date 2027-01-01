@@ -114,6 +114,12 @@ RUBRICS = {
     cite("course/rulebook.md", 414, "Ask registrants to reply with a keyword (e.g. 'READY') to confirm they'll attend.", "Programme rulebook (course)"),
     "Ask them to reply with a keyword to confirm."),
  ] + COMMON},
+ "ad_angle": {"label": "Ad copy", "prospect": True, "rules": [
+   ("hook", "Specific opening line", 20, lambda t: 4 <= len(t.strip().split("\n")[0].split()) <= 28, HOUSE, "Open with a short buyer problem."),
+   ("action", "A clear next step", 20, lambda t: bool(re.search(r"\b(?:book|learn|request|start|join|apply|see|get|watch|register|try|discover|schedule|download|sign up)\b", t.splitlines()[-1] if t.strip() else "", re.I)), HOUSE, "Give the reader one clear action."),
+   ("specific", "Concrete details about the offer", 20, lambda t: len(set(t.lower().split())) > 18 and not re.search(r"\b(?:your audience|the event|your offer|your business)\b", t, re.I), HOUSE, "Explain what the buyer gets."),
+   ("clean", "Ready for readers", 20, lambda t: not re.search(r"\b(?:offer|audience):|\ba 8\b", t, re.I), HOUSE, "Remove brief labels and check the wording."),
+ ] + COMMON},
  "generic": {"label": "Other client-facing copy", "prospect": False, "rules": list(COMMON)},
 }
 

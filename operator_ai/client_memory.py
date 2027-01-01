@@ -57,6 +57,10 @@ def clean_name(name):
 def _row(r):
     if not r: return None
     d = dict(r); d["profile"] = json.loads(d.get("profile") or "{}"); d["sources"] = json.loads(d.get("sources") or "[]")
+    from . import profile_fields
+    for field, section in d["profile"].items():
+        if isinstance(section, dict) and section.get("user"):
+            section["user"] = profile_fields.value(field, section["user"])
     return d
 
 def _get(owner, key, include_removed=False):
@@ -291,7 +295,8 @@ def set_fields(user, key, fields, *, fact_notes=None):
         if _secret(text):
             _audit(o, "refused_secret", f"client:{cid}:{field}", json.dumps({"len": len(text)}))
             raise ValueError("That looks like a password or key. I don't keep those in client profiles.")
-        clean[field] = text
+        from . import profile_fields
+        clean[field] = profile_fields.value(field, text)
     if any(_secret(t) for t in (fact_notes or {}).values()):
         raise ValueError("Sensitive information cannot be saved.")
     now = time.time()

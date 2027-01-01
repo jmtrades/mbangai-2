@@ -1,3 +1,4 @@
+import { ClientScope, useClientScope } from "@/components/ClientScope";
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useStaffSources } from "@/components/ui";
@@ -39,7 +40,11 @@ const money = (v: number, currency: string) => currency + `${v.toLocaleString("e
 
 const diagnosticCurrency = (code?: unknown) => ({GBP: "£", EUR: "€", AUD: "A$", CAD: "C$", NZD: "NZ$", "A$": "A$", "C$": "C$", "NZ$": "NZ$", "£": "£", "€": "€"}[String(code).toUpperCase()] ?? "$");
 
-export default function Diagnostic({me}: { me: Me; go: (k: string) => void }) {
+export default function Diagnostic(props: {me: Me; go: (k: string) => void}) {
+  const scope = useClientScope();
+  return <><ClientScope {...scope} /><DiagnosticPanel key={scope.client} {...props} client={scope.client} /></>;
+}
+function DiagnosticPanel({ me, client }: {me: Me; go: (k: string) => void; client: string}) {
   const showSources = useStaffSources();
   const [currency, setCurrency] = React.useState(() => diagnosticCurrency(me.currency));
   const [input, setInput] = React.useState<Input | null>(null);
@@ -51,7 +56,7 @@ export default function Diagnostic({me}: { me: Me; go: (k: string) => void }) {
   const run = React.useCallback(async (body: Input) => {
     setBusy(true); setErr(undefined); setResult(null);
     try {
-      const response = await api<Result>("/api/diagnostic", body);
+      const response = await api<Result>("/api/diagnostic", { ...body, for_client: client });
       setCurrency(diagnosticCurrency(response.currency || body.currency || me.currency));
       setResult(response);
     } catch (e) { setErr(e); } finally { setBusy(false); }
@@ -63,7 +68,7 @@ export default function Diagnostic({me}: { me: Me; go: (k: string) => void }) {
   // The example is opt-in. Load real measurements once, before mounting the editable form.
   React.useEffect(() => {
     let live = true;
-    api<Input>("/api/diagnostic/prefill").catch(() => ({ demo: false, label: "Start with your own numbers." }))
+    api<Input>("/api/diagnostic/prefill?client=" + encodeURIComponent(client)).catch(() => ({ demo: false, label: "Start with your own numbers." }))
       .then(data => { if (live) { setInput(data); setEditing(true); } });
     return () => { live = false; };
   }, []);

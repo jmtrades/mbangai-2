@@ -49,6 +49,7 @@ export function plain(v: unknown): string {
 }
 export const titleCase = (s: string) => s.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 export const AGENT: Record<string, string> = {
+  mbang_ai: "MBang AI",
   coach: "Student Coach", reviewer: "Work Reviewer", sales: "Sales Agent", webinar_ops: "Webinar Ops", ads_ops: "Ads Ops",
   onboarding: "Onboarding", accountability: "Accountability", checkin: "Weekly Check-in", fulfilment: "Client Fulfilment",
   demo: "Demo run", webinar_chain: "Webinar Chain", diagnostic: "Diagnostic", actions: "Actions",

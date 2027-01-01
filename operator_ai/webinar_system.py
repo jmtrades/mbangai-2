@@ -1133,11 +1133,12 @@ def public(ev):
             "template": tmpl, "variant": var, "variant_label": VARIANTS.get(var, var),
             "site": ev.get("site"), "room": f"/w/{ev['id']}/room", "ics": f"/w/{ev['id']}/event.ics", "deck_html": f"/api/webinar/{ev['id']}/deck.html",
             "deck_pptx": f"/api/webinar/{ev['id']}/deck.pptx", "stats": stats(ev["id"]), "queued": ev.get("queued", []), "adapters": ev.get("adapters") or adapters()}
-def mine(u):
+def mine(u, client=None):
     out = []
     for f in root().glob("*/event.json"):
         try: ev = json.loads(f.read_text())
         except (OSError, ValueError): continue
+        if client is not None and (ev.get("for_client") or "") != client: continue
         if ev.get("tenant") == _tid() and (u.get("role") in ("owner", "coach") or ev.get("username") == u["username"]): out.append(public(ev))
     return sorted(out, key=lambda x: -float(x["when"].get("starts") or 0))
 def by_tenant():
@@ -1152,7 +1153,7 @@ def by_tenant():
     return agg
 
 @router.get("/api/webinar")
-def api_list(u=Depends(R("mbang"))): return {"webinars": mine(u)}
+def api_list(u=Depends(R("mbang")), client: str = None): return {"webinars": mine(u, client)}
 @router.get("/api/webinar/{eid}")
 def api_get(eid: str, u=Depends(R("mbang"))):
     ev = _own(eid, u); sync_site(eid); return {**public(load(eid)), "plan": ev["plan"], "registrants": list(people(eid).values())}

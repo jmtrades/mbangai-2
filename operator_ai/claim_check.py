@@ -26,7 +26,7 @@ def slot(s): return f"_(add {s})_"
 
 _SENT = re.compile(r"(?<=[.!?])\s+(?=[\"'“(\[A-Z0-9£$€*_])")
 _LEAD = re.compile(r"^\s*(?:[-*>]\s+|\d+[.)]\s+)?(?:\*\*[^*]{1,60}\*\*:?\s*|[A-Z][\w /&'-]{0,40}:\s+)?")
-_MONEY = re.compile(r"(?:[£$€]\s?\d[\d,]*(?:\.\d+)?\s*(?:k|K|m|M)?\b|\b\d[\d,]*(?:\.\d+)?\s?(?:pounds|quid|dollars|euros)\b)")
+_MONEY = re.compile(r"(?:[£$€]\s?\d[\d,]*(?:\.\d+)?(?:\s*[kKmM])?\b|\b\d[\d,]*(?:\.\d+)?\s?(?:pounds|quid|dollars|euros)\b)")
 _VALUE_CTX = re.compile(r"\b(?:standalone|stand-alone|real[- ]world|retail|rrp|normally|usually|regular(?:ly)?|on its own|alone)\b"
                         r"|\b(?:worth|valued?|value of|value)\b", re.I)
 _TOTAL = re.compile(r"\b(?:total|combined|overall|all[- ]in|everything)\b[^.!?\n]{0,40}\bvalue\b|\bvalue\b[^.!?\n]{0,30}\b(?:well )?(?:above|over|beyond|more than)\b"
@@ -108,7 +108,7 @@ def _allowed_numbers(profile, member_text):
     vals.append(member_text or "")
     out = set()
     for t in vals:
-        for m in re.findall(r"\d[\d,]*(?:\.\d+)?\s*[kK]?", str(t)):
+        for m in re.findall(r"\d[\d,]*(?:\.\d+)?(?:\s*[kK]\b)?", str(t)):
             d = m.replace(",", "").strip()
             if d.lower().endswith("k"):
                 try: d = str(int(float(d[:-1]) * 1000))
@@ -167,8 +167,21 @@ _WORD_RESULT = re.compile(
     r"(?:revenue|sales|bookings|calls|profits?|leads|roas|returns?|income)\b", re.I)
 
 
+NO_GUARANTEE = re.compile(
+    r"\b(?:zero|no|without|omit|avoid|exclude|don['’]t|do not)\s+"
+    r"(?:(?:make|making|offer|offering|include|including|mention|give|fake|false|unrealistic|empty|money.back|any|a)\s+)*guarantees?\b", re.I)
+_UNSUPPORTED_RESULT = re.compile(
+    r"\b(?:most|many|typical(?:ly)?)\s+(?:clients|customers|businesses|people)\b[^.!?\n]{0,90}\b(?:week|day|month)s?\s*\d+|"
+    r"\b\d+(?:\.\d+)?(?:\s*(?:[-–—]|to)\s*\d+(?:\.\d+)?)?\s*"
+    r"(?:(?:%|percent)\s+(?:capacity|(?:fewer|less|more|lower|higher)\b)|"
+    r"(?:additional|more|extra|new)\s+(?:(?:new|qualified|paying|high.quality)\s+)*(?:patients|referrals|appointments|leads|bookings|customers|clients)\b)", re.I)
+
+
 def _claim(n, ctx):
     """The slot a claim sentence becomes, or None. n has its existing slots removed."""
+    unsupported = _UNSUPPORTED_RESULT.search(n)
+    if unsupported and not _told(n, ctx["told"]) and not _ADVICE.search(n[:unsupported.start()]):
+        return RESULT
     if ROI_PROMISE.search(n) and not _ADVICE.search(n[:ROI_PROMISE.search(n).start()]):
         return GUARANTEE
     if RESULT_DEADLINE.search(n) and not _ADVICE.search(n) and not _told(n, ctx["told"]):
@@ -276,7 +289,7 @@ def check(text, profile=None, member_text="", money=True, mode=None):
             out.append("|".join(_line(c, ctx, found) if c.strip() and not re.fullmatch(r"\s*:?-{2,}:?\s*", c) else c for c in line.split("|"))); continue
         out.append(_line(line, ctx, found))
     res, gaps = place_slots("\n".join(out), mode)
-    if re.search(r"(?i)\b(?:no|without|omit|avoid|exclude|don['’]t (?:offer|include|mention))\s+(?:any |a )?(?:money.back )?guarantees?\b", member_text):
+    if NO_GUARANTEE.search(member_text):
         res = res.replace(slot(GUARANTEE), "").strip()
         found = [x for x in found if x != GUARANTEE]
         gaps = [x for x in gaps if x != GUARANTEE]
@@ -523,3 +536,37 @@ def generated(value, facts="", profile=None):
     told = str(facts or "")
     safe, _ = check(value, profile=profile, member_text=told, mode="chat")
     return member_face.assistant_text(story_guard.scrub_stories(safe, told))
+
+
+_AD_PROOF = re.compile(
+    r"\b(?:cpl|cpc|ctr|cost per (?:lead|click))\b|"
+    r"\b(?:generated?|brought|delivered?|got)\b[^.!?\n]{0,50}\b(?:leads?|clicks?)\b|"
+    r"[£€$]\s*[\d.,]+\s*(?:(?:per|a|each|/)\s*)?(?:clicks?|leads?|each)\b", re.I)
+_INTRO_NAME = re.compile(r"(?im)(?:^|(?<=,)|(?<=—))\s*(?:hi|hey|hello)?[ ,!]*"
+                         r"(?:i['’]m|it['’]s|this is|my name is)\s+((?-i:[A-Z][a-z]+))(?=[,.!]| (?:here|from|with|at|and)\b|$)")
+
+
+def public_copy(reply, raw, history, *, hooks=False):
+    """Keep diagnostic evidence out of prospect-facing proof, before sentence redaction."""
+    evidence = [raw, history]
+    def intro(m):
+        if re.search(r"\b" + re.escape(m[1]) + r"\b", raw, re.I):
+            return m[0]
+        return "Hi" if re.search(r"(?i)\b(?:hi|hey|hello)\b", m[0]) else ("Hello" if not m.start() else "")
+    if not hooks:
+        reply = _INTRO_NAME.sub(intro, reply)
+        reply = re.sub(r"(?im)^[^\n]*timed (?:for |to )?exactly \d+ ?(?:s|seconds)\b[^\n]*$", "", reply)
+        return generated(reply, evidence)
+    replacements = iter((
+        "What would make the first step feel easier?",
+        "Before you decide, here’s what to check first.",
+        "Still comparing options? Start with this one question.",
+        "What would change if you knew exactly what came next?",
+    ))
+    out = []
+    for line in reply.splitlines():
+        if _AD_PROOF.search(line) or _UNSUPPORTED_RESULT.search(line):
+            prefix = re.match(r"^\s*(?:\d+[.)]\s*)?", line)[0]
+            line = prefix + next(replacements, "")
+        out.append(line)
+    return generated("\n".join(out), evidence)

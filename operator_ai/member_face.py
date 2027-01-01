@@ -490,7 +490,8 @@ def clean_draft(value, evidence="", *, video=False):
     from .guardrails import strip_result_promises
     value = strip_story_slots(value)
     text = ready_copy(scrub(strip_result_promises(value, grounded=evidence or "")))
-    if re.search(r"(?i)\b(?:no|without|avoid|exclude|omit)\s+(?:a |any )?guarantees?\b", evidence or ""):
+    from .claim_check import NO_GUARANTEE
+    if NO_GUARANTEE.search(evidence or ""):
         text = re.sub(r"(?i)(?:_\(add |Before sending, add )your actual guarantee terms, or remove it(?:\)_|\.)", "", text)
     # A named client is a proper noun. Don't introduce it with a generic article.
     from . import output_guard

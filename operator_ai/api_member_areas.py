@@ -6,6 +6,7 @@
   approves it in the queue; this endpoint never calls a mail or SMS provider. GET /api/inbox/drafts lists them.
 - AREA_ALIASES: paths a member (or a tester) reasonably tries for an advertised area. Each answers with the real member endpoint's data
   or one honest "where this lives / not ready yet" body instead of a raw 403 "Not available in your workspace"."""
+from .profile_fields import clip_words
 import json, re, time
 
 from fastapi import APIRouter, Body, Depends, HTTPException
@@ -315,10 +316,10 @@ def lead_outreach(lid: int, p: dict = Body(default={}), u=Depends(_lead_user)):
     recipient = to or name
     base = {"prospect_facing": True, "lead_id": lid, "draft_only": True, "transport": "none until approved", "outreach": True,
             "ai": bool(d["ai"]), "template": bool(d["template"]), "label": d["label"], "lead": {"name": name, "email": to}}
-    ids = [db.enqueue(None, "outreach", "opener", channel, recipient, f"First message to {name}"[:160], d["opener"], meta={**base, "opener": True})]
+    ids = [db.enqueue(None, "outreach", "opener", channel, recipient, clip_words(f"First message to {name}", 160), d["opener"], meta={**base, "opener": True})]
     if not ids[0]: return {"ok": False, "sent": False, "queue_ids": [], "message": db.NOT_QUEUED}   # c87 E-15
     for day, body in zip(d["days"], d["followups"]):
-        ids.append(db.enqueue(None, "outreach", f"follow-up day {day}", channel, recipient, f"Follow-up (day {day}) to {name}"[:160], body,
+        ids.append(db.enqueue(None, "outreach", f"follow-up day {day}", channel, recipient, clip_words(f"Follow-up (day {day}) to {name}", 160), body,
                               meta={**base, "opener": False, "day": day, "prior_contact": f"opener queue {ids[0]}"}))
     ids = [i for i in ids if i]
     rows = [db.q("SELECT id, status, kind, channel, recipient, subject, body FROM queue WHERE id=?", (i,), one=True) for i in ids]

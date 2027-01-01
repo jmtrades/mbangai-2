@@ -14,6 +14,11 @@ HEADER = "x-confirm-credits"
 _CONFIRMED = contextvars.ContextVar("confirm_credits", default=None)
 
 
+def confirm_ad_set(total, count, *, chat=False, stills=False):
+    """A chat copy request never authorises a paid batch of generated media."""
+    return total > 0 and (total >= THRESHOLD or (count > 1 and (chat or stills)))
+
+
 class ConfirmCost(Exception):
     def __init__(self, action, credits, balance, what="", upto=False, short_text=""):
         self.action, self.credits, self.balance, self.what, self.upto = action, float(credits), float(balance), what, upto
