@@ -67,7 +67,11 @@ def test_v2_dates_drafts_one_date_and_no_live_on_recorded(app, net):
     j = _make(c); slug = j["site"]["slug"]
     for bad in ({"starts": "not a date"}, {"text": "soon"}, {"starts": "2026-13-40T99:00"}, {"date": None}):
         r = c.post(f"/api/webinar/{slug}/schedule", json=bad); assert r.status_code == 400, (bad, r.status_code, r.text)
-    y = time.localtime().tm_year + 1
+    # The scheduler accepts a start up to 400 days ahead. Next calendar year's
+    # November sits outside that window from January through mid-October, so
+    # use the next 19/20 November that is still in the future.
+    lt = time.localtime()
+    y = lt.tm_year + (1 if (lt.tm_mon, lt.tm_mday) >= (11, 19) else 0)
     for body in ({"text": f"Thursday 19 November {y} 7pm"}, {"starts": f"{y}-11-20T19:00:00+00:00"}, {"date": f"{y}-11-20T19:00", "variant": "recorded"}):
         r = c.post(f"/api/webinar/{slug}/schedule", json=body); assert r.status_code == 200, (body, r.text)
     k = r.json()
