@@ -60,7 +60,7 @@ const benefitCopy = (s: string) => s
   .replace(/\[your (?:story here|client['’]s real story)[^\]\n]*\]/gi, "")
   .replace(/\buse (?=(?:at \d{1,2}:\d\d(?::\d\d)?|lines? \d+[-–—]\d+) to\b)/gi, "use this approach ")
   .replace(/(?:\bat\s+\d{1,2}:\d\d:\d\d\b|(?<!\b(?:(?:\w+)?days?|tonight|tomorrow|today|daily|weekly|starts?|meet|call|scheduled|remind me|see you)\s+)\bat\s+\d{1,2}:\d\d\b(?!:|\s*[ap]\.?m)|\(\s*\d{1,2}:\d\d(?::\d\d)?\s*[-–—]\s*\d{1,2}:\d\d(?::\d\d)?\s*\)|\blines?\s+\d+\s*[-–—]\s*\d+\b|\bAI writer is paused\b|\bno sources cited\b)[.!]?[ \t]*(?:[—–-][ \t]*)?/gi, "")
-  .replace(/\bbuilt-in templates?\s*\(no AI(?: used)?, no credits\)/gi, "Draft · no credits used")
+  .replace(/(?<![a-z0-9])built[- ]in (?:templates?|versions?)\s*(?:\(no AI(?: used)?, no credits\)|[·,-]\s*no credits used)/gi, "Draft · no credits used")
   .replace(/\bbuilt[- ]in (?:templates?|versions?)\b/gi, "standard draft")
   .replace(/\bcl_[a-z0-9_-]+\b/gi, "Client")
   .replace(/\b[a-z\d]{10}:\d+[-–—]\d+(?:, \d+[-–—]\d+)?\b/gi, "")

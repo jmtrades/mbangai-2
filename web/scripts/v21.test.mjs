@@ -84,6 +84,7 @@ test("CRM shows internal-only permission text instead of the generic send toggle
 
 test("Saved chat prose keeps links and removes internal report labels", async () => {
   const {assistantProse} = await import("../src/lib/scrub.ts");
+  assert.equal(assistantProse("Built-in version (no AI used, no credits)"), "Draft · no credits used");
   const link = "https://mbangai.com/s/template-preview/watch";
   const text = assistantProse("Built-in version for cl_03adfe4931. Today.ad_spend week_to_date.leads. The numerator has no record. abc1234ftb:4-14 " + link);
   assert.ok(text.includes(link));

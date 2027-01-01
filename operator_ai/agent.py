@@ -1070,7 +1070,7 @@ class Turn:
             self.text = balanced(self.text)
         if getattr(self, "rewrite_source", ""):
             from . import grounding
-            self.text = grounding.clean_rewrite(self.text, self.rewrite_source) or self.text
+            self.text = grounding.clean_rewrite(self.text, self.rewrite_source) or "I couldn’t recover enough usable text to finish the rewrite."
         self.text = restore_images(_mf6.public_prose(_no_sop(self.text)))
         spans = member_data_guard.image_spans(self.text)
         if self.text != start or spans:
@@ -2024,7 +2024,7 @@ def plan(text, tid, user):
     if proof:
         return proof
     from . import write_ask
-    if ads_intent.copy_only(text) and "[Attached " not in text:
+    if ads_intent.inline_ad(text) and "[Attached " not in text:
         return {"action":"tools","calls":[{"tool":"answer","scope":"inline copy"}]}, "inline"
     if (write_ask.short_ask(text) or mbang.report_copy(text)) and not URL.search(text) and "[Attached " not in text:
         return {"action": "tools", "calls": [{"tool": "coach", "question": text}]}, "inline"
@@ -3398,7 +3398,7 @@ def _render_ad_set(turn, sid, did, user, confirmed=False, stills=None, *, chat=F
             if cost_confirm.confirm_ad_set(total, len(picks) + bool(vid), chat=chat or isinstance(turn, Turn) or bool(getattr(turn, "raw_text", "")), stills=bool(stills)):
                 row = paused_builds.request_confirm("ad_set_render", user, {"did": did, "approved_total": total, **({"stills":{**stills, "count":len(picks)}} if stills else {})}, thread_id=getattr(turn, "tid", None), need=total)
                 if row.get("status") == "awaiting_confirm": turn.emit(paused_builds.card(row))
-                turn.step(sid, label=f"Ad set ready to render: about {total:g} credits", status="done",
+                turn.step(sid, tool="build", label=f"Ad set ready to render: about {total:g} credits", status="done",
                           detail=f"{len(picks)} ad image{'s' if len(picks) != 1 else ''}{' + a video cut' if vid else ''}. Nothing renders and no credits are used until you tap Go ahead on the card")
                 return {"awaiting_confirm": True, "credits": total, "id": row.get("id")}
         _ncred = len(picks) + (1 if vid else 0)
@@ -5510,7 +5510,7 @@ def _run_turn(tid, mid, user, text):
                 scoped.answer(turn, "advice", user)
                 return turn.finish()
             if (llm.available() or llm._proxied()) and (job_noun.cross_channel(text) or (
-                    ads_intent.copy_only(text) and not _th.metric_task(text)
+                    ads_intent.inline_ad(text) and not _th.metric_task(text)
                     and not re.search(r"(?i)\b(?:vsl|loom|scripts?|review)\b", text))):
                 scoped.answer(turn, "hooks" if scoped.purpose(text) == "hooks" else "inline copy", user)
                 return turn.finish()

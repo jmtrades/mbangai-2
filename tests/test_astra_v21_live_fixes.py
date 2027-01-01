@@ -33,6 +33,27 @@ def test_copy_does_not_buy_media(demo, monkeypatch):
     assert "garden design" in p["offer"] and p["niche"] == "homeowners in York"
 
 
+@pytest.mark.parametrize("ask", ["Give me five hooks for my ads", "Write 3 Meta ad headlines"])
+def test_specialist_copy_does_not_trigger_ad_pack(ask):
+    assert ads_intent.copy_only(ask)
+    assert not ads_intent.inline_ad(ask)
+    assert not ads_intent.wants(ask)
+
+
+def test_copy_for_ads_keeps_campaign_context_separate():
+    ask = "Write the copy for my static ads promoting interior design targeting tenants with a media budget of €60/week"
+    assert ads_intent.inline_ad(ask) and not ads_intent.wants(ask)
+    p = ads_intent.profile_for(ask, {"offer": "stale", "audience": "other"})
+    assert p["offer"] == "interior design" and p["audience"] == "tenants"
+    assert ads_intent.without_media_budget("Tenants on €60 a week.", ask) == "Tenants."
+
+
+def test_ad_copy_feedback_is_not_a_writing_or_render_request():
+    ask = "Give me feedback on this ad copy: Our doors are open!"
+    assert ads_intent.analysis_only(ask)
+    assert not ads_intent.inline_ad(ask) and not ads_intent.wants(ask)
+
+
 def test_zero_quote_holds_batch(env, monkeypatch):
     monkeypatch.setattr(agent, "_hf_route", lambda user: (True, False, None))
     tr = Turn()

@@ -211,7 +211,7 @@ def public_prose(text, *, before_guards=False):
     for pattern, replacement in _DRAFT_LABELS:
         s = pattern.sub(replacement, s)
     s = re.sub(r"(?i)\b(the assistant|the AI) AI\b", r"\1", s)
-    s = re.sub(r"(?i)\bbuilt-in templates?\s*\(no AI(?: used)?, no credits\)", "Draft · no credits used", s)
+    s = re.sub(r"(?i)(?<![a-z0-9])built[- ]in (?:templates?|versions?)\s*(?:\(no AI(?: used)?, no credits\)|[·,-]\s*no credits used)", "Draft · no credits used", s)
     s = re.sub(r"(?i)\bbuilt[- ]in (?:templates?|versions?)\b", "standard draft", s)
     s = re.sub(r"(?i)\buse verified details[.!]?", "", s)
     s = re.sub(r"(?im)^[ \t]*(?:library support|based on):[^\n]*(?:\blines? \d+|\d+:\d\d|lesson|module)[^\n]*", "", s)
