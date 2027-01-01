@@ -152,7 +152,7 @@ def operational_view(data, u=None, names=None):
         return out
     if isinstance(data, str) and "admitted failure" in data.lower():
         return "Collect assets before invoicing to avoid launch delays."
-    if isinstance(data, str):
+    if isinstance(data, str) and "://" not in data and not data.startswith("/"):
         from .reporting import member_words
         return member_words(data)
     return data
@@ -542,19 +542,6 @@ def ai_budget(u=Depends(OWNER)):
 def worker_tick(u=Depends(OWNER)):
     from . import ops_worker
     return run(ops_worker.tick_here)
-
-def _allow_member_workspaces():
-    """Member (client) workspace sessions only reach paths on app.CLIENT_ALLOW. app.py is owned by another stream, so this router adds
-    its own prefix the same way the api_* modules extend auth.ACCESS (and keeps the owner's error log denied). The integrator can move
-    these two entries into app.py's tuples (docs/API_OPS_CONTRACT.md, "app.py patch"); this then becomes a no-op."""
-    import sys
-    m = sys.modules.get(__package__ + ".app")
-    if m is None or not hasattr(m, "CLIENT_ALLOW"): return False
-    if P not in m.CLIENT_ALLOW: m.CLIENT_ALLOW = tuple(m.CLIENT_ALLOW) + (P,)
-    for x in (P + "/errors", P + "/grok-parity", P + "/ai-budget"):   # C7: the internal stack page is platform-owner only
-        if x not in m.CLIENT_DENY: m.CLIENT_DENY = tuple(m.CLIENT_DENY) + (x,)
-    return True
-_allow_member_workspaces()
 
 try:   # chat tools: register into the agent registry when it is importable (routing patch: docs/API_OPS_CONTRACT.md)
     from . import chat_ops_tools as _cot

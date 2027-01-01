@@ -81,3 +81,15 @@ test("CRM shows internal-only permission text instead of the generic send toggle
   assert.match(src, /ghl_full" \? "your CRM"/);
   assert.match(src, /ghl_full" \? <p>Standing permission can cover internal CRM changes only/);
 });
+
+test("Saved chat prose keeps links and removes internal report labels", async () => {
+  const {assistantProse} = await import("../src/lib/scrub.ts");
+  const link = "https://mbangai.com/s/template-preview/watch";
+  const text = assistantProse("Built-in version for cl_03adfe4931. Today.ad_spend week_to_date.leads. The numerator has no record. abc1234ftb:4-14 " + link);
+  assert.ok(text.includes(link));
+  assert.doesNotMatch(text, /built-in version|cl_|today\.|week_to_date|numerator|abc1234ftb/i);
+  assert.match(assistantProse("today.ad_spend"), /Today ad spend/);
+  const script = assistantProse("Loom Script (45 seconds – 108 words)\nHi, it's [Your Name] from here in York.");
+  assert.match(script, /reaching out from here in York/);
+  assert.doesNotMatch(script, /Script|words|\[Your Name\]/);
+});

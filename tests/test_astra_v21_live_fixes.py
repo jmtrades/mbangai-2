@@ -183,6 +183,9 @@ def test_report_language():
     view = api_ops.operational_view({"unknowns": ["week_to_date.book_rate", "today.ad_spend"], "rate": reporting.rate(None, None, "calls")})
     assert view["unknowns"] == ["Week-to-date book rate", "Today ad spend"]
     assert "numerator" not in view["rate"]["reason"]
+    report = reporting.build_report("cl_43d20a9", [], "2026-11-10T12:00:00Z", "UTC")
+    rows = reporting.sheet_rows(report, "today", "North Clinic")
+    assert rows and all(r[1] == "North Clinic" and "_" not in r[2] for r in rows)
 
 
 def test_docx_rewrite():
@@ -199,3 +202,55 @@ def test_crm_question():
     assert not agent_exec.connection_question("Connect my CRM")
     exec_hub.load_areas()
     assert (exec_hub.AREAS["ghl_full"]["live_note"] + connections.CONN["ghl"]["how"]).count(connections.GHL_POLICY_TEXT) == 1
+
+
+@pytest.mark.parametrize("clean", [agent.safe, member_face.scrub, member_face.clean_draft, export_clean.clean, member_face.displayed])
+def test_unstructured_report_text(clean):
+    link = "https://mbangai.com/s/demo-clinic/watch"
+    text = clean("Built-in version for cl_3019ec72b0 has today.ad_spend, today.leads and week_to_date.show_rate. "
+                 "The numerator has no record. abc1234ftb:4-14 " + link)
+    assert link in text
+    assert not re.search(r"(?i)built-in version|cl_|today\.|week_to_date|numerator|abc1234ftb", text)
+    assert "ad spend" in text and "show rate" in text
+
+
+def test_rewrite_document_turn(demo, monkeypatch):
+    from io import BytesIO
+    from zipfile import ZipFile
+    buf = BytesIO()
+    with ZipFile(buf, "w") as doc:
+        lines = ["Getting started", "Target Audience: busy UK professionals", "Timeline: two days"]
+        body = "".join(f"<w:p><w:r><w:t>{s}</w:t></w:r></w:p>" for s in lines)
+        doc.writestr("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+                     '<w:body>' + body + '</w:body></w:document>')
+    upload = demo.post(A + "/uploads", params={"name": "DEMO-brief.docx"},
+                       headers={"Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"},
+                       content=buf.getvalue())
+    assert upload.status_code == 200
+    model(monkeypatch, "## Target Audience\n\n## Notes\nResults are not promised; language must remain compliant and realistic at all times.\n## Timeline\nTwo days.")
+    text = turn(demo, "Rewrite this onboarding document to be client-ready.", attachments=[upload.json()["id"]])[1]["text"]
+    assert "busy UK professionals" in text and "compliant" not in text and "Notes" not in text
+
+
+def test_short_opener_expansion(demo, monkeypatch):
+    def answer(system, user, json_mode):
+        if "too short" in system:
+            opening = " ".join(["Can I ask about your current process for new project enquiries?"] * 12)
+            return f"Opener\n{opening}\nObjection Responses\n1. Not now.\n2. Monday?\n3. Tomorrow?"
+    model(monkeypatch, "1 Opener\nCan we talk?\n3 Objection response\n1. Not now.\n2. Monday?\n3. Tomorrow?", chat=answer)
+    text = turn(demo, "Write a 60-second cold call opener and 3 word-for-word objection responses for architects.")[1]["text"]
+    assert 130 <= len(text.split("Objection")[0].split()) <= 150 and "3. Tomorrow?" in text
+
+
+def test_connection_comparison_turn(demo, monkeypatch):
+    model(monkeypatch, "Compare on price and the workflows your team uses. You can connect your CRM in Connections.")
+    text = turn(demo, "Can I connect GHL and how does it compare with a spreadsheet?")[1]["text"]
+    assert "Compare on price" in text and "GHL" not in text
+
+
+def test_ops_visibility_after_router_import():
+    # This module imports the Ops router before the app during collection.
+    from operator_ai.app import client_path_ok
+    assert client_path_ok("/api/ops/reporting")
+    for owner_path in ("errors", "grok-parity", "ai-budget"):
+        assert not client_path_ok("/api/ops/" + owner_path)

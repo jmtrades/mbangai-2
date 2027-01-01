@@ -165,6 +165,13 @@ def public_prose(text, *, before_guards=False):
     from . import source_net
     # A provider-only bibliography entry cannot be recognised after its name is replaced.
     s = _TIMESTAMP.sub("", _EXCERPT.sub("", free_work_terms(source_net.without_source_rows(text))))
+    # Legacy prose can embed a report label or client key outside an Ops card.
+    # Only process display text here. Link targets and typed client_id fields stay intact.
+    s = re.sub(r"(?i)\bcl_[a-z0-9_-]+\b", "Client", s)
+    s = re.sub(r"(?i)\b[a-z\d]{10}:\d+[-–—]\d+(?:, \d+[-–—]\d+)?\b", "", s)
+    if re.search(r"(?i)\b(?:(?:numerator|denominator) (?:has|is)|(?:today|day|week_to_date|month_to_date|rolling_90d)\.)", s):
+        from .reporting import member_words
+        s = member_words(s)
     s = re.sub(r"(?i)\buse (?=(?:at \d{1,2}:\d\d(?::\d\d)?|lines? \d+[-–—]\d+) to\b)", "use this approach ", s)
     def citation(m):
         # A scheduled 24-hour clock time belongs to the user, not a transcript.
@@ -272,7 +279,6 @@ def _legacy_labels(s):
     s = re.sub(r"(?i)\btemplate (?:draft|copy)\b", "first draft", s)
     s = re.sub(r"(?i)\b(?:(a)[ \t]+template|templates?)\b", _example, s)
     s = re.sub(r"(?i)\s*on the (?:offer|programme)['’]s method(?![a-z0-9])", "", s)
-    s = re.sub(r"(?i)\b[a-z\d]{10}:\d+-\d+(?:, \d+-\d+)?\b", "", s)
     return re.sub(r"(?i)\b(?:go\s*high\s*level|highlevel|ghl)\b", "CRM", s)
 
 
