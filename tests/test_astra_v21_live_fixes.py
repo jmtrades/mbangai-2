@@ -139,6 +139,9 @@ def test_client_facts_and_brief(demo):
         assert api_v3.prefill("ads_brief", user, cid)["brief"] == ""
         chat_capture.capture(SimpleNamespace(tid=None), user, "Quick update for DEMO North: our weekly ad budget is £900/week and our main offer is a £2,400 6-week recovery package for runners in Bath.", cid)
         assert "recovery package" in api_v3.prefill("ads_brief", user, cid)["brief"]
+    thread = demo.post(A + "/threads", json={"for_client": cid}).json()["id"]
+    assert demo.get(f"{A}/threads/{thread}").json()["for_client"] == cid
+    assert member_face.scrub_run_output({"for_client": cid, "text": cid}) == {"for_client": cid, "text": "Client"}
     result = demo.get(A + "/memory/all?client_id=" + cid)
     assert result.status_code == 200
     items = str(result.json()["items"])

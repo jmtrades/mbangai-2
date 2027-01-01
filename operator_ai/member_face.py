@@ -518,7 +518,7 @@ def clean_draft(value, evidence="", *, video=False):
 
 # Machine fields are used in callbacks, file requests, or user input. Scrub
 # historical free-form fields as well as today's named presentation fields.
-_MACHINE = frozenset("id ids key connector slug url href link path type kind mode status code provider channel platform username email phone token nonce hash role tool action agent model source_id ref mime data base64".split())
+_MACHINE = frozenset("id ids for_client chat_client key connector slug url href link path type kind mode status code provider channel platform username email phone token nonce hash role tool action agent model source_id ref mime data base64".split())
 _VISIBLE = re.compile(r"(?i)\b(?:programmes?|sops?|lessons?|modules?|internal note|per rules|kept all other exact phrasing)\b|\[(?:[esx]\d+|score|method|cut:|rewrite|claim removed|framework|personali[sz]ed outreach framework)")
 
 

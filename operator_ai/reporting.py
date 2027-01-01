@@ -281,8 +281,8 @@ def export(report, user, period="month_to_date", title=None, thread_id=None):
     'unknown' one (the request went out, no answer) is refused until reconciled, a pending one is returned as is; only a failed,
     rejected or expired export may be proposed again."""
     from . import exec_hub as hub
-    _init(); pkey = period_key(report, period); client = report["client"]
-    prev = export_status(client, pkey)
+    _init(); pkey = period_key(report, period); client_id = report["client"]
+    prev = export_status(client_id, pkey)
     if prev and prev["status"] in ("done",):
         return {"status": "already_exported", "refused": True, "period_key": pkey, "action": prev["action"],
                 "reason": "this period was already exported; nothing was sent twice"}
@@ -292,13 +292,13 @@ def export(report, user, period="month_to_date", title=None, thread_id=None):
                 "fix": "Check the report sheet, then reconcile the held action; a new export is refused until then."}
     if prev and prev["status"] in ("awaiting", "running"):
         return {"status": prev["status"], "refused": False, "period_key": pkey, "action": prev["action"], "reason": "an export for this period is already waiting for the owner's tap"}
-    name = client
-    if client.startswith("cl_"):
+    client = client_id
+    if client_id.startswith("cl_"):
         from . import client_memory
-        name = (client_memory.get(user, client) or {}).get("name") or "Client"
-    rows = sheet_rows(report, period, name)
-    payload = {"tabs": {REPORT_TAB: [REPORT_HEADER] + rows}, "title": title or f"MBang AI report: {name}", "period_key": pkey, "client": client, "label": report.get("label")}
+        client = (client_memory.get(user, client_id) or {}).get("name") or "Client"
+    rows = sheet_rows(report, period, client)
+    payload = {"tabs": {REPORT_TAB: [REPORT_HEADER] + rows}, "title": title or f"MBang AI report: {client}", "period_key": pkey, "client": client_id, "label": report.get("label")}
     a = hub.propose("sheets", "report", payload, user, thread_id)
-    db.x("INSERT OR REPLACE INTO report_exports(tenant, client, period_key, action_id, created) VALUES(?,?,?,?,?)", (tenant_key(), client, pkey, a["id"], time.time()))
-    db.audit((user or {}).get("username") or "owner", "report_export_proposed", f"report:{client}", f"{pkey} -> {a['id']} {a['status']}")
+    db.x("INSERT OR REPLACE INTO report_exports(tenant, client, period_key, action_id, created) VALUES(?,?,?,?,?)", (tenant_key(), client_id, pkey, a["id"], time.time()))
+    db.audit((user or {}).get("username") or "owner", "report_export_proposed", f"report:{client_id}", f"{pkey} -> {a['id']} {a['status']}")
     return {"status": a["status"], "refused": a["status"] in ("failed",), "period_key": pkey, "action": a, "rows": len(rows)}
