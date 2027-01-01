@@ -90,7 +90,9 @@ def t_ex_connect(turn, sid, c, user):
     if aid not in hub.AREAS: aid = "google_ads"
     st = connect_card(turn, aid, user)
     turn.step(sid, label=f"{st['label']} connection", status="done", detail="LIVE" if st["mode"] == "live" else st.get("mode_label") or st["practice_label"])
-    if not st["connected"]: turn.say(f"Here's exactly what {st['label']} needs ({st['login']}). Paste it on the card; it's stored encrypted in this workspace only and never shown again. "
+    if not st["connected"] and aid == "ghl_full":
+        turn.say("Here's what your CRM connection needs. Review access on the card before you connect.")
+    elif not st["connected"]: turn.say(f"Here's exactly what {st['label']} needs ({st['login']}). Paste it on the card; it's stored encrypted in this workspace only and never shown again. "
                                      + ("Until then I won't pretend: nothing runs for this area (you can turn on labelled practice on the card if you want to rehearse)."
                                         if st["mode"] == "setup" else "Until then everything runs on the labelled practice simulator."))
     elif not st["live_on"]: turn.say(f"{st['label']} is connected. Switch 'Run for real' on when you're ready; sends, spend and posts still ask you first.")
@@ -239,9 +241,15 @@ def _connect_negated(text):
     return True
 
 
+def connection_question(text):
+    return bool(R_CONNECT.search(text) and re.search(
+        r"(?i)\b(?:compar\w*|difference\w*|versus|vs|better|alternative\w*|pros and cons|which|why|"
+        r"what (?:does|is|are|can)|how (?:does|would)|(?:and|also) (?:what|how|can|should))\b", text))
+
+
 def fast(text, tid, user):
     from . import question_gate as advice_gate
-    if advice_gate.explanation(text): return None
+    if advice_gate.explanation(text) or connection_question(text): return None
     t = (text or "").strip()
     if not t or "[Attached " in t or len(t) > 600 or user.get("role") not in ("owner", "coach"): return None
     def go(tool, **kw): return {"action": "tools", "say": "", "calls": [{"tool": tool, **kw}]}, "fast"

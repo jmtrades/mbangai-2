@@ -38,7 +38,7 @@ _DEAD = re.compile(r"\bmidnight\b|\bdoors? (?:close|shut|closing)\b|\b(?:clos(?:
                    + _DAY + r"|in \d+|soon|after)\b|\b(?:only|just) (?:\d+|a few|a handful of|two|three|four|five|ten) (?:spots?|places?|seats?|slots?|spaces?)\b"
                    r"|\b(?:limited|few) (?:spots?|places?|seats?|slots?|spaces?)\b|\blast chance\b|\bprice (?:goes|is going) up\b|\b(?:offer|bonus(?:es)?|discount) (?:ends|expires|disappears?|goes away)\b"
                    r"|\b(?:today|tonight) only\b|\bbefore (?:it'?s|they'?re) gone\b|\b(?:spots?|places?|seats?) (?:are )?(?:filling|going) fast\b", re.I)
-_WHO = r"(?:clients?|dads?|fathers?|mums?|moms?|mothers?|members?|students?|customers?|people|wives|husbands|partners|men|women|guys|lads|ladies|coaches|owners|parents|folks)"
+_WHO = r"(?:clients?|clinics?|practices?|agenc(?:y|ies)|business(?:es)?|brands?|founders?|gyms?|physios?|dentists?|coach(?:es)?|consultants?|dads?|fathers?|mums?|moms?|mothers?|members?|students?|customers?|people|wives|husbands|partners|men|women|guys|lads|ladies|coaches|owners|parents|folks)"
 _RES = re.compile(r"\b(?:most|many|lots of|plenty of|nearly all|almost all|all (?:of )?(?:my|our|the)|so many|loads of|\d+\s?%\s?of(?: (?:my|our))?|nine out of ten|9 out of 10)\s+(?:[\w-]+\s+){0,2}"
                   + _WHO + r"\s+(?:\w+\s+)?(?:say|said|tell|told|find|found|report|agree|actually|end up|ended up|see|saw|get|got|love|loved|push|pushed|swear|notice|noticed|feel|felt|lose|lost|drop|dropped|double|hit|make|made|come|came|call|pays?)\b"
                   r"|\b(?:one|a|another|this|that|the|our|my) (?:[\w-]+ ){0,3}(?:client|dad|father|mum|mom|mother|member|student|customer|guy|woman|man|lad|lady|bloke|parent)s? "
@@ -171,6 +171,7 @@ NO_GUARANTEE = re.compile(
     r"\b(?:zero|no|without|omit|avoid|exclude|don['’]t|do not)\s+"
     r"(?:(?:make|making|offer|offering|include|including|mention|give|fake|false|unrealistic|empty|money.back|any|a)\s+)*guarantees?\b", re.I)
 _UNSUPPORTED_RESULT = re.compile(
+    r"\b" + _WHO + r"\s+(?:that )?we (?:work(?:ed)? with|help(?:ed)?|support(?:ed)?)\b[^.!?\n]{0,140}\b(?:added|grew|generated|gained|increased|doubled|saw|achieved|improved)\b|"
     r"\b(?:most|many|typical(?:ly)?)\s+(?:clients|customers|businesses|people)\b[^.!?\n]{0,90}\b(?:week|day|month)s?\s*\d+|"
     r"\b\d+(?:\.\d+)?(?:\s*(?:[-–—]|to)\s*\d+(?:\.\d+)?)?\s*"
     r"(?:(?:%|percent)\s+(?:capacity|(?:fewer|less|more|lower|higher)\b)|"
@@ -323,7 +324,9 @@ def _line(line, ctx, found):
         found.append(ORIGIN); return re.sub(r"\S.*$", "", lead) + slot(ORIGIN)
     mark = re.match(r"^\s*(?:[-*>]\s+|\d+[.)]\s+)?", lead).group(0); label = lead[len(mark):]
     parts, last, follow = [], None, None
-    for i, s in enumerate(_SENT.split(body)):
+    # Treat a quoted hook as one unit so its closing question cannot be orphaned.
+    quoted = re.fullmatch(r"""["“‘'][^\n]*["”’']\s*""", body.strip())
+    for i, s in enumerate([body] if quoted else _SENT.split(body)):
         if i == 0 and label and not _has_slot(s) and not _STRUCT.match(label):   # "Total value: over £3,000." -> the label is part of the claim
             r = _sentence(label + s, ctx, found)
             if r == label + s and re.search(r"(?i)\b(?:proposed|recommended|suggested|test) (?:offer )?(?:price|pricing|fee)\b", label):
@@ -497,7 +500,8 @@ def _ordered(body, gaps):
     """Split one line's prose into sentences; each sentence holding a slot (or 'Add:' text) becomes ('s', slot), the rest are joined."""
     t, found = _protect(body)
     segs, buf = [], []
-    for sent in _SPLIT.split(t):
+    quoted = re.fullmatch(r"""["“‘'][^\n]*["”’']\s*""", t.strip())
+    for sent in [t] if quoted else _SPLIT.split(t):
         if not sent.strip(): continue
         lab = _LABEL_HEAD.match(sent) if _TOKRX.search(sent) else None
         if lab and not _TOKRX.search(lab.group(0)):   # "Story 1: _(add …)_" -> the label stays prose, the slot goes on its own
@@ -546,6 +550,7 @@ def generated(value, facts="", profile=None):
 
 
 _AD_PROOF = re.compile(
+    r"\b\d+(?:\.\d+)?\s*(?:%\s+(?:click|of (?:your )?(?:leads|visitors|clicks)|conversion|open rate|book|convert)|[x×]\s*(?:roas|roi|return))|"
     r"\b(?:cpl|cpc|ctr|cost per (?:lead|click))\b|"
     r"\b(?:generated?|brought|delivered?|got)\b[^.!?\n]{0,50}\b(?:leads?|clicks?)\b|"
     r"[£€$]\s*[\d.,]+\s*(?:(?:per|a|each|/)\s*)?(?:clicks?|leads?|each)\b", re.I)
@@ -562,6 +567,7 @@ def public_copy(reply, raw, history, *, hooks=False):
         return "Hi" if re.search(r"(?i)\b(?:hi|hey|hello)\b", m[0]) else ("Hello" if not m.start() else "")
     if not hooks:
         reply = _INTRO_NAME.sub(intro, reply)
+        reply = re.sub(r"(?im)^[ \t*#]*(?:(?:cold|outreach|loom|video|call) +)*script\s*[\[(][^\n]*\d+\s*(?:s|seconds?|mins?|minutes?|words?)\b[^\n]*$", "", reply).strip()
         reply = re.sub(r"(?im)^[^\n]*timed (?:for |to )?exactly \d+ ?(?:s|seconds)\b[^\n]*$", "", reply)
         return generated(reply, evidence)
     replacements = iter((

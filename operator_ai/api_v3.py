@@ -761,11 +761,15 @@ def conn_clear(cid: str, u=Depends(OWNER_REAL)):
 # ---------- real-owner rows: profile from files, prefill, onboarding, accountability, weekly ----------
 @router.get("/api/prefill/{kind}")
 def prefill(kind: str, u=Depends(R("profile")), client: str = ""):
-    if client and kind == "webinar_ops":
+    if client and kind in ("webinar_ops", "ads_brief"):
         from . import client_memory
         info = client_memory.get(u, client)
         if not info:
             raise HTTPException(404, "Client not found")
+        if kind == "ads_brief":
+            p = info.get("profile") or {}
+            offer = client_memory._sec(p, "offer")
+            return {"brief": ": ".join(filter(None, (offer, client_memory._sec(p, "funnel")))) if offer else ""}
         return {"label": "Enter registration and attendance figures for " + info["name"] + ".",
                 "fields": {"title": info["name"] + " webinar"}}
     from . import live_ops, tenancy

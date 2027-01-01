@@ -435,6 +435,13 @@ def _prompt(skill, extra):
             + "}")
 
 def _extra(skill, request):
+    if skill["key"] == "offer":
+        from .export_clean import bonus_count
+        n = bonus_count(request)
+        if n:
+            return (f"Include a ## Bonuses section with exactly {n} numbered practical resources tailored to this audience. "
+                    "Propose checklists or exercises they can use immediately. Never promise access to unconfirmed services. "
+                    + _extra_base(skill, request))
     if skill["key"] == "client_plan":
         n = plan_numbers(request)
         nums = ("COMPUTED NUMBERS (use only these; per month unless marked): " + "; ".join(f"{k.lower()} {x} per month (~{x / WEEKS_PER_MONTH:.0f} per week)" for k, x in n["rows"])

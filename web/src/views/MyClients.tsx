@@ -21,6 +21,8 @@ const DETAILS = [
   ["brand_style", "Visual direction, colours and mood"], ["funnel", "Next step for the audience"],
   ["ads", "Ideas, scenes and creative constraints"], ["deliverables", "What customers receive, separated by commas"],
   ["objections", "Questions and objections buyers raise"],
+  ["budget", "Ad budget"], ["price", "Offer price"], ["location", "Location"],
+  ["channel", "Marketing channel"], ["tools", "Tools"],
 ] as const;
 type Detail = typeof DETAILS[number][0];
 export interface Client { id: string; name: string; website?: string; status: string; research_status?: string; dossier?: string; sources?: number; profile?: Partial<Record<Detail, Sec | string>> & { offer?: Sec | string; audience?: Sec | string; notes?: { text: string }[] } }

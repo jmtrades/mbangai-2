@@ -173,7 +173,7 @@ def supplied_task(text):
     if not (_WORK.search(text) or _ASSET.search(text) or _COACH.search(text)) or re.search(r"(?i)\b(?:pull|fetch|check (?:my|the) account|verify|sync|connect|look up)\b", text):
         return False
     metric = r"(?:ctr|cpl|roas|cpa|(?:ad )?spend|spent|cost per lead|click.through rate)"
-    amount = r"[£$€]?\s*\d+(?:[,.]\d+)*[kK]?\s*(?:%|x)?"
+    amount = r"[£$€]?\s*\d+(?:[,.]\d+)*(?:[kK]\b)?\s*(?:%|x)?"
     if not re.search(rf"(?i)\b{metric}\b\s*(?:is|was|of|at|:|=|(?:dropped|fell|rose|increased|declined|went|down|up)(?: from| to)?)?\s*{amount}|{amount}\s*\b{metric}\b", text):
         return False
     from . import adset_diagnosis
@@ -185,7 +185,7 @@ def scale_only(text):
 
 
 def _lead_cost(text):
-    money = r"[£$€]?\s*\d+(?:,\d{3})*(?:\.\d+)?[kK]?"
+    money = r"[£$€]?\s*\d+(?:,\d{3})*(?:\.\d+)?(?:[kK]\b)?"
     cpl = re.search(rf"(?i)(?:({money})\s*(?:cpl|(?:cost )?per lead)\b|\b(?:cpl|cost per lead)\s*(?:of|is|at|:|=)?\s*({money}))", text)
     return money, cpl
 
@@ -348,7 +348,7 @@ def requested_actions(text):
 
 
 def _amount(text):
-    m = re.search(r"[$\u00a3\u20ac]\s?\d[\d,.]*\s?[kK]?(?:\s?(?:/|a|per)\s?day)?", text or "")
+    m = re.search(r"[$\u00a3\u20ac]\s?\d+(?:[,.]\d+)*(?:\s?[kK]\b)?(?:\s?(?:/|a|per)\s?day)?", text or "")
     return m.group(0).replace(" ", "") if m else ""
 
 

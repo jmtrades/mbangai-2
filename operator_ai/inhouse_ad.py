@@ -23,7 +23,7 @@ from . import ad_design as D
 LEGACY_LAYOUTS = ("bold", "editorial", "checklist", "hook")   # v1 text cards, kept renderable for old jobs
 LAYOUTS = D.LAYOUTS                                          # v2 direct-response layouts (ad_design.py)
 LAYOUT_NAMES = {"feature": "Brand feature", "editorial": "Editorial", "bold": "Bold dark", "checklist": "Checklist", "hook": "Hook card", **D.LAYOUT_NAMES}
-_CLAIMS = re.compile(r"(\$|£|€)\s?\d[\d,.]*\s*[kKmM]?(\s*(-|–|to)\s*(\$|£|€)?\s?\d[\d,.]*\s*[kKmM]?)?(\s*(/|a|per)\s*(months?|mo|years?|yr|weeks?)\b)?|"
+_CLAIMS = re.compile(r"(\$|£|€)\s?\d[\d,.]*(?:\s*[kKmM]\b)?(\s*(-|–|to)\s*(\$|£|€)?\s?\d[\d,.]*(?:\s*[kKmM]\b)?)?(\s*(/|a|per)\s*(months?|mo|years?|yr|weeks?)\b)?|"
                      r"\bguarantee[ds]?\b|\btestimonial|\bonly \d+ (spots|places|seats)\b|\blimited (spots|places|seats)\b|\bresults? in \d+", re.I)
 _NAMES = re.compile(r"\b(m-?bang|haynes|fladlien|devin)\b", re.I)
 _SWEAR = re.compile(r"\b(bull)?sh[i1]t\w*|\bf[u*]ck\w*|\bcrap\b|\bdamn\b|\bbollocks\b|\b(half-)?arse[ds]?\b", re.I)

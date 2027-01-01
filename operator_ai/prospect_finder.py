@@ -420,7 +420,7 @@ def draft_opener(r, pitch="", sender=""):
         through = re.sub(r"\s*,\s*(?=,|$)|\s+(?:and|or|,)\s*$", "", re.sub(r"\s{2,}", " ", re.sub(r"[$£€?\n.]", "", through))).strip(" ,") or f"the {where.split()[0] if where != 'site' else 'content'} content you already post"
         start = f"a simple path from your posts for {aud} to booked calls" if aud else "a simple path from your posts to booked calls"
         body = f"Let me help {brand} grow through {through}, starting with {start}."
-    body = re.sub(r"\$\s?\d[\d,.]*\s*[kKmM]?|\b\d+\s?%|\d[\d,]*\s*(?:clients|leads|sales)\b", "", body).replace("?", ".")
+    body = re.sub(r"\$\s?\d[\d,.]*(?:\s*[kKmM]\b)?|\b\d+\s?%|\d[\d,]*\s*(?:clients|leads|sales)\b", "", body).replace("?", ".")
     if sender and not re.search(r"\[[^\]]*\]", sender): body += f"\n\n{sender}"
     try:
         body, _gaps = OL.prospect_text(body, prof or {}, OL.member_words(prof))

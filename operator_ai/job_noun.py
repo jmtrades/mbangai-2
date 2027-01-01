@@ -204,17 +204,23 @@ _SHORT_COPY = re.compile(
 def counted_pieces(text):
     """Keep a quantity attached to its own noun, not to the whole request."""
     text = str(text or "").strip()
-    counted = re.search(
+    counted = re.finditer(
         r"\b(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten)\s+"
-        r"(?:(?:word[- ]for[- ]word|common|short|specific|different|likely|top|main)\s+)*"
-        r"(objections?(?:\s+(?:responses?|handlers?|replies))?|follow[- ]up emails?)\b", text, re.I)
-    if counted and not _PIECE_ASKING.match(text):
-        n = int(counted[1]) if counted[1].isdigit() else _WORD_N.get(counted[1].lower(), 0)
-        if 1 <= n <= 20:
-            if counted[2].lower().startswith("follow"):
-                return [("Follow-up email", n)]
-            opener = [("Opener", 1)] if re.search(r"(?i)\b(?:opener|opening|call script|cold[- ]call)\b", text) else []
-            return opener + [("Objection response", n)]
+        r"(?:(?:word[- ]for[- ]word|common|short|specific|different|likely|top|main|new|meta|facebook|ad)\s+)*"
+        r"(objections?(?:\s+(?:responses?|handlers?|replies))?|follow[- ]up emails?|primary texts?)\b", text, re.I)
+    counts = []
+    if not _PIECE_ASKING.match(text):
+        for match in counted:
+            n = int(match[1]) if match[1].isdigit() else _WORD_N.get(match[1].lower(), 0)
+            if 1 <= n <= 20:
+                noun = match[2].lower()
+                label = ("Follow-up email" if noun.startswith("follow") else
+                         "Primary text" if noun.startswith("primary") else "Objection response")
+                counts.append((label, n))
+    if counts:
+        if any(k == "Objection response" for k, _ in counts) and re.search(r"(?i)\b(?:opener|opening|call script|cold[- ]call)\b", text):
+            counts.insert(0, ("Opener", 1))
+        return counts
     matches = list(_SHORT_COPY.finditer(text))
     if len(matches) < 2 or _PIECE_ASKING.match(text): return []
     if text[:matches[0].start()].strip() and not _PIECE_VERB.search(text[:matches[0].start()]): return []
@@ -378,7 +384,16 @@ def t_crm_enrol(turn, sid, c, user):
 _SMS = re.compile(r"\b(?:sms(?:es)?|text\s+messages?|texts|text\s+(?:sequence|series|follow[\s-]?ups?|reminders?|campaign)|whatsapp\s+(?:messages?|sequence|series))\b", re.I)
 _SMS_SEQ = re.compile(r"\b(?:sequence|series|campaign|follow[\s-]?ups?|reminders?|drip|cadence|flow)\b|\b(?:\d{1,2}|two|three|four|five|six|seven)[\s-]*(?:part[\s-]+|step[\s-]+)?(?:sms(?:es)?|texts?|messages?)\b", re.I)
 
+def cross_channel(text):
+    channels = (r"sms|texts?", r"e-?mails?", r"whats\s?app", r"dms?|direct messages?")
+    return (bool(re.search(r"\b(?:sequence|touch|follow[- ]?ups?|cadence|series|drip|no.show|sms|whatsapp)\b", text, re.I))
+            and bool(re.search(r"\b" + _WRITE + r"\b", text, re.I))
+            and sum(bool(re.search(r"\b(?:" + c + r")\b", text, re.I)) for c in channels) > 1
+            and not _Q.search(text) and not _ADDR.search(text))
+
+
 def is_sms_sequence(text):
+    if cross_channel(text or ""): return False
     t = str(text or "")
     if len(t) >= 400 or not _SMS.search(t) or not _SMS_SEQ.search(t) or _ADDR.search(t) or _Q.search(t): return False
     if _SYSTEMY.search(t) and not re.search(r"\b(?:write|draft|compose|give me|put together|prepare|type up|word)\b", t, re.I): return False

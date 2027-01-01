@@ -253,7 +253,7 @@ hub.area("ghl_full", "CRM", "ghl", {
     "book": {"gate": "send", "run": run_book, "no_verify": "Reading an appointment back needs a CRM permission (calendars/events.readonly) this connection does not ask for.", "prepare": prep_book, "validate": v_book, "shown": shown_book, "prospect_facing": lambda p: BN.resolve(p.get("notify")),
              "card_note": lambda p: BN.line(BN.resolve(p.get("notify"))),
              "describe": lambda p: f"Book '{p.get('title') or 'Call'}' at {p.get('start')} for contact {p.get('contact_id')}"},
-}, practice, live_note="Use a test workspace before making live CRM changes. Practice mode changes nothing. " + connections.GHL_POLICY_TEXT, test=_t, mode_fn=_mode)
+}, practice, live_note="Use a test workspace before making live CRM changes. Practice mode changes nothing.", test=_t, mode_fn=_mode)
 
 # ------------------------------------------------------------------ chat
 def chat(X):

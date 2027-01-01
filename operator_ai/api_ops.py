@@ -152,6 +152,9 @@ def operational_view(data, u=None, names=None):
         return out
     if isinstance(data, str) and "admitted failure" in data.lower():
         return "Collect assets before invoicing to avoid launch delays."
+    if isinstance(data, str):
+        from .reporting import member_words
+        return member_words(data)
     return data
 
 

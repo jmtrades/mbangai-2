@@ -82,7 +82,7 @@ def practice_prospects():
 # P9 #8: in a member workspace the drafts come from THAT member's own profile (offer, who they help, result, pain, tone),
 # never the owner's agency pitch ("grow through webinars"). The owner workspace keeps its agency line as its own profile.
 _PER = r"(?:\s*/\s*(?:mo|mth|month|yr|year|wk|week)\b|\s*(?:a|an|per)\s+(?:month|year|week)\b)?"
-_MONEY = re.compile(r"[$£€]\s?\d[\d,.]*\s?[kKmM]?" + _PER + r"|\b\d[\d,.]*\s?(?:k|K)\b" + _PER + r"|\b\d[\d,.]*\s*(?:dollars|pounds|euros)\b")
+_MONEY = re.compile(r"[$£€]\s?\d+(?:[,.]\d+)*(?:\s?[kKmM]\b)?" + _PER + r"|\b\d[\d,.]*\s?(?:k|K)\b" + _PER + r"|\b\d[\d,.]*\s*(?:dollars|pounds|euros)\b")
 
 def member_profile(user=None):
     """The member's saved profile in a member workspace; None in the owner workspace (agency default applies there)."""

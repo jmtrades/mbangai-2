@@ -203,7 +203,7 @@ def _host(u):
 def is_cal(u): h = _host(u); return u.startswith("https://") and any(h == x or h.endswith("." + x) for x in CAL_HOSTS)
 def is_vid(u): h = _host(u); return any(h == x or h.endswith("." + x) for x in VID_HOSTS)
 
-_MONEY_RX = re.compile(r"[£$€]\s?\d[\d,]*(?:\.\d+)?\s?[kK]?(?:\s?(?:/|per)\s?(?:mo|month|week|year)\w*)?|\b\d[\d,]*\s?(?:pounds|dollars|euros|gbp|usd)\b", re.I)
+_MONEY_RX = re.compile(r"[£$€]\s?\d[\d,]*(?:\.\d+)?(?:\s?[kK]\b)?(?:\s?(?:/|per)\s?(?:mo|month|week|year)\w*)?|\b\d[\d,]*\s?(?:pounds|dollars|euros|gbp|usd)\b", re.I)
 _QUOTED = re.compile(r"'[^'\n]{2,80}'|\"[^\"\n]{2,80}\"|\u2018[^\u2019\n]{2,80}\u2019|\u201c[^\u201d\n]{2,80}\u201d")
 _INCOME_AFTER = re.compile(r"^\s*(?:-|\u2013)?\s*(?:months?\b|a\s+month\b|per\s+month\b|/\s?mo(?:nth)?\b|mrr\b|revenue\b|a\s+year\b|/\s?y(?:ea)?r\b)", re.I)
 _INCOME_BEFORE = re.compile(r"\b(?:stuck\s+at|stuck\s+on|making|earning|doing|hit(?:ting)?|reach(?:ing)?|scale\s+to|scaling\s+to|grow\s+to|get\s+to|from|to)\s*$", re.I)
@@ -213,7 +213,7 @@ def pick_price(text):
     word are skipped. A plain '£297/month' subscription price still counts. Returns the matched text or None."""
     t = text or ""
     # The explicitly named price wins even after a larger revenue target.
-    price = re.search(r"\b(?:offer price|priced at|purchase price)\s*(?:is|of|:|=)?\s*([£$€]\s?\d[\d,]*(?:\.\d+)?\s?[kK]?(?:\s?(?:/|per)\s?(?:mo|month|week|year)\w*)?)", t, re.I)
+    price = re.search(r"\b(?:offer price|priced at|purchase price)\s*(?:is|of|:|=)?\s*([£$€]\s?\d[\d,]*(?:\.\d+)?(?:\s?[kK]\b)?(?:\s?(?:/|per)\s?(?:mo|month|week|year)\w*)?)", t, re.I)
     quoted = [(m.start(), m.end()) for m in _QUOTED.finditer(t)]
     if price and not any(a <= price.start(1) < b for a,b in quoted): return price[1].strip().rstrip(",")
     for m in _MONEY_RX.finditer(t):
@@ -275,7 +275,7 @@ def parse_free(text, brand=""):
     if m: out["not_for"] = m.group(1).strip()
     m = re.search(r"\b(?:my|the|our)\s+(?:offer|programme|program|course|coaching programme|mastermind)\s+(?:is called|is named|called|named|is)\s+[\"'\u2018\u201c]?([A-Za-z0-9£$€][^\"'\u2019\u201d,.\n(]{2,80}?)[\"'\u2019\u201d]?(?=\s*(?:[,.(\n]|\bat\b|\bfor\b|\bwhich\b|$))", t, re.I)
     if m: out["offer"] = m.group(1).strip()   # F-142: "My offer is 'Scale to £20k months' at £3,000"
-    m = re.search(r"\b(?:for|to|helps?|help) ((?:busy |new |first[- ]time |aspiring |experienced |established )?[a-z][a-z \-']{3,80}?(?: stuck (?:at|on) [£$€]?\d[\d,.]*[kK]?(?:\s?(?:/|a |per )\s?(?:mo|month|year)\w*)?)?)(?: who| that|,| to | so | get| lose| grow| build| make| land| sign|\.|$)", t, re.I)
+    m = re.search(r"\b(?:for|to|helps?|help) ((?:busy |new |first[- ]time |aspiring |experienced |established )?[a-z][a-z \-']{3,80}?(?: stuck (?:at|on) [£$€]?\d+(?:[,.]\d+)*[kK]?(?:\s?(?:/|a |per )\s?(?:mo|month|year)\w*)?)?)(?: who| that|,| to | so | get| lose| grow| build| make| land| sign|\.|$)", t, re.I)
     if m and not re.match(r"(?:my|me|you|the|a|an|it|this|people who)\b", m.group(1).strip(), re.I) and not re.search(r"\bnot for\b", t[max(0, m.start() - 4):m.start() + 4], re.I):
         if not re.fullmatch(r"share|build|launch|sell|use|publish|make|start|download|send",m[1].strip(),re.I):
             out["who"] = m.group(1).strip()

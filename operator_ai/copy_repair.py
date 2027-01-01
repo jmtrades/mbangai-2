@@ -10,7 +10,7 @@ import logging
 import re
 
 _log = logging.getLogger(__name__)
-_N = r"(?P<n>\d[\d,]*(?:\.\d+)?\s?[kK]?)"
+_N = r"(?P<n>\d[\d,]*(?:\.\d+)?(?:\s?[kK]\b)?)"
 _AUD = (r"(?:dads?|fathers|mums?|moms?|mothers|parents|clients?|coaches|consultants|owners|founders|agencies|members|students|customers|people|businesses|"
         r"women|men|families|entrepreneurs|trainers|freelancers)")
 _PRE = r"(?:(?:over|more than|nearly|almost|around|about|well over)\s+)?"

@@ -17,7 +17,7 @@ def consistent(text):
     return re.sub(r"(Here's what you've told me: )\s*[.]\s*", "Here's what you've told me. ", out)
 
 
-_REVENUE = re.compile(r"\b(?:my|our|the)\s+(?:\w+\s+){0,3}(?:makes?|does|earns?|brings? in|turns? over|is (?:at|on|doing)|generates?)\s+(?:about |around |roughly |over )?([$\u00a3\u20ac]\s?\d[\d,.]*\s?[kKmM]?(?:\s*(?:a|per|/)\s*(?:month|mo|year|yr|week))?)", re.I)
+_REVENUE = re.compile(r"\b(?:my|our|the)\s+(?:\w+\s+){0,3}(?:makes?|does|earns?|brings? in|turns? over|is (?:at|on|doing)|generates?)\s+(?:about |around |roughly |over )?([$\u00a3\u20ac]\s?\d[\d,.]*(?:\s?[kKmM]\b)?(?:\s*(?:a|per|/)\s*(?:month|mo|year|yr|week))?)", re.I)
 
 
 def _own(fact):

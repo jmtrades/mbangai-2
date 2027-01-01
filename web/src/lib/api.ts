@@ -116,6 +116,7 @@ export async function api<T = unknown>(url: string, body?: unknown, idemKey?: st
   const payload = body === undefined ? "" : JSON.stringify(body);
   const key = body === undefined ? "" : (idemKey || idemKeyFor(url, payload));
   let confirmed = "";
+  const memoryRead = body === undefined && url.includes("/agent/memory/");
   let restarts = 0;
   for (let i = 0; ; i++) {
     try {
@@ -123,6 +124,7 @@ export async function api<T = unknown>(url: string, body?: unknown, idemKey?: st
         { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "Idempotency-Key": key, ...(confirmed ? { "X-Confirm-Credits": confirmed } : {}) }, body: payload });
     } catch {
       if (signal?.aborted) throw signal.reason;
+      if (memoryRead) throw new ApiError(0, "Could not load memory. Please retry.");
       const wait = body === undefined && typeof navigator !== "undefined" && navigator.onLine !== false ? restartDelay(restarts) : null;
       if (wait !== null) { updatingSignal.set(true); restarts++; i--; await new Promise((z) => setTimeout(z, wait)); continue; }
       if (typeof navigator === "undefined" || navigator.onLine !== false) updatingSignal.set(true);
@@ -130,6 +132,7 @@ export async function api<T = unknown>(url: string, body?: unknown, idemKey?: st
     }
     if (isRestartStatus(r.status) && pathOf(url).startsWith("/api/") && !(r.headers.get("Content-Type") || "").includes("json")) {   // the platform proxy's page, not an app answer
       updatingSignal.set(true);
+      if (memoryRead) throw new ApiError(r.status, "Memory is unavailable. Please retry.");
       const wait = body === undefined ? restartDelay(restarts) : null;
       if (wait !== null) { restarts++; i--; await new Promise((z) => setTimeout(z, wait)); continue; }
     } else updatingSignal.set(false);
@@ -143,7 +146,7 @@ export async function api<T = unknown>(url: string, body?: unknown, idemKey?: st
     // Busy (rate limit): reads retry quietly with backoff instead of showing an error; writes never auto-repeat.
     // A23: the session/auth reads the shell waits on after sign-in get ONE quick retry (0.5 s), never the 10.5 s backoff ladder.
     const quick = /^\/api\/(me|auth\/|session|login)/.test(url);
-    if (r.status !== 429 || body !== undefined || i >= (quick ? 1 : 3)) break;
+    if (r.status !== 429 || memoryRead || body !== undefined || i >= (quick ? 1 : 3)) break;
     await new Promise((z) => setTimeout(z, quick ? 500 : 1500 * 2 ** i));
   }
   if (!r.ok) { if (r.status === 402) pokeCredits(); return fail(r); }

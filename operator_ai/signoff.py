@@ -39,6 +39,8 @@ def clean_slots(text, *, editable=False):
     t = re.sub(r"(?im)(?:" + greeting + name + separator + r")?" + sender +
                r"(?=[ \t]*(?:[,!.;—–-]|and\b|$))" + separator + r"(?:and[ \t]+)?", "", t)
     t = re.sub(r"(?i)" + intro + r"(?:from|at) " + place + separator, "", t)
+    # A real location can follow a missing sender. Keep the location.
+    t = re.sub(r"(?i)" + intro + name + r"[ \t]*,?[ \t]+(?=(?:from|at|with)\s+\w)", "reaching out ", t)
     recipient = r"(?!\[first name\])" + name if editable and "{{" not in text else name
     t = re.sub(r"(?i)" + greeting + recipient + separator, "", t)
     t = re.sub(r"(?i)[ \t]*\b(?:based in|from|in|around|at|near|across|for)[ \t]+" + place, "", t)

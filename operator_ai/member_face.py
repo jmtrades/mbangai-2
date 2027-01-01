@@ -205,7 +205,7 @@ def public_prose(text, *, before_guards=False):
         s = pattern.sub(replacement, s)
     s = re.sub(r"(?i)\b(the assistant|the AI) AI\b", r"\1", s)
     s = re.sub(r"(?i)\bbuilt-in templates?\s*\(no AI(?: used)?, no credits\)", "Draft · no credits used", s)
-    s = re.sub(r"(?i)\bbuilt-in templates?\b", "standard draft", s)
+    s = re.sub(r"(?i)\bbuilt[- ]in (?:templates?|versions?)\b", "standard draft", s)
     s = re.sub(r"(?i)\buse verified details[.!]?", "", s)
     s = re.sub(r"(?im)^[ \t]*(?:library support|based on):[^\n]*(?:\blines? \d+|\d+:\d\d|lesson|module)[^\n]*", "", s)
     s = re.sub(r"(?i)\bsuch as:\s*(?=why this first\?)", "with a clear next step. ", s)

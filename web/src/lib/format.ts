@@ -28,8 +28,9 @@ export const clipWords = (text: string, n: number): string => {
   const room = Math.max(1, n - 1);
   const head = t.slice(0, room + 1);
   const sp = head.lastIndexOf(" ");
-  const cut = (sp > 0 ? head.slice(0, sp) : t.slice(0, room)).replace(/[\s,;:–—\-]+$/u, "");
-  return `${cut || t.slice(0, room)}…`;
+  let cut = (sp > 0 ? head.slice(0, sp) : t.slice(0, room)).replace(/[\s,;:–—\-]+$/u, "");
+  while (cut.split("(").length > cut.split(")").length) cut = cut.slice(0, cut.lastIndexOf("(")).trimEnd();
+  return cut + "…";
 };
 /** A value shown to a member. Objects become their label. Never the default "[object Object]". */
 export function plain(v: unknown): string {

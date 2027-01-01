@@ -1068,6 +1068,9 @@ class Turn:
         if getattr(self, "roleplay_score", False):
             from .quoted_text import balanced
             self.text = balanced(self.text)
+        if getattr(self, "rewrite_source", ""):
+            from . import grounding
+            self.text = grounding.clean_rewrite(self.text, self.rewrite_source) or self.text
         self.text = restore_images(_mf6.public_prose(_no_sop(self.text)))
         spans = member_data_guard.image_spans(self.text)
         if self.text != start or spans:
@@ -1480,6 +1483,8 @@ def plan_rules(text, tid, owner):
     ks, how = mbang.route_rules(t)
     try:
         from . import ads_intent as _adsr
+        if _adsr.video_request(t):
+            return {"action": "tools", "calls": [{"tool": "creative", "kind": "video", "prompt": t}]}
         if _adsr.wants(t):
             return {"action": "tools", "calls": [{"tool": "build", "skill": "ads", "request": t}]}
     except Exception:
@@ -2019,6 +2024,8 @@ def plan(text, tid, user):
     if proof:
         return proof
     from . import write_ask
+    if ads_intent.copy_only(text) and "[Attached " not in text:
+        return {"action":"tools","calls":[{"tool":"answer","scope":"inline copy"}]}, "inline"
     if (write_ask.short_ask(text) or mbang.report_copy(text)) and not URL.search(text) and "[Attached " not in text:
         return {"action": "tools", "calls": [{"tool": "coach", "question": text}]}, "inline"
     from . import turn_honesty, question_gate
@@ -2259,6 +2266,8 @@ def plan(text, tid, user):
     try:   # 'make ads' / 'ad creative' always go to the ads builder, even when the request is longer than FAST_BUILD
         from . import ads_intent as _ads
         _one_visual = re.search(r"\b(?:an?|one|1)\s+(?:\w+\s+){0,2}?(?:ad\s+)?(?:image|picture|photo|graphic|thumbnail|visual)\b", text or "", re.I) and creative_intent(text) and len(text.split()) <= 20
+        if _ads.video_request(text):
+            return {"action":"tools", "calls":[{"tool":"creative", "kind":"video", "prompt":text}]}, "fast"
         if _ads.wants(text) and not _one_visual and not _asst_ask:   # t988u: "make me an ad image" is ONE image, not the whole ads package
             return {"action": "tools", "say": "On it. Starting your ads: the hooks and copy first, then the creatives.",
                     "calls": [{"tool": "build", "skill": "ads", "request": text}]}, "fast"
@@ -3098,7 +3107,9 @@ def _kinetic_lines(hook, head, offer, cta):
     if len(lines) < 2: lines.append("Here's the plan:")
     return lines[:5] + [offer, cta]
 
-def _ad_copy(item, prof):
+def _ad_copy(item, prof, request=""):
+    from . import ads_intent
+    prof = ads_intent.profile_for(request, prof)
     from . import inhouse_ad as I
     offer = str(prof.get("offer") or "the programme"); niche = str(__import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners"))
     base = I.brief_copy(prof, I.default_copy(offer, niche))
@@ -3293,7 +3304,7 @@ def run_confirmed_ad_set(user, answers, thread_id=None, **_):
     if mid is None: raise AdSetUndeliverable("no chat message to deliver the ad set to")
     cid = for_client(thread_id, user) if thread_id else member_context.FOR_CLIENT.get()
     with member_context.for_saved_client(user, cid):
-        n = _render_ad_set(_Headless(mid, user), "adset-confirmed", str((answers or {}).get("did") or ""), user, confirmed=True,
+        n = _render_ad_set(_Headless(mid, user), "adset-confirmed", str((answers or {}).get("did") or ""), user, confirmed=True, approved_total=answers.get("approved_total"),
                            **({"stills": answers["stills"]} if answers.get("stills") else {}))
     return {"slug": None, "rendered": n}
 
@@ -3333,7 +3344,7 @@ def _start_ad_creative(user, kind, aspect, prompt, cp, ask=None):
         j = creative_jobs.start(kind, aspect, None, user=user["username"], copy=cp, inhouse=True, defer=True, because=j.get("status") or "busy")
     return j
 
-def _render_ad_set(turn, sid, did, user, confirmed=False, stills=None, *, chat=False):
+def _render_ad_set(turn, sid, did, user, confirmed=False, stills=None, *, chat=False, approved_total=None):
     """Every ad set gets real creatives: one image per angle plus a motion ad. All of them go through Higgsfield when it is
     configured — the platform owner/coach on the owner tier, and an approved member workspace on the professional tier, inside
     that tier's caps. In-house is only the fallback (no key, approval off, cap exhausted, renderer down or busy).
@@ -3352,6 +3363,8 @@ def _render_ad_set(turn, sid, did, user, confirmed=False, stills=None, *, chat=F
         if scope and (not scope.get("offer") or not pkg or offer_scope.conflicts(json.dumps(pkg, ensure_ascii=False), scope)):
             turn.step(sid, label="Review the product brief before rendering", status="blocked")
             return 0
+        from . import ads_intent
+        prof = ads_intent.profile_for(getattr(turn, "raw_text", "") or d.get("request"), prof)
         if not pkg:   # outline-only build (AI off): still hand over real creatives, from plain lines built on the profile
             niche = str(__import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners")); result = str(prof.get("result") or ""); offer = str(prof.get("offer") or "the programme")
             pkg = [{"angle": "The problem", "hook": "One clear plan beats ten random tactics.", "headline": f"{niche[:1].upper() + niche[1:]}: stop guessing what works", "aspect": "4:5"},
@@ -3378,10 +3391,12 @@ def _render_ad_set(turn, sid, did, user, confirmed=False, stills=None, *, chat=F
             total = media_credits.image_credits()*len(picks) + (media_credits.video_credits(5) if vid else 0)
         else:
             total = 0.0 if (on_hf and not pro_hf) else _render_credits() * (len(picks) + (1 if vid else 0))
-        if not confirmed and total:
+        if confirmed and approved_total is not None and total > approved_total:
+            raise AdSetUndeliverable("The render cost changed. Request a new quote before starting.")
+        if not confirmed:
             from . import cost_confirm, paused_builds
             if cost_confirm.confirm_ad_set(total, len(picks) + bool(vid), chat=chat or isinstance(turn, Turn) or bool(getattr(turn, "raw_text", "")), stills=bool(stills)):
-                row = paused_builds.request_confirm("ad_set_render", user, {"did": did, **({"stills":{**stills, "count":len(picks)}} if stills else {})}, thread_id=getattr(turn, "tid", None), need=total)
+                row = paused_builds.request_confirm("ad_set_render", user, {"did": did, "approved_total": total, **({"stills":{**stills, "count":len(picks)}} if stills else {})}, thread_id=getattr(turn, "tid", None), need=total)
                 if row.get("status") == "awaiting_confirm": turn.emit(paused_builds.card(row))
                 turn.step(sid, label=f"Ad set ready to render: about {total:g} credits", status="done",
                           detail=f"{len(picks)} ad image{'s' if len(picks) != 1 else ''}{' + a video cut' if vid else ''}. Nothing renders and no credits are used until you tap Go ahead on the card")
@@ -5490,6 +5505,15 @@ def _run_turn(tid, mid, user, text):
                 chat_guards.t_no_fake_testimonial(turn,1,proof_route[0]["calls"][0],user)
                 return turn.finish()
             from . import request_scope as scoped
+            from . import ads_intent, job_noun, agent_exec
+            if agent_exec.connection_question(text) and (llm.available() or llm._proxied()):
+                scoped.answer(turn, "advice", user)
+                return turn.finish()
+            if (llm.available() or llm._proxied()) and (job_noun.cross_channel(text) or (
+                    ads_intent.copy_only(text) and not _th.metric_task(text)
+                    and not re.search(r"(?i)\b(?:vsl|loom|scripts?|review)\b", text))):
+                scoped.answer(turn, "hooks" if scoped.purpose(text) == "hooks" else "inline copy", user)
+                return turn.finish()
             retention = scoped.retention_message(text)
             if retention:
                 from . import claim_check

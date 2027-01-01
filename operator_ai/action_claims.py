@@ -283,6 +283,9 @@ def scrub(text, turn, queue_before=None):
     """Drop sentences that claim a state change this turn did not make and add the honest state. Returns text unchanged otherwise."""
     if not text or not (may_claim(text) or MADE.search(text)): return text
     asked = asks_change(turn); copy = writing_ask(turn)
+    request = _asked_text(turn)
+    coaching = re.search(r"(?i)\b(?:\d+\s+book(?:ed)?\s+(?:calls?|appointments?)|show[- ](?:up )?rate|funnel|no[- ]shows?|sample sms|example message)\b", request)
+    calendar_command = re.search(r"(?i)\b(?:please |can you |could you |^)(?:book|reschedule|cancel|move)\s+(?:my|the|our|an?)\b", request)
     have = None; out, missing = [], []
     for s in SENT.findall(text):
         if s == "\n" or vouched(turn, s): out.append(s); continue
@@ -299,6 +302,8 @@ def scrub(text, turn, queue_before=None):
                 continue
             ks.discard("turned_off"); ks.add("updated")                      # any other switch is an ordinary change
         if not asked: ks = {k for k in ks if k in STRICT and not (copy and not _AT_THEM.search(s))} | own_claims(s, turn)   # advice that describes a state is not a claim of work done; "I paused your campaign" is, asked or not
+        if coaching and not calendar_command and "booked" in ks and not own_claims(s, turn):
+            ks.discard("booked")
         if copy and "booked" in ks and _LETTER.search(text) and not own_claims(s, turn): ks.discard("booked")   # "Your call is confirmed for [date]" is the email they asked for
         if not ks: out.append(s); continue
         if have is None: have = evidence(turn, queue_before)

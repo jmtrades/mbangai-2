@@ -75,6 +75,7 @@ def clauses(text):
                   r"\1\2 and \1 ", text)
     # A split must not detach a hypothetical amount from its qualifying question.
     text = re.sub(r"(?im)(?:^|(?<=[.!?])\s+)(?:what if|suppos(?:e|ing)|imagine|hypothetically)\b[^\n?]*\??", "", text)
+    text = re.sub(r"(?i)^\s*(?:(?:quick )?update\s+)?for [^:\n?]{1,90}:\s*(?=(?:our|my|we|I)\b)", "", text)
     text = _FIELD_BREAK.sub("; ", text)
     for raw in re.split(r"(?i)(?<=[.!?])\s+|\s*[;—–]\s*|,\s+(?=(?:my|our|we|I)\b)|,?\s+(?:and|but)\s+(?=(?:I|we|our|my|write|create|draft|give|make|build)\b)", text):
         part = re.sub(r"(?i)^(?:actually|quick update|by the way|update|correction|note|fyi|change|heads up|just to update|for the record|for my (?:demo )?business)[,:]?\s+", "", raw.strip(" .,"))
@@ -124,7 +125,7 @@ def facts(text, *, store_cadence=False):
         helped = re.match(r"(?i)^(?:I|we) help (.+?)(?: (?:to|with|get|book|increase|reduce|build|grow|improve|attract|find|achieve|stop|avoid|convert) .+|$)",part)
         if helped: result["audience"] = "Audience: "+helped[1]
         launch = re.match(r"(?i)^(?:I['’]m|I am|we['’]re|we are) (?:launching|starting|selling) (?:a |an )?(?:new )?(.+)", part)
-        offer = re.match(r"(?i)^(?:my|our)\s+offer(?:\s+is|\s*:)\s*(.+)", part)
+        offer = re.match(r"(?i)^(?:my|our)\s+(?:(?:main|core|flagship|new|updated|primary|current)\s+)*offer(?:\s+is|\s*:)\s*(.+)", part)
         launch = launch or offer
         if not launch:
             launch = re.match(r"(?i)^(?:(?:I|we) run (?:an? )?|I(?:['’]m| am) an? )(.+)", part)

@@ -222,7 +222,7 @@ def _dm_reply(text, units, unit, hz, per, src, close, own_close):
             f"({per_work:,} on a working day).{used}{lab} Raising your reply rate cuts that fastest. Tell me your real reply, booking and close rates and I'll give you the exact number.")
 
 
-_GOALSTATE = re.compile(r"\b(?:[Yy]our|[Tt]he) (?:main |big |monthly )?(?:goal|target) (?:is|of|was) (?:about |roughly |around )?(?P<fig>[\u00a3$\u20ac]?\s?\d[\d,.]*\s?[kKmM]?)(?P<per>\s+(?:a|per|each)\s+(?:month|week))?")
+_GOALSTATE = re.compile(r"\b(?:[Yy]our|[Tt]he) (?:main |big |monthly )?(?:goal|target) (?:is|of|was) (?:about |roughly |around )?(?P<fig>[\u00a3$\u20ac]?\s?\d[\d,.]*(?:\s?[kKmM]\b)?)(?P<per>\s+(?:a|per|each)\s+(?:month|week))?")
 
 
 def goal_guard(ans, f, own_text=""):

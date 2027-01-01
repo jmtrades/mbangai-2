@@ -93,7 +93,7 @@ def search(q, n=10):
 # "5k-50k followers"), platform; the niche is the bare noun phrase ("fitness coaches", "fitness coaches for busy dads").
 _PERIOD = r"(?P<per>\s*/\s*(?:mo|mth|month|yr|year)\b|\s+(?:a|an|per|each)\s+(?:month|year)\b|\s*(?:monthly|yearly|annually)\b|\s+(?:months?|years?)\b)"
 _REV_VERB = r"(?:\b(?:doing|making|earning|generating|turning over|bringing in|clearing|hitting|at|on|with|over|above)\s+)?(?:(?:over|above|at least|more than)\s+)?"
-_REV_CUR = re.compile(_REV_VERB + r"(?P<amt>[$£€]\s?\d[\d,.]*\s*[kKmM]?)\+?" + _PERIOD + r"?(?:\s+(?:in\s+)?(?:revenue|sales|turnover|income))?"
+_REV_CUR = re.compile(_REV_VERB + r"(?P<amt>[$£€]\s?\d[\d,.]*(?:\s*[kKmM]\b)?)\+?" + _PERIOD + r"?(?:\s+(?:in\s+)?(?:revenue|sales|turnover|income))?"
                       r"(?!\s*(?:followers|subs|subscribers|fans))", re.I)
 _REV_BARE = re.compile(_REV_VERB + r"(?P<amt>\b\d[\d,.]*\s*[kKmM])\+?(?:" + _PERIOD + r"|(?P<rev>\s+(?:in\s+)?(?:revenue|sales|turnover|income)\b))"
                        r"(?:\s+(?:in\s+)?(?:revenue|sales|turnover|income)\b)?", re.I)

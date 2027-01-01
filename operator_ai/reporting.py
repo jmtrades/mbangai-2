@@ -78,6 +78,19 @@ def number(value, provenance, denominator=None, label="measured"):
 def no_record(reason, denominator=None):
     return {"value": None, "status": NO_RECORD, "reason": reason, "denominator": denominator, "provenance": None, "label": "missing"}
 
+def member_words(value):
+    """Translate audit reasons and unknown metric labels at the presentation boundary."""
+    import re
+    if re.match(r"^(?:numerator|denominator) (?:has no record|is zero)", value):
+        return "Not enough data recorded yet to calculate this rate."
+    period, _, metric = value.partition(".")
+    periods = {"today": "Today", "day": "Daily", "week_to_date": "Week-to-date",
+               "month_to_date": "Month-to-date", "rolling_90d": "90-day"}
+    if period in periods and re.fullmatch(r"\w+", metric):
+        return periods[period] + " " + metric.replace("_", " ")
+    return value
+
+
 def rate(num, den, denominator):
     """A labelled ratio of two reported numbers. Missing or zero denominator -> no record (a 0/0 is not a 0 % performance)."""
     if not num or num.get("value") is None: return no_record("numerator has no record", denominator)

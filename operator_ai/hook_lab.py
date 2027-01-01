@@ -72,7 +72,7 @@ CTA_ONLY = re.compile(r"^\s*(?:book|buy|click|sign up|register|join|tap|call|get
 
 # item 17: an amount is one word, however it is typed ("4 000 €", "4\u202f000 €", "€4,000", "4.000 EUR")
 _NUMBER = r"\d{1,3}(?:[ \u00a0\u202f\u2009.,']\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d+)?"
-_AMOUNT = rf"(?:(?:[£$€]|(?:GBP|USD|EUR|CHF|SEK|NOK|DKK|PLN)\s)\s?(?:{_NUMBER})\s?[kKmM]?|(?:{_NUMBER})\s?[kKmM]?\s?(?:[£$€]|(?:GBP|USD|EUR|CHF|SEK|NOK|DKK|PLN|kr|zł)\b))"
+_AMOUNT = rf"(?:(?:[£$€]|(?:GBP|USD|EUR|CHF|SEK|NOK|DKK|PLN)\s)\s?(?:{_NUMBER})(?:\s?[kKmM]\b)?|(?:{_NUMBER})(?:\s?[kKmM]\b)?\s?(?:[£$€]|(?:GBP|USD|EUR|CHF|SEK|NOK|DKK|PLN|kr|zł)\b))"
 _PRICE_TAIL = re.compile(rf"\s*(?:[,(:–-]\s*)?(?:\b(?:at|for|from|priced at|costing|à|a|pour|für|zu|por|per|voor|till|för|til|za|da|de)\s+)?{_AMOUNT}\)?(?:\s*(?:/|per|a|par|pro|al|por)\s*\w+)?\s*$", re.I)
 
 

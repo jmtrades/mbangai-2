@@ -62,7 +62,7 @@ export function ExConnectCard({ c }: { c: Any }) {
       <dl className="mt-3 grid grid-cols-[120px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[13px]">
         <dt className="text-muted-foreground">Status</dt><dd data-testid="ex-status">{a.connected && a.health && !a.health.ok && a.health.state !== "not_connected" ? <span className="text-warn" data-testid="ex-health">{a.health.label}{a.health.text ? `: ${a.health.text}` : ""}</span> : a.connected ? (a.live_on ? "Connected · running for real" : "Connected · live switched off") : soon ? (privateLink ? "Not connected" : "Coming soon") : a.setup_note ? "Signed in · one step left" : `Not connected (${missing.length} item${missing.length === 1 ? "" : "s"} needed)`}</dd>
         <dt className="text-muted-foreground">Login needed</dt><dd>{a.login}</dd>
-        <dt className="text-muted-foreground">Approval</dt><dd>{a.standing?.on ? `Standing permission ON${a.standing.daily_cap ? ` up to ${a.standing.daily_cap}/day` : ""}` : `${a.setup_ops?.length ? "Setting things up runs straight away; " : ""}every ${a.gated_ops.join(" / ").replace(/_/g, " ") || "send"} asks you first (default)`}</dd>
+        <dt className="text-muted-foreground">Approval</dt><dd>{a.id === "ghl_full" ? "Contact messages and notifications always need your approval." : a.standing?.on ? `Standing permission ON${a.standing.daily_cap ? ` up to ${a.standing.daily_cap}/day` : ""}` : `${a.setup_ops?.length ? "Setting things up runs straight away; " : ""}every ${a.gated_ops.join(" / ").replace(/_/g, " ") || "send"} asks you first (default)`}</dd>
         {a.last_test && <><dt className="text-muted-foreground">Last check</dt><dd className={a.last_test.ok ? "text-ok" : "text-bad"}>{a.last_test.ok ? "OK: " : "Failed: "}{a.last_test.message}</dd></>}
       </dl>
       {a.reconnect?.text && <p className="mt-2 text-[12px] font-medium text-bad">{a.reconnect.text}</p>}
@@ -92,7 +92,7 @@ export function ExConnectCard({ c }: { c: Any }) {
                 <button type="button" className={primary} disabled={!!busy} onClick={startOAuth}>{busy === "oauth" ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />} {a.connected ? `Reconnect with ${o.label}` : `Connect with ${o.label}`}</button>
                 {a.connected && <button type="button" className={btn} disabled={!!busy} onClick={disconnect}>Disconnect</button>}
               </div>
-              <span className="text-[12px] text-muted-foreground">You sign in on {o.label}'s own page and approve access; I never see your password. {o.account ? `Connected as ${o.account}.` : ""}</span>
+              <span className="text-[12px] text-muted-foreground">You sign in on {a.id === "ghl_full" ? "your CRM" : o.label}'s own page and approve access; I never see your password. {o.account ? `Connected as ${o.account}.` : ""}</span>
             </div>
           ) : o.missing.length > 0 && (
             <div className="grid gap-1 rounded-[12px] border border-warn/40 bg-warn/5 px-4 py-3 text-[12.5px]" data-testid="ex-oauth-missing">
@@ -124,13 +124,13 @@ export function ExConnectCard({ c }: { c: Any }) {
               <span className="block text-[12px] text-muted-foreground">{a.practice_on ? "Off = the practice simulator." : "Off = nothing runs."} Even when on, sends, spend and posts still ask you first.</span></span>
               <input type="checkbox" checked={a.live_on} disabled={!!busy} onChange={(e) => run("live", async () => setA(await api<Area>(`${E}/areas/${a.id}/live`, { on: e.target.checked })))} /></label>
           )}
-          <div className="grid gap-2 rounded-[12px] border border-border px-4 py-3 text-[13px]">
+          {a.id === "ghl_full" ? <p>Standing permission can cover internal CRM changes only. Anything sent to a contact always needs a tap.</p> : <div className="grid gap-2 rounded-[12px] border border-border px-4 py-3 text-[13px]">
             <label className="flex items-center justify-between gap-3"><span><span className="font-medium">Standing permission (optional)</span>
               <span className="block text-[12px] text-muted-foreground">{a.spend ? "Lets me spend without asking each time, up to a daily cap. Anything over the cap still asks." : "Lets me send without asking each time. Off by default."}</span></span>
               <input type="checkbox" checked={!!a.standing?.on} disabled={!!busy || (a.spend && !a.standing?.on && !(Number(cap) > 0))}
                 onChange={(e) => run("standing", async () => setA(await api<Area>(`${E}/areas/${a.id}/standing`, { on: e.target.checked, daily_cap: a.spend ? Number(cap) || null : null })))} /></label>
             {a.spend && !a.standing?.on && <input className={input} inputMode="decimal" aria-label="Daily spend cap for standing permission" placeholder="Daily cap (e.g. 50)" value={cap} onChange={(e) => setCap(e.target.value)} />}
-          </div>
+          </div>}
         </div>
       ) : <p className="mt-3 text-[12.5px] text-muted-foreground">Only the workspace owner can connect this.</p>}
       {msg && <p className="mt-2 text-[12.5px] text-ok">{msg}</p>}

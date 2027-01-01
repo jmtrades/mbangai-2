@@ -369,9 +369,20 @@ def memory_clear(what: str = "", u=Depends(R("mbang"))):
 
 # ---- long-term member memory (member_memory): view / edit / delete every row; private to the signed-in member ----
 @router.get("/api/mbang/agent/memory/all")
-def memory_all(response: Response, kind: str = "", u=Depends(R("mbang"))):
+def memory_all(response: Response, kind: str = "", u=Depends(R("mbang")), client_id: str = ""):
     response.headers["Cache-Control"] = "no-store"
     from . import member_memory as MM
+    if client_id:
+        from . import client_memory, member_face
+        client = client_memory.get(u, client_id)
+        if not client:
+            raise HTTPException(404, "Client not found")
+        profile = client.get("profile") or {}
+        facts = [f"{field.replace('_', ' ').capitalize()}: {value}"
+                 for field in client_memory.BRIEF_FIELDS if (value := client_memory._sec(profile, field))]
+        facts.extend(n["text"] for n in profile.get("notes", []) if isinstance(n, dict) and n.get("text"))
+        return {"items": [{"id": -i, "kind": "fact", "text": member_face.scrub(text)}
+                          for i, text in enumerate(facts, 1)], "kinds": ["fact"]}
     kinds = [k for k in kind.split(",") if k] or None
     return {"items": MM.list_(u["username"], kinds), "kinds": list(MM.KINDS)}
 

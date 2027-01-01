@@ -13,7 +13,7 @@ CURRENT = contextvars.ContextVar("chat_evidence", default=None)
 LOG = logging.getLogger("uvicorn.error.grounding")
 LOG.setLevel(logging.INFO)
 URL = re.compile(r"""https?://[^\s<>"'\[\]\x60]+""", re.I)
-NUMBER = re.compile(r"(?<!\w)(?:[$£€]\s*)?\d[\d,]*(?:\.\d+)?(?:%|[xk])?", re.I)
+NUMBER = re.compile(r"(?<!\w)(?:[$£€]\s*)?\d[\d,]*(?:\.\d+)?(?:%|[xk]\b)?", re.I)
 CLAIM = re.compile(r"\b(?:I|we)(?:['’]ve| have)?\s+(?:(?:just|already|successfully)\s+)?"
                    r"(checked|found(?=.{0,60}\b(?:in|on|from) (?:your |the )?(?:crm|pipeline|calendar|website|ad account)\b)|pulled|looked (?:at|up|through)|audited|researched|watched|listened to|scanned|"
                    r"updated|created|built|modified|edited|reviewed|read|fetched|analysed|analyzed|verified|inspected|accessed|queried)\b", re.I)
@@ -348,7 +348,7 @@ def identifier(value):
 SOURCES = ("member_said", "saved_profile", "tool_result", "computed", "labelled_hypothetical")
 _THING = (r"(?:clients?|customers?|members?|leads?|calls?|bookings?|appointments?|students?|sales|followers?|subscribers?|deals?|registrants?|registrations?|"
           r"attendees|prospects?|sign-?ups?|orders?|patients?|(?:show|close|closing|conversion|booking|open|click|reply|opt-?in)(?:[- ]?(?:up|through))?(?:\s+rates?)?)")
-_RAW = r"(?:[$£€]\s?\d[\d,]*(?:\.\d+)?\s?[kKmM]?|\d[\d,]*(?:\.\d+)?(?:\s?%|[xX]\b|[kKmM]\b)?)"
+_RAW = r"(?:[$£€]\s?\d[\d,]*(?:\.\d+)?(?:\s?[kKmM]\b)?|\d[\d,]*(?:\.\d+)?(?:\s?%|[xX]\b|[kKmM]\b)?)"
 _N = "(?P<n>" + _RAW + ")"
 _NEAR = r"(?:\s+(?!(?:best|top|warmest|latest|first|next|oldest|hottest|favou?rite|to|or|and)\b)[a-z-]+){0,2}?\s+" + _THING + r"\b"
 _HAS = (r"\b(?:you(?:['’]ve| have)?\s+(?:(?:currently|already|now|just|only|recently)\s+)?(?:have|had|got|get|book(?:ed)?|closed?|ran|run|signed|sold|made|make|took|spen[dt]|average[d]?|convert(?:ed)?|earn(?:ed)?)|"
@@ -369,7 +369,7 @@ _WORDS = {w: str(i) for i, w in enumerate("zero one two three four five six seve
 
 def magnitude(raw):
     """'$5k' -> 5000.0, '40%' -> 40.0, '1,200' -> 1200.0"""
-    m = re.match(r"[$£€]?\s*(\d[\d,]*(?:\.\d+)?)\s*(bn|[km])?", str(raw).strip(), re.I)
+    m = re.match(r"[$£€]?\s*(\d[\d,]*(?:\.\d+)?)\s*((?:bn|[km])\b)?", str(raw).strip(), re.I)
     return float(m[1].replace(",", "")) * {"k": 1e3, "m": 1e6, "bn": 1e9}.get((m[2] or "").lower(), 1) if m else None
 
 

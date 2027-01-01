@@ -42,9 +42,64 @@ def analysis_only(text):
         r"(?i)\b(?:roas|return on ad spend|cpl|cpa|ctr)\b.*\?|(?:what|which|why|how)\b.*\b(?:roas|cpl|cpa|ctr|spend|conversion)\b", ask))
 
 
+_COPY = re.compile(r"\b(?:primary texts?|ad (?:body |primary )?(?:texts?|copy)|headlines?|hooks?|body copy)\b", re.I)
+_VIDEO = re.compile(r"\b(?:make|create|build|generate|produce|render|design)\b[^.!?\n]{0,65}\bvideo ads?\b", re.I)
+
+
+def video_request(text):
+    text = re.split(r"(?i)\[attached\b", text or "", maxsplit=1)[0]
+    return bool(_VIDEO.search(text) and not DEFER.search(text)
+                and not re.search(r"(?i)\b(?:don['’]t|do not|never|should (?:i|we)|can i|how would)\b", text) and not analysis_only(text) and not HOW.search(text)
+                and not re.search(r"\b(?:script|hooks?|storyboard|copy|headlines?|primary texts?)\b", text, re.I))
+
+
+def copy_only(text):
+    if not re.search(r"(?i)\b(?:ads?|meta|facebook|primary texts?|body copy)\b", text):
+        return False
+    if not _COPY.search(text) or analysis_only(text) or HOW.search(text):
+        return False
+    if not re.search(r"(?i)\b(?:write|make|create|give me|draft|produce|generate|craft|rewrite|compose|suggest)\b", text):
+        return False
+    return not re.search(r"(?i)\b(?:full campaign|ad (?:set|pack)|ad creatives?|(?:and|with|plus|generate|render|create|make) (?:\w+ ){0,3}(?:images?|videos?|visuals?|creatives?))\b", text)
+
+
+_MEDIA_BUDGET = re.compile(
+    r"\s+(?:on|with|at|for)\s+(?:an? |our |my )?"
+    r"(?P<amount>(?:[£$€]|(?:USD|AUD|CAD|GBP|EUR)\s+)\s*\d+(?:[,.]\d+)*(?:k\b)?)"
+    r"(?:\s*/\s*|\s+(?:a |per )?)(?:days?|weeks?|months?|mo|wk)\b"
+    r"(?:\s+(?:ad |media )?(?:spend|budget))?", re.I)
+
+
+def without_media_budget(reply, request):
+    amounts = {m["amount"].casefold() for m in _MEDIA_BUDGET.finditer(request)
+               if re.search(r"budget|spend", m[0], re.I)}
+    return _MEDIA_BUDGET.sub(lambda m: "" if m["amount"].casefold() in amounts else m[0], reply)
+
+
+def profile_for(ask, saved):
+    """A named product replaces the old offer and its dependent audience and results."""
+    ask = re.split(r"(?i)\[attached\b", ask or "")[0]
+    ask = _MEDIA_BUDGET.sub("", ask)
+    ask = re.split(r"(?i)\s+(?:on|with|at)\s+(?:an? |our |my )?(?:[£$€][\d,.]+(?:/|\s)(?:a |per )?\w+ )?(?:ad |media )?(?:spend|budget)\b", ask)[0]
+    offer = re.search(r"(?i)\b(?:for|promote|selling)\s+(?:our |my |the )?([^!?\n]{2,105}?)\s+(?:offer|service|product|program(?:me)?|package)\b", ask)
+    who = re.search(r"(?i)\b(?:targeting|aimed at|audience:|offer for)\s+([^.!?;\n]{2,110})", ask)
+    if not offer and not who:
+        return saved
+    result = dict(saved or {})
+    for key in ("niche", "avatar", "icp", "who", "audience_who", "audience", "result", "outcome", "price", "mechanism", "messaging"):
+        result.pop(key, None)
+    if offer:
+        result["offer"] = offer[1].strip()
+    if who:
+        result["audience"] = result["niche"] = result["avatar"] = who[1].strip(" ,")
+    return result
+
+
 def wants(text) -> bool:
     """True when the member is asking for a finished ad set / creatives, not a lesson on how ads work."""
     t = re.split(r"(?i)\[attached\b", text or "", maxsplit=1)[0].strip()
+    if video_request(t): return True
+    if copy_only(t): return False
     if not t or HOW.search(t) or DEFER.search(t) or OTHER_FORM.search(t):
         return False
     if analysis_only(t):
