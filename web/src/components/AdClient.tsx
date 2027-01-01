@@ -26,8 +26,9 @@ function briefFor(fields: Client["profile"]) {
   const labels = { offer: "Offer", audience: "Audience", pain: "Opening problem", mechanism: "Show this method", ads: "Scene",
     deliverables: "Deliverables", tone: "Voice", brand_style: "Visual direction", funnel: "Call to action" };
   return Object.entries(labels).flatMap(([key, label]) => {
-    const text = fields?.[key]?.user?.trim();
-    return text ? [`${label}: ${text.slice(0, 120)}`] : [];
+    const raw = fields?.[key]?.user?.trim();
+    const text = key === "offer" ? raw?.replace(/^(?:offer:\s*)+/i, "") : raw;
+    return text ? [`${label}: ${text}`] : [];
   }).join("\n").slice(0, 900);
 }
 

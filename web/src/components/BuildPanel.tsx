@@ -21,6 +21,8 @@ import { pollRender, terminal } from "@/lib/renderPoll";
 const LIVE = ["queued", "generating", "checking"];
 const SOFT = "Generation isn't available right now. The brief and prompt are ready above; try again in a minute.";
 
+export const adText = (text: string) => text.replace(/\\n/g, "\n").replace(/(^|[\s:])_{1,2}([^_\n]+)_{1,2}(?=\s|[.,!?]|$)/gm, "$1$2");
+
 export function BuildPanel({ skill, title, button, hint, defaultText, extra, onDone, match, client }: { client?: string; match?: string; skill: string; title: string; button: string; hint: string; defaultText: string; extra?: (d: Deliverable) => React.ReactNode; onDone?: (d: Deliverable) => void }) {
   const [text, setText] = React.useState(defaultText);
   React.useEffect(() => setText((t) => (match !== undefined ? defaultText : t || defaultText)), [defaultText, match]);
@@ -39,7 +41,7 @@ export function BuildPanel({ skill, title, button, hint, defaultText, extra, onD
   }, [skill, match, client]);
   const go = async () => {
     const current = ++generation.current; let misses = 0; const start = Date.now();
-    setBusy(true); setMsg(null); setRun(null);
+    setBusy(true); setMsg(null); setRun(null); setDoc(null);
     try {
       const { run_id } = await api<{ run_id: number }>(`${ASK_API}/ask`, { text: text.trim() || defaultText, skills: [skill], for_client: client });
       while (generation.current === current) {
@@ -94,7 +96,7 @@ export function BuildPanel({ skill, title, button, hint, defaultText, extra, onD
         <div className="mb-4 grid gap-3"><FallbackNotice d={doc} /><Customise d={doc} onNew={(nd) => { setDoc(nd); onDone?.(nd); }} /></div>
         {extra?.(doc)}
         <div className="mb-3"><NeedsInput text={doc.markdown} items={(doc as { meta?: { needs_input?: string[] } }).meta?.needs_input} flagged={((doc as { meta?: { claims_flagged?: string[] } }).meta?.claims_flagged || []).length} /></div>
-        <div className="max-h-[1400px] overflow-y-auto pr-1"><Md text={doc.markdown} /></div>
+        <div className="max-h-[1400px] overflow-y-auto pr-1"><Md text={skill === "ads" ? adText(doc.markdown) : doc.markdown} /></div>
       </Card>}
     </div>
   );
@@ -131,7 +133,7 @@ export function AdCards({ did, client }: { did: number; client?: string }) {
           <div key={i} className="rounded-[12px] p-3 text-[12.5px] ring-1 ring-border">
             <div className="flex flex-wrap items-center gap-1.5"><Badge tone="neutral">{a.kind === "video" ? "Video" : "Image"} · {a.aspect}</Badge><span className="text-muted-foreground">{a.placement}</span></div>
             <p className="mt-2 font-medium">{a.hook || a.name}</p>
-            {a.headline && <p className="mt-1 text-muted-foreground">Headline: {a.headline}{a.cta ? ` · ${a.cta}` : ""}</p>}
+            {a.headline && <p className="mt-1 text-muted-foreground">Headline: {adText(a.headline)}{a.cta ? ` · ${a.cta}` : ""}</p>}
             <p className="mt-1 line-clamp-3 text-[11.5px] text-muted-foreground">{a.image_prompt}</p>
             <div className="mt-2">
               {ws ? <Button size="sm" variant="default" onClick={() => { void navigator.clipboard?.writeText(`${a.image_prompt}${a.headline ? ` On-image headline: "${a.headline}".` : ""}`).then(() => setCopied(i)).catch(() => setCopied(null)); }}>{copied === i ? "Prompt copied" : "Copy prompt"}</Button>

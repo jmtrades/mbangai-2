@@ -57,6 +57,10 @@ def _hole(s, before, gone, after):
 def cut(s, a, b):
     """The sentence without s[a:b]. A claim used as an adjective ("a guaranteed system") just loses the word; one at the end of the
     sentence ("a section with a guarantee.") takes the words that were only there to introduce it."""
+    # A match ending in /mo must never peel the prefix off /month.
+    if b < len(s) and s[b].isalpha() and s[b-1:b].isalpha():
+        b += len(re.match(r"\w*", s[b:])[0])
+        if re.search(r"[£€$]", s[a:b]): return ""
     before, after = s[:a], s[b:]
     if re.match(r"\s*\d", s[a:b]):
         before = re.sub(r"\d+\s*[-–—]\s*$", "", before)

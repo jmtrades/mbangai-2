@@ -42,12 +42,38 @@ def builder_reset(u=Depends(R("builder"))):
     try: return departments.reset(u["username"])
     except PermissionError as e: raise HTTPException(403, str(e))
 
+from contextlib import contextmanager
+
+
+@contextmanager
+def _studio_scope(u, cid):
+    from . import member_context
+    try:
+        data = member_context._client(u, cid) if cid else None
+    except LookupError:
+        raise HTTPException(404, "Client not found")
+    token = member_context.FOR_CLIENT.set(cid or None)
+    try:
+        yield {"business": data["name"], "audience": data["facts"].get("avatar", ""),
+               "outcome": data["facts"].get("result", ""), **data["facts"]} if data else {}
+    finally:
+        member_context.FOR_CLIENT.reset(token)
+
+
 @router.get("/api/studio")
-def studio_list(u=Depends(R("studio"))): return studio.catalogue_for(u["username"])   # P9 #13: member facts prefilled in a member workspace
+def studio_list(u=Depends(R("studio")), client: str = ""):
+    with _studio_scope(u, client) as facts:
+        out = studio.catalogue_for(u["username"])
+        if client:
+            out["defaults"] = facts
+            out["recent"] = []
+        return out   # P9 #13: member facts prefilled in a member workspace
 @router.get("/api/studio/next")
 def studio_next(u=Depends(R("studio"))): return studio.next_action(u)   # P9 #7: a member gets THEIR next action (member_journey)
 @router.post("/api/studio/kit")
-def studio_kit(p: dict = Body(default={}), u=Depends(R("studio"))): return studio.launch_kit(V.d(p, "brief"), u["username"])
+def studio_kit(p: dict = Body(default={}), u=Depends(R("studio"))):
+    with _studio_scope(u, p.get("client")) as facts:
+        return studio.launch_kit({**facts, **V.d(p, "brief")}, u["username"])
 def _studio_brief(p):
     """Fix 13 Nov: a brief sent as a sentence ({"brief": "ads for my 12-week programme"}) 500'd (AttributeError on str.items). A text
     brief becomes the instruction; anything that isn't an object of strings is dropped instead of crashing."""
@@ -69,11 +95,13 @@ def studio_kind(domain): return STUDIO_KIND.get(domain, "image")
 def studio_run(domain: str, p: dict = Body(default={}), u=Depends(R("studio"))):
     if domain not in studio.DOMAINS: raise HTTPException(404, "unknown line of work")
     from . import credits as _crq; _crq.require(studio_kind(domain))   # F-002: 0 credits -> 402; L-05: priced as what it makes
-    brief, ins = _studio_brief(p)
-    b0 = _bal()
-    out = studio.freeform(domain, brief, ins, u["username"]) if ins else studio.run(domain, brief, u["username"])
-    if domain in _COPY_ONLY: out = {**out, "copy_only": True, "renders": 0, "copy_note": _COPY_ONLY[domain]}
-    return _honest_steps(_studio_pages(domain, brief, out, u), b0)
+    with _studio_scope(u, p.get("client")) as facts:
+        brief, ins = _studio_brief(p)
+        brief = {**facts, **brief}
+        b0 = _bal()
+        out = studio.freeform(domain, brief, ins, u["username"]) if ins else studio.run(domain, brief, u["username"])
+        if domain in _COPY_ONLY: out = {**out, "copy_only": True, "renders": 0, "copy_note": _COPY_ONLY[domain]}
+        return _honest_steps(_studio_pages(domain, brief, out, u), b0)
 
 def _bal():
     try:
@@ -114,8 +142,11 @@ def _studio_pages(domain, brief, out, u):
 def studio_freeform(domain: str, p: dict = Body(default={}), u=Depends(R("studio"))):
     if domain not in studio.DOMAINS: raise HTTPException(404, "unknown line of work")
     from . import credits as _crq; _crq.require(studio_kind(domain))   # F-002: 0 credits -> 402; L-05: priced as what it makes
-    brief, ins = _studio_brief(p); b0 = _bal()
-    return _honest_steps(_studio_pages(domain, brief, studio.freeform(domain, brief, ins, u["username"]), u), b0)
+    with _studio_scope(u, p.get("client")) as facts:
+        brief, ins = _studio_brief(p)
+        brief = {**facts, **brief}; b0 = _bal()
+        return _honest_steps(_studio_pages(domain, brief, studio.freeform(domain, brief, ins, u["username"]), u), b0)
+
 @router.get("/api/studio/runs/{rid}")
 def studio_get(rid: int, u=Depends(R("studio"))):
     try: return studio.get(rid)

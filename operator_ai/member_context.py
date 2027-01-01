@@ -295,13 +295,22 @@ def same_client(meta, client_id):
     return (meta or {}).get("chat_client", (meta or {}).get("attachment_client")) == client_id
 
 
+def build_brief():
+    from .roles.core import industry
+    text = current_message()
+    audience = industry(text)
+    if audience and re.search(r"(?i)\b(?:offer|launch|pricing|plan|model|build|create|strategy|structure)\b", text):
+        return {"avatar": audience, "niche": audience, "currency": typed_currency(text) or ""}
+    return None
+
+
 def profile(user, settings_fallback=True):
     """The member's builder facts: their Business profile first (what the builders and the profile screen use), then their Get started
     answers (settings 'business') for anything the profile lacks. The ONE profile read every generator goes through.
     settings_fallback=False: the profile alone (mbang._context labels the Get started answers itself).
     P9 #15: while the chat builds for one of the member's clients (FOR_CLIENT), the builders get the CLIENT's facts here, with the
     member's own only where it is about them as the provider (currency, stage, offer type, capacity, team)."""
-    brief = offer_scope.CURRENT.get()
+    brief = offer_scope.CURRENT.get() or build_brief()
     if brief:
         if FOR_CLIENT.get():
             _client(_who(user), FOR_CLIENT.get())  # removed clients still fail closed
@@ -418,13 +427,13 @@ def get(user, purpose="chat", client_id=None, text=""):
     ctx = {"purpose": purpose, "user": u, "profile": {}, "stage": None, "goals": {}, "voice": {"tone": "", "samples": []}, "proof": [],
            "past_outputs": [], "feedback": [], "results": [], "limits": [], "client": None, "used": [], "missing": [], "question": None}
     client = _client(u, client_id) if client_id else None
-    brief = offer_scope.CURRENT.get()
+    brief = offer_scope.CURRENT.get() or build_brief()
     if brief:
         # A one-off product brief cannot inherit profile results, proof, goals or past drafts.
         ctx.update(profile=dict(brief), limits=limits(u), last_results=[], turn_line="", used=list(brief))
         if client:
             ctx["client"] = {"id": client["id"], "name": client["name"], "unverified": [], "notes": []}
-        ctx["block"] = offer_scope.context(brief) + "\n" + block(ctx)
+        ctx["block"] = (offer_scope.context(brief) if offer_scope.CURRENT.get() else current_message()) + "\n" + block(ctx)
         ctx["built_from"] = built_from(ctx)
         return ctx
     if client:

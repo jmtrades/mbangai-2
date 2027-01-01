@@ -38,7 +38,8 @@ def is_business(q):
     return not (_OFFTOPIC.search(q) and not _BIZ.search(q))
 
 def _clean(t):
-    from . import name_scrub, agent
+    from . import name_scrub, agent, member_face
+    t = member_face.public_prose(t)
     t = re.sub(r"\s+", " ", t or "")
     t = re.sub(r"\[\s*\d{1,2}:\d{2}(?::\d{2})?\s*\]|\b\d{1,2}:\d{2}:\d{2}\b", "", t)   # transcript timestamps
     t = _PLATFORMS.sub(lambda m: "the course platform" if m.group(0).lower().startswith("kajabi") else "the video player", t)   # visual 16 Nov: provider names never reach a member prompt

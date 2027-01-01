@@ -4,7 +4,7 @@ import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
 import { ago, n, when } from "@/lib/format";
-import { scrub } from "@/lib/scrub";
+import { assistantProse, scrub } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
 import { contacted, DRAFT_FOLLOWUP, DRAFT_OUTREACH } from "@/lib/labels";
 
@@ -310,8 +310,8 @@ function LeadActions({ l, go, onChange, followUp }: { l: Lead; go: (k: string) =
       {open === "outreach" && (
         <form className="mt-3 grid gap-2" onSubmit={(e) => { e.preventDefault(); void run(async () => {
           // B13: a first message + two value-only follow-ups for this lead, written from your profile and what's on file for them
-          const r = await api<{ message: string; template: boolean; drafts: { id: number }[] }>(`/api/leads/${l.id}/outreach`, obs.trim() ? { observation: obs } : {});
-          setQid(r.drafts[0]?.id ?? null); setMsg(r.message); setTpl(r.template ? "template" : ""); }); }}>
+          const r = await api<{ message: string; member_message?: string; template: boolean; drafts: { id: number }[] }>(`/api/leads/${l.id}/outreach`, { member_view: true, observation: obs.trim() });
+          setQid(r.drafts[0]?.id ?? null); setMsg(assistantProse(r.member_message ?? r.message)); setTpl(r.template ? "template" : ""); }); }}>
           <p className="text-[12.5px] text-muted-foreground">Drafts a first message and two follow-ups from your Business profile and only what's on file for this lead. They wait in your approval queue; nothing is sent.</p>
           <input aria-label="Something specific you saw (optional)" placeholder="Something specific you saw on their page (optional)" className={inp} value={obs} onChange={(e) => setObs(e.target.value)} />
           <div><Button size="sm" variant="primary" type="submit" disabled={busy}>{busy ? "Drafting…" : "Draft the messages"}</Button></div>

@@ -3,7 +3,39 @@ import re
 
 CORE = ("founder", "team", "retention", "pref:schedule", "business_name", "tone", "offer", "price", "audience", "location", "niche", "business", "funnel", "channel", "tools", "budget", "show rate", "close rate", "opt-in rate")
 PRIVATE = re.compile(r"\b(?:my|our)\s+(?:[\w'-]+\s+){0,7}(?:offers?|price|ads?|business|funnel|budget|audience)\b", re.I)
-MONEY = re.compile(r"[£€$]\s*[\d,.]+(?:k\b)?(?:\s*(?:/|per\s+)(?:month|mo|year|week|day))?", re.I)
+CURRENCY = r"(?:[£€$]|\b(?:AUD|CAD|NZD|USD|GBP|EUR)\b)"
+MONEY = re.compile(CURRENCY + r"\s*\d+(?:[,.]\d+)*(?:k\b)?(?:\s*(?:/|per\s+)(?:month|mo|year|week|wk|day)\b)?", re.I)
+_BUDGET = r"(?:(?:weekly|monthly|daily)\s+)?(?:ads?\s+)?(?:budget|spend)"
+_FIELD = rf"(?:{_BUDGET}|(?:offer\s+)?price|offer|(?:target\s+)?audience|location)"
+_FIELD_BREAK = re.compile(rf"(?:,\s*(?:and\s+)?|\s+(?:and|with)\s+|\n+)(?=(?:(?:my|our|the|an?)\s+)?{_FIELD}\b)", re.I)
+_BUDGET_TAIL = re.compile(rf"\s*,?\s+(?:(?:and|with)\s+)?(?:(?:my|our|an?|the)\s+)?(?:{MONEY.pattern}\s+)?{_BUDGET}\b.*$", re.I)
+
+
+def _amount_fields(part, launch):
+    """Bind money to the local field, including postpositive '£500/mo ad budget'."""
+    fields = {}
+    previous = None
+    start = 0
+    for amount in MONEY.finditer(part):
+        before, after = part[start:amount.start()], part[amount.end():]
+        labels = re.findall(r"\b(budget|spend|price|charge|priced|offer)\b", before, re.I)
+        if re.match(rf"(?i)\s+(?:{_BUDGET}\b|on (?:my |our )?ads?\b)", after):
+            key = "budget"
+        elif previous and re.fullmatch(r"(?i)\s*(?:to|up to|down to|now|instead)\s*", before):
+            # Corrections ("from X to Y") supersede their own field.
+            key = previous
+        elif labels:
+            key = "budget" if labels[-1].lower() in ("budget", "spend") else "price"
+        elif launch or re.match(r"(?i)\s+(?:offer|price)\b", after):
+            key = "price"
+        else:
+            continue
+        previous = key
+        fields[key] = f"{key.title()}: {amount[0]}"
+        start = amount.end()
+    return fields
+
+
 TASK = re.compile(r"\b(?:write|draft|create|build|give me|rewrite|review|generate|make me|design|brainstorm|can you|please)\b", re.I)
 UPDATE = re.compile(r"\b(?:raised|lowered|changed|updated|switched|moved|started|stopped)\b", re.I)
 GOAL = re.compile(r"^(?:save|add)\s+(?:this |my |our )?(?:demo )?(goal|target)(?: (?:to|in|into) (?:my |our )?memory)?\s*:\s*(.+)", re.I)
@@ -33,13 +65,20 @@ def clauses(text):
     # Carry the speaker across coordinated first-person verb phrases only.
     text = re.sub(r"(?i)\b(I|we)([^.!?;\n]*?)\s+and\s+(?=(?:use|sell|charge|advertise|market|raised|lowered|changed|increased|updated|renamed|rebranded)\s)",
                   r"\1\2 and \1 ", text)
+    # A split must not detach a hypothetical amount from its qualifying question.
+    text = re.sub(r"(?im)(?:^|(?<=[.!?])\s+)(?:what if|suppos(?:e|ing)|imagine|hypothetically)\b[^\n?]*\??", "", text)
+    text = _FIELD_BREAK.sub("; ", text)
     for raw in re.split(r"(?i)(?<=[.!?])\s+|\s*[;—–]\s*|,\s+(?=(?:my|our|we|I)\b)|,?\s+(?:and|but)\s+(?=(?:I|we|our|my|write|create|draft|give|make|build)\b)", text):
         part = re.sub(r"(?i)^(?:actually|quick update|by the way|update|correction|note|fyi|change|heads up|just to update|for the record|for my (?:demo )?business)[,:]?\s+", "", raw.strip(" .,"))
         part = re.sub(r"(?i)^(?:new|updated|current)\s+(price|budget|offer|audience)\s*(?:is\b|:)\s*", r"My \1 is ", part)
+        part = re.sub(r"(?i)^(?:update|change|set|raise|lower|bump|move)\s+(?=(?:our|my)\s)", "", part)
+        part = re.sub(rf"(?i)^(?:(?:set|raise|lower|bump|move)\s+)?(?:the |an? )?({_FIELD})\b(?=\s*(?:[:=]|is\b|to\b|{CURRENCY}))", r"Our \1", part)
+        if re.search(r"(?i)\b(?:if|would|could|might|maybe|hypothetically)\b", part):
+            continue
         if TASK.match(part):
             continue
         if re.search(r"(?i)\b(?:forget|delete|remove|discard|erase)\b",part): continue
-        if not part.endswith("?") and not TASK.search(part) and re.match(r"(?i)^(?:I|we|our|my|no (?:\w+ )?calls on|only take calls|avoid|never .+ ads|retention is)\b", part):
+        if not part.endswith("?") and not TASK.search(part) and re.match(r"(?i)^(?:I|we|our|my|targeting|no (?:\w+ )?calls on|only take calls|avoid|never .+ ads|retention is)\b", part):
             yield part
 
 
@@ -72,13 +111,16 @@ def facts(text):
         helped = re.match(r"(?i)^(?:I|we) help (.+?)(?: (?:to|with) .+|$)",part)
         if helped: result["audience"] = "Audience: "+helped[1]
         launch = re.match(r"(?i)^(?:I['’]m|I am|we['’]re|we are) (?:launching|starting|selling) (?:a |an )?(?:new )?(.+)", part)
+        offer = re.match(r"(?i)^(?:my|our)\s+offer(?:\s+is|\s*:)\s*(.+)", part)
+        launch = launch or offer
         if not launch:
             launch = re.match(r"(?i)^(?:(?:I|we) run (?:an? )?|I(?:['’]m| am) an? )(.+)", part)
-        if not launch and re.search(r"(?i)\b(?:at|priced at|for)\s*[£€$]", part):
+        if not launch and MONEY.search(part):
             launch = re.match(r"(?i)^(?:I|we) (?:sell|offer) (?:a |an )?(.+)", part)
         if launch:
             name = re.split(r"(?i)\s+(?:charging|at|targeting|for|priced at)\s+", launch[1])[0]
-            name = MONEY.sub("", name).strip()
+            name = re.sub(r"(?i)^(?:offer:\s*|an?\s+)+", "", MONEY.sub("", name).strip()).strip()
+            name = re.sub(r"\(\s*\)", "", name).strip()
             if name: result["offer"] = "Offer: " + name
         if re.match(r"(?i)^(?:I|we) (?:market|advertise|promote) (?:on|through|via) ",part):
             result["channel"] = part
@@ -87,20 +129,19 @@ def facts(text):
             key = ("location" if re.match("(?i)based|located|moved", match[0]) else
                    "audience" if match[0].lower().startswith("targeting") else "tools")
             result[key] = part if key == "tools" else key.title() + ": " + match[1]
-        elif launch:
-            audience = re.search(r"(?i)\b(?:for|to) (?![£€$])(.+?)(?:\s+(?:priced )?at [£€$]|$)", part)
-            if audience: result["audience"] = "Audience: " + audience[1]
-        if "audience" in result:
-            place = re.search(r"(?i)\bin (?:the )?([\w -]{2,50})$",result["audience"])
+        audience = re.match(r"(?i)^(?:(?:my|our)\s+(?:target )?audience\s*(?:is\b|are\b|:|=|to\b)\s*(?:now\s+)?|(?:we|i)\s+(?:now\s+)?target\s+|targeting\s+)(.+)", part)
+        if not audience and launch:
+            audience = re.search(rf"(?i)\b(?:for|to) (?!{CURRENCY})(.+?)(?:\s+(?:priced )?at {CURRENCY}|$)", part)
+        if audience:
+            result["audience"] = "Audience: " + _BUDGET_TAIL.sub("", audience[1]).strip(" ,.")
+        if audience or helped or (match and match[0].lower().startswith("targeting")):
+            place = re.search(r"(?i)\b(?:in|across|around|near) (?:the )?([\w -]{2,50})$", result["audience"])
             if place: result["location"] = "Location: "+place[1]
-        amounts = [a.rstrip(".,") for a in MONEY.findall(part)]
-        if amounts and (launch or re.search(r"(?i)\b(?:price|budget|charge|priced)\b", part)) and "goal" not in part.lower():
-            if "budget" in part.lower():
-                result["budget"] = re.split(r"(?i)\s+(?:and|for)\s+", part)[0] if len(amounts)==1 else "Budget: "+amounts[-1]
-            else:
-                result["price"] = "Price: " + amounts[-1].rstrip(".,")
-        field = re.match(r"(?i)^(?:my|our) (offer|business name|business|tone|founder|team|niche|audience|channel|tools|funnel|location) (?:is|are|:) (.+)", part)
-        if field:
+        amounts = _amount_fields(part, launch)
+        if "goal" not in part.lower():
+            result.update(amounts)
+        field = re.match(r"(?i)^(?:my|our) (offer|business name|business|tone|founder|team|niche|audience|channel|tools|funnel|location)\s*(?:is\b|are\b|:)\s*(.+)", part)
+        if field and not offer and not audience:
             result[field[1].lower().replace(" ","_")] = field[1].title() + ": " + MONEY.sub("", field[2]).strip()
         elif UPDATE.search(part) and not amounts and not match and re.search(r"(?i)\b(?:running|using|ads|marketing|campaign|channel|platform|tool|software)\b",part):
             result["channel" if re.search("(?i)ads|marketing|campaign",part) else "tools"] = part
@@ -229,6 +270,7 @@ def recall(user, text, cid, *, include_missing=False):
     if not re.search(r"(?i)\b(?:memory|saved|remember|recall)\b", text) and re.search(r"(?i)\brevenue\b(?!\s+goals?\b)", text):
         return
     text = recall_question(text)
+    text = re.sub(r"(?i)\b(?:weekly|monthly|daily)\s+(?:ad )?spend\b", "budget", text)
     if not re.match(r"(?i)^(?:what|which|where|how (?:much|long|many)|remind me|tell me|do you remember)\b", text):
         return
     sells = re.search(r"(?i)what (?:do|does) (?:we|I|they) sell", text)

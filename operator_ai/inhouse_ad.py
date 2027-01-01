@@ -62,7 +62,10 @@ def _health_flag(x):
     except Exception: return False
 
 def public_label(value, limit=60):
-    """The fixture badge belongs to the workspace, never on a new ad."""
+    """Keep the trading name intact when it comes from a selected client."""
+    from . import member_context
+    if member_context.FOR_CLIENT.get():
+        return clean(str(value or ""), limit)
     return clean(re.sub(r"^\s*DEMO(?:\s+|\s*[-:–]\s*)", "", str(value or "")), limit)
 
 

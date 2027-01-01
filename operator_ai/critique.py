@@ -35,7 +35,7 @@ def _has(*pats):
 COMMON = [
  ("no_ai_words", "Sounds human: no AI-sounding words", 10, lambda t: not AIW.search(t), HOUSE, "Swap the flagged words for plain ones."),
  ("no_placeholders", "No unfilled placeholders ([Name], {first_name}, (Business name))", 10, lambda t: not PLACEHOLDER.search(t), HOUSE,
-  "Fill every placeholder with the real detail before it goes anywhere."),
+  "Replace each marked gap with the real detail before it goes anywhere."),
 ]
 RUBRICS = {
  "dm_opener": {"label": "Outbound DM / first message", "prospect": True, "rules": [

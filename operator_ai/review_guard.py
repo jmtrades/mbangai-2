@@ -211,7 +211,7 @@ def clean_rewrite(text, asset, profile=None):
     parts = re.split(r"(?<=[.!?])\s+|\n", text)
     text = "\n".join(p for p in parts if p.casefold() in known.casefold() or not re.search(
         r"(?i)\b(?:I (?:installed|added|went from|started|grew|scaled)|now book(?:ing)?)\b.*\b(?:calls?|bookings?|leads?|sales|clients?|revenue)\b", p))
-    text = claim_check.generated(text,known,profile)
+    text = claim_check.generated(placeholders(text, profile),known,profile)
     t = keep_currency(scenarios(placeholders(TIC.sub(" ", text), profile), asset), asset)
     try:
         from . import output_guard

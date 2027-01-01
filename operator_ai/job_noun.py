@@ -195,11 +195,36 @@ _PIECE_VERB = re.compile(r"\b(?:write|draft|make|create|build|do|give\s+me|need|
 _PIECE_ASKING = re.compile(r"^\W*(?:how|what|why|when|which|should|is|are|does|do\s+i|can\s+i)\b", re.I)
 
 
+_SHORT_COPY = re.compile(
+    r"\b(?:(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|a|an)\s+)?"
+    r"((?:(?:vsl|video sales letter|short|cold|outreach|ad|dm|direct message|email|sales|video|instagram)\s+){0,4}"
+    r"(?:hooks?|openers?|headlines?|captions?|subject lines?))\b", re.I)
+
+
+def counted_pieces(text):
+    """Keep a quantity attached to its own noun, not to the whole request."""
+    text = str(text or "").strip()
+    matches = list(_SHORT_COPY.finditer(text))
+    if len(matches) < 2 or _PIECE_ASKING.match(text): return []
+    if text[:matches[0].start()].strip() and not _PIECE_VERB.search(text[:matches[0].start()]): return []
+    if not all(_PIECE_GAP.fullmatch(text[a.end():b.start()]) for a,b in zip(matches, matches[1:])): return []
+    counts = []
+    for m in matches:
+        word = (m[1] or "a").lower()
+        count = int(word) if word.isdigit() else _WORD_N.get(word, 1)
+        if not 1 <= count <= 20: return []
+        label = re.sub(r"(?i)s$", "", m[2])
+        counts.append((label, count))
+    return counts if any(n > 1 for _,n in counts) else []
+
+
 def pieces(text):
     """Live 300 completeness check: the separate pieces one write request names, in order, as [(label, skill)]. "make an email sequence
     and a dm script" -> [email sequence, DM script]; "write a vsl script and the follow up emails" -> [VSL script, email sequence].
     Only a list that starts at the thing being written counts ("write an email about my vsl and ads" is one email)."""
     t = re.sub(r"\s+", " ", str(text or "")).strip()
+    if counts := counted_pieces(t):
+        return [(f"{n} {label}" + ("s" if n > 1 else ""), "outreach" if "dm" in label.lower() else "copy") for label,n in counts]
     if not t or len(t) > 300 or "\n" in str(text or "").strip() or _PIECE_ASKING.match(t) or not multi_piece(t): return []
     found = []
     for label, skill, rx in _PIECE_RX:

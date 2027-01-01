@@ -13,9 +13,7 @@ from __future__ import annotations
 import io, json, re, time, zipfile
 from . import config, domain_agent as da, name_scrub, sites, tenancy
 
-PROOF_PLACEHOLDER = ('<section class="proof-ph" style="border:2px dashed #b45309;background:#fffbeb;padding:18px;border-radius:12px;margin:22px auto;max-width:760px">'
-                     '<b>[Proof placeholder]</b> Add real, verified client results here before going live. No results, testimonials or earnings '
-                     'figures have been written for you.</section>')
+PROOF_PLACEHOLDER = '<!-- Proof placeholder omitted until verified -->\n'
 SANDBOX_BAR = ('<div style="background:#1e293b;color:#fde68a;font:600 13px system-ui;padding:8px 12px;text-align:center">SANDBOX DOMAIN: {d} '
                'was registered with the sandbox registrar (no money spent, not on the public internet). Staging preview.</div>')
 

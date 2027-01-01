@@ -6,7 +6,7 @@ export function ConnectionsView() {
   const demo = useIsDemo();
   return (
     <>
-      <PageHeader title="Connections" subtitle="Connect each tool once, press Test connection, and pick Live or Practice for what chat does with it." />
+      <PageHeader title="Connections" subtitle="Test each connection and choose Live or Practice. Google sign-in is separate from Gmail, Sheets, Calendar and Ads. Check availability for each tool below." />
       {demo ? <Card><CardHeader title="Connections" subtitle="This is the fictional demo workspace, so nothing can be connected here. Sign in to your real workspace to connect your tools." actions={<Demo />} /></Card>
             : <Connections page />}
     </>

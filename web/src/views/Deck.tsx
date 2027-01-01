@@ -1,8 +1,8 @@
+import { ClientScope, useClientScope } from "@/components/ClientScope";
 import * as React from "react";
 import { api, fileToB64, runAgent, type Me, type RunDetail } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, useIsDemo } from "@/components/ui";
 import { Field, Input, TextArea } from "@/components/form";
-import { neutral } from "@/lib/scrub";
 
 interface Bullet { text: string; cite: string }
 interface Slide { segment: string; title: string; bullets: Bullet[]; library?: { title?: string; lines?: string; at?: string; quote?: string } | null }
@@ -10,20 +10,25 @@ interface Outline { title: string; slides: Slide[]; segments_missing: string[]; 
 
 const SAMPLE = "Welcome everyone, by the end of this session you'll know exactly how to fill your calendar with calls.\nMost people think the answer is more content. The truth is the problem is your offer, not your reach.\nWhen I started, I struggled for a year posting every day and getting nothing back at all.\nHere's how the method works. Step one, pick one painful problem. Step two, write a promise with a timeframe. Step three, send fifty messages a day.\nThe coaching offer includes weekly calls and a review of every message you send.\nYou might be thinking you don't have time for fifty messages. It takes forty minutes.\nSo the next step is to book a call using the link below and we'll map it out together.";
 
-export default function Deck({ me }: { me: Me; go: (k: string) => void }) {
+export default function Deck(props: { me: Me; go: (k: string) => void }) {
+  const scope = useClientScope();
+  return <><ClientScope {...scope} /><DeckPanel key={scope.client} {...props} client={scope.client} /></>;
+}
+
+function DeckPanel({ me, client }: { client: string; me: Me; go: (k: string) => void }) {
   const pitch = useIsDemo();   // the sample note is for the pitch demo; the real owner starts blank
   const [title, setTitle] = React.useState(pitch ? "Workshop idea (DEMO)" : ""); const [text, setText] = React.useState(pitch ? SAMPLE : ""); const [audio, setAudio] = React.useState<File | null>(null);
   const [o, setO] = React.useState<Outline | null>(null); const [busy, setBusy] = React.useState(""); const [err, setErr] = React.useState<unknown>();
   const [chain, setChain] = React.useState<RunDetail<unknown> | null>(null);
-  const canChain = me.features.includes("chain");
+  const canChain = !client && me.features.includes("chain");
   const build = async () => { setErr(undefined); setBusy(audio ? "Transcribing on this server…" : "Building…");
-    try { setO(await api<Outline>("/api/deck/from-voice-note", audio ? { audio_b64: await fileToB64(audio), audio_name: audio.name, title } : { transcript: text, title })); } catch (e) { setErr(e); } finally { setBusy(""); } };
+    try { setO(await api<Outline>("/api/deck/from-voice-note", audio ? { member_view: true, client, audio_b64: await fileToB64(audio), audio_name: audio.name, title } : { transcript: text, title, member_view: true, client })); } catch (e) { setErr(e); } finally { setBusy(""); } };
   const download = async () => { setErr(undefined); try {
-    const r = await fetch("/api/deck/export.pptx", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ outline: o }) });
+    const r = await fetch("/api/deck/export.pptx", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ outline: o, member_view: true, client }) });
     if (!r.ok) throw new Error(`Export failed (${r.status})`);
     const url = URL.createObjectURL(await r.blob()); const a = document.createElement("a"); a.href = url; a.download = `${(o?.title || "deck").replace(/[^A-Za-z0-9_-]+/g, "-")}.pptx`; a.click(); URL.revokeObjectURL(url);
   } catch (e) { setErr(e); } };
-  const toChain = async () => { setErr(undefined); setBusy("Running the webinar chain…"); try { setChain(await runAgent("/api/deck/to-webinar-chain", { outline: o }, setChain)); } catch (e) { setErr(e); } finally { setBusy(""); } };
+  const toChain = async () => { setErr(undefined); setBusy("Running the webinar chain…"); try { setChain(await runAgent("/api/deck/to-webinar-chain", { outline: o, member_view: true, client }, setChain)); } catch (e) { setErr(e); } finally { setBusy(""); } };
   return (
     <>
       <PageHeader title="Voice note to deck" subtitle={<>Record or paste a voice note. It becomes a slide outline on the seven webinar segments: every bullet is drawn from your own note, and each segment follows a proven structure. Then send it to the webinar chain and a Canva brief. <Demo className="ml-1 align-middle" /></>} />
@@ -46,15 +51,13 @@ export default function Deck({ me }: { me: Me; go: (k: string) => void }) {
               <ol className="grid gap-3">{o.slides.map((s, i) => (
                 <li key={i} className="border-t border-rule py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[13.5px] font-medium">Slide {i + 1}: {s.title}</p><Badge>{s.segment}</Badge></div>
-                  <ul className="mt-1.5 grid list-disc gap-1 pl-5 text-[13px]">{s.bullets.map((b, k) => <li key={k}>{b.text} <span className="text-[11.5px] text-muted-foreground">({b.cite})</span></li>)}</ul>
-                  {s.library && <p className="mt-1.5 text-[11.5px] text-muted-foreground">Based on: {neutral(s.library.title)}{s.library.at ? ` at ${s.library.at}` : s.library.lines ? `, lines ${s.library.lines}` : ""}</p>}
+                  <ul className="mt-1.5 grid list-disc gap-1 pl-5 text-[13px]">{s.bullets.map((b, k) => <li key={k}>{b.text}</li>)}</ul>
                 </li>))}</ol>
             </Card>
             <Card>
               <CardHeader title="Canva brief" subtitle="Text only. Nothing is created in Canva or published." />
               <pre className="max-h-[360px] overflow-auto rounded-[12px] bg-[var(--color-bg-secondary)] p-3 text-[12px] whitespace-pre-wrap">{o.canva_brief}</pre>
             </Card>
-            <p className="text-[12px] text-muted-foreground">Bullets are your own words. AI pass: {o.ai_slot.reason}. Would add: {o.ai_slot.would_add}</p>
           </div>)}
       </div>
     </>

@@ -496,6 +496,8 @@ from .display_clip import clip as _clip_title
 
 def rules_web(a, brand, pr=None):
     pr = pr or promises({"mode": a.get("mode"), "duration_min": a.get("duration_min"), "qa_staffed": a.get("qa_staffed")})
+    scenario = re.compile(r"(?i)^(?:(?:a |the )?prospect (?:on|says|objects)|(?:you are|imagine|role.play|write|help me|build|create|act as)\b)")
+    a = {k: v for k, v in a.items() if k not in ("who", "topic", "result") or not scenario.match(str(v).strip())}
     who = a.get("who") or "people like you"; topic = _plain(a.get("topic") or f"how to {_res(a.get('result'))}", 140)
     t = re.sub(r"^(?:how to |how )", "", topic, flags=re.I)
     title = _clip_title(_cap(f"Free live training: how {who} {t}" if not re.match(r"(?i)^how\b", topic) and not re.match(rf"(?i)^{re.escape(who)}\b", t) else f"Free training: {topic}"),140)
@@ -746,6 +748,8 @@ def build(user, a, thread_id=None, demo=False):
                 for x in web["ads"]] if web.get("ads") else ads_for(a, c, pr0)
     _save(m); _index_set(slug, m["tenant"])
     from . import sample_scope; sample_scope.own("site", slug)
+    from . import turn_evidence
+    turn_evidence.record_site(f"/s/{slug}/register")
     return m
 
 # ------------------------------------------------------------- the clock -----------------------------------------------------------------------
@@ -1650,7 +1654,7 @@ def qa_score(m, owner=None):
     if COUNTER_RX.search(txt):
         hard.append({"rule": "fake_counter", "label": "Fake attendee counter or seat count", "match": ""})
     from . import copy_gate
-    hard += copy_gate.hard_fails(txt)
+    hard += copy_gate.hard_fails(txt, brand=c.get("brand"))
     def chk(n, ok, fix):
         pts = next(p for i, _, p, _ in QA if i == n); v = pts if ok is True else (0 if ok is False else int(ok)); got[n] = v
         if v < pts: fails.append({"n": n, "lost": pts - v, "fix": fix})

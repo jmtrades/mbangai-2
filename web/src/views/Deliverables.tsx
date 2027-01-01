@@ -83,7 +83,7 @@ export default function Deliverables({ go }: { me: Me; go: (k: string) => void }
                 <a href={`#/deliverables?id=${it.id}`} className="group grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-4 py-4 transition-colors hover:bg-[color-mix(in_oklab,var(--foreground)_2.5%,transparent)] sm:px-2">
                   <span className="grid h-9 w-9 place-items-center rounded-full bg-signal-soft text-signal"><I size={15} aria-hidden /></span>
                   <span className="min-w-0"><span className="block truncate text-[14.5px] font-medium tracking-[-0.01em] group-hover:text-signal">{scrub(it.title)}</span>
-                    <span className="block truncate text-[12.5px] text-muted-foreground">{[it.stage, scrub(it.request) && `“${scrub(it.request)}”`].filter(Boolean).join(" · ")}</span></span>
+                    <span className="block truncate text-[12.5px] text-muted-foreground">{[it.stage, scrub(it.skill.replace(/_/g, " "))].filter(Boolean).join(" · ")}</span></span>
                   <span className="hidden items-center gap-2 text-[12px] text-muted-foreground sm:flex">
                     {it.queued > 0 && <Badge tone="warn">{it.queued} to approve</Badge>}{it.practice && <Badge>Practice build</Badge>}{it.demo ? <Demo /> : null}
                     <span className="w-[86px] text-right tabular-nums">{new Date(it.created * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span></span>

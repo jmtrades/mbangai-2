@@ -24,7 +24,12 @@ PRICING = [
 ]
 _METRIC = r"(?:qualified |booked |new |monthly |paying )?(?:bookings?|sales|calls?|leads?|clients?|customers?|revenue|profit|income|conversions?|CPL|CPA|CAC|ROAS|cost per (?:lead|sale|acquisition))"
 _PERCENT = r"\d+(?:[.,]\d+)?\s*(?:%|per\s*cent)"
+_MULTIPLE = r"\d+(?:\.\d+)?(?:\s*[-–—]\s*\d+(?:\.\d+)?)?\s*[x×]"
 LIFT = re.compile(
+    rf"\b(?:returns?|generates?|delivers?|yields?)\s+(?:a\s+)?{_MULTIPLE}(?!\w)"
+    r"(?:\s+(?:(?:in|on)\s+(?:\w+\s+){0,3}(?:revenue|return|ROI|profit)|(?:on\s+)?(?:(?:your|the|their|our)\s+)?(?:investment|ad spend|spend)|ROI|ROAS|returns?(?: on ad spend)?)\b)?|"
+    r"\b(?:hit|reach|generate|add)\s+(?:an? )?(?:extra|additional)\s+[£$€]\s?\d[\d,]*(?:\.\d+)?k?(?:\s*(?:/|per )\s*(?:month|mo|week|year))?\s+in (?:\w+ ){0,3}(?:revenue|income|profit)\b|"
+    rf"\b{_MULTIPLE}\s+(?:(?:in|on)\s+)?(?:\w+\s+){{0,3}}(?:revenue|return|ROI|profit)\b|"
     rf"\b(?:{_PERCENT}\s+(?:more|fewer|less|higher|lower|increase in|decrease in)"
     r"|(?:\d+(?:\.\d+)?\s*(?:x|×|times)|twice)(?:\s+(?:as many|as much|more))?"
     rf"|double[ds]?|triple[ds]?|quadruple[ds]?|half)\s+(?:(?:my|our|their|the|your)\s+)?{_METRIC}\b"
@@ -32,7 +37,7 @@ LIFT = re.compile(
 ROI_PROMISE = re.compile(
     r"\b(?:returns?\s+(?:(?:will|can)\s+)?covers?\s+(?:your|the|our|its)\s+(?:fee|cost|investment)"
     r"|pays? for itself (?:in|within|by)|recoup (?:your|the) investment|or (?:we|you) (?:do not|don['’]?t|won['’]?t) (?:take (?:the|a) client|pay)"
-    r"|work for free until|only pay (?:if|when))\b", re.I)
+    r"|(?:work|working|keep working) for free (?:until|if|unless|should)|only pay (?:if|when))\b", re.I)
 CLAIMS = [
     (LIFT.pattern, "performance claim"),
     (ROI_PROMISE.pattern, "implied guarantee"),
@@ -520,27 +525,133 @@ INVENTED = re.compile(r"(?:\b(?:last|this|past)\s+(?:month|week|year|quarter)\b|
 # FINAL A3 (18 Nov live test): AI-suggested copy promised a result by a deadline ("5+ online clients in 12 weeks", "first 10k in 30 days").
 _NWORD = r"(?:\d[\d,]*(?:\s*[-–—]\s*\d[\d,]*)?\+?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|fifty|a\s+hundred)"
 RESULT_DEADLINE = re.compile(
+    r"\b(?:pain[- ]free(?:\s+\w+){0,4}|eliminate (?:your )?pain|full recovery|recover fully|cure \w+)"
+    r"\s+(?:in|within)\s+(?:just )?" + _NWORD + r"\s+(?:days?|weeks?|months?)\b|"
     r"(?<!never promise )(?<!not )(?<!no )(?<!don't promise )"
     r"\b(?:your\s+first\s+)?(?:[£$€]\s?\d[\d,.]*\s?[kKmM]?\+?|" + _NWORD + r"(?:\s+(?:new|online|paying|more|high[\s-]ticket|booked|extra))*\s+"
     r"(?:clients?|customers?|sales|patients|students|members|bookings?|leads?|calls|sign-?ups?|deals))"
     r"\s+(?:in|within|by(?:\s+the\s+end\s+of)?|over)\s+(?:just\s+|only\s+|the\s+next\s+)?" + _NWORD + r"\s+(?:days?|weeks?|months?)\b"
     r"|\byour\s+first\s+[£$€]\s?\d[\d,.]*\s?[kKmM]?\b", re.I)
 RESULT_DEADLINE_PLACEHOLDER = "[a result you can prove]"
+def measured_ratio(claim, evidence):
+    """Compare a named measurement, never grant permission for an unrelated multiplier."""
+    m = re.fullmatch(r"(?i)(\d+(?:\.\d+)?)\s*[x×]\s+(ROAS|ROI)", claim.strip())
+    if not m: return False
+    ratio = rf"(?<![\d.]){re.escape(m[1])}\s*[x×](?!\w)"
+    label = rf"\b{m[2]}\b"
+    gap = r"[ \t*:=,–—-]*(?:(?:of|was|is|at)[ \t]+)?"
+    if re.search(f"{ratio}{gap}{label}|{label}{gap}{ratio}", evidence or "", re.I): return True
+    # A table cell inherits only its own column's label.
+    column = None
+    for line in (evidence or "").splitlines():
+        if not line.strip().startswith("|"):
+            column = None
+            continue
+        cells = [x.strip(" *").upper() for x in line.strip().strip("|").split("|")]
+        if m[2].upper() in cells:
+            column = cells.index(m[2].upper())
+        elif column is not None and column < len(cells) and re.fullmatch(ratio, cells[column], re.I):
+            return True
+    return False
+
+
+def free_work_terms(text):
+    # Remove the entire promise, including the invented condition, before
+    # the preservation pass can mistake "until" for a genuine constraint.
+    return re.sub(r"(?i)\b(?:we|i)(?:['’]ll| will| can)? (?:keep )?work(?:ing)? for free (?:until|if|unless|should)\b[^.!?,;\n]*",
+                  "Let’s agree on the scope and fees before starting", text or "")
+
+
+def progress_phrase(text):
+    """Treat the linking verb and the unsupported outcome as one phrase."""
+    text = re.sub(r"(?i)\[a result you can prove\]\s+(?=\w+ partners?\b|partners?\b)", "", text)
+    return re.sub(r"(?i)\b(?:be|become)\s+\[a result you can prove\](?=\s*(?:[.,;!?]|$))",
+                  lambda m: ("Work" if m[0][0].isupper() else "work") + " toward progress you can track", text)
+
+
+_PERIOD = r"(?:(?:in|within|over)\s+(?:(?:your|the)\s+)?(?:(?:first|just|only)\s+)?\d+(?:\s*[-–—]\s*\d+)?\s+(?:days?|weeks?|months?|years?))"
+_INCOME_COPY = (r"(?:earn|make|generate|add|hit|pull in)\s+(?:an? (?:extra|additional) )?"
+                r"(?:[£€$]|(?:AUD|CAD|NZD|USD|GBP|EUR)\s*)\s*\d+(?:[,.]\d+)*\s*[km]?"
+                r"(?:\s*(?:/|a |per |each |every )(?:month|mo|day|week|year)(?:\s+" + _PERIOD + r")?|\s*" + _PERIOD + r")")
+_WEIGHT = r"(?:lose|shed|drop)\s+\d+(?:\.\d+)?\s*(?:pounds?|lbs?|kgs?|kilograms?)"
+_WEIGHT_COPY = _WEIGHT + r"(?:\s+" + _PERIOD + r")?(?: without [^.!?\n;]{1,65})?"
+_OUTCOMES = (
+    (_INCOME_COPY + r"\s+in (?:\w+ ){0,3}(?:revenue|profit|income)", "Track changes in revenue"),
+    (_INCOME_COPY, "Set a realistic revenue goal"),
+    (_WEIGHT_COPY, "Build habits that support your health"),
+    (r"(?:cure|heal|reverse|eliminate)\s+(?:[\w'-]+\s+){0,5}(?:pain|diabetes|anxiety|arthritis|depression|insomnia)(?: permanently| for good| " + _PERIOD + r")?", "Discuss treatment options with a qualified clinician"),
+    (r"(?:run |move )?pain[- ]free(?:,? [\w-]+){0,4} (?:guarantee|" + _PERIOD + r")", "Work towards more comfortable movement"),
+    (r"without (?:surgery|injections|medication)(?:(?:, | or | and )(?:endless )?(?:surgery|injections|medication|physio visits))*", "with a plan tailored to your needs"),
+    (r"(?<!no )(?<!not )(?<!never )(?<!without )(?:(?:100\s*%\s+)?guaranteed (?:income|results?|outcomes?))", "Individual results vary"),
+    (r"(?:get|gain|receive|generate|attract)\s+\d+(?:\s*[-–—]\s*\d+)?\s+(?:(?:extra|additional|high[- ]quality|qualified|new) )*(?:referrals?|bookings?|leads?)(?: (?:each|every|per) (?:month|week|day))?", "Explore ways to reach more people"),
+    (r"\d+ times? out of \d+", "Sometimes"),
+    (r"(?:guaranteed to |we guarantee (?:to )?)(?:double|triple|quadruple) your \w+(?: in \d+ \w+)?(?: or your money back)?", "Find ways to improve conversion"),
+    (r"(?:clients|customers) (?:typically )?(?:see|get) (?:a )?\d+(?:\.\d+)?[x×] returns?(?: on (?:ad )?spend)?(?: within \d+ \w+)?", "Clients can track the return on their spend"),
+    (r"(?:will|can|could|may) (?:deliver |generate |return )?\d+(?:\.\d+)?[x×] (?:roi|roas|your revenue)(?: in \d+ \w+)?", "can help you track the return on your spend"),
+)
+# Rephrase weight targets in generated copy. Block publication only for a
+# promised timeframe, not a user-supplied goal without a deadline.
+PUBLISH_OUTCOME = re.compile(r"\b(?:" + "|".join(
+    _WEIGHT + r"\s+" + _PERIOD if pattern == _WEIGHT_COPY else pattern
+    for pattern, _ in _OUTCOMES) + r")\b", re.I)
+_OUTCOMES = [(re.compile(r"\b" + pattern + r"\b", re.I), value) for pattern, value in _OUTCOMES]
+
+
+def outcome_copy(text, grounded=""):
+    for pattern, value in _OUTCOMES:
+        def replace(m, phrase=value, weight=pattern.pattern == r"\b" + _WEIGHT_COPY + r"\b"):
+            before = m.string[:m.start()]
+            if weight and not re.search(_PERIOD, m[0], re.I) and re.search(r"(?i)\b(?:how|help(?:s|ing)?|trying to|looking to) [^.!?\n]{0,70} $", before):
+                return m[0]
+            # A stated target belongs to the member. It is not sales copy.
+            if re.search(r"(?i)\b(?:goal|target)(?: is)?(?: to)?[:\s*_]*$", before):
+                return m[0]
+            if m[0].casefold() in grounded.casefold() or re.search(r"(?i)\b(?:be|promise|say|claim) $", before):
+                return m[0]
+            return phrase if not before or before.endswith(("\n", ": ", ". ", "! ", "? ", '“', '"')) else phrase[:1].lower() + phrase[1:]
+        text = pattern.sub(replace, text)
+    return re.sub(r"(?i)such as:\s*(?=why this first\?|$)", "with a clear next step. ", text)
+
+
 def strip_result_promises(text, grounded=""):
     """FINAL A3: a promised result by a deadline in suggested copy (headline, hook, title) becomes a placeholder the member fills
     with a real, provable result. Advice ABOUT the rule ('never promise 5 clients in 30 days') is left alone."""
     def normalise(s):
         return " ".join(s.casefold().split())
     known = {normalise(m[0]) for m in RESULT_DEADLINE.finditer(grounded or "")}
-    text = ROI_PROMISE.sub(RESULT_DEADLINE_PLACEHOLDER, text or "")
-    text = LIFT.sub(lambda m: m[0] if normalise(m[0]) in normalise(grounded or "") else RESULT_DEADLINE_PLACEHOLDER, text)
-    return RESULT_DEADLINE.sub(lambda m: m[0] if normalise(m[0]) in known else RESULT_DEADLINE_PLACEHOLDER, text)
+    from . import member_data_guard
+    if not member_data_guard.IMAGE_LINES.get():
+        text = outcome_copy(text, grounded or "")
+    text = ROI_PROMISE.sub("clear terms agreed up front", free_work_terms(text))
+    from . import claim_check
+    evidence = (grounded or "") + "\n" + claim_check.WORKED.get()
+    def replacement(match):
+        if measured_ratio(match[0], evidence) or normalise(match[0]) in normalise(grounded or ""): return match[0]
+        if re.match(r"(?i)(?:returns?|generates?|delivers?|yields?)\b", match[0]):
+            base = not match[0].split()[0].lower().endswith("s") or re.search(
+                r"(?i)\b(?:will|can|may|could|to|would|should|might)\s+$", match.string[:match.start()])
+            return ("help" if base else "helps") + " you measure the return on your spend"
+        if re.match(r"(?i)(?:hit|reach|generate|add)\b", match[0]):
+            return "track changes in revenue"
+        if re.search(r"(?i)\b(?:roi|roas|revenue|profit|returns?)\b", match[0]):
+            return "a way to track return on spend"
+        if re.search(r"(?i)\b(?:CPL|CPA|cost|CAC)\b", match[0]): return "a clearer view of acquisition costs"
+        return "a simpler path from enquiry to booking"
+    def benefit(match):
+        phrase = replacement(match)
+        if match[0][0].isupper() and re.search(r"(?:^|[.!?\n])\s*$", match.string[:match.start()]):
+            return phrase[:1].upper() + phrase[1:]
+        return phrase
+    text = LIFT.sub(benefit, text)
+    text = re.sub(r"(?i)(a simpler path from enquiry to booking)(?: and \1)+(?: (?:in|within) (?:just )?\d+ \w+)?", r"\1", text)
+    return progress_phrase(RESULT_DEADLINE.sub(lambda m: m[0] if normalise(m[0]) in known else RESULT_DEADLINE_PLACEHOLDER, text))
 
 def strip_invented_results(text, grounded=""):
     """Replace any sentence-fragment that asserts a specific past result with a placeholder the student must fill truthfully.
     FINAL A3: results promised by a deadline ('5+ online clients in 12 weeks') too."""
     return strip_result_promises(INVENTED.sub(RESULT_PLACEHOLDER, text or ""), grounded)
 CLAIMS.append((INVENTED.pattern, "invented past result"))
+CLAIMS.append((r"\b(?:pain[- ]free(?: [\w-]+)? guarantee|(?:run|move) pain[- ]free (?:in|within) \d+ (?:days?|weeks?|months?))\b", "unsupported health outcome"))
 CLAIMS.append((RESULT_DEADLINE.pattern, "result promised by a deadline"))
 
 PROSPECT_AGENTS = {"sales", "webinar_ops", "ads_ops"}

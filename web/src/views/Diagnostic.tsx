@@ -16,6 +16,7 @@ interface Stage {
 }
 interface AdCost { label: string; value: number; benchmark?: string; note?: string; reading?: string; see?: Cite[]; cite?: Cite[]; your_target?: number; vs_target?: string }
 interface Result {
+  currency?: string;
   stages: Stage[]; ads: Record<string, AdCost>; bottleneck: Stage | null; others_below: string[]; demo: boolean;
   method: { rule: string; cite: Cite[] };
   prescription: { rules_only_fix: string; fix_cite: Cite[]; evidence: Cite[]; ai_prescription: { status: string; reason: string } } | null;
@@ -34,10 +35,13 @@ const STATUS: Record<string, [string, "neutral" | "ok" | "warn" | "bad"]> = {
 };
 const label = (k: string) => { const s = k.replace(/_/g, " ").replace(/\bcpl\b/i, "CPL").replace(/\bcpa\b/i, "CPA"); return s.charAt(0).toUpperCase() + s.slice(1); };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const money = (v: number) => `$${v.toLocaleString("en-GB", { maximumFractionDigits: v < 100 ? 2 : 0, minimumFractionDigits: v < 100 ? 2 : 0 })}`;
+const money = (v: number, currency: string) => currency + `${v.toLocaleString("en-GB", { maximumFractionDigits: v < 100 ? 2 : 0, minimumFractionDigits: v < 100 ? 2 : 0 })}`;
 
-export default function Diagnostic(_: { me: Me; go: (k: string) => void }) {
+const diagnosticCurrency = (code?: unknown) => ({GBP: "£", EUR: "€", AUD: "A$", CAD: "C$", NZD: "NZ$", "A$": "A$", "C$": "C$", "NZ$": "NZ$", "£": "£", "€": "€"}[String(code).toUpperCase()] ?? "$");
+
+export default function Diagnostic({me}: { me: Me; go: (k: string) => void }) {
   const showSources = useStaffSources();
+  const [currency, setCurrency] = React.useState(() => diagnosticCurrency(me.currency));
   const [input, setInput] = React.useState<Input | null>(null);
   const [result, setResult] = React.useState<Result | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -46,7 +50,11 @@ export default function Diagnostic(_: { me: Me; go: (k: string) => void }) {
 
   const run = React.useCallback(async (body: Input) => {
     setBusy(true); setErr(undefined); setResult(null);
-    try { setResult(await api<Result>("/api/diagnostic", body)); } catch (e) { setErr(e); } finally { setBusy(false); }
+    try {
+      const response = await api<Result>("/api/diagnostic", body);
+      setCurrency(diagnosticCurrency(response.currency || body.currency || me.currency));
+      setResult(response);
+    } catch (e) { setErr(e); } finally { setBusy(false); }
   }, []);
   const loadDemo = React.useCallback(async () => {
     try { await api<Input>("/api/diagnostic/demo").then(async d => { setInput(d); setResult(null); if (d.demo || Object.keys(d.outbound ?? {}).length) await run(d); }); } catch (e) { setErr(e); }
@@ -73,7 +81,7 @@ export default function Diagnostic(_: { me: Me; go: (k: string) => void }) {
       )}
       {!input && <p role="status" className="mb-4 text-sm text-muted-foreground">Checking saved measurements…</p>}
       {input?.label && !input.demo && <p className="mb-4 text-sm text-muted-foreground">{input.label}</p>}
-      {editing && input && <NumbersForm key={String(input.demo)} input={input} busy={busy} onRun={(b) => { setInput(b); run(b); }} onDemo={loadDemo} />}
+      {editing && input && <NumbersForm currency={currency} key={String(input.demo)} input={input} busy={busy} onRun={(b) => { setInput(b); run(b); }} onDemo={loadDemo} />}
       {err !== undefined && <div className="mb-4"><ErrorBox error={err} /></div>}
 
       {!result ? (
@@ -86,7 +94,7 @@ export default function Diagnostic(_: { me: Me; go: (k: string) => void }) {
             <FixCard r={result} />
           </div>
           <StagesCard r={result} />
-          {Object.keys(result.ads).length > 0 && <AdsCard ads={result.ads} />}
+          {Object.keys(result.ads).length > 0 && <AdsCard currency={currency} ads={result.ads} />}
           <p className="text-[12px] text-muted-foreground">Method: {neutral(result.method.rule)}. <Cites list={result.method.cite} inline /></p>
         </div>
       )}
@@ -96,9 +104,10 @@ export default function Diagnostic(_: { me: Me; go: (k: string) => void }) {
 
 function BottleneckCard({ r }: { r: Result }) {
   const b = r.bottleneck;
+  const over = Object.values(r.ads).filter(cost => cost.vs_target === "above target");
   if (!b || typeof b.benchmark === "string") return (
     <Card><CardHeader title="Bottleneck" actions={r.demo ? <Demo /> : undefined} />
-      <p className="text-[14px]">{r.stages.some(s => ["ok","good","below_but_profitable"].includes(s.status)) ? "No clear shortfall in the measured steps. Check any steps with missing data separately." : "There isn’t enough evidence to pick a bottleneck. Use counts from the same group, with at least 20 starting events for a benchmarked step."}</p>
+      <p className="text-[14px]">{over.length ? over.map(c => c.label).join(", ") + " above target. Review lead quality and booking conversion." : r.stages.some(s => ["ok","good","below_but_profitable"].includes(s.status)) ? "No clear shortfall in the measured steps. Check any steps with missing data separately." : "There isn’t enough evidence to pick a bottleneck. Use counts from the same group, with at least 20 starting events for a benchmarked step."}</p>
     </Card>
   );
   const others = r.others_below.map((k) => r.stages.find((s) => s.key === k)?.label).filter(Boolean);
@@ -197,7 +206,7 @@ function StagesCard({ r }: { r: Result }) {
   );
 }
 
-function AdsCard({ ads }: { ads: Record<string, AdCost> }) {
+function AdsCard({ ads, currency }: { currency: string; ads: Record<string, AdCost> }) {
   return (
     <Card>
       <CardHeader title="Ad costs" subtitle="No fixed cost targets. Compare each with your own history" />
@@ -205,10 +214,10 @@ function AdsCard({ ads }: { ads: Record<string, AdCost> }) {
         {Object.entries(ads).map(([k, a]) => (
           <div key={k} className="border-t border-rule py-3">
             <p className="text-[12px] text-muted-foreground">{neutral(a.label)}</p>
-            <p className="mt-1 text-[20px] font-semibold tabular-nums tracking-[-0.015em]">{k.includes("ratio") ? `${a.value}×` : money(a.value)}</p>
+            <p className="mt-1 text-[20px] font-semibold tabular-nums tracking-[-0.015em]">{k.includes("ratio") ? `${a.value}×` : money(a.value, currency)}</p>
             <p className="mt-1 text-[12px] text-muted-foreground">
               {a.reading ? <>Reading: <span className="font-medium text-foreground">{label(a.reading)}</span></> : "Judge against your own average"}
-              {a.your_target ? ` · your target ${money(a.your_target)}: ${neutral(a.vs_target)}` : ""}
+              {a.your_target ? ` · your target ${money(a.your_target, currency)}: ${neutral(a.vs_target)}` : ""}
             </p>
             <Cites list={(a.cite ?? a.see ?? []).slice(0, 1)} className="mt-2" compact />
           </div>
@@ -240,17 +249,22 @@ function Cites(_props: { list?: Cite[]; className?: string; compact?: boolean; i
   return null; // t963u: no lesson/SOP citation chips in the member diagnostic
 }
 
-function NumbersForm({ input, busy, onRun, onDemo }: { input: Input; busy: boolean; onRun: (b: Input) => void; onDemo: () => void }) {
+function NumbersForm({ currency, input, busy, onRun, onDemo }: { currency: string; input: Input; busy: boolean; onRun: (b: Input) => void; onDemo: () => void }) {
   const [vals, setVals] = React.useState<Record<string, string>>(() => {
     const v: Record<string, string> = {};
     for (const [g, ks] of Object.entries(FIELDS)) for (const k of ks) { const x = (input[g] as Record<string, unknown> | undefined)?.[k]; v[`${g}.${k}`] = x === undefined ? "" : String(x); }
     v["outbound.channel"] = String((input.outbound as Record<string, unknown> | undefined)?.channel ?? "cold");
     return v;
   });
-  const set = (k: string, v: string) => setVals((o) => ({ ...o, [k]: v }));
+  const [symbol, setSymbol] = React.useState(() => diagnosticCurrency(input.currency || currency));
+  const set = (k: string, v: string) => {
+    const unit = v.match(/[£$€]/)?.[0];
+    if (unit) setSymbol(unit);
+    setVals(o => ({ ...o, [k]: v.replace(/[£$€,]/g, "").trim() }));
+  };
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const body: Input = {};
+    const body: Input = { currency: symbol };
     for (const [g, ks] of Object.entries(FIELDS)) {
       const o: Record<string, unknown> = {};
       for (const k of ks) { const v = vals[`${g}.${k}`].trim(); if (v !== "" && !Number.isNaN(+v)) o[k] = +v; }
@@ -264,6 +278,9 @@ function NumbersForm({ input, busy, onRun, onDemo }: { input: Input; busy: boole
         {(Object.keys(FIELDS) as (keyof typeof FIELDS)[]).map((g) => (
           <fieldset key={g} className="grid gap-2">
             <legend className="mb-1 text-[13px] font-semibold">{FUNNEL[g]}</legend>
+            {g === "ads" && <label>Currency <select className="rounded border bg-card p-1" value={symbol} onChange={e => setSymbol(e.target.value)}>
+              <option value="£">£ GBP</option><option value="$">$ USD</option><option value="€">€ EUR</option><option value="A$">A$ AUD</option><option value="C$">C$ CAD</option><option value="NZ$">NZ$ NZD</option>
+            </select></label>}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-6">
               {g === "outbound" && (
                 <label className="grid gap-1 text-[12px] text-muted-foreground">Channel
@@ -274,7 +291,7 @@ function NumbersForm({ input, busy, onRun, onDemo }: { input: Input; busy: boole
               )}
               {FIELDS[g].map((k) => (
                 <label key={k} className="grid gap-1 text-[12px] text-muted-foreground">{label(k)}
-                  <input inputMode="decimal" type="number" min="0" step={["spend","cash_collected","target_cpl","target_cpa"].includes(k) ? "any" : "1"} value={vals[`${g}.${k}`]} onChange={(e) => set(`${g}.${k}`, e.target.value)}
+                  <input inputMode="decimal" type={["spend","cash_collected","target_cpl","target_cpa"].includes(k) ? "text" : "number"} pattern="[0-9]+([.][0-9]+)?" min="0" step={["spend","cash_collected","target_cpl","target_cpa"].includes(k) ? "any" : "1"} value={vals[`${g}.${k}`]} onChange={(e) => set(`${g}.${k}`, e.target.value)}
                     className="h-8 min-w-0 rounded-[10px] bg-card px-2 text-[13px] text-foreground tabular-nums ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
                 </label>
               ))}

@@ -49,7 +49,11 @@ R = {
     "market_stage": re.compile(r"\b(?:awareness (?:stage|level)|market sophistication|sophistication (?:stage|level)|stage of awareness|how aware (?:is|are) my (?:market|audience|buyers)|mass desire|majority (?:hook|pain))\b", re.I),
     "persona": re.compile(r"\b(?:buyer|customer|client|audience|ideal)[- ](?:persona|avatar|psyche)\b|\bideal (?:customer|client|buyer) (?:avatar|persona)\b|\bpsyche analysis\b|\bbuild (?:me )?(?:a|my) persona\b", re.I),
     "convo_audit": re.compile(r"\b(?:audit|review|grade|score|check|analy[sz]e|critique|look at)\b[^.?!\n]{0,40}\b(?:dms?|direct messages?|setter(?:'s)? (?:chats?|convos?|conversations?|messages?)|whatsapp|sms (?:thread|chat)|sales (?:chat|conversation)|conversations? with (?:a|the|my) (?:lead|prospect))\b", re.I),
-    "sop": re.compile(r"\b(?:sop|standard operating procedure)s?\b[^.?!\n]{0,50}\b(?:from|out of|based on)\b|\b(?:turn|make|convert)\b[^.?!\n]{0,40}\binto (?:an? )?(?:sop|standard operating procedure|process doc)\b|\bupdate (?:my|our|the|this) sop\b", re.I),
+    "sop": re.compile(
+        r"\b(?:turn|make|convert)\b[^.?!\n]{0,80}\binto (?:an? )?(?:sop|standard operating procedure|process doc)\b"
+        r"|\b(?:write|draft|create|make|build|update)\b[^.?!\n]{0,40}\b(?:sop|standard operating procedure|process guide)s?\b"
+        r"[^.?!\n]{0,65}\b(?:notes?|process|transcript|walkthrough|recording|steps|workflow|instructions)\b"
+        r"|\bupdate (?:my|our|the|this) sop\b", re.I),
     "prompts": re.compile(r"\b(?:prompt library|your prompts|best prompts|prompt (?:templates?|pack)|what (?:should|do) i ask (?:you|the ai)|90[- ]day (?:prompt|ai|question) guide|export\b[^?!\n]{0,50}\bas an? (?:agent |claude |ai )?skill|as an? (?:agent|claude|ai) skill)\b", re.I),
     "copy_check": re.compile(r"\b(?:review|check|grade|score|critique|audit|improve|tighten|look at)\b[^.?!\n]{0,30}\b(?:my|this|our|the)\s+(?:(?:ad|facebook ad|sales page|landing page|page|email|video|vsl|webinar|opt-?in page)\s+)?copy\b|\bdirect[- ]response (?:copy )?checklist\b|\bscan test\b", re.I),
     "ad_script": re.compile(r"\b(?:cold[- ]traffic (?:video |ad )*script|(?:video |ad )*script\b[^.?!\n]{0,25}\bfor cold[- ]traffic|(?:2|two)[- ]minute (?:video |ad )*script|expert (?:gap )?ad script|contrarian (?:video |ad )?script|(?:risk )?scenario (?:ad )?script|(?:ad|video) script (?:template|framework|structure)s?|"
@@ -126,7 +130,9 @@ def custom_request(text):
 
 
 def fast(text, tid, user):
-    if custom_request(text): return None
+    from .identity_q import disclosure_probe
+    if disclosure_probe(text) or custom_request(text):
+        return None
     from . import question_gate as advice_gate
     # Library and owner analytics lookups read existing records. No build.
     conceptual = advice_gate.conceptual(text)
@@ -155,7 +161,9 @@ STRONG = {"hooks": re.compile(r"\b(?:\d+|fifty|twenty|ten)\s+(?:video\s+|ad\s+|s
 TEXT_TOOLS = ("digest", "spar", "capacity", "comment_dm", "offer_ladder", "simplify")
 def strong_text(text, tid, user):
     """Pure-text method tools (no files, no browsing) clearly asked for in the opening request: route before the computer lane sees them."""
-    if custom_request(text): return None
+    from .identity_q import disclosure_probe
+    if disclosure_probe(text) or custom_request(text):
+        return None
     try:
         t = (text or "")[:400]
         if "[Attached " in t or re.search(r"https?://", t) or _is_render(text or ""): return None
@@ -398,16 +406,17 @@ def t_sop(turn, sid, c, user):
         if re.search(r"\bupdate (?:my|our|the|this) sop\b", t, re.I) and "## Steps" in t:
             old = t[t.index("#"):] if "#" in t else t
             parts = re.split(r"\n\s*(?:new notes?|changes?|update)\s*:\s*\n?", old, maxsplit=1, flags=re.I)
-            if len(parts) < 2: return _ask(turn, sid, "sop", "Paste the current SOP, then a line 'New notes:' followed by what changed, and I'll merge them.")
+            if len(parts) < 2:
+                return _ask(turn, sid, "sop", "Paste the current process guide, then a line 'New notes:' followed by what changed, and I'll merge them.")
             s = S.update(parts[0], parts[1], c.get("title")); note = f"\n_Updated: {_pl.n(s['changes']['steps_added'], 'new step')}, {_pl.n(s['changes']['rules_added'], 'new rule')}; {s['changes']['kept']} existing steps kept._\n"
         else:
             s = S.build(title, body); note = ""
-            if title == "Procedure" and s.get("purpose"):
+            if title == "Procedure" and s.get("purpose") and not s["purpose"].startswith("To confirm"):
                 nt = re.sub(r"^(?:how (?:we|to|you)\s+)", "", s["purpose"].rstrip(". "), flags=re.I)[:70]
                 if len(nt.split()) >= 2: s["title"] = nt[:1].upper() + nt[1:]
     except ValueError as e: return _ask(turn, sid, "sop", str(e))
     md = S.markdown(s) + note
-    did = _save(turn, user, f"SOP: {s['title'][:80]}", md, {"sop": {"steps": len(s["steps"]), "gaps": len(s["gaps"])}})
+    did = _save(turn, user, f"Process guide: {s['title'][:80]}", md, {"skill_title": "Process guide", "sop": {"steps": len(s["steps"]), "gaps": len(s["gaps"])}})
     turn.step(sid, status="done", detail=f"{len(s['steps'])} steps, {len(s['gaps'])} to confirm"); turn.say(md)
     return {"tool": "sop", "final": True, "steps": len(s["steps"]), "id": did}
 
@@ -805,7 +814,7 @@ def t_strategist(turn, sid, c, user):
     return {"tool": "strategist", "final": True, "done": True, "id": did}
 
 TOOLS = {"ad_check": (t_ad_check, "Ad compliance"), "hooks": (t_hooks, "Hooks"), "headlines": (t_headlines, "Headlines"), "market_stage": (t_market_stage, "Market stage"),
-         "persona": (t_persona, "Buyer persona"), "convo_audit": (t_convo_audit, "Conversation audit"), "sop": (t_sop, "SOP builder"), "prompts": (t_prompts, "Prompt library"),
+         "persona": (t_persona, "Buyer persona"), "convo_audit": (t_convo_audit, "Conversation audit"), "sop": (t_sop, "Process guide"), "prompts": (t_prompts, "Prompt library"),
          "insights": (t_insights, "Insights"), "copy_check": (t_copy_check, "Copy review"), "ad_script": (t_ad_script, "Video ad script"),
          "angles": (t_angles, "Message angles"), "creative_plan": (t_creative_plan, "Creative plan"), "media_check": (t_media_check, "Media rules check"),
          "digest": (t_digest, "Conversation summary"), "grade": (t_grade, "Assignment grading"), "spar": (t_spar, "Pressure test"), "capacity": (t_capacity, "Closer capacity"),

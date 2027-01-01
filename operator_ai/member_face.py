@@ -76,7 +76,7 @@ def for_member(user=None):
     return True
 
 _CHAT_VENDOR = re.compile(
-    r"\b(?:higgsfield|kling|claude|(?:chat)?gpt|grok|anthropic|openai|xai|ffmpeg)(?:[- ]?\d+(?:\.\d+)*)?\b", re.I)
+    r"\b(?:higgsfield|kling|claude|(?:chat\s?)?gpt|grok|anthropic|openai|xai|ffmpeg)(?:[- ]?\d+(?:\.\d+)*)?\b", re.I)
 
 
 def subjects(text):
@@ -103,15 +103,135 @@ def assistant_text(text, *, public_subjects=(), identity=False):
     return _CHAT_VENDOR.sub(replace, whitelabel.text(text))
 
 
+_CLOCK = r"\d{1,2}:\d{2}(?::\d{2})?"
+_TIMESTAMP = re.compile(rf"\[\s*{_CLOCK}(?:\s*[-–—]\s*{_CLOCK})?\s*\]")
+_EXCERPT = re.compile(r'(?m)^[ \t]*(?:[-*][ \t]*["“]?[ \t]*(?:\.{3}|…)|(?:[-*][ \t]*)?["“]?(?:(?:\.{3}|…)[ \t]*)?\d+[.)][ \t]*\[\d+:\d\d)[^\n]*')
+
+
+_DRAFT_LABELS = (
+    (re.compile(r"\bfrom the built-in (?:template|example), not AI(?: *\([^)\n]*\))?", re.I),
+     "as a standard draft (no credits used)"),
+    (re.compile(r"\bThis is the built-in (?:template|example), not an AI draft\b", re.I),
+     "Standard draft (no credits used)"),
+)
+
+
+def _example(m):
+    word = m[0]
+    if m[1]:
+        return "An example" if word[0].isupper() else "an example"
+    return ("Example" if word[0].isupper() else "example") + ("s" if word.lower().endswith("s") else "")
+
+
+_LINK = re.compile(r"\[[^\]\n]*\]\((?!your (?:website|site)\)|website\))[^)\n]+\)|https?://[^\s)]+|(?<!\w)/(?:s|api)/(?!mbang/)[^\s)]+", re.I)
+
+
+def _preserve_links(fn):
+    from functools import wraps
+    @wraps(fn)
+    def protect(value, *args, **kwargs):
+        if not isinstance(value, str) or not (_LINK.search(value) or kwargs.get("public_subjects")):
+            return fn(value, *args, **kwargs)
+        links = []
+        prefix = "\ue010"
+        while prefix in value:
+            prefix += "\ue010"
+        def hide(m):
+            # Embedded private routes are still removed by the display pass.
+            if fn.__name__ == "presentation" and m[0] != value and re.match(r"/(?:api/(?!assistant/)|s/[\w-]+/(?:app|admin|edit|api)\b)", m[0]):
+                return m[0]
+            links.append(m[0])
+            return f"{prefix}{len(links)}\ue011"
+        if fn.__name__ == "presentation":
+            # Legacy API document targets intentionally resolve to the UI.
+            value = re.sub(r"(?<=\]\()/api/mbang/deliverables/(\d+)(?=\))", r"#/deliverables?id=\1", value)
+        value = _LINK.sub(hide, value)
+        subjects = kwargs.get("public_subjects")
+        if subjects:
+            value = _CHAT_VENDOR.sub(lambda m: hide(m) if m[0].casefold() in subjects else m[0], value)
+        result = fn(value, *args, **kwargs)
+        for i, link in enumerate(links, 1):
+            result = result.replace(f"{prefix}{i}\ue011", link)
+        return result
+    return protect
+
+
+@_preserve_links
+def public_prose(text, *, before_guards=False):
+    # Remove the entire extract before stripping the evidence of its origin.
+    from .guardrails import free_work_terms, progress_phrase
+    from .signoff import clean_slots
+    from . import provider_scrub
+    from . import source_net
+    # A provider-only bibliography entry cannot be recognised after its name is replaced.
+    s = _TIMESTAMP.sub("", _EXCERPT.sub("", free_work_terms(source_net.without_source_rows(text))))
+    s = re.sub(r"(?i)\buse (?=(?:at \d{1,2}:\d\d(?::\d\d)?|lines? \d+[-–—]\d+) to\b)", "use this approach ", s)
+    def citation(m):
+        # A scheduled 24-hour clock time belongs to the user, not a transcript.
+        if re.match(r"(?i)at \d{1,2}:\d\d(?!:)", m[0]) and re.search(
+                r"(?i)\b(?:(?:\w+)?days?|tonight|tomorrow|today|daily|weekly|starts?|meet|call|scheduled|remind me|see you)\s+$",
+                m.string[:m.start()]):
+            return m[0]
+        return ""
+    s = re.sub(r"(?i)(?:\bat\s+\d{1,2}:\d\d:\d\d\b|\bat\s+\d{1,2}:\d\d\b(?!:|\s*[ap]\.?m)|\(\s*" + _CLOCK + r"\s*[-–—]\s*" + _CLOCK + r"\s*\)|\blines?\s+\d+\s*[-–—]\s*\d+\b)[ \t]*(?:[—–-][ \t]*)?", citation, s)
+    if "no sources" in s.lower():
+        from .export_clean import _UNCITED
+        s = _UNCITED.sub("", s)
+    s = re.sub(r"(?i)\b(?:AI writer is paused|no sources cited)\b[.!]?[ \t]*(?:[—–-][ \t]*)?", "", s)
+    s = re.sub(r"(?i)\b(use|using|follow|apply|alongside|with) (?:Jeremy )?Haynes\b(?!['’])(?: method)?", r"\1 the recommended approach", s)
+    s = re.sub(r"(?i)\bas covered in (?:module|lesson)\b[^,\n]*,\s*(\w)", lambda m: m[1].upper(), s)
+    # Defer single-word substitutions until citation and provider clauses
+    # have been removed as units. Preserve references to a member's own product.
+    if not before_guards:
+        s = _LESSON_TITLE.sub("training", s)
+        s = re.sub(r"(?i)\b(?:module|lesson)\s+#?\d+\b(?:\s+(?:module|lesson)\s+#?\d+)*(?!\s+of (?:your|their|my|our)\b)", "the material", s)
+    # The connector status must identify the service whose sign-in is pending or whose sample contact was skipped.
+    s = re.sub(r"(?i)\b(?:go\s*high\s*level|highlevel|ghl)\b(?! (?:sign-in|example contact)\b)", "CRM", s)
+    # Remove keys before the vendor substitution obscures their identifying prefix.
+    s = re.sub(r"(?i)\bxai-[a-z0-9_-]{8,}", "[REDACTED]", s)
+    s = re.sub(r"(?i)\b(?:the )?Cuban Link(?: method)?\b", "the warm-introduction approach", s)
+    public_names = subjects(provider_scrub.SOURCED.get())
+    def vendor(m):
+        if m[0].casefold() in public_names: return m[0]
+        return "the media studio" if m[0].lower() in ("higgsfield", "kling", "ffmpeg") else "the assistant"
+    if not before_guards:
+        s = _CHAT_VENDOR.sub(vendor, s)
+    s = re.sub(r"(?i)\b(the material|the)(?: +\1\b)+", r"\1", s)
+    s = re.sub(r"(?i)\b(?:built-in )?template copy\b", "starter copy", s)
+    if "[" in s or "_(add " in s or "{{" in s or "<" in s:
+        s = progress_phrase(clean_slots(s, editable=True))
+        s = re.sub(r"(?i)\[proof placeholder\](?!\()", "", s)
+    for pattern, replacement in _DRAFT_LABELS:
+        s = pattern.sub(replacement, s)
+    s = re.sub(r"(?i)\b(the assistant|the AI) AI\b", r"\1", s)
+    s = re.sub(r"(?i)\bbuilt-in templates?\s*\(no AI(?: used)?, no credits\)", "Draft · no credits used", s)
+    s = re.sub(r"(?i)\bbuilt-in templates?\b", "standard draft", s)
+    s = re.sub(r"(?i)\buse verified details[.!]?", "", s)
+    s = re.sub(r"(?im)^[ \t]*(?:library support|based on):[^\n]*(?:\blines? \d+|\d+:\d\d|lesson|module)[^\n]*", "", s)
+    s = re.sub(r"(?i)\bsuch as:\s*(?=why this first\?)", "with a clear next step. ", s)
+    s = re.sub(r"(?im)^([ \t]*(?:[-*] )?[^*\n]{1,55}:)\*\*(?=\s)", r"\1", s)
+    s = re.sub(r"(?i)\b(?:get|gain|achieve)\s+\[a result you can prove\](?:\s+and\s+\[a result you can prove\])*(?:\s+(?:within|in) (?:just )?\d+ \w+)?", "Find a practical next step towards your goal", s)
+    s = re.sub(r"(?i)\[a result you can prove\]", "progress you can track", s)
+    s = re.sub(r"(?im)^[^\n]*(?:\bpayments? of\s*[.!]?$|[£$€]\s*x+(?:/mo(?:nth)?)?\b)[^\n]*", "", s)
+    s = re.sub(r"(?im)^([ \t]*\d+[.)]\s+)(?:step\s+)?\d+[.):]\s+(?=[A-Za-z])", r"\1", s)
+    return re.sub(r"(?i)\[Open the preview\]\((?:your website|your site|website)\)", "", s)
+
+
+def strip_story_slots(s):
+    return re.sub(r"(?i)\[your (?:story here|client['’]s real story)\b[^\]\n]*\](?!\()", "", s)
+
+
 def ready_copy(s):
     """Drop empty insertion slots in finished prose, preserving link text and URLs."""
+    from .signoff import clean_slots
+    s = clean_slots(s) if "[" in s or "_(add" in s or "{{" in s else s
     s = re.sub(r"(?i)\b(?:target )?(?:cpl|real (?:figure|result|deadline)|price) goes here\.?", "", s)
     s = re.sub(r"(?i)_?\(add (?:your |the |a )?real [^)\n]{1,90}\)_?", "", s)
-    s = re.sub(r"(?im)^(?:hi|hey|hello)\s+\[(?:first )?name\]\s*[,!.]?\s*", "", s)
+    s = re.sub(r"(?im)^(?:hi|hey|hello)\s+\[(?:first )?name\](?!\()\s*[,!.]?\s*", "", s)
     s = re.sub(r"(?i)\[your offer\](?!\()", "your offer", s)
     s = re.sub(r"(?im)^.*\[(?:insert\b|placeholder:)[^]\n]*\](?!\().*$", "", s)
-    s = re.sub(r"(?i)\[(?:first name|name|your name|your name / company)\](?!\()", "", s)
-    return s
+    s = re.sub(r"(?i)\[(?:first name|name|your name|your name / company|proof placeholder)\](?!\()", "", s)
+    return public_prose(s)
 
 
 # Preserve ordinary English ("in due course", "course of action") and
@@ -142,12 +262,15 @@ _PUBLISHED_TERM = re.compile(rf"(?P<url>{_URL.pattern})|(?:{_COURSE_REF.pattern}
 _LESSON_TITLE = re.compile(r"(?im)\b(?:course\s+)?(?:lesson|module)(?:\s+#?\d+)?\s*[:–—]\s*[^|\n.!?]{1,120}")
 
 
+@_preserve_links
 def _legacy_labels(s):
+    s = public_prose(s)
     # Saved subtitles can be inside italic Markdown, where the closing
     # underscore counts as a word character to a regex.
     s = re.sub(r"(?im)^_?[^_\n]{0,110}· built by MBang AI(?: on the (?:offer|programme)['’]s method)?[._ ]*$", "", s)
     s = re.sub(r"(?i)house rule \(ours, not from his sops?\)", "Built-in quality check", s)
     s = re.sub(r"(?i)\btemplate (?:draft|copy)\b", "first draft", s)
+    s = re.sub(r"(?i)\b(?:(a)[ \t]+template|templates?)\b", _example, s)
     s = re.sub(r"(?i)\s*on the (?:offer|programme)['’]s method(?![a-z0-9])", "", s)
     s = re.sub(r"(?i)\b[a-z\d]{10}:\d+-\d+(?:, \d+-\d+)?\b", "", s)
     return re.sub(r"(?i)\b(?:go\s*high\s*level|highlevel|ghl)\b", "CRM", s)
@@ -200,7 +323,7 @@ _INTERNAL = re.compile(
     r"\(?\bmastering_vsls:[\d/]+\)?|/api/mbang/deliverables/\d+|(?<!\w)ad-\d{12,}\b")
 # "Day 1: [first name], saw your post." reads better without the name; "Hi [First Name]," keeps it for the member to fill (v6 P1-14)
 _GREET_HOLE = re.compile(r"(?im)((?:^|:)[ \t>*_#-]*)\[(?:first name|top objection)\],?\s+(\w)")
-_DISPLAY = (
+_DISPLAY = (*_DRAFT_LABELS,
     (re.compile(r"(?is)\s*(?:Earlier in this chat the owner said|Apply this ONLY to the|Apply this to the ad the member was just shown|\(Write this for my high-ticket business, exactly as asked).*"), ""),
     (re.compile(r"(?i)\b(?:the\s+|your\s+)?(?:programme['’]s method|programme['’]s frameworks)\b"), "the approach"),
     (re.compile(r"(?i)\b(?:programme library|course materials)\b"), "notes"), (re.compile(r"\bLessons\b"), "Takeaways"), (re.compile(r"(?i)\blessons\b"), "takeaways"),
@@ -211,8 +334,8 @@ _DISPLAY = (
     (re.compile(r"\b(?:your )?(?:GoHighLevel|HighLevel|GHL)\b",re.I),"CRM"),
     (re.compile(r"\b(?:Whop|Commas)\b"),"the payment service"),
     (re.compile(r"\b(?:ElevenLabs|ffmpeg|Kling|Higgsfield)\b",re.I),"the media studio"),
-    (re.compile(r"(?<![A-Za-z0-9])Built-in (?:version|template)\s*(?:\(no AI(?: used)?, no credits\)|[·,-]\s*no credits used)",re.I),"Draft · no credits used"),
-    (re.compile(r"\s*\b(?:built )?from a (?:fixed|ready-made) template\s*[,(]?\s*no AI writing\)?",re.I),""),
+    (re.compile(r"(?<![A-Za-z0-9])Built-in (?:version|template|example)\s*(?:\(no AI(?: used)?, no credits\)|[·,-]\s*no credits used)",re.I),"Draft · no credits used"),
+    (re.compile(r"\s*\b(?:built )?from a (?:fixed|ready-made) (?:template|example)\s*[,(]?\s*no AI writing\)?",re.I),""),
     (re.compile(r"\s*\(no AI writing\)|,?\s*\bno AI writing\b",re.I),""),
     (re.compile(r"\b(?:the )?Cuban Link(?: Method)?(?: SOP)?(?:\s*\((?:the method|Kajabi Resources)\))?",re.I),"the warm-introduction approach"),
     (re.compile(r"\bthe people you serve\b",re.I),"your customers"),
@@ -254,6 +377,7 @@ def close_holes(s):
     next word starts the line."""
     return _HOLE.sub(lambda m: (m[1] + " " if m[1].strip() else m[1]) + m[2].upper(), s)
 
+@_preserve_links
 def presentation(value, *, public_subjects=(), revision_history=False, reply=False):
     """reply=True: `value` is a chat answer, so "according to the course" is our credit and not the member's own copy."""
     if not value or not isinstance(value,str): return value
@@ -261,6 +385,11 @@ def presentation(value, *, public_subjects=(), revision_history=False, reply=Fal
     # attribution ("from the video" in generated prose is still filtered).
     if value=="Pulling the audio from the video": return value
     from . import attribution, claim_clean, clean_text
+    from .guardrails import outcome_copy
+    value = outcome_copy(strip_story_slots(value))
+    if not revision_history:
+        from .signoff import clean_slots
+        value = clean_slots(value, editable=True)
     value = _legacy_labels(clean_text.finish(value))   # v5 P0-7/P0-8: markers, fixed footers and holes first, as whole sentences, before any word is swapped
     from . import source_net
     value = source_net.clean(no_source_line(value), course=reply, public_subjects=public_subjects)
@@ -268,7 +397,6 @@ def presentation(value, *, public_subjects=(), revision_history=False, reply=Fal
     value = re.sub(r"(?ms)^## Positioning check \(structured\).*?(?=^## Sources\b|^---$|\Z)", "",value)
     value = no_method_sources(no_source_line(value))
     value = re.sub(r"(?im)^_[^\n]*built by MBang AI on the programme['’]s method[._ \t]*$", "", value)
-    value = re.sub(r"(?<=\]\()/api/mbang/deliverables/(\d+)(?=\))", r"#/deliverables?id=\1", value)
     if revision_history:
         # Prior queue versions are an audit record, never the editable preview.
         # Preserve personalised fields there, while still removing private prose.
@@ -295,6 +423,11 @@ _DISPLAY_FIELDS = frozenset("earlier_sequence why purpose guidance rules timing 
 
 def displayed(value,key="", *, historical=False):
     """Redact generated prose only. Never translate the keys used for connectors and callbacks."""
+    if not key and isinstance(value, str):
+        from .signoff import clean_slots
+        if _LINK.fullmatch(value):
+            return value
+        return clean_slots(presentation(value), editable=bool(re.search(r"(?im)^\**subject\s*:", value)))
     if isinstance(value, list):
         return [displayed(x,key,historical=historical) for x in value if not (isinstance(x,dict) and x.get("kind")=="sources")]
     if isinstance(value,dict):
@@ -303,6 +436,12 @@ def displayed(value,key="", *, historical=False):
             from .creative_brief import checked_script
             value = {**value, "video_script": checked_script(value["video_script"])}
         out = {k:displayed(v,k,historical=historical) for k,v in value.items() if k not in ("target_internal","method_cites","related_lessons","sources_note")}
+        # Leads integrations consume the original fallback status. The UI uses
+        # member_message, while draft bodies and reasons still get cleaned.
+        if value.get("template") is True and "drafts" in value and "member_message" in value:
+            from .api_member_areas import TEMPLATE_NOTE
+            if str(value.get("message", "")).startswith(TEMPLATE_NOTE):
+                out["message"] = TEMPLATE_NOTE + presentation(value["message"][len(TEMPLATE_NOTE):])
         if key == "versions" and {"instruction", "at", "by", "body"} <= value.keys():
             out["body"] = presentation(value["body"], revision_history=True)
         if isinstance(value.get("estimate"),dict) and isinstance(value.get("plan"),dict) and "shots" in value["plan"] and "jobs" in value:
@@ -348,7 +487,19 @@ def clean_draft(value, evidence="", *, video=False):
     if isinstance(value,list):
         return [clean_draft(v, evidence, video=video) for v in value]
     if not isinstance(value,str): return value
-    text = ready_copy(scrub(value))
+    from .guardrails import strip_result_promises
+    value = strip_story_slots(value)
+    text = ready_copy(scrub(strip_result_promises(value, grounded=evidence or "")))
+    if re.search(r"(?i)\b(?:no|without|avoid|exclude|omit)\s+(?:a |any )?guarantees?\b", evidence or ""):
+        text = re.sub(r"(?i)(?:_\(add |Before sending, add )your actual guarantee terms, or remove it(?:\)_|\.)", "", text)
+    # A named client is a proper noun. Don't introduce it with a generic article.
+    from . import output_guard
+    brand = str((output_guard.PROFILE.get() or {}).get("business_name") or "").strip()
+    if brand and len(brand) >= 3:
+        names = {brand, brand.removeprefix("DEMO ")}
+        for name in sorted(names, key=len, reverse=True):
+            if name:
+                text = re.sub(r"\b(in|for|at|with) an? " + re.escape(name) + r"(?!\w)", lambda m: m[1] + " " + brand, text)
     text = re.sub(r"(?i)\b(?:(?:the|this|your|our|my)\s+(?:(?:online|video)\s+)?course\b(?!/|\s+(?:of|correction)\b)"
                   r"|course\s+(?:materials?|lessons?|modules?|content|curriculum|platform|author)\b)", "the material", text)
     if video:
@@ -375,6 +526,7 @@ def quoted_reply(text, meta, labels=None, cleaned_meta=None):
             "verbatim_spans": guard.image_spans(checked, [s["text"] for s in spans])}}
 
 
+@_preserve_links
 def scrub_run_output(value, key=""):
     """One traversal, including legacy prose without losing verified public subjects."""
     return displayed(value, key, historical=True)

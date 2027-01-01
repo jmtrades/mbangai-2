@@ -197,7 +197,7 @@ def bullets(name, text, ask, n):
                               "Return JSON only: {\"bullets\": [\"one short plain sentence\"]}. Only facts from the document, most important first, one line each.",
                               f"File: {name}\nRequest: {str(ask)[:400]}\nNumber of bullets: {n}\n\n" + untrusted.fence(text, "an uploaded document"), json_mode=True, max_tokens=500)
             for b in (got or {}).get("bullets") or []:
-                b = untrusted.strip_directives(re.sub(r"\s+", " ", str(b)).strip(" -*\u2022"))[:260]
+                b = untrusted.strip_directives(re.sub(r"\s+", " ", str(b).replace("**", "")).strip(" -*\u2022"))[:260]
                 if b and untrusted.MARK not in b and not _SECRET.search(b) and not untrusted.foreign_recipients({"x": b}, ask): out.append(b)
     except Exception: out = []
     if not out:

@@ -140,7 +140,7 @@ export function ScalingPlanCard({ c }: { c: Any }) {
             <p className="mt-1.5 text-[11px] text-muted-foreground">{hint}</p>
           </div>))}
       </div>
-      <p className="mt-2 text-[11px] text-muted-foreground">Built from <em>your</em> revenue, price and funnel — not a shared template.</p>
+      <p className="mt-2 text-[11px] text-muted-foreground">Built from <em>your</em> revenue, price and funnel.</p>
       <div className="mt-4 rounded-[12px] border border-signal/30 bg-signal/[0.05] px-4 py-3">
         <p className="text-[11px] font-medium tracking-[0.12em] text-signal uppercase">{p.tied_constraints?.length ? `Top tied constraints (tie at ${money(p.constraint.uplift)}/mo): ${p.tied_constraints.join(", ")}` : "The one constraint"}</p>
         <p className="mt-0.5 text-[15px] font-medium">{p.constraint.label}: {fmt(p.constraint.from, p.constraint.unit)} → {fmt(p.constraint.to, p.constraint.unit)}</p>

@@ -302,6 +302,20 @@ def _scoped_clauses(text, *, web_context=False):
         yield public, clause
 
 
+def record_site(*paths):
+    """Record only app-generated preview and download paths, never editable page content."""
+    ev = CURRENT.get()
+    if ev is None:
+        return
+    from . import webapp_chat
+    base = webapp_chat._base()
+    for path in paths:
+        if path and path.startswith(("/s/", "/api/assistant/")):
+            ev.sources.add(path)
+            if base:
+                ev.sources.add(base + path)
+
+
 def urls(value):
     return {s.rstrip(".,;:!?)*") for s in URL.findall(str(value or ""))}
 

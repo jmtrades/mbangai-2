@@ -393,7 +393,12 @@ def _credits_body(e):
 async def _out_of_credits(request, exc): return JSONResponse(_credits_body(exc), status_code=402)
 from .copy_gate import AIWritingOff as _AIWritingOff
 @app.exception_handler(_AIWritingOff)   # stress test 12 Nov: AI off or failed -> a plain error, never template copy
-async def _ai_writing_off(request, exc): return JSONResponse({"detail": str(exc), "code": "ai_writing_off"}, status_code=503)
+async def _ai_writing_off(request, exc):
+    # Internal consumers distinguish a withheld fallback. Public APIs only need the retry guidance.
+    detail = str(exc)
+    if not request.url.path.startswith("/api/"):
+        detail += " No template was substituted."
+    return JSONResponse({"detail": detail, "code": "ai_writing_off"}, status_code=503)
 from . import cost_confirm as _CC
 @app.exception_handler(_CC.ConfirmCost)   # Phase 2: 100+ credit actions wait for the member's "Go ahead" (CostPreview in the web app)
 async def _confirm_cost(request, exc): return JSONResponse(exc.body(), status_code=409)
@@ -1244,6 +1249,16 @@ def revoke_other_sessions(request: Request):
     n = auth.end_other_sessions(u["id"], request.cookies.get("opai_session") or request.headers.get("x-session"))
     db.audit(u["username"], "signed_out_other_devices", u["username"], f"{_pl.n(n, 'session')} ended")
     return {"ok": True, "ended": n}
+def workspace_currency(u):
+    from . import member_context, credits, workers
+    try: code = str(member_context.profile(u).get("currency") or "").upper()
+    except Exception: code = ""
+    if code not in workers.SYMBOL:
+        try: code = str(credits.currency()).upper()
+        except Exception: code = ""
+    return code if code in workers.SYMBOL else "USD"
+
+
 @app.get("/api/me")
 def me(request: Request):
     u = auth.current(request)
@@ -1263,14 +1278,7 @@ def me(request: Request):
             from . import paywall as _pw
             out["membership"] = _pw.status(ten)   # t909u: the app shows the paywall when this is not active
         except Exception: out["membership"] = {"required": True, "active": False}
-    try:   # addendum c87a9f85 P1-3: the member app shows money in the member's own currency (ISO code; "" when not set, never guessed)
-        from . import member_context, workers
-        cur = str((member_context.profile(u.get("username")) or {}).get("currency") or "").upper()
-        if cur not in workers.SYMBOL:   # C-14: not set on the profile -> the workspace currency (the one Credits shows), never ""
-            from . import credits as _cr
-            cur = str(_cr.currency() or "").upper()
-        out["currency"] = cur if cur in workers.SYMBOL else ""
-    except Exception: out["currency"] = ""
+    out["currency"] = workspace_currency(u)
     return out
 
 @app.get("/api/config")
@@ -1506,6 +1514,8 @@ def api_diag(p: dict = Body(...), u=Depends(R("diagnostic"))):
         for field in keys:
             if section.get(field) not in (None, "") and diagnostic._num(section,field) is None:
                 raise HTTPException(400, "Check "+field.replace("_"," ")+". Use non-negative numbers and whole counts.")
+    if not p.get("currency") and not (p.get("ads") or {}).get("currency"):
+        p = {**p, "currency": workspace_currency(u)}
     out = diagnostic.diagnose(p)
     if any(row.get("invalid") and row["key"] in ("close_rate","show_rate","ctr","optin_rate","webinar_show_rate","webinar_close_rate") for row in out["unknowns"]["stages"]):
         raise HTTPException(400, "A later count exceeds its starting count. Use the same group and dates for each step.")
@@ -1588,7 +1598,7 @@ def ads_account(u=Depends(R("ads"))):
     if live_ops.real():   # real owner: no practice account in the real data; the live account needs the Meta login
         st = connections.status("meta_ads")[0]
         return {"account": None, "objects": [], "mode": "needs_login", "needs": st["needs"], "connection": st,
-                "note": "The practice ad account lives in the pitch demo only. Add the Meta key in Connections; reads are insights-only."}
+                "note": "Open Connections to set up Meta Ads. Reports use read-only access."}
     a = ads_mod.get_adapter()
     created = {json.loads(x["result"]).get("id") for x in db.q("SELECT result FROM actions WHERE system='ads' AND op LIKE 'create_%' AND status='executed' AND result IS NOT NULL")}
     objs = [{**o, "origin": "created by agent (PAUSED on create)" if o["id"] in created else "existing DEMO campaign"} for o in a.list_objects()]

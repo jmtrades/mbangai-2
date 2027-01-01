@@ -23,7 +23,7 @@ const DETAILS = [
   ["objections", "Questions and objections buyers raise"],
 ] as const;
 type Detail = typeof DETAILS[number][0];
-interface Client { id: string; name: string; website?: string; status: string; research_status?: string; dossier?: string; sources?: number; profile?: Partial<Record<Detail, Sec | string>> & { offer?: Sec | string; audience?: Sec | string; notes?: { text: string }[] } }
+export interface Client { id: string; name: string; website?: string; status: string; research_status?: string; dossier?: string; sources?: number; profile?: Partial<Record<Detail, Sec | string>> & { offer?: Sec | string; audience?: Sec | string; notes?: { text: string }[] } }
 interface Source { kind?: string; url?: string; title?: string; error?: string }
 interface Dossier { note?: string; full?: string; gaps?: string[]; competitors?: string[]; sources?: Source[] }
 interface ClientFull { id: string; research_status?: string; sources?: Source[]; profile?: { dossier?: Dossier } }
@@ -136,7 +136,7 @@ export default function MyClients(_: { me: Me; go: (k: string) => void }) {
   );
 }
 
-function ClientCard({ c, canMakeAds, onChange }: { c: Client; canMakeAds: boolean; onChange: () => void }) {
+export function ClientCard({ c, canMakeAds, onChange }: { c: Client; canMakeAds: boolean; onChange: () => void }) {
   // Keep only local edits. When background research finishes, untouched fields
   // update immediately without discarding anything typed during the search.
   const [edits, setEdits] = React.useState<Record<string, string>>({});
@@ -162,7 +162,7 @@ function ClientCard({ c, canMakeAds, onChange }: { c: Client; canMakeAds: boolea
             <option value="">{id==="audience_language"?"Follow the brief":"No country preference"}</option>
             {Object.entries(choices[id]).map(([k,v])=><option key={k} value={k}>{v}</option>)}
           </select>
-          : <TextArea rows={2} maxLength={600} disabled={saving} value={edits[id] ?? val(value)} onChange={(e) => update(e.target.value)} />}
+          : <TextArea rows={2} maxLength={600} disabled={saving} value={edits[id] ?? (id === "offer" ? val(value).replace(/^(?:offer:\s*)+/i, "") : val(value))} onChange={(e) => update(e.target.value)} />}
       </Field>
       {suggestion && <button type="button" disabled={saving} className="justify-self-start text-xs underline" onClick={() => update(val(value))}>Use this suggestion</button>}
     </div>;

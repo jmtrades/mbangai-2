@@ -152,6 +152,103 @@ def _no_new_promises(reply, raw, data=""):
     return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
 
 
+def complete_sections(reply, counts):
+    """Keep sections independent. Unlabelled drafts follow the requested order."""
+    if not counts:
+        return reply
+    buckets = [[] for _ in counts]
+    titles = [label + ("s" if count > 1 else "") for label, count in counts]
+    headings = []
+    for label, _ in counts:
+        words = label.split()
+        names = [re.escape(label)]
+        if len(words) > 1:
+            names.append(re.escape(" ".join(words[-2:])))
+        if sum(other.split()[-1].casefold() == words[-1].casefold() for other, _ in counts) == 1:
+            names.append(re.escape(words[-1]))
+        headings.append(re.compile(r"^(?:\d+\s+)?(?:" + "|".join(names) +
+                                   r")s?(?:\s+\d+)?(?:\s*[:—-]\s*|$)", re.I))
+
+    # Keep formatting in the items themselves. Only remove Markdown from
+    # candidate headings. A new numbered list can also follow a lone hook.
+    labelled = any(pattern.match(re.sub(r"^\s*(?:[-*•]\s+|#+\s*|\d+[.):]\s*)", "", line).replace("**", "").strip())
+                   for line in reply.splitlines() for pattern in headings)
+    index = None if labelled else 0
+    for raw in reply.splitlines():
+        line = re.sub(r"^\s*(?:[-*•]\s+|#+\s*|\d+[.):]\s*)", "", raw).strip()
+        if not line:
+            continue
+        candidate = line.replace("**", "")
+        if not labelled and not buckets[0] and re.fullmatch(
+                r"(?i)(?:(?:sure|absolutely|of course|certainly|happy to help|no problem|great question)[,!.\s]*)?"
+                r"(?:(?:here (?:you go|are|is)|below you(?:['’]ll| will) find)\b.{0,80})?[:!.]?", candidate):
+            continue
+        for i, heading in enumerate(headings):
+            match = heading.match(candidate)
+            if match:
+                index, labelled = i, True
+                title = match[0].rstrip(" :—-")
+                if title.casefold() == titles[i].casefold():
+                    titles[i] = title
+                line = candidate[match.end():].strip()
+                break
+        else:
+            if index is None or re.match(r"(?i)^(?:want me to|let me know|would you like me to|hope this helps)\b", candidate):
+                continue
+            if not labelled:
+                while index + 1 < len(counts) and len(buckets[index]) >= counts[index][1]:
+                    index += 1
+        if line:
+            buckets[index].append(line)
+
+    sections = []
+    for (label, count), lines, title in zip(counts, buckets, titles):
+        if re.search(r"(?i)\b(?:dm|direct message)\b", label):
+            from . import claim_check, story_guard
+            # Apply the normal evidence check to financial claims only. A question,
+            # greeting or a reference to a metric is not a claim.
+            items = []
+            for line in lines:
+                if re.search(r"(?i)[£$€]\s*\d|\b(?:earn\w*|income|profit\w*|revenue)\b", line):
+                    _, claims = claim_check.check(line, member_text=story_guard.MEMBER_TEXT.get() or "")
+                    if claims:
+                        continue
+                items.append(line)
+            if len(items) < count:
+                for option in (
+                    "I can send a short review of your booking page with one change to test.",
+                    "One useful test is to show the next step before asking people for their details.",
+                    "I can share a follow-up message that gives people a simple way to book.",
+                    "A short guide to what happens after booking could make that first step easier.",
+                ):
+                    if len(items) >= count: break
+                    if option not in items: items.append(option)
+        else:
+            items = lines
+            if not items and "hook" in label.lower():
+                items = ["What if the biggest barrier to booking is the first step you ask people to take?"]
+            elif not items:
+                sections.append("**" + title + "**\nI couldn't finish this part. Please retry it separately.")
+        if items:
+            body = items[0] if count == 1 else "\n".join(f"{i}. {line}" for i, line in enumerate(items[:count], 1))
+            sections.append("**" + title + "**\n" + body)
+    return "\n\n".join(sections)
+
+
+def spoken_loom(text):
+    return bool(re.search(r"(?i)\bloom\b", text) and re.search(r"(?i)\b(?:script|voiceover|talk track)\b", text)
+                and not re.search(r"(?i)\b(?:offer(?:ing)?|send|share) (?:them )?(?:a |the )?loom\b", text))
+
+
+def spoken_copy(reply):
+    unsafe = re.compile(r"(?i)\b(?:send|share|record) (?:you )?(?:a |the )?(?:short )?loom|"
+                        r"\b(?:i|we)(?:['’]ve| have) (?:been )?(?:help\w*|worked)|\byour (?:[£$€]\d+ |current )?(?:cpl|cost per lead)\b")
+    lines = [s for s in re.split(r"(?<=[.!?])\s+|\n+", reply) if not unsafe.search(s)
+             and not re.search(r"(?i)^(?:subject:|hi,? it['’]s from\b)|\b(?:send|share|make) (?:you )?(?:a )?(?:short |quick )?(?:video|recording)\b", s)]
+    return " ".join(lines).strip() or ("Take a look at the first screen of your booking page. Can someone tell what happens next? "
+                                     "I'd test one clear invitation to book and measure how many visitors complete the form.")
+
+
 def answer(turn, purpose, user, facts=""):
     from . import agent, llm, member_method, guardrails
 
@@ -234,6 +331,17 @@ For products use product-specific details and a shopping action, never a coachin
 messages without subjects or signatures. Provide a usable answer with no blanks, placeholders, internal notes or source names.
 Never claim an action was taken. Do not invent claims, exclusivity, urgency, results, guarantees, discounts or names.
 Use computed totals exactly and flag missing or partial data. Ask one clear question if an essential fact is absent."""
+    from . import job_noun
+    if getattr(turn, "metric_context", ""):
+        context["member_supplied_metrics"] = turn.metric_context
+        system += "\nUse the stated figures as supplied. No account lookup is needed. Complete the actual task."
+    if purpose == "spoken video script":
+        system += ("\nWrite only words spoken in the requested video, timed to its length. Never offer to send a video. "
+                   "Use an observation, a concrete walkthrough and a next step. No invented experience or prospect metrics.")
+    counts = job_noun.counted_pieces(raw) if purpose == "inline copy" else []
+    if counts:
+        system += "\nUse each requested label as a section heading, then one line per item, in this order: " + ", ".join(f"{n} {label}" for label,n in counts)
+        system += ". Natural greetings and questions are fine in DMs. Never invent prices or financial claims."
     if purpose == "hooks":
         system += "\nReturn only the requested number of hooks, one per line, numbered from 1."
     if wanted:
@@ -275,6 +383,8 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
             reply = member_data_guard.guarded_image_lines(lambda s: guardrails.redact_deceptive(s)[0], reply)
         else:
             reply = guardrails.redact_deceptive(reply)[0]
+        if purpose == "spoken video script":
+            reply = spoken_copy(reply)
         if purpose == "hooks":
             from . import claim_check, write_ask
             reply = claim_check.generated(reply, [raw, context["earlier"]])
@@ -307,7 +417,7 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
         ranks = bool(sheets and (wrong or csv_rank.RANK_ASK.search(raw) or re.search(
             r"(?i)\b(?:compare|breakdown|break down|versus|vs|(?:per|each|by)[ -](?:angle|campaign|ad|row)|CPL|ROAS)\b", raw)))
         shown = facts if ranks or not sheets else facts.split("\n**")[0].strip()
-        if facts and (ranks or _TOTAL_ASK.search(raw) or csv_rank.RATE_ASK.search(raw)):
+        if facts and ("0x ROAS)." in facts or ranks or _TOTAL_ASK.search(raw) or csv_rank.RATE_ASK.search(raw)):
             # Preserve verified figures even when the writer omits or changes them.
             if re.search(r"\bROAS\s+[\d,.]+x", facts):
                 reply = "\n".join(
@@ -353,6 +463,9 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
             turn.deliverables.append(card)
             turn.emit({"t":"deliverable", **card})
         turn.step("writing", status="done", tool="answer")
+        if counts:
+            reply = complete_sections(reply, counts)
+            turn.counted_sections = counts
         turn.say(agent.unbacked_claims(reply, [{"tool": "answer"}]), pace=False)
     except (llm.LLMError, ValueError):
         # PR 61: no answer means no charge, and a cold DM or email has a ready-made version.
@@ -431,6 +544,7 @@ def csv_report(text, *, invalid="", rank_reconciled=False):
             codes.update(re.findall(r"\b[A-Z]{3}$",s.strip().upper()))
             return value
 
+        zero_return = []
         dates = {}
         summary = None
         non_iso = False
@@ -469,6 +583,11 @@ def csv_report(text, *, invalid="", rank_reconciled=False):
                 return invalid
             spend += x
             sales += y
+            if x > 0 and y == 0 and csv_rank.label_columns(fields):
+                name = r[csv_rank.label_columns(fields)[0]].strip()
+                from . import untrusted
+                if re.fullmatch(r"[\w .-]{1,80}", name) and untrusted.strip_directives(name) == name:
+                    zero_return.append((name, x))
             if day:
                 d = r[day].strip()
                 if not d:
@@ -502,6 +621,8 @@ def csv_report(text, *, invalid="", rank_reconciled=False):
         # format. Chat can still request the breakdown after that footer is verified.
         if summary and not rank_reconciled:
             return result
+        for name, amount in zero_return:
+            result += f"\nReview {name}: {unit}{amount:,.2f} spent with {unit}0 revenue (0x ROAS)."
         ranking = csv_rank.report(text, unit)
         return result + ("\n" + ranking if ranking else "")
     except (KeyError, InvalidOperation, ValueError, AttributeError, csv.Error):

@@ -102,11 +102,13 @@ def _followup(w, f):
 
 
 def _welcome(f):
-    return (f"**Subject:** Welcome{' to ' + f['business'] if f['business'] else ' aboard'}\n\nI'm looking forward to working with you.\n\n**Your kickoff call:** {f['link'] or '[insert date/time & booking link]'}\n\n"
+    return (f"**Subject:** Welcome{' to ' + f['business'] if f['business'] else ' aboard'}\n\nI'm looking forward to working with you.\n\n**Your kickoff call:** {f['link'] or 'reply with a time that suits you'}\n\n"
             "**Before the call, please send me:**\n- Your main goal for the next 90 days\n- Anything that might get in the way\n\n"
             "**What happens next**\n1. We talk through your goal and agree the plan on the kickoff call.\n2. You get the plan in writing.\n3. We agree on the first step.\n\n"
             f"Any questions before then, just reply to this email.\n\n{_sign(f)}")
 
+
+BOOKING_HELP = "For online scheduling, [insert a booking link in your business profile](#/profile)."
 
 _GOES_HERE = re.compile(r"\[?\b(?:Your|My|Our)\s+(?:Company|Business|Agency|Brand|Name)(?:\s+Name)?(?:\s*/\s*Company)?\s+goes\s+here\b\]?\.?", re.I)
 _BLANK_WHEN = re.compile(r"\b((?:is|are|'s|been)?\s*(?:scheduled|booked|set|confirmed|locked in|planned)\s+(?:for|on|at))[ \t]*(?:[\u2013\u2014:-]|,|\.(?=\s|$)|(?=$|\n))[ \t]*(?:(?:and\s+)?here(?:'s|\u2019s| is)\s+(?:the|your)\s+(?:\w+\s+)?link\s*:?[ \t]*(?:\.|(?=$|\n)))?", re.I)
@@ -118,11 +120,24 @@ _IS_ATTACHED = re.compile(r"\b(?:Please\s+find\s+attached|attached\s+(?:is|are|y
 
 def honest_slots(text, user=None, *, finished=False):
     """An email the member will send: a gap is a clear [bracket], nothing claims to be attached, and the sign-off is their own name (v6 P1-15)."""
+    if finished and isinstance(text, str):
+        text = text.replace("\\n", "\n")
+    if finished and isinstance(text, str) and re.search(r"(?i)\bbest regards,\s*$", text):
+        sender = _sign(facts(user)) if user else ""
+        text = text.rstrip() + "\n" + sender if sender else text.rstrip().rstrip(",")
     if not isinstance(text, str) or not re.search(r"goes\s+here|attached|(?:scheduled|booked|set|confirmed|locked in|planned)\s+(?:for|on|at)|link\s*:|here\s*:", text, re.I): return text
     who = facts(user)["business"] if user else ""
     t = _GOES_HERE.sub(who or "[Your Name / Company]", text)
-    t = "\n".join(_BLANK_WHEN.sub(lambda m: m[1] + " [insert date/time & booking link]" + ("." if m[0].rstrip().endswith((".", ":")) else ""), ln) if _MEETING.search(ln) else ln for ln in t.split("\n"))
-    t = _BLANK_LINK.sub(lambda m: m[1] + ": [insert booking link]", t)
+    missing_time = False
+    lines = []
+    for line in t.split("\n"):
+        if _MEETING.search(line) and _BLANK_WHEN.search(line):
+            missing_time = True
+            line = _BLANK_WHEN.sub(": please reply with a time that suits you.", line).replace(" :", ":")
+        lines.append(line)
+    t = _BLANK_LINK.sub("Please reply to arrange a time.", "\n".join(lines))
+    if missing_time and not finished:
+        t += "\n\n" + BOOKING_HELP
     if finished:
         t = re.sub(r"(?im)^.*\[insert [^\]\n]+\].*$", "Add your booking details before sending.", t)
     put = lambda m: ("[Attach these before you send, or delete this list]:" if m[2] == ":" else f"[Attach before you send:{m[1] if m[1][:1] == ' ' else ' ' + m[1]}]") if m[1].strip() or m[2] == ":" else m[0]
@@ -323,10 +338,12 @@ def t_written_copy(turn, sid, c, user):
     text = str((d or {}).get("text") or "").strip()
     made = bool(text) and len(text.split()) >= 5
     if not made: text = _plain(c, f); _free()
-    text = honest_slots(text, user)
+    text = honest_slots(text, user, finished=True)
     from . import action_claims; action_claims.vouch(turn, text)   # "the ads are live" is what their email says, not a claim that this turn launched them
     turn.step(sid, label=f"Wrote the {label}", status="done", tool="written_copy")
     tail = "Nothing has been sent or built." + (" Fill in the brackets, or give me the details and I'll do it." if _SLOT.search(text) else " Tell me what to change.")
+    if c.get("job") == "welcome" and not f.get("link"):
+        tail += " " + BOOKING_HELP
     if not made: tail += " This is a ready-made draft, so it cost no credits."
     turn.say(text + "\n\n" + tail, pace=False)
     return {"tool": "written_copy", "final": True, "job": c.get("job"), "ai": made}

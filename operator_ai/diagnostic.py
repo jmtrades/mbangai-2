@@ -70,6 +70,8 @@ STAGES = [
   {"note": "Reference case only (not a target): ~12% show rate on a large monthly paid-traffic webinar.", "see": [C["webinar_show_case"]]}),
  ("webinar_close_rate", "Attended → sale", "sales", "attendees", "webinar",
   dict(min=.05, good=.07, cite=[C["webinar_close"]], context="at least 5-7% of attendees"), None),
+ ("ads_booking_rate", "Leads → booked calls", "booked_calls", "leads", "ads",
+  dict(min=.05, cite=[], context="5% screening threshold for investigation, not a universal target"), None),
  ("ctr", "Impressions → link clicks (CTR)", "clicks", "impressions", "ads",
   dict(min=.02, cite=[C["ctr"]], context="good CTR is above 2%; if the ads are profitable below 2%, don't change them (same rule as above)"), None),
 ]
@@ -130,6 +132,7 @@ def analyse(inp, *, cards=False):
         f = inp.get(funnel) or {}
         n, d = _num(f, num), _num(f, den)
         if n is None or d is None:
+            if key == "ads_booking_rate": continue
             if f: skipped.append({"key": key, "funnel": funnel, "missing": [k for k, v in ((num, n), (den, d)) if v is None], "rate": UNKNOWN})
             continue
         if n > d:
@@ -161,7 +164,10 @@ def analyse(inp, *, cards=False):
             elif b.get("good") and rate >= b["good"]: row["status"] = "good"
             else: row["status"] = "ok"
         stages.append(row)
-    ads, ads_unknown = _ads(inp.get("ads") or {}, inp.get("economics"))
+    currency = str(inp.get("currency") or (inp.get("ads") or {}).get("currency") or "USD").upper()
+    from . import workers
+    symbol = workers.SYMBOL.get(currency, currency if currency in workers.SYMBOL.values() else "$")
+    ads, ads_unknown = _ads(inp.get("ads") or {}, inp.get("economics"), symbol)
     order = {r["key"]: i for i, r in enumerate(stages)}
     # one bottleneck: furthest below its minimum; tie -> the stage closer to the money (later in the funnel)
     bn = max(eligible, key=lambda r: (r["uplift_factor"] is None, r["uplift_factor"] or 0, order[r["key"]])) if eligible else None
@@ -175,7 +181,7 @@ def analyse(inp, *, cards=False):
             bn["if_fixed"] = {"extra_closes_at_benchmark_min": round(closed * (bn["uplift_factor"] - 1), 1),
                               "assumes": "every other stage keeps its current rate (straight-line maths, not a forecast)"}
     unknowns = {"stages": skipped, "ads": ads_unknown}
-    return {"basis": BASIS, "stages": stages, "ads": ads, "bottleneck": bn, "others_below": [r["key"] for r in eligible if r is not bn],
+    return {"currency": symbol, "basis": BASIS, "stages": stages, "ads": ads, "bottleneck": bn, "others_below": [r["key"] for r in eligible if r is not bn],
             "unknowns": unknowns, "confidence": _confidence(inp, stages, unknowns, ads),
             "method": {"rule": "one bottleneck at a time: the benchmarked stage furthest below its minimum, with at least "
                        f"{MIN_SAMPLE} events (house minimum)", "cite": [C["choke"]], "basis": BASIS,
@@ -208,7 +214,7 @@ def _profitable(a):
     cash, spend = _num(a, "cash_collected"), _num(a, "spend")
     return bool(cash and spend and cash > spend)
 
-def _ads(a, econ=None):
+def _ads(a, econ=None, symbol="$"):
     """Ad cost rows (numeric values only; the UI renders them) plus a dict of metrics that could NOT be computed and why.
     A missing metric is reported as unknown; no default CPL/CPA benchmark is ever filled in."""
     out, unknown = {}, {}
@@ -233,18 +239,18 @@ def _ads(a, econ=None):
         # ("calls per cash") cannot slip in; money / call over money / call is dimensionless.
         ratio = _MN.num(_MN.qd(_MN.ratio_check(_MN.Qty.of(cash, money=1) / _MN.Qty.of(calls, call=1),
                                                  _MN.Qty.of(spend, money=1) / _MN.Qty.of(calls, call=1)), 2))
-        out["cash_per_call_ratio"] = _ratio_row(a, econ, ratio)
+        out["cash_per_call_ratio"] = _ratio_row(a, econ, ratio, symbol)
     else:
         missing = [k for k, v in (("cash_collected", cash), ("booked_calls", calls), ("spend", spend)) if not v]
         unknown["cash_per_call_ratio"] = f"{UNKNOWN}: {', '.join(missing)} missing or zero"
     return out, unknown
 
-def _ratio_row(a, econ, ratio):
+def _ratio_row(a, econ, ratio, symbol="$"):
     """The SOP's collected-per-call / cost-per-call trigger. The band is the SOP's; the recommendation needs the Package 54
     prerequisites (cash, settlement, capacity, margin). Without them the row says so and never recommends 'scale'."""
     from . import cohort_economics as CE
     band = "scale" if ratio >= 3 else "optimise while scaling (if still profitable)"
-    row = {"label": "Collected $ per booked call ÷ cost per booked call", "value": ratio, "sop_band": band,
+    row = {"label": f"Collected {symbol} per booked call ÷ cost per booked call", "value": ratio, "sop_band": band,
            "cite": [C["cash_per_call"]] if ratio >= 3 else [C["under3x"]], "basis": BASIS}
     model = CE.from_ads_input(a, econ)
     if model is None:
@@ -262,6 +268,7 @@ def _ratio_row(a, econ, ratio):
 
 # Rules-only fixes (zero AI): short paraphrases of the cited SOP lines. Queries feed live retrieval from the owner corpus.
 FIXES = {
+ "ads_booking_rate": {"text": "Check response times and the booking form. Measure booked calls per lead after each change.", "cite": [], "q": ["lead follow-up"]},
  "show_rate": {"text": "Audit the pre-call automation: turn generic reminders into emails that resell why to show up (with testimonials), add text reminders "
                "(collect phone numbers in the scheduler), send a personal video text from the closer right after the booking, run a small "
                "retargeting campaign to booked callers, and add a confirmation page with a video on what to expect. Combined, this generally keeps no-shows below 20%. "

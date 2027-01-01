@@ -51,7 +51,18 @@ def test_chat_dispatch_picks_the_goal_engine_for_outcomes_and_leaves_task_phrasi
     assert GE.route_chat(OUTCOME, 1, {"role": "student", "username": "s"}) is None
 
 
-def test_chat_intake_body_is_built_from_the_message_only():
+@pytest.fixture
+def intake_clock():
+    # Resolve relative dates and validate the resulting goal against the same
+    # reference day as the expected calendar dates, including at year end.
+    clock = GE._CLOCK.set(dt.datetime.combine(TODAY, dt.time(12), LON).timestamp())
+    try:
+        yield
+    finally:
+        GE._CLOCK.reset(clock)
+
+
+def test_chat_intake_body_is_built_from_the_message_only(intake_clock):
     p = GE.parse_chat_goal(OUTCOME)
     assert p["complete"] and p["criteria"] == ["10 qualified booked calls a month"] and p["scope"] == ["coaching offer"] and p["noun"] == "calls"
     assert p["deadline"].startswith(f"{TODAY.year if TODAY.month < 12 else TODAY.year + 1}-12-31")
@@ -72,7 +83,7 @@ def test_agent_plan_sends_an_outcome_to_the_goal_engine_and_a_task_to_the_older_
         assert out[0]["calls"][0]["tool"] == "goal_start", out
 
 
-def test_chat_intake_creates_the_goal_record_like_the_http_path_and_starts_nothing_external():
+def test_chat_intake_creates_the_goal_record_like_the_http_path_and_starts_nothing_external(intake_clock):
     t = tenant()
     with tenancy.use(t):
         threads.init(); th = threads.create(OWNER, "g")

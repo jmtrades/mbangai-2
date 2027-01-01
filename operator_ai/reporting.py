@@ -54,6 +54,7 @@ def measure(name, value, table, field, as_of, **dims):
     ts = _ts(as_of)
     if ts is None: raise ReportError("provenance", f"measurement {name!r} needs an as_of timestamp")
     v = None if value is None or value == "" else float(value)
+    if name == "calls_booked": name = "booked_calls"
     return {"name": name, "value": v, "source": {"table": table, "field": field, "as_of": _iso(ts)}, "ts": ts, **{k: v2 for k, v2 in dims.items() if v2 is not None}}
 
 def from_client_row(row, as_of=None):

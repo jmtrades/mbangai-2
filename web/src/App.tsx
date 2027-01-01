@@ -400,7 +400,7 @@ const ALIASES: Record<string, string[]> = {
   emails: ["deliverables"], email: ["deliverables"], scripts: ["deliverables"], vsl: ["deliverables"], docs: ["deliverables"], documents: ["deliverables"], work: ["deliverables", "agent?lib"], "your-work": ["deliverables", "agent?lib"], "my-work": ["deliverables", "agent?lib"],
   analytics: ["insights"], signups: ["insights"], "members-usage": ["insights"],
   owner: ["insights", "console", "start"], "owner-console": ["insights", "console", "start"], "owner-dashboard": ["insights", "console", "start"],
-  approvals: ["queue"], approval: ["queue"], "practice-plan": ["my-practice"], roleplay: ["practice-calls"], "role-play": ["practice-calls"], drills: ["practice-calls"], "thinking-time": ["my-practice"], refunds: ["money-ops", "my-practice"],
+  "brand-kit": ["brand"], approvals: ["queue"], approval: ["queue"], "practice-plan": ["my-practice"], roleplay: ["practice-calls"], "role-play": ["practice-calls"], drills: ["practice-calls"], "thinking-time": ["my-practice"], refunds: ["money-ops", "my-practice"],
   "rev-share": ["money-ops"], experiments: ["money-ops"], ecommerce: ["money-ops"], hiring: ["team-ops"], "lead-magnets": ["growth-kit"], referrals: ["growth-kit"],
   "content-calendar": ["growth-kit"], retention: ["client-ops"], lifecycle: ["client-ops"], reporting: ["client-ops"], dashboard: ["agent", "start"], tools: ["tools", "start"], home: ["today", "start"], scorecard: ["setup", "settings"],
   "2fa": ["security"], operator: ["autopilot"], "weekly-report": ["autopilot"], mfa: ["security"], "two-factor": ["security"], password: ["security"],

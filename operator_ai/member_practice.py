@@ -108,10 +108,19 @@ def _price(p):
 def objections_for(user, limit=8):
     """The member's own objections first (profile, objection tracker, reviewed calls), then common ones, each with its source."""
     from . import member_context, content_engine
-    p = member_context.profile(user["username"]) or {}
+    p = dict(member_context.profile(user["username"]) or {})
+    if not member_context.FOR_CLIENT.get() and not p.get("offer"):
+        from . import chat_capture
+        recorded = chat_capture.current(user["username"])
+        p["offer"] = re.sub(r"(?i)^offer: *", "", recorded.get("offer", ""))
+        if not p.get("price"):
+            p["price"] = re.sub(r"(?i)^price: *", "", recorded.get("price",""))
     own = [x.strip(" -*•\"'") for x in re.split(r"[\n;]|,(?=\s*[A-Z\"'])", str(p.get("objections") or "")) if len(x.strip(" -*•\"'")) > 3]
-    try: rec = content_engine.collect_objections(user, extra=[{"text": o, "source": "your profile"} for o in own], limit=limit)
-    except Exception: rec = [{"text": o, "source": "your profile"} for o in own][:limit]
+    # The workspace tracker and call history are not scoped by client.
+    rec = [{"text": o, "source": "your profile"} for o in own][:limit]
+    if not member_context.FOR_CLIENT.get():
+        try: rec = content_engine.collect_objections(user, extra=rec, limit=limit)
+        except Exception: pass
     seen = {r["text"].lower() for r in rec}
     from .workers import OBJECTIONS
     for _, o in OBJECTIONS:
@@ -130,9 +139,13 @@ def start_text(p, objection):
 
 
 @router.get("/api/practice/roleplay")
-def roleplay(u=Depends(R("practice"))):
+def roleplay(u=Depends(R("practice")), for_client: str = ""):
     """B9: what the role-play page needs. Starting one posts start_text to the member's own AI chat thread (same chat path and price)."""
-    p, objs = objections_for(u)
+    from . import member_context
+    try:
+        with member_context.for_saved_client(u, for_client or None):
+            p, objs = objections_for(u)
+    except LookupError: raise HTTPException(404, "Choose an active client.") from None
     missing = [k for k in ("offer", "avatar", "price") if not str(p.get(k) or "").strip()]
     return {"offer": str(p.get("offer") or ""), "who": str(p.get("avatar") or p.get("niche") or ""), "price": _price(p),
             "objections": [{**o, "start": start_text(p, o["text"])} for o in objs], "missing": missing,

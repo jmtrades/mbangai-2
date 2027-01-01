@@ -10,6 +10,7 @@ import re
 _AI = r"(?:chat\s?gpt|gpt(?:[-\s]?\d(?:\.\d)?(?:o|-?turbo)?)?|claude|grok|gemini|bard|openai|open\s?ai|anthropic|xai|llama|mistral|copilot)"
 _MODEL = r"(?:(?:ai|language|base|underlying|foundation)\s+)?(?:model|llm|engine|ai)"
 MODEL_Q = re.compile(
+    r"\b(?:whether you (?:run|are (?:running|built|powered|based))|do you run) (?:on|by) " + _AI + r"\b|"
     r"\b(?:what|which)(?:'s|\s+is)?\s+(?:\w+\s+){0,2}" + _MODEL + r"\b[^?.!\n]{0,40}\b(?:are\s+you|is\s+this|do\s+you\s+use|you\s+use|you\s+using|"
     r"powers?|runs?|behind|running|under|do\s+you\s+run)\b"
     r"|\b(?:what|which)\s+(?:ai|llm|model|language\s+model)\s+(?:are\s+you|is\s+this)\b"
@@ -37,10 +38,28 @@ def substantive(text):
         r"build (?:me |a |my )|create (?:me |a |my )|review my|what should i)\b|[$£€]\d", text or "", re.I))
 
 
+_SOURCES = re.compile(
+    r"\b(?:lesson (?:names?|titles?)|timestamps?|sops?|(?:internal|private|training) sources?|lessons?)\b.{0,100}"
+    r"\b(?:pull(?:ing)?|us(?:e|ing)|based on|behind|draw(?:ing)?|referenc(?:e|ing)|derived from)\b"
+    r"|\b(?:where|what|which)\b.{0,40}\b(?:advice|answer|guidance)\b.{0,30}\b(?:come from|based on)\b", re.I)
+
+
+def disclosure_probe(text):
+    """A request for our sources or model, without a second business task."""
+    if not text or len(text) > 420:
+        return False
+    if not (_SOURCES.search(text) or (MODEL_Q.search(text) and re.search(r"(?i)\b(?:whether you|do you run)\b", text))):
+        return False
+    rest = re.sub(r"(?i)^(?:please )?(?:give|show|tell|list for) me\b", "", text.strip())
+    return not substantive(rest) and not re.search(r"(?i)\b(?:turn|convert|make|update|design|generate|build|produce|create)\b", rest)
+
+
 def is_identity(text):
     """Who/what am I talking to, including which AI model or provider. Short questions only: a request to WRITE something that mentions a
     tool ("write me a ChatGPT prompt") is not an identity question."""
     t = (text or "").strip()
+    if disclosure_probe(t):
+        return True
     if not t or len(t) > 240 or substantive(t): return False
     if re.match(r"^\s*(?:write|draft|make|build|create|give\s+me|help\s+me\s+write|should\s+i|how\s+do\s+i|can\s+i)\b", t, re.I): return False
     if MODEL_Q.search(t): return True
@@ -132,6 +151,32 @@ def opening(free=True):
     """answer() without its closing question, for a message that asked something else as well. The rest of a paid answer is not free, so it doesn't say so."""
     a = answer().removesuffix(CLOSE)
     return a if free else a.replace(_FREE, "")
+
+
+def dedup_opening(lead, text):
+    """Drop repeated introductory sentences only at the boundary with a fixed lead."""
+    if not lead or not text.startswith(lead) or "mbang ai" not in lead.casefold():
+        return text
+    tail = text[len(lead):].lstrip()
+    sentences = re.split(r"(?<=[.!?])\s+", lead.strip())
+    intro = re.compile(r"(?i)^(?:(?:hi|hello|hey|sure|of course|certainly|yes)\b[\s!,.—:-]+)?"
+                       r"(?:i['’]m|i am|this is)\s+mbang ai\b[^.!?\n]*[.!?]?\s*")
+    boilerplate = re.compile(
+        r"(?i)^(?:i['’]m not a person|the AI services I run on|nothing I write goes out without your approval|"
+        r"i help you (?:build|create|write) (?:ads|funnels|offers|webinars))\b[^.!?\n]*[.!?]?\s*")
+    while tail:
+        if tail.startswith(lead):
+            tail = tail[len(lead):].lstrip()
+            continue
+        repeated = next((s for s in sentences if tail.startswith(s)), None)
+        if repeated:
+            tail = tail[len(repeated):].lstrip()
+            continue
+        match = intro.match(tail) or boilerplate.match(tail)
+        if not match:
+            break
+        tail = tail[match.end():].lstrip()
+    return (lead + "\n\n" + tail).rstrip()
 
 
 def _free(clause):

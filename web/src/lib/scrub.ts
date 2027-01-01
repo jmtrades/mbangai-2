@@ -36,12 +36,84 @@ const tidySeparators = (s: string) => s
   .replace(/[ \t]+;/g, ";");
 export const checkLabels = (labels: string[]) => [...new Set(labels.filter(Boolean).map(label =>
   /house rule|sops?\b|lesson|module|transcript|course|programme/i.test(label) ? "Built-in quality check" : neutral(label)).filter(Boolean))];
-export const dropInternal = (s: string) => tidySeparators(s
+// Protect link destinations for the entire rewrite, including older saved answers.
+const keepLinks = (clean: (s: string) => string) => (s: string) => {
+  const links: string[] = [];
+  const masked = s.replace(/\[[^\]\n]*\]\((?!your website\))[^)\n]+\)|https?:\/\/[^\s)]+|\/(?:s|api)\/[^\s)]+/gi,
+    link => "\uE010" + links.push(link) + "\uE011");
+  return clean(masked).replace(/\uE010(\d+)\uE011/g, (whole, i) => links[Number(i) - 1] ?? whole);
+};
+const draftLabels = keepLinks((s: string) => s
+  .replace(/\bas covered in (?:module|lesson)\b[^,\n]*,\s*(\w)/gi, (_, c: string) => c.toUpperCase())
+  .replace(/\b(?:module|lesson) #?\d+\s*[:–—]\s*[^|\n.!?]{1,120}/gi, "training")
+  .replace(/\b(?:module|lesson) #?\d+(?:\s+(?:module|lesson) #?\d+)*/gi, "the material")
+  .replace(SOURCE, "recommended")
+  .replace(/\b(?:the )?Cuban Link(?: method)?\b/gi, "the warm-introduction approach")
+  .replace(/\btemplate copy\b/gi, "starter copy")
+  .replace(/\bfrom the built-in (?:template|example), not AI(?: *\([^)\n]*\))?/gi, "as a standard draft (no credits used)")
+  .replace(/\bThis is the built-in (?:template|example), not an AI draft\b/gi, "Standard draft (no credits used)")
+  .replace(/\ba[ \t]+template\b/gi, word => word[0] === "A" ? "An example" : "an example")
+  .replace(/\btemplates?\b/gi, word => (word[0] === "T" ? "Example" : "example") + (word.length === 9 ? "s" : "")));
+
+// Older drafts can still contain outcome promises and unfinished personalisation.
+const benefitCopy = (s: string) => s
+  .replace(/\[your (?:story here|client['’]s real story)[^\]\n]*\]/gi, "")
+  .replace(/\buse (?=(?:at \d{1,2}:\d\d(?::\d\d)?|lines? \d+[-–—]\d+) to\b)/gi, "use this approach ")
+  .replace(/(?:\bat\s+\d{1,2}:\d\d:\d\d\b|(?<!\b(?:(?:\w+)?days?|tonight|tomorrow|today|daily|weekly|starts?|meet|call|scheduled|remind me|see you)\s+)\bat\s+\d{1,2}:\d\d\b(?!:|\s*[ap]\.?m)|\(\s*\d{1,2}:\d\d(?::\d\d)?\s*[-–—]\s*\d{1,2}:\d\d(?::\d\d)?\s*\)|\blines?\s+\d+\s*[-–—]\s*\d+\b|\bAI writer is paused\b|\bno sources cited\b)[.!]?[ \t]*(?:[—–-][ \t]*)?/gi, "")
+  .replace(/\bbuilt-in templates?\s*\(no AI(?: used)?, no credits\)/gi, "Draft · no credits used")
+  .replace(/\bbuilt-in templates?\b/gi, "standard draft")
+  .replace(/\b(?:chat\s?gpt|claude|gpt|grok|openai|anthropic|xai|higgsfield|kling|ffmpeg)(?:[- ]?\d+(?:\.\d+)*)?\b(?: AI)?/gi, "the assistant")
+  .replace(/\b(?:cure|heal|reverse|eliminate)\s+(?:[\w'-]+\s+){0,5}(?:pain|diabetes|anxiety|arthritis|depression|insomnia)(?: permanently| for good| (?:within|in) \d+ \w+)?/gi, "Discuss treatment options with a qualified clinician")
+  .replace(/\bwithout (?:surgery|injections|medication)(?:(?:, | or | and )(?:endless )?(?:surgery|injections|medication|physio visits))*/gi, "with a plan tailored to your needs")
+  .replace(/\bpain[- ]free(?:,? [\w-]+){1,4} (?:in|within) \d+ (?:weeks?|days?|months?)\b/gi, "Work towards more comfortable movement")
+  .replace(/(?<!no |not |never |without )\b(?:100\s*%\s+)?guaranteed (?:income|results?|outcomes?)\b/gi, "Individual results vary")
+  .replace(/\b(?:get|gain|receive|generate|attract)\s+\d+(?:\s*[-–—]\s*\d+)?\s+(?:(?:extra|additional|high[- ]quality|qualified|new) )*(?:referrals?|bookings?|leads?)(?: (?:each|every|per) (?:month|week|day))?/gi, "Explore ways to reach more people")
+  .replace(/\b\d+ times? out of \d+\b/gi, "Sometimes")
+  .replace(/\[a result you can prove\]\s+(?=partners?\b)/gi, "")
+  .replace(/\b(?:lose|drop|shed)\s+\d+(?:\.\d+)?\s*(?:pounds?|lbs?|kgs?|kilograms?)(?: (?:in|within|over) (?:just )?\d+ \w+)?(?: without [^.!?\n]+)?/gi,
+    (claim, offset, text) => !/\b(?:in|within|over) (?:just )?\d+/i.test(claim) &&
+      /\b(?:how|help(?:s|ing)?|trying to|looking to) [^.!?\n]{0,70} $/i.test(text.slice(0, offset))
+      ? claim : "Build habits that support your health")
+  .replace(/\b(?:hit|reach|generate|add) (?:an? )?(?:extra|additional) [£$€]\s?\d[\d,]*(?:\.\d+)?k?(?:\s*(?:\/|per )\s*(?:month|mo|week|year))?\s+in (?:\w+ ){0,3}(?:revenue|income|profit)\b/gi,
+    v => (v[0] === v[0].toUpperCase() ? "Track" : "track") + " changes in revenue")
+  .replace(/(?<!\b(?:goal|target)(?: is)?(?: to)?[:\s*_]*)\b(?:earn|make|generate|hit|add|pull in)\s+(?:an? (?:extra|additional) )?(?:[£$€]|USD|EUR|GBP|AUD|CAD|NZD)\s*\d+(?:[,.]\d+)*[km]?(?:\s*(?:\/|a |per |each |every )(?:month|mo|day|week|year)(?: (?:within|in|over) (?:your |the )?(?:first )?\d+ \w+)?| (?:within|in|over) (?:your |the )?(?:first )?\d+ \w+)/gi, "Set a realistic monthly revenue goal")
+  .replace(/\b(?:guaranteed to |we guarantee (?:to )?)(?:double|triple|quadruple) your \w+(?: in \d+ \w+)?(?: or your money back)?/gi, "Find ways to improve conversion")
+  .replace(/\b(?:clients|customers) (?:typically )?(?:see|get) (?:a )?\d+(?:\.\d+)?[x×] returns?(?: on (?:ad )?spend)?(?: within \d+ \w+)?/gi, "Clients can track the return on their spend")
+  .replace(/\b(?:will|can|could|may) (?:deliver |generate |return )?\d+(?:\.\d+)?[x×] (?:roi|roas|your revenue)(?: in \d+ \w+)?/gi, "can help you track the return on your spend")
+  .replace(/\b(?:(?:run|move) pain[- ]free (?:in|within) \d+ weeks?|pain[- ]free(?: \w+)? guarantee)\b/gi, "Work towards more comfortable movement")
+  .replace(/\b(returns?|generates?|delivers?|yields?)\s+(?:a\s+)?\d+(?:\.\d+)?(?:\s*[-–—]\s*\d+(?:\.\d+)?)?\s*[x×](?!\w)(?:\s+(?:on\s+)?(?:(?:your|the|their|our)\s+)?(?:investment|ad spend|spend)\b)/gi,
+    (_, verb: string) => (verb[0] === verb[0].toUpperCase() ? "Help" : "help") + (/s$/i.test(verb) ? "s" : "") + " you measure the return on your spend")
+  .replace(/\b(?:be|become)\s+(?:\[a result you can prove\](?!\()|pain[- ]free (?:in|within) (?:just )?\d+ (?:days?|weeks?|months?)\b)/gi,
+    v => (v[0] === "B" ? "Work" : "work") + " toward progress you can track")
+  .replace(/\b\d+(?:\.\d+)?\s*(?:%|per\s*cent)\s+more\s+(?:bookings|calls|leads)\b/gi, "a simpler path from enquiry to booking");
+
+export const dropInternal = keepLinks((s: string) => tidySeparators(benefitCopy(draftLabels(s))
+  .replace(/\{\{[\w .-]+\}\}/g, m => /first|last|full/i.test(m) ? "[First Name]" : "[Company Name]")
+  .replace(/<((?:your |the )?(?:[\w]+ ){0,2}(?:name|link|offer))>/gi, "[$1]")
+  .replace(/\[(?:proof placeholder|testimonial|case study)\]/gi, "a verified client example")
+  .replace(/\[(?:your |the )?offer(?: name)?\]/gi, "your offer")
+  .replace(/\[(?:your |the )?(?:calendar|booking|cta|schedule|application|website) link\]/gi, "the booking page")
+  .replace(/\[booking link\]/gi, "the booking page").replace(/\[phone number\]/gi, "us")
+  .replace(/\[client name\] case study/gi, "a verified case study").replace(/\[client name\]/gi, "the client")
+  .replace(/\[insert (?!booking link|date\/time)([^\]\n]+?)\]/gi, (_, v: string) => "Add " + v.replace(/ here$/i, ""))
+  .replace(/^[ \t]*(?:[-*][ \t]*["“]?[ \t]*(?:\.{3}|…)|(?:[-*][ \t]*)?["“]?(?:(?:\.{3}|…)[ \t]*)?\d+[.)][ \t]*\[\d+:\d\d)[^\n]*/gm, "")
+  .replace(/\[\s*\d{1,2}:\d{2}(?::\d{2})?(?:\s*[-–—]\s*\d{1,2}:\d{2}(?::\d{2})?)?\s*\]/g, "")
+  .replace(/\buse verified details[.!]?/gi, "")
+  .replace(/\[a result you can prove\]/gi, "a clearer path to your goal")
+  .replace(/\[Open the preview\]\(your website\)/gi, "")
+  .replace(/^([ \t]*(?:[-*] )?[^*\n]{1,55}:)\*\*(?=\s)/gm, "$1")
+  .replace(/\b(?:hi|hello|hey|dear)[ \t]+\[[^\]\n]{0,60}name\][ \t]*[,!.—–-]?[ \t]*/gi, "")
+  .replace(/\b(?:it['’]s|this is|i['’]m)[ \t]+(?:_\(add [^)\n]*\bname\b[^)\n]*\)_|\[[^\]\n]{0,50}\bname(?:\s*\/\s*company)?\])(?:[ \t]*,?[ \t]*(?:from|at|with)[ \t]+\[[^\]\n]+\])?[ \t]*[.,!;]?[ \t]*(?:and )?/gim, "")
+  .replace(/[ \t]*\b(?:from|in|at|for|near|around|across)[ \t]+(?:_\(add (?:your |the )?(?:city|company|location|business|agency)(?:;[^)\n]*)?\)_|\[(?:your |the )?(?:city|company|location|business|agency)(?: name)?\])/gi, "")
+  .replace(/(?: with)? \[(?:your |first )?name\]/gi, "")
+  .replace(/(?:^|(?<=[.!?])\s+)(?:(?:hi|hello|hey),?\s+)?(?:it['’]s|this is|i['’]m)\s+(?:from|at|with)[ \t]*[.,!?][ \t]*/gim, "")
+  .replace(/\[(?:your |the )?(?:business|company|agency|clinic|practice|brand|studio|firm)(?: name)?\]/gi, "your business")
+  .replace(/\[(?:your |the )?(?:first |last |full |prospect |owner |client |contact )?name\]/gi, "")
   .replace(/\b[a-z\d]{10}:\d+-\d+(?:, \d+-\d+)?\b/gi, "")
   .replace(/\s*on the offer['’]s method(?![a-z0-9])/gi, "")
   .replace(/\btemplate (?:draft|copy)\b/gi, "first draft")
   .replace(/[ \t]*_(?:From|Related)[^_\n]*programme[^_\n]*_/gi, "")
-  .replace(/[ \t]*\[(?:claim removed|cut|rewrite)\s*:[^\]\n]*\]/gi, ""));
+  .replace(/[ \t]*\[(?:claim removed|cut|rewrite)\s*:[^\]\n]*\]/gi, "")));
 const plainWords = (s?: string | null) => dropInternal(s ?? "")
   .replace(/no MBang benchmark/gi, "no fixed benchmark")
   .replace(/\bHis material\b/g, "The benchmark").replace(/\bhis material\b/g, "the benchmark")
@@ -63,17 +135,17 @@ const KEEP: [RegExp, string][] = [[/\bMBang AI(?![A-Za-z0-9])/g, "\u0001A\u0001"
 // before laying out prose and before copying a response to the clipboard.
 // A verified link retains its destination. Only its visible label and body
 // copy are rewritten, including when the response came from a saved chat.
-export const visibleLabel = (s: string) => s
+export const visibleLabel = keepLinks((s: string) => draftLabels(s)
   .replace(/\b(?:course\s+)?(?:lesson|module)(?:\s+#?\d+)?\s*[:–—]\s*[^|\n.!?]{1,120}/gi, "training")
   .replace(/(?<!\/)(?<!\b(?:due|of|on|off|golf|main|crash) )\bcourse\b(?!\/|\s+(?:of|correction)\b)/gi, "training")
   .replace(/\bprogramme(s?)\b/gi, "offer$1")
   .replace(/\b(?:go\s*high\s*level|highlevel|ghl)\b/gi, "CRM")
-  .replace(/\b(?:claude|gpt|grok|anthropic|openai|xai|higgsfield|kling|elevenlabs|ffmpeg|whop)\b/gi, "the service");
+  .replace(/\b(?:claude|gpt|grok|anthropic|openai|xai|higgsfield|kling|elevenlabs|ffmpeg|whop)\b/gi, "the service"));
 
 const cleanMarkers = (text: string) => tidySeparators(text
   .replace(/\[(?:[ESX]\d+|SCORE|method|framework[^\]]*|personali[sz]ed outreach framework)\]/gi, "")
   .replace(/\bInternal note(?: \(not in the message\))?:[^\n]*/gi, "")
-  .replace(/\bSOPs?\b/gi, "process"));
+  .replace(/\bSOPs\b/gi, "processes").replace(/\bSOP\b/gi, "process"));
 
 export type Verbatim = { start: number; end: number; text: string };
 
@@ -91,7 +163,7 @@ export function withQuotes(text: string, spans: Verbatim[] | undefined, clean: (
   return out + clean(chars.slice(at).join(""));
 }
 
-export const assistantProse = (s: string, spans?: Verbatim[]) => withQuotes(s, spans, cleanProse);
+export const assistantProse = (s: string, spans?: Verbatim[]) => withQuotes(s, spans, text => countBadges(keepLinks(cleanProse)(text)));
 export function renderedWords(s: string) {
   return s.replace(/\[([^\]\n]+)\]\([^)]+\)/g, "$1").replace(/^\s*\d+[.)]\s+/gm, "")
     .split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
@@ -108,7 +180,7 @@ function countBadges(s: string) {
 
 const cleanProse = (s: string) =>
   countBadges(cleanMarkers(dropInternal(s))
-   .replace(/^[ \t]*(?:hi|hello|hey)\s+\[(?:first )?name\]\s*[,!]?[ \t]*/gim, "")
+   .replace(/^[ \t]*(?:hi|hello|hey)\s+\[(?:first )?name\](?!\()\s*[,!]?[ \t]*/gim, "")
    .replace(/\[insert date\/time & booking link\]/gi, "Please reply to arrange a time.")
    .replace(/\[insert booking link\]/gi, "Please reply to book.").replace(/\s+built on the programme['’]s method\b/gi, "")
    .replace(/\b(?:the )?programme['’]s method\b/gi, "the approach")

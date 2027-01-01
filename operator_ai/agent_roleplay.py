@@ -68,6 +68,7 @@ def t_roleplay(turn, sid, c, user):
     facts = "; ".join(f"{k}: {str(prof.get(k))[:200]}" for k in ("business_name", "offer", "avatar", "niche", "price", "currency", "result", "pain") if str(prof.get(k) or "").strip())
     hist = _history(turn.tid, turn.user_text)
     def _post(x):
+        x = re.sub(r"\ba offer\b", "an offer", x, flags=re.I)
         x, _red = guardrails.redact_deceptive(x)
         x = output_guard.guard(voice_style.depersonalise(x), prof, member_text=q)[0]
         return agent.unbacked_claims(x, [{"tool": "roleplay"}])

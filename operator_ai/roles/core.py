@@ -78,10 +78,21 @@ DEFAULT_OFFER = "your offer"
 DEFAULT_PROMISE = "the outcome you want to work towards"
 
 
+def industry(request):
+    """A named business in the current brief applies to every part of a build."""
+    match = re.search(r"(?i)\b(?:for|run|own|operate|we are|i['’]m|niche:|business:)\s+(?:(?:a|an|the|my|our)\s+)?"
+                      r"((?!(?:a|an|the|my|our)\b)(?:[\w&-]+\s+){1,4}(?:clinic|practice|agency|studio|firm|salon|gym|shop|restaurant|company|school)s?)\b", request or "")
+    if not match: return ""
+    # A business can also specify its customers ("a studio for new mums").
+    target = from_request(request)["audience"]
+    return target if target and target.lower() not in match[1].lower() else match[1]
+
+
 def explicit_brief(request):
     """A separate product brief is self contained. Never blend two clients' offers."""
     t = str(request or "")
     r = from_request(t)
+    r["audience"] = industry(t) or r["audience"]
     if not r["audience"]:
         # A brief may use an industry as an adjective, without an "Audience:" field.
         topic = re.search(r"(?i)\b(?:for|targeting|aimed at)\s+(?:(?:a|an|the|my|our)\s+)?"
@@ -106,7 +117,11 @@ def facts(username, request=""):
         mf = memory_facts(username); p = {**{k: v for k, v in mf.items() if v}, **{k: v for k, v in p.items() if v}}
     except Exception: pass
     from .. import member_context
-    if member_context.FOR_CLIENT.get() and (brief := explicit_brief(request)):
+    sector = industry(member_context.current_message()) or industry(request)
+    if sector:
+        p = {}
+        r["audience"] = sector
+    elif member_context.FOR_CLIENT.get() and (brief := explicit_brief(request)):
         p = {}
         r.update(brief)
     niche = r["audience"] or __import__("operator_ai.business_fit", fromlist=["x"]).audience(p, default="business owners")

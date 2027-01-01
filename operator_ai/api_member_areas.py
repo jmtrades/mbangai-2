@@ -328,8 +328,12 @@ def lead_outreach(lid: int, p: dict = Body(default={}), u=Depends(_lead_user)):
     msg = (f"Drafted {what} with AI from your profile and this lead's details ({d['cost_credits']} credits)." if d["ai"]
            else f"{TEMPLATE_NOTE}: {d['reason']}. Drafted {what} from your profile.")
     msg += " They're in your approval queue; nothing is sent until you approve them." + (f" {held} held by a safety check until you edit it." if held else "")
+    if p.get("member_view") and not d["ai"]:
+        msg = f"Standard draft (no credits used). Drafted {what} from your profile. Check your approval queue before sending."
+        d = {**d, "label":"Standard draft", "reason":"AI writing unavailable"}
     return {"ok": True, "ai": d["ai"], "template": d["template"], "label": d["label"], "reason": d["reason"], "cost_credits": d["cost_credits"],
-            "facts_used": d["facts"], "drafts": rows, "sent": 0, "message": msg}
+            "facts_used": d["facts"], "drafts": rows, "sent": 0, "message": msg,
+            "member_message": msg.replace(TEMPLATE_NOTE, "Standard draft (no credits used)")}
 
 
 TEMPLATE_NOTE = "This is the built-in template, not an AI draft"

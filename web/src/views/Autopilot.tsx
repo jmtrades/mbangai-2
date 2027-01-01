@@ -7,6 +7,10 @@ import { Badge, Button, Card, CardHeader, ErrorBox, PageHeader, Skeleton, useAsy
 import { InboxSetter } from "@/components/InboxSetter";
 import { AutopilotRules } from "@/components/AutopilotRules";
 
+function GoalInput({placeholder="Book 5 calls this month with a $20/day ad spend cap", ...props}: React.ComponentProps<"textarea">) {
+  return <textarea rows={2} maxLength={300} className="min-w-0 flex-1 basis-[220px] rounded-md border border-border bg-background px-3 py-2 text-[13px]" aria-label="Your goal" placeholder={placeholder} {...props} />;
+}
+
 interface Entry { at: number; text: string; status: string }
 interface Job { id: number; domain: string; name: string; status: string; next_check: number; blocked: { reason?: string; connect?: string; charged?: number; not_built?: boolean }; timeline: Entry[];
   caps?: { daily_budget_cap?: number; monthly_spend_cap?: number; max_step_pct?: number }; goal?: { calls?: number; period?: string; currency?: string; target_roas?: number } }
@@ -18,6 +22,7 @@ const STATUS: Record<string, [string, "ok" | "warn" | undefined]> = {
 const when = (t: number) => new Date(t * 1000).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 export default function AutopilotView({ me, go }: { me: Me; go: (k: string) => void }) {
+  const cur = ({ GBP: "£", USD: "$", EUR: "€", AUD: "A$", CAD: "C$", NZD: "NZ$" } as Record<string,string>)[me.currency?.toUpperCase() || "USD"] ?? (me.currency ? me.currency.toUpperCase() + " " : "");
   const jobs = useAsync(() => api<{ jobs: Job[] }>("/api/operator/jobs"), []);
   const rep = useAsync(() => api<Report>("/api/operator/report"), []);
   const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState(0);
@@ -91,8 +96,7 @@ export default function AutopilotView({ me, go }: { me: Me; go: (k: string) => v
       <Card className="mb-4" data-testid="autopilot-start">
         <CardHeader title="Start Autopilot" subtitle="Your goal in your own words, with your spend cap. I set up one job per part and show it below." />
         <div className="flex flex-wrap items-center gap-2">
-          <textarea rows={2} maxLength={300} className="min-w-0 flex-1 basis-[220px] rounded-md border border-border bg-background px-3 py-2 text-[13px]" value={goal} aria-label="Your goal"
-            placeholder="Book 5 calls this month with a $20/day ad spend cap" onChange={(e) => setGoal(e.target.value)} />
+          <GoalInput value={goal} placeholder={cur ? "Book 5 calls this month with a " + cur + "20/day ad spend cap" : undefined} onChange={(e) => setGoal(e.target.value)} />
           <Button variant="primary" disabled={busy === -1 || !goal.trim()} onClick={startGoal}>Start</Button>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">

@@ -143,8 +143,15 @@ def md_link(title, url):
 
 def source_lines(src, safe, n=40):
     from . import provider_scrub as _ps   # a source's title is the publisher's own words: its company names stay
-    with _ps.sourced("\n".join(str(s.get("title") or "") for s in src[:n])):
+    with _ps.sourced("\n".join(str(s.get("title") or "") + " " + str(s.get("url") or "") for s in src[:n])):
         return "\n".join(f"[{s['n']}] {md_link(safe(s['title']), s['url'])}" for s in src[:n])
+
+def _cited_summary(summary, user, sources):
+    # Identify public subjects before the first prose pass, not just while streaming.
+    from . import member_face, provider_scrub, whitelabel as WL
+    with provider_scrub.sourced(" ".join(str(s.get("url") or "") + " " + str(s.get("title") or "") for s in sources)):
+        return member_face.scrub_if_member(WL.cited(summary), user)
+
 
 def say_sourced(turn, text, sourced):
     """t984u (live): a cited web answer's own figures (a competitor's price, a published result) come from its sources, so the claim
@@ -251,13 +258,12 @@ def t_research(turn, sid, c, user):
             turn_evidence.record("research", "ok", src)
             if src:
                 from . import provider_scrub as _ps
-                with _ps.sourced("\n".join(str(s.get("title") or "") for s in src)):
+                with _ps.sourced("\n".join(str(s.get("title") or "") + " " + str(s.get("url") or "") for s in src)):
                     turn.emit({"t": "card", "kind": "web", "query": q, "items": [{"title": f"[{s['n']}] " + clip(A.safe(grok_web.source_title(s["title"], s["url"])),150), "url": s["url"], "snippet": ""} for s in src]})
             k = lr["counts"]
             turn.step(sid, label=f"Searched the live web{' and X' if k.get('x_posts') else ''}: {k.get('web_search', 0)} searches, {len(src)} sources", status="done", detail="with sources")
             refs = source_lines(src, A.safe)
-            from . import member_face as _mf
-            say_sourced(turn, _mf.scrub_if_member(WL.cited(lr["text"]), user) + (f"\n\nSources:\n{refs}" if refs else ""), lr["text"])
+            say_sourced(turn, _cited_summary(lr["text"], user, src) + (f"\n\nSources:\n{refs}" if refs else ""), lr["text"])
             return {"tool": "research", "query": q, "sources": [{"n": s["n"], "title": s["title"], "url": s["url"]} for s in src], "summary": lr["text"][:4000], "mode": "live_web", "final": True}
         except Exception:   # no upstream error text in progress events
             from . import turn_evidence
@@ -291,8 +297,7 @@ def t_research(turn, sid, c, user):
               detail="with sources" if r["mode"] == "llm" else "extractive summary (AI off)")
     if src:
         refs = source_lines(src, A.safe)
-        from . import member_face as _mf
-        say_sourced(turn, f"{_mf.scrub_if_member(WL.cited(r['summary']), user)}\n\nSources:\n{refs}", r["summary"])
+        say_sourced(turn, f"{_cited_summary(r['summary'], user, src)}\n\nSources:\n{refs}", r["summary"])
     elif r["results"]: turn.say("I couldn't read any of the results in full (login walls, bot checks or robots.txt). The search results are above.")
     else: turn.say("The web search came back empty (the search engine may be rate-limiting, or nothing matched). Give it a minute and ask again, or paste a link and I'll read that page.")
     return {"tool": "research", "query": q, "sources": [{"n": s["n"], "title": s["title"], "url": s["url"]} for s in src], "summary": r["summary"], "final": True}

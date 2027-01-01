@@ -162,6 +162,8 @@ def t_challenge(turn, sid, c, user):
         full = _base() + site["url"]
     except Exception: full = site["url"]
     sched = "\n".join(f"- Day {d['day']}, {d['label']}: {d['theme']}" for d in p["days"][:7]) + ("\n- …" if n > 7 else "")
+    if getattr(turn, "evidence", None):
+        turn.evidence.sources.add(full)
     turn.say(f"Your {n}-day challenge is built as a private draft preview: {', '.join(pg['label'] for pg in site['pages'])}. [Open the preview]({full})\n\n"
              f"**Schedule** (suggested: 7pm UK time from next Monday; tell me other dates and I'll change them):\n{sched}\n\n"
              + ("The calendar file and a PDF of the plan are on the card. " if files else "")

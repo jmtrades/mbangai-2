@@ -225,6 +225,8 @@ def _public_diagnosis(d, inp=None):
             ads = (inp or {}).get("ads", {})
             volume = ads.get({"cpl":"leads","cpa":"purchases","cost_per_call":"booked_calls"}[name])
             if volume:
+                if row.get("vs_target") == "above target":
+                    result["costs"].append(f"{name.upper()} is above target ({row['value']:g} versus {row['your_target']:g}).")
                 result["costs"].append(f"{row['label']} · {ads['spend']:g} ÷ {volume:g} = {row['value']:g} in account currency")
     return result
 

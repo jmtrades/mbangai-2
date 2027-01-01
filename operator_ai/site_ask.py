@@ -350,6 +350,8 @@ def t_site_build(turn, sid, c, user):
         from .webapp_chat import _base
         full = _base() + site["url"]; zfull = _base() + site["zip"]
     except Exception: full = site["url"]; zfull = site["zip"]
+    if getattr(turn, "evidence", None):
+        turn.evidence.sources.update((full, zfull))
     turn.say(f"Your {label} is built as a private draft preview: {names}. [Open the preview]({full})\n\nOnly you can open it until you say 'publish it'. "
              "Anyone who fills in the request form lands in your lead inbox; nothing is emailed. Say 'change the headline to …', 'make it blue' or 'add my Calendly link' to change it."
              + (f" The full HTML is yours too: [download the pages]({zfull})." if k in PAGE_LABEL else ""))

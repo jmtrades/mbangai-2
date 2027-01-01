@@ -24,6 +24,8 @@ def live_sources(text):
     """The accounts a question about the member's own live numbers needs, in the order named. [] when it is not such a question."""
     t = (text or "").strip()
     if not t or len(t) > 500 or not _MINE.search(t) or not _READ.search(t) or _NOT_LIVE.search(t): return []
+    if supplied_task(t):
+        return []
     need = []
     ads = _ADS_METRIC.search(t) or (_ADS_WORD.search(t) and re.search(r"\b(?:live|numbers?|results?|stats?|performance|perform\w*|spen[dt]|kill|doing)\b", t, re.I))
     for cid, rx in (("google_ads", "google ads?"), ("tiktok_ads", "tiktok(?: ads?)?"), ("skool", "skool"),
@@ -78,6 +80,8 @@ _ASSERTED = re.compile(
 
 def asserted_metric(text):
     """-> "6.4x ROAS" when the member states an ad figure as fact, else ''."""
+    if supplied_task(text or ""):
+        return ""
     m = _ASSERTED.search(text or "")
     if not m: return ""
     fig, name = (m.group(1), m.group(2)) if m.group(1) else (m.group(4), m.group(3))
@@ -152,11 +156,108 @@ def premise_lines(text, tid=None, before=None, ads_connected=False):
     return out
 
 
+_WORK = re.compile(r"(?i)\b(?:write|rewrite|create|build|draft|make|give me|review|audit|plan|scripts?|hooks?|copy|creative|diagnos\w*|show rate|close rate|booked call|steps?|examples?|test|improve|lower|fix|optimi[zs]e|why (?:is|are))\b")
+_SCALE = re.compile(r"(?i)\b(?:scale|scaling|spend more|(?:increase|raise|double|boost|up)\s+(?:(?:the|my|our|ad|daily) )*(?:budget|spend))\b")
+
+
+_ASSET = re.compile(r"\b(?:build|create|make|generate|design|produce|spin up|put together|draft)\b[^.!?\n]{0,120}\b(?:vsl|funnels?|(?:landing|opt[- ]?in|sales) pages?|website|site|webinar|deck|slides?|presentation|pdf|docx|pptx|xlsx|spreadsheet)\b", re.I)
+_COACH = re.compile(r"\b(?:handle|object(?:ions?)?|respond|advise|suggest|recommend|troubleshoot|lower|reduce|raise|improve)\b", re.I)
+
+
+def metric_task(text):
+    """Only inline work. Asset requests still need their normal builder."""
+    return not _ASSET.search(text) and supplied_task(text)
+
+
+def supplied_task(text):
+    if not (_WORK.search(text) or _ASSET.search(text) or _COACH.search(text)) or re.search(r"(?i)\b(?:pull|fetch|check (?:my|the) account|verify|sync|connect|look up)\b", text):
+        return False
+    metric = r"(?:ctr|cpl|roas|cpa|(?:ad )?spend|spent|cost per lead|click.through rate)"
+    amount = r"[£$€]?\s*\d+(?:[,.]\d+)*[kK]?\s*(?:%|x)?"
+    if not re.search(rf"(?i)\b{metric}\b\s*(?:is|was|of|at|:|=|(?:dropped|fell|rose|increased|declined|went|down|up)(?: from| to)?)?\s*{amount}|{amount}\s*\b{metric}\b", text):
+        return False
+    from . import adset_diagnosis
+    return not (adset_diagnosis.parse(text) or (adset_diagnosis.stated(text) or {}).get("gap"))
+
+
+def scale_only(text):
+    return bool(_SCALE.search(text) and not _WORK.search(text) and not _ASSET.search(text))
+
+
+def _lead_cost(text):
+    money = r"[£$€]?\s*\d+(?:,\d{3})*(?:\.\d+)?[kK]?"
+    cpl = re.search(rf"(?i)(?:({money})\s*(?:cpl|(?:cost )?per lead)\b|\b(?:cpl|cost per lead)\s*(?:of|is|at|:|=)?\s*({money}))", text)
+    return money, cpl
+
+
+def break_even(text):
+    """A computed fact for both the coaching context and the short budget answer."""
+    money, cpl = _lead_cost(text)
+    def amount(value):
+        digits = value[1:].replace(",", "").strip().lower()
+        return float(digits.removesuffix("k")) * (1000 if digits.endswith("k") else 1)
+    offer = re.search(rf"(?i)({money})\s+(?:offer|service|package|product)\b", text)
+    if cpl and offer:
+        cost, value = (cpl[1] or cpl[2]).strip(), offer[1].strip()
+        if cost[0] in "£$€" and cost[0] == value[0]:
+            price = amount(value)
+            if price:
+                threshold = round(100 * amount(cost) / price, 2)
+                return (f"At {cost} per lead on a {value} offer, you need {threshold:g}% of leads to buy "
+                        "just to cover ad spend, before delivery costs.")
+    return ""
+
+
+def stated_strategy(text):
+    """A decision from supplied measurements is distinct from fetching or verifying them."""
+    if re.search(r"(?i)\b(?:pull|check my account|fetch|look up|verify|connect|sync)\b", text): return ""
+    scaling = re.search(r"(?i)\b(?:scal(?:e|ing)|increas\w*|rais\w*|double|boost|spend more|up my budget)\b", text)
+    if not re.search(r"(?i)\b(?:(?:should|would|can|do) (?:i|we|you)|what (?:to|next)|how (?:do|can|to|should)|why (?:is|are)|diagnose|advice|recommend|worth|wise|time to|safe to)\b", text):
+        return ""
+    # A what-if calculation ("what ROAS would I get?") must still reach
+    # scenario_math. A question word alongside a figure alone isn't advice.
+    if not scaling and not re.search(
+            r"(?i)\b(?:fix|improve|lower|reduce|cut|test|change|try|optimise|optimize|diagnose|"
+            r"prioriti[sz]e|advice|recommend|what next|why (?:is|are)|what (?:should|would) (?:we|i|you) do)\b", text):
+        return ""
+    ctr = re.search(r"(?i)(?:\b(?:ctr|click.through rate)\s*(?:of|is|at|:|=)?\s*(\d*\.?\d+)\s*%|(\d*\.?\d+)\s*%\s*(?:ctr|click.through rate)\b)", text)
+    money, cpl = _lead_cost(text)
+    roas = re.search(r"(?i)\b(?:roas\s*(?:of|is|at|:|=)?\s*\d|\d+(?:\.\d+)?x?\s*roas)", text)
+    spend = re.search(rf"(?i)\b(?:spend|spent|spending|budget)\s*(?:of|is|at|:|=)?\s*{money}|{money}\s*(?:ad )?spend\b", text)
+    if not (ctr or cpl or roas or (spend and _ADS_WORD.search(text))): return ""
+    # Let the per-ad-set and stalled-funnel diagnoses keep their own detail.
+    from . import adset_diagnosis
+    if adset_diagnosis.parse(text) or (adset_diagnosis.stated(text) or {}).get("gap"):
+        return ""
+    decision = "Hold the budget steady until you’ve checked profitability."
+    if ctr and float(ctr[1] or ctr[2]) < 1:
+        decision = f"No, don’t scale the budget yet. At {ctr[1] or ctr[2]}% CTR, test a stronger opening and a tighter audience first."
+    reasoning = ("Using your figures, divide cost per lead by the fraction of leads that buy. "
+                 "Compare that cost per customer with what you keep after delivery.")
+    if not scaling:
+        if ctr and float(ctr[1] or ctr[2]) < 1:
+            decision = f"At {ctr[1] or ctr[2]}% CTR, test a different opening first. Keep the audience and budget unchanged so you can compare."
+        elif roas:
+            decision = "Compare the return on ad spend with your gross margin before changing the ads."
+        else:
+            decision = "Check where clicks stop turning into qualified enquiries. Compare each ad’s message with its landing page."
+    reasoning = break_even(text) or reasoning
+    if not scale_only(text):
+        return (decision + " " if ctr else "") + reasoning
+    return f"{decision} {reasoning} Increase spend gradually only when that margin holds across several sales."
+
+
 def answer_live(turn, tid, user, text):
     """True when the turn was answered here: a live-numbers question with an account that isn't connected, or a false premise."""
     if getattr(turn, "att_kinds", None): return False
     from . import scenario_math   # v5 P0-3: "if I spend $6,000 at $40 CPL..." is a sum on the member's own numbers, not a claim about an account
     if scenario_math.is_hypothetical(text): return False
+    if supplied_task(text):
+        return False
+    advice = stated_strategy(text) if scale_only(text) else ""
+    if advice:
+        turn.say(advice)
+        return True
     need = live_sources(text)
     topic = earlier_topic(text); fig = asserted_metric(text)
     if fig and "meta_ads" not in need and _MINE.search(text or ""): need = ["meta_ads"] + need   # "why did my campaign hit a 6.4x ROAS": the figure needs a real account behind it

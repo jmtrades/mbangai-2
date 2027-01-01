@@ -42,6 +42,10 @@ def profile(user=None):
 
 def business_name(user=None):
     """The workspace's own business name (profile, then the Get started answers), or ''. Never taken from a request or a lead."""
+    from . import member_context
+    if cid := member_context.FOR_CLIENT.get():
+        try: return member_context._client(user, cid)["name"] or "Your business"
+        except (LookupError, PermissionError): return "Your business"
     n = str(profile(user).get("business_name") or "").strip()
     if not n:
         try:
