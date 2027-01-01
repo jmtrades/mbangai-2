@@ -3380,7 +3380,7 @@ def _render_ad_set(turn, sid, did, user, confirmed=False, stills=None, *, chat=F
             total = 0.0 if (on_hf and not pro_hf) else _render_credits() * (len(picks) + (1 if vid else 0))
         if not confirmed and total:
             from . import cost_confirm, paused_builds
-            if cost_confirm.confirm_ad_set(total, len(picks) + bool(vid), chat=chat or bool(getattr(turn, "raw_text", "")), stills=bool(stills)):
+            if cost_confirm.confirm_ad_set(total, len(picks) + bool(vid), chat=chat or isinstance(turn, Turn) or bool(getattr(turn, "raw_text", "")), stills=bool(stills)):
                 row = paused_builds.request_confirm("ad_set_render", user, {"did": did, **({"stills":{**stills, "count":len(picks)}} if stills else {})}, thread_id=getattr(turn, "tid", None), need=total)
                 if row.get("status") == "awaiting_confirm": turn.emit(paused_builds.card(row))
                 turn.step(sid, label=f"Ad set ready to render: about {total:g} credits", status="done",
@@ -5056,7 +5056,7 @@ def launch_creatives_net(turn, user, calls, results):
         try:
             from . import creative_requests
             spec = creative_requests.static_spec(c.get("request") or getattr(turn, "user_text", ""))
-            n = _render_ad_set(turn, "lc1", str(did or ""), user, chat=True, **({"stills":spec} if spec else {}))
+            n = _render_ad_set(turn, "lc1", str(did or ""), user, **({"stills":spec} if spec else {}))
             r["rendered"] = n if not isinstance(n, dict) else 0
             return n if isinstance(n, int) else 0
         except Stopped: raise
@@ -5500,7 +5500,10 @@ def _run_turn(tid, mid, user, text):
             if scoped.spoken_loom(text):
                 scoped.answer(turn, "spoken video script", user)
                 return turn.finish()
-            if re.search(r"(?i)\bcold[- ]call(?:ing)?\b", text) and re.search(r"(?i)\b(?:script|opener|objections?)\b", text) and re.search(r"(?i)\b(?:write|draft|create|give me|craft)\b", text):
+            if (re.search(r"(?i)\bcold[- ]call(?:ing)?\b", text)
+                    and re.search(r"(?i)\b(?:script|opener|objections?)\b", text)
+                    and re.search(r"(?i)\b(?:write|draft|create|give me|craft)\b", text)
+                    and (llm.available() or llm._proxied())):
                 scoped.answer(turn, "inline copy", user)
                 return turn.finish()
             metric_task = _th.metric_task(text)

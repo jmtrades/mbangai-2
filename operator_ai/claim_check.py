@@ -177,11 +177,15 @@ _UNSUPPORTED_RESULT = re.compile(
     r"(?:additional|more|extra|new)\s+(?:(?:new|qualified|paying|high.quality)\s+)*(?:patients|referrals|appointments|leads|bookings|customers|clients)\b)", re.I)
 
 
+_DENIED = re.compile(r"\b(?:no (?:record|evidence|proof) of|cannot verify|can't confirm)\s+(?:an? |the )?$", re.I)
+
+
 def _claim(n, ctx):
     """The slot a claim sentence becomes, or None. n has its existing slots removed."""
-    unsupported = _UNSUPPORTED_RESULT.search(n)
-    if unsupported and not _told(n, ctx["told"]) and not _ADVICE.search(n[:unsupported.start()]):
-        return RESULT
+    for unsupported in _UNSUPPORTED_RESULT.finditer(n):
+        prefix = n[:unsupported.start()]
+        if not (_DENIED.search(prefix) or _ADVICE.search(prefix) or _told(n, ctx["told"])):
+            return RESULT
     if ROI_PROMISE.search(n) and not _ADVICE.search(n[:ROI_PROMISE.search(n).start()]):
         return GUARANTEE
     if RESULT_DEADLINE.search(n) and not _ADVICE.search(n) and not _told(n, ctx["told"]):
@@ -194,7 +198,7 @@ def _claim(n, ctx):
         # to that match so a later, unsupported result is still blocked.
         for result in _WORD_RESULT.finditer(n):
             if measured_ratio(result[0], ctx["told"]): continue
-            if re.search(r"(?i)\b(?:no (?:record|evidence|proof) of|cannot verify|can't confirm)\s+(?:an? |the )?$", n[:result.start()]):
+            if _DENIED.search(n[:result.start()]):
                 continue
             if not re.match(r"(?i)^\s*(?:avoid|never|do not|don't)\s+(?:claim|promise|say|write|invent)\b",n):
                 return RESULT

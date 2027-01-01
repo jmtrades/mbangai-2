@@ -191,12 +191,13 @@ const TIME_KEYS = /^(created|updated|at|ts|.*_ts|decided|finished|started)$/;
 export const plain = (s: string) => (/^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/.test(s) ? s.replace(/_/g, " ") : /^(?:BLOCKED|REFUSED|PENDING|READY|DONE|DRAFT|FAILED|QUEUED|APPROVED|REJECTED)$/.test(s) ? s.toLowerCase() : s);
 /** A value the member chose or has to type back (a key, an id, a name, a link) is always shown exactly as stored. */
 const AS_STORED = /^(?:client|id|key|magnet|slug|ref|code|token|workflow|wf|name|title|url|link|email|recipient|keyword|location)$|_(?:id|key|ref|code|url)$/;
+const isReportValue = (v: unknown): v is string => typeof v === "string" && /(?:month_to_date|rolling_90d|day)\.|\brecord in |\bcl_/i.test(v);
 function Leaf({ k, v }: { k?: string; v: unknown }) {
   if (v === null || v === undefined) return <span className="text-muted-foreground">not recorded</span>;
   if (typeof v === "boolean") return <span>{v ? "yes" : "no"}</span>;
   if (typeof v === "number") return <span className="tabular-nums">{k && TIME_KEYS.test(k) && v > 1e9 ? when(v) : v.toLocaleString("en-GB")}</span>;
   if (typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v) && Number.isFinite(Date.parse(v))) return <span>{new Date(v).toLocaleString("en-GB")}</span>;
-  if (typeof v === "string" && /month_to_date\.|rolling_90d\.| record in |\bcl_/.test(v)) return <span>{metricWords(v)}</span>;
+  if (isReportValue(v)) return <span>{metricWords(v)}</span>;
   const s = k && AS_STORED.test(k) ? String(v) : plain(String(v));
   return <span className={cn("[overflow-wrap:anywhere]", s.length > 90 && "block whitespace-pre-wrap")}>{s}</span>;
 }
@@ -204,7 +205,7 @@ export function Tree({ v, depth = 0 }: { v: unknown; depth?: number }) {
   if (!isObj(v) && !Array.isArray(v)) return <Leaf v={v} />;
   if (Array.isArray(v)) {
     if (!v.length) return <span className="text-muted-foreground">none</span>;
-    if (v.every((x) => !isObj(x) && !Array.isArray(x))) return <span className="[overflow-wrap:anywhere]">{v.map((x) => (x === null ? "not recorded" : metricWords(plain(String(x))))).join(", ")}</span>;
+    if (v.every((x) => !isObj(x) && !Array.isArray(x))) return <span className="[overflow-wrap:anywhere]">{v.map((x) => (x === null ? "not recorded" : isReportValue(x) ? metricWords(x) : plain(String(x)))).join(", ")}</span>;
     if (depth > 4) return <span className="text-muted-foreground">{v.length} items</span>;
     return (
       <ol className="grid gap-2">

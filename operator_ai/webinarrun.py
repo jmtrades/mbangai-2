@@ -398,6 +398,12 @@ def parse_free(text):
         elif V.is_cal(u): out["booking"] = u
     pm = V.pick_price(t)   # F-142: not '£20k' from the offer name, not the audience's '£5k a month'
     if pm: out["price"] = V._norm_price(pm)
+    # A labelled offer ends the audience/topic clause. Keep the offer separate
+    # so its field label never becomes part of the public headline.
+    label = re.search(r"\s+(?:for\s+)?(?:my|our|the)\s+offer\s*:\s*([^;\n.!?]+)", t, re.I)
+    if label:
+        out["offer"] = label.group(1).strip()
+        t = t[:label.start()] + t[label.end():]
     m = (re.search(r"\b(?:people|they|you|attendees|everyone)(?:'ll| will)?\s+learn\s+(?:how\s+)?([a-z£$€0-9][^.\n]{8,140}?)(?:[.\n]|$)", t, re.I)   # F-142: 'People will learn how to get from £5k to £20k months'
          or re.search(r"\b(?:on|about|teaching|showing|covering)\s+(?:how\s+)?([a-z][^.\n]{8,140}?)(?:\s+(?:on|next|this|at)\s+(?:mon|tue|wed|thu|fri|sat|sun|tomorrow|\d)|[.\n]|$)", t, re.I))
     if m: out["topic"] = re.sub(r"^to\s+", "", m.group(1).strip())

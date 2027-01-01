@@ -175,7 +175,9 @@ def test_stage_and_workspace_controls():
     for name in ("Diagnostic", "WebinarOps"):
         source = (WEB / "views" / (name + ".tsx")).read_text()
         assert "<ClientScope" in source and "key={scope.client}" in source and "encodeURIComponent(client)" in source
-    assert 'mbang_ai: "MBang AI"' in (WEB / "lib/format.ts").read_text()
+    brand = (WEB / "lib/brand.ts").read_text()
+    assert 'PRODUCT_BRAND = "MBang AI"' in brand and "mbang_ai: PRODUCT_BRAND" in brand
+    assert "...PRODUCT_AGENT," in (WEB / "lib/format.ts").read_text()
     assert 'last?.kind !== "ordered"' in (WEB / "components/agent.tsx").read_text()
     assert "metricWords(asText(x))" in (WEB / "components/OpsKit.tsx").read_text()
 
@@ -220,3 +222,11 @@ def test_selected_client_prefills(demo, monkeypatch):
     assert demo.get("/api/diagnostic/prefill?client=cl_missing").status_code == 404
     assert demo.get("/api/prefill/webinar_ops", params={"client": cid}).json()["fields"]["title"] == "DEMO Hill webinar"
     assert demo.get("/api/prefill/webinar_ops?client=cl_missing").status_code == 404
+
+
+def test_webinar_offer_label_stays_out_of_public_topic():
+    from operator_ai import webinarrun
+    fields = webinarrun.parse_free("Run a webinar on improving invoicing for shop owners for our offer: Monthly accounts")
+    assert fields["offer"] == "Monthly accounts"
+    assert fields["who"] == "shop owners"
+    assert "offer:" not in fields["topic"]

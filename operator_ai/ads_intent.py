@@ -13,6 +13,7 @@ REVIEW = re.compile(
 # launch-on-Meta and research-first phrasing stay with those tools; this hook is for a finished ad pack only
 DEFER = re.compile(
     r"\band run them\b|\blaunch (?:them|these|it|the ads)\b"
+    r"|\blaunch\b[^.!?\n]*\b(?:funnel|webinar|landing page|site|website)\b"
     r"|\bbased on (?:what(?:'s| is) (?:working|winning)|winners|winning ads)\b"
     r"|\breplicat\w*\b",
     re.I,
@@ -21,7 +22,8 @@ DEFER = re.compile(
 # "make a 15s video ad from this script" is the video render (both have their own tools and quotes), so they never start the ads builder
 OTHER_FORM = re.compile(r"\bvideos?\b|\bscripts?\b|\breels?\b|\bugc\b", re.I)
 WANT = re.compile(
-    r"\b(?:make|create|build|design|generate|write|produce|launch)\b.{0,60}\b(?:an?\s+)?(?:ad|ads|ad set|ad sets|ad creatives?|ad images?|facebook ads?|meta ads?|image ads?)\b",
+    r"\b(?:make|create|build|design|generate|write|produce)\b.{0,60}\b(?:an?\s+)?(?:ad|ads|ad set|ad sets|ad creatives?|ad images?|facebook ads?|meta ads?|image ads?)\b"
+    r"|\blaunch\s+(?:(?:an?|new|fresh|some|\d+)\s+)*ad creatives?\b",
     re.I,
 )
 
