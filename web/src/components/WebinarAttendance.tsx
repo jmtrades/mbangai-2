@@ -101,7 +101,7 @@ export function WebinarAttendance({ client = "" }: { client?: string }) {
   const [ws, setWs] = React.useState<W[] | null>(null); const [err, setErr] = React.useState("");
   const load = React.useCallback(() => {
     api<{ webinars: W[] }>("/api/webinar/ops/attendance?client=" + encodeURIComponent(client)).then((r) => { setWs(r.webinars); setErr(""); }, (x) => { setWs([]); setErr(errText(x)); });
-  }, []);
+  }, [client]);
   React.useEffect(() => {
     load();
     const t = window.setInterval(load, 30000);   // live rooms ping every 15 s; refresh the counts while the page is open

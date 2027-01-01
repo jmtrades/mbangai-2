@@ -184,7 +184,10 @@ def _claim(n, ctx):
     """The slot a claim sentence becomes, or None. n has its existing slots removed."""
     for unsupported in _UNSUPPORTED_RESULT.finditer(n):
         prefix = n[:unsupported.start()]
-        if not (_DENIED.search(prefix) or _ADVICE.search(prefix) or _told(n, ctx["told"])):
+        # A gap to target ("you still need N more clients") is not a promised result.
+        target = re.search(r"\b(?:needs?|require[sd]?|aim(?:ing)? for|target(?:ing)?|short of)\s+(?:another |at least )?$", prefix, re.I)
+        supplied = _norm(unsupported[0]).casefold() in _norm(ctx["told"]).casefold()
+        if not (target or _DENIED.search(prefix) or _ADVICE.search(prefix) or supplied):
             return RESULT
     if ROI_PROMISE.search(n) and not _ADVICE.search(n[:ROI_PROMISE.search(n).start()]):
         return GUARANTEE
