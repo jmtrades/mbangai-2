@@ -170,33 +170,34 @@ export function ResultBanners({ r }: { r: unknown }) {
       {bl && (
         <div role="alert" data-testid="ops-blocked" className="mb-3 border-l-2 border-warn bg-[color-mix(in_oklab,var(--warn)_8%,transparent)] px-4 py-3 text-[13.5px]">
           <p className="font-medium text-warn first-letter:uppercase">{bl.label}</p>
-          {bl.reasons.length ? <ul className="mt-1 grid gap-0.5">{bl.reasons.map((x, i) => <li key={i} className="[overflow-wrap:anywhere]">{x}</li>)}</ul> : <p className="mt-0.5 text-muted-foreground">The server gave no further reason.</p>}
+          {bl.reasons.length ? <ul className="mt-1 grid gap-0.5">{bl.reasons.map((x, i) => <li key={i} className="[overflow-wrap:anywhere]">{metricWords(x)}</li>)}</ul> : <p className="mt-0.5 text-muted-foreground">The server gave no further reason.</p>}
         </div>)}
       {unknowns.length > 0 && (
         <div role="note" className="mb-3 border-l-2 border-rule px-4 py-2 text-[13px]">
           <p className="font-medium">Not known yet</p>
-          <ul className="mt-1 grid gap-0.5 text-muted-foreground">{unknowns.slice(0, 30).map((x, i) => <li key={i} className="[overflow-wrap:anywhere]">{asText(x)}</li>)}</ul>
+          <ul className="mt-1 grid gap-0.5 text-muted-foreground">{unknowns.slice(0, 30).map((x, i) => <li key={i} className="[overflow-wrap:anywhere]">{metricWords(asText(x))}</li>)}</ul>
         </div>)}
     </>
   );
 }
 
 /* ------------------------------------------------------------------ readable result tree */
-const HIDE = new Set(["tenant", "tenant_key"]);
-const metricWords = (v: string) => v.replace(/month_to_date\./g, "Month-to-date ").replace(/rolling_90d\./g, "90-day ").replace(/\bno (\w+) record in day\b/g, "No $1 recorded today").replace(/_/g, " ");
+const HIDE = new Set(["tenant", "tenant_key", "client_id"]);
+export const metricWords = (v: string) => /https?:\/\/|\/(?:s|api)\//.test(v) ? v : v.replace(/\bcl_[\w-]+/g, "Client").replace(/\bno (\w+) record in (\w+)/gi, (_, metric, period) => "No " + metric + " recorded " + (({day: "today", month_to_date: "for this month", rolling_90d: "in the last 90 days"} as Record<string,string>)[period] || "for " + period)).replace(/month_to_date\./g, "Month-to-date ").replace(/rolling_90d\./g, "90-day ").replace(/\bday\./g, "Daily ").replace(/_/g, " ");
 const human = (k: string) => metricWords(k.replace(/^sop$/i, "process_steps").replace(/_ts$/, " date")).replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 const TIME_KEYS = /^(created|updated|at|ts|.*_ts|decided|finished|started)$/;
 /** QA audit D9: a stored value that is an internal word ("quick_resource", "needs_human", "BLOCKED") is shown in plain words.
  *  Only a bare identifier is changed; a sentence, a link, an email or a name passes through untouched. */
 export const plain = (s: string) => (/^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/.test(s) ? s.replace(/_/g, " ") : /^(?:BLOCKED|REFUSED|PENDING|READY|DONE|DRAFT|FAILED|QUEUED|APPROVED|REJECTED)$/.test(s) ? s.toLowerCase() : s);
 /** A value the member chose or has to type back (a key, an id, a name, a link) is always shown exactly as stored. */
-const AS_STORED = /^(?:id|key|magnet|slug|ref|code|token|workflow|wf|name|title|url|link|email|recipient|keyword|location)$|_(?:id|key|ref|code|url)$/;
+const AS_STORED = /^(?:client|id|key|magnet|slug|ref|code|token|workflow|wf|name|title|url|link|email|recipient|keyword|location)$|_(?:id|key|ref|code|url)$/;
+const isReportValue = (v: unknown): v is string => typeof v === "string" && /(?:month_to_date|rolling_90d|day)\.|\brecord in |\bcl_/i.test(v);
 function Leaf({ k, v }: { k?: string; v: unknown }) {
   if (v === null || v === undefined) return <span className="text-muted-foreground">not recorded</span>;
   if (typeof v === "boolean") return <span>{v ? "yes" : "no"}</span>;
   if (typeof v === "number") return <span className="tabular-nums">{k && TIME_KEYS.test(k) && v > 1e9 ? when(v) : v.toLocaleString("en-GB")}</span>;
   if (typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v) && Number.isFinite(Date.parse(v))) return <span>{new Date(v).toLocaleString("en-GB")}</span>;
-  if (typeof v === "string" && /month_to_date\.|rolling_90d\.| record in day/.test(v)) return <span>{metricWords(v)}</span>;
+  if (isReportValue(v)) return <span>{metricWords(v)}</span>;
   const s = k && AS_STORED.test(k) ? String(v) : plain(String(v));
   return <span className={cn("[overflow-wrap:anywhere]", s.length > 90 && "block whitespace-pre-wrap")}>{s}</span>;
 }
@@ -204,7 +205,7 @@ export function Tree({ v, depth = 0 }: { v: unknown; depth?: number }) {
   if (!isObj(v) && !Array.isArray(v)) return <Leaf v={v} />;
   if (Array.isArray(v)) {
     if (!v.length) return <span className="text-muted-foreground">none</span>;
-    if (v.every((x) => !isObj(x) && !Array.isArray(x))) return <span className="[overflow-wrap:anywhere]">{v.map((x) => (x === null ? "not recorded" : plain(String(x)))).join(", ")}</span>;
+    if (v.every((x) => !isObj(x) && !Array.isArray(x))) return <span className="[overflow-wrap:anywhere]">{v.map((x) => (x === null ? "not recorded" : isReportValue(x) ? metricWords(x) : plain(String(x)))).join(", ")}</span>;
     if (depth > 4) return <span className="text-muted-foreground">{v.length} items</span>;
     return (
       <ol className="grid gap-2">

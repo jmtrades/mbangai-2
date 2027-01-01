@@ -36,7 +36,7 @@ def purpose(text):
     # evidence for the reviewer, not a request to start or cancel a task.
     t = re.sub(r"(?im)^((?:please\s+)?(?:review|critique|score|audit)\s+(?:my|this|the)\s+[^:\n]{0,55}\bad(?: copy)?):[^\n]*",r"\1",t)
     from . import write_ask
-    if write_ask.short_ask(t):
+    if write_ask.short_ask(t) and not re.search(r"(?i)\bhooks\b", t):
         # The direct writer enforces the native count and noun before generic hooks.
         return ""
     if _EDIT_EMAIL.search(t) and re.search(r"\b(?:save|sequence|deliverable)\b", t, re.I):
@@ -84,13 +84,13 @@ def purpose(text):
         if has(r"\b(?:vsl|video sales letter)\b") and has(r"\boutline\b"):
             return "timed outline"
     m = has(
-        r"\b(\d{1,3})\s+(?:(?:short|punchy|strong|different|scroll.stopping|ad|video|meta|instagram|tiktok)\s+){0,4}(?:hooks|headlines)\b"
+        r"\b(\d{1,3})\s+(?:(?:short|new|fresh|punchy|strong|different|scroll.stopping|ad|video|meta|instagram|tiktok)\s+){0,4}(?:hooks|headlines)\b"
     )
     if (
         m
         and 0 < int(m[1]) <= 10
         and not has(
-            r"\b(?:research|render|cut|angles|variants|film|test|ad set|ad images?)\b"
+            r"\b(?:research|render|cut|angles|variants|film|ad set|ad images?)\b"
         )
     ) or has(r"^@hook writer\b"):
         return "hooks"
@@ -152,10 +152,39 @@ def _no_new_promises(reply, raw, data=""):
     return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
 
 
+def _script_sections(reply, counts):
+    """Keep multi-line responses together, including on the final guard pass."""
+    label, n = counts[-1]
+    objections = label == "Objection response"
+    noun = r"objection(?: response)?" if objections else r"(?:follow[- ]up )?email"
+    clean = re.sub(r"(?im)^[#* ]*(?:objection responses|objections|follow[- ]up emails)[* :]*$", "", reply)
+    parts = re.split(r"(?im)^[ \t#*]*(?:(?:" + noun + r")\s*#?\d+[:.)— -]*|\d+[.)]\s*(?:" + noun + r"[: ]+)?)\**[ \t]*", clean)
+    intro = re.sub(r"(?i)^[#* ]*(?:opener|opening)\b[* :]*", "", parts[0].strip()).strip()
+    items = [s.strip() for s in parts[1:] if s.strip()]
+    if not items and len(counts) == 1:
+        return reply
+    if objections:
+        for response in (
+            '“I need to think about it.” — Of course. What would you like to be clearer on before you decide?',
+            '“Send me an email.” — Happy to. What should I focus on to make it useful?',
+            '“Now isn’t a good time.” — I understand. Would you prefer a call later or a short summary?',
+            '“We already have someone.” — That makes sense. Is there anything you wish worked better?',
+            '“It’s too expensive.” — Which part of the cost concerns you most?',
+        ):
+            if len(items) >= n:
+                break
+            if response.split(".”")[0][1:].lower() not in clean.lower():
+                items.append(response)
+    body = "\n".join(f"{i}. {s}" for i, s in enumerate(items[:n], 1))
+    return (("**Opener**\n" + intro + "\n\n") if intro and len(counts) > 1 else "") + f"**{label}s**\n" + body
+
+
 def complete_sections(reply, counts):
     """Keep sections independent. Unlabelled drafts follow the requested order."""
     if not counts:
         return reply
+    if counts[-1][0] in {"Objection response", "Follow-up email"}:
+        return _script_sections(reply, counts)
     buckets = [[] for _ in counts]
     titles = [label + ("s" if count > 1 else "") for label, count in counts]
     headings = []
@@ -338,6 +367,14 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
     if purpose == "spoken video script":
         system += ("\nWrite only words spoken in the requested video, timed to its length. Never offer to send a video. "
                    "Use an observation, a concrete walkthrough and a next step. No invented experience or prospect metrics.")
+    if purpose in {"hooks", "inline copy", "spoken video script"}:
+        system += ("\nDiagnostic metrics are private context only. Never use them as public proof or confuse cost per lead "
+                   "with cost per click. Open directly without inventing a speaker name. No unsupported numbers, capacity, "
+                   "volume or percentage improvements. Do not claim exact timing.")
+        duration = re.search(r"(?i)\b(\d+)[ -]*(?:s|secs?|seconds?)\b", raw)
+        if duration:
+            seconds = int(duration[1])
+            system += f"\nAim for {round(seconds * 2.2 / 5) * 5}–{round(seconds * 2.5 / 5 + .01) * 5} spoken words in the timed part alone."
     counts = job_noun.counted_pieces(raw) if purpose == "inline copy" else []
     if counts:
         system += "\nUse each requested label as a section heading, then one line per item, in this order: " + ", ".join(f"{n} {label}" for label,n in counts)
@@ -346,6 +383,9 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
         system += "\nReturn only the requested number of hooks, one per line, numbered from 1."
     if wanted:
         system += "\nREQUESTED PAGES holds the slides or pages the member named, from their file. Say what is on each one, one line per number, starting with its number. Never skip one."
+    if purpose == "attachment" and facts:
+        system += ("\nUse the verified totals and explicitly flag spend with no revenue. If a creative is attached, "
+                   "connect one visible detail to a testable change. Never invent an observation or a cause.")
     if purpose == "attachment":
         system += "\nWhen you list fields or items from the file, put each one on its own line as a markdown list. Never run two items together."
     if purpose == "sequence draft":
@@ -385,10 +425,15 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
             reply = guardrails.redact_deceptive(reply)[0]
         if purpose == "spoken video script":
             reply = spoken_copy(reply)
+        if purpose in {"hooks", "inline copy", "spoken video script"}:
+            from . import claim_check
+            reply = claim_check.public_copy(reply, raw, context["earlier"], hooks=purpose == "hooks")
         if purpose == "hooks":
-            from . import claim_check, write_ask
-            reply = claim_check.generated(reply, [raw, context["earlier"]])
-            count = write_ask.asked_count(raw)
+            from . import write_ask
+            count = write_ask.short_ask(raw)
+            number = re.search(r"(?i)\b(\d+)\s+(?:[\w-]+ ){0,4}(hooks|headlines)\b", raw)
+            if number:
+                count = int(number[1]), number[2], "hook"
             if count:
                 reply = write_ask.only_pieces(reply, raw, order=count)
         if purpose == "direct messages" and re.search(r"(?im)^\W*subject\s*:", reply):
@@ -431,6 +476,8 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
                     )
                 )
                 reply = (shown + "\n\n" + reply.strip()).strip()
+        if facts and purpose == "attachment":
+            reply = display_campaigns(reply)
         if purpose in ("sequence draft","sequence edit"):
             from . import mbang
             reply = agent.drop_story_placeholders(agent.safe(reply))
@@ -484,6 +531,12 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
         )
 
 
+def display_campaigns(text):
+    """Keep identifiers intact for reconciliation, present the labels as words."""
+    return re.sub(r"https?://\S+|/(?:s|api)/\S+|(?<![\w/])(?:[A-Za-z0-9]+_)+[A-Za-z0-9]+(?![\w/])",
+                  lambda m: m[0] if "/" in m[0] else m[0].replace("_", " "), text)
+
+
 def csv_facts(turn, user):
     from . import uploads
 
@@ -499,7 +552,7 @@ def csv_facts(turn, user):
             if report == _CSV_UNSAFE:
                 return report
             if report:
-                out.append(report)
+                out.append(display_campaigns(report))
                 if "| Campaign |" in report:
                     turn.__dict__.setdefault("_ranked_sheets", []).append(data.get("text", ""))
     return "\n".join(out)
@@ -627,3 +680,31 @@ def csv_report(text, *, invalid="", rank_reconciled=False):
         return result + ("\n" + ranking if ranking else "")
     except (KeyError, InvalidOperation, ValueError, AttributeError, csv.Error):
         return invalid
+
+
+def retention_message(text):
+    """Calculate only comparable amounts explicitly stated in a client check-in request."""
+    from decimal import Decimal
+    if not (re.search(r"(?i)\b(?:whatsapp|text message|sms|message)\b", text)
+            and re.search(r"(?i)\b(?:client|retention|retain\w*)\b", text)
+            and re.search(r"(?i)\b(?:write|draft|craft|compose|send|say)\b", text)):
+        return ""
+    money = r"([£$€]|AUD|CAD|USD|GBP|EUR)\s*(\d[\d,]*(?:\.\d+)?)(k\b)?"
+    spend = re.search(r"(?i)\b(?:spent|spend|costs?)\s*(?:(?:of|is|was|:)\s*)?" + money, text)
+    sales = re.search(r"(?i)\b(?:(\d+|one|a)\s+(?:deals?|sales?|clients?)\s+(?:at|worth|for)|(?:revenue|generated|collected|made)\s*(?:of|is|was|:)?)\s*" + money, text)
+    if not spend or not sales or spend[1].upper() != sales[2].upper():
+        return ""
+    def amount(m):
+        return Decimal(m.groups()[-2].replace(",", "")) * (1000 if m.groups()[-1] else 1)
+    def fmt(x):
+        return spend[1].upper() + ("" if len(spend[1]) == 1 else " ") + f"{x:,.2f}".removesuffix(".00")
+    cost = amount(spend)
+    if not cost:
+        return ""
+    revenue = amount(sales) * (int(sales[1]) if (sales[1] or "").isdigit() else 1)
+    delta = revenue - cost
+    return (f"I understand why you’re concerned. So far, {fmt(cost)} in ad spend has brought in "
+            f"{fmt(revenue)} in sales. ROAS is {revenue / cost:.2f}x. That puts us {fmt(abs(delta))} "
+            f"{'above' if delta >= 0 else 'below'} ad spend, before other costs. "
+            "Let’s review the open enquiries together and see where people drop off before we change the budget. "
+            "Would a quick check-in work for you?")

@@ -255,7 +255,15 @@ def redact_deceptive(text, note_if_empty=False):
         s = m.group(0); t = teaches_tactic(s)
         if not t: return s
         hits.append(t); return ""
-    out = SENT.sub(fix, text or "")
+    def redact_line(line):
+        # A quoted line or a numbered hook is one unit. Don't keep a punchline
+        # when its opening sentence has been removed.
+        before = len(hits)
+        cleaned = SENT.sub(fix, line)
+        if len(hits) > before and re.match(r'^\s*(?:\d+[.)]\s+|[-*•]\s+|[“"])', line):
+            return ""
+        return cleaned
+    out = "\n".join(redact_line(line) for line in (text or "").split("\n"))
     if hits:
         out = re.sub(r"[ \t]{2,}", " ", out); out = re.sub(r"\n{3,}", "\n\n", out).strip()
         if not re.search(r"\w", out): out = REDACT_ALL_NOTE if note_if_empty else ""
@@ -353,7 +361,24 @@ def subject_flags(meta, subject, body):
             out.append({"group": "deception", "rule": T_SUBJECT, "match": m.group(0)[:80], "at": m.start()}); break
     return out
 
+def ad_review_text(body, price):
+    """Mask only the verified offer price for the ad money check. Never mask earnings."""
+    if not price:
+        return body
+    expected = re.sub(r"[,\s]", "", str(price))
+    def check_price(m):
+        if re.sub(r"[,\s]", "", m[0]) != expected:
+            return m[0]
+        line = body[body.rfind("\n", 0, m.start()) + 1:].split("\n", 1)[0]
+        if re.search(r"(?i)\b(?:earn\w*|mak\w*|income|return\w*|profit\w*|revenue|generat\w*|guarantee\w*|sav\w*|gain\w*|extra|paid|payback|worth)\b", line):
+            return m[0]
+        return "the stated amount" + (" " if m[0].endswith(" ") else "")
+    return MONEY.sub(check_price, body)
+
+
 def _check_item(meta, subject, body):
+    if meta.get("studio") == "ads" and not meta.get("opener"):
+        body = ad_review_text(body, meta.get("offer_price"))
     if meta.get("opener"):
         g = check(body, prospect=True, opener=True); g2 = check(subject, prospect=True)
         return {**g, "flags": g["flags"] + g2["flags"], "review": g["review"] + g2["review"], "blocked": g["blocked"] or g2["blocked"]}

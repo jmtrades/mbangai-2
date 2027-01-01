@@ -126,7 +126,7 @@ def parse_attendees(csv_text):
 
 @_mm.applies(kind='webinar', text=0)
 def run(w, _started=None):
-    real = _real()
+    real = bool(w.get("for_client")) or _real()
     r = Run("webinar_ops", f"Webinar Ops: {w.get('title') or ('Your webinar' if real else 'DEMO webinar')}", w)
     if _started: _started(r.id)
     r.plan(["Forecast registrations and show-up (3 scenarios)", "Prepare the webinar playbook (run-of-show, reminders, chat, offer, replay)",
@@ -160,7 +160,7 @@ def run(w, _started=None):
     if w.get("instructions"): custom += f"MEMBER INSTRUCTIONS (follow these exactly, within the rules): {scrub(str(w['instructions']))[:800]}\n"
     if w.get("mode") == "scratch": custom += "MODE: write a fully custom pack from scratch for this webinar and these instructions; background notes is background only.\n"
     elif w.get("mode") == "method": custom += "Apply the review framework without mentioning internal material.\n"
-    wq = {k: v for k, v in w.items() if k not in ("attendees_csv", "instructions", "revise_run", "mode")}
+    wq = {k: v for k, v in w.items() if k not in ("for_client", "attendees_csv", "instructions", "revise_run", "mode")}
     try:
         out, _ = r.tool("llm.draft_webinar_pack", {}, lambda: _chat(tools.persona("copy") + (
             "\nYou are the Webinar Ops agent. Use background notes [E#] as the method (EXTERNAL [X#] only as labelled external best practice). "
@@ -196,7 +196,7 @@ def run(w, _started=None):
                 ids.append(db.enqueue(r.id, "webinar_ops", seq.replace("_", " "), (m.get("channel") if isinstance(m, dict) else None) or "email", "registrants" if real else "DEMO registrants", f"{seq.split('_')[0]}: {m.get('when','') if isinstance(m, dict) else ''}", body, {"when": m.get("when") if isinstance(m, dict) else None}, not real))
         return [q for q in ids if q]   # c87 E-15
     qids = r.tool("queue_sequences", {}, queue, plan_idx=3)
-    slug, room = room_attendees(w.get("slug")) if real else (None, [])
+    slug, room = room_attendees(w.get("slug")) if real and not w.get("for_client") else (None, [])
     src = room if room else (parse_attendees(w.get("attendees_csv")) if real else demo_attendees())
     where = (f"{len(src)} from your hosted webinar room" if room else f"{len(src)} from your export") if real else "DEMO x40"
     att = r.tool("score_attendee_heat", {"attendees": where}, lambda: sorted([{**a, "heat": heat(a, int(w.get("length_min", 90)))} for a in src], key=lambda a: -a["heat"]), plan_idx=4,
@@ -219,7 +219,7 @@ def run(w, _started=None):
         else:
             hand = r.tool("handoff_to_sales", {"min_heat": 35}, lambda: [{"contact": None, "name": a["name"], "heat": a["heat"]} for a in att if a["heat"] >= 35][:15], plan_idx=5,
                           summarize=lambda x: f"{len(x)} warm/hot attendees listed from your export (not linked to leads)")
-        return r.finish({"forecast": fc, "pack": pack, "ai": not ai_note, "ai_note": ai_note, "queued": qids, "attendees": att[:20], "handoff": hand, "evidence": ev, "external": ext,
+        return r.finish({"for_client": w.get("for_client"), "forecast": fc, "pack": pack, "ai": not ai_note, "ai_note": ai_note, "queued": qids, "attendees": att[:20], "handoff": hand, "evidence": ev, "external": ext,
                          "attendance_source": "hosted webinar room" if room else ("your export" if att else None), "webinar": slug,
                          "attendee_note": None if att else "No attendance yet: host the webinar in the app and attendance is read from the room automatically after it runs.",
                          "crm_note": "Hand-off written to your Leads." if room else "Connect your CRM to hand off attendees.", "ads_note": f"Ad costs {connections.needs('meta_ads')}"})

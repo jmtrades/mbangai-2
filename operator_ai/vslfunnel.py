@@ -25,6 +25,7 @@ normaliser (operator_ai.agents.sales), unknowns stored as unknown (lead.qual). f
 VSL, then book) where not watching is never a reason to reject. mobile_a11y(): static 360px / label / focus-order checks. Indexing
 metadata (canonical, description) only on the approved, published watch page; previews and per-applicant pages stay noindex."""
 from __future__ import annotations
+from .profile_fields import clip_words
 from . import plurals as _pl
 from . import member_context   # P9 #13: the one member-context contract
 import csv, datetime as dt, hashlib, io, json, re, secrets, threading, time, zipfile
@@ -190,7 +191,7 @@ def prefill(user, text=""):
         try: d = int(float(p["timeframe_days"])); out["timeframe"] = f"{d // 7} weeks" if d % 7 == 0 and d >= 14 else f"{d} days"
         except Exception: pass
     if p.get("pain"): out["pain"] = _plain(p["pain"], 120)
-    got = parse_free(text)   # anything said in the ask itself ("build my VSL funnel for my £2k course for new coaches")
+    got = parse_free(text, brand=out.get("business_name"))   # anything said in the ask itself ("build my VSL funnel for my £2k course for new coaches")
     out.update({k: v for k, v in got.items() if v})
     return out
 
@@ -262,7 +263,7 @@ def _named_offer(t):
     return out
 
 
-def parse_free(text):
+def parse_free(text, brand=""):
     """Rules extraction from free text (no AI): price, booking link, video link, 'for X', 'not for X', 'not yet'."""
     t = text or ""; out = {}
     for u in re.findall(r"https?://[^\s<>\"')]+", t):
@@ -279,6 +280,9 @@ def parse_free(text):
         if not re.fullmatch(r"share|build|launch|sell|use|publish|make|start|download|send",m[1].strip(),re.I):
             out["who"] = m.group(1).strip()
     out.update(_named_offer(t))
+    from .profile_fields import invalid_audience
+    if invalid_audience(out.get("who"), brand or out.get("business_name")):
+        out.pop("who", None)
     if re.search(r"\bproof\b[^.\n]*\bnot yet\b|\bno (?:proof|results|testimonials)(?: yet)?\b|\bnot yet\b", t, re.I): out["proof_none"] = True
     if re.search(r"\btext[- ]only\b|\bno video\b|\bwithout (?:a )?video\b", t, re.I): out["video"] = "text"
     elif re.search(r"\brecord\b", t, re.I): out["video"] = "record"
@@ -1872,27 +1876,34 @@ def qa_score(m, owner=None):
         if v < pts: fails.append({"n": n, "lost": pts - v, "fix": fix})
     who, res = (c.get("who") or "").lower(), (c.get("result") or "").lower()
     hl = h.lower(); res_words = [w for w in re.findall(r"[a-z]{4,}", res)][:4]
-    chk(1, bool(who) and who[:18] in hl and (not res_words or any(w in hl for w in res_words)), "Put who it's for and the result in the headline: 'We help [who] get [result]'.")
+    from .profile_fields import invalid_audience
+    bad_who = invalid_audience(who, c.get("brand"))
+    if bad_who:
+        hard.append({"rule": "audience", "label": "Use the buyer audience instead of the business name.", "match": who})
+    chk(1, not bad_who and bool(who) and who[:18] in hl and (not res_words or any(w in hl for w in res_words)), "Put who it's for and the result in the headline: 'We help [who] get [result]'.")
     chk(2, not (HYPE.search(h) or re.search(r"\d+\s?(?:-|–|to)\s?\d+", h)) and len(h.split()) <= 26, "Make the headline one specific, believable claim: no ranges or hype words.")
     chk(3, 4 if not c.get("ad_promise") or any(w in hl for w in re.findall(r"[a-z]{5,}", c["ad_promise"].lower())[:6]) else 0, "Use the same promise in the headline as in your ad.")
-    chk(4, len(set(re.findall(r'href="([^"]+)"', render_page(m, "watch", {"utm": {}})) ) - {"#"}) <= 2, "Keep one action on the page: every button goes to the application.")
+    watch = render_page(m, "watch", {"utm": {}})
+    chk(4, len(set(re.findall(r'href="([^"]+)"', watch)) - {"#"}) <= 2, "Keep one action on the page: every button goes to the application.")
     chk(5, 5 if video_state(m)["state"] != "not_recorded" else 3, "Add your video (record it on your phone in the card): it goes straight into the first screen.")
     chk(6, len(sc) == 9 and all(x["say"] for x in sc), "Regenerate the script: it needs all 9 sections in order.")
     chk(7, bool(sc) and bool(who) and (who.split()[0] in sc[0]["say"].lower()), "Open the video by saying exactly who it's for and what the video covers.")
     chk(8, bool(c.get("price")) and not ANCHOR.search(txt), "State your real price on the page and in the offer section, with no 'worth £X' stack.")
-    chk(9, True, "")
+    chk(9, bool(sc and sc[-1].get("time")), "Choose a timed script for this audience.")
     chk(10, True if (c.get("proof") and c.get("proof_confirmed")) else 5, "Add real client results under the headline.")   # a marked placeholder still passes (SPEC 6 #10)
     chk(11, bool(c.get("cta")), "Add a clear button label that says the next step.")
     chk(12, bool(c.get("for")) and bool(c.get("not_for")), "Add a 'This is for you / not for you' section.")
     chk(13, len(_questions(c)) <= 6, "Cut the application to 6 questions.")
-    chk(14, True, "")
+    chk(14, sees_calendar(c, "Q") and not sees_calendar(c, "H"), "Check the booking route for qualified applicants.")
     chk(15, 8 if video_state(m, "confirm")["state"] != "not_recorded" else 6, "Record your 1–3 minute welcome video for the confirmation page.")
-    chk(16, True, "")
-    chk(17, True, "")
+    from . import reminder_ladder
+    chk(16, {86400, 7200, 600}.issubset(seconds for _, seconds in reminder_ladder.DEFAULT_STEPS),
+        "Check the reminder schedule for confirmed bookings.")
+    chk(17, any(x.get("key") == "contact" for x in _questions(c)), "Collect a way to contact qualified applicants.")
     chk(18, 4 if c.get("pixel") else 3, "Paste your Meta pixel ID so ads can optimise for qualified bookings.")
-    chk(19, True, "")
+    chk(19, 'class="sticky"' in watch and 'name="viewport"' in watch, "Check the mobile layout and action button.")
     chk(20, bool(re.match(r"^#[0-9a-fA-F]{6}$", c.get("accent") or "")), "Pick one accent colour.")
-    score = sum(got.values())
+    score = min(84 if hard else 100, sum(got.values()))
     if hard: grade, can = "blocked", False
     elif score >= 85: grade, can = "ready", True
     elif score >= 70: grade, can = "fix", True
@@ -1962,7 +1973,7 @@ def request_publish(slug, u):
     if not qa["can_publish"]:
         why = "; ".join(h["label"] for h in qa["hard_fails"]) or f"score {qa['score']}/100 is under 70"
         raise HTTPException(400, f"Not ready to go live yet: {why}. Fix the items in the card first.")
-    qid = db.enqueue(None, "vsl_funnel", "funnel-publish", "web", u["username"], f"Put your VSL funnel live: {m['title']}"[:140],
+    qid = db.enqueue(None, "vsl_funnel", "funnel-publish", "web", u["username"], clip_words(f"Put your VSL funnel live: {m['title']}", 140),
                      f"Publishes your funnel on your hosted link. QA score {qa['score']}/100.", meta={"prospect_facing": False, "prior_contact": "your own funnel", "vsl_funnel": slug, "qa": qa["score"]},
                      demo=bool(m.get("demo")))
     item = db.decide(qid, "approved", by=u["username"], note="Approve & go live tapped in the funnel card")

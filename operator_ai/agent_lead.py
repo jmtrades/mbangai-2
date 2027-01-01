@@ -4,6 +4,7 @@
   * 'review my funnel / VSL script / ad: <pasted copy>' goes straight to the reviewer (it used to be caught by 'launch' or 'call review').
   * a message that only tells the agent about the member ('my niche is…, my goal is…') is saved to memory and acknowledged, instead of
     kicking off three builds."""
+from .profile_fields import clip_words
 import re
 from . import db
 
@@ -119,7 +120,7 @@ def t_outreach_to(turn, sid, c, user):
         turn.say(d.get("ask") or "Before I draft this, what do you offer and who is it for? Add it in Business profile and ask again.")
         return
     channel = "email (approval needed)" if "@" in recipient else "dm (approval needed)"
-    qid = db.enqueue(None, "outreach", "opener", channel, recipient, f"First message to {tg.get('name') or recipient}"[:160], body,
+    qid = db.enqueue(None, "outreach", "opener", channel, recipient, clip_words(f"First message to {tg.get('name') or recipient}", 160), body,
                      meta={"prospect_facing": True, "opener": True, "transport": "none until approved", "lead": tg, "member_profile": bool(prof),
                            "lead_id": (lead or {}).get("id"), "ai": bool(d.get("ai")), "template": bool(d.get("template")), "label": d.get("label")}, demo=demo)
     if not qid:   # c87 E-15: nothing left after the claim check

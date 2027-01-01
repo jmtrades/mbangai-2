@@ -1,3 +1,4 @@
+import { ClientScope, useClientScope } from "@/components/ClientScope";
 import { offlineStatus } from "@/lib/scrub";
 import { ov } from "@/lib/brand";
 import * as React from "react";
@@ -13,6 +14,7 @@ import { AiOffNote, EvidenceList, ExternalList, Inline, Md, RunButton, RunLabel,
 type Scen = { registrants: number; show_rate: number; attendees: number; at_offer: number; applications: number };
 type Msg = string | { when?: string; channel?: string; body?: string; text?: string };
 interface WebOut {
+  for_client?: string;
   forecast: Partial<Record<"conservative" | "expected" | "strong", Scen>> & { ask?: string; needs?: string; assumptions?: Record<string, string>; label?: string };
   pack: { run_of_show?: Msg[]; show_up_sequence?: Msg[]; chat_moderation?: Msg[]; offer_moment?: Msg[]; replay_sequence?: Msg[]; close_sequence?: Msg[]; notes?: string };
   queued: number[]; attendees: { name: string; minutes: number; chat_msgs: number; clicked_offer: boolean; applied: boolean; heat: number }[];
@@ -24,16 +26,20 @@ const ROWS: [keyof Scen, string][] = [["registrants", "Registrants"], ["show_rat
 const SECTIONS: [keyof WebOut["pack"], string][] = [["run_of_show", "Run of show"], ["show_up_sequence", "Show-up reminders"], ["chat_moderation", "Chat prompts"], ["offer_moment", "Offer moment"], ["replay_sequence", "Replay sequence"], ["close_sequence", "Close sequence"]];
 const txt = (m: Msg) => (typeof m === "string" ? m : `${m.when ? m.when + (m.channel ? ` (${m.channel})` : "") + ": " : ""}${m.body ?? m.text ?? ""}`);
 
-export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void }) {
-  const latest = useLatestRun<WebOut>("webinar_ops");
-  const pitch = useIsDemo();
+export default function WebinarOps(props: {me: Me; go: (k: string) => void}) {
+  const scope = useClientScope();
+  return <><ClientScope {...scope} /><WebinarOpsPanel key={scope.client} {...props} client={scope.client} /></>;
+}
+function WebinarOpsPanel({ me, client, go }: {me: Me; go: (k: string) => void; client: string}) {
+  const latest = useLatestRun<WebOut>("webinar_ops", r => (r.output?.for_client || "") === client);
+  const pitch = useIsDemo() && !client;
   const touched = React.useRef(new Set<string>());
   const [f, setF] = React.useState<Record<string, string | number>>(Object.fromEntries(FIELDS.map(([k, , v]) => [k, pitch ? v : ""])));
   const [label, setLabel] = React.useState(""); const [csv, setCsv] = React.useState("");
   const [instr, setInstr] = React.useState(""); const [mode, setMode] = React.useState<"method" | "scratch">("method"); const [rev, setRev] = React.useState("");
   React.useEffect(() => {   // real owner: pre-fill from Live (Skool sign-ups, your own show rate); the pitch demo keeps its fictional numbers
     if (pitch) return;
-    api<{ label: string; fields?: Record<string, string | number> }>("/api/prefill/webinar_ops").then((p) => { if (p.fields) setF((current) => {
+    api<{ label: string; fields?: Record<string, string | number> }>("/api/prefill/webinar_ops?client=" + encodeURIComponent(client)).then((p) => { if (p.fields) setF((current) => {
       const next = { ...current };
       for (const [key, value] of Object.entries(p.fields ?? {})) {
         if (!touched.current.has(key)) next[key] = value;
@@ -43,18 +49,18 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
   }, [pitch]);
   const { start, busy, error } = useStart<WebOut>("/api/webinar", (r) => latest.setRun(r));
   const run = latest.run, o = run?.output;
-  const body = () => ({ ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, k === "title" || isNaN(Number(v)) ? v : Number(v)])), ...(csv ? { attendees_csv: csv } : {}), mode, ...(instr.trim() ? { instructions: instr.trim() } : {}) });
+  const body = () => ({ for_client: client, ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, k === "title" || isNaN(Number(v)) ? v : Number(v)])), ...(csv ? { attendees_csv: csv } : {}), mode, ...(instr.trim() ? { instructions: instr.trim() } : {}) });
   return (
     <>
       <PageHeader title="Webinar ops" subtitle={ov("Tells you who'll actually show, plans the run of show, writes the reminders, replay and close emails, and hands the hot ones to sales. Every message waits for you.", "Forecasts show-up, plans the run of show, drafts reminders, replay and close sequences, and hands hot attendees to sales. Every message waits for approval.")} />
       {/* A21: the cost of each webinar path, against the live balance, before anything starts */}
       <CostLines className="mb-3" items={[{ key: "webinar_script", label: "Build my webinar (script and slides)", note: "charged by the AI work it takes" },
         { key: "webinar_build", label: "Hosted webinar (pages, room and reminders, run for you)", note: "ask for it in the AI chat" }]} />
-      <div className="mb-6"><BuildPanel skill="webinar" title="Build my webinar" button="Build my webinar"
+      <div className="mb-6"><BuildPanel client={client} skill="webinar" title="Build my webinar" button="Build my webinar"
         hint="Writes the whole thing: word-for-word presenter script, a slide deck (.pptx + browser), registration page, confirmation and reminder emails, replay and follow-up. About a minute."
         defaultText="Build my webinar: a 60-minute webinar (recorded or live, I'll choose) that sells my main offer to cold traffic" /></div>
-      {!pitch && <ScheduledWebinars />}
-      {!pitch && <WebinarAttendance />}
+      {!pitch && <ScheduledWebinars client={client} />}
+      {!pitch && (client ? <WebinarAttendance client={client} /> : <WebinarAttendance />)}
       <h2 className="mb-3 font-display text-[22px]">Forecast and run of show</h2>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
         <Card className="self-start">
@@ -141,9 +147,9 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
    Schedule API accepts. A recording is never called live; reminder emails are drafts in the approval queue, nothing is sent. */
 type Ev = { id: string; title: string; status: string; variant: string; variant_label: string; when: { label: string; picked: boolean; local?: string; tz?: string; starts?: number }; site?: { slug?: string } | null };
 const KINDS: [string, string][] = [["recorded", "Recorded, shown at a set time (not live)"], ["live", "Live session"], ["on_demand", "On demand, watch any time (not live)"]];
-function ScheduledWebinars() {
+function ScheduledWebinars({ client }: { client: string }) {
   const [evs, setEvs] = React.useState<Ev[] | null>(null);
-  const load = React.useCallback(() => { api<{ webinars: Ev[] }>("/api/webinar").then((r) => setEvs(r.webinars), () => setEvs([])); }, []);
+  const load = React.useCallback(() => { api<{ webinars: Ev[] }>("/api/webinar?client=" + encodeURIComponent(client)).then((r) => setEvs(r.webinars), () => setEvs([])); }, []);
   React.useEffect(load, [load]);
   if (!evs || !evs.length) return null;
   return (

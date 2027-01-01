@@ -1484,12 +1484,15 @@ def diag_demo(u=Depends(R("diagnostic"))):
     if live_ops.real(): return live_ops.prefill("diagnostic")      # real owner: their own funnel, never the DEMO set
     return diagnostic.DEMO_INPUT
 @app.get("/api/diagnostic/prefill")
-def diag_prefill(u=Depends(R("diagnostic"))):
+def diag_prefill(u=Depends(R("diagnostic")), client: str = ""):
     """Numbers already on file (profile, check-ins, CRM, calls). The form stays editable. Never the demo set."""
-    from . import bottleneck_scan
+    from . import bottleneck_scan, member_context
     try:
-        scan = bottleneck_scan.gather(u)
-        return bottleneck_scan.form_input(scan)
+        with member_context.for_saved_client(u, client or None):
+            scan = bottleneck_scan.gather(u)
+            return bottleneck_scan.form_input(scan)
+    except LookupError:
+        raise HTTPException(404, "Client not found")
     except Exception:
         return {"demo": False, "label": "Start with your own numbers.", "outbound": {}, "webinar": {}, "ads": {}, "sources": [], "asks": []}
 @app.get("/api/owner/web-self-test")
@@ -1514,8 +1517,13 @@ def api_diag(p: dict = Body(...), u=Depends(R("diagnostic"))):
         for field in keys:
             if section.get(field) not in (None, "") and diagnostic._num(section,field) is None:
                 raise HTTPException(400, "Check "+field.replace("_"," ")+". Use non-negative numbers and whole counts.")
-    if not p.get("currency") and not (p.get("ads") or {}).get("currency"):
-        p = {**p, "currency": workspace_currency(u)}
+    from . import member_context
+    try:
+        with member_context.for_saved_client(u, p.get("for_client") or None):
+            if not p.get("currency") and not (p.get("ads") or {}).get("currency"):
+                p = {**p, "currency": workspace_currency(u)}
+    except LookupError:
+        raise HTTPException(404, "Client not found")
     out = diagnostic.diagnose(p)
     if any(row.get("invalid") and row["key"] in ("close_rate","show_rate","ctr","optin_rate","webinar_show_rate","webinar_close_rate") for row in out["unknowns"]["stages"]):
         raise HTTPException(400, "A later count exceeds its starting count. Use the same group and dates for each step.")
@@ -1652,6 +1660,12 @@ def _web_input(p):
 def api_web(p: dict = Body(default={}), u=Depends(R("webinar"))):
     from . import live_ops
     w = _web_input(p if p is not None else {})
+    if (p or {}).get("for_client"):
+        from . import client_memory
+        client = client_memory.get(u, p["for_client"])
+        if not client:
+            raise HTTPException(404, "Client not found")
+        w["for_client"] = client["id"]
     return {"run_id": launch(webinar_ops.run, w or ({} if live_ops.real() else {"title": "DEMO webinar"}))}
 @app.post("/api/demo/run")
 def api_demo(u=Depends(R("demo"))): return {"run_id": launch(pipeline.demo_run)}

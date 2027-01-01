@@ -760,7 +760,14 @@ def conn_clear(cid: str, u=Depends(OWNER_REAL)):
 
 # ---------- real-owner rows: profile from files, prefill, onboarding, accountability, weekly ----------
 @router.get("/api/prefill/{kind}")
-def prefill(kind: str, u=Depends(R("profile"))):
+def prefill(kind: str, u=Depends(R("profile")), client: str = ""):
+    if client and kind == "webinar_ops":
+        from . import client_memory
+        info = client_memory.get(u, client)
+        if not info:
+            raise HTTPException(404, "Client not found")
+        return {"label": "Enter registration and attendance figures for " + info["name"] + ".",
+                "fields": {"title": info["name"] + " webinar"}}
     from . import live_ops, tenancy
     if tenancy.is_client() or not live_ops.real() or u["role"] != "owner": return {"label": "Start blank.", "demo": False}   # P9 #7: never the owner's files
     return live_ops.prefill(kind)

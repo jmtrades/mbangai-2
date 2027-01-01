@@ -310,14 +310,15 @@ def profile(user, settings_fallback=True):
     settings_fallback=False: the profile alone (mbang._context labels the Get started answers itself).
     P9 #15: while the chat builds for one of the member's clients (FOR_CLIENT), the builders get the CLIENT's facts here, with the
     member's own only where it is about them as the provider (currency, stage, offer type, capacity, team)."""
+    from . import profile_fields
     brief = offer_scope.CURRENT.get() or build_brief()
     if brief:
         if FOR_CLIENT.get():
             _client(_who(user), FOR_CLIENT.get())  # removed clients still fail closed
-        return dict(brief)
+        return profile_fields.clean(brief)
     own = with_currency(_own_profile(user, settings_fallback))   # P1-3: this message's offer currency
     cid = FOR_CLIENT.get()
-    if not cid: return own
+    if not cid: return profile_fields.clean(own)
     return _client_profile(own, _client(_who(user), cid))
 
 
@@ -326,8 +327,9 @@ PROVIDER = ("currency", "stage", "offer_type", "lead_gen", "capacity", "team")
 
 def _client_profile(own, client):
     base = {k: v for k, v in own.items() if k in PROVIDER}
+    from . import profile_fields
     base.update(client["facts"]); base.setdefault("business_name", client["name"])
-    return base
+    return profile_fields.clean(base)
 
 
 def _own_profile(user, settings_fallback=True):
@@ -610,7 +612,8 @@ def stamp(md, ctx):
 
 def public(ctx):
     """The facts that may appear on a public page: never revenue, numbers, bottleneck or goals."""
-    return {k: v for k, v in (ctx.get("profile") or {}).items() if k not in PRIVATE}
+    from . import profile_fields
+    return profile_fields.clean({k: v for k, v in (ctx.get("profile") or {}).items() if k not in PRIVATE and k != "budget"})
 
 
 def as_member(ctx):

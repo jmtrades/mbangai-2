@@ -16,6 +16,7 @@ registrant ticked consent) are drafts in the approval queue with a send time: ap
 QA score against the webinar method (Mastering Webinars SOP run of show, confirmation-page + show-rate SOPs). No invented results, no seat
 counts, no attendee counters, recordings are never called "live". Buyer pages name neither the programme owner nor anyone else."""
 from __future__ import annotations
+from .profile_fields import clip_words
 import contextlib, datetime as dt, hashlib, html, json, re, secrets, threading, time
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlparse
@@ -397,6 +398,12 @@ def parse_free(text):
         elif V.is_cal(u): out["booking"] = u
     pm = V.pick_price(t)   # F-142: not '£20k' from the offer name, not the audience's '£5k a month'
     if pm: out["price"] = V._norm_price(pm)
+    # A labelled offer ends the audience/topic clause. Keep the offer separate
+    # so its field label never becomes part of the public headline.
+    label = re.search(r"\s+(?:for\s+)?(?:my|our|the)\s+offer\s*:\s*([^;\n.!?]+)", t, re.I)
+    if label:
+        out["offer"] = label.group(1).strip()
+        t = t[:label.start()] + t[label.end():]
     m = (re.search(r"\b(?:people|they|you|attendees|everyone)(?:'ll| will)?\s+learn\s+(?:how\s+)?([a-z£$€0-9][^.\n]{8,140}?)(?:[.\n]|$)", t, re.I)   # F-142: 'People will learn how to get from £5k to £20k months'
          or re.search(r"\b(?:on|about|teaching|showing|covering)\s+(?:how\s+)?([a-z][^.\n]{8,140}?)(?:\s+(?:on|next|this|at)\s+(?:mon|tue|wed|thu|fri|sat|sun|tomorrow|\d)|[.\n]|$)", t, re.I))
     if m: out["topic"] = re.sub(r"^to\s+", "", m.group(1).strip())
@@ -1938,7 +1945,7 @@ def request_publish(slug, u):
         why = "; ".join(h["label"] for h in qa["hard_fails"]) or ("the room has nothing to show yet: add your stream link or recording, or use slides" if qa["score"] >= 70 else f"score {qa['score']}/100 is under 70")
         raise HTTPException(400, f"Not ready to go live yet: {why}. Fix the items in the card first.")
     if phase(m) == "closed": raise HTTPException(400, "This webinar's date has passed. Pick a new date first.")
-    qid = db.enqueue(None, "webinar_run", "webinar-publish", "web", u["username"], f"Put your webinar live: {m['copy']['web']['title']}"[:140],
+    qid = db.enqueue(None, "webinar_run", "webinar-publish", "web", u["username"], clip_words(f"Put your webinar live: {m['copy']['web']['title']}", 140),
                      f"Publishes your registration page, room and replay on your hosted link and starts running it on {label(m['event']['starts'])}. QA score {qa['score']}/100.",
                      meta={"prospect_facing": False, "prior_contact": "your own webinar", "webinar_run": slug, "qa": qa["score"], "content_hash": content_hash(m)}, demo=bool(m.get("demo")))
     item = db.decide(qid, "approved", by=u["username"], note="Approve & go live tapped in the webinar card")

@@ -114,7 +114,7 @@ def _note_for(inner):
 # B5 (c0c8e26a): stage directions in a script ("[pause 2s, look straight at camera]", "[start with warm, relatable tone, slight smile]")
 # are not inputs the member owes us; they stay as italic directions and never reach "Needs your input". A bare "[placeholders]" /
 # "[TBD]" token is model noise, not a question: it is dropped.
-STAGE = re.compile(r"^\s*(?:(?:start|open|end|close|finish)\s+(?:with|on)\b|pause\b|beat\b|look\b|lean\b|smile\b|slight\b|nod\b|laugh\b|gesture\b|point\b|"
+STAGE = re.compile(r"^\s*(?:\d{1,2}:\d{2}(?::\d{2})?\s*[-–—:]\s*)?(?:(?:start|open|end|close|finish)\s+(?:with|on)\b|pause\b|beat\b|look\b|lean\b|smile\b|slight\b|nod\b|laugh\b|gesture\b|point\b|"
                    r"hold\b|slow(?:ly)?\b|speed up\b|cut to\b|b-?roll\b|music\b|sfx\b|on[- ]screen\b|show (?:slide|the slide|screen)\b|next slide\b|click\b|"
                    r"(?:warm|calm|upbeat|serious|energetic|friendly|relaxed|conversational|excited|soft|firm)\b[^\]]{0,40}\btone\b|tone:|camera\b|to camera\b|"
                    r"(?:sit|stand|walk|turn)\b|breathe\b|eye contact\b|"

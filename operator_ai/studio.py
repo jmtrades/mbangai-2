@@ -82,6 +82,8 @@ def _v(b, k, dflt=""):
     return re.sub(r"\s+", " ", v)[:400] if v else dflt
 
 def _assets(domain, b):
+    from .profile_fields import clean
+    b = clean(b)
     biz, aud, out = _v(b, "business", "your business"), _v(b, "audience", "the people you help"), _v(b, "outcome", "the result they're after")
     mech, ev, when, cta = _v(b, "mechanism", "the method"), _v(b, "event", "the event"), _v(b, "when", "this week"), _v(b, "cta", "Learn more")
     A = []
@@ -131,7 +133,7 @@ def _assets(domain, b):
                   f"Start with {mech}. Walk through the first step, practise it and decide what to adjust next."]
         ev = _v(b, "event") or _v(b, "offer") or out
         for i, h in enumerate(hooks, 1):
-            add("ad copy", "generic", f"Ad angle {i}", f"{h}\n\n{bodies[i-1]}\n\nCTA: {cta}.",
+            add("ad copy", "ad_angle", f"Ad angle {i}", f"{h}\n\n{bodies[i-1]}\n\nCTA: {cta}.",
                 agent="ads_ops", channel="meta_ads_draft", recipient="ad account (not connected)", prospect=True)
         add("ad test plan", "generic", "Test plan (paused proposal)",
             f"Campaign: {biz} - {ev}\nStatus: PAUSED proposal. Nothing is created in any ad account.\nAd sets: 1 broad audience, 3 ads (angles 1-3), equal split.\n"
@@ -191,8 +193,9 @@ def _assets(domain, b):
     return A
 
 def review(asset):
-    s = critique.score(asset["body"], asset["rubric"])
-    g = guardrails.check(f"{asset['title']}\n{asset['body']}", prospect=asset["prospect"], report=asset["report"], client_asset=asset["client_asset"])
+    body = guardrails.ad_review_text(asset["body"], asset.get("offer_price")) if asset["kind"] == "ad copy" else asset["body"]
+    s = critique.score(body, asset["rubric"])
+    g = guardrails.check(f"{asset['title']}\n{body}", prospect=asset["prospect"], report=asset["report"], client_asset=asset["client_asset"])
     return {"score": s["score"], "pass_bar": s["pass_bar"], "rubric": "Internal test plan" if asset.get("kind") == "ad test plan" else s["label"], "passed": s["passed"] and not g["blocked"], "blocked": g["blocked"],
             "failing": [{"label": f.get("label"), "fix": f.get("fix"), "blocking": f.get("blocking", False)} for f in s["failing"]][:8],
             "flags": [{"rule": f["rule"], "match": f["match"]} for f in g["flags"]][:8],
@@ -206,9 +209,14 @@ def run(domain, brief, by):
     pre, cx = member_prefill(by) if _member() else ({}, None)
     b = {**(DEMO_BRIEF if demo else {}), **pre, **{k: v for k, v in (brief or {}).items() if isinstance(v, str) and v.strip()}}
     out = []
+    if domain == "ads":
+        profile = (cx or {}).get("profile") or member_context.profile(by)
+        price = member_context.price_text(profile)
     for a in _assets(domain, b):
+        if a["kind"] == "ad copy" and domain == "ads":
+            a["offer_price"] = price
         r = review(a)
-        meta = {"studio": domain, "prospect_facing": a["prospect"], "client_asset": a["client_asset"], "report": a["report"], "review": {k: r[k] for k in ("score", "passed", "rubric")}}
+        meta = {"studio": domain, "offer_price": a.get("offer_price"), "prospect_facing": a["prospect"], "client_asset": a["client_asset"], "report": a["report"], "review": {k: r[k] for k in ("score", "passed", "rubric")}}
         meta.update({k: a[k] for k in ("ai", "template", "label") if k in a})   # B13: the queue says whether AI or the built-in template wrote it
         if cx and cx.get("built_from"): meta["built_from"] = cx["built_from"]
         if a["kind"] in ("outreach", "follow-up 1", "booking"):

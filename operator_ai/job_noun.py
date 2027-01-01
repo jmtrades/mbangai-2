@@ -204,6 +204,17 @@ _SHORT_COPY = re.compile(
 def counted_pieces(text):
     """Keep a quantity attached to its own noun, not to the whole request."""
     text = str(text or "").strip()
+    counted = re.search(
+        r"\b(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten)\s+"
+        r"(?:(?:word[- ]for[- ]word|common|short|specific|different|likely|top|main)\s+)*"
+        r"(objections?(?:\s+(?:responses?|handlers?|replies))?|follow[- ]up emails?)\b", text, re.I)
+    if counted and not _PIECE_ASKING.match(text):
+        n = int(counted[1]) if counted[1].isdigit() else _WORD_N.get(counted[1].lower(), 0)
+        if 1 <= n <= 20:
+            if counted[2].lower().startswith("follow"):
+                return [("Follow-up email", n)]
+            opener = [("Opener", 1)] if re.search(r"(?i)\b(?:opener|opening|call script|cold[- ]call)\b", text) else []
+            return opener + [("Objection response", n)]
     matches = list(_SHORT_COPY.finditer(text))
     if len(matches) < 2 or _PIECE_ASKING.match(text): return []
     if text[:matches[0].start()].strip() and not _PIECE_VERB.search(text[:matches[0].start()]): return []

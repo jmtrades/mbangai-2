@@ -6,6 +6,7 @@ labels anything the material doesn't cover as "Not from the lessons — best pra
 Deliverables library (copy / markdown / print-to-PDF). Outward items (outreach messages, client emails) only ever go to the approval
 queue. Media buying builds a PRACTICE campaign on the mock ad account (PAUSED, fictional money); live Meta is never touched here.
 The SKILLS registry below is the single source of truth for docs/GROWTH_CYCLE_MAP.md (scripts/cycle_map.py renders it)."""
+from .profile_fields import clip_words
 from . import plurals as _pl
 from . import mbang_method as _mm
 import json
@@ -954,6 +955,9 @@ def write(skill, request, ev, ctx_line, r=None, pbx=""):
         skill = _bf.fit_skill(skill, _ft); _fit = _bf.fit_line(skill["key"], _ft)
         from . import member_facts as _mf596; _fit += _mf596.people_line(clean_request(request))   # audit 596beae5 item 11: a lead named in the request is not the business
     except Exception: pass
+    if skill["key"] == "offer":
+        _fit += (" Keep the stated price unless pricing advice is requested. Do not invent inclusions, groups, "
+                 "access, clinical outcomes or refund terms. For risk reversal propose a scope and milestone review.")
     if ai:
         try:
             _facts = ""
@@ -1111,9 +1115,9 @@ def render(skill, d, ev, ai, allow_guarantee=False):
         md += [f"## {scrub(_declaim(_deurge(str(s.get('heading') or ''))))}", "", _clean(str(s.get("body") or ""), ev, ads=skill["key"] in ADS_KEYS, allow_guarantee=allow_guarantee), ""]
     if d.get("summary") and script_first: md += ["## Notes", "", _clean(d["summary"], ev), ""]
     bp = _clean(_bp_clean(_md_text(d.get("best_practice"))), ev, allow_refs=False)
-    if bp: md += [f"## {BP}", "", bp, ""]
+    if bp and skill["key"] != "offer": md += [f"## {BP}", "", bp, ""]
     ns = [scrub(str(x)) for x in (d.get("next_steps") or []) if str(x).strip()][:5]
-    if ns: md += ["## Next steps", ""] + [f"{i}. {_clean(x, ev)}" for i, x in enumerate(ns, 1)] + [""]
+    if ns and skill["key"] != "offer": md += ["## Next steps", ""] + [f"{i}. {_clean(x, ev)}" for i, x in enumerate(ns, 1)] + [""]
     body = "\n".join(md)
     used = [e for e in ev if f"{e['ref']}]" in body or f"{e['ref']}," in body]
     if not used and ev and not tenancy.is_client():   # live-fixes-4: members get no citations at all
@@ -1168,7 +1172,7 @@ def _queue_outbound(skill, d, run_id, demo):
             d["unaddressed"] = int(d.get("unaddressed") or 0) + 1
             db.audit("mbang_ai", "not_queued_no_recipient", f"{kind} -> {str(o.get('to') or '')[:60]!r}", "the draft is in the deliverable; it is queued once it names who it is for")
             continue
-        ids.append(db.enqueue(run_id, "mbang_ai", kind, ch, str(o.get("to") or "[recipient]")[:120], str(o.get("subject") or skill["title"])[:160],
+        ids.append(db.enqueue(run_id, "mbang_ai", kind, ch, str(o.get("to") or "[recipient]")[:120], clip_words(str(o.get("subject") or skill["title"]), 160),
                               _outbound_clean(BARE_UNSET.sub("the price you set", UNSET_PRICE.sub("", str(o.get("body")))))[:4000], {"source": "ask_mbang_ai", "skill": skill["key"]}, demo=demo))
     return [q for q in ids if q]   # c87 E-15
 
@@ -1231,7 +1235,7 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
     # Generated versions are cleaned before persistence. Imports without a run
     # retain original webinar text for exact-match edits; their display and
     # download paths still pass through the same presentation rules.
-    if skill in ("ads", "copywriter") or (skill == "webinar" and run_id is not None):
+    if skill in ("ads", "copywriter", "offer") or (skill == "webinar" and run_id is not None):
         # Keep curated citations in the internal owner audit. The member
         # presentation and export paths separately strip this source line.
         audit = []
@@ -1279,6 +1283,9 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
                 md = _mcu.ad_budget_currency(md, _cur)   # v5 P1-2: ad budgets and costs only; revenue, prices and goals keep their symbol
                 meta = {**(meta or {}), "currency": _cur}
         except Exception: guard_events.crashed("build_currency")
+    if skill == "offer":
+        from . import export_clean
+        md = export_clean.offer_copy(md, request or "")
     if "_" in md:   # t980u: no lone italic mark dangling at the end of a plain line
         from . import stat_guard as _sg3; md = _sg3.stray_marks(md)
     if skill in ("sales_call", "growth_setter") and "_(add " in md:   # t980u: a call script has at most two fill-in slots and no numbered question is a slot

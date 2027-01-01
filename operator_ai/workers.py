@@ -127,12 +127,15 @@ def hide_seed(x):
 def get_profile(subject):
     r = db.q("SELECT * FROM profiles WHERE subject=?", (subject,), one=True)
     data = json.loads(r["data"]) if r else {}
-    data = {k: v for k, v in data.items() if not is_seed(v)}
+    from . import profile_fields
+    data = profile_fields.clean({k: v for k, v in data.items() if not is_seed(v)})
     missing = [k for k in FIELDS if data.get(k) in (None, "")]
     return {"subject": subject, "data": data, "demo": bool(r and r["demo"]), "updated": r and r["updated"], "sections": PROFILE,
             "filled": len(FIELDS) - len(missing), "total": len(FIELDS), "missing": sorted(missing)}
 
 def put_profile(subject, data, by, demo=False):
+    from . import profile_fields
+    data = profile_fields.clean(data or {})
     cur = get_profile(subject)["data"]
     prov = (data or {}).get("_provenance")
     if isinstance(prov, dict):   # P9 #9: where a value came from (e.g. "positioning:pos_ab12"); positioning.py reads m["_prov"]
@@ -141,7 +144,7 @@ def put_profile(subject, data, by, demo=False):
     if typed and not str((data or {}).get("currency") or "").strip():   # A17: "$2,000" keeps its dollars (the symbol was stripped, then £ assumed)
         cur["currency"] = typed
     for k, v in (data or {}).items():
-        if k not in FIELDS: continue
+        if k not in FIELDS and k != "budget": continue
         if k in CHOICES: cur[k] = _choice(k, v); continue
         if k in NUMERIC and v not in (None, ""):
             try:

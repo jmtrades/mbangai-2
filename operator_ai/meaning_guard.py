@@ -212,6 +212,10 @@ def _spans(s, exclusion=False):
             spans.append((m.start(), end, GUAR_PH if "guarant" in m.group(0).lower() else INCOME_PH))
     for f in guardrails.scan(s):
         if f["group"] != "claims": continue
+        if f["rule"] == "performance claim":
+            from . import claim_check
+            if guardrails.measured_ratio(f["match"], claim_check.WORKED.get()):
+                continue
         ph = GUAR_PH if f["rule"] == "guarantee" else INCOME_PH if ("income" in f["rule"] or "promise" in f["rule"] or "result" in f["rule"]) else CLAIM_PH
         spans.append((f["at"], f["at"] + len(f["match"]), ph))
     for m in mbang.OUTCOME.finditer(s):

@@ -95,22 +95,19 @@ def rs_fit(b: dict = Depends(J), u=Depends(OWNER)): return run(F.rs_audience_fit
 
 # ------------------------------------------------------------------ reporting (owner + coach)
 @router.post(P + "/reporting/clients/{client}/measurements")
-def rep_add(client: str, b: dict = Depends(J), u=Depends(LEAD)): return pub(run(F.rep_add, u, client, b))
+def rep_add(client: str, b: dict = Depends(J), u=Depends(LEAD)): return operational_view(pub(run(F.rep_add, u, client, b)), u)
 @router.get(P + "/reporting/clients/{client}/measurements")
-def rep_ms(client: str, u=Depends(LEAD)): return pub(run(F.rep_measurements, u, client))
+def rep_ms(client: str, u=Depends(LEAD)): return operational_view(pub(run(F.rep_measurements, u, client)), u)
 @router.get(P + "/reporting/clients/{client}/report")
 def rep_report(client: str, tz: str = "UTC", as_of: str = None, u=Depends(LEAD)):
     data = run(F.rep_report, u, client, tz, as_of)
-    if client.startswith("cl_"):
-        from . import client_memory
-        data["client"] = client_memory.get(u, client)["name"]
-    return data
+    return operational_view(data, u)
 @router.post(P + "/reporting/clients/{client}/export")
-def rep_export(client: str, b: dict = Depends(J), u=Depends(OWNER)): return run(F.rep_export, u, client, b)
+def rep_export(client: str, b: dict = Depends(J), u=Depends(OWNER)): return operational_view(run(F.rep_export, u, client, b), u)
 @router.post(P + "/reporting/eod")
-def rep_eod(b: dict = Depends(J), u=Depends(LEAD)): return run(F.rep_eod, u, b)
+def rep_eod(b: dict = Depends(J), u=Depends(LEAD)): return operational_view(run(F.rep_eod, u, b), u)
 @router.post(P + "/reporting/eod/config")
-def rep_eod_cfg(b: dict = Depends(J), u=Depends(LEAD)): return pub(run(F.rep_eod_config, u, b))
+def rep_eod_cfg(b: dict = Depends(J), u=Depends(LEAD)): return operational_view(pub(run(F.rep_eod_config, u, b)), u)
 
 # ------------------------------------------------------------------ cleaner role (P14): neglected leads move to a named cleaner by a recorded transfer;
 # reactivation drafts go to the approval queue only; progress is measured against the transfer. These functions had no caller before 2026-11-08.
@@ -137,12 +134,22 @@ def cleaner_outcome(lid: int, b: dict = Depends(J), u=Depends(LEAD)):
     from . import growth_systems as GS
     return run(GS.record_lead_outcome, lid, str(b.get("outcome") or ""), u["username"])
 
-def operational_view(data):
+def operational_view(data, u=None, names=None):
+    if names is None:
+        names = {}
     if isinstance(data, list):
-        return [operational_view(x) for x in data]
+        return [operational_view(x, u, names) for x in data]
     if isinstance(data, dict):
         labels = {"sop": "process_steps", "sop_step": "process_step", "taught_revision": "recommended_sequence"}
-        return {labels.get(k, k): operational_view(v) for k, v in data.items() if k != "sop" or v}
+        out = {labels.get(k, k): operational_view(v, u, names) for k, v in data.items() if k != "sop" or v}
+        cid = data.get("client") or data.get("client_id")
+        if isinstance(cid, str) and cid.startswith("cl_"):
+            from . import client_memory
+            if cid not in names:
+                client = client_memory.get(u, cid) if u else None
+                names[cid] = (client or {}).get("name") or "Client"
+            out.update(client=names[cid], client_id=cid)
+        return out
     if isinstance(data, str) and "admitted failure" in data.lower():
         return "Collect assets before invoicing to avoid launch delays."
     return data
@@ -150,11 +157,11 @@ def operational_view(data):
 
 # ------------------------------------------------------------------ retention (evidence: owner + coach, each their own; sequence: everyone)
 @router.put(P + "/retention/clients/{cid}/evidence")
-def ret_record(cid: str, b: dict = Depends(J), u=Depends(LEAD)): return run(F.ret_record, u, cid, b)
+def ret_record(cid: str, b: dict = Depends(J), u=Depends(LEAD)): return operational_view(run(F.ret_record, u, cid, b), u)
 @router.get(P + "/retention/clients/{cid}")
-def ret_plan(cid: str, u=Depends(LEAD)): return operational_view(run(F.ret_plan, u, cid))
+def ret_plan(cid: str, u=Depends(LEAD)): return operational_view(run(F.ret_plan, u, cid), u)
 @router.post(P + "/retention/clients/{cid}/drafts")
-def ret_queue(cid: str, u=Depends(LEAD)): return run(F.ret_queue, u, cid)
+def ret_queue(cid: str, u=Depends(LEAD)): return operational_view(run(F.ret_queue, u, cid), u)
 @router.get(P + "/retention/onboarding-sequence")
 def ret_onb(u=Depends(MEMBER)): return operational_view(F.ret_onboarding())
 
@@ -450,13 +457,13 @@ def ch_fit(b: dict = Depends(J), u=Depends(MEMBER)): return run(F.ch_fit, u, b)
 
 # ------------------------------------------------------------------ fulfilment state (owner + coach)
 @router.post(P + "/fulfilment/clients/{client}/plan")
-def fs_plan(client: str, b: dict = Depends(J), u=Depends(LEAD)): return operational_view(run(F.fs_plan, u, client, b))
+def fs_plan(client: str, b: dict = Depends(J), u=Depends(LEAD)): return operational_view(run(F.fs_plan, u, client, b), u)
 @router.get(P + "/fulfilment/clients/{client}")
-def fs_tasks(client: str, u=Depends(LEAD)): return operational_view(run(F.fs_tasks, u, client))
+def fs_tasks(client: str, u=Depends(LEAD)): return operational_view(run(F.fs_tasks, u, client), u)
 @router.get(P + "/fulfilment/tasks/{tid}")
-def fs_get(tid: str, u=Depends(LEAD)): return operational_view(run(F.fs_get, u, tid))
+def fs_get(tid: str, u=Depends(LEAD)): return operational_view(run(F.fs_get, u, tid), u)
 @router.post(P + "/fulfilment/tasks/{tid}/{action}")
-def fs_act(tid: str, action: str, b: dict = Depends(J), u=Depends(LEAD)): return operational_view(run(F.fs_act, u, tid, action, b))
+def fs_act(tid: str, action: str, b: dict = Depends(J), u=Depends(LEAD)): return operational_view(run(F.fs_act, u, tid, action, b), u)
 
 # ------------------------------------------------------------------ community ops (owner)
 @router.get(P + "/community/manifest")
