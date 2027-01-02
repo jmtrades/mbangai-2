@@ -220,7 +220,10 @@ def deck_files(slides, title, key, footer=None):
     The footer label is an optional 4th argument. Callers that only pass (slides, title, key) keep working; the label then comes from _DECK_FOOTER."""
     if footer is None: footer = _DECK_FOOTER.get()
     from .clean_text import decode
-    title = decode(str(title or "")); slides = [{k: [decode(x) for x in v] if isinstance(v, list) else decode(v) for k, v in s.items()} if isinstance(s, dict) else s for s in slides or []]   # A5
+    from . import slide_copy
+    title = slide_copy.clean(decode(str(title or "")))
+    slides = [{k: [decode(x) for x in v] if isinstance(v, list) else decode(v) for k, v in s.items()} if isinstance(s, dict) else s for s in slides or []]   # A5
+    slides = [slide_copy.slide(s) for s in slides if isinstance(s, dict)]
     title = re.sub(r"[*_`#]+", "", title).strip()
     if not re.search(r"[A-Za-z0-9]", title): title = "Webinar slides"   # 14 Dec (live): a deck was titled "****"
     d = FILES / re.sub(r"[^A-Za-z0-9_-]", "", str(key)); d.mkdir(parents=True, exist_ok=True)
@@ -493,9 +496,8 @@ def _w_assemble(spine, res, skill, meta):
     _title = str(spine.get("title") or skill["title"] or "Webinar")
     slides, from_model = fit_webinar_slides(slides, title=_title, who=str(spine.get("audience") or ""), offer=str(spine.get("offer_name") or ""), topic=str(spine.get("promise") or _title))
     if slides:
-        secs.append({"heading": f"Slide deck ({len(slides)} slides)", "body": "\n".join(
-            f"{i}. **{s.get('headline')}** ({s.get('beat') or ''}): " + "; ".join(map(str, s.get("body") or [])) + (f"  \n   _Notes: {s.get('notes')}_" if s.get("notes") else "")
-            for i, s in enumerate(slides, 1))})
+        from .slide_copy import outline
+        secs.append({"heading": f"Slide deck ({len(slides)} slides)", "body": outline(slides, notes=True)})
         _foot = _DECK_FOOTER.set("AI-drafted" if from_model else "Edit in your own words")
         try:
             meta["deck"] = deck_files(slides, _title, meta["key"])

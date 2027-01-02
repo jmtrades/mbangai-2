@@ -67,8 +67,15 @@ def propose_and_report(turn, sid, user, aid, op, payload, label, done_say=None):
         if done_say: turn.say(done_say(a))
     else:
         e = a.get("error") or {}
-        turn.step(sid, label=f"{label}: stopped", status="failed", detail=(e.get("message") or "")[:200])
-        action_card(turn, a, user); turn.say(f"{e.get('message', 'It stopped.')} {'' if e.get('kind') == 'setup' else e.get('fix', '')}".strip())
+        setup = e.get("kind") == "setup"
+        area = hub.AREAS.get(aid, {}).get("label") or label
+        detail = f"{area} setup needed" if setup else f"{area} action stopped"
+        turn.step(sid, label=f"{label}: stopped", status="failed", detail=detail)
+        action_card(turn, a, user)
+        if setup:
+            turn.say(f"Finish connecting {area} using the steps on the card before trying again.")
+        else:
+            turn.say(f"{e.get('message', 'It stopped.')} {e.get('fix', '')}".strip())
     return a
 
 # ------------------------------------------------------------------ generic tools

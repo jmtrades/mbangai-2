@@ -100,9 +100,13 @@ function useThread(id: number | null, onTurnDone: () => void) {
   const [msgs, setMsgs] = React.useState<Msg[] | null>(id ? null : []);
   const [err, setErr] = React.useState<string | null>(null);
   const created = React.useRef<{thread:number; mid:number; client:string} | null>(null);
-  const live = React.useRef<{ es?: EventSource; poll?: number; mid?: number; idle?: number }>({});
-  const stop = () => { window.clearTimeout(live.current.idle); live.current.es?.close(); if (live.current.poll) clearInterval(live.current.poll); live.current = {}; };
+  const live = React.useRef<{ es?: EventSource; poll?: number; mid?: number; idle?: number; dispose?: () => void }>({});
+  const stop = () => { live.current.dispose?.(); window.clearTimeout(live.current.idle); live.current.es?.close(); if (live.current.poll) clearInterval(live.current.poll); live.current = {}; };
   const patch = (mid: number, f: (m: Msg) => Msg) => setMsgs((ms) => (ms ? ms.map((m) => (m.id === mid ? f(m) : m)) : ms));
+
+  const savedDone = React.useCallback((saved: Msg) => {
+    stop(); onTurnDone(); if (!noteCreditEvent({ t: "done", credits: saved.meta.credits })) creditsChanged();
+  }, [onTurnDone]);
 
   // `ended`: the stream already said "done". A saved row that lags behind never puts the reply back to "On it…".
   const poll = React.useCallback((t: number, mid: number, ended = false) => {
@@ -113,8 +117,8 @@ function useThread(id: number | null, onTurnDone: () => void) {
       patch(mid, m => ({ ...m, meta: { ...m.meta, status: ended ? "done" : "error" } }));
       refreshFailed("Could not refresh this reply. Reopen the chat to retry.");
     };
-    const timer = window.setInterval(async () => {
-      if (reading) return;
+    const read = async () => {
+      if (reading || live.current.poll !== timer) return;
       reading = true;
       try {
         const m = await timeLimit(api<Msg>(`${A}/threads/${t}/messages/${mid}`), 10000, "Chat refresh timed out");
@@ -122,12 +126,16 @@ function useThread(id: number | null, onTurnDone: () => void) {
         failures = 0;
         if (ended && m.meta.status === "running") { if (++reads >= 20) stale(); return; }
         patch(mid, () => m);
-        if (m.meta.status !== "running") { stop(); onTurnDone(); if (!noteCreditEvent({ t: "done", credits: m.meta.credits })) creditsChanged(); }   // B12 / P1-7: every balance refetches after every turn
+        if (m.meta.status !== "running") savedDone(m);   // B12 / P1-7: every balance refetches after every turn
       } catch { if (live.current.poll === timer && ++failures >= 3) stale(); }
       finally { reading = false; }
-    }, 900);
+    };
+    const timer = window.setInterval(read, 900);
+    const visible = () => { if (document.visibilityState === "visible") void read(); };
+    document.addEventListener("visibilitychange", visible);
+    live.current.dispose = () => document.removeEventListener("visibilitychange", visible);
     live.current.poll = timer;
-  }, [onTurnDone]);
+  }, [savedDone]);
 
   const attach = React.useCallback((t: number, mid: number) => {
     if (live.current.mid === mid && (live.current.poll || live.current.es)) return;
@@ -144,12 +152,46 @@ function useThread(id: number | null, onTurnDone: () => void) {
     es.addEventListener("heartbeat", () => { if (!ended && live.current.es === es) watch(15000); });
     // Batch bursts of tokens into one state update and layout pass per frame.
     let queued: Ev[] = [];
+    let frame: number | undefined, backup: number | undefined, closeTimer: number | undefined;
+    const cancelBatch = () => {
+      if (frame !== undefined) window.cancelAnimationFrame(frame);
+      window.clearTimeout(backup);
+      frame = backup = undefined;
+    };
     const flush = () => {
+      cancelBatch();
       if (!queued.length || live.current.es !== es) return;
       const batch = queued; queued = [];
       patch(mid, m => batch.reduce(apply, m));
     };
     const request = generation.current;
+    let syncing = false;
+    const visible = async () => {
+      if (live.current.es !== es) return;
+      if (document.hidden) {
+        if (queued.length && backup === undefined) backup = window.setTimeout(flush, 100);
+        return;
+      }
+      if (document.visibilityState !== "visible") return;
+      flush();
+      if (ended || syncing) return;
+      syncing = true;
+      try {
+        const saved = await timeLimit(api<Msg>(A + "/threads/" + t + "/messages/" + mid), 10000, "Chat refresh timed out");
+        // A running snapshot may lag the stream. Only a terminal snapshot supersedes it.
+        if (ended || request !== generation.current || live.current.es !== es || saved.meta.status === "running") return;
+        patch(mid, m => ({ ...saved, text: saved.text || m.text }));
+        savedDone(saved);
+      } catch {
+        if (!ended && live.current.es === es) poll(t, mid);
+      } finally { syncing = false; }
+    };
+    document.addEventListener("visibilitychange", visible);
+    live.current.dispose = () => {
+      document.removeEventListener("visibilitychange", visible);
+      window.clearTimeout(closeTimer);
+      cancelBatch();
+    };
     es.onmessage = (x) => {
       if (live.current.es !== es) return;
       let e: Ev; try { e = JSON.parse(x.data); } catch { return; }
@@ -157,23 +199,27 @@ function useThread(id: number | null, onTurnDone: () => void) {
       else watch(15000);
       queued.push(e);
       if (e.t !== "delta") flush();
-      else if (queued.length === 1) window.requestAnimationFrame(flush);
+      else if (queued.length === 1) {
+        if (document.hidden) backup = window.setTimeout(flush, 100);
+        else frame = window.requestAnimationFrame(flush);
+      }
       if (e.t !== "done") return;
       // Give the server a chance to finish its last write before closing.
       // A normal EOF during the grace period must not restart polling.
+      ended = true;
       es.onerror = () => es.close();
-      window.setTimeout(() => {
+      closeTimer = window.setTimeout(() => {
         if (live.current.es !== es || request !== generation.current) { es.close(); return; }
         if (e.t === "done") {
-          ended = true; es.close(); live.current = {}; onTurnDone(); if (!noteCreditEvent(e)) creditsChanged();   // P1-7: a charge refetches the shared balance
+          stop(); onTurnDone(); if (!noteCreditEvent(e)) creditsChanged();   // P1-7: a charge refetches the shared balance
           // t936u (A): read the saved row once at the end; if it is somehow still running, keep polling it instead of showing an empty reply
-          timeLimit(api<Msg>(`${A}/threads/${t}/messages/${mid}`), 10000, "Chat refresh timed out").then((m) => { if (request !== generation.current || live.current.mid) return; if (m.meta.status === "running") poll(t, mid, true); else if (m.text) patch(mid, (x) => ({ ...x, text: m.text, meta: { ...x.meta, ...m.meta } })); }).catch(() => { if (request === generation.current && !live.current.mid) poll(t, mid, true); });
+          timeLimit(api<Msg>(`${A}/threads/${t}/messages/${mid}`), 10000, "Chat refresh timed out").then((m) => { if (request !== generation.current || live.current.mid) return; if (m.meta.status === "running") poll(t, mid, true); else patch(mid, (x) => ({ ...x, text: m.text || x.text, meta: { ...x.meta, ...m.meta } })); }).catch(() => { if (request === generation.current && !live.current.mid) poll(t, mid, true); });
         }
       }, 100);
     };
     es.onerror = () => { if (ended || live.current.es !== es) return; es.close(); poll(t, mid); };   // a buffering proxy or a dropped link: fall back to polling the saved state
 
-  }, [poll, onTurnDone]);
+  }, [poll, onTurnDone, savedDone]);
 
   const load = React.useCallback(async (t: number) => {
     setErr(null);

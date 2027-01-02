@@ -44,7 +44,7 @@ def source_names(text):
     s = re.sub(r"(?<=[.!?])[ \t]*[,;:][ \t]*([a-z])", lambda m: " " + m[1].upper(), s)
     s = re.sub(r"(?mi)(^|(?<=[.!?])[ \t]+)(?:see[ \t]+)?for (?:more|details?|reference)[ \t]*[.!]", r"\1", s)
     s = re.sub(r"[ \t]+(?:and|or|&)[ \t]*(?=[.!?](?:\s|$))", "", s)
-    s = re.sub(r"[ \t]+([.,;:!?)])", r"\1", s)
+    s = re.sub(r"[ \t]+([.,;:!?)])(?!\w)", r"\1", s)
     s = re.sub(r"\(\s*\)", "", s)
     s = re.sub(r"(?m)^([ \t]*(?:[-*]|\d+[.)]))[ \t]*[.,;:]*[ \t]*$\n?", "", s)
     return re.sub(r"\n{3,}", "\n\n", s)
@@ -114,6 +114,25 @@ def _bonuses(text, count):
     return heading.sub(lambda _: block + "\n\n", text, count=1) if match else text.rstrip() + "\n\n" + block
 
 
+def prune_empty_headings(text):
+    # Preserve parents of populated subsections. Ignore heading-like code.
+    stack, drop, fenced = [], set(), False
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if line.lstrip().startswith(("~~~", chr(96) * 3)):
+            fenced = not fenced
+        heading = None if fenced else re.match(r"^ {0,3}(#{1,6})\s+", line)
+        if heading:
+            level = len(heading[1])
+            while stack and stack[-1][0] >= level:
+                drop.add(stack.pop()[1])
+            stack.append((level, i))
+        elif line.strip() and line.strip() != "---":
+            stack.clear()
+    drop.update(i for _, i in stack)
+    return "\n".join(line for i, line in enumerate(lines) if i not in drop)
+
+
 def offer_copy(text, request):
     """Finalise after slot generation. Do not invent refund or service terms."""
     from .claim_check import NO_GUARANTEE
@@ -123,6 +142,8 @@ def offer_copy(text, request):
     text = re.sub(r"(?im)^[ \t]*before sending, add your actual guarantee terms[^\n]*", "", text)
     if re.search(r"[£$€]\s*\d", request) and not re.search(r"(?i)\b(?:rais\w*|increas\w*|chang\w*|reconsider)\b.{0,24}\bprice\b", request):
         text = re.sub(r"(?i)\b(?:you (?:need to|should|must) |first,? )?(?:raise|increase|double) (?:the |your )?price\b[^.!?\n]*[.!?]?", "", text)
+        text = re.sub(r"(?im)(?:^|(?<=[.!?]) )[ \t]*[^.!?\n]*\bneeds? too many\b[^.!?\n]*\bto move the needle[.!]?", "", text)
+        text = re.sub(r"(?i)\bthat['’]s the frame[.!]\s*flip it[.!]?", "", text)
     # Do not add access to a private community as an invented inclusion.
     if request and not re.search(r"(?i)\b(?:group|community|forum)\b", request):
         text = re.sub(r"(?im)^[^\n]*\bprivate (?:[\w-]+ ){0,4}(?:group|community|forum)\b[^\n]*$", "", text)
@@ -139,7 +160,7 @@ def offer_copy(text, request):
         return m[1] + "\n\n" + (body.strip() if re.search(r"\w", body) else guidance) + "\n\n"
     if re.search(r"(?i)\brisk[ -]reversal\b", request) and not risk.search(text):
         text = text.rstrip() + "\n\n## Risk reversal\n"
-    return risk.sub(section, text).strip()
+    return prune_empty_headings(risk.sub(section, text)).strip()
 
 
 def clean(md, user=None, own="", *, verbatim_spans=None):
@@ -150,6 +171,8 @@ def clean(md, user=None, own="", *, verbatim_spans=None):
         from .member_data_guard import guarded_image_lines
         return guarded_image_lines(lambda s: clean(s, user, own), md, verbatim_spans)
     from .guardrails import strip_result_promises
+    from . import slide_copy
+    md = slide_copy.clean(md)
     if re.search(r"(?im)^#{1,4}[ \t]+[^\n]*risk[ -]reversal", md) or re.search(r"(?i)\b(?:build|create|strengthen|stronger|write|draft)\b.{0,70}\boffer\b", own or ""):
         md = offer_copy(md, own or "")
     md = member_face.strip_story_slots(md)
@@ -167,7 +190,7 @@ def clean(md, user=None, own="", *, verbatim_spans=None):
     s = _DISCLOSED.sub("from your profile", s)
     s = member_face.ready_copy(member_face.scrub(_no_names(s, own)))
     if user is not None: s = member_face.published_text(s)
-    s = re.sub(r"(?m)^#{1,6}[ \t]*(?:Sources|References)[ \t]*\n(?=\s*(?:#|---|\Z))", "", s)
+    s = prune_empty_headings(s)
     return re.sub(r"\n{3,}", "\n\n", s).strip() + "\n"
 
 

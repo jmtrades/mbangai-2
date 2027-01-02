@@ -648,7 +648,7 @@ def keep_refs(text, refs):
     def _f(m):
         keep = [x.strip() for x in re.split(r"[,;]", m.group(1)) if x.strip() in refs]
         return "[" + ", ".join(keep) + "]" if keep else ""
-    return re.sub(r"[ \t]+([.,;:!?])", r"\1", tools.REF.sub(_f, text or ""))
+    return re.sub(r"[ \t]+([.,;:!?])(?!\w)", r"\1", tools.REF.sub(_f, text or ""))
 
 def mark_claims(text, cites):
     """Review of 5f971863, item 6: 20 of 20 coach answers carried citations and no inline [S#], so no claim could be traced to its source.
@@ -1190,7 +1190,7 @@ CLIENT_BP_PROMPT = (GROUNDING + "Use relevant guidance and the member's informat
              "'my programme'; no [S#] refs; label a proposed test as your specific recommendation, never as observed or market facts; no income claims, guarantees or "
              "results-by-a-deadline promises; no first-person stories. Never invent a deadline, enrolment window, cohort or day count for their offer: if a deadline helps, say to set a real one they will keep. "
              "NO INVENTED PROOF: never invent customer or patient stories, counts ('dozens', 'most of my patients', 'hundreds of clients'), reviews or "
-             "first-person experiences for them to post as if they were a customer ('I avoided the dentist for 8 years'); where a real story would help, write [PROOF: a real, consented story]. "
+             "first-person experiences for them to post as if they were a customer ('I avoided the dentist for 8 years'); omit stories without permission and evidence. "
              "Ad targeting: by location and age, never by health, medical, money or other sensitive conditions. "
              "LOCATION: never assume which country the member or their clients are in (no 'UK dads', no country-only platforms, rules or prices as fact) "
              "unless BUSINESS INFO or their message says where; when it changes the answer, ask. "
@@ -1856,7 +1856,7 @@ def _best_practice(question, r=None, history=None, search_q=None, src_lang="en")
         ans, used, _bad = tools.verify_citations(ans, ev)
         if not used:   # polish1: the model skipped the refs: point the sentences a note clearly states at that note
             ans, used, _bad = tools.verify_citations(tools.attach_note_refs(ans, ev), ev)
-        ans = re.sub(r"[ \t]+([.,;:!?])", r"\1", ans)
+        ans = re.sub(r"[ \t]+([.,;:!?])(?!\w)", r"\1", ans)
         if r is not None: r.method_cites = member_method.public_cites(nm, used, ans)
         if r is not None and vstate["used"]: _attach_still(r, nm)
         if r: r.note(f"Programme member: {_pl.n(len(used), 'lesson/SOP citation')} kept after verification.")

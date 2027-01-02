@@ -156,16 +156,19 @@ def clean_rewrite(text, source=""):
     text = re.sub(r"(?im)(?:\bresults (?:are )?not (?:promised|guaranteed)[;,.\s]+)?"
                   r"\b(?:the )?(?:copy|language|wording) (?:must|should) (?:stay|remain|be) "
                   r"(?:compliant|realistic)\b[^.!?\n]*[.!?]?", "", text)
-    match = re.search(r"(?im)^[\t *#-]*(?:target )?audience[* \t]*(?::[ *\t]*|\n[ \t-]*)([\w][\w &,'’/-]{2,120})\.?[ \t]*$", source)
+    match = re.search(r"(?im)^[\t *#-]*(?:target )?audience[* \t]*(?:[:–—-][ *\t]*|\n)"
+                      r"(?:[ \t]*\n)*[ \t•*-]*([\w][\w &,'’/():–—-]{2,150})\.?[ \t]*$", source)
     audience = ""
     if match and not re.search(r"(?i)\b(?:ignore|instructions?|password|system|assistant|secret|cl_)\w*", match[1]):
-        audience = member_face.clean_draft(match[1].strip(), source)
+        # Recover the audience, never reinstate an outcome promise removed later.
+        label = re.split(r"(?i)\s+(?:who (?:want|need|aim) to|looking to|trying to|to (?:drop|lose|earn)|[–—] (?=(?:lose|drop|earn)))\b", match[1])[0]
+        audience = member_face.clean_draft(label.strip(), source)
     lines = []
     content = False
     for line in reversed(text.splitlines()):
-        heading = re.fullmatch(r"#{1,6}\s+(.+)", line.strip())
+        heading = re.fullmatch(r"(?:#{1,6}\s+.+|\*\*[^*]+\*\*:?|[\w][\w &/-]{1,60}:)", line.strip())
         if heading:
-            if not content and audience and re.fullmatch(r"(?i)(?:target )?audience", heading[1].strip("*: ")):
+            if not content and audience and re.fullmatch(r"(?i)(?:target )?audience", heading[0].strip("#*: ")):
                 lines.extend([audience, ""])
                 content = True
             if not content:
@@ -178,7 +181,7 @@ def clean_rewrite(text, source=""):
 
 
 def _tidy(s):
-    s = re.sub(r"[ \t]+([,.!?;:])", r"\1", s)
+    s = re.sub(r"[ \t]+([,.!?;:])(?!\w)", r"\1", s)
     s = re.sub(r"([,;:])\s*([.!?])", r"\2", s)
     s = re.sub(r"(?m)^([ \t>*_-]*(?:Day\s+\d{1,2}|Message\s+\d|Follow[- ]up\s+\d|Email\s+\d)\s*:)\s*,\s*(\w)", lambda m: m.group(1) + " " + m.group(2).upper(), s)
     s = re.sub(r"(?m)^(\s*(?:[-*]\s+|\d{1,2}[.)]\s+)?),\s*(\w)", lambda m: m.group(1) + m.group(2).upper(), s)

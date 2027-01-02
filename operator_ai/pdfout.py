@@ -86,7 +86,9 @@ def slides_pdf(slides, title, label="", cta_url="", cta_label="Book a call"):
         dest = cta_dest.pdf_uri(explicit=cta_url)
     except Exception:
         dest = str(cta_url or "").strip()
+    from .slide_copy import slide
     for i, s in enumerate(slides):
+        s = slide(s)
         ops = []
         links = []
         dark = i == 0

@@ -287,12 +287,17 @@ def spoken_loom(text):
 
 
 def spoken_copy(reply):
+    from .signoff import clean_slots
+    # Resolve sender and location together before removing stage cues.
+    reply = clean_slots(reply)
     unsafe = re.compile(r"(?i)\b(?:send|share|record) (?:you )?(?:a |the )?(?:short )?loom|"
-                        r"\b(?:i|we)(?:['’]ve| have) (?:been )?(?:help\w*|worked)|\byour (?:[£$€]\d+ |current )?(?:cpl|cost per lead)\b")
+                        r"\b(?:i|we) work with\b|\b(?:i|we)(?:['’]ve| have) (?:been )?(?:help\w*|worked)|\byour (?:[£$€]\d+ |current )?(?:cpl|cost per lead)\b")
     lines = [s for s in re.split(r"(?<=[.!?])\s+|\n+", reply) if not unsafe.search(s)
              and not re.search(r"(?i)^(?:subject:|hi,? it['’]s from\b)|\b(?:send|share|make) (?:you )?(?:a )?(?:short |quick )?(?:video|recording)\b", s)]
-    return " ".join(lines).strip() or ("Take a look at the first screen of your booking page. Can someone tell what happens next? "
-                                     "I'd test one clear invitation to book and measure how many visitors complete the form.")
+    text = " ".join(lines)
+    text = re.sub(r"(?i)\((?:pause|smile|point|cut|show|camera|on screen|gesture|zoom|look at)\b[^()\n]*\)", "", text)
+    text = re.sub(r"(?i)(?:\d+(?:\s*[-–]\s*\d+)?s?\s*[·:–-]\s*)?\**\b(?:hook|body|cta|call to action)\s*:\**\s*", "", text)
+    return re.sub(r"\[[^]\n]*\](?!\()", "", text).strip()
 
 
 def answer(turn, purpose, user, facts=""):
@@ -400,7 +405,7 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
         system += "\nUse these headings in order. The counts in parentheses are instructions only: " + ", ".join(
             (label.title() + ("s" if n > 1 else "") + f" ({n})") for label,n in counts)
         if counts[0][0] == "Opener":
-            system += ". Write the full spoken opener in paragraphs before numbering the responses. Include permission, relevance, an example, a diagnostic question and the invitation."
+            system += ". Write the full spoken opener in paragraphs before numbering the responses. Include permission, relevance, a diagnostic question and the invitation. Do not invent anecdotes or cite other clients."
         system += ". Number each separate item, starting at 1 in each section."
         system += ". Natural greetings and questions are fine in DMs. Never invent prices or financial claims."
     if purpose == "hooks":
@@ -436,41 +441,67 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
             if not facts and purpose != "attachment"
             else ()
         )
-        reply, _ = member_method.writer_chat(
-            guidance,
-            system,
-            json.dumps(context, ensure_ascii=False),
-            max_tokens=1800,
-            temperature=0.45,
-        )
-        if not isinstance(reply, str) or not reply.strip():
+        hook_profile = {}
+        if purpose == "hooks":
+            from . import member_context
+            hook_profile = member_context.profile(user) or {}
+
+        def checked(reply):
+            if not isinstance(reply, str) or not reply.strip():
+                return ""
+            if purpose == "attachment" and getattr(turn, "_image_lines", None):
+                from . import member_data_guard
+                reply = member_data_guard.guarded_image_lines(lambda s: guardrails.redact_deceptive(s)[0], reply)
+            else:
+                reply = guardrails.redact_deceptive(reply)[0]
+            if purpose == "spoken video script":
+                reply = spoken_copy(re.sub(r"(?im)^[ *#]*(?:[\w-]+ ){0,3}script\s*[\[(][^\n]*\d+\s*words?[^\n]*$", "", reply))
+            if purpose in {"hooks", "inline copy", "spoken video script"}:
+                from . import claim_check
+                reply = claim_check.public_copy(reply, raw, context["earlier"], hooks=purpose == "hooks", profile=hook_profile)
+            if purpose == "inline copy":
+                from . import ads_intent
+                if ads_intent.copy_only(raw):
+                    reply = ads_intent.without_media_budget(reply, raw)
+            if purpose in {"spoken video script", "inline copy", "hooks"}:
+                reply = _no_new_promises(reply, raw, context["attachment_data"])
+                reply = agent.unbacked_claims(reply, [{"tool": "answer"}])
+            return reply.strip()
+
+        timed_opener = seconds and (counts and counts[0][0] == "Opener" or
+            re.search(r"(?i)\bcold[- ]call(?:ing)?\b.*\bopener\b", raw))
+        def opener_size(script):
+            body = re.sub(r"(?i)^[*# ]*(?:1 )?opener[: *]*", "", script)
+            return len(re.split(r"(?im)^[ \t*#]*(?:\d+[.) ]|objection)", body, 1)[0].split())
+
+        reply = ""
+        for attempt in range(2):
+            instructions, data = system, context
+            if reply:
+                instructions += ("\nThe opener was too short after editing. Expand the spoken opener to the requested word range. Use relevant questions "
+                                 "and next steps, no stories or statistics. Keep every objection response.")
+                data = {**context, "draft": reply}
+            try:
+                draft, _ = member_method.writer_chat(guidance, instructions, json.dumps(data, ensure_ascii=False),
+                                                      max_tokens=1800, temperature=0.3 if attempt else 0.45)
+                candidate = checked(draft)
+            except llm.LLMError as exc:
+                if reply:
+                    break
+                kind = llm._kind(str(exc))
+                transient = kind in {"timeout", "server", "unreachable", "busy", "bad_output", "rate_limit"} or (
+                    kind == "error" and re.search(r"(?i)transient|temporar|unavailable|\b50[0234]\b", str(exc)))
+                if attempt or isinstance(exc, llm.SpendBlocked) or not transient:
+                    raise
+                continue
+            if not candidate:
+                continue
+            if not reply or opener_size(candidate) > opener_size(reply):
+                reply = candidate
+            if not timed_opener or opener_size(reply) >= seconds * 2.1:
+                break
+        if not reply:
             raise ValueError()
-        if seconds and counts and counts[0][0] == "Opener":
-            opener = re.split(r"(?im)^[ \t*#]*(?:\d+[.) ]|objection)", re.sub(r"(?i)^[*# ]*(?:1 )?opener[: *]*", "", reply), 1)[0]
-            # One bounded repair, using the same brief, before applying all safety checks.
-            if len(opener.split()) < seconds * 2.1:
-                try:
-                    longer, _ = member_method.writer_chat(
-                        guidance, system + "\nThe opener was too short. Expand it to the requested word range using the audience's situation. Keep all the original responses.",
-                        json.dumps({**context, "draft": reply}, ensure_ascii=False), max_tokens=1800, temperature=0.3)
-                    if isinstance(longer, str) and len(longer.split()) > len(reply.split()) and "objection" in longer.lower():
-                        reply = longer
-                except llm.LLMError:
-                    pass
-        if purpose == "attachment" and getattr(turn, "_image_lines", None):
-            from . import member_data_guard
-            reply = member_data_guard.guarded_image_lines(lambda s: guardrails.redact_deceptive(s)[0], reply)
-        else:
-            reply = guardrails.redact_deceptive(reply)[0]
-        if purpose == "spoken video script":
-            reply = spoken_copy(re.sub(r"(?im)^[ *#]*(?:[\w-]+ ){0,3}script\s*[\[(][^\n]*\d+\s*words?[^\n]*$", "", reply))
-        if purpose in {"hooks", "inline copy", "spoken video script"}:
-            from . import claim_check
-            reply = claim_check.public_copy(reply, raw, context["earlier"], hooks=purpose == "hooks")
-        if purpose == "inline copy":
-            from . import ads_intent
-            if ads_intent.copy_only(raw):
-                reply = ads_intent.without_media_budget(reply, raw)
         if purpose == "hooks":
             from . import write_ask
             count = write_ask.short_ask(raw)
@@ -491,7 +522,7 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
             from . import member_data_guard
 
             member_data_guard.quote(docx_text.quoted(reply, context["attachment_data"]))   # a line of their own file, word for word: not a claim we make
-        if purpose != "attachment":   # a line about what is in their file is a report, not a promise we wrote
+        if purpose not in {"attachment", "hooks", "spoken video script", "inline copy"}:   # a line about what is in their file is a report, not a promise we wrote
             reply = _no_new_promises(reply, raw, context["attachment_data"])
         if not reply.strip():
             raise ValueError()
@@ -566,7 +597,7 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
 
         fallback.void_charge()
         if not facts and outreach_template.fits(purpose, raw):
-            turn.keep_slots = True  # the [brackets] are the gaps the member fills in
+            turn.keep_slots = purpose != "spoken video script"  # the [brackets] are the gaps the member fills in
             turn.step("writing", status="done", label="Wrote a ready-made draft", tool="answer")
             turn.say(outreach_template.write(purpose, raw, user), pace=False)
             return

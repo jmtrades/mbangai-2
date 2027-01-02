@@ -116,6 +116,10 @@ def compute(f):
 
 def answer(text, default_currency="$"):
     """The worked answer, or '' when the message is not a what-if with enough numbers to work anything out."""
+    from .fee_math import compare
+    comparison = compare(text or "")
+    if comparison:
+        return comparison
     if not is_hypothetical(text) or not _ASKS.search(text or ""): return ""
     if re.search(r"\b(?:write|draft|build|create|make|generate|script|email|page|calculator)\b", text or "", re.I): return ""
     if turn_amounts.mixed(text): return turn_amounts.EXCHANGE
