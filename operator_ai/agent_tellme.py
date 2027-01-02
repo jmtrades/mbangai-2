@@ -26,12 +26,12 @@ def _call(tool, **kw): return {"action": "tools", "say": "", "calls": [{"tool": 
 def fast(text, tid, user):
     t = (text or "").strip(); un = _uname(user)
     if not t or not un or len(t) > 240 or "[Attached " in t: return None
-    if _client(tid,user): return None
+    from . import member_context, chat_capture
+    if _client(tid,user) or member_context.PRIVATE_TURN.get() or not chat_capture.eligible(t): return None
     try:
         from . import member_style as MS
         if MS.enabled() and len(t) <= 160 and RULE_FRAME.search(t) and not ASKS.search(t):
             parts = [s for s in re.split(r"(?i)(?<=[.!])\s+|,?\s+(?:and|but)\s+", t) if s.strip()]
-            from . import chat_capture
             if parts and not set(chat_capture.facts(t)).intersection(chat_capture.CORE) and all(MS.is_rule(s) for s in parts): return _call("style_ack", target=t)
     except Exception: pass
     try:
@@ -69,6 +69,11 @@ def t_style_ack(turn, sid, c, user):
 
 
 def t_goal_set(turn, sid, c, user):
+    from . import member_context, chat_capture
+    raw = getattr(turn, "raw_text", None) or getattr(turn, "user_text", "")
+    if member_context.PRIVATE_TURN.get() or (raw and not chat_capture.eligible(raw)):
+        turn.say("I’ll keep this goal in this chat only.")
+        return {"tool": "goal_set", "final": True}
     un = _uname(user); goal = re.sub(r"\s+", " ", str(c.get("goal") or "")).strip()[:160]
     cid = _client(getattr(turn,"tid",None),user)
     if cid: return _client_note(turn,user,cid,"90-day goal: "+goal,"goal_set")
@@ -83,7 +88,7 @@ def t_goal_set(turn, sid, c, user):
         turn.say("I couldn't save that goal just now. Nothing else changed. Try once more, or add it under Settings."); return {"tool": "goal_set", "final": True}
     try:
         from . import member_memory
-        member_memory.save(un, "goal", f"90-day goal: {goal}", "chat", getattr(turn, "tid", None), key="goal_90d")
+        member_memory.save(un, "goal", f"90-day goal: {goal}", "chat", getattr(turn, "tid", None), key="goal")
     except Exception: pass
     turn.say(f"Saved. Your 90-day goal: **{goal}**.\n\nIt now shows on your home page, and the next steps there are picked to move you towards it. Say \"plan my week\" when you want this week's steps.")
     return {"tool": "goal_set", "final": True}

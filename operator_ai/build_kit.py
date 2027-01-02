@@ -22,8 +22,8 @@ router = APIRouter()
 TOK_RX = re.compile(r"^k([a-z0-9]{12})$")
 FILE = {"optin": "index.html", "register": "index.html", "watch": "vsl.html", "replay": "replay.html", "apply": "apply.html", "confirm": "thank-you.html",
         "order": "order.html", "app": "index.html", "thanks": "thank-you.html"}
-DOCS = [("copy-doc", "Copy doc"), ("launch-sop", "Launch plan"), ("launch-checklist", "Launch checklist")]
-TOOL_DOCS = [("copy-doc", "How-to-use guide"), ("launch-sop", "Launch plan"), ("launch-checklist", "Launch checklist")]
+DOCS = [("copy-doc", "Copy doc"), ("launch-plan", "Launch plan"), ("launch-checklist", "Launch checklist")]
+TOOL_DOCS = [("copy-doc", "How-to-use guide"), ("launch-plan", "Launch plan"), ("launch-checklist", "Launch checklist")]
 KIT_JS = r"""/* Form handling for the downloaded pages. Works with no server: entries are kept in this browser and the visitor moves to the next
    page. To collect entries for real, paste your form endpoint (Zapier / Make / your CRM webhook) into assets/config.js. */
 (function () {
@@ -187,7 +187,7 @@ def _blocks(m, which):
                 else: B.append(("p", t))
         return B
     meth = _method(m)
-    if which == "launch-sop":
+    if which == "launch-plan":
         B += [("h1", f"Launch plan: {title}"), ("p", "Owner: you. Run it in order; tick each step in the checklist. Nothing here sends anything or spends money on its own.")]
         steps = [("Check the copy", "Read every page against your offer. Remove anything you can't stand behind; no results, income figures or testimonials you can't evidence."),
                  ("Add your media", "Paste your video link (VSL or replay) in the workspace, or swap the player box in the HTML for your embed code."
@@ -341,7 +341,7 @@ def files(m):
                "2. Forms: paste your form endpoint (Zapier / Make / CRM webhook) into `assets/config.js`. Until then entries stay in the visitor's browser and they move to the next page.",
                "3. Publish: drag the whole folder onto Netlify Drop, or upload it to your host. Or use the live link in your workspace, where entries land in your Leads.",
                "", "## Docs", "", "- `docs/copy-doc` (.docx / .pdf): " + ("how to use and embed the tool" if m.get("kind") == "tool" else "every line of copy, page by page, plus the full build document"),
-               "- `docs/launch-sop` (.docx / .pdf): the launch steps and the method behind them", "- `docs/launch-checklist` (.docx / .pdf): tick-box checklist", "",
+               "- `docs/launch-plan` (.docx / .pdf): the launch steps and the method behind them", "- `docs/launch-checklist` (.docx / .pdf): tick-box checklist", "",
                "`manifest.json` lists every file with its SHA-256 so you can check nothing was changed."]
     out.append(("README.md", "\n".join(readme).encode()))
     man = {"title": m["title"], "kind": m.get("tool") and f"tool:{m['tool']}" or m["kind"], "slug": m["slug"], "built": m.get("created"), "exported": time.time(),
@@ -350,11 +350,14 @@ def files(m):
     out.append(("manifest.json", json.dumps(man, indent=2).encode()))
     return out
 
-def zip_bytes(m):
+def zip_bytes(m, *, legacy=False):
     root = (re.sub(r"[^a-z0-9]+", "-", m["title"].lower()).strip("-")[:50] or "build")
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        for p, b in files(m): z.writestr(f"{root}/{p}", b)
+        for p, b in files(m):
+            z.writestr(f"{root}/{p}", b)
+            if legacy and p == "docs/launch-plan.pdf":
+                z.writestr(f"{root}/docs/launch-sop.pdf", b)
     return buf.getvalue()
 
 def summary(m):
@@ -365,7 +368,7 @@ def summary(m):
         try:
             from . import app_logins; login = app_logins.on(m)
         except Exception: login = False
-    return {"preview": None if login else f"/p/{tok_for(s)}/", "zip": f"{base}/kit.zip", "fallback": _fallback(m),
+    return {"preview": None if login else f"/p/{tok_for(s)}/", "zip": f"{base}/launch-kit.zip", "fallback": _fallback(m),
             "files": [names(m)[p] for p in m["pages"]] + ["assets/kit.js", "assets/config.js", "README.md", "manifest.json"],
             "docs": [{"key": n, "label": lab, "docx": f"{base}/doc/{n}.docx", "pdf": f"{base}/doc/{n}.pdf"} for n, lab in (TOOL_DOCS if m.get("kind") == "tool" else DOCS)]}
 
@@ -373,21 +376,32 @@ def summary(m):
 def _fn(m): return re.sub(r"[^a-z0-9]+", "-", m["title"].lower()).strip("-")[:50] or "build"
 
 @router.get("/api/mbang/sites/{slug}/kit.zip")
+def legacy_kit(slug: str, u=Depends(R("mbang"))):
+    from . import member_face
+    return _kit_zip(slug, u, legacy=u.get("role") == "owner" and not member_face.for_member(u))
+
+
+@router.get("/api/mbang/sites/{slug}/launch-kit.zip")
 def kit_zip(slug: str, u=Depends(R("mbang"))):
+    return _kit_zip(slug, u)
+
+
+def _kit_zip(slug, u, legacy=False):
     m = sites._own(slug, u)
     if m.get("kind") == "vslf":   # NEW candidate (1b crawl): a VSL funnel has its own pack (/api/mbang/vslfunnel/{slug}/download.zip); this route 500'd
         raise HTTPException(404, "This funnel has its own download on its card.")
-    return Response(zip_bytes(m), media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{_fn(m)}-build-pack.zip"', "Cache-Control": "no-store"})
+    return Response(zip_bytes(m, legacy=legacy), media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{_fn(m)}-build-pack.zip"', "Cache-Control": "no-store"})
 
 @router.get("/api/mbang/sites/{slug}/doc/{name}")
 def kit_doc(slug: str, name: str, u=Depends(R("mbang"))):
     m = sites._own(slug, u)
     mm = re.fullmatch(r"([a-z-]+)\.(docx|pdf)", name or "")
     if not mm: raise HTTPException(404, "not found")
-    try: b = doc_bytes(m, mm.group(1), mm.group(2))
+    key = "launch-plan" if mm.group(1) == "launch-sop" else mm.group(1)
+    try: b = doc_bytes(m, key, mm.group(2))
     except KeyError: raise HTTPException(404, "not found")
     mt = "application/pdf" if mm.group(2) == "pdf" else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    return Response(b, media_type=mt, headers={"Content-Disposition": f'attachment; filename="{_fn(m)}-{mm.group(1)}.{mm.group(2)}"', "Cache-Control": "no-store"})
+    return Response(b, media_type=mt, headers={"Content-Disposition": f'attachment; filename="{_fn(m)}-{key}.{mm.group(2)}"', "Cache-Control": "no-store"})
 
 def _live_meta(slug):
     m = sites._meta(slug)

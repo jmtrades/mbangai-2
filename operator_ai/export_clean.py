@@ -8,7 +8,37 @@ import re
 _ALWAYS = ("Breakthrough Advertising", "Mastering Webinars", "Mastering VSLs", "Mastering Vsls", "Challenge Funnel Mastery")
 _SUFFIX = r"(?:\s*\(?\b(?:SOPs?|library|course|programme notes|signed)\b\)?)*"
 _PRE = r"(?:[\s,;:–—-]*\b(?i:from|as\s+per|per|see|via|using|in|based\s+on|according\s+to|adapted\s+from|source:?|as\s+taught\s+in|follows?|following)\s+(?:the\s+|our\s+|your\s+)?)"
-_BLOCK = re.compile(r"(?im)^[ \t]*(?:\*\*|#{1,6}[ \t]*)(?:sources?|evidence|references?|training)\b[^\n]*\((?:owner view|internal|library)\)[^\n]*\n(?:[ \t]*(?:[-*]|\d+[.)])[^\n]*\n?)*")
+_BLOCK = re.compile(
+    r"(?ims)^[ \t]*(?:\*\*|#{1,6}[ \t]*)(?:sources?|evidence|references?|training)\b[^\n]*"
+    r"\((?:owner view|internal|library)\)[^\n]*.*?(?=^[ \t]*#{1,6}[ \t]+|\Z)")
+
+
+def without_evidence(text, evidence=()):
+    """Drop legacy internal footers and verbatim excerpts even across wrapped lines."""
+    text = _BLOCK.sub("", text)
+    if not evidence:
+        return text
+    quotes = [" ".join(str(e.get("quote") or "").split()).casefold() for e in evidence if isinstance(e, dict)]
+    def copied(m):
+        words = " ".join(m[1].split()).casefold()
+        return "" if len(words) >= 36 and any(words in q for q in quotes) else m[0]
+    text = re.sub(r'(?m)^[ \t]*(?:[-*]\s*)?["“]([^"”]{36,2000})["”](?:[ \t]*\[\w+\])?', copied, text)
+    return re.sub(r'(?m)^[ \t]*(?:[-*][ \t]*)?["“]?([^"”\n]{36,})["”]?[ \t]*$', copied, text)
+
+
+def dedupe_headings(text):
+    # The writer sometimes repeats a section title as its first line.
+    lines, heading = [], ""
+    for line in text.splitlines():
+        label = line.strip(" \t#*:")
+        if heading and label.casefold() == heading:
+            continue
+        if line.strip():
+            heading = label.casefold() if re.match(r"^\s*(?:#+\s+|\*\*|[A-Z][\w -]{0,40}:?$)", line) else ""
+        lines.append(line)
+    return "\n".join(lines)
+
+
 _LINE = re.compile(r"(?im)^[ \t]*[>\-*]?[ \t]*[_*]{0,2}(?:from your (?:playbook|programme|program)|related (?:from your programme|lessons)|where this comes from|sources? used|training used|lessons?(?: used)?:|modules?(?: used)?:|SOPs? used|built from (?:the )?(?:lessons?|SOPs?)|method sources?)\b[^\n]*\n?")
 _DISCLOSED = re.compile(r"(?i)\bfrom your profile and (?:the course playbook|the built-in growth method|the programme['’]s method)")
 _CHALLENGE = re.compile(r"\bChallenge Funnel(?! Mastery)(?:\s*\(?\bSOPs?\b\)?)?(\s+(?:structure|framework|model|format|approach|layout|flow|page|funnel))?\b")   # a lesson's name; the plain phrase "challenge funnel" stays
@@ -172,7 +202,7 @@ def clean(md, user=None, own="", *, verbatim_spans=None):
         return guarded_image_lines(lambda s: clean(s, user, own), md, verbatim_spans)
     from .guardrails import strip_result_promises
     from . import slide_copy
-    md = slide_copy.clean(md)
+    md = slide_copy.clean(without_evidence(md))
     if re.search(r"(?im)^#{1,4}[ \t]+[^\n]*risk[ -]reversal", md) or re.search(r"(?i)\b(?:build|create|strengthen|stronger|write|draft)\b.{0,70}\boffer\b", own or ""):
         md = offer_copy(md, own or "")
     md = member_face.strip_story_slots(md)
@@ -190,7 +220,7 @@ def clean(md, user=None, own="", *, verbatim_spans=None):
     s = _DISCLOSED.sub("from your profile", s)
     s = member_face.ready_copy(member_face.scrub(_no_names(s, own)))
     if user is not None: s = member_face.published_text(s)
-    s = prune_empty_headings(s)
+    s = dedupe_headings(prune_empty_headings(s))
     return re.sub(r"\n{3,}", "\n\n", s).strip() + "\n"
 
 

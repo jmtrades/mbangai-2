@@ -154,12 +154,13 @@ def message_post(tid: int, p: dict = Body(...), u=Depends(R("mbang"))):
     return {"message_id": mid}
 
 @router.get("/api/mbang/agent/threads/{tid}/messages/{mid}")
-def message_get(tid: int, mid: int, request: Request, u=Depends(R("mbang"))):
+def message_get(tid: int, mid: int, request: Request, response: Response, u=Depends(R("mbang"))):
     _t(tid, u)
     m = next((m for m in agent.thread_messages(tid) if m["id"] == mid), None)
     if not m: raise HTTPException(404, "not found")
     lv = agent.live_in(tid, mid)
     if lv and not lv.done: m = {**m, "text": lv.text, "meta": {**m["meta"], "events": [e for e in lv.events if e.get("t") != "delta"], "status": "running"}}
+    response.headers["Cache-Control"] = "no-store"
     # The response middleware performs the single projection for reads.
     request.scope["member_reader"] = u.get("role") == "student"
     request.scope["staff_message"] = not agent._member_facing(u) and u.get("role") == "owner"
@@ -171,17 +172,17 @@ async def _tail_saved(tid, mid, request, i, _nl, _nlt, net, member=True):
     then final_text and done (with the real status and credits) once the row stops running. Closing without done (cap reached, client
     gone) makes the page fall back to polling, never to an empty 'finished' reply."""
     yield ": connected\n\n"
-    sent, t0, idle = "", time.monotonic(), 0
+    sent, t0, idle = None if i else "", time.monotonic(), 0
     while True:
         m = next((m for m in await asyncio.to_thread(agent.thread_messages, tid) if m["id"] == mid), None)
         if not m: return
         meta = m.get("meta") or {}
         evs = meta.get("events") or []
         out = []
-        for e in evs[i:]:
+        for cursor, e in enumerate(evs[i:], i + 1):
             if e.get("t") == "done": continue  # final_text must precede the single terminal event
             e = _nl(e)
-            if e is not None: out.append(f"data: {net(json.dumps(e, default=str))}\n\n")
+            if e is not None: out.append(f"id: {cursor}\ndata: {net(json.dumps(e, default=str))}\n\n")
         i = max(i, len(evs))
         txt = _nlt(m.get("text") or "")
         quoted = {}
@@ -197,6 +198,9 @@ async def _tail_saved(tid, mid, request, i, _nl, _nlt, net, member=True):
                 if meta.get(k) is not None: done[k] = meta.get(k)
             out.append(f"data: {net(json.dumps(done, default=str))}\n\n")
             yield "".join(out); return
+        if sent is None:
+            out.append(f"data: {net(json.dumps({'t': 'final_text', 'text': txt, **quoted}))}\n\n")
+            sent = txt
         if txt.startswith(sent) and len(txt) > len(sent):
             out.append(f"data: {net(json.dumps({'t': 'delta', 'text': txt[len(sent):]}))}\n\n"); sent = txt
         if out: yield "".join(out); idle = 0
@@ -225,6 +229,11 @@ async def message_stream(tid: int, mid: int, request: Request, after: int = 0, u
         if _mf and "bang" in x.lower(): _keep.update(_mdg.spans_from_json_text(x))
         return _at.text_net(agent.client_net_shown(x, _prog, _keep))
     net = _net if _mf else (lambda x: x)   # members and students: same name and path safety net the JSON middleware applies
+    # Event IDs are exclusive offsets, just like the explicit after cursor.
+    try:
+        after = max(after, int(request.headers.get("last-event-id", "0")))
+    except ValueError:
+        pass
     async def gen():
         # Event-driven (ent-v1): the turn wakes this stream when it emits, instead of every open stream polling the event loop
         # every 80ms (300 streams = ~3.7k wake-ups a second on the one loop). Deltas that land together go out in one write.
@@ -260,20 +269,20 @@ async def message_stream(tid: int, mid: int, request: Request, after: int = 0, u
                     out = []
                     for e in evs:
                         e = _nl(e)   # live-fixes-4: a member's stream never carries a lesson card, marker or provenance line (the card is dropped here too)
-                        if e is not None: out.append(f"data: {net(json.dumps({**e, 'i': i}, default=str))}\n\n")
+                        if e is not None: out.append(f"id: {i+1}\ndata: {net(json.dumps({**e, 'i': i}, default=str))}\n\n")
                         i += 1
                     yield "".join(out)
                 if lv.done and not getattr(lv, "finishing", False) and i >= len(lv.events): return
                 if await request.is_disconnected(): return
                 idle = 0 if evs else idle + 1
-                if idle and idle % 50 == 0: yield ": ping\n\n"
+                if idle and idle % 50 == 0: yield ": ping\n\nevent: heartbeat\ndata: {}\n\n"
                 if not evs:
                     try: await asyncio.wait_for(wake.wait(), 0.3)   # safety net: throttled delta wake-ups / a missed wake-up
                     except asyncio.TimeoutError: pass
                 else: await asyncio.sleep(0.05)   # let a burst of deltas coalesce
         finally:
             if lv0 is not None: lv0._waiters.discard(w)
-    return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+    return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 
 # ---------------- voice (neutral stock voice only; never a cloned voice) ----------------
@@ -369,7 +378,7 @@ def memory_clear(what: str = "", u=Depends(R("mbang"))):
 
 # ---- long-term member memory (member_memory): view / edit / delete every row; private to the signed-in member ----
 @router.get("/api/mbang/agent/memory/all")
-def memory_all(response: Response, kind: str = "", u=Depends(R("mbang")), client_id: str = ""):
+def memory_all(response: Response, durable: bool = False, kind: str = "", u=Depends(R("mbang")), client_id: str = ""):
     response.headers["Cache-Control"] = "no-store"
     from . import member_memory as MM
     if client_id:
@@ -378,13 +387,17 @@ def memory_all(response: Response, kind: str = "", u=Depends(R("mbang")), client
         if not client:
             raise HTTPException(404, "Client not found")
         profile = client.get("profile") or {}
-        facts = [f"{field.replace('_', ' ').capitalize()}: {value}"
+        from . import profile_fields
+        facts = [f"{field.replace('_', ' ').capitalize()}: {profile_fields.value(field, value)}"
                  for field in client_memory.BRIEF_FIELDS if (value := client_memory._sec(profile, field))]
         facts.extend(n["text"] for n in profile.get("notes", []) if isinstance(n, dict) and n.get("text"))
         return {"items": [{"id": -i, "kind": "fact", "text": member_face.scrub(text)}
                           for i, text in enumerate(facts, 1)], "kinds": ["fact"]}
     kinds = [k for k in kind.split(",") if k] or None
-    return {"items": MM.list_(u["username"], kinds), "kinds": list(MM.KINDS)}
+    items = MM.list_(u["username"], kinds)
+    history = {"conversation", "coaching"} if durable else set()
+    return {"items": [r for r in items if r["kind"] not in history],
+            "kinds": [k for k in MM.KINDS if k not in history]}
 
 @router.post("/api/mbang/agent/memory/item")
 def memory_item_add(p: dict = Body(...), u=Depends(R("mbang"))):

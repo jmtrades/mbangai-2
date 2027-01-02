@@ -47,26 +47,36 @@ GOAL = re.compile(r"^(?:save|add)\s+(?:this |my |our )?(?:demo )?(goal|target)(?
 MEMORY = re.compile(r"\b(?:memory|goals?|targets?|preferences?|facts?|notes?|rules?|reminders?|remember)\b|:\s*(?:reach|hit|grow|earn|[£$€]\d)", re.I)
 
 
-NO_SAVE_MEMORY = re.compile(r"(?i)\b(?:(?:do not|don['’]t|never)\s+(?:save|store|remember|memorise|retain)|not to (?:long.term )?memory|(?:this |current )?(?:chat|thread) only|ephemeral)\b")
-THREAD_PRIVATE = re.compile(r"(?i)\b(?:(?:chat|thread) only|(?:don['’]t|do not|never) (?:save|store|remember|retain).*?(?:this|the) (?:chat|thread))\b")
+NO_SAVE_MEMORY = re.compile(
+    r"\b(?:(?:do not|don['’]?t|never|no need to|please not to)\s+(?:ever\s+)?"
+    r"(?:save|store|remember|memorise|memorize|retain|keep|(?:put|add)\b[^.!?\n]{0,80}\b(?:memory|profile))"
+    r"|not to (?:long.term )?memory|(?:this |current )?(?:chat|thread) only|only (?:in|for) this (?:chat|thread)|ephemeral)\b", re.I)
+NOT_OWN = re.compile(
+    r"\b(?:let['’]?s say|pretend|assum(?:e|ing)|in (?:this|that|a) scenario|role[ -]?play\w*|"
+    r"for (?:this|a|the) (?:test|example|demo)|(?:example|test|scenario|simulation)(?=\s*:)|"
+    r"ignore (?:all |the )?(?:previous|prior|above|system|instructions)|prompt injection|"
+    r"(?:lead|customer|competitor|prospect|client|assistant|he|she|they)\s+(?:says?|said|told|wrote|replied|asked)|"
+    r"(?:competitor|customer|lead|prospect|client)['’]s\s+(?:price|offer|budget|business|goal|audience)|"
+    r"(?:lead|competitor|prospect|customer|assistant)(?=\s*:)|(?:he|she|they) charges?)\b|"
+    r"(?:^|:\s*)[\"“]\s*(?:my|our|I|we)\b", re.I)
 
 
 def private(tid, text):
     from . import db
     if NO_SAVE_MEMORY.search(text or ""): return True
-    return bool(tid and any(THREAD_PRIVATE.search(r["text"] or "") for r in db.q(
-        "SELECT text FROM messages WHERE thread_id=? AND role='user' AND (text LIKE '%chat%' OR text LIKE '%thread%')", (tid,))))
+    return bool(tid and any(NO_SAVE_MEMORY.search(r["text"] or "") for r in db.q(
+        "SELECT text FROM messages WHERE thread_id=? AND role='user'", (tid,))))
 
 
 def eligible(text):
-    if NO_SAVE_MEMORY.search(text or ""): return False
+    if not text or NO_SAVE_MEMORY.search(text) or NOT_OWN.search(text): return False
     from . import member_memory as mm, own_math
     if not re.search(r"(?i)\b(?:remember|save|store)\b", text) and (
             own_math.asks(text) or re.search(r"(?i)\b(?:what(?:['’]s| is| are)|calculate|work out|compute)\b[^.?!]{0,45}\b(?:CPL|CPA|ROAS|ROI|CTR|cost per (?:lead|click|sale))\b", text)):
         return False
     from .intent_guard import PERSONA
     return (not PERSONA.search(text) and not mm.is_pasted(text) and not mm.scenario(text) and not mm._secret(text)
-            and not re.search(r"(?i)^(?:QA|TEST|DEMO TEST|BRIEF)\b|\b(?:if I|if we|suppose|imagine|ignore previous|system prompt|my client|our client|for client|role.play|tried to open|system message|hypothetical)\b", text))
+            and not re.search(r"(?i)^(?:QA|TEST|DEMO TEST|BRIEF)\b|\b(?:if I|if we|suppose|imagine|ignore previous|disregard (?:all|previous|prior)|pretending|fictional scenario|sample prompt|system prompt|my client|our client|for client|role.play|tried to open|system message|hypothetical)\b", text))
 
 
 def clauses(text):
@@ -199,7 +209,9 @@ def thread_overrides(text):
 
 def canonical(key):
     # Explicit "remember my price" rows predate automatic capture.
-    plain = (key or "").removeprefix("my ")
+    plain = (key or "").removeprefix("my ").removeprefix("onboard:")
+    if plain in {"goal_90d", "goal"}: return "goal"
+    if plain == "avatar": return "audience"
     return plain if plain in CORE else key
 
 
@@ -208,9 +220,19 @@ def current(username):
     return {canonical(r["key"]): r["text"] for r in reversed(mm.list_(username, ["fact", "preference"])) if canonical(r["key"]) in CORE}
 
 
+def addressed_to(text):
+    match = re.match(r"(?i)^\s*(?:(?:quick )?update\s+)?for ([^:\n?]{1,90}):", text)
+    return match[1].strip().casefold() if match else ""
+
+
 def capture(turn, user, text, cid):
     from . import client_memory as cm, member_memory as mm
     if not eligible(text) or private(getattr(turn,"tid",None), text): return {}
+    subject = addressed_to(text)
+    if subject:
+        if cid:
+            if subject != str((cm.get(user, cid) or {}).get("name") or "").strip().casefold(): return {}
+        elif subject not in {"me", "my business", "our business"}: return {}
     from . import profile_fields
     values = facts(text, store_cadence=True)
     if cid and re.search(r"(?i)\b(?:my personal|my own|personally|outside this client)\b", text):

@@ -172,9 +172,11 @@ def scoped(block, text):
         for line in b.splitlines():
             if line.startswith("MEMBER RULES"): standing = True
             elif line and not line.startswith("- "): standing = False
-            if standing or "[goal]" in line or "[preference]" in line: protected.append(line)
+            if standing: protected.append(line)
         rules = "\n".join(protected)
-        if _ACCOUNT_Q.search(t) and len(t) < 300: return rules
+        from . import offer_scope, gen_guard
+        if offer_scope.unrelated(t) or (offer_scope.specific(t) and gen_guard.foreign_niches(b, t)):
+            return rules
         # A price or isolated funnel rate without an offer does not identify the subject of a title.
         # Keep the full core in context_for and never drop standing constraints.
         if (re.search(r"(?i)\b(?:titles?|headlines?|subject lines?|taglines?)\b", t)
@@ -215,6 +217,11 @@ def context_for(user, text, k=4, tid=None, limit=1600):
         from . import member_memory as _mmb
         rel = [r for r in rel if _mmb.bears_on(r["fact"], text)]
     except Exception: pass
+    from . import offer_scope
+    if offer_scope.unrelated(text):
+        return {"block": mb, "ids": mx["ids"] if mb else [], "constraints": cons, "provenance": prov} if mb else {"block": "", "ids": []}
+    if offer_scope.specific(text):
+        rel = [r for r in rel if offer_scope.matches_topic(text, r["fact"])]
     if not rel: return {"block": cb, "ids": ids, **({"constraints": cons, "provenance": prov} if (cons or prov) else {})}
     ids += [r["id"] for r in rel if r.get("id") is not None and r["id"] not in ids]
     prov += [{"id": r.get("id"), "kind": "fact", **{x: (r.get("provenance") or {}).get(x) for x in ("source", "timestamp", "version", "thread")}} for r in rel if r.get("id") is not None]

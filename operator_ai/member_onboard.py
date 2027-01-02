@@ -378,7 +378,8 @@ def _sync(u, data):
         from . import member_memory as mm
         for k, v in data.items():
             if k in MEM_SKIP or not str(v).strip(): continue
-            try: mm.save(user, "goal" if k == "goal_90d" else "fact", f"{FIELDS[k][1]}: {v}", source="onboarding", key=f"onboard:{k}")
+            from .chat_capture import canonical
+            try: mm.save(user, "goal" if k == "goal_90d" else "fact", f"{FIELDS[k][1]}: {v}", source="onboarding", key=canonical(f"onboard:{k}"))
             except ValueError: pass
     except Exception: pass
 

@@ -430,6 +430,12 @@ def get(user, purpose="chat", client_id=None, text=""):
            "past_outputs": [], "feedback": [], "results": [], "limits": [], "client": None, "used": [], "missing": [], "question": None}
     client = _client(u, client_id) if client_id else None
     brief = offer_scope.CURRENT.get() or build_brief()
+    prompt = text or current_message()
+    if not client and not brief and offer_scope.unrelated(prompt):
+        ctx.update(profile={}, limits=limits(u), last_results=[], turn_line="", used=[], block="", built_from="")
+        return ctx
+    if not client and not brief:
+        brief = offer_scope.requested_profile(prompt, prof)
     if brief:
         # A one-off product brief cannot inherit profile results, proof, goals or past drafts.
         ctx.update(profile=dict(brief), limits=limits(u), last_results=[], turn_line="", used=list(brief))

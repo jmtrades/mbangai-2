@@ -374,7 +374,7 @@ def _health(cid, v=None):
 def needs(cid):
     """'needs <exact login>' text for empty states."""
     login = CONN[canon(cid)]["login"]
-    return "needs " + re.sub(r"^(?:Any|An|A|Hosting)\b", lambda m:m[0].lower(), login)
+    return "needs " + re.sub(r"^(?:Any|An|A|Hosting|Your)\b", lambda m:m[0].lower(), login)
 
 def _pending(k):
     """t947u: a sign-in that worked but isn't finished: {"setup_note": plain words, "pick": the choice to make} (both absent otherwise)."""

@@ -396,6 +396,8 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
                    "volume or percentage improvements. Do not claim exact timing.")
         system += ("\nAny daily or weekly ad budget belongs to the advertiser. Never attribute it to prospects or include media spend in the ad. "
                    "Keep every requested channel, delay, sequence step and audience in the order specified.")
+        system += ("\nFor spoken outreach, address the named decision-maker directly. If a partner or agency is "
+                   "calling a business owner, speak as that partner, not as the business or to its end customers.")
         duration = re.search(r"(?i)\b(\d+)[ -]*(s|secs?|seconds?|mins?|minutes?)\b", raw)
         if duration:
             seconds = int(duration[1]) * (60 if duration[2].lower().startswith("m") else 1)

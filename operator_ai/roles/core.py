@@ -178,18 +178,30 @@ def memory_lines(username, n=6):
     except Exception: pass
     return []
 
+def _usable_passage(text):
+    from .. import voice_style
+    return not voice_style.profanity(text) and not re.search(
+        r"\b(?:yo[, ]+yo|what['’]?s good|how['’]?s it going|just kidding|no homo|bro(?=[,!])|playing with y['’]?all)\b",
+        text, re.I)
+
+
 def ground(request, queries, k=6):
     """Retrieval over the course transcripts + SOPs (read-only index). Returns evidence dicts (ref, title, quote, file, lines)."""
     try:
         from .. import tools
         res = tools.search([request[:300]] + list(queries), k=k, per_doc=2)
+        from .. import guardrails
+        res, _ = guardrails.screen_results(res)
+        res = [r for r in res if getattr(r["chunk"], "quality", "") != "garbled"
+               and _usable_passage(r["chunk"].text)]
         return tools.evidence_from(res, query=[request[:300]] + list(queries))
     except Exception: return []
 
 def evidence_md(ev, n=4):
     if not ev: return ""
     if member(): return ""   # members get no source footer: the old "Built on the growth method (...)" line listed lesson titles
-    return "\n\n**Sources (owner view)**\n" + "\n".join(f"- [{e.get('ref')}] {e.get('title')} - \"{str(e.get('quote') or '')[:140]}\"" for e in ev[:n])
+    return f"\n\n**Sources (owner view)**\n{len(ev)} references checked."
+
 
 import contextvars
 _ALLOW = contextvars.ContextVar("scrub_allowed_numbers", default=frozenset())
@@ -260,15 +272,14 @@ FALLBACK_NOTE = ("> **Template fallback (AI unavailable).** The AI couldn't writ
                  "with your business details. Press **Customise with AI** (or ask again) to get a version written for you.\n\n")
 
 def method_context(request, ev, n=6):
-    """The grounding block for a role prompt. Members: scrubbed method notes as private guidance (no names, no quotes, no refs).
-    Owner: the cited playbook excerpts."""
-    if member():
-        try:
-            from .. import member_method as MM
-            ns = MM.notes(request)
-            return ns, (MM.PROMPT + MM.fmt(ns)) if ns else ""
-        except Exception: return [], ""
-    return [], "PLAYBOOK EXCERPTS (owner view; you may cite [ref]):\n" + "\n".join(f"[{e.get('ref')}] {str(e.get('quote') or '')[:300]}" for e in (ev or [])[:n])
+    """Only paraphrased method guidance reaches the writer, in every workspace."""
+    from .. import member_method as MM
+    try:
+        notes = [s for s in MM.notes(request) if _usable_passage(s)]
+        return notes, (MM.PROMPT + MM.fmt(notes)) if notes else ""
+    except Exception:
+        return [], ""
+
 
 ART_SYS = ("You are the member's growth operator. Build the requested working asset for THIS business, in plain British English, as markdown "
            "(headings, tables or lists where they help). Make every line specific to the business, audience and offer given; no generic filler, no "
@@ -294,18 +305,19 @@ def ai_artifact(title, spec, f, request, ev=None, data_md="", max_tokens=1800):
     ns, ctx = method_context(request + " " + title, ev)
     biz = "; ".join(f"{k}={v}" for k, v in (("business", f.get("business")), ("offer", f.get("offer")), ("audience", f.get("niche")),
                                               ("promise", f.get("promise")), ("price", f.get("price")), ("website", f.get("website"))) if v)
+    from .. import offer_scope
     mem = memory_lines(f.get("_username") or "") if f.get("_username") else []
+    if offer_scope.specific(request):
+        mem = [line for line in mem if offer_scope.matches_topic(request, line)]
     out = ai_json(ART_SYS, f"ASSET: {title}. {spec}\nBUSINESS: {biz}\nMEMBER MEMORY: {'; '.join(mem) or '-'}\nREQUEST: {str(request)[:800]}\n"
                            + (f"REAL DATA TO USE AS-IS (don't change these values):\n{data_md[:2500]}\n" if data_md else "") + ctx, max_tokens=max_tokens)
     md = (out or {}).get("markdown")
     if not isinstance(md, str) or len(md.strip()) < 200: return None
     md = keep_currency(md, request)
-    if member():
-        if NAMES.search(md): return None
-        try:
-            from .. import member_method as MM
-            if ns and MM.copied(md, ns): return None   # ideas yes, wording no (licence)
-        except Exception: pass
+    if member() and NAMES.search(md): return None
+    if ns:
+        from .. import member_method as MM
+        if MM.copied(md, ns): return None
     try:   # addendum 1 (t985u) item 1: the same backstop as the copywriter: no invented history, no other industry, no internal words
         from .. import gen_guard
         kn = gen_guard.known_text(request, {k: v for k, v in f.items() if not str(k).startswith("_")}, mem, data_md,
@@ -316,7 +328,11 @@ def ai_artifact(title, spec, f, request, ev=None, data_md="", max_tokens=1800):
 
 def save(user, skill, title, request, md, ev=None, meta=None, demo=False):
     from .. import mbang
-    md = scrub_for(user["username"], request, md).rstrip() + evidence_md(ev or []) + "\n\n" + disclosure()
+    from .. import guardrails, claim_check, export_clean
+    md = export_clean.without_evidence(md, ev)
+    md, _ = guardrails.redact_deceptive(md)
+    md, _ = claim_check.check(md, profile=profile(user["username"]), member_text=request, mode="prospect")
+    md = export_clean.dedupe_headings(scrub_for(user["username"], request, md)).rstrip() + "\n\n" + disclosure()
     did = mbang.save(user["username"], skill, title, request, md, ev or [], {"role": skill, **(meta or {})}, None, demo)
     try: db.audit(user["username"], "role_artifact", f"deliverable:{did}", f"{skill}: {title[:120]}")
     except Exception: pass

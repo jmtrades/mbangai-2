@@ -28,6 +28,12 @@ def _get(did, u, *, request=None):
             and u.get("role")=="owner" and not member_face.for_member(u)
             and any((view.get("meta") or {}).get(k) for k in ("practice_build","positioning"))):
         request.scope["practice_audit"] = True
+        # Legacy staff audit annotations belong only to this private inspection response.
+        flags = ((view.get("meta") or {}).get("positioning") or {}).get("price_status")
+        if isinstance(flags, dict):
+            for label, key in (("Approved terms", "approved"), ("Proposal", "proposed")):
+                if flags.get(key):
+                    view["markdown"] = view["markdown"].replace(f"- {label}:", f"- {label} (price_status: {key}):")
         return view
     view["markdown"] = member_face.presentation(mbang.member_plain(view.get("markdown")))
     view["title"] = member_face.presentation(view.get("title"))

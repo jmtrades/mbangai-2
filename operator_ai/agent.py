@@ -849,6 +849,8 @@ class Turn:
         for event in self.events:
             if event.get("t") == "status" and event.get("text") == "Reading your request":
                 event["text"] = "Complete" if status == "done" else "Stopped"
+                if not getattr(self, 'halt', False): self.emit(dict(event))
+                break
         for ev in self.events:   # a page published this turn: its full public link is always in the reply, whatever the model wrote
             u = ((ev.get("site") or {}).get("published") or {}).get("url") if ev.get("t") == "card" and ev.get("kind") == "site" else None
             if u and status == "done" and u not in (self.text or ""): self.say(f"Live link: {u}", pace=False)
@@ -6585,6 +6587,13 @@ def _wrap(turn, results, locked=None):
             turn.text = ""
             turn.emit({"t": "final_text", "text": ""})
         sh = _abs_paths(shown[0])
+        docs = [e for e in getattr(turn, "events", []) if e.get("t") == "deliverable"]
+        if len(docs) == 1 and not (docs[0].get("deck") or docs[0].get("ads")):
+            docs[0]["inline"] = True
+            docs[0].pop("preview", None)
+        if sh.strip() and sh.strip() in (turn.text or ""):
+            _once(_host)
+            return
         from . import completeness as _cmp
         if _cmp.has_notice(sh):   # retest 29b01706 (A15): a cut-short build never says it's saved/complete; it says so and costs half
             turn.say(_cmp.close(sh))   # fix-all P0-4: the one notice comes from the saved deliverable's meta.missing; never recomputed from the preview

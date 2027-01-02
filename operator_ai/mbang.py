@@ -314,6 +314,11 @@ def _context(subject):
                     f"never mention the member's own offer, audience or results): " + cx["block"].replace("\n", "; "))[:3000]
         except LookupError: raise LookupError("The selected client is no longer available.") from None
     d = _mc.profile(subject, settings_fallback=False)
+    prompt = _mc.current_message()
+    if _mc.offer_scope.unrelated(prompt):
+        return ""
+    if _mc.offer_scope.specific(prompt):
+        return "Use the audience and offer in this request only: " + prompt[:3000]
     keys = ("business_name", "niche", "offer", "price", "tone", "mechanism", "avatar", "result", "pain", "timeframe_days", "channels", "funnel", "ad_spend", "close_rate", "show_rate", "goal_90d", "bottleneck", "proof", "brand_style", "links", "assets", "website")
     bits = [f"{k.replace('_', ' ')}: {(_mc.price_text(d, '') or str(d[k])) if k == 'price' else str(d[k])[:400]}" for k in keys if d.get(k) not in (None, "")]
     try:   # C-11: a price typed in this message wins over the profile's
@@ -875,13 +880,8 @@ def _clean(text, ev, allow_refs=True, ads=False, allow_guarantee=False):
     pointers gone (a banned fragment inside it becomes a [rewrite: ...] placeholder instead of vanishing)."""
     from .member_face import public_prose
     text = public_prose(text)
-    # Grounding passages are not member copy, even when the writer removed their timestamp.
-    if ev and ('"' in text or "“" in text):
-        quotes = [" ".join(str(x.get("quote") or "").split()).casefold() for x in ev if isinstance(x, dict)]
-        def pasted(line):
-            m = re.match(r'^\s*[-*]\s*["“](.{36,}?)["”]?(?:\s*\[\w+\])?\s*$', line)
-            return m and any(" ".join(m[1].split()).casefold() in q for q in quotes)
-        text = "\n".join(line for line in text.splitlines() if not pasted(line))
+    from .export_clean import without_evidence
+    text = without_evidence(text, ev)
     t = public_prose(_clean_core(text, ev, allow_refs, ads, allow_guarantee))
     if ads: return ad_guard(text, t, allow_guarantee)
     try:

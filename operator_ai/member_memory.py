@@ -313,8 +313,10 @@ def _save(user, kind, text, source="chat", tid=None, key=None, started=None):
         _audit(user, "refused_secret", kind, json.dumps({"source": source, "thread": tid, "key": key, "len": len(text)}))
         raise SecretRefused("I don't store passwords, keys, card numbers or codes. Keep those in your password manager.")
     now = time.time()
-    if kind == "fact" and key:
+    if kind in ("fact", "goal") and key:
         from .chat_capture import canonical, CORE
+        if key.startswith("onboard:") or key == "goal_90d":
+            key = canonical(key)
         plain = canonical(key)
         if plain in CORE:
             # Reuse the existing lineage (including tombstones) across both modes.
@@ -351,6 +353,8 @@ def list_(user, kinds=None, limit=500):
     rows = db.q(f"SELECT * FROM member_memory WHERE username=? AND kind IN ({','.join('?' * len(kinds))}) AND {LIVE} ORDER BY updated DESC, id DESC LIMIT ?", (user, *kinds, limit))
     out = []
     seen_coaching = set()
+    seen_fields = set()
+    from .chat_capture import canonical
     for r in rows:   # never surface a template slot (rows saved before the save-time filter)
         if r["source"] == "auto" and r["kind"] in ABOUT and (scenario(r["text"]) or task_prompt(r["text"])): continue
         x = _row(r); t = scrub(x["text"])
@@ -372,6 +376,10 @@ def list_(user, kinds=None, limit=500):
                 seen_coaching.add(thread)   # v5 P0-6: notes saved earlier lose source labels and cut-off fragments when read
             if x["kind"] in ("conversation", "coaching"): t = _own_words(clean_summary(t))
             if not t.strip(): continue
+        if x["key"] and x["kind"] in ("fact", "goal"):
+            field = (x["kind"], canonical(x["key"]))
+            if field in seen_fields: continue
+            seen_fields.add(field)
         x["text"] = x["fact"] = t; out.append(x)
     return out
 
@@ -466,7 +474,10 @@ R_MY = re.compile(r"\b(?:my|our)\s+(?:main\s+|current\s+|monthly\s+|average\s+)?
 R_IAM = re.compile(r"\b(?:i|we)\s+(?:sell|help|coach|run|own|work with|serve|teach|offer|charge|am an?|'m an?|are an?)\s+[^.?!\n]{3,160}", re.I)
 R_PREF = re.compile(r"\b(?:i|we)\s+(?:prefer|like|love|hate|don't like|do not like|want you to|always want|never want)\s+[^.?!\n]{3,160}|\b(?:please\s+)?(?:always|never)\s+(?:use|write|call|send|say|include|keep)\s+[^.?!\n]{3,160}", re.I)
 R_GOAL = re.compile(r"\b(?:my|our)\s+(?:main\s+|big\s+|\d+[- ]day\s+)?goal\s+(?:is|for)\s+[^.?!\n]{3,160}|\b(?:i|we)\s+(?:want to|need to|plan to|am aiming to|'m aiming to|aim to)\s+(?:hit|reach|get to|make|close|book|sign|grow|scale|launch)\s+[^.?!\n]{3,160}", re.I)
-R_PROG = re.compile(r"\b(?:i|we)\s+(?:just\s+|finally\s+)?(?:booked|closed|signed|hit|made|launched|landed|got|finished|completed)\s+[^.?!\n]{3,160}|\b(?:this|last)\s+week\s+(?:i|we)\s+[^.?!\n]{3,160}", re.I)
+R_PROG = re.compile(
+    r"\b(?:i|we)\s+(?:just\s+|finally\s+)?(?:booked|closed|signed|hit|made|launched|landed|got|finished|completed)\s+"
+    r"(?=[^.?!\n]{0,80}(?:[£€$]\d|\b(?:sales?|customers?|calls?|contracts?|clients?|deals?|leads?|revenue|"
+    r"targets?|webinars?|campaigns?|launch|funnels?|course|offer|project|milestone|goals?|bookings?)\b))[^.?!\n]{3,160}", re.I)
 _Q = re.compile(r"^\s*(?:what|how|why|can|could|should|would|do|does|is|are|which|who|when|where|tell me|give me|show me|make|build|write|create|draft|review|find)\b", re.I)
 
 # t984u: "if 25% of my calls close how many calls do i need to book a month to hit my goal" (no "?") was saved as the member's goal and replaced the real one
@@ -494,9 +505,9 @@ def task_prompt(text):
 
 
 def extract(text, user=None):
-    from .chat_capture import NO_SAVE_MEMORY
-    if NO_SAVE_MEMORY.search(text or ""): return []
-    """[(kind, text, key)] picked up from what the member said about themselves. Questions and requests are skipped."""
+    """First-party durable statements only. Apply the same rules to the regex fallback."""
+    from .chat_capture import addressed_to, eligible
+    if not eligible(text) or addressed_to(text) not in {"", "me", "my business", "our business"}: return []
     out = []
     if not text or len(text) > 4000 or scenario(text) or _TASK_LABEL.match(text): return out
     if re.search(r"(?i)\b(?:out of ideas|brainstorm(?:ing)?|(?:I am|I'm|we are|we're|team is) stuck)\b|(?:^|[,.!]\s*)help\b", text):
@@ -607,7 +618,10 @@ def after_turn(turn, status="done"):
         from . import member_context
         if member_context.FOR_CLIENT.get() or getattr(turn, "discard_context", False): return
         txt = getattr(turn, "user_text", "") or ""
-        if scenario(txt): return
+        from . import chat_capture
+        if scenario(txt) or chat_capture.NOT_OWN.search(txt) or chat_capture.private(turn.tid, txt) or any(
+                chat_capture.NO_SAVE_MEMORY.search(line) for line in member_context.THREAD_SAID.get()):
+            return
         if re.match(r"^\s*(?:remember|forget)\b", txt, re.I): return   # explicit memory commands are handled by agent_memory
         evs = getattr(turn, "events", []) or []
         tools = {e.get("tool") for e in evs if e.get("tool")}
@@ -617,16 +631,12 @@ def after_turn(turn, status="done"):
             r"\b(?:draft|write|create|build|rewrite|critique|generate|brainstorm|make me|review this|design|"
             r"for (?:my |this |a )?(?:client|prospect)|give me \d+ (?:short )?(?:hooks?|headlines?))\b",txt,re.I))
         pasted = scoped or is_pasted(txt, tools)
-        if not is_pasted(txt, tools):
-            for kind, t, key in extract(txt, u):
+        extracted = [] if is_pasted(txt, tools) else extract(txt, u)
+        if extracted:
+            for kind, t, key in extracted:
                 if key in getattr(turn, "captured_keys", set()): continue
                 if not scoped or key and (key.startswith("pref:") or key in ("price","offer","audience","tools","location","budget")):
                     _auto(u, kind, t, "auto", turn.tid, key)
-        # A later answer can quote a one-turn private note. Keep extracting the
-        # new statements, but never summarise a thread containing private text.
-        from . import chat_capture
-        if any(chat_capture.NO_SAVE_MEMORY.search(line) for line in member_context.THREAD_SAID.get()):
-            return
         if "coach" in tools and turn.text and not scoped:
             from . import member_face, display_request as _dr
             gist = _dr.gist(clean_summary(member_face.presentation(turn.text)))
@@ -652,9 +662,11 @@ def after_turn(turn, status="done"):
                 _auto(u, "deliverable", f"Review of your {e.get('type_label') or 'work'}: " + (f"score {e.get('score')}/100" if e.get("score") is not None else "no score (too little shown to check)") + f". {_clean(e.get('summary'), 160)}", "auto", turn.tid)
         # A memory read must not create a second copy of a fact that survives its deletion.
         from . import agent
+        if not scoped and not tools and not extracted and not _secret(txt):
+            return
         if agent.RECALL.search(txt) or any(e.get("kind") == "memory" and e.get("title") != "Saved to your memory" for e in evs):
             return
-        _auto(u, "conversation", _summary(turn), PASTED_SOURCE if pasted and not getattr(turn,"att_kinds",None) else "auto", turn.tid, key=f"thread:{turn.tid}")
+        _auto(u, "conversation", _recap(_summary(turn)), PASTED_SOURCE if pasted and not getattr(turn,"att_kinds",None) else "auto", turn.tid, key=f"thread:{turn.tid}")
     except Exception:
         import traceback; traceback.print_exc()   # a real fault (not a refused secret) still shows itself
     finally:
@@ -674,6 +686,7 @@ def relevant(user, text, kinds, k=4, exclude_tid=None, min_hits=1):
     from . import memory_facts
     rows = [r for r in memory_facts.newest(memory_facts.own(list_(user, kinds, 800)[::-1]))[::-1] if not (exclude_tid and r["thread_id"] == exclude_tid and r["kind"] == "conversation")
             and r.get("source") != PASTED_SOURCE]   # t988u: a chat about someone else's pasted words is never context for an answer
+    rows = [{**r, "text": _recap(r["text"])} if r["kind"] == "conversation" else r for r in rows]
     sc = [(_score(q, r["text"]), r) for r in rows] if q else []
     sc = [x for x in sc if x[0] >= min_hits]
     sc.sort(key=lambda x: (-x[0], -x[1]["at"]))
@@ -749,12 +762,21 @@ def context_for(user, text, tid=None, limit=1600):
         goals = [r for r in list_(user, ["goal"], 4) if r not in about and r["id"] not in rule_ids]
         prefs = [r for r in list_(user, ["preference"], 6) if r not in about and r["id"] not in rule_ids]   # preferences apply to everything
         about, goals, prefs = [[r for r in rs if bears_on(r["text"], text)] for rs in (about, goals, prefs)]   # live 300: a saved problem never steers an unrelated answer
-        past = relevant(user, text, ["conversation", "coaching", "deliverable"], k=3, exclude_tid=tid, min_hits=2)   # fix3: a 1-word overlap pulled unrelated old answers in
+        from . import offer_scope
+        past = relevant(user, text, ["conversation", "deliverable"], k=3, exclude_tid=tid, min_hits=2)
+        past = [r for r in past if offer_scope.related_history(text, r["text"])]
         from .chat_capture import CORE, canonical
         core = [r for r in list_(user, ["fact"]) if canonical(r["key"]) in CORE and r["id"] not in rule_ids][:6]
         about = core + [r for r in about if r not in core]
+        if offer_scope.unrelated(text):
+            about, goals, prefs, past = [], [], [], []
+        elif offer_scope.specific(text):
+            about, goals, prefs, past = [[r for r in rows if offer_scope.matches_topic(text, r["text"])]
+                                         for rows in (about, goals, prefs, past)]
         from . import member_context, chat_capture
-        overrides = chat_capture.thread_overrides(text)
+        overrides = {} if offer_scope.unrelated(text) else chat_capture.thread_overrides(text)
+        if offer_scope.specific(text):
+            overrides = {k: v for k, v in overrides.items() if offer_scope.matches_topic(text, v)}
         if overrides:
             def superseded(row):
                 if canonical(row["key"]) in overrides:

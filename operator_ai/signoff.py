@@ -25,7 +25,7 @@ def _slot(label):
 def clean_slots(text, *, editable=False):
     """Remove missing details together with the words introducing them."""
     name, place = _slot(_NAME), _slot(_PLACE)
-    link = r"(?:your |the )?(?:booking|calendar|calendly|scheduling|call|cta|schedule|application|website) link"
+    link = r"(?:your |the )?(?:booking|calendar|clinic|practice|reschedule|calendly|scheduling|call|cta|schedule|application|website) link"
     offer = r"(?:your |the )?offer(?: name)?"
     proof = r"(?:proof placeholder|case study|testimonial|a result you can prove)"
     from .guardrails import progress_phrase
@@ -49,7 +49,7 @@ def clean_slots(text, *, editable=False):
     t = re.sub(r"(?i)" + _slot(proof), "a verified client example", t)
     t = re.sub(r"(?i)" + _slot(link), "the booking page", t)
     t = re.sub(r"(?i)" + _slot(offer), "your offer", t)
-    t = re.sub(r"(?i)\[phone number\](?!\()", "us", t)
+    t = re.sub(r"(?i)\[phone(?: number)?\](?!\()", "us", t)
     t = re.sub(r"(?i)\[client name\](?!\()\s+case study", "a verified case study", t)
     t = re.sub(r"(?i)\[client name\](?!\()", "the client", t)
     t = re.sub(r"(?i)\[insert ([^\]\n]+)\](?!\()", lambda m: "Add " + re.sub(r" here$", "", m[1]), t)

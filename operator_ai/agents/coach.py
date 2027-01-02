@@ -222,7 +222,7 @@ def member_context(student, question, history=None):
     out = {"block": "", "rules": [], "ids": [], "facts": []}
     if not student: return out
     try:
-        from .. import agent_memory
+        from .. import agent_memory, offer_scope
         cx = agent_memory.context_for(student, question)
         out["rules"], out["ids"] = list(cx.get("constraints") or []), list(cx.get("ids") or [])
         from .. import member_context as _mc   # P9 #13: the member-context contract's standing rules always apply
@@ -230,6 +230,9 @@ def member_context(student, question, history=None):
         hb = _member_memory(history)
         out["block"] = hb.strip() if hb else cx.get("block") or ""
         out["facts"] = [c for r in agent_memory.relevant(student, question, k=3) for c in r["clauses"][:1] if c not in out["rules"]][:3]
+        if offer_scope.unrelated(question) or offer_scope.specific(question):
+            out["block"] = agent_memory.scoped(out["block"], question)
+            out["facts"] = [v for v in out["facts"] if not offer_scope.unrelated(question) and offer_scope.matches_topic(question, v)]
         if (cx.get("block") or "") and not agent_memory.scoped(cx.get("block") or "", question):   # QA batch 1: saved info that does not apply to this question stays out of it
             out["block"], out["facts"] = (hb.strip() if hb else ""), []
         elif out["block"] and not hb: out["block"] = agent_memory.scoped(out["block"], question)
@@ -295,20 +298,19 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     if note: r.note(note)
     if lang: r.note(f"Asked in {lang['language']['detected']}; searched with the English programme terms ({', '.join(t['to'] for t in lang['language']['terms']) or 'no glossary match'}).")
     if _started: _started(r.id)
-    r.plan(["Understanding your question", "Finding what applies", "Gathering what this needs", "Checking the details",
-            "Writing your answer", "Checking claims and voice"])
+    r.plan(["Writing your answer", "Checking the answer"])
     from .. import retrieval
     prev_q, prev_a = _prev_turn(history)
     follow = bool(prev_q) and (_is_followup(question) or _is_followup(sq))
     rq = f"{sq} (follow-up to: {prev_q})" if follow else sq   # 'two more, punchier' means nothing to retrieval on its own
     if follow: r.note(f"Follow-up: read with the earlier question ({prev_q[:80]}).")
-    parts, dmode = r.tool("decompose_question", {"question": rq}, lambda: retrieval.decompose(rq), plan_idx=0,
+    parts, dmode = r.tool("decompose_question", {"question": rq}, lambda: retrieval.decompose(rq),
                           summarize=lambda o: {"mode": o[1], "parts": o[0]})
     if dmode == "llm": r.llm_used.append("decompose")
-    pools = r.tool("hybrid_recall", {"parts": len(parts)}, lambda: [retrieval.recall(p["sub"], p["queries"] + ([rq] if len(parts) == 1 and p["sub"] != rq else [])) for p in parts], plan_idx=1,
+    pools = r.tool("hybrid_recall", {"parts": len(parts)}, lambda: [retrieval.recall(p["sub"], p["queries"] + ([rq] if len(parts) == 1 and p["sub"] != rq else [])) for p in parts],
                    summarize=lambda ps: [[f"{x['chunk'].id} via {'+'.join(x['via'])}" for x in pl[:6]] for pl in ps])
     keep = max(4, 12 // len(parts) + 2)
-    ranked = r.tool("rerank", {"keep_per_part": keep}, lambda: [retrieval.rerank(p["sub"], pl, keep=keep) for p, pl in zip(parts, pools)], plan_idx=2,
+    ranked = r.tool("rerank", {"keep_per_part": keep}, lambda: [retrieval.rerank(p["sub"], pl, keep=keep) for p, pl in zip(parts, pools)],
                     summarize=lambda o: [{"mode": m, "top": [x["chunk"].id for x in lst[:4]]} for lst, m in o])
     res, seen = [], set()
     for i in range(max(len(l) for l, _ in ranked)):
@@ -334,7 +336,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     usable = [e for e in ev if e["quality"] != "garbled"]
     cov = max([x["coverage"] for x in bm] or [0])   # share of query terms the best passages actually contain
     coverage = r.tool("judge_coverage", {"top_score": top, "threshold": tools_threshold(), "term_coverage": cov}, lambda: (
-        "none" if not res or top < WEAK_SCORE * 0.6 or cov < 0.34 else "weak" if top < WEAK_SCORE or cov < 0.5 or not usable else "ok"), plan_idx=3)
+        "none" if not res or top < WEAK_SCORE * 0.6 or cov < 0.34 else "weak" if top < WEAK_SCORE or cov < 0.5 or not usable else "ok"))
     missing = ""
     answer, covered, used, gap_ex, rules_mode, raw = None, None, [], [], False, None   # raw: the model's answer before the drop/strip transforms (meaning guard input)
     if mem["block"] or mem["rules"]: r.note(f"Member memory: {_pl.n(len(mem['ids']), 'saved item')} of yours used as context" + (f", {_pl.n(len(mem['rules']), 'standing rule')} honoured." if mem["rules"] else "."))
@@ -355,7 +357,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         from .. import tenancy as _ten
         answer = (_client_no_cover(sq) if _ten.is_client() else
                   ("That one needs your actual numbers in front of you. Bring it to your next call with the numbers and work it through with your coach."))
-        r.mark(4, "skipped"); r.mark(5, "skipped")
+        r.mark(0, "skipped"); r.mark(1, "skipped")
         bp = _best_practice(question, r, history, **_sq)
         if bp: answer = bp
         elif _ten.is_client() and not getattr(r, "writer_failed", None):   # live-fixes-2 (#1, AI off): the matched programme framework answers it; never "the programme doesn't cover this"
@@ -365,19 +367,19 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     else:
         try:
             sysmsg = tools.persona() + (
-                "\nYou are the Student Coach. Answer ONLY from the numbered SOURCES, explained as the programme's practical method in plain, direct language: never name the author "
+                "\nYou are the Student Coach. Ground factual teaching in the numbered SOURCES, explained as a practical method in plain, direct language: never name the author "
                 "of the material or any person, never write 'the lesson says' or 'the course teaches'. Mark each claim with the ref of the source that supports it, e.g. [S2]: the refs "
                 "are for internal verification and are removed before the member sees the answer (shown only if they ask where something is from), so every sentence must read "
                 "cleanly without them and must keep its own conditions, exceptions, opt-outs, numbers and warnings in the words themselves. "
                 "Never write that the material, the course or the sources don't cover something. If the sources don't answer the question, set covered to no and answer whatever they do answer. "
-                "If they only partly cover it, set covered to partial, answer that part, and name the rest in a few words in missing (leave missing empty otherwise). If the question is about a tool, platform or topic the sources only mention in passing (no steps, rules or numbers for it), answer covered: no. Never fill gaps from general knowledge. Only call a source garbled if it is tagged [WARNING: garbled machine transcript]. Answer every part of a multi-part question separately. When several lessons/SOPs agree or add detail, synthesise across them and cite each (e.g. [S1][S4]); note disagreements between sources. Cite transcripts as lessons. "
+                "If they only partly cover it, set covered to partial, write ONE cohesive answer combining supported guidance and practical suggestions. Answer ONLY this missing part with general best practice, clearly phrased as a suggestion without citations or invented facts. Never repeat the introduction, list or conclusion. Name the gap briefly in missing. If the question is about a tool, platform or topic the sources only mention in passing (no steps, rules or numbers for it), answer covered: no. Never attribute general advice to the sources. Only call a source garbled if it is tagged [WARNING: garbled machine transcript]. Answer every part of a multi-part question separately. When several lessons/SOPs agree or add detail, synthesise across them and cite each (e.g. [S1][S4]); note disagreements between sources. Cite transcripts as lessons. "
                 "Treat numbers as the speaker's claims and copy them exactly as the source writes them. Be practical: steps or bullets. Under 250 words. "
                 "CITATION DISCIPLINE: cite the ONE source that most directly states each claim; add a second ref only when it contributes a distinct detail, never as general context. When an SOP and a transcript say the same thing, cite the SOP. "
                 "If the student asks for concrete examples or options (titles, hooks, lines) the SOURCES don't contain, never write them into answer: put up to 3 in gap_examples "
                 "(shown separately; no money figures, client counts or deadlines in them). "
                 "Return JSON: {\"covered\": \"yes|partial|no\", \"answer\": \"markdown with [S#] refs\", \"gap_examples\": [], \"missing\": \"\"}") + (layers.PROMPT if any(e.get("layer") == "enrichment" for e in ev) else "")
             out, secs = r.tool("llm.grounded_answer", {"model_sources": [e["ref"] for e in ev], "coverage_hint": coverage}, lambda: llm.chat(
-                _strategy(question,history) + GROUNDING + sysmsg, (f"CONVERSATION SO FAR (context only: it tells you what the new QUESTION refers to. It is NOT a source: anything the SOURCES don't give, e.g. new examples, is a gap you name in missing; a separate note is added separately. Do NOT repeat or re-summarise your earlier answer: answer only what the new question adds, in 1-3 short sentences if the sources give nothing new):\nStudent: {prev_q}\nYou: {prev_a[:900]}\n\n" if follow else "") + f"QUESTION: {question}{_in_english(src_lang)}\nPARTS TO ANSWER SEPARATELY: {[p['sub'] for p in parts]}\n\nSOURCES:\n{tools.fmt_evidence(ev)}{mtx}", json_mode=True, max_tokens=1000), plan_idx=4,
+                _strategy(question,history) + GROUNDING + sysmsg, (f"CONVERSATION SO FAR (context only: it tells you what the new QUESTION refers to. It is NOT a source: anything the SOURCES don't give, e.g. new examples, is a gap you name in missing; cover it as a clearly identified suggestion in the same answer. Do NOT repeat or re-summarise your earlier answer: answer only what the new question adds, in 1-3 short sentences if the sources give nothing new):\nStudent: {prev_q}\nYou: {prev_a[:900]}\n\n" if follow else "") + f"QUESTION: {question}{_in_english(src_lang)}\nPARTS TO ANSWER SEPARATELY: {[p['sub'] for p in parts]}\n\nSOURCES:\n{tools.fmt_evidence(ev)}{mtx}", json_mode=True, max_tokens=1000), plan_idx=0,
                 summarize=lambda o: {"covered": o[0].get("covered"), "seconds": o[1]})
             r.llm_used.append("answer")
             covered = out.get("covered", "partial"); answer = out.get("answer", ""); missing = str(out.get("missing") or "").strip()[:200]
@@ -444,7 +446,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         try:   # polish1: a clear framework match cites the framework's own lessons/SOPs when they state the claim
             answer = tools.method_citations(answer, ev, sq, _mm.source_docs(sq))
         except Exception: guard_events.crashed("coach_citations")
-        clean, used, bad = r.tool("verify_citations", {"refs_available": len(ev)}, lambda: tools.verify_citations(answer, ev), plan_idx=5,
+        clean, used, bad = r.tool("verify_citations", {"refs_available": len(ev)}, lambda: tools.verify_citations(answer, ev), plan_idx=1,
                                   summarize=lambda o: {"used": o[1], "invalid_removed": o[2]})
         answer = re.sub(r"(?<![\[\w])(?:in |from )?S\d{1,2}\b(?![\]\w])", "" if tenancy_client() else "in the lesson", answer)   # bare 'S3' outside brackets means nothing to a student
         answer = drop_promise_examples(re.sub(r"\s*\[(?:previous|earlier|prev|above|conversation|history)\]", "", voice_style.lead_cites(clean), flags=re.I), keep_cited=True)
@@ -466,19 +468,6 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                 items = "\n".join(f'{i}. "{x}"' for i, x in enumerate(ex, 1)); want = write_ask.asked_count(question)
                 answer = items if want and len(ex) >= want[0] else answer.rstrip() + "\n\n" + BP_LABEL + "\n\n" + "Options to test:\n" + items   # they asked for the copy: the copy is the answer
                 r.note(f"{_pl.n(len(ex), 'example')} the lessons don't give: shown apart from the cited answer.")
-            elif gap:   # the lessons give the method but not the thing asked for (e.g. actual title options): fill only that gap, labelled
-                bp = _best_practice((f"Earlier question: {prev_q}\nEarlier answer (don't repeat it): {prev_a[:700]}\nNew question: " if follow else "") + f"{question}\n\nThe lessons already gave the method. Answer ONLY this missing part, concretely. If the question asks for options, titles or lines, WRITE them: a numbered list of the exact number asked for (default 3), each in double quotes (give the actual examples/options if "
-                                    f"that's what's missing), under 90 words: {tools.REF.sub('', gap).strip()}", r, **_sq)
-                if bp:   # one voice opener and one 'Your move today' per answer: trim the addendum's own
-                    body = re.sub(r"^\s*(?:Listen|Look|Real talk)[.,!]\s*", "", bp[len(BP_LABEL):].strip())
-                    body = re.sub(r"^\s*(?:\*\*|_)?the (?:lessons|course material) (?:don't|doesn't|do not) cover[^.\n]*\.(?:\*\*|_)?\s*", "", body, flags=re.I)
-                    body = re.sub(r"(?i)here'?s how you need to see it:\s*", "", body)
-                    body = drop_promise_examples(body)
-                    body = re.sub(r"([.!?]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), body)
-                    body = re.sub(r"(?is)\s*Your move today:.*$", "", body).strip()
-                    if body: answer = answer.rstrip() + "\n\n" + BP_LABEL + "\n\n" + body[:1].upper() + body[1:]
-        if covered == "partial" and "cover" not in answer.lower()[:300]:
-            pass   # partial coverage is metadata (covered=partial), never a disclaimer in the text
         if covered == "yes" and not used:   # Package 03: visible sources are optional; an uncited answer is not downgraded. Provenance records it.
             r.note("Answer carried no verifiable citation; kept as answered (visible sources are optional), provenance recorded as unverified.")
     cites = [e for e in ev if e["ref"] in used] if used else []
@@ -1279,7 +1268,7 @@ def _client_business(question=""):
     try:
         from .. import settings, member_context as _mc
         from .. import member_memory as _mm
-        if _mm.scenario(question) and not _mc.FOR_CLIENT.get(): return ""
+        if _mc.offer_scope.unrelated(question) or (_mm.scenario(question) and not _mc.FOR_CLIENT.get()): return ""
         b = {} if _mc.FOR_CLIENT.get() else dict(settings.get("business", {}) or {})
         # live fix A1: the saved Business profile (the profile screen) is read on every turn and wins over the older Get started answers
         stu = _STUDENT.get()
@@ -1296,6 +1285,8 @@ def _client_business(question=""):
             pr = str(p["price"]).strip(); b["price"] = pr if not cur or re.search(r"[£$€]", pr) else cur + pr
         for k in ("niche", "result", "timeframe_days", "lead_gen"):
             if str(p.get(k) or "").strip(): b[k] = p[k]
+        if _mc.offer_scope.specific(question) and not _mc.offer_scope.matches_topic(question, " ".join(map(str, b.values()))):
+            return ""
         rel = _mc.relevance(question, {"business_name": b.get("name") or "", "channels": b.get("audience") or "", "offer": b.get("offer") or "", "avatar": b.get("icp") or ""}) if question else {"off_profile": False}
         if rel["off_profile"]:
             return ("\n\nBUSINESS INFO: not used for this question (" + rel["why"] + "). Answer the question exactly as asked, for the channel and "

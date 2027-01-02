@@ -164,6 +164,8 @@ def public_prose(text, *, before_guards=False):
     from . import provider_scrub
     from . import source_net
     # A provider-only bibliography entry cannot be recognised after its name is replaced.
+    from . import export_clean, slide_copy
+    text = _SCHEMA.sub("", slide_copy.PROMPT_NOTE.sub("", export_clean.without_evidence(text)))
     s = _TIMESTAMP.sub("", _EXCERPT.sub("", free_work_terms(source_net.without_source_rows(text))))
     # Legacy prose can embed a report label or client key outside an Ops card.
     # Only process display text here. Link targets and typed client_id fields stay intact.
@@ -289,10 +291,13 @@ def _legacy_labels(s):
 def scrub(text, *, own_product=False):
     """Remove the member-facing banned words. URLs and [n] source markers are left as they are."""
     if not isinstance(text, str) or not text: return text
+    from .slide_copy import PROMPT_NOTE
+    from .export_clean import without_evidence
+    text = PROMPT_NOTE.sub("", without_evidence(text))
     kept = []
     def _k(m):
         kept.append(m.group(0)); return f"\x00u{len(kept) - 1}\x00"
-    s = _LESSON_TITLE.sub("training", _legacy_labels(no_source_line(_URL.sub(_k, text))))   # v6 P1-13: every path that scrubs also drops "_From your programme: <lesson>, 03:10_"
+    s = _LESSON_TITLE.sub("training", _legacy_labels(no_source_line(_URL.sub(_k, _SCHEMA.sub("", text)))))   # v6 P1-13: every path that scrubs also drops "_From your programme: <lesson>, 03:10_"
     from . import source_net
     s = source_net.no_credit(s, course=False)   # "As Jeremy Haynes says, call fast" -> "Call fast": the whole credit, before a name is taken out of it
     if not own_product and _PRODUCT.search(s):
@@ -325,6 +330,13 @@ def scrub_if_member(text, user=None):
 
 # Display policy also applies in the main workspace. Keep staff records, tool identifiers,
 # user input and legal disclosures intact. Only use this on presentation fields.
+_SCHEMA = re.compile(
+    r'(?im)^[ \t>*_#-]*(?:approved terms|proposal)?[ \t]*(?:\(?price_status\s*:|'
+    r'outcomes\.[\w.]+\s*:|(?:one[ _]cta|no[ _]inflated[ _]stack|transparent[ _]price)\s*:\s*(?:fix|ok)\b)[^\n]*|'
+    r'\(?\bprice_status\s*:\s*[\w-]+\)?|\boutcomes\.[\w.]+\s*:|\bone[ _]cta\s*:\s*(?:fix|ok)\b|'
+    r'\{\s*"[^"\n]+"\s*:(?:[^{}]|\{[^{}]*\})*\}')
+
+
 _INTERNAL = re.compile(
     r"(?im)^[ \t>*_#-]*(?:S\d+(?:[–-]S?\d+)?\s*·|Lessons:|No sources cited|Archetype:\s*unknown|"
     r"price_status\s*:|hook:\s*(?:ok|fix)\s*/|Activation: commit |(?:\{.*?\"(?:price_status|price)\"\s*:))[^\n]*|"
@@ -396,7 +408,8 @@ def presentation(value, *, public_subjects=(), revision_history=False, reply=Fal
     if value=="Pulling the audio from the video": return value
     from . import attribution, claim_clean, clean_text
     from .guardrails import outcome_copy
-    value = outcome_copy(strip_story_slots(value))
+    from .export_clean import without_evidence
+    value = outcome_copy(strip_story_slots(without_evidence(value)))
     if not revision_history:
         from .signoff import clean_slots
         value = clean_slots(value, editable=True)
@@ -416,7 +429,7 @@ def presentation(value, *, public_subjects=(), revision_history=False, reply=Fal
         s = _INTERNAL.sub(history_token, value)
     else:
         value = _GREET_HOLE.sub(lambda m: m[1] + m[2].upper(), value)
-        s = _INTERNAL.sub("", value)
+        s = _INTERNAL.sub("", _SCHEMA.sub("", value))
     if s != value: s = close_holes(s)
     from .voice_style import MEMBER_IDENTITY, PROGRAMME_DISCLOSURE
     s = s.replace(PROGRAMME_DISCLOSURE.split(". ", 1)[0] + ".", MEMBER_IDENTITY.split(". ", 1)[0] + ".")   # B9: saved chats and the greeting hold the old line; it is shown whole, never as "built on the guidance"
