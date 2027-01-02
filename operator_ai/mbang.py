@@ -358,7 +358,7 @@ def _context(subject):
         from . import agent_assistants
         role = agent_assistants.brief(agent_assistants.ACTIVE.get())
     except Exception: role = ""
-    rule = ("write for exactly this business: use its real offer, client and place names, no invented statistics, counts ('thousands of adults in your town') or patient/customer stories (write [PROOF: a real, consented story] instead); never placeholders in square brackets (such as Your Offer, ICP or specific outcome) (omit missing names and links)"
+    rule = ("write for exactly this business: use its real offer, client and place names, no invented statistics, counts ('thousands of adults in your town') or patient/customer stories (omit unverified proof); never placeholders in square brackets (such as Your Offer, ICP or specific outcome) (omit missing names and links)"
             # F-146: the message outranks the saved profile ('hooks for a fitness coaching ad' got hooks for the profile's NHS nurses)
             "; BUT if the request itself names a different niche, offer, audience or business, write for the one in the request (this saved profile is "
             "background only) and at most add one closing line offering the same for their own business") if bits else ""
@@ -585,7 +585,7 @@ _SOFT_NO = re.compile(r"\b(?:kill|beat|end|fix|shift|melt|burn|lose|losing|lost|
 def _soften(x):
     """Cheap clean rewrite of a claim sentence: drop the 'in N weeks' time promise / 'guaranteed'. Kept only if what's left is no longer a claim."""
     y = re.sub(r"\bguaranteed\s+", "", _TIMEBOX.sub("", x), flags=re.I)
-    y = re.sub(r"\s+([.!?,])", r"\1", y).strip()
+    y = re.sub(r"\s+([.!?,])(?!\w)", r"\1", y).strip()
     return y if y != x.strip() and len(y.split()) >= 3 and not _outcome(y) and not _SOFT_NO.search(y) else None
 REPAIR_SYS = ("Rewrite one line of marketing copy so it makes NO outcome claim: no promised result, weight, money, time-to-result or 'fast/real results'. "
               "Describe the process, the offer or who it is for instead. Same language, same length or shorter, plain words, no hype, no brackets. "
@@ -750,6 +750,8 @@ def _scrub_claims(t):
     """Last line of defence (29 Oct): invented results become a fill-in placeholder, then any sentence that still trips a claims
     guardrail (income, guarantee, 'proven', testimonial) is dropped. Headings, placeholders and citations stay as they are."""
     from . import story_guard as _sg
+    from . import claim_check
+    evidence = (_sg.MEMBER_TEXT.get() or "") + "\n" + claim_check.WORKED.get()
     t = guardrails.strip_invented_results(_declaim(_sg.scrub_value_stack(_sg.scrub_stories(t or ""))), grounded=_sg.MEMBER_TEXT.get())   # gp7: invented first-person stories -> placeholder; B3: no invented value stacks
     out = []
     for line in t.split("\n"):
@@ -763,7 +765,8 @@ def _scrub_claims(t):
             if re.search(r"(?i)\b(?:goal|target|aim|objective)s?\b", sentence) and not re.search(
                     r"(?i)\b(?:promis\w*|guarantee\w*|will|achieved|delivered)\b", sentence):
                 check = guardrails.RESULT_DEADLINE.sub("the target", sentence)
-            if not any(f["group"] == "claims" for f in guardrails.scan(check)):
+            if not any(f["group"] == "claims" and not guardrails.grounded_claim(f, check, evidence)
+                       for f in guardrails.scan(check)):
                 keep.append(sentence)
         if keep: out.append(lead + " ".join(keep))
     return "\n".join(out)
@@ -1083,7 +1086,7 @@ def _unset_prices(md):
     if not re.search(r"\[\s*(?:to set|price|amount)\s*\]", md or "", re.I): return md
     out = UNSET_PRICE.sub("", md)
     out = BARE_UNSET.sub("the price you set", out)
-    out = re.sub(r"[ \t]+([.,?!])", r"\1", out)
+    out = re.sub(r"[ \t]+([.,?!])(?!\w)", r"\1", out)
     if out != md and PRICE_ASK not in out:
         m = re.search(r"(?im)^##\s*(?:upsell|ascension)[^\n]*\n[\s\S]*?(?=^##\s|\Z)", out)
         out = (out[:m.end()].rstrip() + "\n\n" + PRICE_ASK + "\n\n" + out[m.end():]) if m else out.replace("\n---\n_AI-generated", "\n" + PRICE_ASK + "\n\n---\n_AI-generated", 1)
@@ -1473,9 +1476,8 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
                 _sw.note("mbang.webinar_deck", _we)
                 r.note(f"Slide deck could not be saved ({type(_we).__name__}).")
             if _wslides and not any(isinstance(s, dict) and re.search(r"slide deck", str(s.get("heading") or ""), re.I) for s in (d.get("sections") or [])):
-                d.setdefault("sections", []).append({"heading": f"Slide deck ({len(_wslides)} slides)", "body": "\n".join(
-                    f"{i}. **{s.get('headline')}** ({s.get('beat') or ''}): " + "; ".join(map(str, s.get("body") or []))
-                    for i, s in enumerate(_wslides, 1))})
+                from .slide_copy import outline
+                d.setdefault("sections", []).append({"heading": f"Slide deck ({len(_wslides)} slides)", "body": outline(_wslides)})
         md, used = render(sk, d, ev, ai, allow_guarantee=_profile_guarantee(user.get("username", "")))
         try: md = no_capacity_claims(md, f"{text} {ctx_line or ''} {_profile_text(user.get('username', ''))}")
         except Exception:

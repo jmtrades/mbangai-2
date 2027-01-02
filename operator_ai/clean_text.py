@@ -23,7 +23,7 @@ def _without_marker(s):
     """One sentence with a marker in it: the safety clause that stands on its own is kept, otherwise the sentence goes."""
     if not _CLAIM_MARK.search(s):
         t = re.sub(r"[ \t]{2,}", " ", _FILL_MARK.sub("", s)).strip()
-        return "" if len(re.findall(r"\w+", t)) < 3 or re.search(r"\b(?:a|an|the|of|at|for|with|from|by|to|and|or)\s*[.,;:!?]*$", t, re.I) else re.sub(r"\s+([.,;:!?])", r"\1", t)
+        return "" if len(re.findall(r"\w+", t)) < 3 or re.search(r"\b(?:a|an|the|of|at|for|with|from|by|to|and|or)\s*[.,;:!?]*$", t, re.I) else re.sub(r"\s+([.,;:!?])(?!\w)", r"\1", t)
     # A stand-alone cut before a separator is not part of the next clause.
     tail = re.sub(r"^\s*(?:\[\s*(?:rewrite\b|cut:)[^\]\n]*\]\s*)+;+\s*", "", s, flags=re.I)
     if tail != s and not _ANY_MARK.search(tail):
@@ -143,7 +143,7 @@ def without_amount(s):
     s = re.sub(rf"{a}\s+in\s+(?={_MONEY_WORD}\b)", "", s, flags=re.I)
     s = re.sub(rf"\s*\b(?:for|at|from|of|only|just|costs?|is|priced\s+at)(?:\s+(?:only|just|a|a\s+flat|the\s+flat|around|about))*\s+{a}(?:\s+(?:per|each|a)\s+[a-z]+)?", "", s, flags=re.I)
     s = re.sub(rf"\s*{a}", "", s)
-    s = re.sub(r"[ \t]{2,}", " ", re.sub(r"\s+([.,;:!?])", r"\1", s)).strip()
+    s = re.sub(r"[ \t]{2,}", " ", re.sub(r"\s+([.,;:!?])(?!\w)", r"\1", s)).strip()
     return "" if holes(s) or len(re.findall(r"\w+", s)) < 2 else s
 
 

@@ -25,7 +25,7 @@ def _slot(label):
 def clean_slots(text, *, editable=False):
     """Remove missing details together with the words introducing them."""
     name, place = _slot(_NAME), _slot(_PLACE)
-    link = r"(?:your |the )?(?:booking|calendar|cta|schedule|application|website) link"
+    link = r"(?:your |the )?(?:booking|calendar|calendly|scheduling|call|cta|schedule|application|website) link"
     offer = r"(?:your |the )?offer(?: name)?"
     proof = r"(?:proof placeholder|case study|testimonial|a result you can prove)"
     from .guardrails import progress_phrase
@@ -33,8 +33,9 @@ def clean_slots(text, *, editable=False):
     text = re.sub(rf"(?i)<({_NAME}|{_PLACE}|{link}|{offer}|{proof})>", r"[\1]", text)
     t = re.sub(r"(?i)\{\{\s*[\w .-]+\s*\}\}", lambda m: "[First Name]" if "name" in m[0].lower() and "company" not in m[0].lower() else "[Company Name]", text)
     intro = r"\b(?:it['’]s|this is|i['’]m)[ \t]+"
-    greeting = r"\b(?:hi|hello|hey|dear)[ \t]+"
+    greeting = r"\b(?:hi|hello|hey|dear),?[ \t]+"
     separator = r"[ \t]*[,!.;—–-]?[ \t]*"
+    t = re.sub(r"(?i)" + intro + name + r",?[ \t]+here in[ \t]+", "reaching out from ", t)
     sender = intro + name + rf"(?:[ \t]*,?[ \t]*(?:from|at|with)[ \t]+{place})?"
     t = re.sub(r"(?im)(?:" + greeting + name + separator + r")?" + sender +
                r"(?=[ \t]*(?:[,!.;—–-]|and\b|$))" + separator + r"(?:and[ \t]+)?", "", t)
@@ -52,7 +53,13 @@ def clean_slots(text, *, editable=False):
     t = re.sub(r"(?i)\[client name\](?!\()\s+case study", "a verified case study", t)
     t = re.sub(r"(?i)\[client name\](?!\()", "the client", t)
     t = re.sub(r"(?i)\[insert ([^\]\n]+)\](?!\()", lambda m: "Add " + re.sub(r" here$", "", m[1]), t)
-    t = re.sub(r"(?i)[ \t]+with " + name, "", t)
+    t = re.sub(r"(?i)[ \t]+(?:from|by|with)[ \t]+" + name, "", t)
+    if t != text:
+        t = re.sub(r"(?m)^(Hi|Hey|Hello),[ \t]+(?=[A-Z])", r"\1. ", t)
+    t = re.sub(r"(?i)\bwhat (?:I|we) need from you (?:is|are) (?-i:X)(?:[.!?]|$)",
+               "Can we agree on what you’ll provide?", t)
+    t = re.sub(r"\b(is|are) X(?=[.!?]|$)", r"\1 still to be agreed", t)
+    t = re.sub(r"\bX (days|weeks|months|patients|clients|leads)\b", r"a number of \1", t)
     t = re.sub(r"(?i)" + place, "your business", t)
     if not editable:
         t = re.sub(r"(?i)" + name, "", t)

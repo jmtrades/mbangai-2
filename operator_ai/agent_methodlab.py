@@ -118,8 +118,15 @@ def transcript(text):
 _PIECE = re.compile(r"\b(?:hooks?|headlines?|vsl|openers?|dms?|direct messages?|emails?|scripts?|posts?|captions?|ads?|briefs?|reviews?|audit|angles?|persona|prompts?|plan|checklist|outline|strategy|ladder|summary|recap|landing page|sales page|sequence|capacity|report|sop)\b", re.I)
 
 
+def spoken_request(text):
+    return bool(re.search(r"\b(?:script|voice[ -]?over|talk track)\b", text, re.I) and re.search(
+        r"\b(?:read[ -]aloud|spoken[ -]only|(?:zero|no|without) (?:any )?(?:stage directions?|brackets?|timestamps?)|"
+        r"(?:vertical|organic|bespoke|custom) (?:short[- ]form )?video)\b", text, re.I))
+
+
 def custom_request(text):
     text = text or ""
+    if spoken_request(text): return True
     if re.search(r"\b(?:loom|outreach|cold (?:dm|email|call))\b", text, re.I) and re.search(r"\bscripts?\b", text, re.I):
         return True
     if not re.search(r"(?i)\b(?:write|create|draft|give|make|build|generate|review|check|audit|produce)\b", text):
@@ -488,7 +495,10 @@ def t_ad_script(turn, sid, c, user):
     b = _brief(turn, c, user); t = turn.user_text or ""
     m = re.search(r"\bscript\b[^.?!\n]{0,12}\bfor\s+(?:my\s+|our\s+)?([^.?!\n,]{3,60})", t, re.I)
     if m and not b.get("topic"): b["topic"] = m.group(1).strip()
-    target = re.search(r"(?i)\b(?:for|targeting|aimed at) ([^,.?!\n]+?)\s+(?:who (?:struggle with|have|need|are)|struggling with|facing|with)\s+([^,.?!\n]+)", t)
+    specific = re.search(r"(?i)\b(?:targeting|aimed at)\s+([^,.?!\n]+)", t)
+    if specific:
+        b["audience"] = specific[1].strip()
+    target = re.search(r"(?i)\b(?:for|targeting|aimed at) ([^,.?!\n]+?)\s+(?:who (?:struggle with|have|need|are)|struggling with|facing|with)\s+([^,.?!\n]+)", t[specific.start():] if specific else t)
     if target:
         b.update(audience=target[1], problem=target[2])
     if not (b.get("problem") or b.get("pain")) or not (b.get("audience") or b.get("who")):
@@ -496,7 +506,7 @@ def t_ad_script(turn, sid, c, user):
                     "audience: private dental clinics\nproblem: empty chairs midweek\nmechanism: (your method, optional)\nproof: (real results, optional)")
     try: r = P.script(b, _kind(t, c))
     except ValueError as e: return _ask(turn, sid, "ad_script", str(e) + " Add who it's for, their problem and your method, and I'll fill the script with them.")
-    md = P.script_markdown(r)
+    md = P.script_markdown(r, spoken=spoken_request(t))
     did = _save(turn, user, f"Video ad script: {r['title']}", md, {"ad_script": {"kind": r["kind"], "seconds": r["seconds"]}})
     turn.step(sid, status="done", detail=f"{r['title']}, ~{r['seconds']}s"); turn.say(md)
     turn.emit({"t": "suggest", "items": ["Write the 2-minute version", "Give me message angles to test"]})

@@ -218,7 +218,7 @@ def preview_from_answer(answer, ref):
     for i, line in enumerate(parts):
         if re.fullmatch(r"\s*(?:\[[ESX]\d+\]\s*)+", line) and i: line = parts[i - 1] + " " + line   # marker on its own after the sentence
         if re.search(r"\[(?:[ESX]\d+(?:\]\[|,\s*))*" + re.escape(ref) + r"(?:\]|,|\]\[)", line):
-            s = _REF.sub("", line); s = re.sub(r"\*\*|__|^\s*(?:[-*]|\d+\.)\s+", "", s); s = re.sub(r"\s+([.,;:!?])", r"\1", s).strip()
+            s = _REF.sub("", line); s = re.sub(r"\*\*|__|^\s*(?:[-*]|\d+\.)\s+", "", s); s = re.sub(r"\s+([.,;:!?])(?!\w)", r"\1", s).strip()
             if len(s.split()) >= 3: return _words(s)
     return ""
 
@@ -435,7 +435,7 @@ def no_ref_marks(t):
     """QA audit 8 Dec: the evidence markers ([E1][E2], [S3]) mean nothing on a card that shows no numbered list beside them: taken out, nothing else changes."""
     if not isinstance(t, str) or ("[" not in t and "(" not in t): return t
     o = _REF_MARK.sub("", t)
-    return o if o == t else re.sub(r"[ \t]+([.,;:!?])", r"\1", o).strip()
+    return o if o == t else re.sub(r"[ \t]+([.,;:!?])(?!\w)", r"\1", o).strip()
 _REF_ONLY = re.compile(r"^\W*(?:(?:see|refs?|evidence|with|from|per)\W+)?(?:[SE]\d+\W*(?:and\W+)?)+$", re.I)   # a "why" that is nothing but refs: "E1, E2", "with E1 and E2"
 _EMPTY_SOURCES = re.compile(r"(?im)^[ \t]*(?:\*\*|_)?sources?:?(?:\*\*|_)?:?[ \t]*$\n?")
 _LESSON_HINT = re.compile(r"\[(?:[SE]\d+)|from your (?:playbook|programme|program)\b|related lessons|where this comes from|sources? used|training used|lessons? used|SOPs? used", re.I)
@@ -542,7 +542,7 @@ def no_lessons_text(t):
     if rx and rx.search(o):
         o = rx.sub("", o); changed = True
     if not changed: return t
-    o = re.sub(r"[ \t]+([.,;:!?])", r"\1", o)
+    o = re.sub(r"[ \t]+([.,;:!?])(?!\w)", r"\1", o)
     o = re.sub(r"\n{3,}", "\n\n", o)
     from .meaning_guard import tidy_numbering   # t936u: no '3.' left behind where a pointer-only item was
     o = tidy_numbering(o)

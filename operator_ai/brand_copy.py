@@ -22,7 +22,7 @@ coaching keeps the platform name; off, owner copy gets the same phrase rewrite a
 import re
 
 PLATFORM_NAME = "your member area"
-LIBRARY_NAME = "proven practice"
+LIBRARY_NAME = "this approach"
 
 _K = r"(?<![\w/\\.:@-])(?:my)?kajabi(?![\w/\\-]|\.\w)"      # the word, never a path, slug, id or host name (those go through the path rules)
 # an outside author's name, or the placeholder an earlier name scrub (runtime.scrub) already put in its place
@@ -63,7 +63,7 @@ _NAME_PHRASES = [
     (re.compile(r"\bas\s+" + _H + r"\s+" + _SAY + r"\b", re.I), r"as " + LIBRARY_NAME + r" \1"),
     (re.compile(_H + r"\s+" + _SAY + r"\b", re.I), LIBRARY_NAME + r" \1"),
     (re.compile(r"\b(by|from)\s+" + _H, re.I), r"from " + LIBRARY_NAME),
-    (re.compile(_H + r"(?:'s|’s|’|')\s+(?=\w)", re.I), "the library's "),
+    (re.compile(_H + r"['’]s?\s*(?=\S|$)", re.I), "the "),
     (re.compile(_H, re.I), LIBRARY_NAME),
 ]
 
@@ -77,7 +77,7 @@ def _cap_start(new, old):
 
 def _tidy(t):
     t = re.sub(r"[ \t]{2,}", " ", t)
-    t = re.sub(r"[ \t]+([.,;:!?])", r"\1", t)
+    t = re.sub(r"[ \t]+([.,;:!?])(?!\w)", r"\1", t)
     t = re.sub(r"\*\*\s*\*\*|__\s*__", "", t)
     t = re.sub(r"(?m)^[ \t]*(?:[-*]|\d+[.)])[ \t]*$\n?", "", t)      # a list bullet whose only sentence was dropped
     return re.sub(r"\n{3,}", "\n\n", t)

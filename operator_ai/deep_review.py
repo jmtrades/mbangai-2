@@ -196,7 +196,8 @@ def work(text, type_label, ev, ctx_line=""):
     try:
         out, _ = llm.chat(tools.persona("coach") + f"\n\nYou are the Work Reviewer. The asset is a {type_label}. Tell the student exactly what to change, "
                           "line by line, against the programme's rules. Judge it as the thing it is: never compare it to or steer it towards a webinar, VSL or other funnel type "
-                          "the asset doesn't mention. " + _style() + " " + RULES + "\n" + WORK_JSON,
+                          "the asset doesn't mention. Keep the rewrite strictly within the submitted section. "
+                          "Never introduce a video, watch step, VSL, calendar embed, extra page or funnel step that isn't in the submitted copy. " + _style() + " " + RULES + "\n" + WORK_JSON,
                           f"SOURCES:\n{tools.fmt_evidence(ev2, 600)}" + _ctx_block(ctx_line) + f"\n\nASSET:\n\"\"\"\n{text[:10000]}\n\"\"\"",
                           json_mode=True, max_tokens=3500, temperature=0.4)
     except Exception:

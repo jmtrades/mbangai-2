@@ -71,7 +71,8 @@ const benefitCopy = (s: string) => s
   .replace(/\b(?:chat\s?gpt|claude|gpt|grok|openai|anthropic|xai|higgsfield|kling|ffmpeg)(?:[- ]?\d+(?:\.\d+)*)?\b(?: AI)?/gi, "the assistant")
   .replace(/\b(?:cure|heal|reverse|eliminate)\s+(?:[\w'-]+\s+){0,5}(?:pain|diabetes|anxiety|arthritis|depression|insomnia)(?: permanently| for good| (?:within|in) \d+ \w+)?/gi, "Discuss treatment options with a qualified clinician")
   .replace(/\bwithout (?:surgery|injections|medication)(?:(?:, | or | and )(?:endless )?(?:surgery|injections|medication|physio visits))*/gi, "with a plan tailored to your needs")
-  .replace(/\bpain[- ]free(?:,? [\w-]+){1,4} (?:in|within) \d+ (?:weeks?|days?|months?)\b/gi, "Work towards more comfortable movement")
+  .replace(/\bpain[- ]free(?:,? [\w-]+){1,4} (?:in|within) \d+ (?:weeks?|days?|months?)\b/gi,
+    (_, offset, text) => /\b(?:to|for|towards?)\s+$/i.test(text.slice(0, offset)) ? "more comfortable movement" : "Work towards more comfortable movement")
   .replace(/(?<!no |not |never |without )\b(?:100\s*%\s+)?guaranteed (?:income|results?|outcomes?)\b/gi, "Individual results vary")
   .replace(/\b(?:get|gain|receive|generate|attract)\s+\d+(?:\s*[-–—]\s*\d+)?\s+(?:(?:extra|additional|high[- ]quality|qualified|new) )*(?:referrals?|bookings?|leads?)(?: (?:each|every|per) (?:month|week|day))?/gi, "Explore ways to reach more people")
   .replace(/\b\d+ times? out of \d+\b/gi, "Sometimes")
@@ -86,7 +87,8 @@ const benefitCopy = (s: string) => s
   .replace(/\b(?:guaranteed to |we guarantee (?:to )?)(?:double|triple|quadruple) your \w+(?: in \d+ \w+)?(?: or your money back)?/gi, "Find ways to improve conversion")
   .replace(/\b(?:clients|customers) (?:typically )?(?:see|get) (?:a )?\d+(?:\.\d+)?[x×] returns?(?: on (?:ad )?spend)?(?: within \d+ \w+)?/gi, "Clients can track the return on their spend")
   .replace(/\b(?:will|can|could|may) (?:deliver |generate |return )?\d+(?:\.\d+)?[x×] (?:roi|roas|your revenue)(?: in \d+ \w+)?/gi, "can help you track the return on your spend")
-  .replace(/\b(?:(?:run|move) pain[- ]free (?:in|within) \d+ weeks?|pain[- ]free(?: \w+)? guarantee)\b/gi, "Work towards more comfortable movement")
+  .replace(/\b(?:(?:run|move) pain[- ]free (?:in|within) \d+ weeks?|pain[- ]free(?: \w+)? guarantee)\b/gi,
+    (_, offset, text) => /\b(?:to|for|towards?)\s+$/i.test(text.slice(0, offset)) ? "more comfortable movement" : "Work towards more comfortable movement")
   .replace(/\b(returns?|generates?|delivers?|yields?)\s+(?:a\s+)?\d+(?:\.\d+)?(?:\s*[-–—]\s*\d+(?:\.\d+)?)?\s*[x×](?!\w)(?:\s+(?:on\s+)?(?:(?:your|the|their|our)\s+)?(?:investment|ad spend|spend)\b)/gi,
     (_, verb: string) => (verb[0] === verb[0].toUpperCase() ? "Help" : "help") + (/s$/i.test(verb) ? "s" : "") + " you measure the return on your spend")
   .replace(/\b(?:be|become)\s+(?:\[a result you can prove\](?!\()|pain[- ]free (?:in|within) (?:just )?\d+ (?:days?|weeks?|months?)\b)/gi,
@@ -98,7 +100,7 @@ export const dropInternal = keepLinks((s: string) => tidySeparators(benefitCopy(
   .replace(/<((?:your |the )?(?:[\w]+ ){0,2}(?:name|link|offer))>/gi, "[$1]")
   .replace(/\[(?:proof placeholder|testimonial|case study)\]/gi, "a verified client example")
   .replace(/\[(?:your |the )?offer(?: name)?\]/gi, "your offer")
-  .replace(/\[(?:your |the )?(?:calendar|booking|cta|schedule|application|website) link\]/gi, "the booking page")
+  .replace(/\[(?:your |the )?(?:calendar|booking|calendly|scheduling|call|cta|schedule|application|website) link\]/gi, "the booking page")
   .replace(/\[booking link\]/gi, "the booking page").replace(/\[phone number\]/gi, "us")
   .replace(/\[client name\] case study/gi, "a verified case study").replace(/\[client name\]/gi, "the client")
   .replace(/\[insert (?!booking link|date\/time)([^\]\n]+?)\]/gi, (_, v: string) => "Add " + v.replace(/ here$/i, ""))
@@ -108,11 +110,13 @@ export const dropInternal = keepLinks((s: string) => tidySeparators(benefitCopy(
   .replace(/\[a result you can prove\]/gi, "a clearer path to your goal")
   .replace(/\[Open the preview\]\(your website\)/gi, "")
   .replace(/^([ \t]*(?:[-*] )?[^*\n]{1,55}:)\*\*(?=\s)/gm, "$1")
-  .replace(/\b(?:hi|hello|hey|dear)[ \t]+\[[^\]\n]{0,60}name\][ \t]*[,!.—–-]?[ \t]*/gi, "")
+  .replace(/\b(?:it['’]s|this is|i['’]m)[ \t]+(?:\[[^\]\n]{0,50}\bname\]|_\(add [^)\n]*name[^)\n]*\)_),?[ \t]+here in[ \t]+/gi, "reaching out from ")
+  .replace(/\b(?:hi|hello|hey|dear),?[ \t]+\[[^\]\n]{0,60}name\][ \t]*[,!.—–-]?[ \t]*/gi, "")
   .replace(/\b(?:it['’]s|this is|i['’]m)[ \t]+\[[^\]\n]{0,50}\bname\][ \t]*,?[ \t]+(?=(?:from|at|with)\s+\w)/gi, "reaching out ")
   .replace(/\b(?:it['’]s|this is|i['’]m)[ \t]+(?:_\(add [^)\n]*\bname\b[^)\n]*\)_|\[[^\]\n]{0,50}\bname(?:\s*\/\s*company)?\])(?:[ \t]*,?[ \t]*(?:from|at|with)[ \t]+\[[^\]\n]+\])?[ \t]*[.,!;]?[ \t]*(?:and )?/gim, "")
   .replace(/[ \t]*\b(?:from|in|at|for|near|around|across)[ \t]+(?:_\(add (?:your |the )?(?:city|company|location|business|agency)(?:;[^)\n]*)?\)_|\[(?:your |the )?(?:city|company|location|business|agency)(?: name)?\])/gi, "")
-  .replace(/(?: with)? \[(?:your |first )?name\]/gi, "")
+  .replace(/(?: (?:from|by|with))? \[(?:your |the )?(?:first |last |full |prospect |owner |contact )?name\](?!\()/gi, "")
+  .replace(/^(Hi|Hey|Hello),[ \t]+(?=(?:The|This|Here|We|Just|Can|Do|Would|My|I )\b)/gm, "$1. ")
   .replace(/(?:^|(?<=[.!?])\s+)(?:(?:hi|hello|hey),?\s+)?(?:it['’]s|this is|i['’]m)\s+(?:from|at|with)[ \t]*[.,!?][ \t]*/gim, "")
   .replace(/\[(?:your |the )?(?:business|company|agency|clinic|practice|brand|studio|firm)(?: name)?\]/gi, "your business")
   .replace(/\[(?:your |the )?(?:first |last |full |prospect |owner |client |contact )?name\]/gi, "")
@@ -147,6 +151,10 @@ export const visibleLabel = keepLinks((s: string) => draftLabels(s)
   .replace(/(?<!\/)(?<!\b(?:due|of|on|off|golf|main|crash) )\bcourse\b(?!\/|\s+(?:of|correction)\b)/gi, "training")
   .replace(/\bprogramme(s?)\b/gi, "offer$1")
   .replace(/\b(?:go\s*high\s*level|highlevel|ghl)\b/gi, "CRM")
+  .replace(/\bCRM(?:\s*(?:\(\s*CRM\s*\)|\/\s*CRM\b))+/gi, "CRM")
+  .replace(/\[proof\s*:[^\]\n]*\](?!\()/gi, "")
+  .replace(/\b(?:BIG|STORY|SECRET|TRANSITION|OFFER|FINAL)_[A-Z0-9_]+\b/gi,
+    key => key[0].toUpperCase() + key.slice(1).replaceAll("_", " ").toLowerCase())
   .replace(/\b(?:claude|gpt|grok|anthropic|openai|xai|higgsfield|kling|elevenlabs|ffmpeg|whop)\b/gi, "the service"));
 
 const cleanMarkers = (text: string) => tidySeparators(text

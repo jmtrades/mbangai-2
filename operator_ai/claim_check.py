@@ -38,7 +38,7 @@ _DEAD = re.compile(r"\bmidnight\b|\bdoors? (?:close|shut|closing)\b|\b(?:clos(?:
                    + _DAY + r"|in \d+|soon|after)\b|\b(?:only|just) (?:\d+|a few|a handful of|two|three|four|five|ten) (?:spots?|places?|seats?|slots?|spaces?)\b"
                    r"|\b(?:limited|few) (?:spots?|places?|seats?|slots?|spaces?)\b|\blast chance\b|\bprice (?:goes|is going) up\b|\b(?:offer|bonus(?:es)?|discount) (?:ends|expires|disappears?|goes away)\b"
                    r"|\b(?:today|tonight) only\b|\bbefore (?:it'?s|they'?re) gone\b|\b(?:spots?|places?|seats?) (?:are )?(?:filling|going) fast\b", re.I)
-_WHO = r"(?:clients?|clinics?|practices?|agenc(?:y|ies)|business(?:es)?|brands?|founders?|gyms?|physios?|dentists?|coach(?:es)?|consultants?|dads?|fathers?|mums?|moms?|mothers?|members?|students?|customers?|people|wives|husbands|partners|men|women|guys|lads|ladies|coaches|owners|parents|folks)"
+_WHO = r"(?:clients?|clinics?|practices?|agenc(?:y|ies)|business(?:es)?|brands?|founders?|gyms?|physios?|dentists?|coach(?:es)?|consultants?|dads?|fathers?|mums?|moms?|mothers?|members?|students?|customers?|people|wives|husbands|partners|men|women|guys|lads|ladies|coaches|owners?|parents|folks)"
 _RES = re.compile(r"\b(?:most|many|lots of|plenty of|nearly all|almost all|all (?:of )?(?:my|our|the)|so many|loads of|\d+\s?%\s?of(?: (?:my|our))?|nine out of ten|9 out of 10)\s+(?:[\w-]+\s+){0,2}"
                   + _WHO + r"\s+(?:\w+\s+)?(?:say|said|tell|told|find|found|report|agree|actually|end up|ended up|see|saw|get|got|love|loved|push|pushed|swear|notice|noticed|feel|felt|lose|lost|drop|dropped|double|hit|make|made|come|came|call|pays?)\b"
                   r"|\b(?:one|a|another|this|that|the|our|my) (?:[\w-]+ ){0,3}(?:client|dad|father|mum|mom|mother|member|student|customer|guy|woman|man|lad|lady|bloke|parent)s? "
@@ -155,22 +155,23 @@ def _own_offer(n, a, b):
 
 
 _UNIT = r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)"
-from .guardrails import LIFT, ROI_PROMISE, measured_ratio, RESULT_DEADLINE
+from .guardrails import LIFT, ROI_PROMISE, measured_performance, RESULT_DEADLINE
 
 _WORD_RESULT = re.compile(
     LIFT.pattern + "|" +
     rf"\b(?:{_UNIT}[ -]+){{1,6}}(?:k|grand|thousand|million|pounds?|quid|dollars?|euros?)\b|"
     rf"\bclient (?:{_UNIT}|\d+) (?:went from|grew|scaled|jumped|hit|now hits)\b|"
-    r"\b(?:doubled|tripled|quadrupled|\d+(?:\.\d+)?\s*(?:"
+    r"\b(?:double[ds]?|triple[ds]?|quadrupled|\d+(?:\.\d+)?\s*(?:"
     r"(?:%|per\s*cent)\s+more|[x×]|(?:[x×]|times)\s+(?:more|as\s+(?:many|much))))\s+"
     r"(?:(?:their|my|our|his|her|your|qualified|booked|monthly|annual)\s+){0,3}"
-    r"(?:revenue|sales|bookings|calls|profits?|leads|roas|returns?|income)\b", re.I)
+    r"(?:(?:[\w-]+ ){0,3}revenue|sales|bookings|calls|profits?|leads|roas|returns?|income)\b", re.I)
 
 
 NO_GUARANTEE = re.compile(
     r"\b(?:zero|no|without|omit|avoid|exclude|don['’]t|do not)\s+"
     r"(?:(?:make|making|offer|offering|include|including|mention|give|fake|false|unrealistic|empty|money.back|any|a)\s+)*guarantees?\b", re.I)
 _UNSUPPORTED_RESULT = re.compile(
+    r"\b(?:one|a|another)\s+(?:[\w-]+ ){0,3}" + _WHO + r"\s+(?:that |who )?we work(?:ed)? with\b|"
     r"\b" + _WHO + r"\s+(?:that )?we (?:work(?:ed)? with|help(?:ed)?|support(?:ed)?)\b[^.!?\n]{0,140}\b(?:added|grew|generated|gained|increased|doubled|saw|achieved|improved)\b|"
     r"\b(?:most|many|typical(?:ly)?)\s+(?:clients|customers|businesses|people)\b[^.!?\n]{0,90}\b(?:week|day|month)s?\s*\d+|"
     r"\b\d+(?:\.\d+)?(?:\s*(?:[-–—]|to)\s*\d+(?:\.\d+)?)?\s*"
@@ -201,7 +202,7 @@ def _claim(n, ctx):
         # A denial quotes a metric without asserting it. Scope the exemption
         # to that match so a later, unsupported result is still blocked.
         for result in _WORD_RESULT.finditer(n):
-            if measured_ratio(result[0], ctx["told"]): continue
+            if measured_performance(result[0], n, ctx["told"]): continue
             if _DENIED.search(n[:result.start()]):
                 continue
             if not re.match(r"(?i)^\s*(?:avoid|never|do not|don't)\s+(?:claim|promise|say|write|invent)\b",n):
@@ -267,7 +268,13 @@ def check(text, profile=None, member_text="", money=True, mode=None):
     P0-2 (fix-all 81b79317): a slot never sits inside a sentence. See place_slots(): chat/advice drops the sentence, a build puts one
     slot on its own line, prospect-facing text never carries a slot."""
     if not text: return text, []
-    p = profile or {}; member_text = ((member_text or "") + "\n" + WORKED.get()).strip()
+    p = profile or {}
+    if money and "=" in text:
+        from .fee_math import verified
+        derived = verified(text, "\n".join([member_text or "", WORKED.get(), *map(str, p.values())]))
+        if derived:
+            worked_out(derived)
+    member_text = ((member_text or "") + "\n" + WORKED.get()).strip()
     told = " ".join(str(p.get(k) or "") for k in ("proof", "testimonials", "case_studies", "story", "origin_story", "about")) + " " + (member_text or "")
     ctx = {"told": told.strip(), "numbers": _allowed_numbers(p, member_text),
            "guarantee": _has(p, "guarantee", "guarantee_terms", "refund_policy"),
@@ -505,7 +512,9 @@ def _ordered(body, gaps):
         if not sent.strip(): continue
         lab = _LABEL_HEAD.match(sent) if _TOKRX.search(sent) else None
         if lab and not _TOKRX.search(lab.group(0)):   # "Story 1: _(add …)_" -> the label stays prose, the slot goes on its own
-            buf.append(lab.group(0).strip()); sent = sent[lab.end():]
+            if _STRUCT.match(lab.group(0)):
+                buf.append(lab.group(0).strip())
+            sent = sent[lab.end():]
             if not sent.strip(): continue
         ids = [int(x) for x in _TOKRX.findall(sent)]
         if ids or _ADD_CHIP.search(sent):
@@ -555,31 +564,59 @@ _AD_PROOF = re.compile(
     r"\b(?:generated?|brought|delivered?|got)\b[^.!?\n]{0,50}\b(?:leads?|clicks?)\b|"
     r"[£€$]\s*[\d.,]+\s*(?:(?:per|a|each|/)\s*)?(?:clicks?|leads?|each)\b", re.I)
 _INTRO_NAME = re.compile(r"(?im)(?:^|(?<=,)|(?<=—))\s*(?:hi|hey|hello)?[ ,!]*"
-                         r"(?:i['’]m|it['’]s|this is|my name is)\s+((?-i:[A-Z][a-z]+))(?=[,.!]| (?:here|from|with|at|and)\b|$)")
+                         r"(?:i['’]m|it['’]s|this is|my name is)\s+((?-i:[A-Z][a-z]+))(?=[,.!]| (?:here|from|with|at|and)\b|$)(,?[ \t]+here in[ \t]+)?")
 
 
-def public_copy(reply, raw, history, *, hooks=False):
+def _hook_subject(raw, profile):
+    # Prefer the audience named in this brief over an older saved niche.
+    for start in (r"targeting|aimed at", r"for"):
+        m = re.search(rf"(?i)\b(?:{start})\s+(.+?)(?=[,.?!;\n]| (?:on a|with|to fix|using|and write)\b|$)", raw)
+        if m and len(m[1]) < 80 and not re.search(r"[\d£€$%]|\b(?:CTR|CPL|ROAS|my ads?|our ads?)\b", m[1], re.I):
+            return m[1]
+    for key in ("audience", "buyer", "niche", "offer"):
+        value = str((profile or {}).get(key) or "").strip()
+        if value and len(value) < 90 and not _AD_PROOF.search(value) and not re.search(r"[%£$€\n]", value):
+            return value
+    return ""
+
+
+def _repair_hook(line, subject, index):
+    prefix = re.match(r"^\s*(?:\d+[.)]\s*)?", line)[0]
+    body = line[len(prefix):].strip(' "“”')
+    parts = re.split(r"(?<=[.!?])\s+|\s+[—–-]\s+", body)
+    kept = [p for p in parts if not _AD_PROOF.search(p) and not _UNSUPPORTED_RESULT.search(p)
+            and len(p.split()) >= 3 and not re.search(r"(?i)\b(?:only|at|for)$", p)]
+    if kept:
+        return prefix + " ".join(kept)
+    # Preserve a direct call-out even when its entire claim has to go.
+    lead = re.match(r"^([^,:\n]{3,60})[:,]\s+", body)
+    if lead and not re.search(r"[\d%£€$]", lead[1]) and not _AD_PROOF.search(lead[1]):
+        subject = lead[1]
+    questions = ("What would make the first step easier?", "Which option fits your situation?",
+                 "What should you check before you decide?", "What happens after you get started?")
+    return prefix + (subject + " — " if subject else "") + questions[index % len(questions)]
+
+
+def public_copy(reply, raw, history, *, hooks=False, profile=None):
     """Keep diagnostic evidence out of prospect-facing proof, before sentence redaction."""
     evidence = [raw, history]
-    def intro(m):
-        if re.search(r"\b" + re.escape(m[1]) + r"\b", raw, re.I):
-            return m[0]
-        return "Hi" if re.search(r"(?i)\b(?:hi|hey|hello)\b", m[0]) else ("Hello" if not m.start() else "")
     if not hooks:
+        def intro(m):
+            if re.search(r"\b" + re.escape(m[1]) + r"\b", raw, re.I):
+                return m[0]
+            if m[2]:
+                return "Hi, reaching out from "
+            return "Hi" if re.search(r"(?i)\b(?:hi|hey|hello)\b", m[0]) else ("Hello" if not m.start() else "")
         reply = _INTRO_NAME.sub(intro, reply)
+        reply = re.sub(r"(?m)^(Hi|Hello),[ \t]+(?=(?:The|This|Here|We|Just|Can|Do|Would|My|I )\b)", r"\1. ", reply)
+        reply = re.sub(r"(?im)^(hi|hello)\s+(?=(?:from|at|with)\b)", r"\1, reaching out ", reply)
         reply = re.sub(r"(?im)^[ \t*#]*(?:(?:cold|outreach|loom|video|call) +)*script\s*[\[(][^\n]*\d+\s*(?:s|seconds?|mins?|minutes?|words?)\b[^\n]*$", "", reply).strip()
         reply = re.sub(r"(?im)^[^\n]*timed (?:for |to )?exactly \d+ ?(?:s|seconds)\b[^\n]*$", "", reply)
         return generated(reply, evidence)
-    replacements = iter((
-        "What would make the first step feel easier?",
-        "Before you decide, here’s what to check first.",
-        "Still comparing options? Start with this one question.",
-        "What would change if you knew exactly what came next?",
-    ))
+    subject = _hook_subject(raw, profile)
     out = []
     for line in reply.splitlines():
         if _AD_PROOF.search(line) or _UNSUPPORTED_RESULT.search(line):
-            prefix = re.match(r"^\s*(?:\d+[.)]\s*)?", line)[0]
-            line = prefix + next(replacements, "")
+            line = _repair_hook(line, subject, len(out))
         out.append(line)
     return generated("\n".join(out), evidence)

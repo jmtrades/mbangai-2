@@ -22,7 +22,7 @@ _COLD = re.compile(r"\b(?:cold|outreach|prospect\w*|opener)\b", re.I)
 
 def fits(purpose, raw):
     """A first message to someone new. A DM sequence for people already in touch is not this."""
-    return purpose == "cold email" or (purpose == "direct messages" and bool(_COLD.search(raw or "")))
+    return purpose in {"cold email", "spoken video script"} or (purpose == "direct messages" and bool(_COLD.search(raw or "")))
 
 
 def _count(pattern, raw, default):
@@ -78,6 +78,15 @@ def write(purpose, raw, user):
     from . import copy_desk
     raw = re.sub(r"\s+", " ", raw or "").strip()
     f = copy_desk.facts(user, raw)
+    if purpose == "spoken video script":
+        audience = re.search(r"(?i)\b(?:targeting|aimed at|for)\s+([^,.?!\n]{3,65})", raw)
+        who = audience[1] if audience else f.get("buyer")
+        opening = f"Think about what matters to {who}." if who and "[" not in who else "Start with the first question a visitor might ask."
+        return (opening + " If someone has just found you, can they see what you do and how to get started? "
+                "Try looking at the first screen on your phone. Read the headline, then find the next step without scrolling. "
+                "If you have to search for it, try moving one clear invitation up beside the headline. "
+                "Tell people what happens after they click so they can decide whether it’s right for them. "
+                "Would you like to walk through that together?")
     line, left = _brief(raw, f)
     email = purpose == "cold email"
     several = min(5, _count(r"(?:(?:cold|short|different|instagram|outreach)\s+){0,3}(?:dms?|direct\s+messages?|e-?mails?|openers?)\b", raw, 1))

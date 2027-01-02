@@ -5521,7 +5521,10 @@ def _run_turn(tid, mid, user, text):
                 turn._sourced_text = retention
                 turn.say(retention, pace=False)
                 return turn.finish()
-            if scoped.spoken_loom(text):
+            from .agent_methodlab import spoken_request
+            if scoped.spoken_loom(text) or (spoken_request(text) and not getattr(turn, "atts", None) and
+                    re.search(r"(?i)\b(?:video|reel|voice[ -]?over)\b", text) and
+                    not re.search(r"(?i)\b(?:review|audit|critique|analyse|analyze)\b", text)):
                 scoped.answer(turn, "spoken video script", user)
                 return turn.finish()
             if (re.search(r"(?i)\bcold[- ]call(?:ing)?\b", text)

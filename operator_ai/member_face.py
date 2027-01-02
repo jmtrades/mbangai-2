@@ -205,7 +205,11 @@ def public_prose(text, *, before_guards=False):
         s = _CHAT_VENDOR.sub(vendor, s)
     s = re.sub(r"(?i)\b(the material|the)(?: +\1\b)+", r"\1", s)
     s = re.sub(r"(?i)\b(?:built-in )?template copy\b", "starter copy", s)
-    if "[" in s or "_(add " in s or "{{" in s or "<" in s:
+    if not before_guards and ("[proof:" in s.casefold() or "_" in s):
+        from .slide_copy import clean
+        s = clean(s)
+    s = re.sub(r"(?i)\bCRM(?:\s*(?:\(\s*CRM\s*\)|/\s*CRM\b))+", "CRM", s)
+    if "[" in s or "_(add " in s or "{{" in s or "<" in s or " X" in s or s.startswith("X "):
         s = progress_phrase(clean_slots(s, editable=True))
         s = re.sub(r"(?i)\[proof placeholder\](?!\()", "", s)
     for pattern, replacement in _DRAFT_LABELS:
@@ -311,7 +315,7 @@ def scrub(text, *, own_product=False):
     s = re.sub(r"([.!?])(?:[ \t]*;)+[ \t]*", r"\1 ", s)
     s = re.sub(r"(?:,[ \t]*;|;[ \t]*[,;])(?:[ \t]*[,;])*", ";", s)
     s = re.sub(r"(?m)^[ \t]*;[ \t]*", "", s)
-    s = re.sub(r" +([.,;:!?])", r"\1", s)
+    s = re.sub(r" +([.,;:!?])(?!\w)", r"\1", s)
     s = re.sub(r"\(\s*\)", "", s)
     if s != text: s = re.sub(r"(?m)(^[ \t>*#-]*|(?<=[.!?] ))[,;:][ \t]*(\w)", lambda m: m[1] + m[2].upper(), s)   # "By Haynes, start small" never opens on its comma
     return re.sub(r"\x00u(\d+)\x00", lambda m: kept[int(m.group(1))], s) if kept else s

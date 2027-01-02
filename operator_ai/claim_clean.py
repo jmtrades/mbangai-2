@@ -62,6 +62,10 @@ def cut(s, a, b):
         b += len(re.match(r"\w*", s[b:])[0])
         if re.search(r"[£€$]", s[a:b]): return ""
     before, after = s[:a], s[b:]
+    if re.search(r"(?i)\b(?:drop|lose|shed|gain|earn|make|get)\b", s[a:b]):
+        tail = re.match(r"(?i)\s*(?:/\s*)?in \d+ (?:days?|weeks?|months?)\b[^.!?\n]*", after)
+        if tail:
+            before, after = before.rstrip(" /"), after[tail.end():]
     if re.match(r"\s*\d", s[a:b]):
         before = re.sub(r"\d+\s*[-–—]\s*$", "", before)
     mended = _hole(s, before, s[a:b], after)
@@ -76,7 +80,7 @@ def cut(s, a, b):
     elif re.search(r"\ba\s+$", before, re.I) and re.match(r"\s*[aeiou]", after, re.I): before = re.sub(r"a(\s+)$", r"an\1", before)
     elif re.search(r"\ban\s+$", before, re.I) and re.match(r"\s*[^aeiou\s]", after, re.I): before = re.sub(r"n(\s+)$", r"\1", before)
     out = re.sub(r"[ \t]{2,}", " ", before.rstrip() + (" " if not re.match(r"\s*[.,;:!?)]", after) else "") + after.lstrip())
-    out = re.sub(r"\s+([.,;:!?])", r"\1", out).strip()
+    out = re.sub(r"\s+([.,;:!?])(?!\w)", r"\1", out).strip()
     out = re.sub(r"([,;:])\s*([.!?])", r"\2", out)
     if s[:1].isupper() and out[:1].islower(): out = out[0].upper() + out[1:]
     return out

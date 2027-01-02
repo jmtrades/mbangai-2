@@ -100,6 +100,7 @@ def script(d, kind="cold_60"):
     b = HL.brief_from(d); kind = kind if kind in KINDS else "cold_60"
     from .sentence_copy import phrase
     top, aud, out, prob, mech, adv = b["topic"], phrase(b["audience"]), phrase(b["outcome"]), b["problem"], b["mechanism"], b["common_advice"]
+    aud = re.sub(r"(?i)^(?:an?|the)\s+", "", aud)
     cta = HL._clean(d.get("cta")) or "Tap the button below to book a call"
     proof = b["proof"]
     from . import creative_brief as CB
@@ -149,9 +150,11 @@ def script(d, kind="cold_60"):
     return {"version": VERSION, "kind": kind, "title": KINDS[kind], "seconds": secs, "beats": lines, "words": len(_words(full)),
             "one_action": CB.one_action_check(*cta_lines), "reason_continuity": CB.continuity(lines[0]["line"], body_txt, " ".join(cta_lines), reason),
             "format": [FORMAT["main"] if secs >= 60 else FORMAT["story"], FORMAT["film"], FORMAT["set"]] + ([FORMAT["story"]] if secs >= 60 else []),
-            "proof_used": bool(proof), "note": "" if proof else "No results or case studies are claimed. Add your own real proof (proof: ...) and I'll place it before the call to action."}
+            "proof_used": bool(proof), "note": "" if proof else "No results or case studies are claimed."}
 
-def script_markdown(r):
+def script_markdown(r, *, spoken=False):
+    if spoken:
+        return " ".join(x["line"] for x in r["beats"] if x["line"])
     L = [f"## Video ad script: {r['title']} (~{r['seconds']}s, {r['words']} words)", ""]
     for x in r["beats"]: L.append(f"**{x['from']}-{x['to']}s · {x['beat']}:** {x['line']}")
     L += ["", "**Filming and format:**"] + [f"- {f}" for f in r["format"]]
