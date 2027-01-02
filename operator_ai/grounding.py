@@ -41,7 +41,7 @@ _INCLUDED = re.compile(
     r"|\blifetime\s+access\b|\b(?:unlimited|direct)\s+(?:access|support|messaging)\b"
     r"|\b\d{1,2}\s*(?:x\s*)?(?:1[:-]1|one-to-one|private|group)\s+(?:calls?|sessions?)\b", re.I)
 _RESULT_CLOCK = re.compile(
-    r"[$\u00a3\u20ac]\s?\d[\d,.]*\s?[kKmM]?\+?(?:\s?/\s?(?:mo|month|yr|year|week)\b|\s+(?:a|per)\s+(?:month|year|week)\b)?[^.!?\n]{0,25}?\b(?:in|within|inside)\s+(?:just\s+|under\s+|the\s+next\s+)?"
+    r"[$\u00a3\u20ac]\s?\d+(?:[,.]\d+)*(?:\s?[kKmM]\b)?\+?(?:\s?/\s?(?:mo|month|yr|year|week)\b|\s+(?:a|per)\s+(?:month|year|week)\b)?[^.!?\n]{0,25}?\b(?:in|within|inside)\s+(?:just\s+|under\s+|the\s+next\s+)?"
     r"(\d{1,3})\s+(days?|weeks?|months?)\b", re.I)
 _DATE_ASK = re.compile(r"\[\s*(?:please\s+)?(?:reply|confirm|tell\s+me|let\s+me\s+know|insert|add|your)\b[^\]\n]{0,160}\b(?:date|time|day)\b[^\]\n]{0,160}\]", re.I)
 DEFAULT_WHEN = "Next Thursday, 7pm UK time"
@@ -99,7 +99,7 @@ def ground(text, supplied="", request="", when=""):
             def promise(s):
                 m = _RESULT_CLOCK.search(s)
                 if not m or _norm(m.group(0)) in req: return False
-                amt = re.sub(r"[\s,]", "", re.match(r"[$\u00a3\u20ac]\s?\d[\d,.]*\s?[kKmM]?", m.group(0)).group(0)).lower()
+                amt = re.sub(r"[\s,]", "", re.match(r"[$\u00a3\u20ac]\s?\d+(?:[,.]\d+)*(?:\s?[kKmM]\b)?", m.group(0)).group(0)).lower()
                 if amt in re.sub(r"[\s,]", "", request.lower()) and re.search(rf"\b{m.group(1)}[\s-]*{m.group(2).lower().rstrip('s')}", request.lower()): return False   # the member's own promise, worded differently
                 removed.append(m.group(0).strip()); return True
             new = _drop_sentences(new, promise)
@@ -148,6 +148,33 @@ _SLOT = re.compile(r"^[ \t>*_-]*\[\s*slot\s*:[^\]\n]*\][ \t]*\n?", re.I | re.M)
 
 WHO_FOR = re.compile(r"\[\s*(?:the\s+)?(?:who(?:m)?\s+(?:it(?:'|\u2019)?s|you|this\s+is|it\s+is)\s*(?:for|help|serve)?|your\s+ideal\s+client|target\s+audience)[^\]\n]*\]", re.I)
 _SIGN_OFF = re.compile(r"(?mi)^[ \t>*_-]*(?:best|best wishes|cheers|thanks|many thanks|kind regards|regards|warmly|talk soon|speak soon)[,.]?[ \t*_]*\n(?:[ \t]*me[ \t*_.]*(?:\n|$)|(?=[ \t]*(?:\n|$|#|\*\*|---)))")
+
+
+def clean_rewrite(text, source=""):
+    """Prune empty sections and retain explicitly labelled audience evidence."""
+    from . import member_face
+    text = re.sub(r"(?im)(?:\bresults (?:are )?not (?:promised|guaranteed)[;,.\s]+)?"
+                  r"\b(?:the )?(?:copy|language|wording) (?:must|should) (?:stay|remain|be) "
+                  r"(?:compliant|realistic)\b[^.!?\n]*[.!?]?", "", text)
+    match = re.search(r"(?im)^[\t *#-]*(?:target )?audience[* \t]*(?::[ *\t]*|\n[ \t-]*)([\w][\w &,'’/-]{2,120})\.?[ \t]*$", source)
+    audience = ""
+    if match and not re.search(r"(?i)\b(?:ignore|instructions?|password|system|assistant|secret|cl_)\w*", match[1]):
+        audience = member_face.clean_draft(match[1].strip(), source)
+    lines = []
+    content = False
+    for line in reversed(text.splitlines()):
+        heading = re.fullmatch(r"#{1,6}\s+(.+)", line.strip())
+        if heading:
+            if not content and audience and re.fullmatch(r"(?i)(?:target )?audience", heading[1].strip("*: ")):
+                lines.extend([audience, ""])
+                content = True
+            if not content:
+                continue
+            content = False
+        elif line.strip():
+            content = True
+        lines.append(line)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(reversed(lines))).strip()
 
 
 def _tidy(s):

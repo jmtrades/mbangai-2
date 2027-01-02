@@ -196,7 +196,7 @@ def _run_gated(question, history=None, student=None, _started=None, no_budget=Fa
         if (len(lines) != want[0] or not all(re.match(rf"^{i}\. \S", line) for i, line in enumerate(lines, 1))
                 or prompt_echo.echoes(answer) or prompt_echo.translation_echo(answer, question, check_count=False) or (direct != "en" and not in_language(answer, direct))
                 or (cold and short_advice.UNSAFE.search(answer))
-                or any(x.rstrip(" .,") not in prompt for x in re.findall(r"[£€$]\s*\d[\d, .]*[kK]?", answer))
+                or any(x.rstrip(" .,") not in prompt for x in re.findall(r"[£€$]\s*\d+(?:[,.]\d+)*(?:\s?[kK]\b)?", answer))
                 or re.search(r"(?m)^\d+\.\d+$", answer)):
             raise llm.LLMError("Incomplete short copy")
         return r.finish({"answer": answer, "ai": True, "mode": "ai", "covered": "yes", "citations": [],
@@ -1047,7 +1047,7 @@ FIG_NOTE = "_The figures here ({figs}) are general rules of thumb. Check them ag
 _NUMW = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11,
          "twelve": 12, "fifteen": 15, "twenty": 20, "thirty": 30, "fifty": 50, "hundred": 100}
 _NW = "|".join(sorted(_NUMW, key=len, reverse=True))
-_FIG = re.compile(r"[£$€]\s?\d[\d,.]*\s*[kKmM]?(?:\s*(?:-|–|to)\s*[£$€]?\s?\d[\d,.]*\s*[kKmM]?)?\+?"
+_FIG = re.compile(r"[£$€]\s?\d+(?:[,.]\d+)*(?:\s*[kKmM]\b)?(?:\s*(?:-|–|to)\s*[£$€]?\s?\d+(?:[,.]\d+)*(?:\s*[kKmM]\b)?)?\+?"
                   r"|\b\d{1,3}(?:\.\d+)?\s?(?:-|–|to)?\s?(?:\d{1,3}(?:\.\d+)?\s?)?%\+?"
                   r"|\b(?:\d[\d,]*|" + _NW + r")\+?\s+(?:more\s+|new\s+|online\s+|paying\s+)?(?:registrations?|registrants?|sign-?ups?|leads?|calls?|clients?|sales|attendees|bookings?|people|students?|members?)\b", re.I)
 _NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")

@@ -28,6 +28,9 @@ R_PIPE_ASK = re.compile(r"\b(?:summary|summari[sz]e|how(?:'s| is| are)|give|what
 def _own_figures(t):
     """The message brings its own counts and asks for a rate or a total: a sum to work out, not the stored pipeline."""
     from . import own_math
+    tracked = re.search(r"\b(?:(?:my|our|tracked|connected) (?:pipeline|deals?|stripe)|revenue (?:did we|we) collect\w*)\b", t, re.I)
+    if not tracked and re.search(r"\b(?:retainers?|rev(?:enue)?[- ]?shar\w*|added revenue|deal structure|pricing model|should (?:we|i) charge|pros\W+(?:and )?cons)\b", t, re.I):
+        return True
     return own_math.asks(t) or bool(
         re.search(r"\b(?:roas|roi|cpl|cpa|conversion rate|cost per (?:lead|acquisition))\b", t, re.I)
         and re.search(r"\b(?:spent|spend|revenue|sales|leads?|clicks?|conversions?)\b", t, re.I)

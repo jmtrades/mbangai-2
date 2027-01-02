@@ -29,7 +29,16 @@ export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) 
   const latest = useLatestRun<AdsOut>("ads_ops");
   const [brief, setBrief] = React.useState(pitch ? "DEMO coaching offer: webinar registrations + booked strategy calls" : "");
   const touched = React.useRef(false);
-  React.useEffect(() => { if (!pitch) api<{ brief?: string }>("/api/prefill/ads_brief").then((p) => { if (!touched.current) setBrief(p.brief ?? ""); }).catch(() => null); }, [pitch]);
+  const [activeClient, setActiveClient] = React.useState<string>();
+  React.useEffect(() => {
+    if (pitch || activeClient === undefined) return;
+    touched.current = false;
+    setBrief("");
+    const task = new AbortController();
+    api<{ brief?: string }>("/api/prefill/ads_brief?client=" + encodeURIComponent(activeClient), undefined, undefined, task.signal)
+      .then(p => { if (!task.signal.aborted && !touched.current) setBrief(p.brief ?? ""); }).catch(() => null);
+    return () => task.abort();
+  }, [pitch, activeClient]);
   const needs = !pitch && acct.data && !acct.data.account ? acct.data.needs ?? "needs Meta Business Manager admin login" : null;
   const { start, busy, error } = useStart<AdsOut>("/api/ads/run", (r) => latest.setRun(r));
   const run = latest.run, o = run?.output;
@@ -43,7 +52,7 @@ export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) 
           <span className="text-muted-foreground">{acct.data?.account ? `${neutral(acct.data.account.name)} · ${acct.data.account.id}` : "…"} · fictional data, no real money. No real ad account is connected.</span></>}
         </div>
       </Card>
-      <AdClient>{(client, initialBrief) => <>
+      <AdClient onClient={setActiveClient}>{(client, initialBrief) => <>
       {(me.user.role === "owner" || (!ws && me.user.role === "coach")) && <FilmStudio client={client} initialBrief={initialBrief} />}
       <div className="mb-6"><BuildPanel client={client} skill="ads" title="Make ads" button="Make ads"
         hint="Draft three angles with three ads each, video scripts, shot lists and a test plan. Pick a concept below to make the visuals."

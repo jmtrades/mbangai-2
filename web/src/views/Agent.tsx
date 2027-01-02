@@ -50,7 +50,7 @@ import { creditsChanged, noteCreditEvent, useCredits } from "@/lib/credits";
 import { CreditsChip } from "@/components/credits";
 import { SiteCard, DomainCard, PageThumb, type Site, type DomainRow } from "@/components/SiteCard";
 import { BrowserDictation } from "@/components/BrowserDictation";
-import { AttachButton, LinkAttachment, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
+import { AttachButton, LinkAttachment, AttachChips, MemoryCard, MemoryClient, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
 import { amount, example, hasSymbol } from "@/lib/currency";
 
 const A = `${ASK_API}/agent`;
@@ -581,6 +581,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const asideCls = simple ? "rail-light border-r border-border bg-sidebar text-sidebar-foreground" : "dark-surface bg-sidebar text-sidebar-foreground";
 
   return (
+    <MemoryClient.Provider value={loadingClient ? null : forClient}>
     <div className={cn("h-dvh overflow-hidden overscroll-none bg-background lg:grid lg:grid-rows-[minmax(0,1fr)]", browserOpen ? "lg:grid-cols-[272px_minmax(0,1fr)_minmax(380px,42%)]" : "lg:grid-cols-[272px_minmax(0,1fr)]")}>
       <aside className={cn(asideCls, "hidden min-h-0 overflow-hidden lg:block lg:h-dvh")}>{side}</aside>
       {drawer && <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal aria-label="Chats" ref={drawerRef} tabIndex={-1}>
@@ -639,6 +640,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
       </main>
       <BrowserPane open={browserOpen} onClose={() => setBrowserOpen(false)} bs={browser} />
     </div>
+    </MemoryClient.Provider>
   );
 }
 

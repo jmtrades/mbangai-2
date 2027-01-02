@@ -174,7 +174,7 @@ ROOM = {"vsl": 3000, "landing": 2400, "email": 2400}
 
 def grounded_copy(text, evidence):
     from .. import member_face
-    pattern = re.compile(r"(?i)[£$€]\s*\d[\d,.]*[km]?(?:\s*/\s*(?:month|mo))?|\b(?:[6-9]|six|seven|eight|nine)[ -]figures?\b")
+    pattern = re.compile(r"(?i)[£$€]\s*\d+(?:[,.]\d+)*(?:[km]\b)?(?:\s*/\s*(?:month|mo))?|\b(?:[6-9]|six|seven|eight|nine)[ -]figures?\b")
     def values(s): return {m[0].lower().replace(",","").replace(" ","").rstrip(".,") for m in pattern.finditer(s)}
     known = values(evidence)
     return member_face.clean_draft("".join(line for line in re.split(r"(?<=[.!?\n])(?=\s|[A-Z])", text) if not values(line)-known), evidence)
@@ -190,7 +190,7 @@ def write(request, user, kind=None):
     ev = core.ground(request, qs + [f["niche"]]); mem = core.memory_lines(user["username"])
     _ns, ctx = core.method_context(request + " " + title, ev)   # members: private method notes (no names/quotes); owner: cited excerpts
     from .. import gen_guard
-    stated = re.search(r"[$£€]\s?\d[\d,.]*[kK]?", request)
+    stated = re.search(r"[$£€]\s?\d+(?:[,.]\d+)*(?:[kK]\b)?", request)
     f = {**f, "price": stated[0].rstrip(".,") if stated else gen_guard.fmt_money(f["price"])}
     from .. import member_context
     thread = "\n".join(member_context.THREAD_SAID.get())

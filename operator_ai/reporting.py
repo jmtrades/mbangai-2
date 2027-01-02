@@ -16,7 +16,7 @@ Rules (teaching basis S06/S22, 4edl3jjizz:158-225 and e97a6x1ust:248-300, explai
 
 Deterministic, offline, no AI: the only outside step is the gated export proposal, which the owner approves or not."""
 from __future__ import annotations
-import datetime as dt, json, time
+import datetime as dt, json, re, time
 from zoneinfo import ZoneInfo
 from . import db
 from .cohort_economics import UNKNOWN, _div
@@ -78,12 +78,24 @@ def number(value, provenance, denominator=None, label="measured"):
 def no_record(reason, denominator=None):
     return {"value": None, "status": NO_RECORD, "reason": reason, "denominator": denominator, "provenance": None, "label": "missing"}
 
-def rate(num, den, denominator):
+def member_words(value):
+    """Translate audit reasons and unknown metric labels, including in saved prose."""
+    periods = {"today": "Today", "day": "Daily", "week_to_date": "Week-to-date",
+               "month_to_date": "Month-to-date", "rolling_90d": "90-day"}
+    value = re.sub(r"(?i)\b(?:numerator|denominator) (?:has no record|is zero(?: \([^)]+\): nothing to measure against)?)\.?",
+                   "Not enough data recorded yet to calculate this rate.", value)
+    return re.sub(r"(?i)\b(today|day|week_to_date|month_to_date|rolling_90d)\.([a-z]+(?:_[a-z]+)+|leads|cash)\b",
+                  lambda m: periods[m[1].lower()] + " " + m[2].replace("_", " "), value)
+
+
+def rate(num, den, denominator, *, audit=False):
     """A labelled ratio of two reported numbers. Missing or zero denominator -> no record (a 0/0 is not a 0 % performance)."""
-    if not num or num.get("value") is None: return no_record("numerator has no record", denominator)
-    if not den or den.get("value") is None: return no_record("denominator has no record", denominator)
+    def missing(reason):
+        return no_record(reason if audit else member_words(reason), denominator)
+    if not num or num.get("value") is None: return missing("numerator has no record")
+    if not den or den.get("value") is None: return missing("denominator has no record")
     r = _div(num["value"], den["value"])
-    if r == UNKNOWN: return no_record(f"denominator is zero ({denominator}): nothing to measure against", denominator)
+    if r == UNKNOWN: return missing(f"denominator is zero ({denominator}): nothing to measure against")
     return number(r, [num.get("provenance"), den.get("provenance")], denominator, "measured")
 
 def cash_position(collected, contracted):
@@ -194,7 +206,7 @@ def build_report(client, measurements, as_of, tz, targets=None, assumptions=None
         for name in ("leads", "booked_calls", "held_calls", "clients_closed", "collected_cash", "contracted_value", "ad_spend"):
             sec[name] = total(name, ms, w)
         for rname, nname, dname in FUNNEL:
-            sec[rname] = rate(sec[nname], sec[dname], DENOMINATORS[rname])
+            sec[rname] = rate(sec[nname], sec[dname], DENOMINATORS[rname], audit=True)
         sec["cash"] = cash_position(sec["collected_cash"] if sec["collected_cash"]["value"] is not None else None,
                                     sec["contracted_value"] if sec["contracted_value"]["value"] is not None else None)
         numbers[kind] = sec
@@ -251,13 +263,26 @@ def export_status(client, pkey):
     a = hub.public(r["action_id"])
     return {"action": a, "status": (a or {}).get("status") or "missing", "period_key": pkey, "created": r["created"]}
 
+def sheet_rows(report, period, client_name):
+    """Keep the source report machine-readable, format only the visible sheet."""
+    labels = {"today": "Today", "month_to_date": "Month to date", "rolling_90d": "Last 90 days"}
+    rows = rows_for_export(report, period)
+    for row in rows:
+        row[0] = row[0].replace(period, labels.get(period, period.replace("_", " ")), 1)
+        row[1] = client_name
+        row[2] = row[2].replace("_", " ").capitalize()
+        if row[-1] != "assumption":
+            row[5] = row[5].replace("_", " ").replace(".", " / ")
+    return rows
+
+
 def export(report, user, period="month_to_date", title=None, thread_id=None):
     """Propose the export through the gated Sheets op. One export per (tenant, client, period): a done export is not repeated, an
     'unknown' one (the request went out, no answer) is refused until reconciled, a pending one is returned as is; only a failed,
     rejected or expired export may be proposed again."""
     from . import exec_hub as hub
-    _init(); pkey = period_key(report, period); client = report["client"]
-    prev = export_status(client, pkey)
+    _init(); pkey = period_key(report, period); client_id = report["client"]
+    prev = export_status(client_id, pkey)
     if prev and prev["status"] in ("done",):
         return {"status": "already_exported", "refused": True, "period_key": pkey, "action": prev["action"],
                 "reason": "this period was already exported; nothing was sent twice"}
@@ -267,9 +292,13 @@ def export(report, user, period="month_to_date", title=None, thread_id=None):
                 "fix": "Check the report sheet, then reconcile the held action; a new export is refused until then."}
     if prev and prev["status"] in ("awaiting", "running"):
         return {"status": prev["status"], "refused": False, "period_key": pkey, "action": prev["action"], "reason": "an export for this period is already waiting for the owner's tap"}
-    rows = rows_for_export(report, period)
-    payload = {"tabs": {REPORT_TAB: [REPORT_HEADER] + rows}, "title": title or f"MBang AI report: {client}", "period_key": pkey, "client": client, "label": report.get("label")}
+    client = client_id
+    if client_id.startswith("cl_"):
+        from . import client_memory
+        client = (client_memory.get(user, client_id) or {}).get("name") or "Client"
+    rows = sheet_rows(report, period, client)
+    payload = {"tabs": {REPORT_TAB: [REPORT_HEADER] + rows}, "title": title or f"MBang AI report: {client}", "period_key": pkey, "client": client_id, "label": report.get("label")}
     a = hub.propose("sheets", "report", payload, user, thread_id)
-    db.x("INSERT OR REPLACE INTO report_exports(tenant, client, period_key, action_id, created) VALUES(?,?,?,?,?)", (tenant_key(), client, pkey, a["id"], time.time()))
-    db.audit((user or {}).get("username") or "owner", "report_export_proposed", f"report:{client}", f"{pkey} -> {a['id']} {a['status']}")
+    db.x("INSERT OR REPLACE INTO report_exports(tenant, client, period_key, action_id, created) VALUES(?,?,?,?,?)", (tenant_key(), client_id, pkey, a["id"], time.time()))
+    db.audit((user or {}).get("username") or "owner", "report_export_proposed", f"report:{client_id}", f"{pkey} -> {a['id']} {a['status']}")
     return {"status": a["status"], "refused": a["status"] in ("failed",), "period_key": pkey, "action": a, "rows": len(rows)}

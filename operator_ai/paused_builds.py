@@ -104,7 +104,7 @@ def _park(status, action, user, answers, thread_id=None, extra=None, need=0.0):
             db.x("UPDATE paused_builds SET status='superseded', finished=? WHERE status='confirm' AND action=? AND username=?",
                  (time.time(), action, (user or {}).get("username", "")))
         pid = "pb_" + secrets.token_hex(8)
-        if not need:
+        if not need and action != "ad_set_render":
             try:
                 from . import credits; need = credits.cost(action, 1)
             except Exception: need = 0.0

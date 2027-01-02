@@ -287,7 +287,7 @@ def prefill(kind):
                 "funnel": {"visitors": sk.get("visitors_30d"), "signups": sk.get("signups_30d"), "conversion_pct": sk.get("conversion_pct")},
                 "offer": p.get("offer", ""), "avatar": p.get("avatar", ""), "result": p.get("result", ""), "mechanism": p.get("mechanism", "")}
     if kind == "ads_brief":
-        return {"label": src, "demo": False, "brief": f"{p.get('offer', 'Offer')}: {p.get('funnel', '')}".strip(": ")}
+        return {"label": src, "demo": False, "brief": ": ".join(filter(None, (p.get("offer"), p.get("funnel")))) if p.get("offer") else ""}
     if kind == "chain":
         return {"label": src, "demo": False, "profile": p}
     if kind == "coaching":

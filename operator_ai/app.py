@@ -189,7 +189,7 @@ CLIENT_ALLOW = CLIENT_ALLOW + ("/api/video-links", "/api/sending", "/api/autopil
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/security", "/api/operator")   # master e3: a member's own two-factor sign-in   # P9 #10/#12: the member's own journey + check-in targets, and objection/script practice
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/membership", "/api/billing/whop", "/api/billing/commas")   # t909u: the member's own membership state and the Join links
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/auth/link",)   # C-16: the door checks an emailed link (read-only) even when a session cookie is present
-CLIENT_DENY = ("/api/ops/errors", "/api/ops/grok-parity", "/api/profile/demo", "/api/profile/from-sources", "/api/voice/clone", "/api/settings/live")
+CLIENT_DENY = ("/api/ops/errors", "/api/ops/grok-parity", "/api/ops/ai-budget", "/api/profile/demo", "/api/profile/from-sources", "/api/voice/clone", "/api/settings/live")
 SAMPLE_READONLY = ("/api/owner/connections", "/api/owner/personality", "/api/settings", "/api/integrations")
 import re as _re0
 _re_ch = _re0.compile(r"/api/channels/(telegram|slack|email|sms|whatsapp)/(messages|link)")

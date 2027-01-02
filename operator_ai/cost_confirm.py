@@ -16,7 +16,7 @@ _CONFIRMED = contextvars.ContextVar("confirm_credits", default=None)
 
 def confirm_ad_set(total, count, *, chat=False, stills=False):
     """A chat copy request never authorises a paid batch of generated media."""
-    return total > 0 and (total >= THRESHOLD or (count > 1 and (chat or stills)))
+    return total >= THRESHOLD or (count > 1 and (chat or (stills and total > 0)))
 
 
 class ConfirmCost(Exception):

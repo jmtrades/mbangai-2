@@ -83,6 +83,37 @@ def versioned(d, body):
     return f"{version_line}\n\n{body}"
 
 
+def bonus_count(request):
+    words = "one two three four five six seven eight nine ten".split()
+    m = re.search(r"(?i)\b(\d{1,2}|" + "|".join(words) + r")\s+(?:[\w-]+\s+){0,3}bonuses\b", request or "")
+    return (int(m[1]) if m[1].isdigit() else words.index(m[1].lower()) + 1) if m else 0
+
+
+def _bonuses(text, count):
+    if not count:
+        return text
+    heading = re.compile(r"(?im)^#{1,5}[ \t]+(?:\d+\.? )?(?:practical |proposed )?bonuses[ :]*\n(.*?)(?=^#|\Z)", re.S)
+    match = heading.search(text)
+    items = re.findall(r"(?m)^\s*(?:[-*•]|\d+[.)])\s+(.+)", match[1]) if match else []
+    resources = ("Preparation checklist — what to gather before starting.",
+                 "Milestone tracker — record progress and decide what to adjust.",
+                 "Review worksheet — compare the starting point with the latest results.",
+                 "Handover guide — document decisions, responsibilities and next steps.",
+                 "Planning calendar — map the work to available time.",
+                 "Priority worksheet — rank the tasks by effort and impact.",
+                 "Decision log — keep the reasons for each change in one place.",
+                 "Troubleshooting checklist — identify blockers before the next milestone.",
+                 "Progress summary — capture what changed and what still needs work.",
+                 "Maintenance checklist — decide what to keep doing after the programme.")
+    for resource in resources:
+        if len(items) >= count:
+            break
+        if resource not in items:
+            items.append(resource)
+    block = "## Bonuses\n\n" + "\n".join(f"{i}. {item}" for i, item in enumerate(items[:count], 1))
+    return heading.sub(lambda _: block + "\n\n", text, count=1) if match else text.rstrip() + "\n\n" + block
+
+
 def offer_copy(text, request):
     """Finalise after slot generation. Do not invent refund or service terms."""
     from .claim_check import NO_GUARANTEE
@@ -95,6 +126,10 @@ def offer_copy(text, request):
     # Do not add access to a private community as an invented inclusion.
     if request and not re.search(r"(?i)\b(?:group|community|forum)\b", request):
         text = re.sub(r"(?im)^[^\n]*\bprivate (?:[\w-]+ ){0,4}(?:group|community|forum)\b[^\n]*$", "", text)
+    for inclusion in (r"(?:member|client|online) portal", r"Slack channel", r"Discord server"):
+        if not re.search(inclusion, request, re.I):
+            text = re.sub(r"(?im)(?:^[ \t]*(?:[-*] |\d+\. )?|(?<=[.!?]) )[^.!?\n]*\b" + inclusion + r"s?\b[^.!?\n]*[.!?]?", "", text)
+    text = _bonuses(text, bonus_count(request))
     risk = re.compile(r"(?im)^(#{1,5}[ \t]+[^\n]*?risk[ -]reversal[^\n]*)\n?(.*?)(?=^#|\Z)", re.S)
     guidance = "Agree on the scope and a first milestone before committing. Review progress together at that point and decide whether to continue."
     def section(m):

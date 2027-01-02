@@ -359,7 +359,7 @@ def resource_tier(arch: dict, res: dict) -> dict:
 # ----------------------------------------------------------------------------------------------------------------------
 # offer / mechanism / pricing draft
 # ----------------------------------------------------------------------------------------------------------------------
-PHANTOM_REDUCTION = re.compile(r"(?:\b(?:was|normally|usually|regular(?:ly)?|valued?\s+at|worth|real\s+value|total\s+value)\b[^.\n]{0,25}[£$€]\s?\d[\d,.]*\s?[kK]?)|(?:[£$€]\s?\d[\d,.]*\s?[kK]?\s*(?:→|->|,)?\s*(?:now|today)\s+(?:just|only)?\s*[£$€]\s?\d)|\b(?:value\s+stack|stack(?:ed)?\s+value|\d+%\s+off|slash(?:ed)?\s+(?:the\s+)?price)\b", re.I)
+PHANTOM_REDUCTION = re.compile(r"(?:\b(?:was|normally|usually|regular(?:ly)?|valued?\s+at|worth|real\s+value|total\s+value)\b[^.\n]{0,25}[£$€]\s?\d+(?:[,.]\d+)*(?:\s?[kK]\b)?)|(?:[£$€]\s?\d+(?:[,.]\d+)*(?:\s?[kK]\b)?\s*(?:→|->|,)?\s*(?:now|today)\s+(?:just|only)?\s*[£$€]\s?\d)|\b(?:value\s+stack|stack(?:ed)?\s+value|\d+%\s+off|slash(?:ed)?\s+(?:the\s+)?price)\b", re.I)
 GUARANTEE = re.compile(r"\bguarantee[ds]?\b|\bguaranteeing\b|\brisk[\s-]?free\b|\bmoney[- ]back\b|\bor your money\b|\brefund\b", re.I)
 URGENCY = re.compile(r"\b(?:only\s+\d+\s+(?:spots?|seats?|places?)|spots?\s+(?:are\s+)?limited|limited\s+(?:time|spots?|places?|seats?)|last\s+chance|doors?\s+clos(?:e|ing)|ends\s+(?:tonight|today|soon)|hurry|act\s+now|before\s+(?:it'?s|they'?re)\s+(?:gone|too\s+late))\b", re.I)
 TESTIMONIAL_RESULT = re.compile(r"\b(?:clients?|students?|members?|coaches|owners)\s+(?:have\s+)?(?:made|earned|generated|added|hit|reached|lost|gained)\s+[£$€]?\s?\d|\b\d+\+?\s+(?:coaches|clients|students|members|owners|businesses)\s+(?:have\s+)?(?:already\s+)?(?:hit|made|done|used|scaled|reached)\b|\bcase\s+stud(?:y|ies)\s+(?:show|prove)s?\b", re.I)
@@ -441,7 +441,7 @@ def offer_draft(member: Any, cpo: Optional[dict] = None) -> dict:
 # ----------------------------------------------------------------------------------------------------------------------
 # VSL / USP constraint validation (mastering_vsls:22-23,52-54,81; usp_creation:89-121)
 # ----------------------------------------------------------------------------------------------------------------------
-MONEY = re.compile(r"[£$€]\s?\d[\d,.]*(?:\s?[-–]\s?[£$€]?\d[\d,.]*)?\s?[kKmM]?(?:\s*(?:/|per|a)\s*(?:mo|month|year|week|yr))?")
+MONEY = re.compile(r"[£$€]\s?\d+(?:[,.]\d+)*(?:\s?[-–]\s?[£$€]?\d+(?:[,.]\d+)*)?(?:\s?[kKmM]\b)?(?:\s*(?:/|per|a)\s*(?:month|mo|year|week|yr))?")
 CTA_RX = re.compile(r"\b(apply(?:\s+now|\s+here|\s+today)?|book(?:\s+a|\s+your)?\s+(?:free\s+)?(?:call|consult\w*|session|slot)|click(?:\s+the)?\s+link|buy\s+now|join(?:\s+(?:now|us|the\s+\w+))?|enrol(?:l)?(?:\s+now)?|sign\s+up|send\s+(?:me\s+)?a\s+(?:dm|message)|message\s+me|watch\s+the\s+(?:video|training)|download(?:\s+the\s+\w+)?|get\s+started|reply\s+\w+|register(?:\s+now)?)\b", re.I)
 _CTA_FAMILY = (("apply", r"apply"), ("book", r"book"), ("link", r"click"), ("buy", r"buy|enrol|join|sign\s+up|get\s+started|register"), ("dm", r"send|message|reply"), ("watch", r"watch|download"))
 PRICE_PLACEHOLDER = re.compile(r"\[\s*(?:price(?:\s+to\s+(?:set|confirm))?|to\s+set)\s*\]", re.I)
@@ -480,32 +480,32 @@ def validate_vsl_usp(text: str, price_known: Optional[bool] = None) -> dict:
 RETENTION_LEAP = re.compile(r"(?:[^.!?\n]*\b(?:lifetime\s+(?:subscribers?|customers?|clients?|patients?)|(?:with\s+(?:you|them|us)|stay(?:ing)?|subscribed?|recurring|retained?)\s+for\s+(?:close\s+to\s+)?(?:life|a\s+lifetime|years|decades)|for\s+years\s+on\s+(?:these|the|their)\s+medications?|customers?\s+for\s+life)\b[^.!?\n]*[.!?]?)", re.I)
 _NUMW = r"(?:\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
 MEASURED_RETENTION = re.compile(r"\b(?:about\s+|around\s+|roughly\s+)?(" + _NUMW + r")\s*(months?|weeks?|years?)\s+on\s+average\b|\baverage\s+(?:of\s+)?(" + _NUMW + r")\s*(months?|weeks?|years?)\b", re.I)
-HYPO_FIGURE = re.compile(r"[£$€]\s?\d[\d,.]*(?:\s?[-–]\s?[£$€]?\d[\d,.]*)?\s?[kKmM]?(?:\s*(?:/|per|a)\s*(?:mo|month|year|week|yr))?|\b\d+(?:\.\d+)?x\s+(?:longer|more|faster|growth|revenue|roas)\b|\b\d+\+?\s+(?:coaches|clients|students|members|owners|businesses|dads|mums|people)\s+(?:have\s+)?(?:already\s+)?(?:hit|made|done|used|scaled|reached|joined|lost)\b|\b(?:in|within)\s+\d+\s+(?:days|weeks|months)\b", re.I)
+HYPO_FIGURE = re.compile(r"[£$€]\s?\d+(?:[,.]\d+)*(?:\s?[-–]\s?[£$€]?\d+(?:[,.]\d+)*)?(?:\s?[kKmM]\b)?(?:\s*(?:/|per|a)\s*(?:month|mo|year|week|yr))?|\b\d+(?:\.\d+)?x\s+(?:longer|more|faster|growth|revenue|roas)\b|\b\d+\+?\s+(?:coaches|clients|students|members|owners|businesses|dads|mums|people)\s+(?:have\s+)?(?:already\s+)?(?:hit|made|done|used|scaled|reached|joined|lost)\b|\b(?:in|within)\s+\d+\s+(?:days|weeks|months)\b", re.I)
 
-def member_numbers(m: dict) -> set[float]:
+def member_numbers(m: dict, request="") -> set[float]:
     out: set[float] = set()
-    for k, v in (m or {}).items():
+    for k, v in {**(m or {}), "_request": request}.items():
         if k == "_prov": continue
         for s in ([v] if not isinstance(v, (list, tuple, set)) else list(v)):
             if isinstance(s, dict): s = json.dumps(s)
-            for mm in re.finditer(r"\d[\d,]*(?:\.\d+)?\s*[kK]?", str(s)):
-                n = _num(mm.group(0))
+            for mm in re.finditer(r"\d[\d,]*(?:\.\d+)?(?:\s*[kKmM]\b)?", str(s)):
+                n = _fig_num(mm.group(0))
                 if n is not None: out.add(n)
     return out
 
 def _fig_num(s: str) -> Optional[float]:
-    mm = re.search(r"\d[\d,]*(?:\.\d+)?\s*[kKmM]?", s)
+    mm = re.search(r"\d[\d,]*(?:\.\d+)?(?:\s*[kKmM]\b)?", s)
     if not mm: return None
     n = _num(mm.group(0))
     if n is not None and re.search(r"\d\s*[mM]\b", mm.group(0)): n *= 1_000_000
     return n
 
-def facts_guard(text: str, member: Optional[dict] = None, keep_refs: bool = True) -> tuple[str, dict]:
+def facts_guard(text: str, member: Optional[dict] = None, keep_refs: bool = True, request="") -> tuple[str, dict]:
     """Returns (text, report). Any money / multiplier / client-count / time-to-result figure that is not one of the member's own numbers is
     marked as an illustration, not a fact; the retention leap ("lifetime subscribers", "with you for close to life") is replaced by the
     measured figure when the text states one, else by an explicit unknown. [S#] pointers on the line are kept."""
     t = text or ""; rep = {"hypothetical_figures": [], "retention_leaps": []}
-    nums = member_numbers(member or {})
+    nums = member_numbers(member or {}, request)
     def fig(mm):
         s = mm.group(0); n = _fig_num(s)
         if n is not None and n in nums: return s
@@ -640,12 +640,16 @@ def extract_member_hints(request: str) -> dict:
     if urls: out["research"] = urls[:10]
     return out
 
-_STATED_PRICE = re.compile(r"[$£€]\s*\d[\d,]*(?:\.\d{1,2})?[kK]?(?!\w)")
+_STATED_PRICE = re.compile(r"[$£€]\s*\d[\d,]*(?:\.\d{1,2})?(?:[kK]\b)?(?!\w)")
 def offer_terms(md: str, request: str, facts: dict) -> str:
     """Guard customer copy before adding the internal positioning report."""
     # Do not infer a selling price from an outcome, a budget or a competitor comparison.
     named = re.search(r"(?:\b(?:offer price|price|priced|sell(?:s)? (?:it )?for|charge|costs?)\s*(?:is|at|of|:|=)?\s*)"
-                      r"([$£€]\s*\d[\d,]*(?:\.\d{1,2})?[kK]?)(?!\w)", request or "", re.I)
+                      r"([$£€]\s*\d[\d,]*(?:\.\d{1,2})?(?:[kK]\b)?)(?!\w)", request or "", re.I)
+    if not named:
+        named = re.search(r"\b(?:our|my|the)\s+([£$€]\s*\d+(?:[,.]\d+)*(?:[km]\b)?)\s+"
+                          r"(?!(?:daily|weekly|monthly|ad|media|spend|budget|revenue)\b)"
+                          r"(?:[\w-]+\s+){0,9}(?:offer|program(?:me)?|package|service|product|course|consulting)\b", request or "", re.I)
     if named:
         price = named[1].rstrip(".,")
         facts["price"] = price
@@ -669,7 +673,7 @@ def finish(skill: str, md: str, subject: str, request: str = "", extra: Optional
     cpo = cpo_profile(m, research)
     if skill == "offer":
         md = offer_terms(md, request, m)
-    body, guard = facts_guard(md, m)
+    body, guard = facts_guard(md, m, request=request)
     offer = offer_draft(m, cpo) if skill == "offer" else None
     vsl = validate_vsl_usp(re.sub(r"\n## Sources.*", "", body, flags=re.S)) if skill == "offer" else None
     sec = section(skill, cpo, offer, guard=guard, vsl=vsl)

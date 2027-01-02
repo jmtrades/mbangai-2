@@ -18,8 +18,8 @@ PRICING = [
     (r"\b(?:monthly|annual|management|onboarding|agency|service|joining|signup|sign-up|consulting|booking|deposit)\s+(?:fee|fees|charge)\b", "fee wording"),
     (r"\bfees?\b", "fee wording"),
     (r"\b(?:pricing|price\s+(?:is|of|point|tier)|our\s+price|costs?\s+(?:just|only)|per\s+month\s+(?:fee|plan)|payment\s+plans?|deposit)\b", "pricing wording"),
-    (r"(?:[$£€]\s?\d[\d,.]*\s?[kKmM]?)[^.\n]{0,40}\b(?:fee|price|cost(?!\s+per\b)|invest(?:ment)?|pay|upfront|charge)\b", "money amount tied to fee/price"),
-    (r"\b(?:fee|price|cost(?!\s+per\b)|invest(?:ment)?|pay|upfront|charge)\b[^.\n]{0,40}(?:[$£€]\s?\d[\d,.]*\s?[kKmM]?)", "money amount tied to fee/price"),
+    (r"(?:[$£€]\s?\d+(?:[,.]\d+)*(?:\s?[kKmM]\b)?)[^.\n]{0,40}\b(?:fee|price|cost(?!\s+per\b)|invest(?:ment)?|pay|upfront|charge)\b", "money amount tied to fee/price"),
+    (r"\b(?:fee|price|cost(?!\s+per\b)|invest(?:ment)?|pay|upfront|charge)\b[^.\n]{0,40}(?:[$£€]\s?\d+(?:[,.]\d+)*(?:\s?[kKmM]\b)?)", "money amount tied to fee/price"),
     (r"\b\d{1,2}\s?%\s+(?:of\s+(?:your\s+|the\s+|their\s+)?(?:revenue|profit|sales|cash collected)|revenue|profit|cash collected)\b", "percentage pricing"),   # '2% sales' (a conversion rate) is not a price
 ]
 _METRIC = r"(?:qualified |booked |new |monthly |paying )?(?:bookings?|sales|calls?|leads?|clients?|customers?|revenue|profit|income|conversions?|CPL|CPA|CAC|ROAS|cost per (?:lead|sale|acquisition))"
@@ -28,7 +28,7 @@ _MULTIPLE = r"\d+(?:\.\d+)?(?:\s*[-–—]\s*\d+(?:\.\d+)?)?\s*[x×]"
 LIFT = re.compile(
     rf"\b(?:returns?|generates?|delivers?|yields?)\s+(?:a\s+)?{_MULTIPLE}(?!\w)"
     r"(?:\s+(?:(?:in|on)\s+(?:\w+\s+){0,3}(?:revenue|return|ROI|profit)|(?:on\s+)?(?:(?:your|the|their|our)\s+)?(?:investment|ad spend|spend)|ROI|ROAS|returns?(?: on ad spend)?)\b)?|"
-    r"\b(?:hit|reach|generate|add)\s+(?:an? )?(?:extra|additional)\s+[£$€]\s?\d[\d,]*(?:\.\d+)?k?(?:\s*(?:/|per )\s*(?:month|mo|week|year))?\s+in (?:\w+ ){0,3}(?:revenue|income|profit)\b|"
+    r"\b(?:hit(?:s|ting)?|reach(?:es|ed|ing)?|generat(?:e[ds]?|ing)|add(?:s|ed|ing)?)\s+(?:an? )?(?:extra|additional)\s+[£$€]\s?\d[\d,]*(?:\.\d+)?k?(?:\s*(?:/|per )\s*(?:month|mo|week|year))?\s+in (?:\w+ ){0,3}(?:revenue|income|profit)\b|"
     rf"\b{_MULTIPLE}\s+(?:(?:in|on)\s+)?(?:\w+\s+){{0,3}}(?:revenue|return|ROI|profit)\b|"
     rf"\b(?:{_PERCENT}\s+(?:more|fewer|less|higher|lower|increase in|decrease in)"
     r"|(?:\d+(?:\.\d+)?\s*(?:x|×|times)|twice)(?:\s+(?:as many|as much|more))?"
@@ -42,7 +42,7 @@ CLAIMS = [
     (LIFT.pattern, "performance claim"),
     (ROI_PROMISE.pattern, "implied guarantee"),
     (r"\bguarantee[ds]?\b|\bguaranteeing\b|\brisk[\s-]?free\b|\bno[\s-]?risk\b", "guarantee"),
-    (r"\b(?:we|i)\s+(?:have\s+)?(?:made|generated|added|brought\s+in|did)\s+[$£€]?\s?\d[\d,.]*\s?[kKmM]?\b[^.\n]{0,40}\bfor\s+(?:our\s+|my\s+)?(?:clients?|students?|customers?)\b", "unsourced past-result claim"),
+    (r"\b(?:we|i)\s+(?:have\s+)?(?:made|generated|added|brought\s+in|did)\s+[$£€]?\s?\d+(?:[,.]\d+)*\s?[kKmM]?\b[^.\n]{0,40}\bfor\s+(?:our\s+|my\s+)?(?:clients?|students?|customers?)\b", "unsourced past-result claim"),
     (r"\b(?:our|my)\s+(?:clients?|students?)\s+(?:have\s+)?(?:made|make|earned|earn|generated|added)\b", "unsourced past-result claim"),
     (r"\b(?:make|making|made|earn|earning)\s+(?:you\s+)?[$£€]\s?\d", "income claim"),
     (r"\b(?:\d+|six|seven)[\s-]?figures?\b", "income claim"),
@@ -54,7 +54,7 @@ PRICING += [
     (r"\bcost\b(?!\s+per\b)|\bcosts\b(?!\s+per\b)", "cost wording (\"cost per X\" metric is allowed)"),
     (r"\binvestment\b", "investment wording"),
     (r"\bdiscount(?:s|ed)?\b", "discount wording"),
-    (r"[$£€]\s?\d[\d,.]*\s?[kKmM]?\s+to\s+start\b", "\"$X to start\""),
+    (r"[$£€]\s?\d+(?:[,.]\d+)*(?:\s?[kKmM]\b)?\s+to\s+start\b", "\"$X to start\""),
 ]
 CLAIMS += [
     (r"\byou\s+will\s+(?:make|earn|add|get)\b", "'you will make' promise"),
@@ -553,10 +553,10 @@ RESULT_DEADLINE = re.compile(
     r"\b(?:pain[- ]free(?:\s+\w+){0,4}|eliminate (?:your )?pain|full recovery|recover fully|cure \w+)"
     r"\s+(?:in|within)\s+(?:just )?" + _NWORD + r"\s+(?:days?|weeks?|months?)\b|"
     r"(?<!never promise )(?<!not )(?<!no )(?<!don't promise )"
-    r"\b(?:your\s+first\s+)?(?:[£$€]\s?\d[\d,.]*\s?[kKmM]?\+?|" + _NWORD + r"(?:\s+(?:new|online|paying|more|high[\s-]ticket|booked|extra))*\s+"
+    r"\b(?:your\s+first\s+)?(?:[£$€]\s?\d+(?:[,.]\d+)*(?:\s?[kKmM]\b)?\+?|" + _NWORD + r"(?:\s+(?:new|online|paying|more|high[\s-]ticket|booked|extra))*\s+"
     r"(?:clients?|customers?|sales|patients|students|members|bookings?|leads?|calls|sign-?ups?|deals))"
     r"\s+(?:in|within|by(?:\s+the\s+end\s+of)?|over)\s+(?:just\s+|only\s+|the\s+next\s+)?" + _NWORD + r"\s+(?:days?|weeks?|months?)\b"
-    r"|\byour\s+first\s+[£$€]\s?\d[\d,.]*\s?[kKmM]?\b", re.I)
+    r"|\byour\s+first\s+[£$€]\s?\d+(?:[,.]\d+)*\s?[kKmM]?\b", re.I)
 RESULT_DEADLINE_PLACEHOLDER = "[a result you can prove]"
 def measured_ratio(claim, evidence):
     """Compare a named measurement, never grant permission for an unrelated multiplier."""
@@ -596,7 +596,7 @@ def progress_phrase(text):
 
 _PERIOD = r"(?:(?:in|within|over)\s+(?:(?:your|the)\s+)?(?:(?:first|just|only)\s+)?\d+(?:\s*[-–—]\s*\d+)?\s+(?:days?|weeks?|months?|years?))"
 _INCOME_COPY = (r"(?:earn|make|generate|add|hit|pull in)\s+(?:an? (?:extra|additional) )?"
-                r"(?:[£€$]|(?:AUD|CAD|NZD|USD|GBP|EUR)\s*)\s*\d+(?:[,.]\d+)*\s*[km]?"
+                r"(?:[£€$]|(?:AUD|CAD|NZD|USD|GBP|EUR)\s*)\s*\d+(?:[,.]\d+)*(?:\s*[km]\b)?"
                 r"(?:\s*(?:/|a |per |each |every )(?:month|mo|day|week|year)(?:\s+" + _PERIOD + r")?|\s*" + _PERIOD + r")")
 _WEIGHT = r"(?:lose|shed|drop)\s+\d+(?:\.\d+)?\s*(?:pounds?|lbs?|kgs?|kilograms?)"
 _WEIGHT_COPY = _WEIGHT + r"(?:\s+" + _PERIOD + r")?(?: without [^.!?\n;]{1,65})?"

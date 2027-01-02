@@ -33,7 +33,7 @@ function MemoryPanel(_: { me: Me; go: (k: string) => void }) {
   const [note, setNote] = React.useState("");
   const [err, setErr] = React.useState("");
   const [tick, setTick] = React.useState(0);
-  const {data: rules, error, reload: load} = useRead(async signal =>
+  const {data: rules, loading, error, reload: load} = useRead(async signal =>
     (await api<{rules: Rule[]}>(A + "/memory/style", undefined, undefined, signal)).rules, []);
   const pending = React.useRef(false);
   const add = async () => {
@@ -50,7 +50,7 @@ function MemoryPanel(_: { me: Me; go: (k: string) => void }) {
       <PageHeader title="Memory" subtitle={<>What is remembered about you and your business, so you never have to repeat yourself. Only you can see it. Edit or delete anything, at any time. <Demo className="ml-1 align-middle" /></>} />
       <Card className="mb-4">
         <CardHeader title="How I write for you" />
-        {error !== undefined ? <ErrorBox error={error} onRetry={load} /> : !rules ? <p className="text-[13px] text-muted-foreground">Loading…</p> : rules.length === 0 ? (
+        {error !== undefined ? <ErrorBox error={error} onRetry={load} /> : loading && !rules ? <p className="text-[13px] text-muted-foreground">Loading…</p> : !rules?.length ? (
           <p data-testid="memory-style-empty" className="text-[13px] leading-[1.55] text-muted-foreground">No writing rules yet. Tell me once how you like things written, here or in any chat, and every deck, ad, page and reply follows it.</p>
         ) : (
           <ul data-testid="memory-style" className="grid gap-1.5 text-[13.5px]">

@@ -32,8 +32,9 @@ function briefFor(fields: Client["profile"]) {
   }).join("\n").slice(0, 900);
 }
 
-export function AdClient({ children }: { children: (id: string, brief: string) => React.ReactNode }) {
+export function AdClient({ children, onClient }: { onClient?: (client: string) => void; children: (id: string, brief: string) => React.ReactNode }) {
   const [client, select] = useClientRoute("ads");
+  React.useEffect(() => { onClient?.(client); }, [client, onClient]);
   const list = useAsync(() => api<{ clients: Client[] }>(`${ASK_API}/clients`), []);
   if (list.error) return <ErrorBox error={list.error} onRetry={list.reload} />;
   if (!list.data) return <Skeleton className="h-40" />;

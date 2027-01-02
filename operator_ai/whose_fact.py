@@ -22,7 +22,7 @@ _FOR = re.compile(rf"\b(?:for|with|at)\s+(?:my client\s+|our client\s+|the clien
 _POSS = re.compile(rf"\b({_NAME})['’]s\s+(?:\w+\s+){{0,2}}(?:goal|target|revenue|budget|price|offer|sales|turnover)\b|\b(?:goal|target|revenue|budget)\s+(?:for|of)\s+({_NAME})")
 _CLIENTS = re.compile(r"\b(?:my|our|the|this|that|a)\s+(?:new\s+|other\s+|potential\s+)?(?:client|prospect|customer)['’]?s?\b", re.I)
 _NOT_OURS = re.compile(r"\b(?:not|isn['’]?t|wasn['’]?t|aren['’]?t|never)\s+(?:actually\s+|really\s+)?(?:for\s+|about\s+)?(?:me|us|mine|ours|(?:my|our)\s+(?:own\s+)?(?:\w+\s+)?(?:goal|target|number|figure|revenue|price|offer|budget|business))\b", re.I)
-_WAS_FOR = re.compile(rf"\b(?:that|this|it|those|these|the\s+[£$€]?\d[\d,.]*\s?[kKmM]?)(?:\s+(?:figure|number|goal|target|one))?\s*(?:['’]s|\s+(?:was|is|were|are))\s+(?:only\s+|just\s+)?(?:for|about)\s+(?:my client\s+|our client\s+)?({_NAME}|[a-z][\w&'’.-]*(?:\s+[a-z][\w&'’.-]*){{0,2}}?)(?=\s*(?:[,.;!]|$|\s(?:and\s+)?not\b))", re.I)
+_WAS_FOR = re.compile(rf"\b(?:that|this|it|those|these|the\s+[£$€]?\d[\d,.]*(?:\s?[kKmM]\b)?)(?:\s+(?:figure|number|goal|target|one))?\s*(?:['’]s|\s+(?:was|is|were|are))\s+(?:only\s+|just\s+)?(?:for|about)\s+(?:my client\s+|our client\s+)?({_NAME}|[a-z][\w&'’.-]*(?:\s+[a-z][\w&'’.-]*){{0,2}}?)(?=\s*(?:[,.;!]|$|\s(?:and\s+)?not\b))", re.I)
 _OUR_GOAL = re.compile(r"\b(?:my|our)\s+(?:(?:own|personal|actual|real|main|\w+ly|\d+[- ]day)\s+){0,3}(?:goal|target)\s*(?:is|=|:|['’]s)\s*(?:actually\s+|to\s+(?:hit|reach|make|get to|do)\s+)?([^.?!\n;]{2,120})", re.I)
 _PUSHBACK = re.compile(r"^\W*(?:no|nope|wrong|incorrect|actually|again|i said|i told you|as i said)\b|\bnot\b.{0,40}\b(?:me|us|mine|ours|our|my)\b", re.I)
 

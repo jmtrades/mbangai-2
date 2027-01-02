@@ -401,7 +401,7 @@ export function MsgAttachments({ items }: { items?: { id: string; name: string; 
         ? <span key={x.id} className="w-60 max-w-full rounded-xl border border-border bg-card p-2"><ClipPreview item={x} /></span>
         : x.kind === "image" || /\.(?:png|jpe?g|webp|gif)$/i.test(x.name)
         ? <a key={x.id} aria-label={`Open photo ${x.name}`} href={`${A}/uploads/${x.id}`} target="_blank" rel="noreferrer"><PhotoPreview src={`${A}/uploads/${x.id}`} name={x.name} />{x.label && <span className="block text-xs text-muted-foreground">{x.label}</span>}</a>
-        : <span key={x.id} className="inline-flex items-center gap-2 rounded-[10px] border border-border bg-card px-2.5 py-1.5 text-[12px]"><I size={14} className="text-muted-foreground" /><span className="max-w-[200px] truncate">{x.name}</span>{x.label || (x.words ? <span className="text-muted-foreground">· {x.words.toLocaleString()} words</span> : null)}</span>; })}
+        : <span key={x.id} className="inline-flex items-center gap-2 rounded-[10px] border border-border bg-card px-2.5 py-1.5 text-[12px]"><I size={14} className="text-muted-foreground" /><span className="max-w-[200px] truncate">{x.name}</span>{x.label || (x.words ? <span className="text-muted-foreground">{x.words.toLocaleString()} words</span> : null)}</span>; })}
     </div>
   );
 }
@@ -447,7 +447,11 @@ export function WebCard({ c }: { c: Ev }) {
     </details>
   );
 }
+export const MemoryClient = React.createContext<string | null>("");
 export function MemoryCard({ c }: { c: Ev }) {
+  const client = React.useContext(MemoryClient);
+  if (client === null) return null;
+  if (client) return <MemoryManager key={client} startOpen client={client} />;
   const items = (c.items as string[]) ?? [];
   return (
     <div className="rounded-[12px] border border-border bg-card px-4 py-3 text-[13px]">
@@ -470,20 +474,25 @@ export function MemoryText({ text }: { text: string }) {
 }
 const KIND_LABEL: Record<string, string> = { fact: "About you", preference: "Preferences", goal: "Goals", progress: "Progress", coaching: "Coaching", deliverable: "Things I built", conversation: "Past chats", recommendation: "My recommendations" };
 /** Everything saved about this member, grouped by kind: edit or delete any line, or clear a group. Never expires; private to this member. */
-export function MemoryManager({ startOpen = false, onChange }: { startOpen?: boolean; onChange?: () => void } = {}) {
+export function MemoryManager({ startOpen = false, onChange, client = "" }: { client?: string; startOpen?: boolean; onChange?: () => void } = {}) {
   const [open, setOpen] = React.useState(startOpen);
 
   const [edit, setEdit] = React.useState<{ id: number; text: string } | null>(null);
   const [err, setErr] = React.useState("");
-  const {data: items, error, reload: load, update: setItems} = useRead(async signal =>
-    (await api<{items: MemItem[]}>(A + "/memory/all", undefined, undefined, signal)).items, [], open);
+  const {data: items, loading, error, reload: load, update: setItems} = useRead(async signal =>
+    (await api<{items: MemItem[]}>(A + "/memory/all" + (client ? "?client_id=" + encodeURIComponent(client) : ""), undefined, undefined, signal)).items, [client], open);
+  if (client) return <div>
+    <a className="text-signal underline" href={"#/memory?client=" + encodeURIComponent(client)}>Manage client memory</a>
+    {error !== undefined ? <ErrorBox error={error} onRetry={load} /> : loading ? <p>Loading client details…</p> :
+      items?.length ? <ul>{items.map(item => <li key={item.id}><MemoryText text={item.text} /></li>)}</ul> : <p>No client details saved yet.</p>}
+  </div>;
   const act = async (fn: () => Promise<unknown>) => { try { await fn(); await load(); await onChange?.(); } catch (e) { setErr(String((e as Error).message || e)); } };
   const groups = Object.keys(KIND_LABEL).map((k) => [k, (items ?? []).filter((x) => x.kind === k)] as const).filter(([, v]) => v.length);
   return (
     <details className="mt-2" data-testid="memory-manager" open={startOpen || undefined} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
       <summary className="cursor-pointer text-[12px] font-medium text-signal">Manage everything I remember</summary>
       {err && <p className="mt-1 text-[12px] text-destructive">{err}</p>}
-      {error !== undefined ? <ErrorBox error={error} onRetry={load} /> : !items ? <p className="mt-1.5 text-muted-foreground"><Loader2 size={12} className="inline animate-spin" /> Loading…</p> : !groups.length ? <p className="mt-1.5 text-muted-foreground">Nothing saved yet.</p> :
+      {error !== undefined ? <ErrorBox error={error} onRetry={load} /> : loading && !items ? <p className="mt-1.5 text-muted-foreground"><Loader2 size={12} className="inline animate-spin" /> Loading…</p> : !groups.length ? <p className="mt-1.5 text-muted-foreground">Nothing saved yet.</p> :
         groups.map(([k, v]) => (
           <div key={k} className="mt-2">
             <p className="flex items-center justify-between text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">{KIND_LABEL[k]} ({v.length})

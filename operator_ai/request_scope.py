@@ -154,12 +154,23 @@ def _no_new_promises(reply, raw, data=""):
 
 def _script_sections(reply, counts):
     """Keep multi-line responses together, including on the final guard pass."""
+    if len(counts) > 1 and counts[-2][0] != "Opener":
+        # Separate independently numbered lists before handling individual responses.
+        second = "objection" if counts[-1][0] == "Objection response" else r"(?:follow[- ]up )?email"
+        boundary = re.search(r"(?im)^[#* \t]*(?:\d+ )?" + second + r"\w*\b", reply)
+        if not boundary:
+            starts = list(re.finditer(r"(?m)^[* \t]*1[.)] ", reply))
+            boundary = starts[1] if len(starts) > 1 else None
+        if not boundary:
+            return reply
+        return (_script_sections(reply[:boundary.start()], counts[:-1]) + "\n\n"
+                + _script_sections(reply[boundary.start():], counts[-1:]))
     label, n = counts[-1]
     objections = label == "Objection response"
     noun = r"objection(?: response)?" if objections else r"(?:follow[- ]up )?email"
-    clean = re.sub(r"(?im)^[#* ]*(?:objection responses|objections|follow[- ]up emails)[* :]*$", "", reply)
+    clean = re.sub(r"(?im)^[#* ]*(?:\d+ )?(?:objection responses?|objections|follow[- ]up emails?)[* :]*$", "", reply)
     parts = re.split(r"(?im)^[ \t#*]*(?:(?:" + noun + r")\s*#?\d+[:.)— -]*|\d+[.)]\s*(?:" + noun + r"[: ]+)?)\**[ \t]*", clean)
-    intro = re.sub(r"(?i)^[#* ]*(?:opener|opening)\b[* :]*", "", parts[0].strip()).strip()
+    intro = re.sub(r"(?i)^[#* ]*(?:1 )?(?:opener|opening)\b[* :]*", "", parts[0].strip()).strip()
     items = [s.strip() for s in parts[1:] if s.strip()]
     if not items and len(counts) == 1:
         return reply
@@ -176,13 +187,19 @@ def _script_sections(reply, counts):
             if response.split(".”")[0][1:].lower() not in clean.lower():
                 items.append(response)
     body = "\n".join(f"{i}. {s}" for i, s in enumerate(items[:n], 1))
-    return (("**Opener**\n" + intro + "\n\n") if intro and len(counts) > 1 else "") + f"**{label}s**\n" + body
+    return (("**Opener**\n" + intro + "\n\n") if intro and len(counts) > 1 else "") + f"**{label.title()}s**\n" + body
 
 
 def complete_sections(reply, counts):
     """Keep sections independent. Unlabelled drafts follow the requested order."""
     if not counts:
         return reply
+    if len(counts) == 1 and counts[0][0] == "Primary text":
+        # A single ad may contain several paragraphs, including its own CTA.
+        parts = re.split(r"(?im)^[#* \t]*(?:primary text[ \t]*#?[ \t]*\d+\b|(?:ad[ \t]+)?\d+(?=[.):-]))[.):-]?[* \t]*", reply)
+        if len(parts) > 1:
+            texts = [s.strip() for s in parts[1:] if s.strip()]
+            return "\n\n".join(f"{i}. {s}" for i, s in enumerate(texts[:counts[0][1]], 1))
     if counts[-1][0] in {"Objection response", "Follow-up email"}:
         return _script_sections(reply, counts)
     buckets = [[] for _ in counts]
@@ -364,6 +381,7 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
     if getattr(turn, "metric_context", ""):
         context["member_supplied_metrics"] = turn.metric_context
         system += "\nUse the stated figures as supplied. No account lookup is needed. Complete the actual task."
+    seconds = 0
     if purpose == "spoken video script":
         system += ("\nWrite only words spoken in the requested video, timed to its length. Never offer to send a video. "
                    "Use an observation, a concrete walkthrough and a next step. No invented experience or prospect metrics.")
@@ -371,18 +389,27 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
         system += ("\nDiagnostic metrics are private context only. Never use them as public proof or confuse cost per lead "
                    "with cost per click. Open directly without inventing a speaker name. No unsupported numbers, capacity, "
                    "volume or percentage improvements. Do not claim exact timing.")
-        duration = re.search(r"(?i)\b(\d+)[ -]*(?:s|secs?|seconds?)\b", raw)
+        system += ("\nAny daily or weekly ad budget belongs to the advertiser. Never attribute it to prospects or include media spend in the ad. "
+                   "Keep every requested channel, delay, sequence step and audience in the order specified.")
+        duration = re.search(r"(?i)\b(\d+)[ -]*(s|secs?|seconds?|mins?|minutes?)\b", raw)
         if duration:
-            seconds = int(duration[1])
+            seconds = int(duration[1]) * (60 if duration[2].lower().startswith("m") else 1)
             system += f"\nAim for {round(seconds * 2.2 / 5) * 5}–{round(seconds * 2.5 / 5 + .01) * 5} spoken words in the timed part alone."
     counts = job_noun.counted_pieces(raw) if purpose == "inline copy" else []
     if counts:
-        system += "\nUse each requested label as a section heading, then one line per item, in this order: " + ", ".join(f"{n} {label}" for label,n in counts)
+        system += "\nUse these headings in order. The counts in parentheses are instructions only: " + ", ".join(
+            (label.title() + ("s" if n > 1 else "") + f" ({n})") for label,n in counts)
+        if counts[0][0] == "Opener":
+            system += ". Write the full spoken opener in paragraphs before numbering the responses. Include permission, relevance, an example, a diagnostic question and the invitation."
+        system += ". Number each separate item, starting at 1 in each section."
         system += ". Natural greetings and questions are fine in DMs. Never invent prices or financial claims."
     if purpose == "hooks":
         system += "\nReturn only the requested number of hooks, one per line, numbered from 1."
     if wanted:
         system += "\nREQUESTED PAGES holds the slides or pages the member named, from their file. Say what is on each one, one line per number, starting with its number. Never skip one."
+    if purpose == "attachment" and re.search(r"(?i)\b(?:rewrite|redraft|edit|rework|polish|turn|convert)\b", raw):
+        turn.rewrite_source = context["attachment_data"]
+        system += "\nKeep the source document's audience and facts. Omit internal drafting and compliance instructions."
     if purpose == "attachment" and facts:
         system += ("\nUse the verified totals and explicitly flag spend with no revenue. If a creative is attached, "
                    "connect one visible detail to a testable change. Never invent an observation or a cause.")
@@ -418,16 +445,32 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
         )
         if not isinstance(reply, str) or not reply.strip():
             raise ValueError()
+        if seconds and counts and counts[0][0] == "Opener":
+            opener = re.split(r"(?im)^[ \t*#]*(?:\d+[.) ]|objection)", re.sub(r"(?i)^[*# ]*(?:1 )?opener[: *]*", "", reply), 1)[0]
+            # One bounded repair, using the same brief, before applying all safety checks.
+            if len(opener.split()) < seconds * 2.1:
+                try:
+                    longer, _ = member_method.writer_chat(
+                        guidance, system + "\nThe opener was too short. Expand it to the requested word range using the audience's situation. Keep all the original responses.",
+                        json.dumps({**context, "draft": reply}, ensure_ascii=False), max_tokens=1800, temperature=0.3)
+                    if isinstance(longer, str) and len(longer.split()) > len(reply.split()) and "objection" in longer.lower():
+                        reply = longer
+                except llm.LLMError:
+                    pass
         if purpose == "attachment" and getattr(turn, "_image_lines", None):
             from . import member_data_guard
             reply = member_data_guard.guarded_image_lines(lambda s: guardrails.redact_deceptive(s)[0], reply)
         else:
             reply = guardrails.redact_deceptive(reply)[0]
         if purpose == "spoken video script":
-            reply = spoken_copy(reply)
+            reply = spoken_copy(re.sub(r"(?im)^[ *#]*(?:[\w-]+ ){0,3}script\s*[\[(][^\n]*\d+\s*words?[^\n]*$", "", reply))
         if purpose in {"hooks", "inline copy", "spoken video script"}:
             from . import claim_check
             reply = claim_check.public_copy(reply, raw, context["earlier"], hooks=purpose == "hooks")
+        if purpose == "inline copy":
+            from . import ads_intent
+            if ads_intent.copy_only(raw):
+                reply = ads_intent.without_media_budget(reply, raw)
         if purpose == "hooks":
             from . import write_ask
             count = write_ask.short_ask(raw)
@@ -441,6 +484,9 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
         if purpose == "attachment":
             from . import docx_text
 
+            if hasattr(turn, "rewrite_source"):
+                from . import grounding
+                reply = grounding.clean_rewrite(reply, turn.rewrite_source)
             reply = docx_text.split_items(reply, context["attachment_data"])
             from . import member_data_guard
 

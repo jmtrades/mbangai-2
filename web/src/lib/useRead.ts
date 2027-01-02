@@ -12,6 +12,7 @@ export function useRead<T>(read: (signal: AbortSignal) => Promise<T>, deps: Reac
     set(old => ({data: old.data, loading: true}));
     try {
       const data = await timeLimit(read(task.signal), 20000, "This is taking longer than expected. Please try again.");
+      if (data === undefined) throw new Error("The response was incomplete. Please retry.");
       if (!task.signal.aborted) set({data, loading: false});
     } catch (error) {
       if (!task.signal.aborted) set({error: error ?? new Error("Could not load this view."), loading: false});

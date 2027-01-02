@@ -165,6 +165,13 @@ def public_prose(text, *, before_guards=False):
     from . import source_net
     # A provider-only bibliography entry cannot be recognised after its name is replaced.
     s = _TIMESTAMP.sub("", _EXCERPT.sub("", free_work_terms(source_net.without_source_rows(text))))
+    # Legacy prose can embed a report label or client key outside an Ops card.
+    # Only process display text here. Link targets and typed client_id fields stay intact.
+    s = re.sub(r"(?i)\bcl_[a-z0-9_-]+\b", "Client", s)
+    s = re.sub(r"(?i)\b[a-z\d]{10}:\d+[-–—]\d+(?:, \d+[-–—]\d+)?\b", "", s)
+    if re.search(r"(?i)\b(?:(?:numerator|denominator) (?:has|is)|(?:today|day|week_to_date|month_to_date|rolling_90d)\.)", s):
+        from .reporting import member_words
+        s = member_words(s)
     s = re.sub(r"(?i)\buse (?=(?:at \d{1,2}:\d\d(?::\d\d)?|lines? \d+[-–—]\d+) to\b)", "use this approach ", s)
     def citation(m):
         # A scheduled 24-hour clock time belongs to the user, not a transcript.
@@ -204,8 +211,8 @@ def public_prose(text, *, before_guards=False):
     for pattern, replacement in _DRAFT_LABELS:
         s = pattern.sub(replacement, s)
     s = re.sub(r"(?i)\b(the assistant|the AI) AI\b", r"\1", s)
-    s = re.sub(r"(?i)\bbuilt-in templates?\s*\(no AI(?: used)?, no credits\)", "Draft · no credits used", s)
-    s = re.sub(r"(?i)\bbuilt-in templates?\b", "standard draft", s)
+    s = re.sub(r"(?i)(?<![a-z0-9])built[- ]in (?:templates?|versions?)\s*(?:\(no AI(?: used)?, no credits\)|[·,-]\s*no credits used)", "Draft · no credits used", s)
+    s = re.sub(r"(?i)\bbuilt[- ]in (?:templates?|versions?)\b", "standard draft", s)
     s = re.sub(r"(?i)\buse verified details[.!]?", "", s)
     s = re.sub(r"(?im)^[ \t]*(?:library support|based on):[^\n]*(?:\blines? \d+|\d+:\d\d|lesson|module)[^\n]*", "", s)
     s = re.sub(r"(?i)\bsuch as:\s*(?=why this first\?)", "with a clear next step. ", s)
@@ -272,7 +279,6 @@ def _legacy_labels(s):
     s = re.sub(r"(?i)\btemplate (?:draft|copy)\b", "first draft", s)
     s = re.sub(r"(?i)\b(?:(a)[ \t]+template|templates?)\b", _example, s)
     s = re.sub(r"(?i)\s*on the (?:offer|programme)['’]s method(?![a-z0-9])", "", s)
-    s = re.sub(r"(?i)\b[a-z\d]{10}:\d+-\d+(?:, \d+-\d+)?\b", "", s)
     return re.sub(r"(?i)\b(?:go\s*high\s*level|highlevel|ghl)\b", "CRM", s)
 
 
@@ -512,7 +518,7 @@ def clean_draft(value, evidence="", *, video=False):
 
 # Machine fields are used in callbacks, file requests, or user input. Scrub
 # historical free-form fields as well as today's named presentation fields.
-_MACHINE = frozenset("id ids key connector slug url href link path type kind mode status code provider channel platform username email phone token nonce hash role tool action agent model source_id ref mime data base64".split())
+_MACHINE = frozenset("id ids for_client chat_client key connector slug url href link path type kind mode status code provider channel platform username email phone token nonce hash role tool action agent model source_id ref mime data base64".split())
 _VISIBLE = re.compile(r"(?i)\b(?:programmes?|sops?|lessons?|modules?|internal note|per rules|kept all other exact phrasing)\b|\[(?:[esx]\d+|score|method|cut:|rewrite|claim removed|framework|personali[sz]ed outreach framework)")
 
 

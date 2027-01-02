@@ -16,7 +16,7 @@ def _first_name(n):
     w = _re.sub(r"[^\w'\-]", "", w[0], flags=_re.U)[:30] if w else ""
     return w or "there"
 
-_MONEY = __import__("re").compile(r"[$£€]\s?\d[\d,.]*\s?[kKmM]?|\b\d[\d,.]*\s?[kK]\b|\b\d[\d,.]*\s?(?:dollars|pounds|euros|usd|gbp|eur)\b|\bguaranteed?\b", __import__("re").I)
+_MONEY = __import__("re").compile(r"[$£€]\s?\d[\d,.]*(?:\s?[kKmM]\b)?|\b\d[\d,.]*\s?[kK]\b|\b\d[\d,.]*\s?(?:dollars|pounds|euros|usd|gbp|eur)\b|\bguaranteed?\b", __import__("re").I)
 def _no_money(t):
     """A goal with an income figure or 'guaranteed' is cited as an activity target, never echoed as a promise."""
     t = str(t or "").strip()

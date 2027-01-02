@@ -5,7 +5,7 @@
 - A result from an earlier client ("$85 CPL") never appears in a script for a new one."""
 import re
 
-_AMT = r"(?:US\$|AU?\$|CA?\$|NZ\$|[$£€])\s?\d[\d,]*(?:\.\d+)?\s?[kK]?"
+_AMT = r"(?:US\$|AU?\$|CA?\$|NZ\$|[$£€])\s?\d[\d,]*(?:\.\d+)?(?:\s?[kK]\b)?"
 _TYPED = re.compile(r"(?<![A-Za-z])(US\$|AU?\$|CA?\$|NZ\$)\s?(\d[\d,]*(?:\.\d+)?)", re.I)
 _PER = r"(?:\s*(?:(?:a|an|per|each|every)\s+(?:year|month|week|quarter|day)|/\s?(?:yr|year|mo|month|week)|annually|yearly|monthly))?"
 _SAVE = re.compile(r"\b((?:could|can|will|would|may|might|to|likely)\s+(?:\w+\s+)?save\s+(?:(?:you|them|your|their|homeowners|families|people|clients|customers|owners|households|businesses)\s+(?:(?:family|household|business|home|clients?|customers?|team)\s+)?)?)"
