@@ -187,9 +187,68 @@ def conflicts(draft, scope):
         return True
     from . import gen_guard
 
-    return any(
-        family == "fitness" for family, _, _ in gen_guard.foreign_niches(draft, known)
-    )
+    return bool(gen_guard.foreign_niches(draft, known))
+
+
+def unrelated(text):
+    from .agent_memory import _ACCOUNT_Q
+    return bool(_ACCOUNT_Q.search(text or "") or re.search(
+        r"(?i)\b(?:weather|temperature|recipe|capital of|what time is it|time zone|sports scores?|tell me a joke)\b"
+        r"|^\s*(?:hi|hello|hey|thanks|thank you)[!. ]*$", text or ""))
+
+
+def specific(text):
+    from . import gen_guard
+    return bool(gen_guard.foreign_niches(text or "") or re.search(
+        r"(?i)\b(?:targeting|aimed at|audience\s*:|product\s*:|offer\s*:)\s+\w"
+        r"|\b(?:ads?|creatives?|campaigns?|hooks?|copy|headlines?|scripts?)\s+for\s+"
+        r"(?!(?:my|our|this|that|it|them|me|the client|a client)\b)\w+", text or ""))
+
+
+def matches_topic(text, saved):
+    from . import gen_guard
+    from .agent_memory import _toks
+    if gen_guard.foreign_niches(saved, text):
+        return False
+    if gen_guard.foreign_niches(saved):
+        return True
+    if re.search(r"(?i)\b(?:tone|punchy|concise|emojis?|spelling|short sentences?)\b", saved):
+        return True
+    return bool((set(_toks(text)) & set(_toks(saved))) -
+                {"offer", "price", "ad", "business", "client", "write", "copy", "audience", "owner", "owners", "new", "goal"})
+
+
+def related_history(text, history):
+    from .agent_memory import _toks
+    from . import gen_guard
+    shared = set(_toks(text)) & set(_toks(history))
+    # A shared niche plus another relevant word is stronger than generic task verbs.
+    return len(shared - {"write", "make", "create", "give", "copy", "new"}) >= 3 or bool(
+        len(shared) >= 2 and gen_guard.foreign_niches(" ".join(shared)))
+
+
+def requested_profile(text, profile):
+    """A separate brief replaces the entire offer, including its proof, price and previous results."""
+    if not specific(text):
+        return None
+    saved = " ".join(str(profile.get(k) or "") for k in ("niche", "offer", "avatar", "audience"))
+    if matches_topic(text, saved) and not re.search(r"(?i)\b(?:targeting|aimed at|product:|offer:)\s+", text):
+        return None
+    from .roles.core import explicit_brief
+    from . import gen_guard
+    brief = explicit_brief(text) or {}
+    named = gen_guard.foreign_niches(text)
+    audience = brief.get("audience") or (named[0][1] if named else "")
+    return {"offer": brief.get("offer") or "", "avatar": audience, "niche": audience}
+
+
+def ad_context(user, text):
+    from . import ad_direction, member_context, mbang
+    prof = member_context.profile(user) or {}
+    requested = requested_profile(text, prof)
+    if requested is not None:
+        return requested, text, dict(requested)
+    return prof, mbang._context(user, profile=prof), ad_direction.facts(user)
 
 
 def names_product(text, scope):

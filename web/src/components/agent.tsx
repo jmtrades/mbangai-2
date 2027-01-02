@@ -87,7 +87,7 @@ export function RunButton({ label, busyLabel = "Working…", busy, onClick, disa
 }
 
 /** Very small markdown: paragraphs, "- " bullets, **bold**; [E1]/[X2] refs become quiet superscripts. */
-type MdBlock = { kind: "p" | "list" | "ordered" | "code" | "h" | "hr" | "table" | "em" | "slot"; lines: string[]; level?: number };
+type MdBlock = { kind: "p" | "list" | "ordered" | "code" | "h" | "hr" | "table" | "em" | "slot" | "quote"; lines: string[]; level?: number };
 export function Md({ text, className, spans }: { text: string; className?: string; spans?: Verbatim[] }) {
   const blocks: MdBlock[] = [];
   const owner = !React.useContext(NeutralContext);   // owner instance keeps its own byline; buyer tenants scrub every name
@@ -102,6 +102,12 @@ export function Md({ text, className, spans }: { text: string; className?: strin
     if (code) { code.lines.push(raw); continue; }
     const line = raw.trimEnd(); const last = blocks[blocks.length - 1];
     if (!line.trim()) { if (last?.kind !== "ordered") blocks.push({ kind: "p", lines: [] }); continue; }
+    const quote = /^\s*>\s?(.*)$/.exec(line);
+    if (quote) {
+      if (last?.kind === "quote") last.lines.push(quote[1]);
+      else blocks.push({ kind: "quote", lines: [quote[1]] });
+      continue;
+    }
     const h = /^\s*(#{1,4})\s+(.*)$/.exec(line);
     if (h) { blocks.push({ kind: "h", level: h[1].length, lines: [h[2]] }); continue; }
     if (/^\s*(?:-{3,}|\*{3,})\s*$/.test(line)) { blocks.push({ kind: "hr", lines: [""] }); continue; }
@@ -124,9 +130,11 @@ export function Md({ text, className, spans }: { text: string; className?: strin
       {blocks.filter((b) => b.lines.length).map((b, i) => {
         if (b.kind === "code") return <pre key={i} className="max-w-full overflow-x-auto rounded-lg bg-muted p-3"><code>{b.lines.join("\n")}</code></pre>;
         if (b.kind === "ordered") return <ol key={i} className="grid list-decimal gap-1 pl-5">{b.lines.map((l,j) => <li key={j}><Inline text={l} /></li>)}</ol>;
-        if (b.kind === "h") return b.level === 1 || b.level === 3
-          ? <h3 key={i} className="mt-1 text-[17px] font-semibold tracking-tight"><Inline text={b.lines[0]} /></h3>
-          : <h4 key={i} className={cn("mt-3 font-semibold", b.level === 2 ? "text-[15px]" : "text-[14px]")}><Inline text={b.lines[0]} /></h4>;
+        if (b.kind === "quote") return <blockquote key={i} className="my-2 border-l-2 border-signal pl-4 text-muted-foreground"><Inline text={b.lines.join(" ")} /></blockquote>;
+        if (b.kind === "h") {
+          const Heading = b.level === 1 ? "h1" : b.level === 2 ? "h2" : b.level === 3 ? "h3" : "h4";
+          return <Heading key={i} className={cn("mt-4 mb-1 font-semibold tracking-tight", b.level === 1 ? "text-[22px]" : b.level === 2 ? "text-[19px]" : b.level === 3 ? "text-[16px]" : "text-[14px]")}><Inline text={b.lines[0]} /></Heading>;
+        }
         if (b.kind === "hr") return <hr key={i} className="my-1 border-border" />;
         if (b.kind === "slot") return <SlotLine key={i} text={b.lines[0]} />;
         if (b.kind === "em") return <p key={i} className="text-[12.5px] text-muted-foreground italic"><Inline text={b.lines[0]} /></p>;

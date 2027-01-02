@@ -3,7 +3,7 @@ fallbacks). Only the ones listed here are for a person to read, in every workspa
 import re
 
 _SHOW = re.compile(
-    r"^(?:Using your business profile for context\.|Member rules: \d+ standing rules? from your memory|Member memory: \d+ saved items? of yours|Angle picked: |"
+    r"^(?:Using your business profile for context\.|Member rules: \d+ standing rules? from your memory|Angle picked: |"
     r"Audience: |First person: |Business fit: |Claim check: |Took out \d+ |Written: |Follow-up: read with the earlier question|Reply length: |"
     r"Your (?:VSL funnel|webinar|funnel|script|pages?) (?:is|are) |Built \d+ real pages? |The pages didn't build this time|Slide deck could not be saved|"
     r"That change touches the whole piece|AI is unavailable right now, so nothing was changed|AI writing is paused|Paused: |You(?:'re|\u2019re| are) out of credits|Out of credits)", re.I)

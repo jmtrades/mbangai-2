@@ -39,18 +39,12 @@ def fast(text, tid, user):
 def _copy(username, ask):
     """The words for the set: the member's own ad copy, written the same way and under the same rules as a single ad."""
     from . import inhouse_ad as I, member_context
-    prof, ctx = {}, ""
-    try: prof = dict(member_context.profile(username or "-") or {})
-    except Exception: prof = {}
-    try:
-        from . import mbang; ctx = mbang._context(username or "-")
-    except Exception: ctx = ""
+    from . import offer_scope
+    prof, ctx, confirmed = offer_scope.ad_context(username or "-", ask)
     try:
         from . import business_fit; niche = str(prof.get("niche") or business_fit.audience(prof, default="business owners"))
     except Exception: niche = str(prof.get("niche") or "business owners")
     offer = str(prof.get("offer") or "the programme")
-    from . import ad_direction
-    confirmed = ad_direction.facts(username or "-")
     from . import market_patterns
     structure = market_patterns.direction(market_patterns.collect(username, confirmed, ask or ""))
     if structure:

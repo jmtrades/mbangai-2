@@ -1937,13 +1937,8 @@ def _copy_for(j):
         lines["vo"] = " ".join(x if x.endswith("?") else x + "." for x in lines["hook_lines"])
         return lines
     if isinstance(j.get("copy"), dict) and j["copy"].get("headline"): return I.norm_copy(j["copy"])
-    prof, ctx = {}, ""
-    try:
-        from . import mbang
-        prof = member_context.profile(j.get("user") or "-"); ctx = mbang._context(j.get("user") or "-")
-    except Exception: pass
-    from . import ad_direction
-    confirmed = ad_direction.facts(j.get("user") or "-")
+    from . import offer_scope
+    prof, ctx, confirmed = offer_scope.ad_context(j.get("user") or "-", j.get("ask") or j.get("brief") or "")
     from . import market_patterns
     structure = market_patterns.direction(market_patterns.collect(j.get("user"), confirmed, j.get("ask") or ""))
     if structure:

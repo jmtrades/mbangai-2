@@ -25,7 +25,17 @@ PRICING = [
 _METRIC = r"(?:(?:show|close|open|click(?:-through)?|booking|conversion|re-injury) rates?|(?:qualified |booked |new |monthly |paying )?(?:bookings?|sales|calls?|leads?|clients?|customers?|revenue|profit|income|conversions?|CPL|CPA|CAC|ROAS|cost per (?:lead|sale|acquisition)))"
 _PERCENT = r"\d+(?:[.,]\d+)?(?:\s*[-–—]\s*\d+(?:[.,]\d+)?)?\s*(?:%|per\s*cent|(?:percentage )?points?\b)"
 _MULTIPLE = r"\d+(?:\.\d+)?(?:\s*[-–—]\s*\d+(?:\.\d+)?)?\s*[x×]"
+CLIENT_VOLUME = re.compile(
+    r"\b(?:helped|served|worked with)\s+(?:(?:over|more than|nearly|around)\s+)?\d[\d,]*\+?"
+    r"\s+(?:[\w-]+\s+){0,4}(?:runners?|patients?|athletes?|members?|businesses|clinics?|clients?|customers?)\b", re.I)
+_CHANGE_NUMBER = r"\d+(?:,\d{3})*(?:\.\d+)?"
+_CHANGE_VALUE = rf"[£€$]?\s*{_CHANGE_NUMBER}%?"
+CHANGE = re.compile(
+    rf"\b(?:jump(?:s|ed|ing)?|ris(?:e[sn]?|ing)|rose|increas(?:e[ds]?|ing)|drop(?:s|ped|ping)?|fall(?:s|en|ing)?|fell|cut(?:s|ting)?)\b[^.!?\n]{{0,50}}?"
+    rf"\bfrom\s+{_CHANGE_VALUE}\s+to\s+(?:(?:around|about|roughly)\s+)?{_CHANGE_VALUE}"
+    rf"(?:\s*[-–—]\s*{_CHANGE_VALUE})?", re.I)
 LIFT = re.compile(
+    CHANGE.pattern + "|" +
     rf"\b(?:returns?|generates?|delivers?|yields?)\s+(?:a\s+)?{_MULTIPLE}(?!\w)"
     r"(?:\s+(?:(?:in|on)\s+(?:\w+\s+){0,3}(?:revenue|return|ROI|profit)|(?:on\s+)?(?:(?:your|the|their|our)\s+)?(?:investment|ad spend|spend)|ROI|ROAS|returns?(?: on ad spend)?)\b)?|"
     r"\b(?:hit(?:s|ting)?|reach(?:es|ed|ing)?|generat(?:e[ds]?|ing)|add(?:s|ed|ing)?)\s+(?:an? )?(?:extra|additional)\s+[£$€]\s?\d[\d,]*(?:\.\d+)?k?(?:\s*(?:/|per )\s*(?:month|mo|week|year))?\s+in (?:\w+ ){0,3}(?:revenue|income|profit)\b|"
@@ -36,10 +46,12 @@ LIFT = re.compile(
     rf"|double[ds]?|triple[ds]?|quadruple[ds]?|half)\s+(?:(?:my|our|their|the|your)\s+)?{_METRIC}\b"
     rf"|\b(?:increas(?:e[ds]?|ing)|cut(?:s|ting)?|lift(?:s|ed|ing)?|rais(?:e[ds]?|ing)|improv(?:e[ds]?|ing)|grow|boost(?:ed)?|lower(?:ed)?|reduc(?:e[ds]?|ing))\s+(?:(?:our|your|the|their)\s+)?{_METRIC}\s+(?:by\s+)?{_PERCENT}|\bcuts?\s+(?:(?:your|their|the) )?re-injury rates?\b", re.I)
 ROI_PROMISE = re.compile(
+    r"\b(?:see|get|have)\s+(?:the|your)\s+(?:fee|investment|cost)\s+covered\s+(?:within|in|inside)\b|"
     r"\b(?:returns?\s+(?:(?:will|can)\s+)?covers?\s+(?:your|the|our|its)\s+(?:fee|cost|investment)"
     r"|(?:return|make back|earn back|pay back)\s+(?:it|that|your|the)\b[^.!?\n]{0,60}\b(?:in|within|inside|over)\s+\d+(?:\s*[-–—]\s*\d+)?(?:\s+(?:days?|weeks?|months?))?|pays? for itself (?:in|within|inside|by)|recoup (?:your|the) investment|or (?:we|you) (?:do not|don['’]?t|won['’]?t) (?:take (?:the|a) client|pay)"
     r"|(?:work|working|keep working) for free (?:until|if|unless|should)|only pay (?:if|when))\b", re.I)
 CLAIMS = [
+    (CLIENT_VOLUME.pattern, "client volume"),
     (LIFT.pattern, "performance claim"),
     (ROI_PROMISE.pattern, "implied guarantee"),
     (r"\bguarantee[ds]?\b|\bguaranteeing\b|\brisk[\s-]?free\b|\bno[\s-]?risk\b", "guarantee"),
@@ -681,6 +693,7 @@ def strip_result_promises(text, grounded=""):
     def replacement(match):
         sentence = re.split(r"(?<=[.!?])\s+|\n", match.string[:match.start()])[-1] + match[0]
         if measured_performance(match[0], sentence, evidence): return match[0]
+        if CHANGE.search(match[0]): return "change with measured performance"
         if not re.search(r"(?i)\b(?:roas|roi|rates?)\b", match[0]) and normalise(match[0]) in normalise(grounded or ""): return match[0]
         if re.fullmatch(r"(?i)(?:doubles?|triples?)\s+.*revenue", match[0]):
             return "tracks changes in revenue" if match[0].split()[0].lower().endswith("s") else "track changes in revenue"
@@ -710,7 +723,10 @@ def strip_invented_results(text, grounded=""):
     FINAL A3: results promised by a deadline ('5+ online clients in 12 weeks') too."""
     from . import claim_check, report_metrics
     source = (grounded or "") + "\n" + claim_check.WORKED.get()
+    text = CLIENT_VOLUME.sub(lambda m: m[0] if m[0].casefold() in source.casefold() else RESULT_PLACEHOLDER, text or "")
     def checked(m):
+        if CLIENT_VOLUME.search(m[0]) and m[0].strip(" .").casefold() in source.casefold():
+            return m[0]
         return m[0] if report_metrics.reported(m[0], source) else RESULT_PLACEHOLDER
     return strip_result_promises(INVENTED.sub(checked, text or ""), grounded)
 
@@ -721,6 +737,8 @@ def grounded_claim(flag, sentence, evidence):
         # scan() shortens its display excerpt. Check the entire original span.
         hit = INVENTED.match(sentence, flag["at"])
         return bool(hit and report_metrics.reported(hit[0], evidence))
+    if flag["rule"] == "client volume":
+        return flag["match"].casefold() in evidence.casefold()
     if flag["rule"] == "performance claim":
         return measured_performance(flag["match"], sentence, evidence)
     return False
@@ -728,6 +746,13 @@ def grounded_claim(flag, sentence, evidence):
 
 def measured_performance(claim, sentence, evidence):
     from . import report_metrics
+    if CHANGE.search(claim):
+        if re.search(r"(?i)\b(?:should see|will|expect|promise|guarantee)\b", sentence):
+            return False
+        amounts = re.findall(_CHANGE_NUMBER, claim)
+        return (claim.casefold() in evidence.casefold() or
+                bool(re.search(r"(?i)\b(?:if|suppose|hypothetical|scenario|for example|worked example)\b", sentence))
+                and set(amounts) <= set(re.findall(_CHANGE_NUMBER, evidence)))
     if report_metrics.forecast(sentence):
         return False
     return measured_ratio(claim, evidence) or (

@@ -573,7 +573,14 @@ def _tag(f: dict) -> str:
 
 def _line(label: str, f: dict) -> str:
     if is_unknown(f): return f"- {label}: unknown. Ask: {f.get('ask', '')}"
-    v = f.get("value"); v = ", ".join(map(str, v)) if isinstance(v, (list, tuple, set)) else (json.dumps(v) if isinstance(v, dict) else str(v))
+    def display(value):
+        if isinstance(value, dict):
+            return " · ".join(display(value[k]) for k in ("display", "terms", "basis")
+                              if value.get(k) and value[k] != UNKNOWN) or "To confirm"
+        if isinstance(value, (list, tuple, set)):
+            return ", ".join(map(display, value))
+        return str(value).replace("_", " ") if isinstance(value, str) and re.fullmatch(r"[a-z_]+", value) else str(value)
+    v = display(f.get("value"))
     note = f" ({f['note']})" if f.get("note") else ""
     return f"- {label}: {v} [{_tag(f)}]{note}"
 
@@ -594,17 +601,17 @@ def section(skill: str, cpo: dict, offer: Optional[dict] = None, request_refused
         md += ["**Offer structure**", _line("One line", offer["one_line"]), _line("Mechanism (your actual method)", offer["mechanism"]), _line("What they get (your actual delivery)", offer["delivery"]),
                _line("Verified proof (the only proof used in copy)", offer["proof"]["verified"]), _line("Proof to verify first (kept out of copy)", offer["proof"]["to_verify"]),
                _line("Risk reversal", offer["risk_reversal"]), _line("Urgency", offer["urgency"]), ""]
-        md += ["**Pricing: approved terms vs proposal**", _line("Approved terms (price_status: approved)", pr["approved"]), _line("Proposal (price_status: proposed)", pr["proposed"])] + [f"- Rule: {r}" for r in pr["rules"]] + [""]
+        md += ["**Pricing: approved terms vs proposal**", _line("Approved terms", pr["approved"]), _line("Proposal", pr["proposed"])] + [f"- Rule: {r}" for r in pr["rules"]] + [""]
         md += ["**Who you are right now**", _line("Archetype", offer["archetype"]), _line("Resource tier", offer["resource_tier"])] + [_line(k.replace("_", " ").capitalize(), f) for k, f in offer["resources"].items()] + [""]
         md += ["**Feasible next actions for you**"] + [f"{i}. {a}" for i, a in enumerate(offer["feasible_actions"], 1)] + [""]
-        if vsl:
-            md += ["**VSL / USP constraints on this draft**"] + [f"- {k.replace('_', ' ')}: {'ok' if v else 'FIX'}" for k, v in vsl.items() if k in ("hook", "transparent_price", "no_inflated_stack", "one_cta")] + [f"- {i}" for i in vsl.get("issues", [])] + [""]
+        if vsl and vsl.get("issues"):
+            md += ["**What to review**"] + [f"- {i}" for i in vsl["issues"]] + [""]
     lim = list(cpo.get("source_limitations") or []) + [f"{r['url']}: {r['note']}" for r in (request_refused or [])]
     if lim: md += ["**Source limitations**"] + [f"- {x}" for x in lim] + [""]
     if guard and (guard.get("hypothetical_figures") or guard.get("retention_leaps")):
         md += ["**Figures kept honest**"] + [f"- illustration, not your number: {x}" for x in guard.get("hypothetical_figures", [])[:6]] + [f"- unsupported retention leap removed: {x}" for x in guard.get("retention_leaps", [])[:3]] + [""]
     asks = [u for u in (cpo.get("unknowns") or []) if u.get("ask")][:8]
-    if asks: md += ["**Still unknown (ask, don't guess)**"] + [f"- {u['field']}: {u['ask']}" for u in asks] + [""]
+    if asks: md += ["**Still unknown (ask, don't guess)**"] + [f"- {u['field'].replace('.', ' ').replace('_', ' ').capitalize()}: {u['ask']}" for u in asks] + [""]
     return "\n".join(md)
 
 def guidance(skill: str) -> str:

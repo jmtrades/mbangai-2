@@ -44,6 +44,10 @@ const keepLinks = (clean: (s: string) => string) => (s: string) => {
   return clean(masked).replace(/\uE010(\d+)\uE011/g, (whole, i) => links[Number(i) - 1] ?? whole);
 };
 const draftLabels = keepLinks((s: string) => s
+  .replace(/^[ \t]*(?:\*\*|#{1,6}[ \t]*)(?:sources?|evidence|references?|training)\b[^\n]*\((?:owner view|internal|library)\)[\s\S]*?(?=^[ \t]*#{1,6}[ \t]+|(?![\s\S]))/gim, "")
+  .replace(/^[ \t>*_#-]*(?:(?:approved terms|proposal)[ \t]*)?(?:\(?price_status\s*:|outcomes\.[\w.]+\s*:|one[ _]cta\s*:\s*(?:fix|ok)\b)[^\n]*/gim, "")
+  .replace(/\{(?=[^{}]*"(?:price_status|display|approved|proposed|outcomes|offer_stack|one_cta|price)"\s*:)\s*"[^"\n]+"\s*:(?:[^{}]|\{[^{}]*\})*\}|\(?\bprice_status\s*:\s*[\w-]+\)?/gi, "")
+  .replace(/(?:\bnotes?:[ \t]*)?\b(?:use|insert|add|keep|leave|include)\s+(?:the |a )?(?:proof|story|testimonial|result) placeholder(?:\s+as (?:instructed|requested|directed|specified))?[.!]?/gi, "")
   .replace(/\bas covered in (?:module|lesson)\b[^,\n]*,\s*(\w)/gi, (_, c: string) => c.toUpperCase())
   .replace(/\b(?:module|lesson) #?\d+\s*[:–—]\s*[^|\n.!?]{1,120}/gi, "training")
   .replace(/\b(?:module|lesson) #?\d+(?:\s+(?:module|lesson) #?\d+)*/gi, "the material")
@@ -100,8 +104,8 @@ export const dropInternal = keepLinks((s: string) => tidySeparators(benefitCopy(
   .replace(/<((?:your |the )?(?:[\w]+ ){0,2}(?:name|link|offer))>/gi, "[$1]")
   .replace(/\[(?:proof placeholder|testimonial|case study)\]/gi, "a verified client example")
   .replace(/\[(?:your |the )?offer(?: name)?\]/gi, "your offer")
-  .replace(/\[(?:your |the )?(?:calendar|booking|calendly|scheduling|call|cta|schedule|application|website) link\]/gi, "the booking page")
-  .replace(/\[booking link\]/gi, "the booking page").replace(/\[phone number\]/gi, "us")
+  .replace(/\[(?:your |the )?(?:calendar|booking|clinic|practice|reschedule|calendly|scheduling|call|cta|schedule|application|website) link\]/gi, "the booking page")
+  .replace(/\[booking link\]/gi, "the booking page").replace(/\[phone(?: number)?\]/gi, "us")
   .replace(/\[client name\] case study/gi, "a verified case study").replace(/\[client name\]/gi, "the client")
   .replace(/\[insert (?!booking link|date\/time)([^\]\n]+?)\]/gi, (_, v: string) => "Add " + v.replace(/ here$/i, ""))
   .replace(/^[ \t]*(?:[-*][ \t]*["“]?[ \t]*(?:\.{3}|…)|(?:[-*][ \t]*)?["“]?(?:(?:\.{3}|…)[ \t]*)?\d+[.)][ \t]*\[\d+:\d\d)[^\n]*/gm, "")

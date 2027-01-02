@@ -135,6 +135,7 @@ function useThread(id: number | null, onTurnDone: () => void) {
     document.addEventListener("visibilitychange", visible);
     live.current.dispose = () => document.removeEventListener("visibilitychange", visible);
     live.current.poll = timer;
+    void read();
   }, [savedDone]);
 
   const attach = React.useCallback((t: number, mid: number) => {
@@ -188,8 +189,15 @@ function useThread(id: number | null, onTurnDone: () => void) {
         if (!closing() && live.current.es === es) poll(t, mid);
       } finally { syncing = false; }
     };
+    // Heartbeats prove connectivity, not delivery of the terminal event.
+    const checkSaved = async () => {
+      await visible();
+      if (!closing() && live.current.es === es) safety = window.setTimeout(checkSaved, 3500);
+    };
+    let safety = window.setTimeout(checkSaved, 3500);
     document.addEventListener("visibilitychange", visible);
     live.current.dispose = () => {
+      window.clearTimeout(safety);
       document.removeEventListener("visibilitychange", visible);
       window.clearTimeout(closeTimer);
       cancelBatch();
@@ -803,7 +811,7 @@ function Composer({ value, set, onSend, onStop, busy, autoFocus, big, tools, top
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
           {tools}
           <span className={cn("ml-1 min-w-0 text-[11.5px]", status ? "text-signal leading-[1.35] order-last basis-full break-words sm:basis-0 sm:grow" : "hidden truncate text-muted-foreground sm:inline")} aria-live="polite">
-            {status ? status : busy ? <span className="inline-flex items-center gap-1.5"><Loader2 size={12} className="animate-spin" /> {code && code!=="en" ? t("Working…") : ov("On it…", "Working…")}</span> : t("Enter to send · drop files to attach")}</span>
+            {status ? status : busy ? null : t("Enter to send · drop files to attach")}</span>
         </span>
         {onStop ? <button type="button" onClick={onStop} aria-label="Stop generating" title="Stop" className="grid size-9 shrink-0 place-items-center rounded-full bg-foreground text-background transition hover:bg-signal"><span className="size-3 rounded-[3px] bg-current" /></button> :
         <button type="submit" disabled={!can} aria-label={t("Send")} className={cn("grid size-9 shrink-0 place-items-center rounded-full transition", can ? "bg-foreground text-background hover:bg-signal" : "bg-muted text-muted-foreground")}><ArrowUp size={17} strokeWidth={2.2} /></button>}
@@ -844,8 +852,10 @@ function AssistantMsg({ m, planReady, brand, onReply, busy, last, tid: thread, o
   // anchors: the steps block (at the first step), then each card / deliverable / edit / question, at its text offset
   type Anchor = { at: number; key: string; node: React.ReactNode };
   const anchors: Anchor[] = [];
-  const firstStep = evs.find((e) => e.t === "step");
-  if (firstStep) anchors.push({ at: Number(firstStep.at ?? 0), key: "steps", node: <Steps steps={[...steps.values()]} running={running} ms={m.meta.ms} /> });
+  const visibleSteps = [...steps.values()].filter(s => !["coach", "quick_answer"].includes(String(s.tool)) && s.label !== "Thinking it through");
+  const firstStep = visibleSteps[0];
+  const singleDocument = evs.filter(e => e.t === "deliverable").length === 1;
+  if (firstStep) anchors.push({ at: Number(firstStep.at ?? 0), key: "steps", node: <Steps steps={visibleSteps} running={running} /> });
   const creatives = new Map<string, Ev>();
   for (const e of evs) if (e.t === "card" && e.kind === "creative") creatives.set(String((e.job as { id?: string })?.id ?? "x"), e);
   const lastQ = [...evs].reverse().find((e) => e.t === "question");
@@ -853,7 +863,7 @@ function AssistantMsg({ m, planReady, brand, onReply, busy, last, tid: thread, o
   for (const e of evs) if (e.t === "card" && e.kind === "plan") { const id = String(e.id ?? "p"); plans.set(id, e); if (!planFirst.has(id)) planFirst.set(id, e); }
   evs.forEach((e, i) => {
     const k = `${e.t}-${i}`;
-    if (e.t === "deliverable") anchors.push({ at: Number(e.at ?? 0), key: k, node: <DeliverableCard d={e} /> });
+    if (e.t === "deliverable") anchors.push({ at: Number(e.at ?? 0), key: k, node: <DeliverableCard d={e} inline={singleDocument && !!m.text && (!!e.inline || m.text.includes("saved in your deliverables"))} /> });
     else if (e.t === "edit") anchors.push({ at: Number(e.at ?? 0), key: k, node: <EditCard e={e} /> });
     else if (e.t === "question" && e === lastQ && (e.options as string[] | undefined)?.length) anchors.push({ at: Number(e.at ?? 0), key: k, node: <QuickReplies options={e.options as string[]} onPick={onReply} disabled={busy || running} /> });
     else if (e.t === "card" && e.kind === "creative") { const j = e.job as { id?: string }; if (creatives.get(String(j?.id ?? "x")) === e) anchors.push({ at: Number(e.at ?? 0), key: `cr-${j?.id}`, node: <CreativeCard job={e.job as Job} card={e} onPreview={() => onReply("Quick preview")} /> }); }
@@ -912,7 +922,6 @@ function AssistantMsg({ m, planReady, brand, onReply, busy, last, tid: thread, o
           <button type="button" className="flex min-h-10 items-center gap-1 text-muted-foreground hover:text-foreground" onClick={() => fold(true)}>
             <X size={14}/>Dismiss error</button>
         </div>}
-        {running && !nothing && anchors.length > 0 && pos >= text.length && <p className="mt-2 text-[13px] text-muted-foreground"><Shimmer text={String(status?.text ?? "Working")} /></p>}
         {!running && (text || anchors.length > 0 || m.meta.status === "stopped") && <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {text && <CopyBtn text={text} />}
           {thread ? <MsgActions tid={thread} mid={m.id} feedback={m.meta.feedback} canRegen={!!last && !busy && !!onRegen} onRegen={() => onRegen?.()} /> : null}
@@ -940,7 +949,7 @@ function CopyBtn({ text }: { text: string }) {
 
 const TOOL_ICON: Record<string, LucideIcon> = { browse: Globe, research: Search,  build: FileText, coach: Sparkles, review_work: Search, review_call: PhoneCall, edit: PenLine, creative: Clapperboard, ads_check: Megaphone, find_leads: Users };
 const TOOL_NAME: Record<string, string> = { browse: "Browser", research: "Web research", build: "Builder", coach: "Coach", review_work: "Reviewer", review_call: "Call review", edit: "Editor", creative: "Ad studio", ads_check: "Ads check", find_leads: "Lead finder", quick_answer: "Quick answer", answer: "Answer" };
-function Steps({ steps, running, ms }: { steps: Ev[]; running: boolean; ms?: number }) {
+function Steps({ steps, running }: { steps: Ev[]; running: boolean }) {
   const showSources = false;
   const say = (s: string) => (showSources ? s : progressLine(s));
   const [open, setOpen] = React.useState<boolean | null>(null);
@@ -948,13 +957,13 @@ function Steps({ steps, running, ms }: { steps: Ev[]; running: boolean; ms?: num
   // A stopped turn can leave a running step. Never give it a success tick.
   const incomplete = !running && (done < steps.length || steps.some(s =>
     Array.isArray(s.sub) && s.sub.some(x => ["failed", "blocked", "error", "stopped"].includes(x?.status))));
-  const shown = open ?? (running || incomplete);
+  const shown = open ?? false;
   return (
     <div className="overflow-hidden rounded-[14px] border border-border bg-card">
       <button onClick={() => setOpen(!shown)} className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[13px]">
         {running ? <Loader2 size={15} className="animate-spin text-signal" /> : incomplete ? <CircleAlert size={16} className="shrink-0 text-warn" /> : <span className="grid size-[18px] place-items-center rounded-full bg-ok/12 text-ok"><Check size={12} strokeWidth={2.6} /></span>}
         <span className="font-medium">{running ? "Working" : incomplete ? (done ? "Partly completed" : "Not completed") : `Used ${steps.length} tool${steps.length === 1 ? "" : "s"}`}</span>
-        <span className="text-muted-foreground">{running || incomplete ? `${done}/${steps.length} done` : ms ? `in ${secs(ms)}` : ""}</span>
+        <span className="text-muted-foreground">{running || incomplete ? `${done}/${steps.length} done` : ""}</span>
         <ChevronDown size={15} className={cn("ml-auto text-muted-foreground transition", shown && "rotate-180")} />
       </button>
       {shown && (
@@ -988,7 +997,7 @@ function Steps({ steps, running, ms }: { steps: Ev[]; running: boolean; ms?: num
   );
 }
 
-function DeliverableCard({ d }: { d: Ev }) {
+function DeliverableCard({ d, inline }: { d: Ev; inline?: boolean }) {
   const [open, setOpen] = React.useState(false);
   const [full, setFull] = React.useState<string | null>(null);
   const id = Number(d.id);
@@ -1009,7 +1018,7 @@ function DeliverableCard({ d }: { d: Ev }) {
         </div>
       </div>
       <div className="flex flex-wrap gap-1.5 border-t border-border/70 bg-background/40 px-4 py-2.5">
-        <Act onClick={toggle} icon={open ? ChevronDown : FileText}>{open ? "Hide document" : "Read it here"}</Act>
+        {!inline && <Act onClick={toggle} icon={open ? ChevronDown : FileText}>{open ? "Hide document" : "Read it here"}</Act>}
         {d.deck ? <Act href={`${base}/deck.pptx`} icon={Download}>Slides (.pptx)</Act> : null}
         {d.deck_pdf ? <Act href={`${base}/deck.pdf`} icon={Download}>Slides (.pdf)</Act> : null}
         {d.deck_html ? <Act href={`${base}/deck.html`} icon={Presentation} newTab>View slides</Act> : null}
@@ -1020,7 +1029,7 @@ function DeliverableCard({ d }: { d: Ev }) {
         {d.deck && d.deck_design ? <DeckDesign id={String(id)} /> : null}
         <Act href={`#/deliverables?id=${id}`} icon={ExternalLink}>Library</Act>
       </div>
-      {open && (
+      {open && !inline && (
         <div className="max-h-[560px] overflow-y-auto border-t border-border/70 px-6 py-5 text-[14px] leading-[1.7]">
           {full === null ? <Loader2 size={16} className="animate-spin text-muted-foreground" /> : <Md text={full} />}
         </div>

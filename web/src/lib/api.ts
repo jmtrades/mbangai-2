@@ -120,7 +120,7 @@ export async function api<T = unknown>(url: string, body?: unknown, idemKey?: st
   let restarts = 0;
   for (let i = 0; ; i++) {
     try {
-      r = await fetch(url, body === undefined ? { signal, credentials: "same-origin", cache: url.includes("/agent/memory") ? "no-store" : "default" } :
+      r = await fetch(url, body === undefined ? { signal, credentials: "same-origin", cache: url.includes("/agent/memory") || /\/threads\/\d+\/messages\b/.test(url) ? "no-store" : "default" } :
         { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "Idempotency-Key": key, ...(confirmed ? { "X-Confirm-Credits": confirmed } : {}) }, body: payload });
     } catch {
       if (signal?.aborted) throw signal.reason;

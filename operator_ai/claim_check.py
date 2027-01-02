@@ -38,7 +38,7 @@ _DEAD = re.compile(r"\bmidnight\b|\bdoors? (?:close|shut|closing)\b|\b(?:clos(?:
                    + _DAY + r"|in \d+|soon|after)\b|\b(?:only|just) (?:\d+|a few|a handful of|two|three|four|five|ten) (?:spots?|places?|seats?|slots?|spaces?)\b"
                    r"|\b(?:limited|few) (?:spots?|places?|seats?|slots?|spaces?)\b|\blast chance\b|\bprice (?:goes|is going) up\b|\b(?:offer|bonus(?:es)?|discount) (?:ends|expires|disappears?|goes away)\b"
                    r"|\b(?:today|tonight) only\b|\bbefore (?:it'?s|they'?re) gone\b|\b(?:spots?|places?|seats?) (?:are )?(?:filling|going) fast\b", re.I)
-_WHO = r"(?:clients?|clinics?|practices?|agenc(?:y|ies)|business(?:es)?|brands?|founders?|gyms?|physios?|dentists?|coach(?:es)?|consultants?|dads?|fathers?|mums?|moms?|mothers?|members?|students?|customers?|people|wives|husbands|partners|men|women|guys|lads|ladies|coaches|owners?|parents|folks)"
+_WHO = r"(?:runners?|patients?|athletes?|clients?|clinics?|practices?|agenc(?:y|ies)|business(?:es)?|brands?|founders?|gyms?|physios?|dentists?|coach(?:es)?|consultants?|dads?|fathers?|mums?|moms?|mothers?|members?|students?|customers?|people|wives|husbands|partners|men|women|guys|lads|ladies|coaches|owners?|parents|folks)"
 _RES = re.compile(r"\b(?:most|many|lots of|plenty of|nearly all|almost all|all (?:of )?(?:my|our|the)|so many|loads of|\d+\s?%\s?of(?: (?:my|our))?|nine out of ten|9 out of 10)\s+(?:[\w-]+\s+){0,2}"
                   + _WHO + r"\s+(?:\w+\s+)?(?:say|said|tell|told|find|found|report|agree|actually|end up|ended up|see|saw|get|got|love|loved|push|pushed|swear|notice|noticed|feel|felt|lose|lost|drop|dropped|double|hit|make|made|come|came|call|pays?)\b"
                   r"|\b(?:one|a|another|this|that|the|our|my) (?:[\w-]+ ){0,3}(?:client|dad|father|mum|mom|mother|member|student|customer|guy|woman|man|lad|lady|bloke|parent)s? "
@@ -155,7 +155,7 @@ def _own_offer(n, a, b):
 
 
 _UNIT = r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)"
-from .guardrails import LIFT, ROI_PROMISE, measured_performance, RESULT_DEADLINE
+from .guardrails import CLIENT_VOLUME, LIFT, ROI_PROMISE, measured_performance, RESULT_DEADLINE
 
 _WORD_RESULT = re.compile(
     LIFT.pattern + "|" +
@@ -171,6 +171,7 @@ NO_GUARANTEE = re.compile(
     r"\b(?:zero|no|without|omit|avoid|exclude|don['’]t|do not)\s+"
     r"(?:(?:make|making|offer|offering|include|including|mention|give|fake|false|unrealistic|empty|money.back|any|a)\s+)*guarantees?\b", re.I)
 _UNSUPPORTED_RESULT = re.compile(
+    CLIENT_VOLUME.pattern + "|" +
     r"\b(?:one|a|another)\s+(?:[\w-]+ ){0,3}" + _WHO + r"\s+(?:that |who )?we work(?:ed)? with\b|"
     r"\b" + _WHO + r"\s+(?:that )?we (?:work(?:ed)? with|help(?:ed)?|support(?:ed)?)\b[^.!?\n]{0,140}\b(?:added|grew|generated|gained|increased|doubled|saw|achieved|improved)\b|"
     r"\b(?:most|many|typical(?:ly)?)\s+(?:clients|customers|businesses|people)\b[^.!?\n]{0,90}\b(?:week|day|month)s?\s*\d+|"

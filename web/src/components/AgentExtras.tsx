@@ -480,7 +480,7 @@ export function MemoryManager({ startOpen = false, onChange, client = "" }: { cl
   const [edit, setEdit] = React.useState<{ id: number; text: string } | null>(null);
   const [err, setErr] = React.useState("");
   const {data: items, loading, error, reload: load, update: setItems} = useRead(async signal =>
-    (await api<{items: MemItem[]}>(A + "/memory/all" + (client ? "?client_id=" + encodeURIComponent(client) : ""), undefined, undefined, signal)).items, [client], open);
+    (await api<{items: MemItem[]}>(A + "/memory/all" + (client ? "?client_id=" + encodeURIComponent(client) : "?durable=true"), undefined, undefined, signal)).items, [client], open);
   if (client) return <div>
     <a className="text-signal underline" href={"#/memory?client=" + encodeURIComponent(client)}>Manage client memory</a>
     {error !== undefined ? <ErrorBox error={error} onRetry={load} /> : loading ? <p>Loading client details…</p> :

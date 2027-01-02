@@ -17,6 +17,11 @@ _BEAT_KEY = (r"(?:big_belief|story_beat_[0-9]+|secret_[0-9]+(?:_[a-z]+_?[0-9]*)?
              r"transition_to_offer|offer_(?:name|core|stack|component_?[0-9]+|price|bonus_?[0-9]*)|final_close)")
 
 
+PROMPT_NOTE = re.compile(
+    r"(?i)(?:\bnotes?:[ \t]*)?\b(?:use|insert|add|keep|leave|include)\s+(?:the |a )?"
+    r"(?:proof|story|testimonial|result) placeholder(?:\s+as (?:instructed|requested|directed|specified))?[.!]?")
+
+
 def clean(text):
     """Clean saved outlines too, without touching URLs or Markdown destinations."""
     def replace(m):
@@ -28,7 +33,7 @@ def clean(text):
     return re.sub(r"(?P<url>https?://\S+|/(?:s|api)/\S+|\]\([^\n)]*\))|"
                   r"(?i:\[proof\s*:[^\]\n]*\](?!\())|"
                   rf"(?P<key>(?<=\()(?i:{_BEAT_KEY})(?=\))|\b{_BEAT_KEY.upper()}\b)",
-                  replace, text)
+                  replace, PROMPT_NOTE.sub("", text))
 
 
 # Leftovers that are never the member's words: markdown stars, template slots, filler text, a bare "None". The check flags them; norm() removes them.
