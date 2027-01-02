@@ -175,8 +175,14 @@ def scoped(block, text):
             if standing: protected.append(line)
         rules = "\n".join(protected)
         from . import offer_scope, gen_guard
-        if offer_scope.unrelated(t) or (offer_scope.specific(t) and gen_guard.foreign_niches(b, t)):
+        if offer_scope.unrelated(t):
             return rules
+        if offer_scope.specific(t):
+            # Independent preferences and goals survive a change of business.
+            b = "\n".join(line for line in b.splitlines() if line in protected or not gen_guard.foreign_niches(line, t))
+        protected.extend(line for line in b.splitlines() if line not in protected
+                         and ("[goal]" in line or "[preference]" in line) and not gen_guard.foreign_niches(line, t))
+        rules = "\n".join(protected)
         # A price or isolated funnel rate without an offer does not identify the subject of a title.
         # Keep the full core in context_for and never drop standing constraints.
         if (re.search(r"(?i)\b(?:titles?|headlines?|subject lines?|taglines?)\b", t)

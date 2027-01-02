@@ -227,7 +227,7 @@ def alerts():
         last = ser[-1]; prev = next((s for s in reversed(ser[:-1]) if (_d(last["at"]) or dt.datetime.now()) - (_d(s["at"]) or dt.datetime.now()) >= dt.timedelta(days=6)), ser[0])
         for k, lab, drop in (("engagement_pct", "Skool engagement", 5), ("conversion_pct", "about-page conversion", 1), ("members", "Skool members", 1)):
             a, b = prev.get(k), last.get(k)
-            if a is not None and b is not None and b <= a - drop: add("high" if k == "members" else "medium", "skool_drop", f"{lab} fell from {a:g} to {b:g} since {prev['at'][:10]}", "Skool level log")
+            if a is not None and b is not None and b <= a - drop: add("high" if k == "members" else "medium", "skool_drop", f"{lab} is down. Recorded on {prev['at'][:10]}: {a:g}. Latest reading: {b:g}", "Skool level log")
         if (last.get("engagement_pct") or 0) < t["skool_engagement_pct"]: add("medium", "skool_low", f"Skool engagement {last['engagement_pct']:g}% is under your {t['skool_engagement_pct']}% target", "Skool level log")
         age = (dt.datetime.now() - (_d(last["at"]) or dt.datetime.now())).days
         if age >= 3: add("low", "stale", f"Skool log last updated {age} days ago", "Skool level log")

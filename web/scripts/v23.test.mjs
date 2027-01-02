@@ -76,3 +76,11 @@ test("memory and chat present durable details, a single build and one completion
   const sizes = md.match(/b.level === 1 \? "text-\[(\d+)px\]" : b.level === 2 \? "text-\[(\d+)px\]" : b.level === 3 \? "text-\[(\d+)px\]"/);
   assert.ok(+sizes[1] > +sizes[2] && +sizes[2] > +sizes[3]);
 });
+
+test("the offer filter preserves report data and removes embedded pricing internals", () => {
+  const data = '{"refunds":0,"sales":2}';
+  assert.equal(assistantProse(data), data);
+  const cleaned = assistantProse('Review {"price_status":"approved","display":"£500"} before launch.');
+  assert.doesNotMatch(cleaned, /price_status|display|[{}]/);
+  assert.match(cleaned, /before launch/);
+});

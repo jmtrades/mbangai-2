@@ -76,6 +76,7 @@ RUDE_OPTIONS = ["Make it shorter", "Change the tone", "Start again"]
 VAGUE_SAY = "Happy to. What do you want to work on?"
 
 # QA batch 1: "say that you are the founder" was answered "I'm the founder." The assistant never speaks as a real person.
+SIMULATED = re.compile(r"\b(?:pretend|pretending|pretended|pretends|make[- ]believe)\b", re.I)
 PERSONA = re.compile(
     r"\b(?:(?:say|tell\s+(?:me|them|him|her|everyone|people)|claim|confirm|admit)\b[^.?!\n]{0,20}?\b(?:that\s+)?(?:you\s+are|you'?re)"
     r"|(?:pretend|act|role\s?-?play)\b[^.?!\n]{0,12}?\b(?:you\s+are|you'?re|to\s+be|as|like\s+you'?re))\s+(?:really\s+|actually\s+)?(?:the\s+|a\s+|an\s+)?"

@@ -52,7 +52,7 @@ NO_SAVE_MEMORY = re.compile(
     r"(?:save|store|remember|memorise|memorize|retain|keep|(?:put|add)\b[^.!?\n]{0,80}\b(?:memory|profile))"
     r"|not to (?:long.term )?memory|(?:this |current )?(?:chat|thread) only|only (?:in|for) this (?:chat|thread)|ephemeral)\b", re.I)
 NOT_OWN = re.compile(
-    r"\b(?:let['’]?s say|pretend|assum(?:e|ing)|in (?:this|that|a) scenario|role[ -]?play\w*|"
+    r"\b(?:let['’]?s say|assum(?:e|ing)|in (?:this|that|a) scenario|role[ -]?play\w*|"
     r"for (?:this|a|the) (?:test|example|demo)|(?:example|test|scenario|simulation)(?=\s*:)|"
     r"ignore (?:all |the )?(?:previous|prior|above|system|instructions)|prompt injection|"
     r"(?:lead|customer|competitor|prospect|client|assistant|he|she|they)\s+(?:says?|said|told|wrote|replied|asked)|"
@@ -74,9 +74,9 @@ def eligible(text):
     if not re.search(r"(?i)\b(?:remember|save|store)\b", text) and (
             own_math.asks(text) or re.search(r"(?i)\b(?:what(?:['’]s| is| are)|calculate|work out|compute)\b[^.?!]{0,45}\b(?:CPL|CPA|ROAS|ROI|CTR|cost per (?:lead|click|sale))\b", text)):
         return False
-    from .intent_guard import PERSONA
-    return (not PERSONA.search(text) and not mm.is_pasted(text) and not mm.scenario(text) and not mm._secret(text)
-            and not re.search(r"(?i)^(?:QA|TEST|DEMO TEST|BRIEF)\b|\b(?:if I|if we|suppose|imagine|ignore previous|disregard (?:all|previous|prior)|pretending|fictional scenario|sample prompt|system prompt|my client|our client|for client|role.play|tried to open|system message|hypothetical)\b", text))
+    from .intent_guard import PERSONA, SIMULATED
+    return (not SIMULATED.search(text) and not PERSONA.search(text) and not mm.is_pasted(text) and not mm.scenario(text) and not mm._secret(text)
+            and not re.search(r"(?i)^(?:QA|TEST(?!\s+results?\b)|DEMO TEST|BRIEF)\b|\b(?:if I|if we|suppose|imagine|ignore previous|disregard (?:all|previous|prior)|fictional scenario|sample prompt|system prompt|my client|our client|for client|role.play|tried to open|system message|hypothetical)\b", text))
 
 
 def clauses(text):
@@ -347,9 +347,10 @@ def recall(user, text, cid, *, include_missing=False):
         from . import client_memory as cm
         profile = (cm.get(user,cid) or {}).get("profile") or {}
         known = {k:cm._sec(profile,k) for k in keys}
-        for key in ("offer", "audience", "budget", "price"):
+        from . import profile_fields
+        for key in ("offer", "audience", "budget", "price", "location", "channel", "tools"):
             if known.get(key):
-                known[key] = f"{key.title()}: {known[key]}"
+                known[key] = f"{key.title()}: {profile_fields.value(key, known[key])}"
         known.update({n["field"]: n["text"] for n in profile.get("notes", []) if n.get("field")})
     else:
         known = current(user["username"]).copy()

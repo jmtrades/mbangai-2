@@ -334,7 +334,7 @@ _SCHEMA = re.compile(
     r'(?im)^[ \t>*_#-]*(?:approved terms|proposal)?[ \t]*(?:\(?price_status\s*:|'
     r'outcomes\.[\w.]+\s*:|(?:one[ _]cta|no[ _]inflated[ _]stack|transparent[ _]price)\s*:\s*(?:fix|ok)\b)[^\n]*|'
     r'\(?\bprice_status\s*:\s*[\w-]+\)?|\boutcomes\.[\w.]+\s*:|\bone[ _]cta\s*:\s*(?:fix|ok)\b|'
-    r'\{\s*"[^"\n]+"\s*:(?:[^{}]|\{[^{}]*\})*\}')
+    r'\{(?=[^{}]*"(?:price_status|display|approved|proposed|outcomes|offer_stack|one_cta|price)"\s*:)\s*"[^"\n]+"\s*:(?:[^{}]|\{[^{}]*\})*\}')
 
 
 _INTERNAL = re.compile(

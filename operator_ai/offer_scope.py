@@ -248,7 +248,7 @@ def ad_context(user, text):
     requested = requested_profile(text, prof)
     if requested is not None:
         return requested, text, dict(requested)
-    return prof, mbang._context(user), ad_direction.facts(user)
+    return prof, mbang._context(user, profile=prof), ad_direction.facts(user)
 
 
 def names_product(text, scope):

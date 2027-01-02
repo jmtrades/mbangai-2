@@ -233,3 +233,16 @@ def test_coach_partial_does_not_generate_a_second_answer(monkeypatch):
     with db.use(db.DB):
         out = coach.run("How should I follow up with leads after a sales call?", None, "demo-v23")
     assert len(seen) == 1 and out["answer"].count("Numbers first") == 1
+
+
+def test_known_structured_data_survives_offer_scrubbing():
+    for raw in ('{"refunds":0}', '{"consent": true}', '{"leads":10,"sales":null}'):
+        assert agent.safe(raw) == raw
+    assert "price_status" not in member_face.presentation('Terms: {"price_status":"approved","display":"£300"}')
+
+
+def test_niche_switch_keeps_independent_rules():
+    block = "MEMBER RULES\n- Ask before spending\nMEMBER MEMORY\n- [preference] Short lines\n- [fact] Fitness coaching"
+    scoped = agent_memory.scoped(block, "How is my barbershop?")
+    assert "Ask before spending" in scoped and "Short lines" in scoped
+    assert "Fitness coaching" not in scoped

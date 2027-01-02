@@ -374,6 +374,9 @@ def _health(cid, v=None):
 def needs(cid):
     """'needs <exact login>' text for empty states."""
     login = CONN[canon(cid)]["login"]
+    # Stand-alone branded account labels have a separate legacy contract.
+    if re.fullmatch(r"Your [A-Z]\w+ account", login):
+        return "needs " + login
     return "needs " + re.sub(r"^(?:Any|An|A|Hosting|Your)\b", lambda m:m[0].lower(), login)
 
 def _pending(k):
@@ -402,7 +405,7 @@ def status(cid=None, *, for_member=False):
         title = "CRM" if k == "ghl" and member else TITLES.get(k, c["label"])
         private = {"label": HELP[k][0], "help": HELP[k][1]} if k in HELP else None
         out.append({"id": k, "label": c["label"], "title": title, "private": private, "group": group_of(k), "platform": k in PLATFORM_ONLY,
-                    "rows": c["rows"], "login": needs(k).removeprefix("needs "), "how": c["how"], "needs": needs(k),
+                    "rows": c["rows"], "login": c["login"], "how": c["how"], "needs": needs(k).replace("needs Your ", "needs your "),
                     "preview": will_do(k, TITLES.get(k, c["label"])),
                     "fields": [{**{x: f[x] for x in ("id", "label", "secret", "required")}, "display_label": display_label(f), "set": bool(have.get(f["id"])),
                                 "hidden": bool(f.get("hidden"))} for f in c["fields"]],   # t947u: hidden = a fallback the card tucks away (Whop business id)

@@ -1286,7 +1286,7 @@ def _client_business(question=""):
         for k in ("niche", "result", "timeframe_days", "lead_gen"):
             if str(p.get(k) or "").strip(): b[k] = p[k]
         if _mc.offer_scope.specific(question) and not _mc.offer_scope.matches_topic(question, " ".join(map(str, b.values()))):
-            return ""
+            return "\n\nBUSINESS INFO: not used for this question. Use the business and audience in the request."
         rel = _mc.relevance(question, {"business_name": b.get("name") or "", "channels": b.get("audience") or "", "offer": b.get("offer") or "", "avatar": b.get("icp") or ""}) if question else {"off_profile": False}
         if rel["off_profile"]:
             return ("\n\nBUSINESS INFO: not used for this question (" + rel["why"] + "). Answer the question exactly as asked, for the channel and "

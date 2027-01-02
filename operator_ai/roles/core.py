@@ -328,10 +328,13 @@ def ai_artifact(title, spec, f, request, ev=None, data_md="", max_tokens=1800):
 
 def save(user, skill, title, request, md, ev=None, meta=None, demo=False):
     from .. import mbang
-    from .. import guardrails, claim_check, export_clean
+    from .. import guardrails, claim_check, export_clean, member_facts
     md = export_clean.without_evidence(md, ev)
+    # Resolve first-person stories before the generic claim check drops the sentence.
+    if skill in member_facts.COPY_SKILLS:
+        md = member_facts.first_person(md, user["username"], request)
     md, _ = guardrails.redact_deceptive(md)
-    md, _ = claim_check.check(md, profile=profile(user["username"]), member_text=request, mode="prospect")
+    md, _ = claim_check.check(md, profile=profile(user["username"]), member_text=mbang._member_words(request), mode="prospect")
     md = export_clean.dedupe_headings(scrub_for(user["username"], request, md)).rstrip() + "\n\n" + disclosure()
     did = mbang.save(user["username"], skill, title, request, md, ev or [], {"role": skill, **(meta or {})}, None, demo)
     try: db.audit(user["username"], "role_artifact", f"deliverable:{did}", f"{skill}: {title[:120]}")

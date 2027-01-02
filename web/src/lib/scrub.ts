@@ -46,7 +46,7 @@ const keepLinks = (clean: (s: string) => string) => (s: string) => {
 const draftLabels = keepLinks((s: string) => s
   .replace(/^[ \t]*(?:\*\*|#{1,6}[ \t]*)(?:sources?|evidence|references?|training)\b[^\n]*\((?:owner view|internal|library)\)[\s\S]*?(?=^[ \t]*#{1,6}[ \t]+|(?![\s\S]))/gim, "")
   .replace(/^[ \t>*_#-]*(?:(?:approved terms|proposal)[ \t]*)?(?:\(?price_status\s*:|outcomes\.[\w.]+\s*:|one[ _]cta\s*:\s*(?:fix|ok)\b)[^\n]*/gim, "")
-  .replace(/\{\s*"[^"\n]+"\s*:(?:[^{}]|\{[^{}]*\})*\}|\(?\bprice_status\s*:\s*[\w-]+\)?/gi, "")
+  .replace(/\{(?=[^{}]*"(?:price_status|display|approved|proposed|outcomes|offer_stack|one_cta|price)"\s*:)\s*"[^"\n]+"\s*:(?:[^{}]|\{[^{}]*\})*\}|\(?\bprice_status\s*:\s*[\w-]+\)?/gi, "")
   .replace(/(?:\bnotes?:[ \t]*)?\b(?:use|insert|add|keep|leave|include)\s+(?:the |a )?(?:proof|story|testimonial|result) placeholder(?:\s+as (?:instructed|requested|directed|specified))?[.!]?/gi, "")
   .replace(/\bas covered in (?:module|lesson)\b[^,\n]*,\s*(\w)/gi, (_, c: string) => c.toUpperCase())
   .replace(/\b(?:module|lesson) #?\d+\s*[:–—]\s*[^|\n.!?]{1,120}/gi, "training")
