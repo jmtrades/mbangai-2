@@ -104,6 +104,14 @@ def test_chatter(text):
     assert not mm.extract(text)
 
 
+def test_business_descriptions_are_not_named_client_updates(monkeypatch):
+    assert chat_capture.addressed_to("For our local catering business: we have 2 setters") == "me"
+    monkeypatch.setattr(mm, "save", lambda *a: pytest.fail("wrong workspace"))
+    text = "Update for North Bay: our offer is a £600 course."
+    assert not mm.extract(text)
+    assert not chat_capture.capture(SimpleNamespace(tid=None), {"username": "demo-only"}, text, None)
+
+
 def test_thread_privacy_precedes_writes(monkeypatch):
     monkeypatch.setattr(mm.db, "q", lambda *a, **kw: [{"text": "Don't save it to long-term memory."}])
     assert chat_capture.private(1, "My price is £300.")

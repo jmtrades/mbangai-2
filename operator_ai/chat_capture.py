@@ -222,7 +222,12 @@ def current(username):
 
 def addressed_to(text):
     match = re.match(r"(?i)^\s*(?:(?:quick )?update\s+)?for ([^:\n?]{1,90}):", text)
-    return match[1].strip().casefold() if match else ""
+    subject = match[1].strip().casefold() if match else ""
+    # Possessive business descriptions designate the speaker even with modifiers.
+    if re.fullmatch(r"(?:my|our)\s+(?:[\w-]+\s+){0,4}(?:business|company|agency|firm|practice|team)", subject):
+        if not re.search(r"\b(?:client|customer|prospect|competitor|lead)\b", subject):
+            return "me"
+    return subject
 
 
 def capture(turn, user, text, cid):
