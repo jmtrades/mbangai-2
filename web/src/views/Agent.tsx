@@ -149,10 +149,12 @@ function useThread(id: number | null, onTurnDone: () => void) {
       live.current.idle = window.setTimeout(() => { if (live.current.es === es) poll(t, mid); }, ms);
     };
     watch(15000);
-    es.addEventListener("heartbeat", () => { if (!ended && live.current.es === es) watch(15000); });
+    let closeTimer: number | undefined;
+    const closing = () => ended || closeTimer !== undefined;
+    es.addEventListener("heartbeat", () => { if (!closing() && live.current.es === es) watch(15000); });
     // Batch bursts of tokens into one state update and layout pass per frame.
     let queued: Ev[] = [];
-    let frame: number | undefined, backup: number | undefined, closeTimer: number | undefined;
+    let frame: number | undefined, backup: number | undefined;
     const cancelBatch = () => {
       if (frame !== undefined) window.cancelAnimationFrame(frame);
       window.clearTimeout(backup);
@@ -174,16 +176,16 @@ function useThread(id: number | null, onTurnDone: () => void) {
       }
       if (document.visibilityState !== "visible") return;
       flush();
-      if (ended || syncing) return;
+      if (closing() || syncing) return;
       syncing = true;
       try {
         const saved = await timeLimit(api<Msg>(A + "/threads/" + t + "/messages/" + mid), 10000, "Chat refresh timed out");
         // A running snapshot may lag the stream. Only a terminal snapshot supersedes it.
-        if (ended || request !== generation.current || live.current.es !== es || saved.meta.status === "running") return;
+        if (closing() || request !== generation.current || live.current.es !== es || saved.meta.status === "running") return;
         patch(mid, m => ({ ...saved, text: saved.text || m.text }));
         savedDone(saved);
       } catch {
-        if (!ended && live.current.es === es) poll(t, mid);
+        if (!closing() && live.current.es === es) poll(t, mid);
       } finally { syncing = false; }
     };
     document.addEventListener("visibilitychange", visible);
@@ -193,7 +195,7 @@ function useThread(id: number | null, onTurnDone: () => void) {
       cancelBatch();
     };
     es.onmessage = (x) => {
-      if (live.current.es !== es) return;
+      if (closing() || live.current.es !== es) return;
       let e: Ev; try { e = JSON.parse(x.data); } catch { return; }
       if (e.t === "done") window.clearTimeout(live.current.idle);
       else watch(15000);
@@ -206,12 +208,12 @@ function useThread(id: number | null, onTurnDone: () => void) {
       if (e.t !== "done") return;
       // Give the server a chance to finish its last write before closing.
       // A normal EOF during the grace period must not restart polling.
-      ended = true;
       es.onerror = () => es.close();
       closeTimer = window.setTimeout(() => {
         if (live.current.es !== es || request !== generation.current) { es.close(); return; }
+        live.current.dispose?.();
         if (e.t === "done") {
-          stop(); onTurnDone(); if (!noteCreditEvent(e)) creditsChanged();   // P1-7: a charge refetches the shared balance
+          ended = true; es.close(); live.current = {}; onTurnDone(); if (!noteCreditEvent(e)) creditsChanged();   // P1-7: a charge refetches the shared balance
           // t936u (A): read the saved row once at the end; if it is somehow still running, keep polling it instead of showing an empty reply
           timeLimit(api<Msg>(`${A}/threads/${t}/messages/${mid}`), 10000, "Chat refresh timed out").then((m) => { if (request !== generation.current || live.current.mid) return; if (m.meta.status === "running") poll(t, mid, true); else patch(mid, (x) => ({ ...x, text: m.text || x.text, meta: { ...x.meta, ...m.meta } })); }).catch(() => { if (request === generation.current && !live.current.mid) poll(t, mid, true); });
         }

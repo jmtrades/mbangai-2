@@ -75,7 +75,9 @@ def propose_and_report(turn, sid, user, aid, op, payload, label, done_say=None):
         if setup:
             turn.say(f"Finish connecting {area} using the steps on the card before trying again.")
         else:
-            turn.say(f"{e.get('message', 'It stopped.')} {e.get('fix', '')}".strip())
+            message = e.get("message") or "It stopped."
+            fix = (e.get("fix") or "").strip()
+            turn.say(f"{message} {fix}" if fix and fix not in message else message)
     return a
 
 # ------------------------------------------------------------------ generic tools

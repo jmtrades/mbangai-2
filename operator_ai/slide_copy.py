@@ -11,6 +11,12 @@ def human_beat(beat):
                   lambda m: m[1] + " · " + m[2].title() + (" " + m[3] if m[3] else ""), label)
 
 
+# Only recognised webinar slots can be humanised outside a slide's beat field.
+# Parentheses also carry verbatim location and integration identifiers.
+_BEAT_KEY = (r"(?:big_belief|story_beat_[0-9]+|secret_[0-9]+(?:_[a-z]+_?[0-9]*)?|"
+             r"transition_to_offer|offer_(?:name|core|stack|component_?[0-9]+|price|bonus_?[0-9]*)|final_close)")
+
+
 def clean(text):
     """Clean saved outlines too, without touching URLs or Markdown destinations."""
     def replace(m):
@@ -21,7 +27,7 @@ def clean(text):
         return ""
     return re.sub(r"(?P<url>https?://\S+|/(?:s|api)/\S+|\]\([^\n)]*\))|"
                   r"(?i:\[proof\s*:[^\]\n]*\](?!\())|"
-                  r"(?P<key>(?<=\()[a-zA-Z]\w*_\w+(?=\))|\b(?:BIG|STORY|SECRET|TRANSITION|OFFER|FINAL)_[A-Z0-9_]+\b)",
+                  rf"(?P<key>(?<=\()(?i:{_BEAT_KEY})(?=\))|\b{_BEAT_KEY.upper()}\b)",
                   replace, text)
 
 
@@ -46,7 +52,7 @@ def slide(s):
     def display(value):
         if isinstance(value, list):
             return [display(x) for x in value]
-        return scrub(clean(tidy(value))) if isinstance(value, str) else value
+        return scrub(clean(tidy(value)), own_product=True) if isinstance(value, str) else value
     visible = {"headline", "title", "head", "body", "bullets", "notes", "beat", "segment"}
     result = {key: display(value) if key in visible else value for key, value in s.items()}
     result["beat"] = human_beat(result.get("beat") or result.get("segment"))

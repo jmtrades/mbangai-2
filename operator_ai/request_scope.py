@@ -472,7 +472,7 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
             re.search(r"(?i)\bcold[- ]call(?:ing)?\b.*\bopener\b", raw))
         def opener_size(script):
             body = re.sub(r"(?i)^[*# ]*(?:1 )?opener[: *]*", "", script)
-            return len(re.split(r"(?im)^[ \t*#]*(?:\d+[.) ]|objection)", body, 1)[0].split())
+            return len(re.split(r"(?im)^[ \t*#]*(?:\d+[.) ]|objection)", body, maxsplit=1)[0].split())
 
         reply = ""
         for attempt in range(2):
