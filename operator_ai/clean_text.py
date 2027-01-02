@@ -155,8 +155,8 @@ def without_refs(text):
         if not re.search(refs, s, re.I): return s
         s = re.sub(r"(?i)[ \t]+\b(?:on|in|for|at|to|from|with|by)" + refs + r"(?=[ \t]*(?:[.,;:!?]|$))", "", s)
         s = re.sub(refs, "", s, flags=re.I)
-        return "" if re.fullmatch(r"\s*(?:\d+[.)]|[-*])\s*[.]?\s*", s) else s
-    return "\n".join(line(s) for s in text.split("\n"))
+        return None if re.fullmatch(r"\s*(?:\d+[.)]|[-*])\s*[.]?\s*", s) else s
+    return "\n".join(clean for s in text.split("\n") if (clean := line(s)) is not None)
 
 
 def finish(text, original=""):
