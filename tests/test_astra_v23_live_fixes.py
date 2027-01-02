@@ -246,3 +246,12 @@ def test_niche_switch_keeps_independent_rules():
     scoped = agent_memory.scoped(block, "How is my barbershop?")
     assert "Ask before spending" in scoped and "Short lines" in scoped
     assert "Fitness coaching" not in scoped
+
+
+@pytest.mark.parametrize("member", [True, False])
+def test_connection_labels_match_their_instructions(member):
+    rows = connections.status(for_member=member)
+    assert rows
+    for row in rows:
+        assert row["needs"] == "needs " + row["login"]
+        assert not row["needs"].startswith("needs Your ")

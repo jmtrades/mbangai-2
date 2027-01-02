@@ -351,7 +351,7 @@ CONN = {
                 how="Console > Account info: SID and auth token. A phone number is a paid item and needs the owner's OK.",
                 fields=[F("account_sid", "Account SID", False), F("auth_token", "Auth token"), F("phone_number", "Phone number (E.164)", False, False)], test=_t_twilio),
  "voice": dict(label="Web voice (speech-to-text / text-to-speech)", rows=[14], login="Your speech service account", tech="Deepgram or ElevenLabs (owner-only detail; shown only if the owner decides D12)",
-               how="Create an API key in your speech service's console (paid per minute: needs a voice budget). A cloned voice is only ever the workspace owner's own, with their typed consent.",
+               how="Your speech service account is billed per minute. Set a voice budget and create an API key in the service console. A cloned voice is only ever the workspace owner's own, with their typed consent.",
                fields=[F("provider", "Voice service (optional; leave blank for the default)", False), F("api_key", "API key")], test=_t_voice),
  "drive": dict(label="Google Drive source sync", rows=[25], login="Google account that owns the Drive folder",
                how="Owner-only. Paste an access token from your OWN Google Cloud project (never MBang AI's production Google client: drive.readonly is a restricted scope), plus the folder id from the folder's URL.",
@@ -371,11 +371,11 @@ def _health(cid, v=None):
         return _ch.health(cid, v)
     except Exception: return None
 
-def needs(cid):
+def needs(cid, *, inline=False):
     """'needs <exact login>' text for empty states."""
     login = CONN[canon(cid)]["login"]
     # Stand-alone branded account labels have a separate legacy contract.
-    if re.fullmatch(r"Your [A-Z]\w+ account", login):
+    if not inline and re.fullmatch(r"Your [A-Z]\w+ account", login):
         return "needs " + login
     return "needs " + re.sub(r"^(?:Any|An|A|Hosting|Your)\b", lambda m:m[0].lower(), login)
 
@@ -404,8 +404,9 @@ def status(cid=None, *, for_member=False):
         have = v.get(k, {}); tested = v.get("_tests", {}).get(k)
         title = "CRM" if k == "ghl" and member else TITLES.get(k, c["label"])
         private = {"label": HELP[k][0], "help": HELP[k][1]} if k in HELP else None
+        requirement = needs(k, inline=True)
         out.append({"id": k, "label": c["label"], "title": title, "private": private, "group": group_of(k), "platform": k in PLATFORM_ONLY,
-                    "rows": c["rows"], "login": c["login"], "how": c["how"], "needs": needs(k).replace("needs Your ", "needs your "),
+                    "rows": c["rows"], "login": requirement.removeprefix("needs "), "how": c["how"], "needs": requirement,
                     "preview": will_do(k, TITLES.get(k, c["label"])),
                     "fields": [{**{x: f[x] for x in ("id", "label", "secret", "required")}, "display_label": display_label(f), "set": bool(have.get(f["id"])),
                                 "hidden": bool(f.get("hidden"))} for f in c["fields"]],   # t947u: hidden = a fallback the card tucks away (Whop business id)
