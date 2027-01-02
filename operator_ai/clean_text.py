@@ -162,7 +162,6 @@ def without_refs(text):
 def finish(text, original=""):
     """text with no markers, no broken fixed line and no holes. A list that lost an item is renumbered. Code is left alone."""
     if not text or not isinstance(text, str): return text
-    text = without_refs(text)
     had = holes(original) if original else set()
     out, code, dropped = [], False, False
     for line in text.split("\n"):

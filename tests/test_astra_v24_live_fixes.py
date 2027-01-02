@@ -110,7 +110,8 @@ def test_email_revision(demo, monkeypatch):
 @pytest.mark.parametrize("prep", "on in at for to with from".split())
 def test_refs(prep):
     s = f"This risks violating ad policies {prep} [S1].\n1. [E2]"
-    for clean in (clean_text.without_refs, agent.safe):
+    from operator_ai import member_face, attribution
+    for clean in (clean_text.without_refs, agent.safe, member_face.presentation, attribution.no_lessons_text, export_clean.clean):
         assert clean(s).strip() == "This risks violating ad policies."
 
 

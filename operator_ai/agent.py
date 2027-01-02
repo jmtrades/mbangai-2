@@ -165,14 +165,14 @@ def _private_terms(text):
     return _APP_PATH.sub(keep_path, text), restore
 
 
-def safe(text):
+def safe(text, *, keep_refs=False):
     """Every line the agent itself says passes the same claim scrubs as a deliverable, then the brand/white-label scrub (_safe_all).
     Package 03 (meaning_guard): the scrubs may DROP lines and sentences; afterwards the result is compared with the input and any
     negation, opt-out, condition, warning, number, budget, duration or retention clause a dropped line carried is put back with only
     its source pointers removed and any banned fragment in it softened away (chat never shows a fill-in). Sentences the scrubs rewrote
     in place (fake urgency, plain terms, fake targets) are compared on their protected clauses, not their words, so they stay rewritten."""
     from .clean_text import without_refs
-    text = without_refs(text)
+    if not keep_refs: text = without_refs(text)
     from .member_face import no_source_line
     from .member_face import public_prose
     from . import guardrails, member_data_guard
@@ -679,7 +679,7 @@ class Turn:
         from . import fallback as _fb, meaning_guard as _mg
         def clean(s):
             _fb.KEEP_SLOTS.set(bool(self.__dict__.get("keep_slots")))
-            t = safe(s)
+            t = safe(s, keep_refs=True)  # Post-processing verifies markers before public projection.
             if post:
                 try:
                     r = post(t)
@@ -687,8 +687,6 @@ class Turn:
                 except Exception: guard_events.crashed("stream_post")
             try: t = voice_style.dedupe_signatures(t, Turn._prior(self) + "\n" + (getattr(self, "text", "") or ""))
             except Exception: guard_events.crashed("voice_dedupe")
-            from .clean_text import without_refs
-            t = without_refs(t)
             if _member_facing(getattr(self, "user", None)):   # live-fixes-4: lesson pointers never reach a member's stream (after post, which verifies the markers)
                 from . import attribution as _at; t = _at.no_lessons_text(t)
                 from . import voice_net as _vn; t = _vn.clean(t)   # t918u
@@ -881,14 +879,15 @@ class Turn:
         def used(*tools): return any(isinstance(e, dict) and e.get("tool") in tools for e in events)
         from . import member_face as _mf6
         self.text = _mf6.no_source_line(self.text or "")   # v6 P1-13
-        self.text = drop_story_placeholders(safe(self.text))   # whole-text re-check (the stream was already guarded segment by segment)
+        # Only the private audit record pairs verified markers with a sources
+        # card. The workspace API and SSE project through no_lessons_text.
+        audit = any(e.get("kind") == "sources" for e in self.events)
+        self.text = drop_story_placeholders(safe(self.text, keep_refs=audit))   # whole-text re-check (the stream was already guarded segment by segment)
         def _style(t):   # upgrade round D: the member's own writing rules ("no emojis", a word they never want) hold in every saved reply
             from . import member_style as _mst
             _un = (getattr(self, "user", None) or {}).get("username")
             return _mst.apply(t, _mst.rules(_un)) if _un else t
         run("member_style", _style)
-        from .clean_text import without_refs
-        self.text = without_refs(self.text)
         if _member_facing(getattr(self, "user", None)):   # live-fixes-4: ...and not in the saved reply either
             from . import attribution as _at; self.text = _at.no_lessons_text(self.text)
         if status == "done":
@@ -3654,7 +3653,7 @@ def t_coach(turn, sid, c, user):
     except Exception: traceback.print_exc()
     turn_evidence.retrieval(0)
     out, rid = _tail(turn, sid, "Thinking it through", coach.run, q_ask, hist, user["username"], no_budget=llm.budget_zero())
-    ans = _no_invented_deadline(safe(out.get("answer") or ""), q + " " + " ".join(h["text"] for h in hist if h["role"] == "student"))
+    ans = _no_invented_deadline(safe(out.get("answer") or "", keep_refs=True), q + " " + " ".join(h["text"] for h in hist if h["role"] == "student"))
     ans = coach.display(ans, member=_member_facing(user), question=q)   # what it was built from is the owner's record (out["covered"]), not a line in the reply
     try:   # t980u: a rate the member never gave is an example to replace, never "assuming a 25% close rate" stated as theirs
         from . import coach_followup as _cfu2

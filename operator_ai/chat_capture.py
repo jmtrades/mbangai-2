@@ -70,8 +70,9 @@ def private(tid, text):
 
 def ephemeral(text):
     # Real client work is saveable. Distinguish it from simulated client scenarios.
-    return bool(NO_SAVE_MEMORY.search(text or "") or re.search(
-        r"\b(?:hypothetical(?:ly)?|let['’]?s say|pretend|role[ -]?play|for (?:this|a|the) (?:test|demo|example)|"
+    from .intent_guard import SIMULATED
+    return bool(NO_SAVE_MEMORY.search(text or "") or SIMULATED.search(text or "") or re.search(
+        r"\b(?:hypothetical(?:ly)?|let['’]?s say|role[ -]?play|for (?:this|a|the) (?:test|demo|example)|"
         r"in this scenario|(?:test|example|sample) (?:scenario|case|brief)|(?:suppose|imagine|assume) (?:i|we|my|our))\b", text or "", re.I))
 
 

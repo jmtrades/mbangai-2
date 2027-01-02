@@ -558,7 +558,7 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
                     for line in reply.splitlines()
                     if not re.search(
                         r"\b(?:CPA|CAC|ROAS|spend|revenue|return on ad spend|best day|highest)\b.*\d|\d.*\b(?:ROAS|spend|revenue)\b"
-                        + (r"|\b(?:CPL|cost per lead|total leads)\b.*\d|\d[\d,]*\s+(?:total\s+)?leads\b" if " · CPL " in facts or "Blended CPL:" in facts else ""),
+                        + (r"|\b(?:CPL|cost per lead|total leads)\b.*\d|\d[\d,]*\s+(?:total\s+)?leads\b" if " · CPL " in facts or "Blended CPL" in facts else ""),
                         line,
                         re.I,
                     )
@@ -641,6 +641,11 @@ def csv_facts(turn, user):
             if report == _CSV_UNSAFE:
                 return report
             if report:
+                # Keep the compact CPL summary on lead-cost questions. Side-by-side
+                # acquisition comparisons use the explicit labelled pair.
+                ask = getattr(turn, "user_text", "") or ""
+                if re.search(r"(?i)\bCPL\b", ask) and not re.search(r"(?i)\b(?:CPA|CAC|acquisition)\b", ask):
+                    report = report.replace("Blended CPL: ", "Blended CPL ", 1)
                 out.append(display_campaigns(report))
                 if "| Campaign |" in report or "Blended CPA:" in report:
                     turn.__dict__.setdefault("_ranked_sheets", []).append(data.get("text", ""))

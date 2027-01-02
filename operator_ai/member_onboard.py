@@ -233,7 +233,9 @@ def answers(user):
                 try: v = int(float(v2)) if float(v2) == int(float(v2)) else float(v2)
                 except ValueError: continue
             d[dst] = v
-    if own and d.get("tone") in (None, ""):
+    # Before account setup the only available voice is the local onboarding voice.
+    if d.get("tone") in (None, "") and (own or not db.q(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'", one=True)):
         try:
             st = str((settings.get("personality", {}) or {}).get("speaking_style") or "").strip()
             from . import workers as _wk

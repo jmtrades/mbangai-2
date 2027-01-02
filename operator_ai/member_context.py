@@ -87,6 +87,7 @@ def workspace_offer_currency():
     try:
         from . import usage
         u = usage.user() or ""
+        if u == "system": u = ""  # Background billing has no signed-in profile.
         if u:
             c = offer_currency(profile(u), "")
             if c: return c

@@ -116,6 +116,15 @@ def to_coach(p, text, quick=False):
         if (p or {}).get("action") != "tools" or not calls: return p
         if any(c.get("tool") == "build" and c.get("skill") == "optimise" for c in calls):
             if measured(text): return p
+            # A request to revise a specific written asset is still a build, not
+            # an invitation to diagnose a funnel or launch new media.
+            revision = re.match(r"(?i)^\s*(?:please\s+)?(?:fix|rewrite|revise|improve)\s+(?:my|our|this|the)\b", text)
+            if revision:
+                from . import mbang
+                skills, _ = mbang.route_rules(text[revision.end():])
+                written = next((s for s in skills if s in {"vsl", "copy", "webinar", "offer", "sales_call", "outreach"}), None)
+                if written:
+                    return {"action": "tools", "say": "", "calls": [{"tool": "build", "skill": written, "request": text}]}
             return {"action": "tools", "say": "", "calls": [{"tool": "coach", "question": text}]}
         if not coach_question(text): return p
         if not any(c.get("tool") in BUILD_TOOLS for c in calls): return p

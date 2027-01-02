@@ -535,7 +535,8 @@ def no_lessons_text(t):
     o, _c = _drop_cite_sentences(o); changed = changed or _c
     if _LESSON_HINT.search(o):
         o = _PROVENANCE_LINE.sub("", o)
-        o = _REF_MARK.sub("", o)
+        from .clean_text import without_refs
+        o = _REF_MARK.sub("", without_refs(o))
         o = _EMPTY_SOURCES.sub("", o)
         changed = True
     rx = _title_rx()

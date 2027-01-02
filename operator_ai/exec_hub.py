@@ -42,7 +42,7 @@ class SetupNeeded(ExError):
         note = _setup_note(a["conn"])
         if note:   # t947u: signed in, one step left (e.g. Whop: which business): say that, not "isn't connected"
             super().__init__(f"{a['label']} is signed in but not finished, so nothing ran.", note, "setup"); return
-        super().__init__(f"{a['label']} isn't connected yet, so nothing ran and nothing was sent, posted or charged. To connect {a['label']}, you need {login}.",
+        super().__init__(f"{a['label']} isn't connected yet, so nothing ran and nothing was sent, posted or charged. The setup to connect {a['label']} needs {login}.",
                          "Open Connections to add your details.", "setup")
 
 def _setup_note(cid):

@@ -204,7 +204,8 @@ def clean(md, user=None, own="", *, verbatim_spans=None):
         return guarded_image_lines(lambda s: clean(s, user, own), md, verbatim_spans)
     from .guardrails import strip_result_promises
     from . import slide_copy
-    md = slide_copy.clean(without_evidence(md))
+    from .clean_text import without_refs
+    md = slide_copy.clean(without_refs(without_evidence(md)))
     if re.search(r"(?im)^#{1,4}[ \t]+[^\n]*risk[ -]reversal", md) or re.search(r"(?i)\b(?:build|create|strengthen|stronger|write|draft)\b.{0,70}\boffer\b", own or ""):
         md = offer_copy(md, own or "")
     md = member_face.strip_story_slots(md)
