@@ -47,6 +47,7 @@ def current_message():
 THREAD_CURRENCY = contextvars.ContextVar("member_context_thread_currency", default="")   # v5 P1-2: the symbol the member last typed in this chat
 
 
+TURN_DRAFTS = contextvars.ContextVar("turn_drafts", default=None)
 PRIVATE_TURN = contextvars.ContextVar("private_turn", default=False)
 THREAD_SAID = contextvars.ContextVar("member_context_thread_said", default=())   # v6 P2-9: the member's earlier messages in this chat, oldest first
 
@@ -90,6 +91,7 @@ def workspace_offer_currency():
             c = offer_currency(profile(u), "")
             if c: return c
         from . import settings as _st
+        if FOR_CLIENT.get() or (u and not business_owner(u)): return ""
         return offer_currency(_st.get("business", {}) or {}, "")
     except Exception: return ""
 
@@ -181,7 +183,7 @@ def account_currency(user=None, text=None, ads=False):
     if not cur:
         try:
             from . import settings as _st
-            biz = _st.get("business", {}) or {}
+            biz = (_st.get("business", {}) or {}) if not FOR_CLIENT.get() and (not user or business_owner(user)) else {}
             cur = offer_currency(biz, "")
             if not cur:   # v5 P1-2: "$30k/mo" in their own saved numbers says it too, before any ad account's default does
                 from . import workers as _w
@@ -332,6 +334,18 @@ def _client_profile(own, client):
     return profile_fields.clean(base)
 
 
+def business_owner(user):
+    """Legacy business settings belong to the workspace owner, never a shared login."""
+    from . import db
+    u = _who(user)
+    if not u: return False
+    if not db.q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'", one=True):
+        return u == "owner"
+    rows = db.q("SELECT username,role FROM users ORDER BY (role='owner') DESC,id LIMIT 2")
+    if rows and rows[0]["role"] == "owner": return u == rows[0]["username"]
+    return (len(rows) == 1 and rows[0]["username"] == u) or (not rows and u == "owner")
+
+
 def _own_profile(user, settings_fallback=True):
     u = _who(user); d = {}
     if not u: return d
@@ -342,7 +356,7 @@ def _own_profile(user, settings_fallback=True):
     if not settings_fallback: return d
     try:
         from . import settings as _st, workers
-        b = _st.get("business", {}) or {}
+        b = (_st.get("business", {}) or {}) if business_owner(u) else {}
         for src, dst in SETTINGS_MAP:
             if not _filled(d.get(dst)) and _filled(b.get(src)) and not workers.is_seed(b.get(src)): d[dst] = _t(b.get(src), 600)
     except Exception: pass

@@ -375,7 +375,9 @@ _CLOSE_STRIP = re.compile(r"(?:[ \t]*(?:Bring it\.[ \t]*)?(?:Let's go|That's the
 _LOWER_OK = set("the your you a an it it's that this there most every if when don't do start make keep stop run what how why no yes so and but one two "
                 "three always never people set get use go focus before after right first pick write test track build check put cut raise send ask "
                 "book price treat think fix find aim drop add any all each nobody nothing".split())
-_last, _lock = {}, _threading.Lock()
+from collections import OrderedDict
+_MAX_SCOPES = 1024
+_last, _lock = OrderedDict(), _threading.Lock()
 def _pick(rng, options, avoid):
     opts = [(o, w) for o, w in options if o is None or o != avoid]
     return rng.choices([o for o, _ in opts], weights=[w for _, w in opts])[0]
@@ -383,29 +385,27 @@ def vary_frame(text, scope="_"):
     """Strip the stock opener/sign-off and re-frame with a natural, non-repeating one. Citations and content are untouched."""
     t = (text or "").strip()
     if len(t) < 120 or t.startswith(("#", "_", ">")) or t in (NO_ANSWER, NEUTRAL_NO_ANSWER) or "AI assistant" in t[:300] or t.startswith("I'm MBang AI"): return t
+    if not (_OPEN_STRIP.search(t) or _CLOSE_STRIP.search(t)): return t
     rng = _random.Random(_zlib.crc32(t.encode()))
     body = _CLOSE_STRIP.sub("", _OPEN_STRIP.sub("", t, count=1)).rstrip()
     if not body: return t
     body = body[0].upper() + body[1:]
     with _lock:
         last = _last.setdefault(scope, {})
+        _last.move_to_end(scope)
+        if len(_last) > _MAX_SCOPES: _last.popitem(last=False)
         for rx, opts in _MIDS:
             if rx.search(body):
                 ch = _pick(rng, opts, last.get(rx.pattern)); last[rx.pattern] = ch
                 body = rx.sub(ch, body, count=1)
-        op = _pick(rng, OPENERS, last.get("open")); cl = _pick(rng, CLOSERS, last.get("close"))
+        op = _pick(rng, OPENERS, last.get("open")) if _OPEN_STRIP.search(t) else None
         if op: last["open"] = op
-        if cl: last["close"] = cl
-        else: last.pop("close", None)
-        if not op: last.pop("open", None)
+        else: last.pop("open", None)
     if op:
         first = re.match(r"[A-Za-z']+", body)
         lower_ok = bool(first) and first.group(0).lower() in _LOWER_OK and first.group(0) != "I"
         if op.endswith((",", " so")): body = (op + " " + body[0].lower() + body[1:]) if lower_ok else (op.replace(", so", "").rstrip(",") + ". " + body)
         else: body = op + " " + body
-    if cl:
-        last_line = body.rsplit("\n", 1)[-1]
-        body = body + ("\n\n" if re.match(r"\s*(?:\d+[.)]|[-*])\s", last_line) else " ") + cl
     return body
 
 # ---- thread-level phrase variety (agent6/7): the coach's reframes are a seasoning, not a template ----

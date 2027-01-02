@@ -384,6 +384,8 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             r.llm_used.append("answer")
             covered = out.get("covered", "partial"); answer = out.get("answer", ""); missing = str(out.get("missing") or "").strip()[:200]
             gap_ex = [str(x).strip().strip('"“”') for x in (out.get("gap_examples") or []) if isinstance(x, str) and x.strip()][:3]
+            if not re.search(r"(?i)\b(?:webinar|workshop|masterclass)s?\b", question):
+                answer = re.sub(r"(?im)^[ \t*#-]*(?:extra|enrichment) drill:[^\n]*\bwebinars?\b[^\n]*", "", answer)
             answer = layers.clean_answer(answer)   # the internal [ENRICHMENT] tag never reaches the student
             answer = voice_style.no_source_persona(answer)   # never "I'm Jeremy" / never names the library's author (t230u item 2)
             answer, _cut = layers.cap_quotes(answer, ev)   # quotes from the enrichment layer stay <= 15 words
@@ -512,7 +514,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     # 03:11 order: never tell the user 'not covered'. Provenance stays as metadata (owner/coach-visible chip); the text just answers, typed like him.
     prov = "method" if bp_flags.get("method") else "best_knowledge" if bp_flags.get("best_practice") or covered == "no" else "lessons+best_knowledge" if bp_flags else "lessons"
     if src_lang == "en" or not answer: answer = voice_style.human(answer) or (voice_style.NEUTRAL_NO_ANSWER if tenancy_client() else voice_style.NO_ANSWER)
-    if src_lang == "en" and answer and not tenancy_client(): answer = voice_style.vary_frame(answer)   # natural, non-repeating opener/sign-off (owner voice only)
+    if src_lang == "en" and answer and not tenancy_client(): answer = voice_style.vary_frame(answer, scope=f"{db.path()}:{student or '_'}")   # natural, non-repeating opener/sign-off (owner voice only)
     _known = ""
     try:   # polish1: no invented early-bird / launch tier prices; the member's own figures (question, chat, business info) stay
         from .. import member_memory as _memory
@@ -1721,6 +1723,9 @@ def _strategy(question,history):
     previous = [h.get("text") or h.get("content") or "" for h in history or []
                 if isinstance(h,dict) and h.get("role") in ("student","user") and not h.get("memory")]
     policy = "Current thread facts, price updates and scheduling constraints always override older saved memory. "
+    policy += ("Apply the strategy to this member's stated business, audience, offer and location. "
+               "Give a concrete next action in their channel. Do not invent statistics, local details or proof. "
+               "Do not introduce other channels or append an exercise unless requested. ")
     if short_advice.diagnostic(question,previous):
         policy += ("Diagnose every rate the member gave, including prior opt-in and show rates. "
                    "Give exactly the requested number of concrete changes. Clearly push back against scaling spend "

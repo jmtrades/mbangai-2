@@ -35,7 +35,7 @@ def clean_slots(text, *, editable=False):
     intro = r"\b(?:it['’]s|this is|i['’]m)[ \t]+"
     greeting = r"\b(?:hi|hello|hey|dear),?[ \t]+"
     separator = r"[ \t]*[,!.;—–-]?[ \t]*"
-    t = re.sub(r"(?i)" + intro + name + r",?[ \t]+here in[ \t]+", "reaching out from ", t)
+    t = re.sub(r"(?i)" + intro + "(?:" + name + r",?[ \t]+)?here (?:from|in|at|with)[ \t]+", "reaching out from ", t)
     sender = intro + name + rf"(?:[ \t]*,?[ \t]*(?:from|at|with)[ \t]+{place})?"
     t = re.sub(r"(?im)(?:" + greeting + name + separator + r")?" + sender +
                r"(?=[ \t]*(?:[,!.;—–-]|and\b|$))" + separator + r"(?:and[ \t]+)?", "", t)
@@ -47,6 +47,11 @@ def clean_slots(text, *, editable=False):
     t = re.sub(r"(?i)[ \t]*\b(?:based in|from|in|around|at|near|across|for)[ \t]+" + place, "", t)
     t = re.sub(r"(?im)(?:^|(?<=[.!?])\s+)(?:(?:hi|hello|hey),?\s+)?" + intro + r"(?:from|at|with)[ \t]*[.,!?][ \t]*", "", t)
     t = re.sub(r"(?i)" + _slot(proof), "a verified client example", t)
+    t = re.sub(r"(?i)\b(?:here\s*:|at|via)\s*" + _slot(link), "on the booking page", t)
+    if not editable:
+        for slot, phrase in (("new times?", "another time"), ("time", "the agreed time"), ("date|day", "the agreed day"),
+                             ("expert", "the team"), ("specific result", "the outcome you want")):
+            t = re.sub(r"(?i)\[(?:" + slot + r")\](?!\()", phrase, t)
     t = re.sub(r"(?i)" + _slot(link), "the booking page", t)
     t = re.sub(r"(?i)" + _slot(offer), "your offer", t)
     t = re.sub(r"(?i)\[phone(?: number)?\](?!\()", "us", t)

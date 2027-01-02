@@ -120,7 +120,7 @@ PROMPT = ("\nKNOWLEDGE LAYERS: sources tagged [ENRICHMENT] are the programme's e
           "of steps, the terms and the voice, so lead with them. Then use ENRICHMENT sources to add the specific technique, drill, line to say "
           "or principle the programme sources don't already give, phrased in the programme's own terms and cited like any source. If the programme "
           "sources miss a part of the question but an ENRICHMENT source covers it, answer that part from the ENRICHMENT source (cited) instead of "
-          "saying it isn't covered. When an ENRICHMENT source adds a usable technique, end with one short 'Extra drill:' line built on it (cited). "
+          "saying it isn't covered. Only include an exercise when requested and directly relevant to the channel in the question. "
           "Never write the word ENRICHMENT. Skip an ENRICHMENT source that is off-topic. Never name, quote as a person, or attribute anything to an "
           "individual, brand, show or book behind any source; never repeat a result, revenue, income or net-worth figure from an ENRICHMENT "
           "source; never claim to be, or speak as, anyone. The 'which part isn't covered' opening sentence is only for a part that NO source "

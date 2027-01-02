@@ -155,7 +155,7 @@ def _own_offer(n, a, b):
 
 
 _UNIT = r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)"
-from .guardrails import CLIENT_VOLUME, LIFT, ROI_PROMISE, measured_performance, RESULT_DEADLINE
+from .guardrails import PROJECTION, contact_copy, CLIENT_VOLUME, LIFT, ROI_PROMISE, measured_performance, RESULT_DEADLINE
 
 _WORD_RESULT = re.compile(
     LIFT.pattern + "|" +
@@ -171,7 +171,7 @@ NO_GUARANTEE = re.compile(
     r"\b(?:zero|no|without|omit|avoid|exclude|don['’]t|do not)\s+"
     r"(?:(?:make|making|offer|offering|include|including|mention|give|fake|false|unrealistic|empty|money.back|any|a)\s+)*guarantees?\b", re.I)
 _UNSUPPORTED_RESULT = re.compile(
-    CLIENT_VOLUME.pattern + "|" +
+    PROJECTION.pattern + "|" + CLIENT_VOLUME.pattern + "|" +
     r"\b(?:one|a|another)\s+(?:[\w-]+ ){0,3}" + _WHO + r"\s+(?:that |who )?we work(?:ed)? with\b|"
     r"\b" + _WHO + r"\s+(?:that )?we (?:work(?:ed)? with|help(?:ed)?|support(?:ed)?)\b[^.!?\n]{0,140}\b(?:added|grew|generated|gained|increased|doubled|saw|achieved|improved)\b|"
     r"\b(?:most|many|typical(?:ly)?)\s+(?:clients|customers|businesses|people)\b[^.!?\n]{0,90}\b(?:week|day|month)s?\s*\d+|"
@@ -186,6 +186,7 @@ _DENIED = re.compile(r"\b(?:no (?:record|evidence|proof) of|cannot verify|can't 
 def _claim(n, ctx):
     """The slot a claim sentence becomes, or None. n has its existing slots removed."""
     for unsupported in _UNSUPPORTED_RESULT.finditer(n):
+        if PROJECTION.match(unsupported[0]) and measured_performance(unsupported[0], n, ctx["told"]): continue
         prefix = n[:unsupported.start()]
         # A gap to target ("you still need N more clients") is not a promised result.
         target = re.search(r"\b(?:needs?|require[sd]?|aim(?:ing)? for|target(?:ing)?|short of)\s+(?:another |at least )?$", prefix, re.I)
@@ -601,6 +602,7 @@ def _repair_hook(line, subject, index):
 def public_copy(reply, raw, history, *, hooks=False, profile=None):
     """Keep diagnostic evidence out of prospect-facing proof, before sentence redaction."""
     evidence = [raw, history]
+    reply = contact_copy(reply, str([raw, profile or {}, [x for x in history if isinstance(x, (list, tuple)) and x and x[0] == "user"]]))
     if not hooks:
         def intro(m):
             if re.search(r"\b" + re.escape(m[1]) + r"\b", raw, re.I):

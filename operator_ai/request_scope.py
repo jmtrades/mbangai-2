@@ -307,6 +307,10 @@ def answer(turn, purpose, user, facts=""):
     if getattr(turn, "corrected", False):
         raw = turn.user_text
     history = [] if getattr(turn, "discard_context", False) else agent._prior_turns(turn.tid, 8)
+    if purpose == "inline copy" and history:
+        from . import thread_followups
+        if thread_followups.is_followup(raw) and (draft := thread_followups.latest_inline(turn.tid)):
+            history = [draft]
     turn.scoped_draft = True
     turn.emit({"t": "plan", "how": "answer", "tools": ["answer"]})
     if purpose == "attachment" and facts in (_CSV_INCOMPLETE, _CSV_UNSAFE) and _TOTAL_ASK.search(raw):
@@ -386,6 +390,11 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
     if getattr(turn, "metric_context", ""):
         context["member_supplied_metrics"] = turn.metric_context
         system += "\nUse the stated figures as supplied. No account lookup is needed. Complete the actual task."
+    if purpose == "attachment":
+        system += "\nCPL = spend divided by leads. CPA or CAC = spend divided by closed customers or sales. Never label CPL as CPA. Use verified totals only. Do not write source markers or substitute citations for platform names."
+    system += ("\nNo placeholders, invented phone numbers, calendar slots, caller businesses or suburbs. "
+               "For scheduling, ask for two suitable times unless verified availability is supplied. "
+               "In outreach keep the caller's role distinct from the prospect's business.")
     seconds = 0
     if purpose == "spoken video script":
         system += ("\nWrite only words spoken in the requested video, timed to its length. Never offer to send a video. "
@@ -444,7 +453,7 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
             else ()
         )
         hook_profile = {}
-        if purpose == "hooks":
+        if purpose in {"hooks", "spoken video script", "inline copy"}:
             from . import member_context
             hook_profile = member_context.profile(user) or {}
 
@@ -543,13 +552,13 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
         shown = facts if ranks or not sheets else facts.split("\n**")[0].strip()
         if facts and ("0x ROAS)." in facts or ranks or _TOTAL_ASK.search(raw) or csv_rank.RATE_ASK.search(raw)):
             # Preserve verified figures even when the writer omits or changes them.
-            if re.search(r"\bROAS\s+[\d,.]+x", facts):
+            if "Blended CPA:" in facts or re.search(r"\bROAS\s+[\d,.]+x", facts):
                 reply = "\n".join(
                     line
                     for line in reply.splitlines()
                     if not re.search(
-                        r"\b(?:ROAS|spend|revenue|return on ad spend|best day|highest)\b.*\d|\d.*\b(?:ROAS|spend|revenue)\b"
-                        + (r"|\b(?:CPL|cost per lead|total leads)\b.*\d|\d[\d,]*\s+(?:total\s+)?leads\b" if " · CPL " in facts else ""),
+                        r"\b(?:CPA|CAC|ROAS|spend|revenue|return on ad spend|best day|highest)\b.*\d|\d.*\b(?:ROAS|spend|revenue)\b"
+                        + (r"|\b(?:CPL|cost per lead|total leads)\b.*\d|\d[\d,]*\s+(?:total\s+)?leads\b" if " · CPL " in facts or "Blended CPL:" in facts else ""),
                         line,
                         re.I,
                     )
@@ -558,7 +567,8 @@ Use computed totals exactly and flag missing or partial data. Ask one clear ques
         if facts and purpose == "attachment":
             reply = display_campaigns(reply)
         if purpose in ("sequence draft","sequence edit"):
-            from . import mbang
+            from . import mbang, member_context
+            reply = guardrails.contact_copy(reply, str([raw, member_context.profile(user), facts]))
             reply = agent.drop_story_placeholders(agent.safe(reply))
             if re.search(r"\{[\w_]+\}|(?im:^\s*(?:me|my business)\s*$)|switched on", reply):
                 raise ValueError()
@@ -632,7 +642,7 @@ def csv_facts(turn, user):
                 return report
             if report:
                 out.append(display_campaigns(report))
-                if "| Campaign |" in report:
+                if "| Campaign |" in report or "Blended CPA:" in report:
                     turn.__dict__.setdefault("_ranked_sheets", []).append(data.get("text", ""))
     return "\n".join(out)
 
@@ -658,17 +668,18 @@ def csv_report(text, *, invalid="", rank_reconciled=False):
 
         cost = csv_rank.column(fields, csv_rank.SPEND)
         revenue = csv_rank.column(fields, csv_rank.REVENUE)
-        if not cost or not revenue:
+        if not cost or (not revenue and not csv_rank.column(fields, csv_rank.CLOSES)):
             return ""
         day = column(r"date|day|reporting starts")
         currency = column(r"(?:account )?currency(?: code)?")
         if len({f.strip().casefold() for f in fields}) != len(fields):
             return invalid
         lead_col = csv_rank.column(fields, csv_rank.LEADS)
-        summary_leads = None
+        closed_col = csv_rank.column(fields, csv_rank.CLOSES)
+        summary_closed = summary_leads = None
         labels = [k for k in fields if k not in (cost, revenue, currency)]
         money = set()
-        codes = {c for c in (csv_rank.base(cost)[1], csv_rank.base(revenue)[1]) if c}
+        codes = {c for c in (csv_rank.base(cost)[1], csv_rank.base(revenue or "")[1]) if c}
 
         def number(s):
             value = csv_rank.number(s)
@@ -698,7 +709,7 @@ def csv_report(text, *, invalid="", rank_reconciled=False):
                     if not re.fullmatch("[A-Z]{3}", code):
                         return invalid
                     codes.add(code)
-            x, y = number(r[cost]), number(r[revenue])
+            x, y = number(r[cost]), number(r[revenue]) if revenue else Decimal(0)
             if markers:
                 if (summary or len(markers) != 1 or markers[0].lower().startswith("sub")
                         or (day and r[day].strip() and not _TOTAL_ROW.fullmatch(r[day].strip()))):
@@ -709,13 +720,14 @@ def csv_report(text, *, invalid="", rank_reconciled=False):
                         (money if len(unit) == 1 else codes).add(unit.upper())
                 if lead_col and r[lead_col].strip():
                     summary_leads = csv_rank.number(r[lead_col])
+                if closed_col and r[closed_col].strip(): summary_closed = csv_rank.number(r[closed_col])
                 summary = (i, x, y)
                 continue
             if labels and not any(r[k].strip() for k in labels):
                 return invalid
             spend += x
             sales += y
-            if x > 0 and y == 0 and csv_rank.label_columns(fields):
+            if revenue and x > 0 and y == 0 and csv_rank.label_columns(fields):
                 name = r[csv_rank.label_columns(fields)[0]].strip()
                 from . import untrusted
                 if re.fullmatch(r"[\w .-]{1,80}", name) and untrusted.strip_directives(name) == name:
@@ -740,13 +752,19 @@ def csv_report(text, *, invalid="", rank_reconciled=False):
             return invalid
         unit = next(iter(money), symbol)
         result = f"Spend {unit}{spend:,.2f} · Revenue {unit}{sales:,.2f} · ROAS {sales/spend:.2f}x"
+        if not revenue: result = f"Spend {unit}{spend:,.2f}"
+        closed = csv_rank.leads(text, csv_rank.CLOSES)
+        if summary_closed is not None and summary_closed != closed: return invalid
         leads = csv_rank.leads(text)
         if summary_leads is not None and summary_leads != leads:
             return invalid
-        if leads:
+        if closed is not None:
+            if leads: result += f" · Leads {leads:,} · Blended CPL: {unit}{csv_rank._two(spend/leads)}"
+            result += f" · Closed {closed:,} · Blended CPA: " + csv_rank._money(spend/closed if closed else None, unit)
+        elif leads:
             result += f" · Leads {leads:,} · CPL {unit}{spend/leads:,.2f}"
         ranked = {d: b / a for d, (a, b) in dates.items() if a}
-        if ranked:
+        if revenue and ranked:
             best = max(ranked.values())
             result += " · Highest daily ROAS " + ", ".join(d for d, v in ranked.items() if v == best)
         # A sheet with its own grand total has a pinned one-line reconciliation

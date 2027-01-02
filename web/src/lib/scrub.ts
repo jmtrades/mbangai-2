@@ -104,6 +104,12 @@ export const dropInternal = keepLinks((s: string) => tidySeparators(benefitCopy(
   .replace(/<((?:your |the )?(?:[\w]+ ){0,2}(?:name|link|offer))>/gi, "[$1]")
   .replace(/\[(?:proof placeholder|testimonial|case study)\]/gi, "a verified client example")
   .replace(/\[(?:your |the )?offer(?: name)?\]/gi, "your offer")
+  .replace(/\b(?:here\s*:|at|via)\s*\[(?:your |the )?(?:calendar|booking|clinic|practice|reschedule|calendly|scheduling|call|cta|schedule|application|website) link\](?!\()/gi, "on the booking page")
+  .replace(/\[new times?\](?!\()/gi, "another time")
+  .replace(/\[time\](?!\()/gi, "the agreed time")
+  .replace(/\[(?:date|day)\](?!\()/gi, "the agreed day")
+  .replace(/\[expert\](?!\()/gi, "the team")
+  .replace(/\[specific result\](?!\()/gi, "the outcome you want")
   .replace(/\[(?:your |the )?(?:calendar|booking|clinic|practice|reschedule|calendly|scheduling|call|cta|schedule|application|website) link\]/gi, "the booking page")
   .replace(/\[booking link\]/gi, "the booking page").replace(/\[phone(?: number)?\]/gi, "us")
   .replace(/\[client name\] case study/gi, "a verified case study").replace(/\[client name\]/gi, "the client")
@@ -114,7 +120,8 @@ export const dropInternal = keepLinks((s: string) => tidySeparators(benefitCopy(
   .replace(/\[a result you can prove\]/gi, "a clearer path to your goal")
   .replace(/\[Open the preview\]\(your website\)/gi, "")
   .replace(/^([ \t]*(?:[-*] )?[^*\n]{1,55}:)\*\*(?=\s)/gm, "$1")
-  .replace(/\b(?:it['’]s|this is|i['’]m)[ \t]+(?:\[[^\]\n]{0,50}\bname\]|_\(add [^)\n]*name[^)\n]*\)_),?[ \t]+here in[ \t]+/gi, "reaching out from ")
+  .replace(/\b(?:it['’]s|this is|i['’]m)[ \t]+(?:\[[^\]\n]{0,50}\bname\]|_\(add [^)\n]*name[^)\n]*\)_),?[ \t]+here (?:from|at|with|in)[ \t]+/gi, "reaching out from ")
+  .replace(/\b(?:it['’]s|this is|i['’]m) +here (?:from|at|with|in) +/gi, "reaching out from ")
   .replace(/\b(?:hi|hello|hey|dear),?[ \t]+\[[^\]\n]{0,60}name\][ \t]*[,!.—–-]?[ \t]*/gi, "")
   .replace(/\b(?:it['’]s|this is|i['’]m)[ \t]+\[[^\]\n]{0,50}\bname\][ \t]*,?[ \t]+(?=(?:from|at|with)\s+\w)/gi, "reaching out ")
   .replace(/\b(?:it['’]s|this is|i['’]m)[ \t]+(?:_\(add [^)\n]*\bname\b[^)\n]*\)_|\[[^\]\n]{0,50}\bname(?:\s*\/\s*company)?\])(?:[ \t]*,?[ \t]*(?:from|at|with)[ \t]+\[[^\]\n]+\])?[ \t]*[.,!;]?[ \t]*(?:and )?/gim, "")
@@ -162,6 +169,8 @@ export const visibleLabel = keepLinks((s: string) => draftLabels(s)
   .replace(/\b(?:claude|gpt|grok|anthropic|openai|xai|higgsfield|kling|elevenlabs|ffmpeg|whop)\b/gi, "the service"));
 
 const cleanMarkers = (text: string) => tidySeparators(text
+  .replace(/^[ \t]*(?:\d+[.)]|[-*])(?:[ \t]*\[[SE]\d+\])+[ \t]*\.?[ \t]*$/gim, "")
+  .replace(/[ \t]+(?:on|in|for|at|to|from|with|by)(?:[ \t]*\[[SE]\d+\])+(?=[ \t]*(?:[.,;:!?]|$))/gim, "")
   .replace(/\[(?:[ESX]\d+|SCORE|method|framework[^\]]*|personali[sz]ed outreach framework)\]/gi, "")
   .replace(/\bInternal note(?: \(not in the message\))?:[^\n]*/gi, "")
   .replace(/\bSOPs\b/gi, "processes").replace(/\bSOP\b/gi, "process"));

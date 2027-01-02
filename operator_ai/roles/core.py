@@ -337,6 +337,7 @@ def save(user, skill, title, request, md, ev=None, meta=None, demo=False):
     md, _ = claim_check.check(md, profile=profile(user["username"]), member_text=mbang._member_words(request), mode="prospect")
     md = export_clean.dedupe_headings(scrub_for(user["username"], request, md)).rstrip() + "\n\n" + disclosure()
     did = mbang.save(user["username"], skill, title, request, md, ev or [], {"role": skill, **(meta or {})}, None, demo)
+    if not did or did < 0: return did
     try: db.audit(user["username"], "role_artifact", f"deliverable:{did}", f"{skill}: {title[:120]}")
     except Exception: pass
     return did
@@ -374,6 +375,7 @@ def inline(md, did, label, limit=INLINE_MAX, miss=None):
     body = re.sub(r"\A\s*_[^\n]*\bbuilt by\b[^\n]*_\s*\n+", "", body)                # the '_Copywriting · built by ..._' byline
     body = re.sub(r"\n+-{3,}\s*\n+_AI-generated[^\n]*_?\s*$", "", body).strip()
     body = re.sub(r"\A>\s*\*\*Template fallback[^\n]*(?:\n>[^\n]*)*\n*", "", body).strip()
+    if not did or (isinstance(did, int) and did < 0): return body
     link = f"[Open the saved {label}](#/deliverables?id={did})"
     from .. import completeness as _cm   # A15: no empty sections; a cut-short deliverable says so instead of "the full ... is saved"
     if miss is None: miss = _saved_missing(did, body)

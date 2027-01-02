@@ -68,6 +68,13 @@ def private(tid, text):
         "SELECT text FROM messages WHERE thread_id=? AND role='user'", (tid,))))
 
 
+def ephemeral(text):
+    # Real client work is saveable. Distinguish it from simulated client scenarios.
+    return bool(NO_SAVE_MEMORY.search(text or "") or re.search(
+        r"\b(?:hypothetical(?:ly)?|let['’]?s say|pretend|role[ -]?play|for (?:this|a|the) (?:test|demo|example)|"
+        r"in this scenario|(?:test|example|sample) (?:scenario|case|brief)|(?:suppose|imagine|assume) (?:i|we|my|our))\b", text or "", re.I))
+
+
 def eligible(text):
     if not text or NO_SAVE_MEMORY.search(text) or NOT_OWN.search(text): return False
     from . import member_memory as mm, own_math

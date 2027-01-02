@@ -41,9 +41,9 @@ class SetupNeeded(ExError):
         if not re.match(r"(?i)(your|the|a|an|any)\b", login): login = "the " + login   # t984u live: "needs Google account that owns..." read wrong
         note = _setup_note(a["conn"])
         if note:   # t947u: signed in, one step left (e.g. Whop: which business): say that, not "isn't connected"
-            super().__init__(f"{a['label']} is signed in but not finished, so nothing ran. {note}", note, "setup"); return
-        super().__init__(f"{a['label']} isn't connected yet, so nothing ran and nothing was sent, posted or charged. Setting it up needs {login}: "
-                         f"say 'connect {a['label']}' and I'll show you exactly what to paste.", connections.needs(a["conn"]), "setup")
+            super().__init__(f"{a['label']} is signed in but not finished, so nothing ran.", note, "setup"); return
+        super().__init__(f"{a['label']} isn't connected yet, so nothing ran and nothing was sent, posted or charged. To connect {a['label']}, you need {login}.",
+                         "Open Connections to add your details.", "setup")
 
 def _setup_note(cid):
     from . import oauth_connect as oc, swallowed as _sw

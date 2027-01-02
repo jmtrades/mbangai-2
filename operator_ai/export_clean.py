@@ -27,6 +27,8 @@ def without_evidence(text, evidence=()):
 
 
 def dedupe_headings(text):
+    # A stripped claim must not leave an empty bold field above another section.
+    text = re.sub(r"(?m)^[ \t]*\*\*[^*\n]{1,80}:\*\*[ \t]*(?:\n[ \t]*)*(?=\Z|#{1,6} |(?:\*\*[^*\n]+:\*\*))", "", text)
     # The writer sometimes repeats a section title as its first line.
     lines, heading = [], ""
     for line in text.splitlines():

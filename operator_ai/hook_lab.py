@@ -67,7 +67,7 @@ EXTRA = {   # angle-specific structures so every angle has at least five distinc
              "Don't change anything about {topic} until you've seen this.", "Try this with {topic} first. If it doesn't fit, you've lost nothing.",
              "Watch this before you make your next big {topic} decision."],
 }
-VERB = re.compile(r"\b(?:is|are|was|were|be|do|does|did|doing|get|got|gets|try|watch|stop|fix|make|makes|use|using|struggle|tested|tried|told|think|steal|handle|looks|works|work|wins|need|keeps|feels|fixes|tells|track|ignore|changed|solved|picture|imagine|spend|lost|explained|switching|backfires|taught|give|matters|happening|seen|decide|running|becomes|seems)\b", re.I)
+VERB = re.compile(r"\b(?:is|are|was|were|be|do|does|did|doing|get|got|gets|try|watch|stop|fix|make|makes|use|using|struggle|tested|tried|told|think|steal|handle|looks|works|work|wins|need|keep|keeps|feels|fixes|tells|track|ignore|changed|solved|picture|imagine|spend|lost|explained|switching|backfires|taught|give|matters|happening|seen|decide|running|becomes|seems)\b", re.I)
 CTA_ONLY = re.compile(r"^\s*(?:book|buy|click|sign up|register|join|tap|call|get started|apply|download)\b[^.?!]{0,30}[.!]?\s*$", re.I)
 
 # item 17: an amount is one word, however it is typed ("4 000 €", "4\u202f000 €", "€4,000", "4.000 EUR")

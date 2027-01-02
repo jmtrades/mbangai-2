@@ -171,6 +171,8 @@ def safe(text):
     negation, opt-out, condition, warning, number, budget, duration or retention clause a dropped line carried is put back with only
     its source pointers removed and any banned fragment in it softened away (chat never shows a fill-in). Sentences the scrubs rewrote
     in place (fake urgency, plain terms, fake targets) are compared on their protected clauses, not their words, so they stay rewritten."""
+    from .clean_text import without_refs
+    text = without_refs(text)
     from .member_face import no_source_line
     from .member_face import public_prose
     from . import guardrails, member_data_guard
@@ -514,6 +516,9 @@ class Turn:
 
 
     def emit(self, ev, save=True):
+        if ev.get("t") == "deliverable" and ev.get("id") in (member_context.TURN_DRAFTS.get() or {}):
+            self.deliverables[:] = [d for d in self.deliverables if d.get("id") != ev["id"]]
+            return {"at": time.time()}
         self.last_ev = time.time()   # hardening3: the stall monitor frees the slot of a turn that has gone silent
         if ev.get("t") == "suggest":   # addendum c87a9f85 E-03: a quick chip never claims a result the member didn't state
             ev = {**ev, "items": [x for x in (ev.get("items") or []) if chip_ok(x, getattr(self, "user_text", "") or "")]}
@@ -682,6 +687,8 @@ class Turn:
                 except Exception: guard_events.crashed("stream_post")
             try: t = voice_style.dedupe_signatures(t, Turn._prior(self) + "\n" + (getattr(self, "text", "") or ""))
             except Exception: guard_events.crashed("voice_dedupe")
+            from .clean_text import without_refs
+            t = without_refs(t)
             if _member_facing(getattr(self, "user", None)):   # live-fixes-4: lesson pointers never reach a member's stream (after post, which verifies the markers)
                 from . import attribution as _at; t = _at.no_lessons_text(t)
                 from . import voice_net as _vn; t = _vn.clean(t)   # t918u
@@ -846,6 +853,10 @@ class Turn:
             member_data_guard.IMAGE_LINES.reset(image_token)
 
     def _finish(self, status="done"):
+        drafts = member_context.TURN_DRAFTS.get()
+        if status == "done" and drafts:
+            self.__dict__.pop("_held", None)
+            self.text = "\n\n".join(safe(d["markdown"]) for d in drafts.values())
         for event in self.events:
             if event.get("t") == "status" and event.get("text") == "Reading your request":
                 event["text"] = "Complete" if status == "done" else "Stopped"
@@ -876,6 +887,8 @@ class Turn:
             _un = (getattr(self, "user", None) or {}).get("username")
             return _mst.apply(t, _mst.rules(_un)) if _un else t
         run("member_style", _style)
+        from .clean_text import without_refs
+        self.text = without_refs(self.text)
         if _member_facing(getattr(self, "user", None)):   # live-fixes-4: ...and not in the saved reply either
             from . import attribution as _at; self.text = _at.no_lessons_text(self.text)
         if status == "done":
@@ -1548,7 +1561,7 @@ with 1-3 concrete next moves taken from THIS chat (what was just built and what'
 Never answer that a screen, page, feature or tool "isn't here", "doesn't exist", "isn't available" or "can't be done" (t210u). If they ask for something with no screen
 or tool of its own (a content calendar, a quiz funnel, a referral programme, a pricing page...), work out how the method would handle it and DO it with the tools you have:
 build the closest skill (or coach for a how-to), making the plan, page, asset or draft in this chat. Anything outgoing or that spends money stays a draft for approval.
-"Bottleneck", "what should I fix", "where am I leaking" -> build skill "optimise" straight away. It scans the saved profile, CRM, site, calls and numbers first and names the one bottleneck. Never ask "what should I analyse?". Ask for at most 3 missing items.
+Use "optimise" only to diagnose supplied funnel counts, rates or actual ad spend. Business type, package price, ACV and dates are not performance data. For strategic priorities use coach and apply the advice directly to the stated audience and offer. Do not promise a plan in the preamble.
 {tool_doc(owner)}
 
 Return JSON only:
@@ -1725,6 +1738,7 @@ def _no_jargon(t: str) -> str:
         name, rest, end = m.group(1).lower(), (m.group(2) or "").strip(), m.group(3) or "."
         rest = re.sub(r"^(?:now|right now)\b\s*", "", rest, flags=re.I).strip()
         rest = re.split(r"\s+and\s+(?:find|fix|flag|spot|show|tell|see|pull|get)\b", rest, maxsplit=1, flags=re.I)[0].strip()
+        rest = re.sub(r"^(?:to\s+)?(?:find|identify|diagnose|locate)\b.*", "", rest, flags=re.I)
         for key, with_r, bare in _JARGON_VERB:
             if key in name: break
         else:
@@ -2711,6 +2725,10 @@ def t_build(turn, sid, c, user):
     if offer_scope.CURRENT.get():
         req = scrub(turn.user_text)[:1900]
     asked = req   # what the member asked, before the scanned evidence goes in front of it: this is what an open question carries forward
+    if sk == "optimise" and not c.get("launch"):
+        from . import question_gate
+        if not question_gate.measured(turn.user_text):
+            return t_coach(turn, sid, {"question": turn.user_text}, user)
     if sk in ("optimise", "funnel", "kpis", "report"):
         scan = None
         turn.step(sid, label="Scanning your site, CRM, calls, and numbers…", status="running")
@@ -4259,6 +4277,10 @@ def _undo_edit(turn, sid, d, user):
 
 def t_edit(turn, sid, c, user):
     """Only edit a piece from the latest group in this chat."""
+    from . import thread_followups, request_scope
+    if not c.get("target") and thread_followups.latest_inline(turn.tid):
+        request_scope.answer(turn, "inline copy", user)
+        return {"tool": "edit", "final": True, "inline": True}
     d0 = _latest_deliverable(turn.tid)
     if d0 and c.get("target"):
         group = next((h["deliverables"] for h in reversed(_hist(turn.tid, 40))
@@ -5305,7 +5327,7 @@ def run_turn(tid, mid, user, text):
     try:
         # PR 61 B1: this chat's currency, words, prices and names end with the turn; the next one on this thread starts without them
         from . import browse as _shot_capture
-        with ctx_scope.scoped(_shot_capture.SHOT_OWNER, member_context.PRIVATE_TURN, member_context.THREAD_CURRENCY, member_context.THREAD_SAID, _sgs.MEMBER_TEXT, member_data_guard.KEEP, member_data_guard.QUOTED, member_data_guard.IMAGE_LINES, _ogs.PROFILE, _cct.WORKED, _rvs.ASK, _fbs.KEEP_SLOTS, _csps.OTHERS, _cpf.OFFER):
+        with ctx_scope.scoped(member_context.TURN_DRAFTS, _shot_capture.SHOT_OWNER, member_context.PRIVATE_TURN, member_context.THREAD_CURRENCY, member_context.THREAD_SAID, _sgs.MEMBER_TEXT, member_data_guard.KEEP, member_data_guard.QUOTED, member_data_guard.IMAGE_LINES, _ogs.PROFILE, _cct.WORKED, _rvs.ASK, _fbs.KEEP_SLOTS, _csps.OTHERS, _cpf.OFFER):
             member_context.THREAD_CURRENCY.set(""); member_context.THREAD_SAID.set(())
             from . import member_face
             proof.subjects = member_face.subjects(text)
@@ -5326,7 +5348,8 @@ def run_turn(tid, mid, user, text):
 
 def _run_turn(tid, mid, user, text):
     from . import chat_capture
-    member_context.PRIVATE_TURN.set(chat_capture.private(tid, text))
+    member_context.TURN_DRAFTS.set({})
+    member_context.PRIVATE_TURN.set(chat_capture.private(tid, text) or chat_capture.ephemeral(text))
     turn = _live_for(tid, mid) or Turn(tid, mid, user); turn.user_text = text
     from . import reply_lang
     turn.reply_preferences = reply_lang.preferences(tid, text, before=mid)
@@ -5685,7 +5708,7 @@ def _run_turn(tid, mid, user, text):
             prior = _prior_turns(tid, 2) if tid else []
             last = prior[-1] if prior and prior[-1]["role"]=="assistant" else None
             from . import job_noun as _jn
-            if _jn.counted_pieces(raw) or _tf.inline_edit(raw, last) or (not request_scope.purpose(raw) and _lab_router.custom_request(raw) and re.search(r"(?i)\b(?:loom|outreach|dm|dms|openers?|hooks?)\b", raw)):
+            if _jn.counted_pieces(raw) or _tf.inline_edit(raw, last) or (_tf.is_followup(raw) and _tf.bare_edit(raw) and _tf.latest_inline(tid)) or (not request_scope.purpose(raw) and _lab_router.custom_request(raw) and re.search(r"(?i)\b(?:loom|outreach|dm|dms|openers?|hooks?)\b", raw)):
                 request_scope.answer(turn,"inline copy",user)
                 return turn.finish()
         task = request_scope.purpose(text if getattr(turn, "corrected", False) else raw)
@@ -6411,7 +6434,7 @@ def _suggest(turn, results, p):
         if r.get("tool") == "review_call": out += ["Write me the objection handling script", "Roleplay that objection with me"]
         if r.get("tool") == "browse": out += ["Review this page properly", "Rewrite the headline", "Build me a better version"]
         if r.get("tool") == "research": out += ["Turn this into an offer angle", "Write ads from this"]
-        if r.get("tool") == "edit": out += ["Make it shorter", "Make it punchier"]
+        if r.get("tool") == "edit" and not (r.get("needs") or r.get("blocked") or r.get("status") == "none"): out += ["Make it shorter", "Make it punchier"]
     if p.get("launch"): out = ["Make me a video ad", "Make me an image ad", "Review my landing page"]
     seen = []
     for x in out:

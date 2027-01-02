@@ -147,9 +147,22 @@ def without_amount(s):
     return "" if holes(s) or len(re.findall(r"\w+", s)) < 2 else s
 
 
+def without_refs(text):
+    """Remove internal references and their empty grammatical containers."""
+    if not text or "[" not in text: return text
+    refs = r"(?:[ \t]*\[(?:S|E)\d+\](?!\())+"
+    def line(s):
+        if not re.search(refs, s, re.I): return s
+        s = re.sub(r"(?i)[ \t]+\b(?:on|in|for|at|to|from|with|by)" + refs + r"(?=[ \t]*(?:[.,;:!?]|$))", "", s)
+        s = re.sub(refs, "", s, flags=re.I)
+        return "" if re.fullmatch(r"\s*(?:\d+[.)]|[-*])\s*[.]?\s*", s) else s
+    return "\n".join(line(s) for s in text.split("\n"))
+
+
 def finish(text, original=""):
     """text with no markers, no broken fixed line and no holes. A list that lost an item is renumbered. Code is left alone."""
     if not text or not isinstance(text, str): return text
+    text = without_refs(text)
     had = holes(original) if original else set()
     out, code, dropped = [], False, False
     for line in text.split("\n"):

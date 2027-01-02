@@ -451,7 +451,9 @@ def cut_render(cid: str, u=Depends(R("mbang"))):
     def go():
         try: creative_cut.render(cid, u["username"])
         except Exception: pass
-    threading.Thread(target=go, daemon=True, name=f"cut-{cid}").start()
+    import contextvars
+    ctx = contextvars.copy_context()
+    threading.Thread(target=ctx.run, args=(go,), daemon=True, name=f"cut-{cid}").start()
     return {**creative_cut.public(c), "status": "rendering", "message": "Rendering the shots"}
 
 # ---------------- 90-day scaling plan (deterministic maths; per user, per workspace) ----------------

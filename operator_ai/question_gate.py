@@ -97,13 +97,28 @@ BUILD_TOOLS = frozenset({"build", "prospect_find", "find_leads", "simplify", "fo
                          "schedule", "creative", "ops_content_calendar", "ops_creative_brief", "ops_referrals", "ops_lead_magnets"})
 
 
+_COUNT = r"(?:impressions?|clicks?|leads?|book(?:ed|ings?)|show(?:ed|s|-ups?)|attended|clos(?:ed|es)|sales|conversions?|purchases?)"
+_RATE = r"(?:ctr|cpl|cpa|cpc|roas|(?:show|close|booking|conversion|click.through) rates?)"
+_FIGURES = re.compile(
+    rf"\b\d[\d,.]*\s+{_COUNT}\b|\b{_COUNT}\s*(?:(?:was|were|is|of|calls|up)\s*)?[:=]?\s*\d"
+    rf"|\b{_RATE}\s*(?:is|of|was|at|[:=])?\s*[£€$]?\d|\d(?:%|x)?\s+{_RATE}\b"
+    r"|\b(?:spent|spend)\s*(?:is|of|was|[:=])?\s*(?:[£€$]|[A-Z]{3}\s*)?\d|\d[km]?\s+(?:ad )?spend\b", re.I)
+
+
+def measured(text):
+    return bool(_FIGURES.search(text or ""))
+
+
 def to_coach(p, text, quick=False):
     """A planner result that would start a build for a plain question becomes the coach's answer. Anything else is returned unchanged."""
     try:
         calls = (p or {}).get("calls") or []
-        if (p or {}).get("action") != "tools" or not calls or not coach_question(text): return p
+        if (p or {}).get("action") != "tools" or not calls: return p
+        if any(c.get("tool") == "build" and c.get("skill") == "optimise" for c in calls):
+            if measured(text): return p
+            return {"action": "tools", "say": "", "calls": [{"tool": "coach", "question": text}]}
+        if not coach_question(text): return p
         if not any(c.get("tool") in BUILD_TOOLS for c in calls): return p
-        if any(c.get("tool") == "build" and c.get("skill") == "optimise" for c in calls) and re.search(r"\d", text or ""): return p   # a diagnosis from their numbers is the optimise job
         return {"action": "tools", "say": "", "calls": [{"tool": "quick_answer"} if quick else {"tool": "coach", "question": text}]}
     except Exception:
         return p

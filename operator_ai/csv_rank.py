@@ -9,6 +9,7 @@ CODES = "GBP|USD|EUR|AUD|CAD|NZD|CHF|SEK|NOK|DKK|PLN|AED|ZAR|INR|SGD|HKD|JPY"
 _SIGN = {"£": "GBP", "$": "USD", "€": "EUR"}
 SPEND = r"(?:total )?(?:amount spent|ad spend|spend|cost)"
 REVENUE = r"(?:total )?(?:revenue|sales value|purchases? conversion value)"
+CLOSES = r"(?:total )?(?:closes|closed(?: deals| customers| sales)?|sales|customers|purchases)"
 LEADS = r"(?:total )?leads"
 CLICKS = r"(?:link )?clicks"
 VIEWS = r"impressions"
@@ -24,7 +25,7 @@ TOTAL_ROW = re.compile(
 )
 RANK_ASK = re.compile(r"\b(?:which|what|top|best|worst|highest|lowest|strongest|weakest|rank\w*|compare|per|by|each|every)\b[^.?!\n]{0,60}\b(?:campaigns?|ad ?sets?|ads?|creatives?)\b"
                       r"|\b(?:campaigns?|ad ?sets?|ads?|creatives?)\b[^.?!\n]{0,40}\b(?:best|worst|highest|lowest|strongest|weakest|ranked|ranking)\b", re.I)
-RATE_ASK = re.compile(r"\b(?:cpl|cost per lead|total leads|how many leads)\b", re.I)
+RATE_ASK = re.compile(r"\b(?:cpl|cac|cpa|cost per acquisition|cost per lead|total leads|how many leads)\b", re.I)
 
 
 def base(name):
@@ -57,11 +58,11 @@ def number(s):
     return (-1 if negative else 1) * Decimal(s.lstrip("$£€ ").replace(",", ""))
 
 
-def leads(text):
+def leads(text, pattern=LEADS):
     """Total leads over the detail rows, None when the sheet has no complete leads column."""
     try:
         data = csv.DictReader(io.StringIO(text.lstrip("\ufeff")), strict=True); fields = data.fieldnames or []
-        col = _maybe(fields, LEADS)
+        col = _maybe(fields, pattern)
         if not col: return None
         return sum((number(r[col]) for r in data if not _is_total(r)), Decimal(0))
     except (ValueError, InvalidOperation, AttributeError, KeyError, csv.Error): return None
@@ -81,7 +82,7 @@ def rows(text):
     try:
         data = csv.DictReader(io.StringIO(text.lstrip("\ufeff")), strict=True); fields = data.fieldnames or []
         name = next((c for c in (_maybe(fields, p) for p in NAMES) if c), None)
-        cols = {"spend": column(fields, SPEND), "revenue": column(fields, REVENUE), "leads": _maybe(fields, LEADS), "clicks": _maybe(fields, CLICKS), "views": _maybe(fields, VIEWS)}
+        cols = {"spend": column(fields, SPEND), "revenue": column(fields, REVENUE), "leads": _maybe(fields, LEADS), "closed": _maybe(fields, CLOSES), "clicks": _maybe(fields, CLICKS), "views": _maybe(fields, VIEWS)}
         if not name or not cols["spend"] or not cols["revenue"]: return []
         out = {}
         for r in data:
@@ -97,7 +98,7 @@ def rows(text):
                         got[k] = None   # an empty leads cell leaves that campaign without a CPL, not the whole sheet without a ranking
     except (ValueError, InvalidOperation, AttributeError, KeyError, TypeError, csv.Error): return []
     ratio = lambda a, b, by=1: a * by / b if a is not None and b else None
-    got = [{**x, "roas": ratio(x["revenue"], x["spend"]), "cpl": ratio(x["spend"], x["leads"]), "cpc": ratio(x["spend"], x["clicks"]), "ctr": ratio(x["clicks"], x["views"], 100)} for x in out.values()]
+    got = [{**x, "roas": ratio(x["revenue"], x["spend"]), "cpl": ratio(x["spend"], x["leads"]), "cpa": ratio(x["spend"], x["closed"]), "cpc": ratio(x["spend"], x["clicks"]), "ctr": ratio(x["clicks"], x["views"], 100)} for x in out.values()]
     return sorted(got, key=lambda x: (x["roas"] is None, -(x["roas"] or 0), x["name"]))
 
 
@@ -124,6 +125,9 @@ def report(text, unit=""):
     cols = [("Spend", lambda x: _money(x["spend"], unit)), ("Leads", lambda x: "n/a" if x["leads"] is None else f"{x['leads']:,}"), ("CPL", lambda x: _money(x["cpl"], unit)),
             ("Clicks", lambda x: "n/a" if x["clicks"] is None else f"{x['clicks']:,}"), ("CPC", lambda x: _money(x["cpc"], unit)), ("CTR", lambda x: "n/a" if x["ctr"] is None else _two(x['ctr']) + "%"),
             ("Revenue", lambda x: _money(x["revenue"], unit)), ("ROAS", lambda x: "n/a" if x["roas"] is None else _two(x['roas']) + "x")]
+    if any(x["closed"] is not None for x in got):
+        cols[3:3] = [("Closed", lambda x: "n/a" if x["closed"] is None else f"{x['closed']:,}"),
+                     ("CPA", lambda x: _money(x["cpa"], unit))]
     need = {"Leads": "leads", "CPL": "cpl", "Clicks": "cpc", "CPC": "cpc", "CTR": "ctr"}
     cols = [c for c in cols if c[0] not in need or any(x[need[c[0]]] is not None for x in got)]
     clean = lambda s: s.replace("|", "/")
@@ -157,8 +161,17 @@ def _named(sentence, got):
 
 def fix(reply, texts):
     """The writer's text without a sentence that calls the wrong campaign the best one. -> (text, changed)"""
+    original = reply
+    for sheet in texts:
+        total, leads_n, closed = (leads(sheet, p) for p in (SPEND, LEADS, CLOSES))
+        if total and leads_n and closed is not None and closed != leads_n:
+            cpl = _two(total/leads_n).replace(",", "")
+            def relabel(m, cpl=cpl):
+                if m["amount"].replace(",", "") != cpl: return m[0]
+                return "Blended CPL: " + (m["unit"] or "") + m["amount"]
+            reply = re.sub(r"(?i)\b(?:blended\s+)?(?:cpa|cac)\b[ \t*]*(?:[:=]|is|of)?[ \t*]*(?P<unit>[£$€]|[A-Z]{3} )?(?P<amount>\d[\d,]*\.\d{2})(?!\d)", relabel, reply or "")
     got = [x for t in texts for x in rows(t)]
-    if len(got) < 2: return reply, False
+    if len(got) < 2: return reply, reply != original
     best, cheap = [x["name"] for x in _top(got, "roas")], [x["name"] for x in _top(got, "cpl", True)]
     def keep(m):
         s = m[0]
@@ -169,4 +182,4 @@ def fix(reply, texts):
         ok = cheap if low else best if re.search(r"\broas\b|return on ad spend", s, re.I) else best + cheap
         return "" if named and not any(n in ok for n in named) else s
     out = re.sub(r"\n{3,}", "\n\n", _SENT.sub(keep, reply or "")).strip()
-    return out, out != (reply or "").strip()
+    return out, out != (original or "").strip()

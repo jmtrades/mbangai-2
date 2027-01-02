@@ -52,6 +52,9 @@ def persona(mode="coach"):
         rules = [r for r in (pers.get("rules") or []) if str(r).strip()]
         if rules: bits.append("House rules:\n- " + "\n- ".join(str(r)[:300] for r in rules[:12]))
         ex = [e for e in (pers.get("examples") or []) if str(e).strip()]
+        # Keep a previous version of the default examples in saved settings from
+        # silently introducing another channel into an unrelated conversation.
+        ex = [e for e in ex if not re.search(r"(?i)\b(?:webinars?|sales calls?|high.ticket|bottleneck|ICP)\b", str(e))]
         if ex and mode != "copy": bits.append("Style references (match the rhythm and directness only; do NOT repeat them, "
                                               "quote them or present them as your own experience):\n" + "\n".join(f"- {str(e)[:240]}" for e in ex[:16]))
         # F-023 / NR-79: the member-facing self-name is the constant "MBang AI", never the workspace's own assistant_name (it defaults

@@ -30,7 +30,13 @@ CLIENT_VOLUME = re.compile(
     r"\s+(?:[\w-]+\s+){0,4}(?:runners?|patients?|athletes?|members?|businesses|clinics?|clients?|customers?)\b", re.I)
 _CHANGE_NUMBER = r"\d+(?:,\d{3})*(?:\.\d+)?"
 _CHANGE_VALUE = rf"[£€$]?\s*{_CHANGE_NUMBER}%?"
+_RANGE = rf"{_CHANGE_VALUE}(?:\s*[-–—]\s*{_CHANGE_VALUE})?"
+PROJECTION = re.compile(
+    rf"\b(?:jump|lift|climb|rise|drop|fall|increase)s?\s+to\s+(?:around |about )?{_RANGE}"
+    rf"|\b(?:rescue|recover)\s+{_RANGE}\s+of\s+(?:the |your )?\d+\s+(?:no[- ]shows?|missed calls?)"
+    rf"|\b(?:likely|probably|expect to|should|will)\s+(?:get|close|win|land|book)\s+{_RANGE}\s+(?:sales|bookings|deals|clients|leads)\b", re.I)
 CHANGE = re.compile(
+    PROJECTION.pattern + "|" +
     rf"\b(?:jump(?:s|ed|ing)?|ris(?:e[sn]?|ing)|rose|increas(?:e[ds]?|ing)|drop(?:s|ped|ping)?|fall(?:s|en|ing)?|fell|cut(?:s|ting)?)\b[^.!?\n]{{0,50}}?"
     rf"\bfrom\s+{_CHANGE_VALUE}\s+to\s+(?:(?:around|about|roughly)\s+)?{_CHANGE_VALUE}"
     rf"(?:\s*[-–—]\s*{_CHANGE_VALUE})?", re.I)
@@ -46,6 +52,8 @@ LIFT = re.compile(
     rf"|double[ds]?|triple[ds]?|quadruple[ds]?|half)\s+(?:(?:my|our|their|the|your)\s+)?{_METRIC}\b"
     rf"|\b(?:increas(?:e[ds]?|ing)|cut(?:s|ting)?|lift(?:s|ed|ing)?|rais(?:e[ds]?|ing)|improv(?:e[ds]?|ing)|grow|boost(?:ed)?|lower(?:ed)?|reduc(?:e[ds]?|ing))\s+(?:(?:our|your|the|their)\s+)?{_METRIC}\s+(?:by\s+)?{_PERCENT}|\bcuts?\s+(?:(?:your|their|the) )?re-injury rates?\b", re.I)
 ROI_PROMISE = re.compile(
+    r"\b(?:see|sees|get|gets|have|expect|expects)\s+(?:to see )?(?:the|your|their|our|its|an?)\s+(?:[\w-]+\s+){0,3}"
+    r"(?:fee|investment|cost|retainer|spend)\b[^.!?\n]{0,60}?\b(?:covered|returned|recouped|(?:paid|made|earned) back)\b|"
     r"\b(?:see|get|have)\s+(?:the|your)\s+(?:fee|investment|cost)\s+covered\s+(?:within|in|inside)\b|"
     r"\b(?:returns?\s+(?:(?:will|can)\s+)?covers?\s+(?:your|the|our|its)\s+(?:fee|cost|investment)"
     r"|(?:return|make back|earn back|pay back)\s+(?:it|that|your|the)\b[^.!?\n]{0,60}\b(?:in|within|inside|over)\s+\d+(?:\s*[-–—]\s*\d+)?(?:\s+(?:days?|weeks?|months?))?|pays? for itself (?:in|within|inside|by)|recoup (?:your|the) investment|or (?:we|you) (?:do not|don['’]?t|won['’]?t) (?:take (?:the|a) client|pay)"
@@ -651,6 +659,24 @@ _OUTCOMES = [(re.compile(r"\b" + pattern + r"\b", re.I), value) for pattern, val
 _REPAIRED_TITLE = re.compile(
     "(" + "|".join(re.escape(benefit) for _, benefit in _OUTCOMES) +
     r")\s*/\s*(?:\1|" + _PERIOD + r"\b[^.!?\n]*)", re.I)
+
+
+# Contact and availability claims in generated outreach need actual evidence.
+FAKE_PHONE = re.compile(r"(?<![\w/£€$])(?!(?:19|20)\d\d-\d\d-\d\d\b)(?:555[-. ]\d{4}|\+?\d{1,3}[-. ]?\(\d{2,4}\)[- .]?\d{3,4}[- .]?\d{3,4}|\(\d{3}\) ?\d{3}[- .]\d{4}|\+?\d(?:[ .-]?\d){8,14})(?![\w/])")
+_SLOT_TIME = re.compile(r"\b(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?(?: at)?\s+\d{1,2}(?::\d\d(?:[ \t]*(?:am|pm))?|[ \t]*(?:am|pm))\b", re.I)
+
+
+def contact_copy(text, evidence):
+    """Replace unsupported contact details in outgoing copy, retaining supplied ones."""
+    known = {re.sub(r"\D", "", m[0]) for m in FAKE_PHONE.finditer(evidence)}
+    def phone(m):
+        if re.sub(r"\D", "", m["num"]) in known: return m[0]
+        return "Reply to this message" if m[0][:1].isupper() else "reply to this message"
+    text = re.sub(r"(?i)(?:\b(?:call|text|phone|reach|contact)(?: me| us)?(?: on| at)?\s+)?(?P<num>" + FAKE_PHONE.pattern + ")", phone, text)
+    def times(m):
+        if all(t[0].lower() in evidence.lower() for t in _SLOT_TIME.finditer(m[0])): return m[0]
+        return "a time that suits you"
+    return re.sub(_SLOT_TIME.pattern + r"(?:(?:,\s*|\s+(?:or|and)\s+)" + _SLOT_TIME.pattern + ")*", times, text, flags=re.I)
 
 
 def outcome_copy(text, grounded=""):

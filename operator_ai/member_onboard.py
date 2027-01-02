@@ -222,7 +222,9 @@ def _put_mine(user, st, by):
 def answers(user):
     """What we already know about this member, from every place it might have been given (never ask twice)."""
     d = dict(workers.get_profile(user)["data"])
-    biz = settings.get("business", {}) or {}
+    from . import member_context
+    own = member_context.business_owner(user)
+    biz = (settings.get("business", {}) or {}) if own else {}
     for src, dst in (("name", "business_name"), ("offer", "offer"), ("icp", "avatar"), ("price", "price"), ("goal", "goal_90d"), ("audience", "channels")):
         if d.get(dst) in (None, "") and str(biz.get(src) or "").strip():
             v = str(biz[src]).strip()
@@ -231,7 +233,7 @@ def answers(user):
                 try: v = int(float(v2)) if float(v2) == int(float(v2)) else float(v2)
                 except ValueError: continue
             d[dst] = v
-    if d.get("tone") in (None, ""):
+    if own and d.get("tone") in (None, ""):
         try:
             st = str((settings.get("personality", {}) or {}).get("speaking_style") or "").strip()
             from . import workers as _wk

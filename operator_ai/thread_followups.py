@@ -93,6 +93,8 @@ def route(text, tid, user):
     if tid and UNDO_ASK.match(t) and not made_anything(tid) and not last_artefact(tid):   # t980u: "undo" in a chat that made nothing
         return {"action": "tools", "say": "", "calls": [{"tool": "nothing_to_undo"}]}, "followup"
     if not tid or not is_followup(t): return None
+    if latest_inline(tid) and bare_edit(t):
+        return {"action": "tools", "say": "", "calls": [{"tool": "edit"}]}, "followup"
     a = last_artefact(tid)
     if not a:
         # round on 53d72055, C-3: "Make the second one shorter" when this chat has made nothing. The planner used to answer "Editing the
@@ -447,7 +449,9 @@ def bare_edit(text):
     """A short edit instruction that carries no material of its own ("make the second one shorter and friendlier"). One that pastes
     the text to change ("make this shorter: ...") is a job for the planner, not a follow-up on something missing."""
     t = (text or "").strip()
-    if not t or len(t.split()) > 16 or PASTED.search(t): return False
+    if not t or PASTED.search(t): return False
+    if re.search(r"(?i)\b(?:shorter|longer|punchier|shorten|tighten|reword|swap|change the cta)\b", t): return True
+    if len(t.split()) > 45: return False
     # "Make post 2 a carousel" / "turn it into a thread" asks for a new thing to be made from what was discussed: the planner's job
     return not re.search(r"\b(?:make|turn|convert)\b[^.?!]*?\b(?:into|as|an?)\s+(?!bit\b|little\b|lot\b|touch\b|tad\b)[a-z]", t, re.I)
 
@@ -456,6 +460,7 @@ _NOT_MADE = {"nav", "sources", "memory", "scaling_form", "ex_connect", "connect"
 def made_anything(tid):
     """True when this chat has produced anything a follow-up could mean: a piece, a page, a schedule, a draft card, an action card.
     last_artefact() knows only some kinds (a hosted page is not one), so 'nothing to edit' is said only when this is False."""
+    if latest_inline(tid): return True
     try: rows = db.q("SELECT meta FROM messages WHERE thread_id=? AND role='assistant' ORDER BY id DESC LIMIT 40", (tid,))
     except Exception: return True   # unknown: never claim there is nothing
     for r in rows:
@@ -498,6 +503,24 @@ def what_was_asked(text):
                      (r"ads?\b", "ad draft"), (r"plan|month\s+\d|week\s+\d", "plan"), (r"page|headline", "page"), (r"scripts?", "script")):
         if re.search(r"\b(?:" + rx + r")", low): return noun
     return "draft"
+
+
+def latest_inline(tid):
+    """Use only completed, same-brief, same-client history, never a Library-wide search."""
+    from . import agent
+    history = agent._prior_turns(tid, 10) if tid else []
+    for i in range(len(history)-1, -1, -1):
+        row = history[i]
+        if row["role"] != "assistant" or not row["text"].strip(): continue
+        if row.get("deliverables"): break
+        body = row["text"]
+        if re.search(r"(?i)^(?:I (?:can['’]t|couldn['’]t|haven['’]t)|there['’]s no|which piece)", body.strip()): break
+        prompt = history[i-1]["text"] if i and history[i-1]["role"] == "user" else ""
+        if re.search(r"(?im)^\W*(?:subject|email|headline|hook|caption|opener|body|script|copy|primary text)\s*\d*\W*:", body) or (
+            re.search(r"(?i)\b(?:write|draft|create|give me|make|rewrite)\b", prompt) and
+            re.search(r"(?i)\b(?:emails?|scripts?|ads?|hooks?|copy|messages?|captions?|headlines?|dms?)\b", prompt)):
+            return row
+    return None
 
 
 def inline_edit(text, previous):

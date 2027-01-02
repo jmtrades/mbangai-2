@@ -47,7 +47,7 @@ def business_name(user=None):
         try: return member_context._client(user, cid)["name"] or "Your business"
         except (LookupError, PermissionError): return "Your business"
     n = str(profile(user).get("business_name") or "").strip()
-    if not n:
+    if not n and (not user or member_context.business_owner(user)):
         try:
             from . import settings
             n = str((settings.get("business", {}) or {}).get("name") or "").strip()
@@ -217,17 +217,21 @@ CLOSING = re.compile(r"^\s*(?:(?:kind|best|warm|warmest|many)\s+)?(?:regards|wis
                      r"sincerely|all the best|best|take care|diolch(?:\s+yn\s+fawr)?|cofion(?:\s+(?:cynnes|gorau))?|yn\s+gywir|hwyl(?:\s+am\s+y\s+tro)?|pob\s+hwyl|dymuniadau\s+gorau)\s*[,!.]?\s*$", re.I)
 
 
-_RECORD = {}
+class _LeadNames(list):
+    """Only this lookup owns these records. No process cache or stale name collisions."""
+    def __init__(self):
+        super().__init__()
+        self.records = {}
 
 def lead_names(text):
     """Full names of stored leads that appear in `text` (this workspace only). Each lead's own record is kept beside it, so a company
     name that really is on their record ('Sam Lee Consulting') is never taken for a mistake."""
     try:
         from . import lead_lookup as _ll
-        out = []
+        out = _LeadNames()
         for l in _ll.named(text, 12):
             n = re.sub(r"^DEMO\s+", "", str(l.get("name") or "")).strip()
-            _RECORD[n.lower()] = f"{l.get('message') or ''} {l.get('answers') or ''} {l.get('source') or ''}".lower()
+            out.records[n.lower()] = f"{l.get('message') or ''} {l.get('answers') or ''} {l.get('source') or ''}".lower()
             out.append(n)
         return out
     except Exception: return []
@@ -243,6 +247,7 @@ def lead_as_business(text, user=None, names=None, slot=True):
     biz = business_name(user)
     try: own = (biz + " " + str((user or {}).get("name") or "") if isinstance(user, dict) else biz).lower()
     except Exception: own = biz.lower()
+    records = getattr(names, "records", {})
     names = [n for n in names if n and n.lower() not in own]
     if not names: return text
     t = text
@@ -251,7 +256,7 @@ def lead_as_business(text, user=None, names=None, slot=True):
         # the lead's name as a business, on one line: "<Name> Physiotherapy", "<Name> Clinic Ltd" (the business word capitalised, no comma)
         rx = re.compile(r"(?P<pre>\b(?:for|from|at|by|with|of|to)\s+)?(?<![\w-])" + nm + r"(?:'s|’s)?[ \t]+(?P<role>" + _BIZW + r")(?![\w-])(?:[ \t]+" + _BIZW + r"(?![\w-]))*", re.I)
         def _biz(m, n=n):
-            if not m.group("role")[:1].isupper() or re.sub(r"\s+", " ", m.group(0)[len(m.group("pre") or ""):]).lower() in _RECORD.get(n.lower(), ""): return m.group(0)
+            if not m.group("role")[:1].isupper() or re.sub(r"\s+", " ", m.group(0)[len(m.group("pre") or ""):]).lower() in records.get(n.lower(), ""): return m.group(0)
             if biz: return (m.group("pre") or "") + biz
             return ((m.group("pre") or "") + SLOT_BUSINESS) if slot else ""
         t = rx.sub(_biz, t)

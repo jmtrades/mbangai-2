@@ -1332,6 +1332,15 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
     thread = task_events.CHAT_THREAD.get()
     if thread:
         meta = {**(meta or {}), "origin_thread": thread}
+    from . import chat_capture
+    drafts = member_context.TURN_DRAFTS.get()
+    if member_context.PRIVATE_TURN.get() or chat_capture.ephemeral(request):
+        # Negative handles are only valid during this turn, never persisted or linked.
+        if drafts is None: return None
+        did = -1 - len(drafts)
+        drafts[did] = dict(id=did, owner=owner, skill=skill, title=title, request=request,
+                           markdown=md, sources=[], meta=meta or {}, created=time.time())
+        return did
     if not (meta or {}).get("edited_from") and not (meta or {}).get("root"):
         # Only reuse exact same-owner retries in the same client and demo context.
         import sqlite3
@@ -1742,6 +1751,11 @@ def _row(r):
     d["stage"] = sk.get("stage", ""); d["skill_title"] = _skill_title(d["skill"], d["meta"]); return d
 
 def deliverable(did, owner=None):
+    if isinstance(did, int) and did < 0:
+        from . import member_context
+        draft = (member_context.TURN_DRAFTS.get() or {})[did]
+        if owner and owner != draft["owner"]: raise KeyError(did)
+        return draft
     init()
     r = db.q("SELECT * FROM deliverables WHERE id=?" + (" AND owner=?" if owner else ""), (did, owner) if owner else (did,), one=True)
     if not r: raise KeyError(did)

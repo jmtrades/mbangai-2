@@ -186,7 +186,7 @@ export function ExActionCard({ c }: { c: Any }) {
           <button type="button" className={btn} disabled={!!busy} onClick={() => decide("rejected")}><X size={13} /> Don't do it</button>
         </div>) : <p className="mt-3 text-[12.5px] text-muted-foreground">Waiting for the workspace owner's approval (also in the approval queue).</p>)}
       {x.status === "running" && <p className="mt-3 flex items-center gap-1.5 text-[13px] text-muted-foreground" role="status"><Loader2 size={13} className="animate-spin" /> Requested. It counts as done only when the provider confirms.</p>}
-      {x.status === "failed" && x.error && <div className="mt-3 rounded-[12px] border border-bad/30 bg-bad/[0.05] px-3 py-2 text-[13px]" role="alert"><p className="font-medium">{x.error.message}</p>{x.error.fix && <p className="text-muted-foreground">{x.error.fix}</p>}</div>}
+      {x.status === "failed" && x.error && <div className="mt-3 rounded-[12px] border border-bad/30 bg-bad/[0.05] px-3 py-2 text-[13px]" role="alert"><p className="font-medium">{x.error.message}</p>{x.error.fix && !x.error.message?.toLowerCase().includes(x.error.fix.trim().toLowerCase()) && <p className="text-muted-foreground">{x.error.fix}</p>}</div>}
       {x.status === "unknown" && <div className="mt-3 rounded-[12px] border border-warn/40 bg-warn/[0.06] px-3 py-2 text-[13px]" role="alert" data-testid="ex-unknown">
         <p className="font-medium">{x.error?.message || "The request went out, but the provider's answer never came back, so it is unknown whether it went through."}</p>
         <p className="text-muted-foreground">{x.error?.fix || `Nothing was retried. Check ${x.summary.area_label} before asking again, so nothing is sent or charged twice.`}</p></div>}
